@@ -87,6 +87,8 @@ if (process.env.EMAIL_FROM) secrets.EMAIL_FROM = process.env.EMAIL_FROM;
 // 拍照登记 and 发版说明 run on the models picked in 设置 → AI 模型, on Ke Li's Azure (src/worker/ai.ts);
 // 拍照登记 stays hidden until the key is set.
 if (process.env.AZURE_FOUNDRY_API_KEY) secrets.AZURE_FOUNDRY_API_KEY = process.env.AZURE_FOUNDRY_API_KEY;
+// Pushes to the phone apps go through Firebase (src/worker/fcm.ts); browsers' Web Push doesn't need it.
+if (process.env.FCM_SERVICE_ACCOUNT) secrets.FCM_SERVICE_ACCOUNT = process.env.FCM_SERVICE_ACCOUNT;
 
 if (!existing.has("TOKEN_KEY")) {
   if (backup) {

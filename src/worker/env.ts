@@ -24,6 +24,9 @@ export interface Env {
   /** The phone apps' Google client IDs, comma-separated: lets the apps sign in with the phone's
    *  Google account (googleAuth.ts, POST /api/auth/native/google). Off while missing. */
   GOOGLE_NATIVE_CLIENT_IDS?: string;
+  /** The iPhone app's bundle IDs, comma-separated (dev.llmat.badminton): lets the app sign in with
+   *  Apple (googleAuth.ts, POST /api/auth/native/apple). Off while missing. */
+  APPLE_NATIVE_CLIENT_IDS?: string;
   /** Ke Li's Azure (Microsoft Foundry) key: the models picked in 设置 → AI 模型 (ai.ts); 拍照登记 is
    *  hidden while it is missing. Pushed from the GitHub secret. */
   AZURE_FOUNDRY_API_KEY?: string;

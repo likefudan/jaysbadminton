@@ -57,7 +57,7 @@ export async function eraseMember(env: Env, m: MemberRow, again = false): Promis
     db
       .prepare(
         `UPDATE members SET deleted_at = COALESCE(deleted_at, ?1), status = 'inactive', username = ?2, wechat_nickname = '',
-           token_hash = NULL, token_enc = NULL, google_sub = NULL, google_email = NULL, google_picture = NULL,
+           token_hash = NULL, token_enc = NULL, google_sub = NULL, google_email = NULL, google_picture = NULL, apple_sub = NULL,
            avatar = NULL, email = NULL, applicant_name = NULL, wechat_account = NULL, application_message = NULL,
            admin_note = NULL, approval_email_status = NULL, approval_email_sent_at = NULL, link_resent_at = NULL,
            calorie_board = 0, calorie_shortcut_v = NULL

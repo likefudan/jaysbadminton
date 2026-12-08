@@ -108,8 +108,11 @@ export async function googleMember<E extends { Bindings: Env }>(c: Context<E>): 
   return m;
 }
 
-/** Signs this browser (or the app's page) in as a Google account for 30 days, replacing who was. */
-async function startSession(c: Ctx, sub: string, email: string, picture: string | null) {
+/**
+ * Signs this browser (or the app's page) in as a Google account for 30 days, replacing who was.
+ * `picture` undefined (an Apple sign-in) leaves the member's Google picture as it is.
+ */
+async function startSession(c: Ctx, sub: string, email: string, picture: string | null | undefined) {
   const raw = randomToken(),
     expires = new Date(Date.now() + 30 * 86400_000);
   const old = getCookie(c, MEMBER_COOKIE);
@@ -120,8 +123,8 @@ async function startSession(c: Ctx, sub: string, email: string, picture: string 
     ),
     c.env.DB.prepare(
       "INSERT INTO member_sessions (id_hash, google_sub, email, expires_at, picture) VALUES (?, ?, ?, ?, ?)",
-    ).bind(await sha256(raw), sub, email, expires.toISOString(), picture),
-    syncGooglePicture(c.env.DB, sub, picture),
+    ).bind(await sha256(raw), sub, email, expires.toISOString(), picture ?? null),
+    ...(picture === undefined ? [] : [syncGooglePicture(c.env.DB, sub, picture)]),
   ]);
   setCookie(c, MEMBER_COOKIE, raw, { ...cookieOptions(c), expires });
 }
@@ -269,8 +272,12 @@ googleRoutes.get("/google/callback", async (c) => {
 });
 googleRoutes.post("/native/google", async (c) => {
   if (!nativeSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 App 登录");
-  const idToken = str((await readJson(c.req.raw)).idToken);
+  const body = await readJson(c.req.raw);
+  const idToken = str(body.idToken);
   const ids = nativeClientIds(c.env);
+  // 「我已经是群成员」: signed in with Apple just now and found nobody, so this Google sign-in also
+  // binds that Apple ID to the Google account's member. Read before the new session replaces it.
+  const appleSub = body.linkApple === true ? await unmatchedAppleSub(c) : null;
   let payload: JWTPayload;
   try {
     ({ payload } = await jwtVerify(idToken, keys, {
@@ -290,6 +297,105 @@ googleRoutes.post("/native/google", async (c) => {
   if (!forApp || payload.email_verified !== true || typeof payload.email !== "string" || !payload.sub)
     throw new HttpError(401, "login_failed", "登录失败，请重试");
   await startSession(c, payload.sub, payload.email, profilePicture(payload.picture));
+  const appleLinked = appleSub ? await bindApple(c.env, payload.sub, appleSub) : false;
+  return c.json({ ok: true, ...(body.linkApple === true ? { appleLinked } : {}) });
+});
+
+/**
+ * Sign in with Apple in the iPhone app (Ke Li 2026-12-08: the App Store asks for it next to Google).
+ * A member who joined with Google binds their Apple ID once, and from then on Apple signs them in as
+ * that Google account. An Apple ID bound to nobody signs in as 'apple:<sub>' in place of a Google
+ * account: such a person can apply to join like anyone, and is kept that way from then on.
+ */
+const appleIds = (env: Env) =>
+  (env.APPLE_NATIVE_CLIENT_IDS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+export const appleSignInEnabled = (env: Env) => appleIds(env).length > 0;
+const appleKeys = createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys"));
+export const APPLE_PREFIX = "apple:";
+
+async function verifyApple(env: Env, token: string): Promise<{ sub: string; email: string | null }> {
+  try {
+    const { payload } = await jwtVerify(token, appleKeys, {
+      issuer: "https://appleid.apple.com",
+      audience: appleIds(env),
+      algorithms: ["RS256"],
+      requiredClaims: ["sub", "exp", "iat"],
+      maxTokenAge: NATIVE_TOKEN_MAX_AGE_S,
+    });
+    if (typeof payload.sub !== "string" || !/^[\w.-]{1,255}$/.test(payload.sub)) throw new Error("sub");
+    // Apple sends email_verified as "true" or true; its relay addresses count as verified.
+    const verified = payload.email_verified === true || payload.email_verified === "true";
+    const email = verified && typeof payload.email === "string" && payload.email.length <= 320 ? payload.email : null;
+    return { sub: payload.sub, email };
+  } catch {
+    // Never log tokens.
+    throw new HttpError(401, "login_failed", "登录失败，请重试");
+  }
+}
+
+/** The live member an Apple ID signs in as: bound to a member, or joined with it alone. */
+const memberByApple = (env: Env, sub: string) =>
+  env.DB.prepare("SELECT * FROM members WHERE deleted_at IS NULL AND (apple_sub = ?1 OR google_sub = ?2) LIMIT 1")
+    .bind(sub, APPLE_PREFIX + sub)
+    .first<MemberRow>();
+
+/** The Apple ID this browser is signed in with, if it belongs to no member yet. */
+async function unmatchedAppleSub(c: Ctx): Promise<string | null> {
+  const { session, member } = await googleSessionMember(c);
+  if (!session?.google_sub.startsWith(APPLE_PREFIX) || member) return null;
+  return session.google_sub.slice(APPLE_PREFIX.length);
+}
+
+/** Binds an Apple ID to the live member of a Google account; false if either is taken or missing. */
+async function bindApple(env: Env, googleSub: string, appleSub: string): Promise<boolean> {
+  if (googleSub.startsWith(APPLE_PREFIX) || (await memberByApple(env, appleSub))) return false;
+  try {
+    const [, bound] = await env.DB.batch([
+      // A deleted member lets go of their Apple ID, as of their Google account.
+      env.DB.prepare("UPDATE members SET apple_sub = NULL WHERE apple_sub = ? AND deleted_at IS NOT NULL").bind(
+        appleSub,
+      ),
+      env.DB.prepare(
+        "UPDATE members SET apple_sub = ? WHERE google_sub = ? AND deleted_at IS NULL AND apple_sub IS NULL",
+      ).bind(appleSub, googleSub),
+    ]);
+    return !!bound!.meta.changes;
+  } catch {
+    return false;
+  }
+}
+
+googleRoutes.post("/native/apple", async (c) => {
+  if (!appleSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 Apple 登录");
+  const { sub, email } = await verifyApple(c.env, str((await readJson(c.req.raw)).identityToken));
+  const m = await memberByApple(c.env, sub);
+  if (m?.google_sub) {
+    await startSession(c, m.google_sub, m.google_email ?? email ?? "", undefined);
+    return c.json({ ok: true, member: true });
+  }
+  // Every member has an email (Apple's relay address is fine): only a first sign-in may withhold it.
+  if (!email) throw new HttpError(400, "apple_email_required", "请在 Apple 登录时选择分享或隐藏邮箱，不要取消邮箱");
+  // Nobody yet: signed in as the Apple ID alone. The app then offers 「我已经是群成员」 (a Google
+  // sign-in that binds it) or applying to join.
+  await startSession(c, APPLE_PREFIX + sub, email, undefined);
+  return c.json({ ok: true, member: false });
+});
+
+/** 个人信息 in the app: a member signed in with Google binds the phone's Apple ID. */
+googleRoutes.post("/apple/link", async (c) => {
+  if (!appleSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 Apple 登录");
+  const session = await googleSession(c);
+  if (!session) throw loginRequired();
+  const { sub } = await verifyApple(c.env, str((await readJson(c.req.raw)).identityToken));
+  const m = await memberByGoogle(c.env, session.google_sub);
+  if (!m) throw new HttpError(409, "profile_required", "请先完善成员资料");
+  if (m.apple_sub === sub) return c.json({ ok: true });
+  if (m.apple_sub) throw new HttpError(409, "apple_linked", "你已经关联了另一个 Apple 账号");
+  if (!(await bindApple(c.env, session.google_sub, sub)))
+    throw new HttpError(409, "apple_taken", "这个 Apple 账号已经关联了另一位成员");
   return c.json({ ok: true });
 });
 googleRoutes.post("/register", async (c) => {
