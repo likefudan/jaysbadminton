@@ -20,6 +20,22 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這個網站還不支援 App 登入",
     en: "This site doesn't support signing in from the app yet",
   },
+  "这个网站还不支持 Apple 登录": {
+    tw: "這個網站還不支援 Apple 登入",
+    en: "This site doesn't support Sign in with Apple yet",
+  },
+  "请在 Apple 登录时选择分享或隐藏邮箱，不要取消邮箱": {
+    tw: "請在 Apple 登入時選擇分享或隱藏電子郵件，不要取消電子郵件",
+    en: "When signing in with Apple, choose to share or hide your email. Don't turn email off.",
+  },
+  "你已经关联了另一个 Apple 账号": {
+    tw: "你已經關聯了另一個 Apple 帳號",
+    en: "You've already linked a different Apple ID",
+  },
+  "这个 Apple 账号已经关联了另一位成员": {
+    tw: "這個 Apple 帳號已經關聯了另一位成員",
+    en: "This Apple ID is already linked to another member",
+  },
   "这个网站还不支持 App 推送": {
     tw: "這個網站還不支援 App 推播",
     en: "This site doesn't support app notifications yet",

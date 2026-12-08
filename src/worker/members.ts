@@ -18,6 +18,8 @@ export interface MemberRow {
   deleted_at: string | null;
   google_sub: string | null;
   google_email: string | null;
+  /** The Apple ID bound to this member (Sign in with Apple in the iPhone app), or null. */
+  apple_sub?: string | null;
   applicant_name: string | null;
   wechat_account: string | null;
   application_message: string | null;
