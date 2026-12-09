@@ -175,6 +175,8 @@ export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
     role: member && member.status === "active" ? memberRole(c.env, member) : "member",
     // Whether the 组织者 feature is on, so pages keep their old wording while it is off.
     organizers: organizersEnabled(c.env),
+    // Signed in with an Apple ID alone (the iPhone app): 申请加入 then offers binding it to a member.
+    apple: !!session?.google_sub.startsWith(APPLE_PREFIX),
   };
 }
 googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));

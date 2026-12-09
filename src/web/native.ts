@@ -4,6 +4,9 @@
  * browser goes through here, so the pages don't ask which one they are in: today the number on the
  * icon and a short buzz; later turning push on, signing in and reading calories.
  */
+import { api } from "./api";
+import { tk } from "./i18n";
+
 type Plugin = Record<string, ((options?: object) => Promise<unknown>) | undefined>;
 type Capacitor = { isNativePlatform?: () => boolean; getPlatform?: () => string; Plugins?: Record<string, Plugin> };
 const capacitor = () => (window as { Capacitor?: Capacitor }).Capacitor;
@@ -53,4 +56,171 @@ export function buzz(): void {
   } catch {
     // no buzz here
   }
+}
+
+/* ---- iPhone app (ios-app/): signing in, and the groups the app knows (Ke Li 2026-12-08) ---- */
+
+const plugin = (name: string): Plugin | null => (appShell() === "ios" ? (capacitor()?.Plugins?.[name] ?? null) : null);
+
+async function pref(key: string): Promise<string | null> {
+  const p = plugin("Preferences");
+  if (!p?.get) return null;
+  const r = (await p.get({ key })) as { value: string | null } | undefined;
+  return r?.value ?? null;
+}
+const setPref = async (key: string, value: string) => void (await plugin("Preferences")?.set?.({ key, value }));
+
+/** One group as the app remembers it: its site, the name shown, the colour of its dot. */
+export type AppGroup = { origin: string; name: string; color?: string };
+
+/** The groups this phone added in the app, the current one first. Empty outside the iPhone app. */
+export async function appGroups(): Promise<AppGroup[]> {
+  try {
+    const groups = JSON.parse((await pref("groups")) ?? "[]") as AppGroup[];
+    return Array.isArray(groups)
+      ? groups.filter((g) => typeof g?.origin === "string" && typeof g.name === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Opens another group's site in the app, and remembers it as the one to open next time. */
+export async function openAppGroup(origin: string): Promise<void> {
+  await setPref("current", origin);
+  location.assign(`${origin}/me`);
+}
+
+/** The app's own first page, to add a group. */
+export const addAppGroup = () => location.assign("capacitor://localhost/?add=1");
+
+type AppConfig = { googleIosClientId?: string; googleWebClientId?: string };
+async function appConfig(): Promise<AppConfig> {
+  try {
+    return JSON.parse((await pref("app-config")) ?? "{}") as AppConfig;
+  } catch {
+    return {};
+  }
+}
+
+/** Which ways in the app can sign in: Apple always; Google once its iOS client ID is set. */
+export async function appSignInWays(): Promise<{ apple: boolean; google: boolean }> {
+  if (!plugin("SocialLogin")) return { apple: false, google: false };
+  return { apple: true, google: !!(await appConfig()).googleIosClientId };
+}
+
+let initialized: Promise<unknown> | null = null;
+function socialLogin(): Plugin {
+  const p = plugin("SocialLogin");
+  if (!p?.initialize || !p.login) throw new Error("no sign-in in this app");
+  initialized ??= appConfig().then((c) =>
+    p.initialize!({
+      apple: {},
+      ...(c.googleIosClientId
+        ? {
+            google: {
+              iOSClientId: c.googleIosClientId,
+              ...(c.googleWebClientId ? { iOSServerClientId: c.googleWebClientId } : {}),
+              mode: "online",
+            },
+          }
+        : {}),
+    }),
+  );
+  return p;
+}
+
+/** The ID token from Apple's or Google's own sheet; a plain message when it didn't finish (cancelled). */
+async function nativeToken(p: Plugin, provider: "apple" | "google", scopes: string[]): Promise<string> {
+  let token: string | null | undefined;
+  try {
+    const out = (await p.login!({ provider, options: { scopes } })) as { result?: { idToken?: string | null } };
+    token = out?.result?.idToken;
+  } catch {
+    // Cancelled, or the phone has no account: nothing to log.
+  }
+  if (!token) throw new Error(tk("登录没有完成，可以再试一次。"));
+  return token;
+}
+
+/**
+ * Signs this site in with the phone's Apple ID or Google account: the app shows Apple's or Google's
+ * own sheet, and the site checks the token it got (POST /api/auth/native/apple|google). Throws when
+ * the person cancels. `linkApple` (Google only): also bind the Apple ID this site was just signed in
+ * with to the Google account's member (「我已经是群成员」).
+ */
+export async function appSignIn(
+  provider: "apple" | "google",
+  options: { linkApple?: boolean } = {},
+): Promise<{ member?: boolean; appleLinked?: boolean }> {
+  const p = socialLogin();
+  await initialized;
+  const token = await nativeToken(p, provider, provider === "apple" ? ["email", "name"] : ["email", "profile"]);
+  return provider === "apple"
+    ? api("/api/auth/native/apple", { identityToken: token })
+    : api("/api/auth/native/google", { idToken: token, ...(options.linkApple ? { linkApple: true } : {}) });
+}
+
+/** 个人信息 in the app: binds the phone's Apple ID to the member signed in with Google. */
+export async function appLinkApple(): Promise<void> {
+  const p = socialLogin();
+  await initialized;
+  await api("/api/auth/apple/link", { identityToken: await nativeToken(p, "apple", ["email"]) });
+}
+
+/** Whether this is the iPhone app, which reads 「健康」 itself (no Shortcut). */
+export const appReadsHealth = () => !!plugin("Calories")?.read;
+
+/**
+ * The active energy between two Pacific times ("YYYY-MM-DD HH:mm", as the site gives them to the
+ * Shortcut), read from Apple Health by the app (ios-app CaloriesPlugin). The first time, iOS asks.
+ */
+export async function appReadCalories(start: string, end: string): Promise<number> {
+  const p = plugin("Calories");
+  if (!p?.read) throw new Error("no Health in this app");
+  try {
+    const r = (await p.read({ start, end, timeZone: "America/Los_Angeles" })) as { kcal?: number };
+    if (typeof r?.kcal === "number") return r.kcal;
+  } catch {
+    // Health not available or not allowed: said below.
+  }
+  throw new Error(tk("没能从「健康」读取，请在 iPhone 设置 › 健康 › 数据访问与设备里允许 Badminton Rally 读取。"));
+}
+
+/* ---- Push in the iPhone app: Firebase Cloud Messaging (@capacitor-firebase/messaging) ---- */
+
+/** Whether push here goes through the app (an FCM token) rather than the browser's Web Push. */
+export const appPush = () => !!plugin("FirebaseMessaging")?.getToken;
+
+/** granted / denied / prompt, as iOS has it for this app. */
+export async function appPushPermission(ask: boolean): Promise<string> {
+  const p = plugin("FirebaseMessaging");
+  const r = (await (ask ? p?.requestPermissions?.() : p?.checkPermissions?.())) as { receive?: string } | undefined;
+  return r?.receive ?? "denied";
+}
+
+/** This phone's FCM token: the same for every group's site, each site keeps its own copy. */
+export async function appPushToken(): Promise<string> {
+  const r = (await plugin("FirebaseMessaging")?.getToken?.()) as { token?: string } | undefined;
+  if (!r?.token) throw new Error(tk("App 没能开启推送，请稍后再试"));
+  return r.token;
+}
+
+let tapListening = false;
+/**
+ * A tap on a notification opens its page: a whole address (fcm.ts), as the push may be from
+ * another group than the site on screen.
+ */
+export function listenForAppNotificationTaps(): void {
+  const p = plugin("FirebaseMessaging") as
+    | (Plugin & { addListener?: (event: string, cb: (e: unknown) => void) => Promise<unknown> })
+    | null;
+  if (!p?.addListener || tapListening) return;
+  tapListening = true;
+  void p
+    .addListener("notificationActionPerformed", (e) => {
+      const url = (e as { notification?: { data?: { url?: unknown } } })?.notification?.data?.url;
+      if (typeof url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) location.assign(url);
+    })
+    .catch(() => {});
 }

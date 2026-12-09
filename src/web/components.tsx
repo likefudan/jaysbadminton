@@ -1,3 +1,4 @@
+import { AppGroupsButton } from "./AppShell";
 import type { AccessibleInputHTMLAttributes, ComponentChildren, HTMLInputTypeAttribute } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Loaded } from "./hooks";
@@ -61,6 +62,7 @@ export function Page(props: {
           <span class="brand-name">{site}</span>
         </a>
         <div class="topbar-actions">
+          <AppGroupsButton siteName={site} />
           {!admin && !SIGN_IN_PAGES.test(path) && <TopSignIn />}
           <GoogleAccount onAppearance={() => setLooks(true)} onShown={setAvatar} />
           <LangSwitch />

@@ -10,6 +10,8 @@ import { useApi } from "../hooks";
 import { inWeChat, WeChatSheet } from "../WeChat";
 import { Member, MemberBoardsPage, MemberProfilePage } from "./Member";
 import { t, tk, tm } from "../i18n";
+import { AppleNoMatchCard, AppSignInCard } from "../AppShell";
+import { appShell } from "../native";
 
 type Session = {
   enabled: boolean;
@@ -18,6 +20,8 @@ type Session = {
   hasMember: boolean;
   pending: boolean;
   emailNotificationsEnabled?: boolean;
+  /** Signed in with an Apple ID in the iPhone app that no member holds (yet). */
+  apple?: boolean;
 };
 const ERRORS: Record<string, string> = {
   not_configured: tk("网站尚未启用 Google 登录。已有成员可以继续使用原专属链接。"),
@@ -113,7 +117,10 @@ function SignIn(props: { googleEnabled: boolean }) {
         </p>
       )}
       {/* New members join with Google only; 用邮箱注册 (a /m/ link by email) is gone (Ke Li 2026-11-04). */}
-      {props.googleEnabled ? (
+      {appShell() === "ios" ? (
+        // In the iPhone app: Apple's and Google's own sheets (Google's page can't open in an app).
+        <AppSignInCard />
+      ) : props.googleEnabled ? (
         <Card>
           <button
             type="button"
@@ -163,13 +170,13 @@ export function Account(props: { page?: "profile" | "boards" }) {
           ) : (
             <Member />
           );
-        return <Profile email={s.email!} onDone={reload} />;
+        return <Profile email={s.email!} apple={!!s.apple} onDone={reload} />;
       }}
     </Load>
   );
 }
 
-function Profile(props: { email: string; onDone: () => void }) {
+function Profile(props: { email: string; apple?: boolean; onDone: () => void }) {
   const [username, setUsername] = useState("");
   const [nickname, setNickname] = useState("");
   const [message, setMessage] = useState("");
@@ -203,6 +210,7 @@ function Profile(props: { email: string; onDone: () => void }) {
       title={linkExisting ? t("关联原有成员") : t("申请加入")}
       subtitle={t("已登录：{email}", { email: props.email })}
     >
+      {props.apple && !linkExisting && <AppleNoMatchCard />}
       <Card>
         <form onSubmit={submit}>
           {linkExisting ? (

@@ -8,6 +8,7 @@ import { Account, AccountBoards, AccountProfile } from "./pages/Account";
 import { NotFound } from "./pages/NotFound";
 import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
+import { listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
 import { addMessages, chosenLang, listeners, useActiveLang } from "./i18n";
 import "@fontsource-variable/geist";
@@ -124,5 +125,7 @@ function App() {
 }
 
 startOffline();
+// In the iPhone app: a tap on a notification opens its page.
+listenForAppNotificationTaps();
 startTransitions();
 render(<App />, document.getElementById("app")!);

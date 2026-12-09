@@ -1,11 +1,12 @@
 import { Panel } from "./Panel";
 import { useEffect, useState } from "preact/hooks";
-import { SHORTCUT_NAME } from "../shared/calories";
+import { SHORTCUT_NAME, SHORTCUT_VERSION } from "../shared/calories";
 import type { CalorieStart, MyCalories, MyEvent } from "../shared/types";
 import { api } from "./api";
 import { Card, SettingRow, useAction } from "./components";
 import { isIos } from "./Install";
 import { fmtDate, t, tx } from "./i18n";
+import { appReadCalories, appReadsHealth } from "./native";
 
 const INSTALLED_KEY = "kcal-shortcut-installed";
 
@@ -39,6 +40,8 @@ export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => vo
   const [waiting, setWaiting] = useState(false);
   const { busy, error, run } = useAction();
   const ios = isIos();
+  // The iPhone app reads 「健康」 itself: no Shortcut, no guide (Ke Li 2026-12-08).
+  const app = appReadsHealth();
   useEffect(() => {
     if (!waiting) return;
     const back = () => {
@@ -51,12 +54,23 @@ export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => vo
   }, [waiting]);
 
   const canRead = e.kcalOpen && ios;
-  const update = canRead && (e.kcalUpdate ?? false);
+  const update = canRead && !app && (e.kcalUpdate ?? false);
   const kcal = e.kcal ?? null;
   if (kcal === null && !canRead) return null;
 
   async function read() {
     setGuide(false);
+    if (app) {
+      const done = await run(async () => {
+        const s = await api<CalorieStart>(`${props.base}/events/${e.id}/calories`, {});
+        const kcal = await appReadCalories(s.start, s.end);
+        // The app's number is exact, so it counts as the newest Shortcut (no 「有新版本」).
+        await api(new URL(s.upload).pathname, { kcal, v: SHORTCUT_VERSION });
+        return true;
+      });
+      if (done) props.onChange();
+      return;
+    }
     const s = await run(() => api<CalorieStart>(`${props.base}/events/${e.id}/calories`, {}));
     if (!s) return;
     try {
@@ -91,7 +105,7 @@ export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => vo
               type="button"
               class="button secondary"
               disabled={busy}
-              onClick={() => (installed() && !update ? read() : setGuide(true))}
+              onClick={() => (app || (installed() && !update) ? read() : setGuide(true))}
             >
               {t("读取")}
             </button>
@@ -201,7 +215,7 @@ export const FlameOutline = () => (
 function ShortcutRow(props: { shortcut: MyCalories["shortcut"] | null }) {
   const [open, setOpen] = useState(false);
   const s = props.shortcut;
-  if (!s?.url || !isIos()) return null;
+  if (!s?.url || !isIos() || appReadsHealth()) return null;
   return (
     <>
       <SettingRow
@@ -296,7 +310,7 @@ export function CaloriesPage(props: { c: MyCalories; base: string; onChange: () 
           )}
         </Card>
       )}
-      {c.shortcut.url && isIos() && (
+      {c.shortcut.url && isIos() && !appReadsHealth() && (
         <section class="card set-list">
           <ShortcutRow shortcut={c.shortcut} />
         </section>
