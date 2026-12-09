@@ -8,6 +8,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { forget, MainMoved, release, releaseList, restore, state } from "./github";
 import { devPage, homePage } from "./home";
+import { AppError, appCors, appGroups, appPass, entryNote, readPass, verifyNative } from "./app";
 import { groupsOf, type HubKey } from "./hub";
 import { type Env, pickSites, randomToken, sha256, sign, sites, TAG, unsign } from "./logic";
 import { isLang, LANG_COOKIE, type Lang, langOf, tr } from "./i18n";
@@ -127,6 +128,51 @@ async function signingKey(env: Env): Promise<HubKey> {
   return hubKey;
 }
 
+async function appApi(req: Request, env: Env, path: string): Promise<Response> {
+  const cors = appCors(req);
+  const answer = (data: unknown, status = 200) => {
+    const res = json(data, status);
+    for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+    return res;
+  };
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (req.method !== "POST") return answer({ error: "not_found" }, 404);
+  try {
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const key = await signingKey(env);
+    if (path === "/api/app/signin") {
+      const account = await verifyNative(env, body.provider, body.token);
+      return answer({
+        pass: await appPass(env, key, account),
+        account: { provider: account.provider, email: account.email },
+      });
+    }
+    const account = await readPass(env, key, req.headers.get("Authorization"));
+    // Those who work on the sites also get the test site, as on the home page.
+    const staff =
+      account.provider === "google" &&
+      !!env.OPS_EMAIL &&
+      roleOf(account.email, env.OPS_EMAIL, account.email === owner(env) ? null : await book(env).get(account.email)) !==
+        null;
+    if (path === "/api/app/groups")
+      return answer({
+        account: { provider: account.provider, email: account.email },
+        groups: await appGroups(env, key, account, staff),
+        // Renewed each time, so an app that is opened now and then stays signed in.
+        pass: await appPass(env, key, account),
+      });
+    if (path === "/api/app/enter") {
+      const note = await entryNote(env, key, account, body.origin, staff);
+      return note ? answer({ note }) : answer({ error: "unknown_group" }, 404);
+    }
+    return answer({ error: "not_found" }, 404);
+  } catch (err) {
+    if (err instanceof AppError) return answer({ error: err.code }, err.status);
+    console.error("ops: app api failed:", err instanceof Error ? err.message : "error");
+    return answer({ error: "failed" }, 500);
+  }
+}
+
 function ready(env: Env, lang: Lang): string | null {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)
     return tr(lang, "还没有 Google 登录的设置（GOOGLE_CLIENT_ID）");
@@ -239,6 +285,10 @@ export default {
         return json({ keys: [] }, 503);
       }
     }
+
+    // The phone app's account (app.ts): asked by the app's own page, which says who it is with the
+    // pass it was given at sign-in, never with this site's cookies.
+    if (path.startsWith("/api/app/")) return appApi(req, env, path);
 
     // Changes come only from this site's own page.
     if (req.method !== "GET" && req.method !== "HEAD" && req.headers.get("Origin") !== env.OPS_ORIGIN)

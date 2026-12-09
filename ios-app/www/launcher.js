@@ -1,40 +1,261 @@
-// The app's own first page (Ke Li 2026-12-08: one app for all groups). It remembers which groups this
-// phone uses and opens the last one; each group is its own website, shown as it is. The pages of a
-// group switch between groups with the 「切换群 ▾」 button at the top (src/web/AppShell.tsx), which
-// comes back here to add one.
+// The app's own first page (Ke Li 2026-12-09, 方案 A: sign in to the app once, the first page is
+// 「我的群」). The app signs in with the phone's Apple ID or Google account and hands the token to the
+// 总入口 (badminton.llmat.dev, ops/src/app.ts) once; from then on it keeps a pass, lists the groups
+// that account is in, and opens a group's site with a two-minute note that signs the page in as the
+// same account (src/web/native.ts appStart). Each group is still its own website, shown as it is;
+// a group whose site doesn't take part, or any group while the 总入口 is down, opens as before and
+// is signed in on its own page.
 (() => {
   const C = window.APP_CONFIG;
-  const Prefs = window.Capacitor?.Plugins?.Preferences;
+  const P = () => window.Capacitor?.Plugins || {};
+  const Prefs = P().Preferences;
   const get = (key) =>
     Prefs ? Prefs.get({ key: key }).then((r) => r.value) : Promise.resolve(localStorage.getItem(key));
   const set = (key, value) =>
     Prefs ? Prefs.set({ key: key, value: value }) : Promise.resolve(localStorage.setItem(key, value));
+  const del = (key) => (Prefs ? Prefs.remove({ key: key }) : Promise.resolve(localStorage.removeItem(key)));
+  const json = (key, empty) =>
+    get(key).then((raw) => {
+      try {
+        const v = JSON.parse(raw || "null");
+        return v === null || Array.isArray(v) !== Array.isArray(empty) ? empty : v;
+      } catch (_e) {
+        return empty;
+      }
+    });
   const app = document.getElementById("app");
-  const adding = /[?&]add=1/.test(location.search);
+  const query = new URLSearchParams(location.search);
+  const onIos = window.Capacitor?.getPlatform?.() !== "android";
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
 
   // The pages of every group read the app's settings from here (native.ts appConfig()).
   set("app-config", JSON.stringify({ googleIosClientId: C.googleIosClientId, googleWebClientId: C.googleWebClientId }));
 
-  // A group's own address from a scanned QR code: its share card (the site or one event, /e/…).
+  /* ---- The 总入口 ---- */
+
+  /** Asks the 总入口; with the app's pass when there is one. Throws { code } when refused. */
+  function hub(path, body, pass) {
+    return fetch(C.hub + path, {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, pass ? { Authorization: `Bearer ${pass}` } : {}),
+      body: JSON.stringify(body || {}),
+      signal: AbortSignal.timeout(12000),
+    }).then((res) =>
+      res.json().then((data) => {
+        if (!res.ok) throw { code: data?.error || "failed", status: res.status };
+        return data;
+      }),
+    );
+  }
+
+  /* ---- A group's own address ---- */
+
   // Only the groups' sites (*.llmat.dev); anything else is not a group.
   function groupLink(text) {
     try {
       const u = new URL(String(text).trim());
       if (u.protocol !== "https:" || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.llmat\.dev$/.test(u.hostname)) return null;
-      if (u.hostname === "badminton.llmat.dev") return null; // the release site, not a group
+      if (u.hostname === new URL(C.hub).hostname) return null; // the 总入口, not a group
       return u;
     } catch (_e) {
       return null;
     }
   }
+  const safePath = (p) => (/^\/e\/[\w-]+$/.test(p || "") ? p : "/me");
+
+  /** Remembers the group on this phone (its name is set right when its site opens) and as the last one. */
+  function remember(group) {
+    return json("groups", []).then((mine) => {
+      if (!mine.some((g) => g.origin === group.origin))
+        mine.push({ origin: group.origin, name: group.name, color: group.color });
+      return Promise.all([set("groups", JSON.stringify(mine)), set("current", group.origin)]);
+    });
+  }
+
+  /**
+   * Opens a group's site. Signed in to the app, the first time (and whenever its page says it is
+   * signed out: `again`) with a note from the 总入口 that signs the page in; else as it is.
+   */
+  function enter(group, path, again) {
+    const plain = () => {
+      location.href = group.origin + safePath(path);
+    };
+    return Promise.all([get("app-pass"), json("groups", []), json("app-entered", []), remember(group)])
+      .then(([pass, mine, entered]) => {
+        // Signed in on its own page with another account: left that way.
+        const own = mine.some((g) => g.origin === group.origin && g.own);
+        if (!pass || own || (!again && entered.includes(group.origin))) return plain();
+        return hub("/api/app/enter", { origin: group.origin }, pass).then((r) =>
+          Promise.all([
+            set("app-entered", JSON.stringify(entered.filter((o) => o !== group.origin).concat(group.origin))),
+            appleCode(),
+          ]).then(([, code]) => {
+            location.href = `${group.origin}${safePath(path)}#sso=${r.note}${code ? `&code=${encodeURIComponent(code)}` : ""}`;
+          }),
+        );
+      })
+      .catch(plain);
+  }
+
+  /** Apple's one-time code from the sign-in just now (the first group opened trades it for the token
+   * that deleting the account revokes): good for five minutes, used once. */
+  function appleCode() {
+    return json("apple-code", {}).then((c) => {
+      if (!c.code) return null;
+      return del("apple-code").then(() => (Date.now() - c.at < 4 * 60000 ? c.code : null));
+    });
+  }
+
+  /* ---- Signing the app in and out ---- */
+
+  let initialized = null;
+  function socialLogin() {
+    const p = P().SocialLogin;
+    if (!p) return null;
+    initialized ??= p.initialize(
+      onIos
+        ? Object.assign(
+            { apple: {} },
+            C.googleIosClientId
+              ? {
+                  google: Object.assign(
+                    { iOSClientId: C.googleIosClientId, mode: "online" },
+                    C.googleWebClientId ? { iOSServerClientId: C.googleWebClientId } : {},
+                  ),
+                }
+              : {},
+          )
+        : C.googleWebClientId
+          ? { google: { webClientId: C.googleWebClientId, mode: "online" } }
+          : {},
+    );
+    return p;
+  }
+  const ways = () => ({
+    apple: !!P().SocialLogin && onIos,
+    google: !!P().SocialLogin && !!(onIos ? C.googleIosClientId : C.googleWebClientId),
+  });
+
+  const SIGN_IN_ERRORS = {
+    apple_email_required: "请在 Apple 登录时选择分享或隐藏邮箱，不要取消邮箱。",
+    not_enabled: "这个 App 版本还不能这样登录。",
+    cancelled: "登录没有完成，可以再试一次。",
+  };
+
+  function signIn(provider) {
+    const p = socialLogin();
+    return initialized
+      .then(() =>
+        p.login({
+          provider: provider,
+          // Google: always the account list, so the account for the app is chosen, not assumed.
+          options:
+            provider === "google" ? { scopes: ["email", "profile"], forcePrompt: true } : { scopes: ["email", "name"] },
+        }),
+      )
+      .catch(() => null)
+      .then((out) => {
+        const r = out?.result;
+        if (!r?.idToken) throw { code: "cancelled" };
+        // Apple's code comes as the "access token" unless the plugin's token exchange is on.
+        const code = provider === "apple" ? r.authorizationCode || r.accessToken?.token : null;
+        return hub("/api/app/signin", { provider: provider, token: r.idToken }).then((data) =>
+          Promise.all([
+            set("app-pass", data.pass),
+            set("app-account", JSON.stringify(data.account)),
+            set("app-entered", "[]"),
+            code ? set("apple-code", JSON.stringify({ code: code, at: Date.now() })) : del("apple-code"),
+          ]),
+        );
+      });
+  }
+
+  /** Signs the app out: each group's page signs itself out when next opened (native.ts appStart). */
+  function signOut() {
+    return Promise.all([json("groups", []), json("app-entered", []), json("app-out", []), json("app-groups-cache", [])])
+      .then(([mine, entered, out, cache]) => {
+        const all = new Set(
+          out.concat(
+            entered,
+            mine.map((g) => g.origin),
+            cache.map((g) => g.origin),
+          ),
+        );
+        return set("app-out", JSON.stringify([...all]));
+      })
+      .then(() =>
+        Promise.all(
+          ["app-pass", "app-account", "app-entered", "app-groups-cache", "groups", "current", "apple-code"].map(del),
+        ),
+      );
+  }
+
+  /* ---- The pages ---- */
+
+  function say(text) {
+    let p = document.getElementById("msg");
+    if (!p) {
+      p = el("p", "msg");
+      p.id = "msg";
+      p.setAttribute("role", "alert");
+      app.appendChild(p);
+    }
+    p.textContent = text;
+  }
+
+  function loginPage() {
+    app.replaceChildren();
+    app.className = "login";
+    const hero = el("div", "hero");
+    const logo = el("img", "logo");
+    logo.src = "icon.png";
+    logo.alt = "";
+    logo.onerror = () => logo.remove();
+    hero.append(logo, el("h1", "", "Badminton Rally"), el("p", "sub", "登录一次，你所有的群都用这个账号"));
+    const actions = el("div", "actions");
+    const w = ways();
+    const button = (provider, cls, text) => {
+      const b = el("button", `big ${cls}`, text);
+      b.type = "button";
+      b.onclick = () => {
+        actions.querySelectorAll("button").forEach((x) => {
+          x.disabled = true;
+        });
+        signIn(provider)
+          .then(() => home(true))
+          .catch((e) => {
+            actions.querySelectorAll("button").forEach((x) => {
+              x.disabled = false;
+            });
+            say(SIGN_IN_ERRORS[e?.code] || "登录没有成功，请检查网络后再试一次。");
+          });
+      };
+      actions.appendChild(b);
+    };
+    // Apple first and as large as Google (App Review 4.8).
+    if (w.apple) button("apple", "apple", " 通过 Apple 登录");
+    if (w.google) button("google", "google", "使用 Google 登录");
+    if (!w.apple && !w.google) actions.appendChild(el("p", "note", "这个 App 版本还不能登录。"));
+    // Without the app's account everything still works as before: each group signs in on its own page.
+    const skip = el("button", "link", "先不登录，直接进群");
+    skip.type = "button";
+    skip.onclick = () => home(false, true);
+    actions.appendChild(skip);
+    app.append(hero, actions);
+  }
 
   function scan() {
-    const scanner = window.Capacitor?.Plugins?.CapacitorBarcodeScanner;
-    if (!scanner) return;
+    const scanner = P().CapacitorBarcodeScanner;
+    if (!scanner) return say("这台设备不能扫码。");
     scanner
       .scanBarcode({
         hint: 0, // QR code
-        scanInstructions: "对准群的分享二维码",
+        scanInstructions: "对准群的分享二维码或活动二维码",
         scanButton: false,
         scanText: " ",
         cameraDirection: 1,
@@ -46,72 +267,165 @@
         const known = C.groups.filter((g) => g.origin === u.origin)[0];
         // The name is set right when the site opens (src/web/AppShell.tsx).
         const group = known || { origin: u.origin, name: u.hostname.split(".")[0], color: "#d38a6c" };
-        return open(group, u.pathname.startsWith("/e/") ? u.pathname : "/me");
+        return enter(group, u.pathname, true);
       })
       .catch(() => {});
   }
 
-  function say(text) {
-    let p = document.getElementById("msg");
-    if (!p) {
-      p = document.createElement("p");
-      p.id = "msg";
-      p.className = "msg";
-      p.setAttribute("role", "alert");
-      app.insertBefore(p, app.children[2] || null);
-    }
-    p.textContent = text;
+  const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  function nextLine(g) {
+    if (g.member?.pending) return "已申请，等群主审核";
+    const who = g.member?.name || "";
+    const n = g.next;
+    if (!n) return who;
+    const d = new Date(`${n.date}T12:00:00`);
+    const when = `${d.getMonth() + 1}/${d.getDate()} ${WEEKDAYS[d.getDay()]}`;
+    return `${who}${who ? " · " : ""}${n.signedUp ? "已报名" : "下次"} ${when}`;
   }
 
-  function open(group, path) {
-    return get("groups")
-      .then((raw) => {
-        let mine = [];
-        try {
-          mine = JSON.parse(raw || "[]");
-        } catch (_e) {}
-        if (!mine.some((g) => g.origin === group.origin)) mine.push(group);
-        return Promise.all([set("groups", JSON.stringify(mine)), set("current", group.origin)]);
-      })
-      .then(() => {
-        location.href = group.origin + (path || "/me");
-      });
+  function groupRow(g, sub, badge) {
+    const b = el("button", "group");
+    b.type = "button";
+    const dot = el("span", "dot");
+    dot.style.background = g.color || "#d38a6c";
+    const text = el("span", "text");
+    text.append(el("b", "", g.name));
+    if (sub) text.append(el("small", "", sub));
+    b.append(dot, text);
+    if (badge) b.append(el("span", `badge ${badge.cls}`, badge.text));
+    const arrow = el("span", "arrow", "›");
+    arrow.setAttribute("aria-hidden", "true");
+    b.append(arrow);
+    b.onclick = () => {
+      b.disabled = true;
+      enter(g);
+    };
+    return b;
   }
 
-  function chooser() {
-    app.innerHTML =
-      "<h1>加入你的群</h1><p class='sub'>扫群主或群友分享的群二维码（活动二维码也可以），就会打开那个群，在里面登录。以后可以随时从右上角切换或添加别的群。</p>";
-    const scanButton = document.createElement("button");
-    scanButton.type = "button";
-    scanButton.className = "scan";
-    scanButton.textContent = "扫码加入群";
-    scanButton.onclick = scan;
-    app.appendChild(scanButton);
-    const dev = document.createElement("p");
-    dev.className = "note";
-    dev.textContent = "或者直接选（开发版，正式版只留扫码）：";
-    app.appendChild(dev);
-    C.groups.forEach((g) => {
-      const b = document.createElement("button");
-      b.className = "group";
-      b.type = "button";
-      b.innerHTML =
-        "<span class='dot'></span><b></b>" +
-        (g.test ? "<span class='tag'>测试</span>" : "") +
-        "<span aria-hidden='true'>›</span>";
-      b.querySelector(".dot").style.background = g.color;
-      b.querySelector("b").textContent = g.name;
-      b.onclick = () => {
-        open(g);
-      };
-      app.appendChild(b);
+  /**
+   * 「我的群」: the groups the account is in as the 总入口 finds them (those last seen at once, then
+   * afresh), then the groups only this phone knows (scanned and not joined yet, or signed in with
+   * another account). `auto`: with a single group, go straight in.
+   */
+  function home(auto, skipped) {
+    return Promise.all([
+      get("app-pass"),
+      json("app-account", {}),
+      json("app-groups-cache", []),
+      json("groups", []),
+    ]).then(([pass, account, cache, mine]) => {
+      if (!pass && !skipped && !mine.length) return loginPage();
+      const only = (list) => (auto && pass && list.length === 1 && !list[0].member?.pending ? list[0] : null);
+      if (only(cache) && !mine.some((g) => g.own)) return enter(only(cache));
+      draw(pass, account, cache, mine, !!pass);
+      if (!pass) return null;
+      return hub("/api/app/groups", {}, pass)
+        .then((data) => {
+          const first = data.groups.find((g) => g.member?.name && !g.member.pending);
+          return Promise.all([
+            set("app-pass", data.pass),
+            set("app-account", JSON.stringify(data.account)),
+            set("app-groups-cache", JSON.stringify(data.groups)),
+            // The name to offer when applying to the next group (native.ts appProfile).
+            json("app-profile", {}).then((p) =>
+              first && !p.name ? set("app-profile", JSON.stringify({ ...p, name: first.member.name })) : null,
+            ),
+          ]).then(() => {
+            if (!cache.length && only(data.groups) && !mine.length) return enter(data.groups[0]);
+            return draw(data.pass, data.account, data.groups, mine, false);
+          });
+        })
+        .catch((e) => {
+          // The pass ran out or was refused: sign in again. Anything else: what was last seen stays.
+          if (e?.status === 401) return signOut().then(loginPage);
+          draw(pass, account, cache, mine, false);
+          return say("现在连不上，显示的是上次的群。");
+        });
     });
   }
 
-  if (adding) return chooser();
-  // Opened by tapping a notification: its page (any group's), else the last group.
+  function draw(pass, account, groups, mine, loading) {
+    app.replaceChildren();
+    app.className = "";
+    const top = el("div", "top");
+    top.append(el("h1", "", "我的群"));
+    const who = el("button", "account");
+    who.type = "button";
+    if (pass) {
+      who.textContent = `${account.email || ""} · 退出`;
+      who.setAttribute("aria-label", `已登录 ${account.email || ""}，退出登录`);
+      who.onclick = () => {
+        if (who.dataset.sure) return signOut().then(loginPage);
+        who.dataset.sure = "1";
+        who.textContent = "再点一次：退出所有群";
+        return null;
+      };
+    } else {
+      who.textContent = "登录";
+      who.onclick = loginPage;
+    }
+    top.append(who);
+    app.append(top);
+    const listed = new Set(groups.map((g) => g.origin));
+    groups.forEach((g) => {
+      const cents = g.member?.unpaidCents || 0;
+      app.append(
+        groupRow(
+          g,
+          nextLine(g),
+          g.member?.pending
+            ? { cls: "pending", text: "审核中" }
+            : cents > 0
+              ? { cls: "owed", text: `待付 $${(cents / 100).toFixed(2)}` }
+              : null,
+        ),
+      );
+    });
+    const extra = mine.filter((g) => !listed.has(g.origin));
+    extra.forEach((g) => {
+      app.append(groupRow(g, g.own ? "用另一个账号登录" : pass ? "还没有加入" : "", null));
+    });
+    if (!groups.length && !extra.length)
+      app.append(
+        el(
+          "p",
+          "sub",
+          loading
+            ? "正在找你加入的群…"
+            : "还没有找到你加入的群。扫群主或群友分享的群二维码（活动二维码也可以）申请加入。",
+        ),
+      );
+    const scanButton = el("button", "scan", "扫码加入新群");
+    scanButton.type = "button";
+    scanButton.onclick = scan;
+    app.append(scanButton);
+    // Development builds: the groups by name, as a simulator has no camera. The store build lists none.
+    const dev = C.groups.filter((g) => !listed.has(g.origin) && !extra.some((x) => x.origin === g.origin));
+    if (dev.length) {
+      app.append(el("p", "note", "或者直接选（开发版，正式版只留扫码）："));
+      dev.forEach((g) => {
+        app.append(groupRow(g, g.test ? "测试" : "", null));
+      });
+    }
+  }
+
+  /* ---- Which page ---- */
+
+  // A group's page found itself signed out: back there with a note that signs it in.
+  const back = groupLink(query.get("enter") || "");
+  if (back) {
+    const known = C.groups.filter((g) => g.origin === back.origin)[0];
+    return enter(
+      known || { origin: back.origin, name: back.hostname.split(".")[0], color: "#d38a6c" },
+      query.get("path"),
+      true,
+    );
+  }
+  if (query.has("groups") || query.has("add")) return home(false);
+  // Opened by tapping a notification: its page (any group's), else 「我的群」 (or the only group).
   let tapped = null;
-  const push = window.Capacitor?.Plugins?.FirebaseMessaging;
+  const push = P().FirebaseMessaging;
   // addListener may return the handle itself or a promise of it: never let it stop the launcher.
   try {
     Promise.resolve(
@@ -121,10 +435,5 @@
       }),
     ).catch(() => {});
   } catch {}
-  Promise.all([get("current"), new Promise((r) => setTimeout(r, 200))]).then(([origin]) => {
-    if (tapped) return location.replace(tapped);
-    const known = C.groups.filter((g) => g.origin === origin)[0];
-    if (known) location.replace(`${origin}/me`);
-    else chooser();
-  });
+  return new Promise((r) => setTimeout(r, 200)).then(() => (tapped ? location.replace(tapped) : home(true)));
 })();

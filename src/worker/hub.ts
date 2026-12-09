@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { toPacific } from "../shared/time";
+import { APPLE_PREFIX } from "./appleTokens";
 import type { Env } from "./env";
 import { HttpError } from "./http";
 import type { MemberRow } from "./members";
@@ -46,40 +47,64 @@ export interface HubAnswer {
   events: HubEvent[];
 }
 
-/** The account's email from a question the 总入口 signed for this site, or a 401. */
-async function asker(env: Env, authorization: string | undefined): Promise<{ email: string; sub: string | null }> {
-  const token = authorization?.match(/^Bearer (.+)$/)?.[1];
+/** What the 总入口 signed for this site (a short-lived token made out to this site only), or a 401. */
+export async function hubSigned(env: Env, token: string | undefined, requiredClaims: string[]) {
   const refused = new HttpError(401, "hub_refused", "总入口的请求无效");
-  if (!token) throw refused;
+  if (!token || !env.HUB_ORIGIN) throw refused;
   try {
-    const hub = new URL(env.HUB_ORIGIN!).origin;
+    const hub = new URL(env.HUB_ORIGIN).origin;
     const { payload } = await jwtVerify(token, hubKeys(hub), {
       issuer: hub,
       audience: new URL(env.SITE_ORIGIN).origin,
       algorithms: ["ES256"],
-      requiredClaims: ["exp", "iat", "email"],
+      requiredClaims: ["exp", "iat", ...requiredClaims],
       maxTokenAge: 120,
     });
-    if (typeof payload.email !== "string" || !payload.email) throw refused;
-    return {
-      email: payload.email.toLowerCase(),
-      sub: typeof payload.sub === "string" && payload.sub ? payload.sub : null,
-    };
+    return payload;
   } catch {
     throw refused;
   }
 }
 
-export async function hubAnswer(env: Env, email: string, sub: string | null = null): Promise<HubAnswer> {
+/** The account a question from the 总入口 is about: a Google account, or an Apple ID (the app). */
+async function asker(
+  env: Env,
+  authorization: string | undefined,
+): Promise<{ email: string; sub: string | null; apple: string | null }> {
+  const payload = await hubSigned(env, authorization?.match(/^Bearer (.+)$/)?.[1], ["email"]);
+  // A note that signs the app in (googleAuth.ts) is not a question, and the other way round.
+  if (typeof payload.email !== "string" || !payload.email || payload.use !== undefined)
+    throw new HttpError(401, "hub_refused", "总入口的请求无效");
+  return {
+    email: payload.email.toLowerCase(),
+    sub: typeof payload.sub === "string" && payload.sub ? payload.sub : null,
+    apple: typeof payload.apple === "string" && /^[\w.-]{1,255}$/.test(payload.apple) ? payload.apple : null,
+  };
+}
+
+export async function hubAnswer(
+  env: Env,
+  email: string,
+  sub: string | null = null,
+  apple: string | null = null,
+): Promise<HubAnswer> {
   const site = { name: await siteTitle(env) };
   // By the Google account's own number when the 总入口 sends it: an email address can change hands,
   // the number can't. By email only for a 总入口 from before it did.
-  const m = await env.DB.prepare(
-    `SELECT * FROM members WHERE ${sub ? "google_sub = ?" : "lower(google_email) = ? AND google_sub IS NOT NULL"}
-       AND deleted_at IS NULL AND status != 'inactive'`,
-  )
-    .bind(sub ?? email)
-    .first<MemberRow>();
+  // An Apple ID (the app): the member it is bound to, or who joined with it alone; never by email.
+  const m = apple
+    ? await env.DB.prepare(
+        `SELECT * FROM members WHERE (apple_sub = ?1 OR google_sub = ?2)
+           AND deleted_at IS NULL AND status != 'inactive' LIMIT 1`,
+      )
+        .bind(apple, APPLE_PREFIX + apple)
+        .first<MemberRow>()
+    : await env.DB.prepare(
+        `SELECT * FROM members WHERE ${sub ? "google_sub = ?" : "lower(google_email) = ? AND google_sub IS NOT NULL"}
+           AND deleted_at IS NULL AND status != 'inactive'`,
+      )
+        .bind(sub ?? email)
+        .first<MemberRow>();
   if (!m) return { site, member: null, events: [] };
   const pending = m.status === "pending";
   // Someone still waiting to be let in sees the group, not what it is doing.
@@ -135,6 +160,6 @@ export async function hubAnswer(env: Env, email: string, sub: string | null = nu
 export const hubRoutes = new Hono<{ Bindings: Env }>();
 hubRoutes.get("/me", async (c) => {
   if (!c.env.HUB_ORIGIN) throw new HttpError(404, "not_found", "找不到这个地址");
-  const { email, sub } = await asker(c.env, c.req.header("Authorization"));
-  return c.json(await hubAnswer(c.env, email, sub), 200, { "Cache-Control": "no-store" });
+  const { email, sub, apple } = await asker(c.env, c.req.header("Authorization"));
+  return c.json(await hubAnswer(c.env, email, sub, apple), 200, { "Cache-Control": "no-store" });
 });

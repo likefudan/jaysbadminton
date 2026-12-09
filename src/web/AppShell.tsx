@@ -1,15 +1,15 @@
 import { useEffect, useState } from "preact/hooks";
-import { Panel } from "./Panel";
 import { useAction } from "./components";
 import { t } from "./i18n";
 import {
-  addAppGroup,
-  type AppGroup,
+  appAccount,
   appGroups,
-  capApp,
   appSignIn,
   appSignInWays,
-  openAppGroup,
+  appSsoBounce,
+  capApp,
+  keepOwnSignIn,
+  openAppGroups,
   rememberAppGroupName,
 } from "./native";
 
@@ -29,7 +29,9 @@ export function AppSignInCard() {
   const [ways, setWays] = useState<{ apple: boolean; google: boolean } | null>(null);
   const { busy, error, run } = useAction();
   useEffect(() => {
-    void appSignInWays().then(setWays);
+    // The app is signed in once for every group: this page signs in by itself (once), and the
+    // buttons are for when that didn't work.
+    void appSsoBounce().then((leaving) => (leaving ? null : appSignInWays().then(setWays)));
   }, []);
   if (!ways) return null;
   if (!ways.apple && !ways.google) return <p class="card muted">{t("这个 App 版本还不能登录，请先在网页上登录。")}</p>;
@@ -104,49 +106,63 @@ export function AppleNoMatchCard() {
   );
 }
 
-/** 方案 A (Ke Li 2026-12-08): the 「群 ▾」 button at the top right switches between the app's groups. */
-export function AppGroupsButton(props: { siteName: string }) {
-  const [groups, setGroups] = useState<AppGroup[] | null>(null);
-  const [open, setOpen] = useState(false);
+/**
+ * Applying to a group as a Google account the group doesn't know, in an app signed in once for
+ * every group (Ke Li 2026-12-09): someone who joined this group with another Google account signs
+ * in with that one here, and the app leaves this group signed in that way.
+ */
+export function OtherGoogleCard(props: { siteName: string }) {
+  const [show, setShow] = useState(false);
+  const { busy, error, run } = useAction();
   useEffect(() => {
-    if (capApp())
-      void appGroups()
-        .then((g) => rememberAppGroupName(g, props.siteName))
-        .then(setGroups);
-  }, [props.siteName]);
-  if (!groups) return null;
-  const here = location.origin;
+    void Promise.all([appAccount(), appSignInWays()]).then(([a, w]) => setShow(!!a && w.google));
+  }, []);
+  if (!show) return null;
   return (
-    <>
-      <button type="button" class="app-groups-pill" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        {groups.length > 1 ? t("切换群") : t("添加群")}
-        <span aria-hidden="true"> ▾</span>
+    <div class="card">
+      <h2>{t("我已经在这个群里")}</h2>
+      <p class="muted">
+        {t("你在这个群登记的可能是另一个 Google 账号。用它登录一次，以后在 App 里打开这个群就是它。")}
+      </p>
+      <button
+        type="button"
+        class="button secondary block"
+        disabled={busy}
+        onClick={() =>
+          run(async () => {
+            await appSignIn("google");
+            await keepOwnSignIn(props.siteName);
+            location.assign("/me");
+          })
+        }
+      >
+        {t("用群里登记的 Google 账号登录")}
       </button>
-      {open && (
-        <Panel title={t("我的群")} label={t("我的群")} onClose={() => setOpen(false)}>
-          <ul class="app-groups">
-            {groups.map((g) => (
-              <li key={g.origin}>
-                <button
-                  type="button"
-                  class="app-group"
-                  aria-current={g.origin === here ? "true" : undefined}
-                  onClick={() => (g.origin === here ? setOpen(false) : void openAppGroup(g.origin))}
-                >
-                  <span class="app-group-dot" style={g.color ? { background: g.color } : undefined} />
-                  <span class="app-group-name">{g.origin === here ? props.siteName : g.name}</span>
-                  {g.origin === here && <span aria-hidden="true">✓</span>}
-                </button>
-              </li>
-            ))}
-            <li>
-              <button type="button" class="app-group app-group-add" onClick={addAppGroup}>
-                {t("加入新群")}
-              </button>
-            </li>
-          </ul>
-        </Panel>
+      {error && (
+        <p class="error" role="alert">
+          {error}
+        </p>
       )}
-    </>
+      <p class="muted small">{t("我是新来的：在下面填写资料，申请入群。")}</p>
+    </div>
+  );
+}
+
+/** 方案 A (Ke Li 2026-12-09): the 「我的群」 button at the top right goes back to the app's first
+ * page, which lists the account's groups. */
+export function AppGroupsButton(props: { siteName: string }) {
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => {
+    if (!capApp()) return;
+    setInApp(true);
+    // A group added by its QR code starts with its address as the name, and a group can be renamed.
+    void appGroups().then((g) => rememberAppGroupName(g, props.siteName));
+  }, [props.siteName]);
+  if (!inApp) return null;
+  return (
+    <button type="button" class="app-groups-pill" onClick={openAppGroups}>
+      {t("我的群")}
+      <span aria-hidden="true"> ▾</span>
+    </button>
   );
 }

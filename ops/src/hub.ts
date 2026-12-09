@@ -110,13 +110,15 @@ export async function groupsOf(
   email: string,
   staff: boolean,
   sub: string | null = null,
+  /** Signed in with an Apple ID in the app (app.ts): the sites find the member bound to it. */
+  apple: string | null = null,
 ): Promise<Group[]> {
   const signer = await importJWK(key.privateJwk, "ES256");
   const answers = await Promise.all(
     hubSites(env, staff).map(async (site) => {
       try {
         const origin = `https://${site.domain}`;
-        const token = await new SignJWT(sub ? { email, sub } : { email })
+        const token = await new SignJWT(apple ? { email, apple } : sub ? { email, sub } : { email })
           .setProtectedHeader({ alg: "ES256", kid: key.kid })
           .setIssuer(env.OPS_ORIGIN)
           .setAudience(origin)

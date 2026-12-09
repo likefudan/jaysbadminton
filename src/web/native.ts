@@ -100,14 +100,125 @@ export async function rememberAppGroupName(groups: AppGroup[], name: string): Pr
   return next;
 }
 
-/** Opens another group's site in the app, and remembers it as the one to open next time. */
-export async function openAppGroup(origin: string): Promise<void> {
-  await setPref("current", origin);
-  location.assign(`${origin}/me`);
+/** The app's own first page: 「我的群」 (ios-app/www/launcher.js). */
+const launcher = () => (onIos() ? "capacitor://localhost/" : "https://localhost/");
+export const openAppGroups = () => location.assign(`${launcher()}?groups=1`);
+
+/* ---- One sign-in for every group (Ke Li 2026-12-09). The app signs in once (its first page keeps a
+   pass from the 总入口) and opens each group's site with a two-minute note that signs the page in
+   as the same account (POST /api/auth/app). Signing in by hand on a group's page stays possible. ---- */
+
+/** The account the app itself is signed in with, if it is. */
+export async function appAccount(): Promise<{ provider: "apple" | "google"; email: string } | null> {
+  try {
+    if (!(await pref("app-pass"))) return null;
+    const a = JSON.parse((await pref("app-account")) ?? "null") as { provider?: string; email?: string } | null;
+    return a && (a.provider === "apple" || a.provider === "google") && typeof a.email === "string"
+      ? { provider: a.provider, email: a.email }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
-/** The app's own first page, to add a group. */
-export const addAppGroup = () => location.assign(onIos() ? "capacitor://localhost/?add=1" : "https://localhost/?add=1");
+const SSO_TRIED = "app-sso-tried";
+const origins = async (key: string): Promise<string[]> => {
+  try {
+    const list = JSON.parse((await pref(key)) ?? "[]") as unknown;
+    return Array.isArray(list) ? list.filter((o): o is string => typeof o === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Before the page is drawn, in the app: signs in with the note the app's first page came here with
+ * (#sso=…), or signs out when the app was signed out since this group was last open. True when the
+ * page is being loaded afresh, so nothing should be drawn.
+ */
+export async function appStart(): Promise<boolean> {
+  if (!capApp()) return false;
+  try {
+    const here = location.origin;
+    const out = await origins("app-out");
+    const forget = () =>
+      out.includes(here) ? setPref("app-out", JSON.stringify(out.filter((o) => o !== here))) : null;
+    const m = location.hash.match(/^#sso=([\w.-]+)(?:&code=([\w.%-]+))?$/);
+    if (m) {
+      const page = location.pathname + location.search;
+      history.replaceState(null, "", page);
+      try {
+        await api("/api/auth/app", { note: m[1], ...(m[2] ? { authorizationCode: decodeURIComponent(m[2]) } : {}) });
+      } catch {
+        // The note was refused or the site doesn't take part: the page offers signing in by hand.
+        sessionStorage.setItem(SSO_TRIED, "1");
+        return false;
+      }
+      await forget();
+      sessionStorage.removeItem(SSO_TRIED);
+      location.replace(page);
+      return true;
+    }
+    if (out.includes(here)) {
+      await api("/api/auth/logout", {}).catch(() => {});
+      await forget();
+      location.replace("/login");
+      return true;
+    }
+  } catch {
+    // No storage or no bridge: the page works as it does without the app's account.
+  }
+  return false;
+}
+
+/**
+ * A signed-out page in the app: goes through the app's first page once, which comes back with a
+ * note that signs it in. False when there is nothing to try (no app account, tried already, or this
+ * group is signed in by itself with another account).
+ */
+export async function appSsoBounce(): Promise<boolean> {
+  if (!capApp() || sessionStorage.getItem(SSO_TRIED)) return false;
+  if (!(await appAccount())) return false;
+  if ((await appGroups()).some((g) => g.origin === location.origin && (g as { own?: boolean }).own)) return false;
+  sessionStorage.setItem(SSO_TRIED, "1");
+  const path = /^\/e\/[\w-]+$/.test(location.pathname) ? location.pathname : "/me";
+  location.assign(`${launcher()}?enter=${encodeURIComponent(location.origin)}&path=${encodeURIComponent(path)}`);
+  return true;
+}
+
+/** This group is signed in with an account of its own (another Google account than the app's):
+ * the app opens it as it is and never signs it in again by itself. */
+export async function keepOwnSignIn(siteName: string): Promise<void> {
+  const groups = (await appGroups()).filter((g) => g.origin !== location.origin);
+  await setPref("groups", JSON.stringify([...groups, { origin: location.origin, name: siteName, own: true }]));
+}
+
+/** Signs the app out: every group's page signs itself out when next opened (appStart). */
+export async function appSignOut(): Promise<void> {
+  const known = [...(await appGroups()).map((g) => g.origin), ...(await origins("app-entered"))];
+  const out = new Set([...(await origins("app-out")), ...known]);
+  out.delete(location.origin);
+  await setPref("app-out", JSON.stringify([...out]));
+  for (const key of ["app-pass", "app-account", "app-entered", "app-groups-cache", "groups", "current", "apple-code"])
+    await plugin("Preferences")?.remove?.({ key });
+  location.assign(launcher());
+}
+
+/** What the last application to a group said, to fill in the next one: the same person, another group. */
+export async function appProfile(): Promise<{ name?: string; wechat?: string }> {
+  try {
+    const p = JSON.parse((await pref("app-profile")) ?? "{}") as { name?: unknown; wechat?: unknown };
+    return {
+      ...(typeof p.name === "string" ? { name: p.name } : {}),
+      ...(typeof p.wechat === "string" ? { wechat: p.wechat } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+export async function rememberAppProfile(name: string, wechat: string): Promise<void> {
+  if (capApp()) await setPref("app-profile", JSON.stringify({ name, wechat })).catch(() => {});
+}
 
 type AppConfig = { googleIosClientId?: string; googleWebClientId?: string };
 async function appConfig(): Promise<AppConfig> {

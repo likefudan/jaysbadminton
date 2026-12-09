@@ -2,6 +2,7 @@ import { syncGooglePicture } from "./avatars";
 import { developerMember, endDeveloperSession } from "./developer";
 import { APPLE_PREFIX, keepAppleToken } from "./appleTokens";
 import { applyToJoin } from "./joining";
+import { hubSigned } from "./hub";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { type JWTPayload, createRemoteJWKSet, jwtVerify } from "jose";
@@ -371,22 +372,58 @@ async function bindApple(env: Env, googleSub: string, appleSub: string): Promise
   }
 }
 
-googleRoutes.post("/native/apple", async (c) => {
-  if (!appleSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 Apple 登录");
-  const body = await readJson(c.req.raw);
-  const { sub, email } = await verifyApple(c.env, str(body.identityToken));
-  await keepAppleToken(c.env, sub, body.authorizationCode);
+/** Signs this page in as an Apple ID that Apple (or the 总入口, for the app) has vouched for. */
+async function signInApple(c: Ctx, sub: string, email: string | null, authorizationCode: unknown) {
+  await keepAppleToken(c.env, sub, authorizationCode);
   const m = await memberByApple(c.env, sub);
   if (m?.google_sub) {
     await startSession(c, m.google_sub, m.google_email ?? email ?? "", undefined);
-    return c.json({ ok: true, member: true });
+    return true;
   }
   // Every member has an email (Apple's relay address is fine): only a first sign-in may withhold it.
   if (!email) throw new HttpError(400, "apple_email_required", "请在 Apple 登录时选择分享或隐藏邮箱，不要取消邮箱");
   // Nobody yet: signed in as the Apple ID alone. The app then offers 「我已经是群成员」 (a Google
   // sign-in that binds it) or applying to join.
   await startSession(c, APPLE_PREFIX + sub, email, undefined);
-  return c.json({ ok: true, member: false });
+  return false;
+}
+
+googleRoutes.post("/native/apple", async (c) => {
+  if (!appleSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 Apple 登录");
+  const body = await readJson(c.req.raw);
+  const { sub, email } = await verifyApple(c.env, str(body.identityToken));
+  return c.json({ ok: true, member: await signInApple(c, sub, email, body.authorizationCode) });
+});
+
+/**
+ * One sign-in for every group in the app (Ke Li 2026-12-09): the app signed in to the 总入口 once
+ * with the phone's Apple ID or Google account, and on opening this group hands the page a note the
+ * 总入口 signed for this site alone, two minutes long, naming that account. The page is then signed
+ * in exactly as if the phone's own sheet had been used here (above). Off (404) without HUB_ORIGIN;
+ * signing in on the website, and in the app by hand, stays as it is.
+ */
+googleRoutes.post("/app", async (c) => {
+  if (!c.env.HUB_ORIGIN) throw new HttpError(404, "not_found", "这个网站还不支持 App 登录");
+  const body = await readJson(c.req.raw);
+  const payload = await hubSigned(c.env, str(body.note), ["jti"]);
+  const failed = new HttpError(401, "login_failed", "登录失败，请重试");
+  // Only a note made for signing in: a question to /api/hub/me is not one.
+  if (payload.use !== "signin") throw failed;
+  const who = (v: unknown) => {
+    const o = (v && typeof v === "object" ? v : {}) as { sub?: unknown; email?: unknown; picture?: unknown };
+    return typeof o.sub === "string" && o.sub && typeof o.email === "string" && o.email.length <= 320 && o.email
+      ? { sub: o.sub, email: o.email, picture: o.picture }
+      : null;
+  };
+  const google = who(payload.google),
+    apple = who(payload.apple);
+  if (google && !apple && /^[\w-]{1,255}$/.test(google.sub)) {
+    await startSession(c, google.sub, google.email, profilePicture(google.picture));
+    return c.json({ ok: true, member: !!(await memberByGoogle(c.env, google.sub)) });
+  }
+  if (apple && !google && /^[\w.-]{1,255}$/.test(apple.sub))
+    return c.json({ ok: true, member: await signInApple(c, apple.sub, apple.email, body.authorizationCode) });
+  throw failed;
 });
 
 /** 个人信息 in the app: a member signed in with Google binds the phone's Apple ID. */
