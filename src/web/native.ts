@@ -164,7 +164,10 @@ async function nativeToken(
   };
   let out: Out | undefined;
   try {
-    out = (await p.login!({ provider, options: { scopes } })) as Out;
+    // Google: always the account list (Ke Li 2026-12-09: a different account for each group is fine),
+    // not silently the account the last group used.
+    const options = provider === "google" ? { scopes, forcePrompt: true } : { scopes };
+    out = (await p.login!({ provider, options })) as Out;
   } catch {
     // Cancelled, or the phone has no account: nothing to log.
   }
