@@ -3,11 +3,7 @@
   "appName": "Badminton Rally",
   "webDir": "www",
   "server": {
-    "allowNavigation": [
-      "jaysbadminton.llmat.dev",
-      "*.jaysbadminton.llmat.dev",
-      "*.llmat.dev"
-    ]
+    "allowNavigation": ["jaysbadminton.llmat.dev", "*.jaysbadminton.llmat.dev", "*.llmat.dev"]
   },
   "ios": {
     "contentInset": "never",
@@ -23,11 +19,7 @@
       }
     },
     "FirebaseMessaging": {
-      "presentationOptions": [
-        "alert",
-        "badge",
-        "sound"
-      ]
+      "presentationOptions": ["alert", "badge", "sound"]
     }
   },
   "experimental": {
