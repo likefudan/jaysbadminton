@@ -7573,12 +7573,7 @@ button,
 }
 
 /* ---- Page to page (transitions.ts): an event's page slides in, the rest cross-fade; the bars stay ---- */
-.topbar {
-  view-transition-name: topbar;
-}
-.app-tabs {
-  view-transition-name: app-tabs;
-}
+/* .topbar and .app-tabs get their view-transition-name from transitions.ts: one each, never two. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.16s;

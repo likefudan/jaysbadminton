@@ -334,7 +334,9 @@ export function PushPrompt(props: { base: string; home: string; memberId: string
       return false;
     }
   });
-  if (dismissed || push.state !== "off" || Notification.permission !== "default") return null;
+  // The iPhone app's web view has no Notification at all: there the app asks for permission itself.
+  const decided = typeof Notification !== "undefined" && Notification.permission !== "default";
+  if (dismissed || push.state !== "off" || decided) return null;
   function dismiss() {
     try {
       localStorage.setItem(DISMISSED, "1");
