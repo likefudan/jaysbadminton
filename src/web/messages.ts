@@ -34,6 +34,14 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "沒能從「健康」讀取，請在 iPhone 設定 › 健康 › 資料取用權限與裝置裡允許 Badminton Rally 讀取。",
     en: "Couldn't read from Health. In iPhone Settings › Health › Data Access & Devices, allow Badminton Rally to read.",
   },
+  "没能从 Health Connect 读取，请在 Health Connect › 应用权限里允许 Badminton Rally 读取活动卡路里。": {
+    tw: "沒能從 Health Connect 讀取，請在 Health Connect › 應用程式權限裡允許 Badminton Rally 讀取活動卡路里。",
+    en: "Couldn't read from Health Connect. In Health Connect › App permissions, allow Badminton Rally to read active calories burned.",
+  },
+  "这个 App 版本还不能登录，请先在网页上登录。": {
+    tw: "這個 App 版本還不能登入，請先在網頁上登入。",
+    en: "This version of the app can't sign in yet. Please sign in on the website first.",
+  },
   "App 没能开启推送，请稍后再试": {
     tw: "App 沒能開啟推播，請稍後再試",
     en: "The app couldn't turn on notifications. Please try again later.",

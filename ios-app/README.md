@@ -58,3 +58,22 @@ The app opens a list of groups; pick 「测试网站」 to try it on the test si
 
 After changing anything in `www/` or the plugins, run `npx cap sync ios` again. Changes to the
 websites need nothing: the app always shows the live site.
+
+## The Android app (`android/`)
+
+The same shell, the same `www/` launcher and the same plugins, built for Android (it replaces the
+earlier Chrome-based test app; same app ID `dev.llmat.badminton`). What differs:
+
+- **Sign-in**: Google only, with Android's own account sheet (Google Play asks for no Apple sign-in).
+  Needs `googleWebClientId` in `www/config.js`, and an OAuth client of type Android in Google Cloud
+  for `dev.llmat.badminton` with the SHA-1 of the signing key (the test key from the repository's
+  secrets, later the Play key). The site accepts the web client ID already.
+- **Calories**: from Health Connect (`android/app/src/main/java/dev/llmat/badminton/CaloriesPlugin.kt`),
+  the same `Calories.read` as on the iPhone.
+- **Push**: Firebase needs the Android app's `google-services.json`, as the GitHub secret
+  `ANDROID_GOOGLE_SERVICES_JSON`. Without it the app runs, and turning push on says it can't.
+
+GitHub Actions builds it (`.github/workflows/android.yml`) on every change here and keeps the
+installable APK as the artifact `badminton-rally-test-apk`, signed with the test key so each build
+installs over the last. To build on a computer: Node 24, JDK 21, Android Studio;
+`npm ci && npm run sync:android`, then open `android/` in Android Studio.

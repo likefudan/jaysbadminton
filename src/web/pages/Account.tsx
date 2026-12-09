@@ -11,7 +11,7 @@ import { inWeChat, WeChatSheet } from "../WeChat";
 import { Member, MemberBoardsPage, MemberProfilePage } from "./Member";
 import { t, tk, tm } from "../i18n";
 import { AppleNoMatchCard, AppSignInCard } from "../AppShell";
-import { appShell } from "../native";
+import { capApp } from "../native";
 
 type Session = {
   enabled: boolean;
@@ -117,7 +117,7 @@ function SignIn(props: { googleEnabled: boolean }) {
         </p>
       )}
       {/* New members join with Google only; 用邮箱注册 (a /m/ link by email) is gone (Ke Li 2026-11-04). */}
-      {appShell() === "ios" ? (
+      {capApp() ? (
         // In the iPhone app: Apple's and Google's own sheets (Google's page can't open in an app).
         <AppSignInCard />
       ) : props.googleEnabled ? (
