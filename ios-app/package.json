@@ -4,10 +4,12 @@
   "description": "The iPhone app (Capacitor shell around the group sites). Built on a Mac with Xcode: see README.md.",
   "scripts": {
     "sync": "cap sync ios",
-    "open": "cap open ios"
+    "open": "cap open ios",
+    "sync:android": "cap sync android"
   },
   "dependencies": {
     "@capacitor-firebase/messaging": "^8.7.0",
+    "@capacitor/android": "^9.1.1",
     "@capacitor/barcode-scanner": "^4.0.1",
     "@capacitor/cli": "^9.1.0",
     "@capacitor/core": "^9.1.0",

@@ -30,13 +30,18 @@ export function appShell(): "ios" | "android" | null {
   }
 }
 
+/** The Badminton Rally app (ios-app/, Capacitor) on an iPhone or an Android phone, not the older
+ * Android Chrome shell: the app's own plugins answer here. */
+export const capApp = () => !!capacitor()?.isNativePlatform?.();
+const onIos = () => capApp() && capacitor()?.getPlatform?.() === "ios";
+
 type Badged = Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
 
 /** The number on the app's icon; none at 0. Nothing where there is no such thing. */
 export function setBadge(count: number): void {
   try {
     const badge = capacitor()?.Plugins?.Badge;
-    if (appShell() === "ios" && badge) {
+    if (capApp() && badge) {
       void (count > 0 ? badge.set?.({ count }) : badge.clear?.())?.catch(() => {});
       return;
     }
@@ -51,16 +56,16 @@ export function setBadge(count: number): void {
 export function buzz(): void {
   try {
     const haptics = capacitor()?.Plugins?.Haptics;
-    if (appShell() === "ios" && haptics) void haptics.impact?.({ style: "LIGHT" })?.catch(() => {});
+    if (capApp() && haptics) void haptics.impact?.({ style: "LIGHT" })?.catch(() => {});
     else navigator.vibrate?.(12);
   } catch {
     // no buzz here
   }
 }
 
-/* ---- iPhone app (ios-app/): signing in, and the groups the app knows (Ke Li 2026-12-08) ---- */
+/* ---- The app (ios-app/, iPhone and Android): signing in, and the groups the app knows (Ke Li 2026-12-08) ---- */
 
-const plugin = (name: string): Plugin | null => (appShell() === "ios" ? (capacitor()?.Plugins?.[name] ?? null) : null);
+const plugin = (name: string): Plugin | null => (capApp() ? (capacitor()?.Plugins?.[name] ?? null) : null);
 
 async function pref(key: string): Promise<string | null> {
   const p = plugin("Preferences");
@@ -102,7 +107,7 @@ export async function openAppGroup(origin: string): Promise<void> {
 }
 
 /** The app's own first page, to add a group. */
-export const addAppGroup = () => location.assign("capacitor://localhost/?add=1");
+export const addAppGroup = () => location.assign(onIos() ? "capacitor://localhost/?add=1" : "https://localhost/?add=1");
 
 type AppConfig = { googleIosClientId?: string; googleWebClientId?: string };
 async function appConfig(): Promise<AppConfig> {
@@ -113,10 +118,12 @@ async function appConfig(): Promise<AppConfig> {
   }
 }
 
-/** Which ways in the app can sign in: Apple always; Google once its iOS client ID is set. */
+/** Which ways in the app can sign in: Apple on the iPhone; Google once the app's client ID is set
+ * (the iOS client on the iPhone; on Android the web client, which Google's Android sheet signs for). */
 export async function appSignInWays(): Promise<{ apple: boolean; google: boolean }> {
   if (!plugin("SocialLogin")) return { apple: false, google: false };
-  return { apple: true, google: !!(await appConfig()).googleIosClientId };
+  const c = await appConfig();
+  return onIos() ? { apple: true, google: !!c.googleIosClientId } : { apple: false, google: !!c.googleWebClientId };
 }
 
 let initialized: Promise<unknown> | null = null;
@@ -124,18 +131,23 @@ function socialLogin(): Plugin {
   const p = plugin("SocialLogin");
   if (!p?.initialize || !p.login) throw new Error("no sign-in in this app");
   initialized ??= appConfig().then((c) =>
-    p.initialize!({
-      apple: {},
-      ...(c.googleIosClientId
+    p.initialize!(
+      onIos()
         ? {
-            google: {
-              iOSClientId: c.googleIosClientId,
-              ...(c.googleWebClientId ? { iOSServerClientId: c.googleWebClientId } : {}),
-              mode: "online",
-            },
+            apple: {},
+            ...(c.googleIosClientId
+              ? {
+                  google: {
+                    iOSClientId: c.googleIosClientId,
+                    ...(c.googleWebClientId ? { iOSServerClientId: c.googleWebClientId } : {}),
+                    mode: "online",
+                  },
+                }
+              : {}),
           }
-        : {}),
-    }),
+        : // Android: Google's own sheet (Credential Manager), signed for the web client.
+          { ...(c.googleWebClientId ? { google: { webClientId: c.googleWebClientId, mode: "online" } } : {}) },
+    ),
   );
   return p;
 }
@@ -178,7 +190,7 @@ export async function appLinkApple(): Promise<void> {
   await api("/api/auth/apple/link", { identityToken: await nativeToken(p, "apple", ["email"]) });
 }
 
-/** Whether this is the iPhone app, which reads 「健康」 itself (no Shortcut). */
+/** Whether this is the app, which reads 「健康」 (iPhone) or Health Connect (Android) itself (no Shortcut). */
 export const appReadsHealth = () => !!plugin("Calories")?.read;
 
 /**
@@ -194,7 +206,11 @@ export async function appReadCalories(start: string, end: string): Promise<numbe
   } catch {
     // Health not available or not allowed: said below.
   }
-  throw new Error(tk("没能从「健康」读取，请在 iPhone 设置 › 健康 › 数据访问与设备里允许 Badminton Rally 读取。"));
+  throw new Error(
+    onIos()
+      ? tk("没能从「健康」读取，请在 iPhone 设置 › 健康 › 数据访问与设备里允许 Badminton Rally 读取。")
+      : tk("没能从 Health Connect 读取，请在 Health Connect › 应用权限里允许 Badminton Rally 读取活动卡路里。"),
+  );
 }
 
 /* ---- Push in the iPhone app: Firebase Cloud Messaging (@capacitor-firebase/messaging) ---- */

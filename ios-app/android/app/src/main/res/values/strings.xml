@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Badminton Rally</string>
+    <string name="title_activity_main">Badminton Rally</string>
+    <string name="package_name">dev.llmat.badminton</string>
+    <string name="custom_url_scheme">dev.llmat.badminton</string>
+    <string name="health_rationale">Badminton Rally 只读取你打球那段时间的「活动卡路里」，算出这场活动消耗的卡路里，在你点「读取」时发给你的群。不读其他健康数据，也不写入。\n\nBadminton Rally only reads the active calories burned during an event you played, when you tap to read them, and sends that number to your group. It reads nothing else and writes nothing.</string>
+</resources>

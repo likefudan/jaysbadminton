@@ -6,7 +6,7 @@ import {
   addAppGroup,
   type AppGroup,
   appGroups,
-  appShell,
+  capApp,
   appSignIn,
   appSignInWays,
   openAppGroup,
@@ -31,18 +31,21 @@ export function AppSignInCard() {
   useEffect(() => {
     void appSignInWays().then(setWays);
   }, []);
-  if (!ways?.apple) return null;
+  if (!ways) return null;
+  if (!ways.apple && !ways.google) return <p class="card muted">{t("这个 App 版本还不能登录，请先在网页上登录。")}</p>;
   return (
     <div class="card app-sign-in">
       {/* Apple first and as large as Google (App Review 4.8). */}
-      <button
-        type="button"
-        class="button block app-apple"
-        disabled={busy}
-        onClick={() => run(() => signInAndGo("apple"))}
-      >
-        {t("通过 Apple 登录")}
-      </button>
+      {ways.apple && (
+        <button
+          type="button"
+          class="button block app-apple"
+          disabled={busy}
+          onClick={() => run(() => signInAndGo("apple"))}
+        >
+          {t("通过 Apple 登录")}
+        </button>
+      )}
       {ways.google && (
         <button
           type="button"
@@ -74,7 +77,7 @@ export function AppleNoMatchCard() {
   useEffect(() => {
     void appSignInWays().then((w) => setGoogle(w.google));
   }, []);
-  if (appShell() !== "ios") return null;
+  if (!capApp()) return null;
   return (
     <div class="card">
       <h2>{t("我已经是群成员")}</h2>
@@ -106,7 +109,7 @@ export function AppGroupsButton(props: { siteName: string }) {
   const [groups, setGroups] = useState<AppGroup[] | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (appShell() === "ios")
+    if (capApp())
       void appGroups()
         .then((g) => rememberAppGroupName(g, props.siteName))
         .then(setGroups);

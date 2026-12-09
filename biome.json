@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/package-lock.json", "!src/web/public/**/*.svg", "!ios-app/ios/**"]
+    "includes": ["**", "!**/package-lock.json", "!src/web/public/**/*.svg", "!ios-app/ios/**", "!ios-app/android/**"]
   },
   "formatter": {
     "indentStyle": "space",
