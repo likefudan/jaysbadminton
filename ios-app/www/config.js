@@ -2,7 +2,7 @@
 // account is set up; see README.md). The pages of each group's site read it through the app.
 window.APP_CONFIG = {
   // Google Cloud › 凭据 › OAuth 客户端 ID of type iOS (…apps.googleusercontent.com). Empty: no Google sign-in.
-  googleIosClientId: "",
+  googleIosClientId: "468014941494-1pt3rujha7k5vv3o5ukut38hmam8iav5.apps.googleusercontent.com",
   // The website's own OAuth client ID (GOOGLE_CLIENT_ID, …apps.googleusercontent.com; not secret).
   // Android: needed for Google sign-in (the token is made out to it). iPhone: optional.
   googleWebClientId: "",

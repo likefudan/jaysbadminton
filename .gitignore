@@ -12,3 +12,7 @@ wrangler.*.json
 # Stress test output (.github/workflows/stress.yml)
 stress/
 stress-summary.json
+
+# Firebase app files: kept out of the repository (README.md)
+ios-app/ios/App/App/GoogleService-Info.plist
+ios-app/android/app/google-services.json

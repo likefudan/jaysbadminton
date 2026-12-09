@@ -258,10 +258,13 @@ export function listenForAppNotificationTaps(): void {
     | null;
   if (!p?.addListener || tapListening) return;
   tapListening = true;
-  void p
-    .addListener("notificationActionPerformed", (e) => {
-      const url = (e as { notification?: { data?: { url?: unknown } } })?.notification?.data?.url;
-      if (typeof url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) location.assign(url);
-    })
-    .catch(() => {});
+  // addListener may return the handle itself or a promise of it.
+  try {
+    void Promise.resolve(
+      p.addListener("notificationActionPerformed", (e) => {
+        const url = (e as { notification?: { data?: { url?: unknown } } })?.notification?.data?.url;
+        if (typeof url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) location.assign(url);
+      }),
+    ).catch(() => {});
+  } catch {}
 }
