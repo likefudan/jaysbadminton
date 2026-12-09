@@ -1,5 +1,6 @@
 import { syncGooglePicture } from "./avatars";
 import { developerMember, endDeveloperSession } from "./developer";
+import { APPLE_PREFIX, keepAppleToken } from "./appleTokens";
 import { applyToJoin } from "./joining";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -316,7 +317,7 @@ const appleIds = (env: Env) =>
     .filter(Boolean);
 export const appleSignInEnabled = (env: Env) => appleIds(env).length > 0;
 const appleKeys = createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys"));
-export const APPLE_PREFIX = "apple:";
+export { APPLE_PREFIX };
 
 async function verifyApple(env: Env, token: string): Promise<{ sub: string; email: string | null }> {
   try {
@@ -372,7 +373,9 @@ async function bindApple(env: Env, googleSub: string, appleSub: string): Promise
 
 googleRoutes.post("/native/apple", async (c) => {
   if (!appleSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 Apple 登录");
-  const { sub, email } = await verifyApple(c.env, str((await readJson(c.req.raw)).identityToken));
+  const body = await readJson(c.req.raw);
+  const { sub, email } = await verifyApple(c.env, str(body.identityToken));
+  await keepAppleToken(c.env, sub, body.authorizationCode);
   const m = await memberByApple(c.env, sub);
   if (m?.google_sub) {
     await startSession(c, m.google_sub, m.google_email ?? email ?? "", undefined);
@@ -391,7 +394,9 @@ googleRoutes.post("/apple/link", async (c) => {
   if (!appleSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 Apple 登录");
   const session = await googleSession(c);
   if (!session) throw loginRequired();
-  const { sub } = await verifyApple(c.env, str((await readJson(c.req.raw)).identityToken));
+  const body = await readJson(c.req.raw);
+  const { sub } = await verifyApple(c.env, str(body.identityToken));
+  await keepAppleToken(c.env, sub, body.authorizationCode);
   const m = await memberByGoogle(c.env, session.google_sub);
   if (!m) throw new HttpError(409, "profile_required", "请先完善成员资料");
   if (m.apple_sub === sub) return c.json({ ok: true });

@@ -140,17 +140,27 @@ function socialLogin(): Plugin {
   return p;
 }
 
-/** The ID token from Apple's or Google's own sheet; a plain message when it didn't finish (cancelled). */
-async function nativeToken(p: Plugin, provider: "apple" | "google", scopes: string[]): Promise<string> {
-  let token: string | null | undefined;
+/** The ID token from Apple's or Google's own sheet, and Apple's one-time code (the site trades it for
+ * the token that deleting the account revokes); a plain message when it didn't finish (cancelled). */
+async function nativeToken(
+  p: Plugin,
+  provider: "apple" | "google",
+  scopes: string[],
+): Promise<{ token: string; code?: string }> {
+  type Out = {
+    result?: { idToken?: string | null; authorizationCode?: string; accessToken?: { token?: string } | null };
+  };
+  let out: Out | undefined;
   try {
-    const out = (await p.login!({ provider, options: { scopes } })) as { result?: { idToken?: string | null } };
-    token = out?.result?.idToken;
+    out = (await p.login!({ provider, options: { scopes } })) as Out;
   } catch {
     // Cancelled, or the phone has no account: nothing to log.
   }
+  const token = out?.result?.idToken;
   if (!token) throw new Error(tk("登录没有完成，可以再试一次。"));
-  return token;
+  // Apple's code comes as the "access token" unless the plugin's token exchange is on.
+  const code = provider === "apple" ? (out?.result?.authorizationCode ?? out?.result?.accessToken?.token) : undefined;
+  return { token, ...(code ? { code } : {}) };
 }
 
 /**
@@ -165,9 +175,13 @@ export async function appSignIn(
 ): Promise<{ member?: boolean; appleLinked?: boolean }> {
   const p = socialLogin();
   await initialized;
-  const token = await nativeToken(p, provider, provider === "apple" ? ["email", "name"] : ["email", "profile"]);
+  const { token, code } = await nativeToken(
+    p,
+    provider,
+    provider === "apple" ? ["email", "name"] : ["email", "profile"],
+  );
   return provider === "apple"
-    ? api("/api/auth/native/apple", { identityToken: token })
+    ? api("/api/auth/native/apple", { identityToken: token, authorizationCode: code })
     : api("/api/auth/native/google", { idToken: token, ...(options.linkApple ? { linkApple: true } : {}) });
 }
 
@@ -175,7 +189,8 @@ export async function appSignIn(
 export async function appLinkApple(): Promise<void> {
   const p = socialLogin();
   await initialized;
-  await api("/api/auth/apple/link", { identityToken: await nativeToken(p, "apple", ["email"]) });
+  const { token, code } = await nativeToken(p, "apple", ["email"]);
+  await api("/api/auth/apple/link", { identityToken: token, authorizationCode: code });
 }
 
 /** Whether this is the iPhone app, which reads 「健康」 itself (no Shortcut). */

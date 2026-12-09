@@ -265,6 +265,7 @@ jobs:
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           AZURE_FOUNDRY_API_KEY: ${{ secrets.AZURE_FOUNDRY_API_KEY }}
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          APPLE_SIGNIN_KEY: ${{ secrets.APPLE_SIGNIN_KEY }}
       - if: inputs.reset_admin_link
         run: npx wrangler d1 execute DB --remote --env staging --command "DELETE FROM settings WHERE key IN ('admin_token_hash', 'admin_token_enc')"
       - name: Smoke test the test site
@@ -406,6 +407,7 @@ jobs:
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           AZURE_FOUNDRY_API_KEY: ${{ secrets.AZURE_FOUNDRY_API_KEY }}
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          APPLE_SIGNIN_KEY: ${{ secrets.APPLE_SIGNIN_KEY }}
       - if: inputs.reset_admin_link
         run: npx wrangler d1 execute DB --remote --command "DELETE FROM settings WHERE key IN ('admin_token_hash', 'admin_token_enc')"
       - name: Smoke test the live site
@@ -477,6 +479,7 @@ jobs:
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           AZURE_FOUNDRY_API_KEY: ${{ secrets.AZURE_FOUNDRY_API_KEY }}
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          APPLE_SIGNIN_KEY: ${{ secrets.APPLE_SIGNIN_KEY }}
       # site-config.mjs set SITE_ORIGIN for the steps below.
       - name: Smoke test the site
         run: node scripts/smoke.mjs

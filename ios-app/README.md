@@ -25,6 +25,11 @@ Store name 「Badminton Rally - 约球」, name under the icon 「Badminton Rall
 | Team ID | chosen in Xcode › Signing & Capabilities › Team | developer.apple.com › Membership |
 | `GoogleService-Info.plist` | drag into Xcode's App folder (tick "Copy items if needed", target App) | Firebase › 项目设置 › iOS app |
 
+Deleting an account also gives the app's Apple access back to Apple (App Store 5.1.1(v),
+`src/worker/appleTokens.ts`). That needs the Sign in with Apple key: the `.p8` file's text as the
+GitHub secret `APPLE_SIGNIN_KEY` (never in the repo or chat), and its `APPLE_TEAM_ID` / `APPLE_KEY_ID`
+as vars in `wrangler.jsonc`. Until then deleting works as before, without telling Apple.
+
 Sign in with Apple needs nothing filled in: the site checks Apple's token against the bundle ID
 (`APPLE_NATIVE_CLIENT_IDS`, on the test site already).
 

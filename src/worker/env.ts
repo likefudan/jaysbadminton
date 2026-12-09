@@ -27,6 +27,12 @@ export interface Env {
   /** The iPhone app's bundle IDs, comma-separated (dev.llmat.badminton): lets the app sign in with
    *  Apple (googleAuth.ts, POST /api/auth/native/apple). Off while missing. */
   APPLE_NATIVE_CLIENT_IDS?: string;
+  /** Apple Team ID and the Key ID of the Sign in with Apple key (.p8): with APPLE_SIGNIN_KEY they let
+   *  deleting an account revoke the app's Apple access (appleTokens.ts). Off while any is missing. */
+  APPLE_TEAM_ID?: string;
+  APPLE_KEY_ID?: string;
+  /** The Sign in with Apple key, the .p8 file's text. Pushed from the GitHub secret. */
+  APPLE_SIGNIN_KEY?: string;
   /** Ke Li's Azure (Microsoft Foundry) key: the models picked in 设置 → AI 模型 (ai.ts); 拍照登记 is
    *  hidden while it is missing. Pushed from the GitHub secret. */
   AZURE_FOUNDRY_API_KEY?: string;
