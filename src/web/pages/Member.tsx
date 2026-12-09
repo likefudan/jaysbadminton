@@ -13,6 +13,7 @@ import type {
   MyEventsResponse,
   MyStats,
   PaymentStatus,
+  YearReview,
 } from "../../shared/types";
 import { statusZh } from "../../shared/types";
 import { api } from "../api";
@@ -158,6 +159,9 @@ export function MemberProfilePage(props: { token?: string }) {
   const [profile, reloadProfile] = useApi<MemberProfile>(`${base}/profile`);
   const [stats, reloadStats] = useApi<MyStats>(`${base}/stats`);
   const [calories, reloadCalories] = useApi<MyCalories>(`${base}/calories`);
+  const [year] = useApi<YearReview>(`${base}/year`);
+  // The page shows once everything on it is in (Ke Li 2026-12-09: parts coming in one by one flicker).
+  const ready = [profile, stats, calories, year].every((r) => r.state !== "loading");
   // 「我的上榜设置 ›」 under the boards opens 设置 › 隐私 straight away (?boards), once.
   const [boardsLink] = useState(() => new URLSearchParams(location.search).has("boards"));
   useEffect(() => {
@@ -169,7 +173,7 @@ export function MemberProfilePage(props: { token?: string }) {
   const s = stats.state === "ok" && stats.data.history.length > 0 ? stats.data : null;
   const c = calories.state === "ok" && caloriesShown(calories.data) ? calories.data : null;
   return (
-    <Load result={me}>
+    <Load result={ready ? me : { state: "loading" }}>
       {(m) => {
         const card = {
           name: m.username,
@@ -186,7 +190,7 @@ export function MemberProfilePage(props: { token?: string }) {
         return (
           <Page title={t("个人信息")} bare>
             <MemberNav token={props.token} current="profile" />
-            {m.active ? <YearReviewTop base={base} me={card} /> : <MeCard {...card} />}
+            {m.active ? <YearReviewTop base={base} me={card} thisYear={year} /> : <MeCard {...card} />}
             {(s || p || c) && (
               <>
                 <SectionTitle>{t("我的数据")}</SectionTitle>
