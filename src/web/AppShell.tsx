@@ -2,7 +2,16 @@ import { useEffect, useState } from "preact/hooks";
 import { Panel } from "./Panel";
 import { useAction } from "./components";
 import { t } from "./i18n";
-import { addAppGroup, type AppGroup, appGroups, appShell, appSignIn, appSignInWays, openAppGroup } from "./native";
+import {
+  addAppGroup,
+  type AppGroup,
+  appGroups,
+  appShell,
+  appSignIn,
+  appSignInWays,
+  openAppGroup,
+  rememberAppGroupName,
+} from "./native";
 
 /**
  * What the pages show only inside the iPhone app (ios-app/, Ke Li 2026-12-08: one app for all
@@ -97,8 +106,11 @@ export function AppGroupsButton(props: { siteName: string }) {
   const [groups, setGroups] = useState<AppGroup[] | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (appShell() === "ios") void appGroups().then(setGroups);
-  }, []);
+    if (appShell() === "ios")
+      void appGroups()
+        .then((g) => rememberAppGroupName(g, props.siteName))
+        .then(setGroups);
+  }, [props.siteName]);
   if (!groups) return null;
   const here = location.origin;
   return (
