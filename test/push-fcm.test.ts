@@ -98,7 +98,8 @@ describe("push to a phone app", () => {
     expect(sent[0]!.auth).toBe("Bearer access-1");
     expect(sent[0]!.message.token).toBe(TOKEN);
     expect(sent[0]!.message.notification.title).toBe("推送已开启");
-    expect(sent[0]!.message.data).toEqual({ url: "/", tag: "welcome" });
+    // The whole address: one app shows every group's site.
+    expect(sent[0]!.message.data).toEqual({ url: new URL("/", env.SITE_ORIGIN).href, tag: "welcome" });
   });
 
   it("signs in to Google once for many pushes, and tells of a new event", async () => {
@@ -120,7 +121,7 @@ describe("push to a phone app", () => {
     );
     expect(status).toBe(200);
     expect(sent).toHaveLength(2);
-    expect(sent[1]!.message.data.url).toBe(`/e/${data.code ?? data.event?.code}`);
+    expect(sent[1]!.message.data.url).toBe(new URL(`/e/${data.code ?? data.event?.code}`, env.SITE_ORIGIN).href);
     expect(sent[1]!.message.android.collapse_key).toBe(sent[1]!.message.data.tag);
     expect(signIns).toBe(1);
   });

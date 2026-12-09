@@ -30,6 +30,18 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "登入沒有完成，可以再試一次。",
     en: "Sign-in didn't finish. You can try again.",
   },
+  "没能从「健康」读取，请在 iPhone 设置 › 健康 › 数据访问与设备里允许 Badminton Rally 读取。": {
+    tw: "沒能從「健康」讀取，請在 iPhone 設定 › 健康 › 資料取用權限與裝置裡允許 Badminton Rally 讀取。",
+    en: "Couldn't read from Health. In iPhone Settings › Health › Data Access & Devices, allow Badminton Rally to read.",
+  },
+  "App 没能开启推送，请稍后再试": {
+    tw: "App 沒能開啟推播，請稍後再試",
+    en: "The app couldn't turn on notifications. Please try again later.",
+  },
+  "你之前关掉了 App 的通知。请在 iPhone 设置 › 通知 › Badminton Rally 里允许通知。": {
+    tw: "你之前關掉了 App 的通知。請在 iPhone 設定 › 通知 › Badminton Rally 裡允許通知。",
+    en: "You turned off notifications for the app. Allow them in iPhone Settings › Notifications › Badminton Rally.",
+  },
   切换群: { tw: "切換群", en: "Switch group" },
   添加群: { tw: "新增群", en: "Add group" },
   我的群: { tw: "我的群", en: "My groups" },

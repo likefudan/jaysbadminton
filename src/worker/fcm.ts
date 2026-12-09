@@ -76,8 +76,8 @@ export async function fcmSend(env: Env, token: string, payload: string, ttlSecon
       message: {
         token,
         notification: { title: msg.title, body: msg.body },
-        // What the app opens on tap.
-        data: { url: msg.url, tag: msg.tag },
+        // What the app opens on tap: the whole address, as one app shows every group's site.
+        data: { url: new URL(msg.url, env.SITE_ORIGIN).href, tag: msg.tag },
         // Same tag: replaces the earlier notification instead of stacking, as in a browser.
         android: { ttl: `${ttlSeconds}s`, collapse_key: msg.tag, notification: { tag: msg.tag } },
         apns: {

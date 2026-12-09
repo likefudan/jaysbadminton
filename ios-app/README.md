@@ -8,8 +8,8 @@ web page can't do on an iPhone, and what the App Store asks of an app (guideline
 | --- | --- | --- |
 | Pick a group, remember it, switch groups (「切换群 ▾」 at the top right, Ke Li's option A) | `www/launcher.js`, `src/web/AppShell.tsx` | built |
 | Sign in with Apple (App Store 4.8) and with the phone's Google account | `src/web/native.ts` → `POST /api/auth/native/apple` / `google` | built, Google needs the iOS client ID |
-| Push through Firebase (FCM → APNs) | `src/worker/fcm.ts` (#316) | next |
-| Read calories from Apple Health | | next |
+| Push through Firebase (FCM → APNs): 个人信息 › 推送通知 turns it on per group; a tap opens the page, of any group | `src/web/Push.tsx`, `native.ts`, `src/worker/fcm.ts` | built, needs `GoogleService-Info.plist` + `FCM_SERVICE_ACCOUNT` |
+| Read calories from Apple Health with one tap (no Shortcut) | `ios/App/App/CapacitorView.swift` (CaloriesPlugin), `src/web/Calories.tsx` | built |
 | Join a group by QR code / invite link instead of the built-in list | | later |
 
 Store name 「Badminton Rally - 约球」, name under the icon 「Badminton Rally」, bundle ID
@@ -22,6 +22,7 @@ Store name 「Badminton Rally - 约球」, name under the icon 「Badminton Rall
 | Google iOS client ID | `www/config.js` `googleIosClientId`, and reversed in `ios/App/App/Info.plist` (`com.googleusercontent.apps.…`) | Google Cloud › 凭据 › OAuth client of type iOS |
 | Same ID on the site | `GOOGLE_NATIVE_CLIENT_IDS` in `wrangler.jsonc` (test site first) | as above |
 | Team ID | chosen in Xcode › Signing & Capabilities › Team | developer.apple.com › Membership |
+| `GoogleService-Info.plist` | drag into Xcode's App folder (tick "Copy items if needed", target App) | Firebase › 项目设置 › iOS app |
 
 Sign in with Apple needs nothing filled in: the site checks Apple's token against the bundle ID
 (`APPLE_NATIVE_CLIENT_IDS`, on the test site already).

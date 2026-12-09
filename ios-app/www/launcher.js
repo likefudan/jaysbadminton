@@ -55,7 +55,17 @@
   }
 
   if (adding) return chooser();
-  get("current").then((origin) => {
+  // Opened by tapping a notification: its page (any group's), else the last group.
+  let tapped = null;
+  const push = window.Capacitor?.Plugins?.FirebaseMessaging;
+  push
+    ?.addListener("notificationActionPerformed", (e) => {
+      const url = e?.notification?.data?.url;
+      if (typeof url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) tapped = url;
+    })
+    .catch(() => {});
+  Promise.all([get("current"), new Promise((r) => setTimeout(r, 200))]).then(([origin]) => {
+    if (tapped) return location.replace(tapped);
     const known = C.groups.filter((g) => g.origin === origin)[0];
     if (known) location.replace(`${origin}/me`);
     else chooser();

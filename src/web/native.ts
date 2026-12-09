@@ -167,3 +167,60 @@ export async function appLinkApple(): Promise<void> {
   await initialized;
   await api("/api/auth/apple/link", { identityToken: await nativeToken(p, "apple", ["email"]) });
 }
+
+/** Whether this is the iPhone app, which reads 「健康」 itself (no Shortcut). */
+export const appReadsHealth = () => !!plugin("Calories")?.read;
+
+/**
+ * The active energy between two Pacific times ("YYYY-MM-DD HH:mm", as the site gives them to the
+ * Shortcut), read from Apple Health by the app (ios-app CaloriesPlugin). The first time, iOS asks.
+ */
+export async function appReadCalories(start: string, end: string): Promise<number> {
+  const p = plugin("Calories");
+  if (!p?.read) throw new Error("no Health in this app");
+  try {
+    const r = (await p.read({ start, end, timeZone: "America/Los_Angeles" })) as { kcal?: number };
+    if (typeof r?.kcal === "number") return r.kcal;
+  } catch {
+    // Health not available or not allowed: said below.
+  }
+  throw new Error(tk("没能从「健康」读取，请在 iPhone 设置 › 健康 › 数据访问与设备里允许 Badminton Rally 读取。"));
+}
+
+/* ---- Push in the iPhone app: Firebase Cloud Messaging (@capacitor-firebase/messaging) ---- */
+
+/** Whether push here goes through the app (an FCM token) rather than the browser's Web Push. */
+export const appPush = () => !!plugin("FirebaseMessaging")?.getToken;
+
+/** granted / denied / prompt, as iOS has it for this app. */
+export async function appPushPermission(ask: boolean): Promise<string> {
+  const p = plugin("FirebaseMessaging");
+  const r = (await (ask ? p?.requestPermissions?.() : p?.checkPermissions?.())) as { receive?: string } | undefined;
+  return r?.receive ?? "denied";
+}
+
+/** This phone's FCM token: the same for every group's site, each site keeps its own copy. */
+export async function appPushToken(): Promise<string> {
+  const r = (await plugin("FirebaseMessaging")?.getToken?.()) as { token?: string } | undefined;
+  if (!r?.token) throw new Error(tk("App 没能开启推送，请稍后再试"));
+  return r.token;
+}
+
+let tapListening = false;
+/**
+ * A tap on a notification opens its page: a whole address (fcm.ts), as the push may be from
+ * another group than the site on screen.
+ */
+export function listenForAppNotificationTaps(): void {
+  const p = plugin("FirebaseMessaging") as
+    | (Plugin & { addListener?: (event: string, cb: (e: unknown) => void) => Promise<unknown> })
+    | null;
+  if (!p?.addListener || tapListening) return;
+  tapListening = true;
+  void p
+    .addListener("notificationActionPerformed", (e) => {
+      const url = (e as { notification?: { data?: { url?: unknown } } })?.notification?.data?.url;
+      if (typeof url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) location.assign(url);
+    })
+    .catch(() => {});
+}

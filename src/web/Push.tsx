@@ -3,6 +3,7 @@ import { api } from "./api";
 import { Card, SettingRow, useAction } from "./components";
 import { isIos, standalone } from "./Install";
 import { t } from "./i18n";
+import { appPush, appPushPermission, appPushToken } from "./native";
 
 /**
  * 推送通知: a new event opening for sign-up and their own bill, sent to this browser (sw.js shows
@@ -76,11 +77,49 @@ const synced = {
 };
 
 /**
+ * In the iPhone app push goes through the app (an FCM token, the same for every group's site):
+ * which member of this site turned it on here, with the token they handed over. Per site, as
+ * localStorage is.
+ */
+const APP_KEY = "app-push:";
+const appSaved = {
+  get(memberId: string): string | null {
+    try {
+      return localStorage.getItem(APP_KEY + memberId);
+    } catch {
+      return null;
+    }
+  },
+  set(memberId: string, token: string | null) {
+    try {
+      if (token) localStorage.setItem(APP_KEY + memberId, token);
+      else localStorage.removeItem(APP_KEY + memberId);
+    } catch {}
+  },
+  all(): [string, string][] {
+    try {
+      return Object.keys(localStorage)
+        .filter((k) => k.startsWith(APP_KEY))
+        .map((k) => [k.slice(APP_KEY.length), localStorage.getItem(k) ?? ""]);
+    } catch {
+      return [];
+    }
+  },
+};
+
+/**
  * 退出 Google 登录: this browser stops getting the signed-in member's pushes. The browser's own
  * subscription is only dropped when it was theirs (not someone else's link page in this browser).
  */
 export async function stopPush() {
   try {
+    if (appPush()) {
+      for (const [memberId, fcmToken] of appSaved.all()) {
+        const { removed } = await api<{ removed: boolean }>("/api/m/session/push/unsubscribe", { fcmToken });
+        if (removed) appSaved.set(memberId, null);
+      }
+      return;
+    }
     if (!supported()) return;
     const sub = await current();
     if (!sub) return;
@@ -98,6 +137,25 @@ export function usePush(base: string, home: string, memberId: string) {
   useEffect(() => {
     let alive = true;
     (async (): Promise<PushState> => {
+      if (appPush()) {
+        const permission = await appPushPermission(false);
+        if (permission === "denied") return "denied";
+        const saved = appSaved.get(memberId);
+        if (permission !== "granted" || !saved) return "off";
+        // At most hourly: the token may have changed, or the server dropped it (a link reset).
+        const key = `push-synced:${memberId}:app`;
+        if (!synced.recently(key)) {
+          try {
+            const fcmToken = await appPushToken();
+            await api(`${base}/push/subscribe`, { fcmToken });
+            appSaved.set(memberId, fcmToken);
+            synced.mark(key);
+          } catch {
+            /* offline or a hiccup: try again next visit */
+          }
+        }
+        return "on";
+      }
       // iPhone and iPad only offer push to the site added to the home screen and opened from there.
       if (isIos() && !standalone()) return "ios-install";
       if (!supported()) return "unsupported";
@@ -135,6 +193,18 @@ export function usePush(base: string, home: string, memberId: string) {
 
   const enable = () =>
     action.run(async () => {
+      if (appPush()) {
+        const permission = await appPushPermission(true);
+        if (permission !== "granted") {
+          setState(permission === "denied" ? "denied" : "off");
+          return;
+        }
+        const fcmToken = await appPushToken();
+        await api(`${base}/push/subscribe`, { fcmToken, welcome: true });
+        appSaved.set(memberId, fcmToken);
+        setState("on");
+        return;
+      }
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
         setState(permission === "denied" ? "denied" : "off");
@@ -167,6 +237,13 @@ export function usePush(base: string, home: string, memberId: string) {
 
   const disable = () =>
     action.run(async () => {
+      const fcmToken = appPush() ? appSaved.get(memberId) : null;
+      if (fcmToken) {
+        await api(`${base}/push/unsubscribe`, { fcmToken });
+        appSaved.set(memberId, null);
+        setState("off");
+        return;
+      }
       const sub = await current();
       if (sub) {
         await api(`${base}/push/unsubscribe`, { endpoint: sub.endpoint });
@@ -211,7 +288,11 @@ export function PushRow(props: { base: string; home: string; memberId: string })
             </p>
           )}
           {push.state === "denied" && (
-            <p class="hint">{t("你之前拒绝了这个网站的通知。请在浏览器的网站设置里允许通知，然后刷新页面。")}</p>
+            <p class="hint">
+              {appPush()
+                ? t("你之前关掉了 App 的通知。请在 iPhone 设置 › 通知 › Badminton Rally 里允许通知。")
+                : t("你之前拒绝了这个网站的通知。请在浏览器的网站设置里允许通知，然后刷新页面。")}
+            </p>
           )}
           {push.state === "other" && (
             <p class="hint">

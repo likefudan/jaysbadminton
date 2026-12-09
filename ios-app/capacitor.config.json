@@ -3,13 +3,42 @@
   "appName": "Badminton Rally",
   "webDir": "www",
   "server": {
-    "allowNavigation": ["jaysbadminton.llmat.dev", "*.jaysbadminton.llmat.dev", "*.llmat.dev"]
+    "allowNavigation": [
+      "jaysbadminton.llmat.dev",
+      "*.jaysbadminton.llmat.dev",
+      "*.llmat.dev"
+    ]
   },
   "ios": {
     "contentInset": "never",
     "limitsNavigationsToAppBoundDomains": false
   },
   "plugins": {
-    "SocialLogin": { "providers": { "google": true, "apple": true, "facebook": false, "twitter": false } }
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "apple": true,
+        "facebook": false,
+        "twitter": false
+      }
+    },
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "alert",
+        "badge",
+        "sound"
+      ]
+    }
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "packageOptions": {
+          "@capacitor-firebase/messaging": {
+            "symlink": true
+          }
+        }
+      }
+    }
   }
 }
