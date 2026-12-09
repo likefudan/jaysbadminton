@@ -89,6 +89,8 @@ if (process.env.EMAIL_FROM) secrets.EMAIL_FROM = process.env.EMAIL_FROM;
 if (process.env.AZURE_FOUNDRY_API_KEY) secrets.AZURE_FOUNDRY_API_KEY = process.env.AZURE_FOUNDRY_API_KEY;
 // Pushes to the phone apps go through Firebase (src/worker/fcm.ts); browsers' Web Push doesn't need it.
 if (process.env.FCM_SERVICE_ACCOUNT) secrets.FCM_SERVICE_ACCOUNT = process.env.FCM_SERVICE_ACCOUNT;
+// Deleting an account revokes the iPhone app's Sign in with Apple access (src/worker/appleTokens.ts).
+if (process.env.APPLE_SIGNIN_KEY) secrets.APPLE_SIGNIN_KEY = process.env.APPLE_SIGNIN_KEY;
 
 if (!existing.has("TOKEN_KEY")) {
   if (backup) {

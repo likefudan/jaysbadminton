@@ -1,3 +1,4 @@
+import { appleSubOf, revokeAppleToken } from "./appleTokens";
 import { now } from "./db";
 import type { Env } from "./env";
 import { LIVE_SQL } from "./events";
@@ -53,6 +54,8 @@ export async function eraseMember(env: Env, m: MemberRow, again = false): Promis
   const suffix = `（${m.id}）`;
   const was = again && m.username.endsWith(suffix) ? m.username.slice(0, -suffix.length) : m.username;
   const gone = (sql: string) => db.prepare(sql).bind(m.id);
+  // Apple asks the app to give up its access too (App Store 5.1.1(v)); best effort, never blocks.
+  await revokeAppleToken(env, appleSubOf(m));
   const [deleted] = await db.batch([
     db
       .prepare(
