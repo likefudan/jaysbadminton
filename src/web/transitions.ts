@@ -1,4 +1,27 @@
-type Transitioning = Document & { startViewTransition?: (update: () => Promise<void>) => { finished: Promise<void> } };
+type Transitioning = Document & {
+  startViewTransition?: (update: () => Promise<void>) => {
+    finished: Promise<void>;
+    ready?: Promise<void>;
+    updateCallbackDone?: Promise<void>;
+  };
+};
+
+/**
+ * The bars that stay put while the page changes. A name may be on one element only, and while the
+ * router swaps pages both pages' bars can be there: the last one (the page being shown) keeps it.
+ */
+function nameBars() {
+  const named: [string, string][] = [
+    [".topbar", "topbar"],
+    [".app-tabs", "app-tabs"],
+  ];
+  for (const [selector, name] of named) {
+    const bars = document.querySelectorAll<HTMLElement>(selector);
+    bars.forEach((el, i) => {
+      el.style.viewTransitionName = i === bars.length - 1 ? name : "none";
+    });
+  }
+}
 
 /**
  * Going from page to page as in an app (Ke Li 2026-11-15): an event's page slides in from the
@@ -35,13 +58,23 @@ export function startTransitions() {
     root.dataset.nav = a.pathname.startsWith("/e/") ? "in" : "fade";
     const done = () => delete root.dataset.nav;
     try {
-      doc
-        .startViewTransition?.(() => {
-          go(url);
-          // The router draws the new page in a moment (no frames are drawn while the browser waits here).
-          return new Promise<void>((drawn) => setTimeout(() => setTimeout(drawn, 0), 0));
-        })
-        .finished.then(done, done);
+      nameBars();
+      const t = doc.startViewTransition?.(() => {
+        go(url);
+        // The router draws the new page in a moment (no frames are drawn while the browser waits here).
+        return new Promise<void>((drawn) =>
+          setTimeout(() =>
+            setTimeout(() => {
+              nameBars();
+              drawn();
+            }, 0),
+          ),
+        );
+      });
+      // A transition that can't run (two pages on screen at once) still changes the page: no error.
+      t?.ready?.catch(() => {});
+      t?.updateCallbackDone?.catch(() => {});
+      t?.finished.then(done, done);
     } catch {
       done();
       go(url);
