@@ -30,6 +30,12 @@
     // Read-only; the site runs the same without it. Sites in sites.json take it only with "hub": true.
     "HUB_ORIGIN": "https://badminton.llmat.dev",
     "ORGANIZERS": "1",
+    // The iPhone app (ios-app/): Sign in with Apple checks Apple's token against the app's bundle ID,
+    // and the Sign in with Apple key (its .p8 is the secret APPLE_SIGNIN_KEY) gives an account's Apple
+    // access back to Apple when it is deleted (appleTokens.ts). The sites in sites.json take these too.
+    "APPLE_NATIVE_CLIENT_IDS": "dev.llmat.badminton",
+    "APPLE_TEAM_ID": "U7KRQHKSH9",
+    "APPLE_KEY_ID": "JA89F6623B",
     "SPONSOR_NAME": "Z3 Enterprise",
     "SPONSOR_URL": "https://www.z3enterprise.com/"
   },
@@ -91,8 +97,7 @@
         // 总入口 (src/worker/hub.ts): on the test site only for now; a production site gets it when
         // Ke Li turns that group on.
         "HUB_ORIGIN": "https://badminton.llmat.dev",
-        // Sign in with Apple in the iPhone app (ios-app/, googleAuth.ts): the app's bundle ID. Test site
-        // only while the app is being built; production sites get it before the app goes out.
+        // The iPhone app, as in production above (an env's vars don't inherit the top-level ones).
         "APPLE_NATIVE_CLIENT_IDS": "dev.llmat.badminton",
         // The Sign in with Apple key (its .p8 is the secret APPLE_SIGNIN_KEY): gives an account's Apple
         // access back to Apple when it is deleted (appleTokens.ts).

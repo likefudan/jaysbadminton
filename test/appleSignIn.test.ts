@@ -9,7 +9,14 @@ import worker from "../src/worker/index";
  * sign in with Apple alone and apply to join.
  */
 const ORIGIN = "https://jaysbadminton.test";
-const web = { ...env, GOOGLE_CLIENT_ID: "web-client", GOOGLE_CLIENT_SECRET: "test-secret", SITE_ORIGIN: ORIGIN };
+// No app IDs: wrangler.jsonc gives the bundle ID to every site, so the off case clears it.
+const web = {
+  ...env,
+  GOOGLE_CLIENT_ID: "web-client",
+  GOOGLE_CLIENT_SECRET: "test-secret",
+  SITE_ORIGIN: ORIGIN,
+  APPLE_NATIVE_CLIENT_IDS: "",
+};
 const withApps = { ...web, GOOGLE_NATIVE_CLIENT_IDS: "ios-client", APPLE_NATIVE_CLIENT_IDS: "dev.llmat.badminton" };
 
 const call = (path: string, body: unknown, cookie = "", bindings: object = withApps, origin = ORIGIN) =>
