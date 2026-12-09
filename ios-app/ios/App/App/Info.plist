@@ -38,6 +38,9 @@
 	<string>扫群的分享二维码加入群。</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>读取你打球时段的活动能量，算出这场活动消耗的卡路里。只读这一项，不读其他健康数据。</string>
+	<!-- Only standard HTTPS: no export compliance questions on each upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
