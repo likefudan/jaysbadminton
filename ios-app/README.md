@@ -10,7 +10,8 @@ web page can't do on an iPhone, and what the App Store asks of an app (guideline
 | Sign in with Apple (App Store 4.8) and with the phone's Google account | `src/web/native.ts` → `POST /api/auth/native/apple` / `google` | built, Google needs the iOS client ID |
 | Push through Firebase (FCM → APNs): 个人信息 › 推送通知 turns it on per group; a tap opens the page, of any group | `src/web/Push.tsx`, `native.ts`, `src/worker/fcm.ts` | built, needs `GoogleService-Info.plist` + `FCM_SERVICE_ACCOUNT` |
 | Read calories from Apple Health with one tap (no Shortcut) | `ios/App/App/CapacitorView.swift` (CaloriesPlugin), `src/web/Calories.tsx` | built |
-| Join a group by QR code / invite link instead of the built-in list | | later |
+| Join a group by scanning its QR code (any link of a group's site: its share card, an event link); the group is remembered and its real name shown once its site opens | `www/launcher.js` (`@capacitor/barcode-scanner`), `rememberAppGroupName` in `src/web/native.ts` | built |
+| App icon and launch screen: the coral shuttlecock of the sites, on the sites' warm white | `ios/App/App/Assets.xcassets` | built |
 
 Store name 「Badminton Rally - 约球」, name under the icon 「Badminton Rally」, bundle ID
 `dev.llmat.badminton` (the same as the Android app).

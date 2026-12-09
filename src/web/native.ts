@@ -85,6 +85,16 @@ export async function appGroups(): Promise<AppGroup[]> {
   }
 }
 
+/** Keeps the name the app shows for this site up to date: a group added by its QR code starts with
+ * its address as the name, and a group can be renamed. */
+export async function rememberAppGroupName(groups: AppGroup[], name: string): Promise<AppGroup[]> {
+  const here = groups.find((g) => g.origin === location.origin);
+  if (!here || !name || here.name === name) return groups;
+  const next = groups.map((g) => (g === here ? { ...g, name } : g));
+  await setPref("groups", JSON.stringify(next));
+  return next;
+}
+
 /** Opens another group's site in the app, and remembers it as the one to open next time. */
 export async function openAppGroup(origin: string): Promise<void> {
   await setPref("current", origin);

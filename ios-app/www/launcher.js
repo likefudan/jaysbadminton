@@ -15,7 +15,55 @@
   // The pages of every group read the app's settings from here (native.ts appConfig()).
   set("app-config", JSON.stringify({ googleIosClientId: C.googleIosClientId, googleWebClientId: C.googleWebClientId }));
 
-  function open(group) {
+  // A group's own address from a scanned QR code: its share card (the site or one event, /e/…).
+  // Only the groups' sites (*.llmat.dev); anything else is not a group.
+  function groupLink(text) {
+    try {
+      const u = new URL(String(text).trim());
+      if (u.protocol !== "https:" || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.llmat\.dev$/.test(u.hostname)) return null;
+      if (u.hostname === "badminton.llmat.dev") return null; // the release site, not a group
+      return u;
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function scan() {
+    const scanner = window.Capacitor?.Plugins?.CapacitorBarcodeScanner;
+    if (!scanner) return;
+    scanner
+      .scanBarcode({
+        hint: 0, // QR code
+        scanInstructions: "对准群的分享二维码",
+        scanButton: false,
+        scanText: " ",
+        cameraDirection: 1,
+        scanOrientation: 3,
+      })
+      .then((r) => {
+        const u = groupLink(r?.ScanResult);
+        if (!u) return say("这不是羽毛球群的二维码。请扫群主或群友分享的群二维码、活动二维码。");
+        const known = C.groups.filter((g) => g.origin === u.origin)[0];
+        // The name is set right when the site opens (src/web/AppShell.tsx).
+        const group = known || { origin: u.origin, name: u.hostname.split(".")[0], color: "#d38a6c" };
+        return open(group, u.pathname.startsWith("/e/") ? u.pathname : "/me");
+      })
+      .catch(() => {});
+  }
+
+  function say(text) {
+    let p = document.getElementById("msg");
+    if (!p) {
+      p = document.createElement("p");
+      p.id = "msg";
+      p.className = "msg";
+      p.setAttribute("role", "alert");
+      app.insertBefore(p, app.children[2] || null);
+    }
+    p.textContent = text;
+  }
+
+  function open(group, path) {
     return get("groups")
       .then((raw) => {
         let mine = [];
@@ -26,13 +74,23 @@
         return Promise.all([set("groups", JSON.stringify(mine)), set("current", group.origin)]);
       })
       .then(() => {
-        location.href = `${group.origin}/me`;
+        location.href = group.origin + (path || "/me");
       });
   }
 
   function chooser() {
     app.innerHTML =
-      "<h1>选择你的群</h1><p class='sub'>选好后会打开那个群的网站，在里面登录。以后可以随时从右上角切换或添加别的群。</p>";
+      "<h1>加入你的群</h1><p class='sub'>扫群主或群友分享的群二维码（活动二维码也可以），就会打开那个群，在里面登录。以后可以随时从右上角切换或添加别的群。</p>";
+    const scanButton = document.createElement("button");
+    scanButton.type = "button";
+    scanButton.className = "scan";
+    scanButton.textContent = "扫码加入群";
+    scanButton.onclick = scan;
+    app.appendChild(scanButton);
+    const dev = document.createElement("p");
+    dev.className = "note";
+    dev.textContent = "或者直接选（开发版，正式版只留扫码）：";
+    app.appendChild(dev);
     C.groups.forEach((g) => {
       const b = document.createElement("button");
       b.className = "group";
@@ -48,10 +106,6 @@
       };
       app.appendChild(b);
     });
-    const note = document.createElement("p");
-    note.className = "note";
-    note.textContent = "开发版：群列表暂时写在 App 里。正式版改成扫群主给的二维码或打开邀请链接加入。";
-    app.appendChild(note);
   }
 
   if (adding) return chooser();
