@@ -5,7 +5,7 @@ import { shareColours } from "../shared/themes";
 import type { YearReview } from "../shared/types";
 import { kcalText } from "./Calories";
 import { SectionTitle } from "./components";
-import { useApi } from "./hooks";
+import { type Loaded, useApi } from "./hooks";
 import { t, tk } from "./i18n";
 import { Panel } from "./Panel";
 import { Avatar } from "./Avatar";
@@ -82,10 +82,17 @@ function Medal(props: { k: MilestoneKey; tier: number }) {
  * the badges in one row and the members they played with most (only here, never in the image).
  * Earlier the year was a card of its own under the profile card, whose counts didn't match it.
  */
-export function YearReviewTop(props: { base: string; me: MeCardProps }) {
+export function YearReviewTop(props: { base: string; me: MeCardProps; thisYear: Loaded<YearReview> }) {
   const [year, setYear] = useState<number | null>(null);
-  const [res] = useApi<YearReview>(`${props.base}/year${year ? `?year=${year}` : ""}`);
-  const r = res.state === "ok" ? res.data : null;
+  // This year comes with the page (个人信息 waits for it, so nothing jumps in later); another year
+  // from the arrows is loaded here, and the year shown stays until it is in.
+  const [other] = useApi<YearReview>(year ? `${props.base}/year?year=${year}` : "");
+  const res = year ? other : props.thisYear;
+  const [shown, setShown] = useState<YearReview | null>(null);
+  useEffect(() => {
+    if (res.state === "ok") setShown(res.data);
+  }, [res]);
+  const r = res.state === "ok" ? res.data : shown;
   return (
     <>
       <MeCard {...props.me}>{r && <YearInCard review={r} name={props.me.name} pick={setYear} />}</MeCard>
