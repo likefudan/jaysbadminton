@@ -136,35 +136,55 @@ const origins = async (key: string): Promise<string[]> => {
  * (#sso=…), or signs out when the app was signed out since this group was last open. True when the
  * page is being loaded afresh, so nothing should be drawn.
  */
-export async function appStart(): Promise<boolean> {
-  if (!capApp()) return false;
+export function appStart(): Promise<boolean> {
+  if (!capApp()) return Promise.resolve(false);
+  // Never a blank page: if signing in hangs, the page is drawn as it is.
+  return Promise.race([appStarting(), new Promise<boolean>((r) => setTimeout(() => r(false), 10_000))]);
+}
+async function appStarting(): Promise<boolean> {
   try {
     const here = location.origin;
     const out = await origins("app-out");
     const forget = () =>
       out.includes(here) ? setPref("app-out", JSON.stringify(out.filter((o) => o !== here))) : null;
-    const m = location.hash.match(/^#sso=([\w.-]+)(?:&code=([\w.%-]+))?$/);
-    if (m) {
-      const page = location.pathname + location.search;
-      history.replaceState(null, "", page);
-      try {
-        await api("/api/auth/app", { note: m[1], ...(m[2] ? { authorizationCode: decodeURIComponent(m[2]) } : {}) });
-      } catch {
-        // The note was refused or the site doesn't take part: the page offers signing in by hand.
-        sessionStorage.setItem(SSO_TRIED, "1");
-        return false;
-      }
-      await forget();
-      sessionStorage.removeItem(SSO_TRIED);
-      location.replace(page);
-      return true;
-    }
-    if (out.includes(here)) {
+    const signOutHere = async () => {
       await api("/api/auth/logout", {}).catch(() => {});
       await forget();
       location.replace("/login");
       return true;
+    };
+    const m = location.hash.match(/^#sso=([\w.-]+)&n=(\w+)(?:&code=([\w.%-]+))?$/);
+    if (m) {
+      const page = location.pathname + location.search;
+      history.replaceState(null, "", page);
+      // Only a note the app's first page came here with just now: it left this number beside it.
+      const expected = await pref("sso-nonce");
+      await plugin("Preferences")?.remove?.({ key: "sso-nonce" });
+      let kept = false;
+      // The app was signed out since: whoever was signed in here goes first, whatever comes next.
+      const stale = out.includes(here);
+      if (stale) await api("/api/auth/logout", {}).catch(() => {});
+      await forget();
+      try {
+        if (!expected || expected !== m[2]) throw new Error("not the app's note");
+        const r = await api<{ kept?: boolean }>("/api/auth/app", {
+          note: m[1],
+          ...(m[3] ? { authorizationCode: decodeURIComponent(m[3]) } : {}),
+        });
+        kept = r.kept === true;
+      } catch {
+        // The note was refused or the site doesn't take part: the page offers signing in by hand.
+        sessionStorage.setItem(SSO_TRIED, "1");
+        if (stale) location.replace("/login");
+        return stale;
+      }
+      sessionStorage.removeItem(SSO_TRIED);
+      // Already signed in here by hand as a member, with an account that isn't the app's: left so.
+      if (kept) await keepOwnSignIn((await appGroups()).find((g) => g.origin === here)?.name ?? location.hostname);
+      location.replace(page);
+      return true;
     }
+    if (out.includes(here)) return signOutHere();
   } catch {
     // No storage or no bridge: the page works as it does without the app's account.
   }

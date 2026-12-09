@@ -417,12 +417,20 @@ googleRoutes.post("/app", async (c) => {
   };
   const google = who(payload.google),
     apple = who(payload.apple);
-  if (google && !apple && /^[\w-]{1,255}$/.test(google.sub)) {
+  // Someone signed in here by hand as a member, opening the group with an app account this group
+  // doesn't know (they joined with another Google account): they stay signed in as they are.
+  const keep = async (known: boolean) => !known && !!(await googleSessionMember(c)).member;
+  // Each kind of account only where the site itself signs it in.
+  if (google && !apple && /^[\w-]{1,255}$/.test(google.sub) && googleEnabled(c.env)) {
+    const member = !!(await memberByGoogle(c.env, google.sub));
+    if (await keep(member)) return c.json({ ok: true, member: true, kept: true });
     await startSession(c, google.sub, google.email, profilePicture(google.picture));
-    return c.json({ ok: true, member: !!(await memberByGoogle(c.env, google.sub)) });
+    return c.json({ ok: true, member });
   }
-  if (apple && !google && /^[\w.-]{1,255}$/.test(apple.sub))
+  if (apple && !google && /^[\w.-]{1,255}$/.test(apple.sub) && appleSignInEnabled(c.env)) {
+    if (await keep(!!(await memberByApple(c.env, apple.sub)))) return c.json({ ok: true, member: true, kept: true });
     return c.json({ ok: true, member: await signInApple(c, apple.sub, apple.email, body.authorizationCode) });
+  }
   throw failed;
 });
 

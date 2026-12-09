@@ -71,15 +71,14 @@ async function asker(
   env: Env,
   authorization: string | undefined,
 ): Promise<{ email: string; sub: string | null; apple: string | null }> {
-  const payload = await hubSigned(env, authorization?.match(/^Bearer (.+)$/)?.[1], ["email"]);
-  // A note that signs the app in (googleAuth.ts) is not a question, and the other way round.
-  if (typeof payload.email !== "string" || !payload.email || payload.use !== undefined)
+  const payload = await hubSigned(env, authorization?.match(/^Bearer (.+)$/)?.[1], []);
+  const apple = typeof payload.apple === "string" && /^[\w.-]{1,255}$/.test(payload.apple) ? payload.apple : null;
+  const email = typeof payload.email === "string" ? payload.email.toLowerCase() : "";
+  // About an Apple ID alone (no address, so a site from before this never goes by one), or a Google
+  // account. A note that signs the app in (googleAuth.ts) is not a question, and the other way round.
+  if ((apple ? !!email : !email) || payload.use !== undefined)
     throw new HttpError(401, "hub_refused", "总入口的请求无效");
-  return {
-    email: payload.email.toLowerCase(),
-    sub: typeof payload.sub === "string" && payload.sub ? payload.sub : null,
-    apple: typeof payload.apple === "string" && /^[\w.-]{1,255}$/.test(payload.apple) ? payload.apple : null,
-  };
+  return { email, sub: !apple && typeof payload.sub === "string" && payload.sub ? payload.sub : null, apple };
 }
 
 export async function hubAnswer(

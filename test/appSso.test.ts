@@ -9,7 +9,14 @@ import worker from "../src/worker/index";
  */
 const ORIGIN = "https://jaysbadminton.test";
 const HUB = "https://hub.test";
-const site = { ...env, HUB_ORIGIN: HUB, SITE_ORIGIN: ORIGIN };
+const site = {
+  ...env,
+  HUB_ORIGIN: HUB,
+  SITE_ORIGIN: ORIGIN,
+  GOOGLE_CLIENT_ID: "web-client",
+  GOOGLE_CLIENT_SECRET: "test-secret",
+  APPLE_NATIVE_CLIENT_IDS: "dev.llmat.badminton",
+};
 
 let key: CryptoKey, jwk: object;
 beforeAll(async () => {
@@ -44,11 +51,11 @@ async function note(claims: Record<string, unknown>, o: Opt = {}) {
 }
 const alice = { use: "signin", google: { sub: "google-alice", email: "alice@gmail.com" } };
 
-const enter = (body: unknown, bindings: object = site, origin = ORIGIN) =>
+const enter = (body: unknown, bindings: object = site, origin = ORIGIN, cookie = "") =>
   worker.fetch(
     new Request(`${ORIGIN}/api/auth/app`, {
       method: "POST",
-      headers: { Origin: origin, "Content-Type": "application/json" },
+      headers: { Origin: origin, "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) },
       body: JSON.stringify(body),
     }),
     bindings as typeof env,
@@ -98,6 +105,36 @@ describe("signing a group's page in with the app's account", () => {
     expect(await session(res)).toMatchObject({ signedIn: true, hasMember: false, apple: true });
   });
 
+  it("leaves a member signed in by hand as they are when the app's account is nobody here", async () => {
+    const mine = await enter({ note: await note(alice) });
+    const cookie = mine.headers.get("Set-Cookie")!.match(/jb_member=([^; ,]+)/)![0];
+    const stranger = { use: "signin", google: { sub: "google-new", email: "new@gmail.com" } };
+    let res = await enter({ note: await note(stranger) }, site, ORIGIN, cookie);
+    expect(await res.json()).toEqual({ ok: true, member: true, kept: true });
+    expect(res.headers.get("Set-Cookie") ?? "").not.toContain("jb_member=");
+    res = await enter(
+      { note: await note({ use: "signin", apple: { sub: "apple-new", email: "n@privaterelay.appleid.com" } }) },
+      site,
+      ORIGIN,
+      cookie,
+    );
+    expect(await res.json()).toEqual({ ok: true, member: true, kept: true });
+    // An app account that is a member here takes over, as it is who the app is.
+    res = await enter(
+      { note: await note({ use: "signin", google: { sub: "google-bob", email: "bob@gmail.com" } }) },
+      site,
+      ORIGIN,
+      cookie,
+    );
+    expect(await session(res)).toMatchObject({ email: "bob@gmail.com", hasMember: true });
+  });
+
+  it("signs in each kind of account only where the site itself does", async () => {
+    const bob = { use: "signin", apple: { sub: "apple-bob", email: "r@privaterelay.appleid.com" } };
+    expect((await enter({ note: await note(bob) }, { ...site, APPLE_NATIVE_CLIENT_IDS: "" })).status).toBe(401);
+    expect((await enter({ note: await note(alice) }, { ...site, GOOGLE_CLIENT_ID: "" })).status).toBe(401);
+  });
+
   it("refuses anything the 总入口 didn't sign as a sign-in for this site just now", async () => {
     const refused = async (n: string) => {
       const res = await enter({ note: n });
@@ -130,10 +167,10 @@ describe("signing a group's page in with the app's account", () => {
       return { status: res.status, data: (await res.json()) as { member?: { name: string } | null } };
     };
     expect((await ask({ ...alice, email: "alice@gmail.com" })).status).toBe(401);
-    expect((await ask({ email: "r@privaterelay.appleid.com", apple: "apple-bob" })).data.member).toMatchObject({
-      name: "Bob",
-    });
-    // By the Apple ID alone: an address a member holds doesn't make an Apple ID theirs.
-    expect((await ask({ email: "alice@gmail.com", apple: "apple-stranger" })).data.member).toBeNull();
+    expect((await ask({ apple: "apple-bob" })).data.member).toMatchObject({ name: "Bob" });
+    expect((await ask({ apple: "apple-stranger" })).data.member).toBeNull();
+    // By the Apple ID alone: a question that also names an address, or names nobody, is refused.
+    expect((await ask({ email: "alice@gmail.com", apple: "apple-stranger" })).status).toBe(401);
+    expect((await ask({})).status).toBe(401);
   });
 });

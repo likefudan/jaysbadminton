@@ -85,6 +85,9 @@
     const plain = () => {
       location.href = group.origin + safePath(path);
     };
+    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(
+      "",
+    );
     return Promise.all([get("app-pass"), json("groups", []), json("app-entered", []), remember(group)])
       .then(([pass, mine, entered]) => {
         // Signed in on its own page with another account: left that way.
@@ -94,8 +97,10 @@
           Promise.all([
             set("app-entered", JSON.stringify(entered.filter((o) => o !== group.origin).concat(group.origin))),
             appleCode(),
+            // The page takes only the note that came with this number (native.ts appStart).
+            set("sso-nonce", nonce),
           ]).then(([, code]) => {
-            location.href = `${group.origin}${safePath(path)}#sso=${r.note}${code ? `&code=${encodeURIComponent(code)}` : ""}`;
+            location.href = `${group.origin}${safePath(path)}#sso=${r.note}&n=${nonce}${code ? `&code=${encodeURIComponent(code)}` : ""}`;
           }),
         );
       })
@@ -117,23 +122,29 @@
   function socialLogin() {
     const p = P().SocialLogin;
     if (!p) return null;
-    initialized ??= p.initialize(
-      onIos
-        ? Object.assign(
-            { apple: {} },
-            C.googleIosClientId
-              ? {
-                  google: Object.assign(
-                    { iOSClientId: C.googleIosClientId, mode: "online" },
-                    C.googleWebClientId ? { iOSServerClientId: C.googleWebClientId } : {},
-                  ),
-                }
-              : {},
-          )
-        : C.googleWebClientId
-          ? { google: { webClientId: C.googleWebClientId, mode: "online" } }
-          : {},
+    initialized ??= Promise.resolve().then(() =>
+      p.initialize(
+        onIos
+          ? Object.assign(
+              { apple: {} },
+              C.googleIosClientId
+                ? {
+                    google: Object.assign(
+                      { iOSClientId: C.googleIosClientId, mode: "online" },
+                      C.googleWebClientId ? { iOSServerClientId: C.googleWebClientId } : {},
+                    ),
+                  }
+                : {},
+            )
+          : C.googleWebClientId
+            ? { google: { webClientId: C.googleWebClientId, mode: "online" } }
+            : {},
+      ),
     );
+    // A failed start is tried again at the next tap.
+    initialized.catch(() => {
+      initialized = null;
+    });
     return p;
   }
   const ways = () => ({
@@ -149,7 +160,7 @@
 
   function signIn(provider) {
     const p = socialLogin();
-    return initialized
+    return (initialized || Promise.reject())
       .then(() =>
         p.login({
           provider: provider,
@@ -422,7 +433,9 @@
       true,
     );
   }
-  if (query.has("groups") || query.has("add")) return home(false);
+  // Never a blank page: whatever goes wrong, the groups this phone knows or the sign-in page.
+  const show = (auto) => home(auto).catch(() => home(false, true).catch(loginPage));
+  if (query.has("groups") || query.has("add")) return show(false);
   // Opened by tapping a notification: its page (any group's), else 「我的群」 (or the only group).
   let tapped = null;
   const push = P().FirebaseMessaging;
@@ -435,5 +448,5 @@
       }),
     ).catch(() => {});
   } catch {}
-  return new Promise((r) => setTimeout(r, 200)).then(() => (tapped ? location.replace(tapped) : home(true)));
+  return new Promise((r) => setTimeout(r, 200)).then(() => (tapped ? location.replace(tapped) : show(true)));
 })();

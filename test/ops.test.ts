@@ -876,6 +876,7 @@ describe("the phone app's account: one sign-in for every group", () => {
     const q = await claims(asked.find((a) => a.url.includes("sbbc"))!.token);
     expect(q).toMatchObject({ apple: "001234.apple.0001" });
     expect(q.sub).toBeUndefined();
+    expect(q.email).toBeUndefined();
     // Nothing without a pass, with a forged one, or with a note meant for a site.
     expect((await app("/api/app/groups", {})).status).toBe(401);
     expect((await app("/api/app/groups", {}, "a.b.c")).status).toBe(401);
