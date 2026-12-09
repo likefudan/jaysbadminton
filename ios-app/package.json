@@ -1,0 +1,17 @@
+{
+  "name": "badminton-rally-ios",
+  "private": true,
+  "description": "The iPhone app (Capacitor shell around the group sites). Built on a Mac with Xcode: see README.md.",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capgo/capacitor-social-login": "^9.0.2"
+  }
+}

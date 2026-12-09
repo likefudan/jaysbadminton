@@ -1,0 +1,78 @@
+:root {
+  --bg: #f7f4ef;
+  --surface: #fff;
+  --edge: #e9e3da;
+  --text: #1f1d1a;
+  --muted: #6f6962;
+  --acc: #d38a6c;
+  --acc-ink: #ad5c3e;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171513;
+    --surface: #211e1b;
+    --edge: #332f2a;
+    --text: #f3efe9;
+    --muted: #a19a90;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    16px -apple-system,
+    system-ui,
+    sans-serif;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+main {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 28px 18px;
+}
+h1 {
+  font-size: 28px;
+  margin: 12px 4px 6px;
+}
+p.sub {
+  color: var(--muted);
+  margin: 0 4px 22px;
+  line-height: 1.5;
+}
+.group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  margin: 0 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.group b {
+  flex: 1;
+  font-size: 17px;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.tag {
+  font-size: 12px;
+  color: var(--muted);
+}
+.note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 18px 4px;
+}

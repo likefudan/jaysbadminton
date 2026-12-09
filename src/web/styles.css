@@ -8915,3 +8915,65 @@ html[data-nav="in"]::view-transition-new(root) {
 .score-save {
   width: 100%;
 }
+
+/* ---- iPhone app only (AppShell.tsx): Apple sign-in, the 「切换群」 button and its list ---- */
+.app-sign-in {
+  display: grid;
+  gap: 10px;
+}
+.button.app-apple {
+  background: #000;
+  color: #fff;
+  border-color: #000;
+}
+[data-mode="dark"] .button.app-apple {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+.app-groups-pill {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px var(--font);
+  white-space: nowrap;
+}
+.app-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.app-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  background: none;
+  color: var(--text);
+  font: 16px var(--font);
+  text-align: left;
+}
+.app-group-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.app-group-name {
+  flex: 1;
+}
+.app-group[aria-current="true"] .app-group-name {
+  font-weight: 700;
+}
+.app-group-add {
+  color: var(--acc-ink);
+  font-weight: 600;
+  border-bottom: 0;
+}

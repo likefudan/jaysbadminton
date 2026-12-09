@@ -1,0 +1,15 @@
+{
+  "appId": "dev.llmat.badminton",
+  "appName": "Badminton Rally",
+  "webDir": "www",
+  "server": {
+    "allowNavigation": ["jaysbadminton.llmat.dev", "*.jaysbadminton.llmat.dev", "*.llmat.dev"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SocialLogin": { "providers": { "google": true, "apple": true, "facebook": false, "twitter": false } }
+  }
+}

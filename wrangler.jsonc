@@ -91,6 +91,9 @@
         // 总入口 (src/worker/hub.ts): on the test site only for now; a production site gets it when
         // Ke Li turns that group on.
         "HUB_ORIGIN": "https://badminton.llmat.dev",
+        // Sign in with Apple in the iPhone app (ios-app/, googleAuth.ts): the app's bundle ID. Test site
+        // only while the app is being built; production sites get it before the app goes out.
+        "APPLE_NATIVE_CLIENT_IDS": "dev.llmat.badminton",
         "SPONSOR_NAME": "Z3 Enterprise",
         "SPONSOR_URL": "https://www.z3enterprise.com/"
       },

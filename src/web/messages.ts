@@ -5,6 +5,35 @@
 // en: an empty string means nothing is shown (units such as 人 / 次 that English leaves out).
 
 export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
+  // iPhone app (AppShell.tsx, native.ts)
+  "通过 Apple 登录": { tw: "透過 Apple 登入", en: "Sign in with Apple" },
+  "使用 Google 登录": { tw: "使用 Google 登入", en: "Sign in with Google" },
+  "新朋友登录后填写资料申请入群，群主审核通过后就能报名。": {
+    tw: "新朋友登入後填寫資料申請入群，群主審核通過後就能報名。",
+    en: "New here? Sign in, fill in your details and ask to join. Once the Owner approves, you can sign up for events.",
+  },
+  我已经是群成员: { tw: "我已經是群成員", en: "I'm already a member" },
+  "用你在群里登记的 Google 账号登录一次，以后用 Apple 登录也能进来。": {
+    tw: "用你在群裡登記的 Google 帳號登入一次，以後用 Apple 登入也能進來。",
+    en: "Sign in once with the Google account the group knows you by. After that, Sign in with Apple works too.",
+  },
+  "用 Google 登录并关联": { tw: "用 Google 登入並關聯", en: "Sign in with Google and link" },
+  "这个 App 版本还不能用 Google 登录，请先在网页上登录。": {
+    tw: "這個 App 版本還不能用 Google 登入，請先在網頁上登入。",
+    en: "This version of the app can't sign in with Google yet. Please sign in on the website first.",
+  },
+  "我是新来的：在下面填写资料，申请入群。": {
+    tw: "我是新來的：在下面填寫資料，申請入群。",
+    en: "New here? Fill in your details below to ask to join.",
+  },
+  "登录没有完成，可以再试一次。": {
+    tw: "登入沒有完成，可以再試一次。",
+    en: "Sign-in didn't finish. You can try again.",
+  },
+  切换群: { tw: "切換群", en: "Switch group" },
+  添加群: { tw: "新增群", en: "Add group" },
+  我的群: { tw: "我的群", en: "My groups" },
+  加入新群: { tw: "加入新群", en: "Join another group" },
   // 抽奖
   "{time} 开奖": { tw: "{time} 開獎", en: "Draw at {time}" },
   "你的抽奖号 {n}": { tw: "你的抽獎號 {n}", en: "Your number: {n}" },

@@ -1,0 +1,53 @@
+# Badminton Rally: the iPhone app
+
+One app for every group (Ke Li 2026-12-08). It is a [Capacitor](https://capacitorjs.com/) shell: each
+group stays its own website (Worker + D1), and the app shows that website. What the app adds is what a
+web page can't do on an iPhone, and what the App Store asks of an app (guideline 4.2):
+
+| Feature | Where | Status |
+| --- | --- | --- |
+| Pick a group, remember it, switch groups (「切换群 ▾」 at the top right, Ke Li's option A) | `www/launcher.js`, `src/web/AppShell.tsx` | built |
+| Sign in with Apple (App Store 4.8) and with the phone's Google account | `src/web/native.ts` → `POST /api/auth/native/apple` / `google` | built, Google needs the iOS client ID |
+| Push through Firebase (FCM → APNs) | `src/worker/fcm.ts` (#316) | next |
+| Read calories from Apple Health | | next |
+| Join a group by QR code / invite link instead of the built-in list | | later |
+
+Store name 「Badminton Rally - 约球」, name under the icon 「Badminton Rally」, bundle ID
+`dev.llmat.badminton` (the same as the Android app).
+
+## What has to be filled in (not secrets)
+
+| What | Where | From |
+| --- | --- | --- |
+| Google iOS client ID | `www/config.js` `googleIosClientId`, and reversed in `ios/App/App/Info.plist` (`com.googleusercontent.apps.…`) | Google Cloud › 凭据 › OAuth client of type iOS |
+| Same ID on the site | `GOOGLE_NATIVE_CLIENT_IDS` in `wrangler.jsonc` (test site first) | as above |
+| Team ID | chosen in Xcode › Signing & Capabilities › Team | developer.apple.com › Membership |
+
+Sign in with Apple needs nothing filled in: the site checks Apple's token against the bundle ID
+(`APPLE_NATIVE_CLIENT_IDS`, on the test site already).
+
+## Building on a Mac and running it on your iPhone
+
+No App Store Connect record is needed for this (Ke Li 2026-12-09: listing comes last).
+
+1. Install Xcode from the App Store, open it once, and sign in under Xcode › Settings › Accounts with
+   the Apple developer account.
+2. Install Node.js 24 or newer (`brew install node`).
+3. In this folder:
+   ```sh
+   cd ios-app
+   npm install
+   npx cap sync ios
+   npx cap open ios
+   ```
+4. In Xcode: select the **App** target › **Signing & Capabilities** › Team: your name (Personal
+   Team is not enough: pick the paid developer account). Xcode makes the signing certificate itself.
+5. Plug the iPhone in with a cable, trust the Mac on the phone, then on the phone turn on
+   Settings › Privacy & Security › **Developer Mode** (it appears after the first connection) and restart.
+6. Choose the iPhone at the top of Xcode and press ▶. The first time, the phone asks you to trust the
+   developer under Settings › General › VPN & Device Management.
+
+The app opens a list of groups; pick 「测试网站」 to try it on the test site.
+
+After changing anything in `www/` or the plugins, run `npx cap sync ios` again. Changes to the
+websites need nothing: the app always shows the live site.
