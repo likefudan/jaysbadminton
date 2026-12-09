@@ -30,7 +30,7 @@
 				<!-- Google sign-in returns here: the iOS client ID reversed, e.g.
 				     com.googleusercontent.apps.123-abc for 123-abc.apps.googleusercontent.com.
 				     Fill in with www/config.js googleIosClientId (README.md). -->
-				<string>com.googleusercontent.apps.REPLACE-WITH-IOS-CLIENT-ID</string>
+				<string>com.googleusercontent.apps.468014941494-1pt3rujha7k5vv3o5ukut38hmam8iav5</string>
 			</array>
 		</dict>
 	</array>

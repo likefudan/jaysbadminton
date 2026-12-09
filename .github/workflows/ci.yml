@@ -249,7 +249,10 @@ jobs:
       - run: npm run build
       - run: node scripts/resolve-d1.mjs staging
       - run: npx wrangler d1 migrations apply DB --remote --env staging
-      - run: npx wrangler deploy --env staging --var "APP_VERSION:main-${GITHUB_SHA:0:7}"
+      # The iPhone app's Google client ID (not secret, kept as the GitHub secret GOOGLE_OAUTH_IOS_CLIENT_ID).
+      - run: npx wrangler deploy --env staging --var "APP_VERSION:main-${GITHUB_SHA:0:7}" --var "GOOGLE_NATIVE_CLIENT_IDS:${GOOGLE_OAUTH_IOS_CLIENT_ID}"
+        env:
+          GOOGLE_OAUTH_IOS_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_IOS_CLIENT_ID }}
       - run: node scripts/sync-secrets.mjs staging
         env:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD_STAGING || secrets.ADMIN_PASSWORD }}

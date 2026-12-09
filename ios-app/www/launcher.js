@@ -112,12 +112,15 @@
   // Opened by tapping a notification: its page (any group's), else the last group.
   let tapped = null;
   const push = window.Capacitor?.Plugins?.FirebaseMessaging;
-  push
-    ?.addListener("notificationActionPerformed", (e) => {
-      const url = e?.notification?.data?.url;
-      if (typeof url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) tapped = url;
-    })
-    .catch(() => {});
+  // addListener may return the handle itself or a promise of it: never let it stop the launcher.
+  try {
+    Promise.resolve(
+      push?.addListener("notificationActionPerformed", (e) => {
+        const url = e?.notification?.data?.url;
+        if (typeof url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) tapped = url;
+      }),
+    ).catch(() => {});
+  } catch {}
   Promise.all([get("current"), new Promise((r) => setTimeout(r, 200))]).then(([origin]) => {
     if (tapped) return location.replace(tapped);
     const known = C.groups.filter((g) => g.origin === origin)[0];
