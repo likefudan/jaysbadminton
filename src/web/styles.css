@@ -5606,7 +5606,8 @@ ul.audit li:first-child {
 }
 .ai-slot .inline {
   margin-top: 4px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* Room for 「Claude Platform」 on a phone. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
 .ai-slot-model {
   grid-column: 1 / -1;
