@@ -3,10 +3,15 @@ import {
   AI_DAILY_CAP_DEFAULT,
   AI_DAILY_CAP_MAX,
   AI_EFFORTS,
+  AI_PROVIDERS,
   AI_USES,
   type AiChoice,
   type AiDaily,
   type AiEffort,
+  type AiPicks,
+  type AiProvider,
+  type AiSlot,
+  AI_SLOTS,
   type AiUse,
   aiCost,
   type PhotoUsage,
@@ -24,39 +29,51 @@ import { badRequest } from "./http";
  * DeepSeek: no reasoning effort) through Chat Completions. When the pick fails, Sonnet 5.5
  * on the same Azure answers instead.
  *
- * Claude Platform (Ke Li, 2026-12-10): with ANTHROPIC_API_KEY set, Anthropic's own API is the backup
- * for when Azure can't answer: the pick when it is a Claude model, else Sonnet 5.5. Without an Azure
- * key it answers alone.
+ * 首选 + 备选 (Ke Li, 2026-12-10): each use has a first choice and a backup that answers when the
+ * first can't, and each runs on Azure or on Claude Platform (Anthropic's own API, ANTHROPIC_API_KEY).
  */
 const AZURE_HOST = "https://happy-badminton-jay-main-1.openai.azure.com";
 
 /** What each use runs on until someone picks: what it ran on before the menu (tested 2026-10-26). */
-export const AI_DEFAULTS: Record<AiUse, AiChoice> = {
-  photo: { model: "claude-fable-5-1", effort: "low" },
-  notes: { model: "claude-sonnet-5-5", effort: "low" },
+export const AI_DEFAULTS: Record<AiUse, AiPicks> = {
+  photo: {
+    primary: { provider: "azure", model: "claude-fable-5-1", effort: "low" },
+    backup: { provider: "azure", model: "claude-sonnet-5-5", effort: "low" },
+  },
+  notes: {
+    primary: { provider: "azure", model: "claude-sonnet-5-5", effort: "low" },
+    backup: { provider: "azure", model: "claude-sonnet-5-5", effort: "low" },
+  },
 };
 
 /** A deployment name as Azure allows it; anything else never reaches a URL or a request. */
 export const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/** Where the pick is kept in settings. */
-export const aiSettingKey = (use: AiUse, part: "model" | "effort") => `ai_${use}_${part}`;
+/** Where a pick is kept in settings: the 首选 under the keys it had before there was a 备选. */
+export const aiSettingKey = (use: AiUse, slot: AiSlot, part: "provider" | "model" | "effort") =>
+  slot === "primary" ? `ai_${use}_${part}` : `ai_${use}_${slot}_${part}`;
 const key = aiSettingKey;
 
-export async function aiChoices(env: Env): Promise<Record<AiUse, AiChoice>> {
+export async function aiChoices(env: Env): Promise<Record<AiUse, AiPicks>> {
+  const parts = ["provider", "model", "effort"] as const;
   const s = await getSettings(
     env.DB,
-    AI_USES.flatMap((u) => [key(u, "model"), key(u, "effort")]),
+    AI_USES.flatMap((u) => AI_SLOTS.flatMap((slot) => parts.map((p) => key(u, slot, p)))),
   );
-  const pick = (u: AiUse): AiChoice => {
-    const model = s[key(u, "model")];
-    const effort = s[key(u, "effort")] as AiEffort | undefined;
+  const pick = (u: AiUse, slot: AiSlot): AiChoice => {
+    const d = AI_DEFAULTS[u][slot];
+    const provider = s[key(u, slot, "provider")] as AiProvider | undefined;
+    const model = s[key(u, slot, "model")];
+    const effort = s[key(u, slot, "effort")] as AiEffort | undefined;
     return {
-      model: model && MODEL_RE.test(model) ? model : AI_DEFAULTS[u].model,
-      effort: effort && AI_EFFORTS.includes(effort) ? effort : AI_DEFAULTS[u].effort,
+      provider: provider && AI_PROVIDERS.includes(provider) ? provider : d.provider,
+      model: model && MODEL_RE.test(model) ? model : d.model,
+      effort: effort && AI_EFFORTS.includes(effort) ? effort : d.effort,
     };
   };
-  return Object.fromEntries(AI_USES.map((u) => [u, pick(u)])) as Record<AiUse, AiChoice>;
+  return Object.fromEntries(
+    AI_USES.map((u) => [u, { primary: pick(u, "primary"), backup: pick(u, "backup") }]),
+  ) as Record<AiUse, AiPicks>;
 }
 
 /**
@@ -75,6 +92,15 @@ export async function azureDeployments(env: Env): Promise<string[]> {
     .filter((d) => d.status === "succeeded" && typeof d.id === "string" && MODEL_RE.test(d.id))
     .map((d) => d.id as string)
     .sort();
+}
+
+/** The Claude models Claude Platform offers this key, for the menu (newest first, as the API lists them). */
+export async function claudeModels(env: Env): Promise<string[]> {
+  if (!env.ANTHROPIC_API_KEY) return [];
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 15_000, maxRetries: 1 });
+  const ids: string[] = [];
+  for await (const m of client.models.list({ limit: 100 })) if (isClaude(m.id) && MODEL_RE.test(m.id)) ids.push(m.id);
+  return ids;
 }
 
 /** AI 每天上限 as set in 设置 (200 until changed). */
@@ -119,7 +145,7 @@ interface Tokens {
 interface Reader {
   name: string;
   /** Whose servers answer: once a call to one times out or can't connect, the rest of its readers are skipped. */
-  provider: "azure" | "claude";
+  provider: AiProvider;
   choice: AiChoice;
   /** `spent` hears the tokens as soon as Azure reports them, also when the answer can't be used. */
   read: (req: AiRequest, spent: (t: Tokens) => void) => Promise<unknown>;
@@ -136,7 +162,7 @@ function claudeReader(provider: Reader["provider"], client: Anthropic, model: st
   return {
     name: `${provider === "azure" ? "azure" : "claude platform"} ${model}`,
     provider,
-    choice: { model, effort },
+    choice: { provider, model, effort },
     async read(req, spent) {
       const params = {
         model,
@@ -293,7 +319,7 @@ function openAiReader(apiKey: string, model: string, effort: AiEffort, callMs: n
   return {
     name: `azure ${model}`,
     provider: "azure",
-    choice: { model, effort },
+    choice: { provider: "azure", model, effort },
     async read(req, spent) {
       // Shape refusals come back within a second, so the tries fit in about one call's time.
       const total: Tokens = { input: 0, output: 0 };
@@ -321,11 +347,8 @@ function openAiReader(apiKey: string, model: string, effort: AiEffort, callMs: n
   };
 }
 
-/** Per call: the pick and the fallback together stay under a minute and a half of 识别中…. */
+/** Per call: the 首选 and the 备选 together stay under a minute and a half of 识别中…. */
 const CALL_MS = 45_000;
-
-/** The model the pick falls back to: quick and never down when the others are. */
-const FALLBACK: AiChoice = { model: "claude-sonnet-5-5", effort: "low" };
 
 /** How a call may differ from the use's pick in 设置. */
 export interface AiOptions {
@@ -339,42 +362,32 @@ export interface AiOptions {
   callMs?: number;
 }
 
-/** The Claude model asked on Claude Platform: the pick when it is Claude, else Sonnet. */
-const claudeChoice = (pick: AiChoice): AiChoice => (isClaude(pick.model) ? pick : FALLBACK);
-
 /**
- * Who to ask, in order: the pick, then Sonnet (both on Azure), then Claude Platform as the backup
- * when its key is set.
+ * Who to ask, in order: the 首选, then the 备选 (unless it is the same). A pick whose provider has
+ * no key is left out.
  */
 async function readers(env: Env, use: AiUse, opts: AiOptions): Promise<Reader[]> {
   const azureKey = env.AZURE_FOUNDRY_API_KEY;
   const claudeKey = env.ANTHROPIC_API_KEY;
   if (!azureKey && !claudeKey) return [];
-  // No retry inside a call: the fallback is the retry.
+  // No retry inside a call: the backup is the retry.
   const callMs = opts.callMs ?? CALL_MS;
-  const pick = (await aiChoices(env))[use];
-  const effort = (c: AiChoice) => opts.effort ?? c.effort;
-  const list: Reader[] = [];
-  if (azureKey) {
-    const azure = new Anthropic({
-      apiKey: azureKey,
-      baseURL: `${AZURE_HOST}/anthropic`,
-      timeout: callMs,
-      maxRetries: 0,
-    });
-    const reader = (c: AiChoice) =>
-      isClaude(c.model)
-        ? claudeReader("azure", azure, c.model, effort(c))
-        : openAiReader(azureKey, c.model, effort(c), callMs);
-    list.push(reader(pick));
-    if (pick.model !== FALLBACK.model) list.push(reader(FALLBACK));
-  }
-  if (claudeKey) {
-    const platform = new Anthropic({ apiKey: claudeKey, timeout: callMs, maxRetries: 0 });
-    const c = claudeChoice(pick);
-    list.push(claudeReader("claude", platform, c.model, effort(c)));
-  }
-  return list;
+  const { primary, backup } = (await aiChoices(env))[use];
+  const order = [primary, backup].filter(
+    (c, i) =>
+      (c.provider === "azure" ? azureKey : claudeKey && isClaude(c.model)) &&
+      !(i === 1 && c.provider === primary.provider && c.model === primary.model),
+  );
+  const azure =
+    azureKey && new Anthropic({ apiKey: azureKey, baseURL: `${AZURE_HOST}/anthropic`, timeout: callMs, maxRetries: 0 });
+  const platform = claudeKey && new Anthropic({ apiKey: claudeKey, timeout: callMs, maxRetries: 0 });
+  return order.map((c) => {
+    const effort = opts.effort ?? c.effort;
+    if (c.provider === "claude") return claudeReader("claude", platform as Anthropic, c.model, effort);
+    return isClaude(c.model)
+      ? claudeReader("azure", azure as Anthropic, c.model, effort)
+      : openAiReader(azureKey as string, c.model, effort, callMs);
+  });
 }
 
 export const aiEnabled = (env: Env) => !!env.AZURE_FOUNDRY_API_KEY || !!env.ANTHROPIC_API_KEY;

@@ -1651,29 +1651,24 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   中: { tw: "中", en: "Medium" },
   "高（慢）": { tw: "高（慢）", en: "High (slow)" },
   "AI 模型": { tw: "AI 模型", en: "AI models" },
-  "还没有设置 Azure 的 key：拍照登记暂时用不了，发版说明直接列改动标题。": {
-    tw: "還沒有設定 Azure 的 key：拍照登記暫時用不了，發版說明直接列改動標題。",
-    en: "No Azure key yet: reading from photos doesn't work for now, and release notes just list the change titles.",
+  "还没有设置 Azure 或 Claude Platform 的 key：拍照登记暂时用不了，发版说明直接列改动标题。": {
+    tw: "還沒有設定 Azure 或 Claude Platform 的 key：拍照登記暫時用不了，發版說明直接列改動標題。",
+    en: "No Azure or Claude Platform key yet: reading from photos doesn't work for now, and release notes just list the change titles.",
   },
   模型: { tw: "模型", en: "Model" },
-  "还没有设置 Azure 的 key：现在都用备用的 Claude Platform。": {
-    tw: "還沒有設定 Azure 的 key：現在都用備用的 Claude Platform。",
-    en: "No Azure key yet: everything runs on the backup, Claude Platform.",
-  },
-  "Azure 也不行时，改用备用的 Claude Platform（Anthropic 官方 API）：选的是 Claude 就用同一个模型，否则用 claude-sonnet-5-5。":
-    {
-      tw: "Azure 也不行時，改用備用的 Claude Platform（Anthropic 官方 API）：選的是 Claude 就用同一個模型，否則用 claude-sonnet-5-5。",
-      en: "If Azure can't answer either, the backup takes over: Claude Platform (Anthropic's own API), with the same model when a Claude model is picked, otherwise claude-sonnet-5-5.",
-    },
-  "备用的 Claude Platform 还没有开通。": {
-    tw: "備用的 Claude Platform 還沒有開通。",
-    en: "The backup, Claude Platform, isn't set up yet.",
-  },
   "{m}（未部署）": { tw: "{m}（未部署）", en: "{m} (not deployed)" },
   思考强度: { tw: "思考強度", en: "Thinking effort" },
-  "Kimi、DeepSeek 等模型没有思考强度，选了也不起作用。出错时自动改用 claude-sonnet-5-5。": {
-    tw: "Kimi、DeepSeek 等模型沒有思考強度，選了也不起作用。出錯時自動改用 claude-sonnet-5-5。",
-    en: "Models such as Kimi and DeepSeek have no thinking effort, so that setting does nothing for them. Falls back to claude-sonnet-5-5 on errors.",
+  "首选出错时自动改用备选。Kimi、DeepSeek 等模型没有思考强度，选了也不起作用。": {
+    tw: "首選出錯時自動改用備選。Kimi、DeepSeek 等模型沒有思考強度，選了也不起作用。",
+    en: "If the first choice fails, the backup is used. Models such as Kimi and DeepSeek have no thinking effort, so that setting does nothing for them.",
+  },
+  首选: { tw: "首選", en: "First choice" },
+  备选: { tw: "備選", en: "Backup" },
+  平台: { tw: "平台", en: "Platform" },
+  "{p}（没有 key）": { tw: "{p}（沒有 key）", en: "{p} (no key)" },
+  "{p} 暂时查不到模型，请稍后再试": {
+    tw: "{p} 暫時查不到模型，請稍後再試",
+    en: "Couldn't load the models on {p}. Please try again later.",
   },
   收款设置: { tw: "收款設定", en: "Payment settings" },
   "修改后，成员付款页上的收款账号会立即改变。确定修改吗？": {

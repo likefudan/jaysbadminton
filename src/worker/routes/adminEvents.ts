@@ -149,8 +149,19 @@ import {
 } from "../push";
 import { actorId, audit, auditRows, billOwner, friendName, groupAudit, money, record, rosterLabel } from "../audit";
 import { DIAGNOSTIC_SETTING, paymentDiagnostics } from "../paymentDiagnostics";
-import { MODEL_RE, aiChoices, aiDaily, aiSettingKey, azureDeployments } from "../ai";
-import { AI_DAILY_CAP_MAX, AI_EFFORTS, AI_USES, AI_USE_NAME, type AiEffort } from "../../shared/ai";
+import { MODEL_RE, aiChoices, aiDaily, aiSettingKey, azureDeployments, claudeModels } from "../ai";
+import {
+  AI_DAILY_CAP_MAX,
+  AI_EFFORTS,
+  AI_PROVIDER_NAME,
+  AI_PROVIDERS,
+  AI_SLOT_NAME,
+  AI_SLOTS,
+  AI_USE_NAME,
+  AI_USES,
+  type AiEffort,
+  type AiProvider,
+} from "../../shared/ai";
 import { autoJoinCap, autoJoinEnabled } from "../joining";
 import {
   APP_NAME_MAX,
@@ -1009,18 +1020,36 @@ adminEventRoutes.get("/settings", async (c) => {
 });
 
 /**
- * AI 模型's menu: what is deployed on Azure right now (asked each time the card opens), and whether
- * Claude Platform is there as the backup.
+ * AI 模型's menu: what is deployed on Azure and what Claude Platform offers right now (asked each
+ * time the card opens). `ready` says the provider's key is set; a provider that doesn't answer is
+ * named in `failed` and the other still shows.
  */
 adminEventRoutes.get("/settings/ai-models", async (c) => {
-  const backup = !!c.env.ANTHROPIC_API_KEY;
-  if (!c.env.AZURE_FOUNDRY_API_KEY) return c.json({ models: [], ready: false, backup });
-  try {
-    return c.json({ models: await azureDeployments(c.env), ready: true, backup });
-  } catch (err) {
-    console.error("ai models:", err instanceof Error ? err.message : err);
-    throw new HttpError(502, "ai_models_failed", "没有查到 Azure 上的模型，请稍后再试");
-  }
+  const failed: string[] = [];
+  const list = async (name: string, ready: boolean, get: () => Promise<string[]>) => {
+    if (!ready) return [];
+    try {
+      return await get();
+    } catch (err) {
+      console.error(`ai models (${name}):`, err instanceof Error ? err.message : err);
+      failed.push(name);
+      return [];
+    }
+  };
+  const ready = !!c.env.AZURE_FOUNDRY_API_KEY;
+  const claudeReady = !!c.env.ANTHROPIC_API_KEY;
+  const [models, claude] = await Promise.all([
+    list("Azure", ready, () => azureDeployments(c.env)),
+    list("Claude Platform", claudeReady, () => claudeModels(c.env)),
+  ]);
+  // Every provider with a key failed: nothing to pick from.
+  if (failed.length && failed.length === Number(ready) + Number(claudeReady))
+    throw new HttpError(
+      502,
+      "ai_models_failed",
+      claudeReady ? "没有查到 AI 模型，请稍后再试" : "没有查到 Azure 上的模型，请稍后再试",
+    );
+  return c.json({ models, ready, claudeModels: claude, claudeReady, failed });
 });
 
 /** 补建 and 读取卡路里 in days: up to ten years, so a stray extra digit is still caught. */
@@ -1096,17 +1125,26 @@ adminEventRoutes.post("/settings", async (c) => {
     writes.push(setSetting(c.env.DB, "calorie_shortcut_version", String(v)));
     said.push(`卡路里快捷指令 v${v}`);
   }
-  // AI 模型: any name Azure could have deployed; the menu only offers what is there.
+  // AI 模型: 首选 and 备选 per use, each any name Azure could have deployed or a Claude model on
+  // Claude Platform; the menu only offers what is there.
   for (const use of AI_USES) {
-    const o = (b.ai as Record<string, unknown> | undefined)?.[use] as { model?: unknown; effort?: unknown } | undefined;
-    if (!o) continue;
-    const model = str(o.model).trim();
-    const effort = str(o.effort) as AiEffort;
-    if (!MODEL_RE.test(model)) throw badRequest("请选择模型");
-    if (!AI_EFFORTS.includes(effort)) throw badRequest("请选择思考强度");
-    writes.push(setSetting(c.env.DB, aiSettingKey(use, "model"), model));
-    writes.push(setSetting(c.env.DB, aiSettingKey(use, "effort"), effort));
-    said.push(`${AI_USE_NAME[use]}用 ${model}（${effort}）`);
+    const picks = (b.ai as Record<string, unknown> | undefined)?.[use] as Record<string, unknown> | undefined;
+    if (!picks) continue;
+    for (const slot of AI_SLOTS) {
+      const o = picks[slot] as { provider?: unknown; model?: unknown; effort?: unknown } | undefined;
+      if (!o) continue;
+      const provider = str(o.provider) as AiProvider;
+      const model = str(o.model).trim();
+      const effort = str(o.effort) as AiEffort;
+      if (!AI_PROVIDERS.includes(provider)) throw badRequest("请选择平台");
+      if (!MODEL_RE.test(model) || (provider === "claude" && !model.startsWith("claude-")))
+        throw badRequest("请选择模型");
+      if (!AI_EFFORTS.includes(effort)) throw badRequest("请选择思考强度");
+      writes.push(setSetting(c.env.DB, aiSettingKey(use, slot, "provider"), provider));
+      writes.push(setSetting(c.env.DB, aiSettingKey(use, slot, "model"), model));
+      writes.push(setSetting(c.env.DB, aiSettingKey(use, slot, "effort"), effort));
+      said.push(`${AI_USE_NAME[use]}${AI_SLOT_NAME[slot]} ${AI_PROVIDER_NAME[provider]} 的 ${model}（${effort}）`);
+    }
   }
   // AI 每天上限: photos the whole site may send to a model in a day.
   if (b.aiDailyCap !== undefined) {

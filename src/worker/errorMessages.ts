@@ -461,6 +461,7 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   "版本号请填 1–999": { tw: "版本號請填 1–999", en: "Please enter a version number of 1–999" },
   请选择模型: { tw: "請選擇模型", en: "Please choose a model" },
   请选择思考强度: { tw: "請選擇思考強度", en: "Please choose a thinking effort" },
+  请选择平台: { tw: "請選擇平台", en: "Please choose a platform" },
   "网站标题最多 {n} 个字": { tw: "網站標題最多 {n} 個字", en: "Site titles can be at most {n} characters" },
   问候语的显示方式不对: { tw: "問候語的顯示方式不對", en: "Invalid greeting style" },
   桌面图标名称格式不对: { tw: "桌面圖示名稱格式不對", en: "Invalid home-screen icon name" },
@@ -475,6 +476,10 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   "结算期限请填 1–{max} 小时": {
     tw: "結算期限請填 1–{max} 小時",
     en: "Please enter a finalize deadline of 1–{max} hours",
+  },
+  "没有查到 AI 模型，请稍后再试": {
+    tw: "沒有查到 AI 模型，請稍後再試",
+    en: "No AI models were found. Please try again later.",
   },
   "没有查到 Azure 上的模型，请稍后再试": {
     tw: "沒有查到 Azure 上的模型，請稍後再試",
