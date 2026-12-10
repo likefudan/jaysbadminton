@@ -23,6 +23,10 @@ export interface Env {
    *  every release started here. Off while missing. */
   TELEGRAM_DEV_BOT_TOKEN?: string;
   TELEGRAM_DEV_CHAT_ID?: string;
+  /** The phone app's own sign-in (app.ts): the Google client IDs its tokens are made out to
+   *  (comma-separated; the iOS client) and the app's bundle ID for Sign in with Apple. Off while missing. */
+  GOOGLE_NATIVE_CLIENT_IDS?: string;
+  APPLE_NATIVE_CLIENT_IDS?: string;
   /** Signs the login and OAuth cookies; made once by CI. */
   OPS_SESSION_KEY?: string;
 }

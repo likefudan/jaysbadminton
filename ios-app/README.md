@@ -6,7 +6,7 @@ web page can't do on an iPhone, and what the App Store asks of an app (guideline
 
 | Feature | Where | Status |
 | --- | --- | --- |
-| Pick a group, remember it, switch groups (「切换群 ▾」 at the top right, Ke Li's option A) | `www/launcher.js`, `src/web/AppShell.tsx` | built |
+| One sign-in for every group (Ke Li 2026-12-09, 方案 A): the app signs in once with Apple or Google at the 总入口 (badminton.llmat.dev), its first page 「我的群」 lists the groups that account is in, and a group's site opens already signed in (a two-minute note from the 总入口, `POST /api/auth/app`). 「我的群 ▾」 at the top right of a group's pages comes back. Signing out is of every group. A site without `HUB_ORIGIN`, or any site while the 总入口 is down, opens as before and signs in on its own page | `www/launcher.js`, `ops/src/app.ts`, `src/web/native.ts` (`appStart`), `src/worker/googleAuth.ts` | built |
 | Sign in with Apple (App Store 4.8) and with the phone's Google account | `src/web/native.ts` → `POST /api/auth/native/apple` / `google` | built, Google needs the iOS client ID |
 | Push through Firebase (FCM → APNs): 个人信息 › 推送通知 turns it on per group; a tap opens the page, of any group | `src/web/Push.tsx`, `native.ts`, `src/worker/fcm.ts` | built, needs `GoogleService-Info.plist` + `FCM_SERVICE_ACCOUNT` |
 | Read calories from Apple Health with one tap (no Shortcut) | `ios/App/App/CapacitorView.swift` (CaloriesPlugin), `src/web/Calories.tsx` | built |

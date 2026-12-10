@@ -8,7 +8,7 @@ import { Account, AccountBoards, AccountProfile } from "./pages/Account";
 import { NotFound } from "./pages/NotFound";
 import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
-import { listenForAppNotificationTaps } from "./native";
+import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
 import { addMessages, chosenLang, listeners, useActiveLang } from "./i18n";
 import "@fontsource-variable/geist";
@@ -128,4 +128,8 @@ startOffline();
 // In the iPhone app: a tap on a notification opens its page.
 listenForAppNotificationTaps();
 startTransitions();
-render(<App />, document.getElementById("app")!);
+// In the app: sign in with the note the app came here with (one sign-in for every group) before
+// anything is drawn; nowhere else does this wait for anything.
+void appStart().then((leaving) => {
+  if (!leaving) render(<App />, document.getElementById("app")!);
+});

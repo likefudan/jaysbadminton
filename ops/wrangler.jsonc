@@ -15,7 +15,11 @@
     // Jay's site: the production Worker from wrangler.jsonc; the others come from sites.json.
     "MAIN_SITE_DOMAIN": "jaysbadminton.llmat.dev",
     "STAGING_DOMAIN": "staging.jaysbadminton.llmat.dev",
-    "OWNER_NAME": "Ke Li"
+    "OWNER_NAME": "Ke Li",
+    // The phone app (ios-app/) signs in here once for every group (src/app.ts). Neither is a secret:
+    // the app's Google client ID (ios-app/www/config.js) and its bundle ID.
+    "GOOGLE_NATIVE_CLIENT_IDS": "468014941494-1pt3rujha7k5vv3o5ukut38hmam8iav5.apps.googleusercontent.com",
+    "APPLE_NATIVE_CLIENT_IDS": "dev.llmat.badminton"
   },
   // Who else may sign in (users.ts): applicants, viewers and release engineers, in one Durable Object.
   "durable_objects": { "bindings": [{ "name": "USERS", "class_name": "OpsUsers" }] },

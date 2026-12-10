@@ -50,10 +50,14 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你之前關掉了 App 的通知。請在 iPhone 設定 › 通知 › Badminton Rally 裡允許通知。",
     en: "You turned off notifications for the app. Allow them in iPhone Settings › Notifications › Badminton Rally.",
   },
-  切换群: { tw: "切換群", en: "Switch group" },
-  添加群: { tw: "新增群", en: "Add group" },
   我的群: { tw: "我的群", en: "My groups" },
-  加入新群: { tw: "加入新群", en: "Join another group" },
+  我已经在这个群里: { tw: "我已經在這個群裡", en: "I'm already in this group" },
+  "你在这个群登记的可能是另一个 Google 账号。用它登录一次，以后在 App 里打开这个群就是它。": {
+    tw: "你在這個群登記的可能是另一個 Google 帳號。用它登入一次，以後在 App 裡打開這個群就是它。",
+    en: "You may have joined this group with another Google account. Sign in with it once, and the app will open this group with it from then on.",
+  },
+  "用群里登记的 Google 账号登录": { tw: "用群裡登記的 Google 帳號登入", en: "Sign in with that Google account" },
+  "退出登录（所有群）": { tw: "登出（所有群）", en: "Sign out (all groups)" },
   // 抽奖
   "{time} 开奖": { tw: "{time} 開獎", en: "Draw at {time}" },
   "你的抽奖号 {n}": { tw: "你的抽獎號 {n}", en: "Your number: {n}" },

@@ -94,3 +94,119 @@ p.sub {
   color: #b4522e;
   margin: 8px 4px;
 }
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 4px 14px;
+}
+.top h1 {
+  flex: 1;
+  margin: 12px 0 6px;
+}
+.account,
+.link {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 0;
+  max-width: 62%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group .text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.group small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.group .arrow {
+  color: var(--muted);
+}
+.group:disabled {
+  opacity: 0.6;
+}
+.badge {
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.badge.owed {
+  color: #b4522e;
+  background: #fbeee2;
+}
+.badge.pending {
+  color: #6d58a0;
+  background: #eee9f7;
+}
+.scan {
+  margin-top: 10px;
+}
+main.login {
+  min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: center;
+}
+.hero {
+  margin-top: 16vh;
+}
+.hero .logo {
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+}
+.hero h1 {
+  margin: 18px 0 8px;
+}
+.actions {
+  padding-bottom: 6vh;
+}
+.big {
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 0 0 12px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font:
+    600 17px -apple-system,
+    system-ui,
+    sans-serif;
+}
+.big.apple {
+  background: #000;
+  color: #fff;
+}
+.big.google {
+  background: #fff;
+  color: #1f1d1a;
+  border-color: #dadce0;
+}
+@media (prefers-color-scheme: dark) {
+  .big.apple {
+    background: #fff;
+    color: #000;
+  }
+  .badge.owed {
+    background: #3a2a20;
+    color: #e9a585;
+  }
+  .badge.pending {
+    background: #2c2540;
+    color: #b9a8e6;
+  }
+}
+.big:disabled {
+  opacity: 0.6;
+}

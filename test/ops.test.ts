@@ -1,4 +1,4 @@
-import { importJWK, type JWK, jwtVerify } from "jose";
+import { exportJWK, generateKeyPair, importJWK, type JWK, jwtVerify, SignJWT } from "jose";
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { forget, state } from "../ops/src/github";
@@ -742,5 +742,182 @@ describe("总入口: the groups and events of whoever signs in", () => {
     // Signed out: the Release Service's own sign-in, which comes back to it.
     expect((await call("/dev")).headers.get("Location")).toBe("/dev/release");
     expect(await (await call("/dev/release")).text()).toContain('href="/login?next=dev"');
+  });
+});
+
+describe("the phone app's account: one sign-in for every group", () => {
+  const APP = "capacitor://localhost";
+  const env: Env = { ...ENV, GOOGLE_NATIVE_CLIENT_IDS: "ios-client", APPLE_NATIVE_CLIENT_IDS: "dev.llmat.badminton" };
+  let googleKey: CryptoKey, appleKey: CryptoKey, googleJwk: JWK, appleJwk: JWK;
+  const asked: { url: string; token: string }[] = [];
+  async function providers() {
+    if (!googleKey) {
+      const g = await generateKeyPair("RS256", { extractable: true });
+      const a = await generateKeyPair("RS256", { extractable: true });
+      googleKey = g.privateKey;
+      appleKey = a.privateKey;
+      googleJwk = { ...(await exportJWK(g.publicKey)), kid: "g", alg: "RS256", use: "sig" };
+      appleJwk = { ...(await exportJWK(a.publicKey)), kid: "a", alg: "RS256", use: "sig" };
+    }
+    asked.length = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url === "https://www.googleapis.com/oauth2/v3/certs") return Response.json({ keys: [googleJwk] });
+      if (url === "https://appleid.apple.com/auth/keys") return Response.json({ keys: [appleJwk] });
+      asked.push({ url, token: new Headers(init?.headers).get("Authorization")?.replace("Bearer ", "") ?? "" });
+      if (url === "https://sbbc.llmat.dev/api/hub/me")
+        return Response.json({
+          site: { name: "SBBC 羽毛球" },
+          member: { name: "小明", pending: false, role: "member", unpaidCents: 2392 },
+          events: [
+            {
+              code: "26-1211",
+              date: "2026-12-11",
+              startTime: "19:00",
+              endTime: "21:00",
+              status: "open",
+              signedUp: true,
+            },
+          ],
+        });
+      return Response.json({ site: { name: "x" }, member: null, events: [] });
+    });
+  }
+  const token = (who: "google" | "apple", o: { aud?: string; iat?: number; claims?: Record<string, unknown> } = {}) =>
+    new SignJWT(
+      who === "google"
+        ? { email: "Member@x.com", email_verified: true, ...o.claims }
+        : { email: "r@privaterelay.appleid.com", email_verified: "true", ...o.claims },
+    )
+      .setProtectedHeader({ alg: "RS256", kid: who === "google" ? "g" : "a" })
+      .setSubject(who === "google" ? "1234567890" : "001234.apple.0001")
+      .setIssuer(who === "google" ? "https://accounts.google.com" : "https://appleid.apple.com")
+      .setAudience(o.aud ?? (who === "google" ? "ios-client" : "dev.llmat.badminton"))
+      .setIssuedAt(o.iat)
+      .setExpirationTime("1h")
+      .sign(who === "google" ? googleKey : appleKey);
+  const app = (path: string, body: unknown, pass?: string, e = env, origin = APP) =>
+    call(
+      path,
+      {
+        method: "POST",
+        headers: {
+          Origin: origin,
+          "Content-Type": "application/json",
+          ...(pass ? { Authorization: `Bearer ${pass}` } : {}),
+        },
+        body: JSON.stringify(body),
+      },
+      e,
+    );
+  const signIn = async (who: "google" | "apple") =>
+    (await (await app("/api/app/signin", { provider: who, token: await token(who) })).json()) as {
+      pass: string;
+      account: { provider: string; email: string };
+    };
+
+  it("answers the app's own page, and no website's", async () => {
+    await providers();
+    const pre = await call("/api/app/signin", { method: "OPTIONS", headers: { Origin: APP } }, env);
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get("Access-Control-Allow-Origin")).toBe(APP);
+    const res = await app("/api/app/signin", { provider: "google", token: await token("google") });
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(APP);
+    // A page elsewhere gets an answer its browser won't let it read, and has no pass to send anyway.
+    const web = await app("/api/app/groups", {}, undefined, env, "https://evil.example");
+    expect(web.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(web.status).toBe(401);
+  });
+
+  it("signs the app in with the phone's Google account or Apple ID, and nothing else", async () => {
+    await providers();
+    expect((await signIn("google")).account).toEqual({ provider: "google", email: "member@x.com" });
+    expect((await signIn("apple")).account).toEqual({ provider: "apple", email: "r@privaterelay.appleid.com" });
+    const refused = async (body: unknown, status = 401, e = env) =>
+      expect((await app("/api/app/signin", body, undefined, e)).status).toBe(status);
+    await refused({ provider: "google", token: "nonsense" });
+    await refused({ provider: "google", token: await token("google", { aud: "another-app" }) });
+    await refused({ provider: "google", token: await token("google", { iat: Math.floor(Date.now() / 1000) - 900 }) });
+    await refused({ provider: "google", token: await token("google", { claims: { email_verified: false } }) });
+    await refused({ provider: "google", token: await token("apple") });
+    await refused({ provider: "apple", token: await token("apple", { aud: "another.app" }) });
+    await refused({ provider: "apple", token: await token("apple", { claims: { email: undefined } }) }, 400);
+    await refused({ provider: "facebook", token: await token("google") });
+    // Off until the app's IDs are set.
+    await refused({ provider: "google", token: await token("google") }, 404, ENV);
+    await refused({ provider: "apple", token: await token("apple") }, 404, ENV);
+  });
+
+  it("lists the account's groups and renews the pass", async () => {
+    await providers();
+    const { pass } = await signIn("google");
+    const res = await app("/api/app/groups", {}, pass);
+    const data = (await res.json()) as { pass: string; groups: unknown[]; account: unknown };
+    expect(data.account).toEqual({ provider: "google", email: "member@x.com" });
+    expect(data.groups).toEqual([
+      {
+        origin: "https://sbbc.llmat.dev",
+        name: "SBBC 羽毛球",
+        color: "#3d7bd9",
+        member: { name: "小明", pending: false, role: "member", unpaidCents: 2392 },
+        next: { date: "2026-12-11", startTime: "19:00", signedUp: true },
+      },
+    ]);
+    expect((await app("/api/app/groups", {}, data.pass)).status).toBe(200);
+    // The sites were asked about the Google account by its number; an Apple ID by itself.
+    const { keys } = (await (await call("/.well-known/jwks.json")).json()) as { keys: JWK[] };
+    const claims = async (t: string) => (await jwtVerify(t, await importJWK(keys[0]!, "ES256"))).payload;
+    expect(await claims(asked.find((a) => a.url.includes("sbbc"))!.token)).toMatchObject({
+      email: "member@x.com",
+      sub: "1234567890",
+    });
+    asked.length = 0;
+    await app("/api/app/groups", {}, (await signIn("apple")).pass);
+    const q = await claims(asked.find((a) => a.url.includes("sbbc"))!.token);
+    expect(q).toMatchObject({ apple: "001234.apple.0001" });
+    expect(q.sub).toBeUndefined();
+    expect(q.email).toBeUndefined();
+    // Nothing without a pass, with a forged one, or with a note meant for a site.
+    expect((await app("/api/app/groups", {})).status).toBe(401);
+    expect((await app("/api/app/groups", {}, "a.b.c")).status).toBe(401);
+    const note = (
+      (await (await app("/api/app/enter", { origin: "https://sbbc.llmat.dev" }, pass)).json()) as { note: string }
+    ).note;
+    expect((await app("/api/app/groups", {}, note)).status).toBe(401);
+  });
+
+  it("gives a note that signs one group's site in, for that site only", async () => {
+    await providers();
+    const { pass } = await signIn("google");
+    const res = await app("/api/app/enter", { origin: "https://sbbc.llmat.dev" }, pass);
+    const { note } = (await res.json()) as { note: string };
+    const { keys } = (await (await call("/.well-known/jwks.json")).json()) as { keys: JWK[] };
+    const { payload } = await jwtVerify(note, await importJWK(keys[0]!, "ES256"), {
+      issuer: "https://badminton.llmat.dev",
+      audience: "https://sbbc.llmat.dev",
+      maxTokenAge: 120,
+    });
+    expect(payload).toMatchObject({ use: "signin", google: { sub: "1234567890", email: "member@x.com" } });
+    expect(payload.jti).toBeTruthy();
+    expect(payload.exp! - payload.iat!).toBe(120);
+    const apple = await app("/api/app/enter", { origin: "https://sbbc.llmat.dev" }, (await signIn("apple")).pass);
+    const a = (await jwtVerify(((await apple.json()) as { note: string }).note, await importJWK(keys[0]!, "ES256")))
+      .payload;
+    expect(a).toMatchObject({ use: "signin", apple: { sub: "001234.apple.0001" } });
+    expect(a.google).toBeUndefined();
+    // Only the groups' sites, and the test site only for those who work on them.
+    expect((await app("/api/app/enter", { origin: "https://evil.example" }, pass)).status).toBe(404);
+    expect((await app("/api/app/enter", { origin: "https://badminton.llmat.dev" }, pass)).status).toBe(404);
+    const staging = { ...env, STAGING_DOMAIN: "staging.jaysbadminton.llmat.dev" };
+    const test = { origin: "https://staging.jaysbadminton.llmat.dev" };
+    expect((await app("/api/app/enter", test, pass, staging)).status).toBe(404);
+    const owner = (await (
+      await app("/api/app/signin", {
+        provider: "google",
+        token: await token("google", { claims: { email: "owner@example.com" } }),
+      })
+    ).json()) as { pass: string };
+    expect((await app("/api/app/enter", test, owner.pass, staging)).status).toBe(200);
+    expect((await app("/api/app/enter", { origin: "https://sbbc.llmat.dev" })).status).toBe(401);
   });
 });

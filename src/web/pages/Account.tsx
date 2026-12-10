@@ -1,6 +1,6 @@
-import { useAutoJoin, useStaging } from "../site";
+import { useAutoJoin, useSiteTitle, useStaging } from "../site";
 import { DeveloperLogin } from "../DeveloperTools";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { checkMessage, checkNickname, checkUsername } from "../../shared/rules";
 import { api } from "../api";
 import { forgetOfflineData } from "../offline";
@@ -10,8 +10,8 @@ import { useApi } from "../hooks";
 import { inWeChat, WeChatSheet } from "../WeChat";
 import { Member, MemberBoardsPage, MemberProfilePage } from "./Member";
 import { t, tk, tm } from "../i18n";
-import { AppleNoMatchCard, AppSignInCard } from "../AppShell";
-import { capApp } from "../native";
+import { AppleNoMatchCard, AppSignInCard, OtherGoogleCard } from "../AppShell";
+import { appAccount, appProfile, appSignOut, capApp, rememberAppProfile } from "../native";
 
 type Session = {
   enabled: boolean;
@@ -32,17 +32,23 @@ const ERRORS: Record<string, string> = {
 
 export function Logout() {
   const { busy, error, run } = useAction();
+  // In an app signed in once for every group, signing out is of the app: every group with it.
+  const [everywhere, setEverywhere] = useState(false);
+  useEffect(() => {
+    void appAccount().then((a) => setEverywhere(!!a));
+  }, []);
   async function logout() {
     if (await run(() => api("/api/auth/logout", {}))) {
       sessionStorage.removeItem("google-link-member");
       await forgetOfflineData();
-      window.location.assign("/login");
+      if (everywhere) await appSignOut();
+      else window.location.assign("/login");
     }
   }
   return (
     <>
       <button type="button" class="button secondary block" disabled={busy} onClick={logout}>
-        {t("退出 Google 登录")}
+        {everywhere ? t("退出登录（所有群）") : t("退出 Google 登录")}
       </button>
       {error && <p class="error">{error}</p>}
     </>
@@ -184,6 +190,15 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
   const [linkExisting, setLinkExisting] = useState(!!oldLink);
   const autoJoin = useAutoJoin();
   const { busy, error, run } = useAction();
+  const site = useSiteTitle();
+  // In the app: the names given to the last group applied to, to change or keep.
+  useEffect(() => {
+    if (capApp())
+      void appProfile().then((p) => {
+        setUsername((v) => v || p.name || "");
+        setNickname((v) => v || p.wechat || "");
+      });
+  }, []);
   async function submit(e: Event) {
     e.preventDefault();
     const result = await run(async () => {
@@ -198,7 +213,9 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
       }
       const err = checkUsername(username) ?? checkNickname(nickname) ?? checkMessage(message);
       if (err) throw new Error(err);
-      return api("/api/auth/register", { username, wechatNickname: nickname, message });
+      const joined = await api("/api/auth/register", { username, wechatNickname: nickname, message });
+      await rememberAppProfile(username.trim(), nickname.trim());
+      return joined;
     });
     if (result) {
       sessionStorage.removeItem("google-link-member");
@@ -211,6 +228,7 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
       subtitle={t("已登录：{email}", { email: props.email })}
     >
       {props.apple && !linkExisting && <AppleNoMatchCard />}
+      {!props.apple && !linkExisting && capApp() && <OtherGoogleCard siteName={site} />}
       <Card>
         <form onSubmit={submit}>
           {linkExisting ? (
