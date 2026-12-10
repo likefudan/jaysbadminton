@@ -1,8 +1,9 @@
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { askAi, azureDeployments } from "../src/worker/ai";
+import worker from "../src/worker/index";
 import { describeChanges } from "../src/worker/releaseNotice";
-import { setUpAdmin } from "./helpers";
+import { ORIGIN, setUpAdmin } from "./helpers";
 
 /** 设置 → AI 模型: each use runs on the model picked from what is deployed on Azure. */
 
@@ -80,12 +81,13 @@ describe("AI 模型", () => {
     expect(calls[0]!.key).toBe("azure-key");
 
     const r = await ctx.admin.call(`${ctx.base}/settings`, {
-      ai: { photo: { model: "gpt-6.1-sol", effort: "medium" } },
+      ai: { photo: { primary: { provider: "azure", model: "gpt-6.1-sol", effort: "medium" } } },
     });
     expect(r.status).toBe(200);
+    const sonnet = { provider: "azure", model: "claude-sonnet-5-5", effort: "low" };
     expect((await ctx.admin.call(`${ctx.base}/settings`)).data.ai).toEqual({
-      photo: { model: "gpt-6.1-sol", effort: "medium" },
-      notes: { model: "claude-sonnet-5-5", effort: "low" },
+      photo: { primary: { provider: "azure", model: "gpt-6.1-sol", effort: "medium" }, backup: sonnet },
+      notes: { primary: sonnet, backup: sonnet },
     });
 
     // GPT goes through the Responses API, with the photo as an image and the schema strict.
@@ -111,15 +113,17 @@ describe("AI 模型", () => {
       ],
     });
 
-    // Bad picks are refused.
+    // Bad picks are refused: Claude Platform only has Claude models.
     for (const bad of [
-      { model: "../x", effort: "low" },
-      { model: "gpt-6.1-sol", effort: "max" },
+      { provider: "azure", model: "../x", effort: "low" },
+      { provider: "azure", model: "gpt-6.1-sol", effort: "max" },
+      { provider: "openai", model: "gpt-6.1-sol", effort: "low" },
+      { provider: "claude", model: "gpt-6.1-sol", effort: "low" },
     ])
-      expect((await ctx.admin.call(`${ctx.base}/settings`, { ai: { notes: bad } })).status).toBe(400);
+      expect((await ctx.admin.call(`${ctx.base}/settings`, { ai: { notes: { backup: bad } } })).status).toBe(400);
   });
 
-  it("falls back to Sonnet on Azure when the pick fails, and gives up when that fails too", async () => {
+  it("falls back to the 备选 (Sonnet on Azure until changed) when the 首选 fails, and gives up when that fails too", async () => {
     let calls = models({ ok: true }, ["claude-fable-5-1"]);
     expect(await askAi(AZURE, "photo", { text: "hi", schema: SCHEMA, maxTokens: 100 })).toEqual({ ok: true });
     expect(calls.map((c) => [c.url, c.body.model])).toEqual([
@@ -129,11 +133,59 @@ describe("AI 模型", () => {
     vi.restoreAllMocks();
     calls = models({ ok: true }, ["claude-fable-5-1", "claude-sonnet-5-5"]);
     expect(await askAi(AZURE, "photo", { text: "hi", schema: SCHEMA, maxTokens: 100 })).toBeUndefined();
-    // Sonnet picked: nothing else to fall back to.
+    // 首选 and 备选 the same: asked once.
     vi.restoreAllMocks();
     calls = models({ ok: true }, ["claude-sonnet-5-5"]);
     expect(await askAi(AZURE, "notes", { text: "hi", schema: SCHEMA, maxTokens: 100 })).toBeUndefined();
     expect(calls).toHaveLength(1);
+  });
+
+  it("runs the 首选 and the 备选 each on Azure or Claude Platform, as picked in 设置", async () => {
+    const ctx = await setUpAdmin();
+    const BOTH = { ...AZURE, ANTHROPIC_API_KEY: "claude-key" };
+    const PLATFORM = "https://api.anthropic.com/v1/messages?beta=true";
+    // 首选 on Azure, 备选 on Claude Platform.
+    await ctx.admin.call(`${ctx.base}/settings`, {
+      ai: { photo: { backup: { provider: "claude", model: "claude-fable-5-2", effort: "medium" } } },
+    });
+    let calls = models({ ok: true }, ["claude-fable-5-1"]);
+    expect(await askAi(BOTH, "photo", { text: "hi", schema: SCHEMA, maxTokens: 100 })).toEqual({ ok: true });
+    expect(calls.map((c) => [c.url, c.key, c.body.model])).toEqual([
+      [`${HOST}/anthropic/v1/messages`, "azure-key", "claude-fable-5-1"],
+      [PLATFORM, "claude-key", "claude-fable-5-2"],
+    ]);
+    // Claude Platform with its server-side refusal fallback; Azure without (Foundry has none).
+    expect(calls[1]!.body).toMatchObject({ fallbacks: "default", output_config: { effort: "medium" } });
+    expect(calls[0]!.body.fallbacks).toBeUndefined();
+
+    // 首选 on Claude Platform: no Azure key needed, and a 备选 on Azure is left out without one.
+    await ctx.admin.call(`${ctx.base}/settings`, {
+      ai: {
+        notes: {
+          primary: { provider: "claude", model: "claude-opus-5-5", effort: "high" },
+          backup: { provider: "azure", model: "claude-sonnet-5-5", effort: "low" },
+        },
+      },
+    });
+    vi.restoreAllMocks();
+    calls = models({ ok: true }, ["claude-opus-5-5"]);
+    expect(
+      await askAi({ ...env, ANTHROPIC_API_KEY: "claude-key" }, "notes", { text: "hi", schema: SCHEMA, maxTokens: 100 }),
+    ).toBeUndefined();
+    expect(calls.map((c) => [c.url, c.key, c.body.model, c.body.output_config.effort])).toEqual([
+      [PLATFORM, "claude-key", "claude-opus-5-5", "high"],
+    ]);
+  });
+
+  it("doesn't wait for the 备选 on a provider that didn't answer the 首选 at all", async () => {
+    const seen: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const body = (await new Request(input, init).json()) as any;
+      seen.push(body.model);
+      throw new TypeError("Network connection lost.");
+    });
+    expect(await askAi(AZURE, "photo", { text: "hi", schema: SCHEMA, maxTokens: 100 })).toBeUndefined();
+    expect(seen).toEqual(["claude-fable-5-1"]);
   });
 
   it("writes each call and its tokens to ai_usage, the failed pick too", async () => {
@@ -251,9 +303,68 @@ describe("AI 模型", () => {
     );
   });
 
-  it("says when there is no Azure key", async () => {
+  it("says when there is no key", async () => {
     const ctx = await setUpAdmin();
     models({});
-    expect((await ctx.admin.call(`${ctx.base}/settings/ai-models`)).data).toEqual({ models: [], ready: false });
+    expect((await ctx.admin.call(`${ctx.base}/settings/ai-models`)).data).toEqual({
+      models: [],
+      ready: false,
+      claudeModels: [],
+      claudeReady: false,
+      failed: [],
+    });
+  });
+
+  it("lists Claude Platform's Claude models next to Azure's, and still shows one when the other fails", async () => {
+    let claudeUp = true;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const req = new Request(input, init);
+      if (req.url.startsWith(`${HOST}/openai/deployments`))
+        return Response.json({ data: [{ id: "gpt-6.1-sol", status: "succeeded" }] });
+      expect(req.headers.get("x-api-key")).toBe("claude-key");
+      if (!claudeUp) return Response.json({ error: { message: "down" } }, { status: 500 });
+      return Response.json({
+        data: [
+          {
+            id: "claude-fable-5-2",
+            type: "model",
+            display_name: "Claude Fable 5.2",
+            created_at: "2026-11-01T00:00:00Z",
+          },
+          {
+            id: "claude-sonnet-5-5",
+            type: "model",
+            display_name: "Claude Sonnet 5.5",
+            created_at: "2026-10-01T00:00:00Z",
+          },
+        ],
+        has_more: false,
+        first_id: "claude-fable-5-2",
+        last_id: "claude-sonnet-5-5",
+      });
+    });
+    const ctx = await setUpAdmin();
+    // Through the Worker with both keys, as the admin.
+    const list = async () => {
+      const res = await worker.fetch(
+        new Request(`${ORIGIN}${ctx.base}/settings/ai-models`, { headers: { Cookie: ctx.admin.cookie } }),
+        { ...AZURE, ANTHROPIC_API_KEY: "claude-key" },
+        {} as ExecutionContext,
+      );
+      return (await res.json()) as any;
+    };
+    expect(await list()).toEqual({
+      models: ["gpt-6.1-sol"],
+      ready: true,
+      claudeModels: ["claude-fable-5-2", "claude-sonnet-5-5"],
+      claudeReady: true,
+      failed: [],
+    });
+    claudeUp = false;
+    expect(await list()).toMatchObject({
+      models: ["gpt-6.1-sol"],
+      claudeModels: [],
+      failed: ["Claude Platform"],
+    });
   });
 });

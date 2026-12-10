@@ -91,6 +91,8 @@ if (process.env.AZURE_FOUNDRY_API_KEY) secrets.AZURE_FOUNDRY_API_KEY = process.e
 if (process.env.FCM_SERVICE_ACCOUNT) secrets.FCM_SERVICE_ACCOUNT = process.env.FCM_SERVICE_ACCOUNT;
 // Deleting an account revokes the iPhone app's Sign in with Apple access (src/worker/appleTokens.ts).
 if (process.env.APPLE_SIGNIN_KEY) secrets.APPLE_SIGNIN_KEY = process.env.APPLE_SIGNIN_KEY;
+// Claude Platform: the other provider 设置 → AI 模型 can pick, for 首选 or 备选 (src/worker/ai.ts).
+if (process.env.ANTHROPIC_API_KEY) secrets.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
 if (!existing.has("TOKEN_KEY")) {
   if (backup) {

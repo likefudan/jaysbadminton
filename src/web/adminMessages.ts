@@ -1651,16 +1651,24 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   中: { tw: "中", en: "Medium" },
   "高（慢）": { tw: "高（慢）", en: "High (slow)" },
   "AI 模型": { tw: "AI 模型", en: "AI models" },
-  "还没有设置 Azure 的 key：拍照登记暂时用不了，发版说明直接列改动标题。": {
-    tw: "還沒有設定 Azure 的 key：拍照登記暫時用不了，發版說明直接列改動標題。",
-    en: "No Azure key yet: reading from photos doesn't work for now, and release notes just list the change titles.",
+  "还没有设置 Azure 或 Claude Platform 的 key：拍照登记暂时用不了，发版说明直接列改动标题。": {
+    tw: "還沒有設定 Azure 或 Claude Platform 的 key：拍照登記暫時用不了，發版說明直接列改動標題。",
+    en: "No Azure or Claude Platform key yet: reading from photos doesn't work for now, and release notes just list the change titles.",
   },
   模型: { tw: "模型", en: "Model" },
   "{m}（未部署）": { tw: "{m}（未部署）", en: "{m} (not deployed)" },
   思考强度: { tw: "思考強度", en: "Thinking effort" },
-  "Kimi、DeepSeek 等模型没有思考强度，选了也不起作用。出错时自动改用 claude-sonnet-5-5。": {
-    tw: "Kimi、DeepSeek 等模型沒有思考強度，選了也不起作用。出錯時自動改用 claude-sonnet-5-5。",
-    en: "Models such as Kimi and DeepSeek have no thinking effort, so that setting does nothing for them. Falls back to claude-sonnet-5-5 on errors.",
+  "首选出错时自动改用备选。Kimi、DeepSeek 等模型没有思考强度，选了也不起作用。": {
+    tw: "首選出錯時自動改用備選。Kimi、DeepSeek 等模型沒有思考強度，選了也不起作用。",
+    en: "If the first choice fails, the backup is used. Models such as Kimi and DeepSeek have no thinking effort, so that setting does nothing for them.",
+  },
+  首选: { tw: "首選", en: "First choice" },
+  备选: { tw: "備選", en: "Backup" },
+  平台: { tw: "平台", en: "Platform" },
+  "{p}（没有 key）": { tw: "{p}（沒有 key）", en: "{p} (no key)" },
+  "{p} 暂时查不到模型，请稍后再试": {
+    tw: "{p} 暫時查不到模型，請稍後再試",
+    en: "Couldn't load the models on {p}. Please try again later.",
   },
   收款设置: { tw: "收款設定", en: "Payment settings" },
   "修改后，成员付款页上的收款账号会立即改变。确定修改吗？": {

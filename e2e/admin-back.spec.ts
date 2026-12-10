@@ -20,7 +20,16 @@ test("管理页: back goes up one level, reload stays, tabs replace", async ({ p
   const settings = {
     likes: { hours: 48, pct: 50 },
     calorieShortcut: { url: "", version: 1 },
-    ai: { photo: { model: "m", effort: "low" }, notes: { model: "m", effort: "low" } },
+    ai: {
+      photo: {
+        primary: { provider: "azure", model: "m", effort: "low" },
+        backup: { provider: "azure", model: "m", effort: "low" },
+      },
+      notes: {
+        primary: { provider: "azure", model: "m", effort: "low" },
+        backup: { provider: "azure", model: "m", effort: "low" },
+      },
+    },
     aiDaily: { cap: 100, used: 0 },
   };
   const thrown: string[] = [];

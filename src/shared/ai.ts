@@ -19,10 +19,25 @@ export interface AiDaily {
 export const AI_EFFORTS = ["low", "medium", "high"] as const;
 export type AiEffort = (typeof AI_EFFORTS)[number];
 
+/**
+ * Where a use's model runs (Ke Li 2026-12-10: 在设置里手动选 Claude Platform): her Azure (Microsoft
+ * Foundry), or Claude Platform, Anthropic's own API.
+ */
+export const AI_PROVIDERS = ["azure", "claude"] as const;
+export type AiProvider = (typeof AI_PROVIDERS)[number];
+export const AI_PROVIDER_NAME: Record<AiProvider, string> = { azure: "Azure", claude: "Claude Platform" };
+
 export interface AiChoice {
+  provider: AiProvider;
   model: string;
   effort: AiEffort;
 }
+
+/** 首选 and 备选 (Ke Li 2026-12-10): the backup answers when the first choice can't. */
+export const AI_SLOTS = ["primary", "backup"] as const;
+export type AiSlot = (typeof AI_SLOTS)[number];
+export const AI_SLOT_NAME: Record<AiSlot, string> = { primary: "首选", backup: "备选" };
+export type AiPicks = Record<AiSlot, AiChoice>;
 
 /**
  * 拍照登记用量: Anthropic's list prices in US$ per million tokens (checked 2026-11-03). Claude on
@@ -30,6 +45,7 @@ export interface AiChoice {
  * the page calls it an estimate. Deployments not listed here (GPT, Grok…) show tokens only.
  */
 export const AI_PRICES: Record<string, { name: string; input: number; output: number }> = {
+  "claude-fable-5-2": { name: "Fable 5.2", input: 8, output: 40 },
   "claude-fable-5-1": { name: "Fable 5.1", input: 10, output: 50 },
   "claude-fable-5": { name: "Fable 5", input: 10, output: 50 },
   "claude-opus-5-5": { name: "Opus 5.5", input: 4, output: 20 },

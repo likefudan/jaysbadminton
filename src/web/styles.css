@@ -5596,10 +5596,21 @@ ul.audit li:first-child {
   gap: 2px;
   margin-bottom: 8px;
 }
-.ai-model .inline {
-  margin-top: 6px;
-  /* Room for the whole deployment name, e.g. claude-sonnet-5-5. */
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+/* 首选 / 备选: 平台 and 思考强度 side by side, the model on its own row with room for its whole name. */
+.ai-slot {
+  margin-top: 8px;
+}
+.ai-slot-name {
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.ai-slot .inline {
+  margin-top: 4px;
+  /* Room for 「Claude Platform」 on a phone. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+.ai-slot-model {
+  grid-column: 1 / -1;
 }
 
 /* 拍照登记用量 on the admin event page: three tiles, then one row per model. */
