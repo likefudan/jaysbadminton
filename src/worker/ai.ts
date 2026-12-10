@@ -22,8 +22,11 @@ import { badRequest } from "./http";
  * deployments are called through Foundry's Anthropic Messages API; the others (GPT, Grok) through
  * its OpenAI Responses API, which Foundry doesn't offer for Claude, and those that refuse it (Kimi,
  * DeepSeek: no reasoning effort) through Chat Completions. When the pick fails, Sonnet 5.5
- * on the same Azure answers instead. Azure is the only provider: Ke Li removed the Anthropic API key
- * (2026-10-27).
+ * on the same Azure answers instead.
+ *
+ * Claude Platform (Ke Li, 2026-12-10): with ANTHROPIC_API_KEY set, Anthropic's own API is the backup
+ * for when Azure can't answer: the pick when it is a Claude model, else Sonnet 5.5. Without an Azure
+ * key it answers alone.
  */
 const AZURE_HOST = "https://happy-badminton-jay-main-1.openai.azure.com";
 
@@ -115,6 +118,8 @@ interface Tokens {
 
 interface Reader {
   name: string;
+  /** Whose servers answer: once a call to one times out or can't connect, the rest of its readers are skipped. */
+  provider: "azure" | "claude";
   choice: AiChoice;
   /** `spent` hears the tokens as soon as Azure reports them, also when the answer can't be used. */
   read: (req: AiRequest, spent: (t: Tokens) => void) => Promise<unknown>;
@@ -122,17 +127,23 @@ interface Reader {
 
 const isClaude = (model: string) => model.startsWith("claude-");
 
-function claudeReader(name: string, client: Anthropic, model: string, effort: AiEffort): Reader {
+/**
+ * A Claude model through the Anthropic Messages API: Foundry's on Azure, or Claude Platform's.
+ * On Claude Platform a model that declines for policy reasons is retried server-side on its
+ * default fallback model (Foundry doesn't offer that).
+ */
+function claudeReader(provider: Reader["provider"], client: Anthropic, model: string, effort: AiEffort): Reader {
   return {
-    name,
+    name: `${provider === "azure" ? "azure" : "claude platform"} ${model}`,
+    provider,
     choice: { model, effort },
     async read(req, spent) {
-      const response = await client.messages.create({
+      const params = {
         model,
         max_tokens: req.maxTokens,
         messages: [
           {
-            role: "user",
+            role: "user" as const,
             content: [
               ...(req.image
                 ? [
@@ -142,12 +153,20 @@ function claudeReader(name: string, client: Anthropic, model: string, effort: Ai
                     },
                   ]
                 : []),
-              { type: "text", text: req.text },
+              { type: "text" as const, text: req.text },
             ],
           },
         ],
-        output_config: { effort, format: { type: "json_schema", schema: req.schema } },
-      });
+        output_config: { effort, format: { type: "json_schema" as const, schema: req.schema } },
+      };
+      const response =
+        provider === "claude"
+          ? await client.beta.messages.create({
+              ...params,
+              betas: ["server-side-fallback-2026-07-01"],
+              fallbacks: "default",
+            })
+          : await client.messages.create(params);
       spent({ input: response.usage.input_tokens, output: response.usage.output_tokens });
       if (response.stop_reason !== "end_turn") throw new Error(`stopped with ${response.stop_reason}`);
       return JSON.parse(response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""));
@@ -273,6 +292,7 @@ function parseJson(text: string): unknown {
 function openAiReader(apiKey: string, model: string, effort: AiEffort, callMs: number): Reader {
   return {
     name: `azure ${model}`,
+    provider: "azure",
     choice: { model, effort },
     async read(req, spent) {
       // Shape refusals come back within a second, so the tries fit in about one call's time.
@@ -319,22 +339,51 @@ export interface AiOptions {
   callMs?: number;
 }
 
-/** Who to ask, in order: the pick, then Sonnet (both on Azure). */
+/** The Claude model asked on Claude Platform: the pick when it is Claude, else Sonnet. */
+const claudeChoice = (pick: AiChoice): AiChoice => (isClaude(pick.model) ? pick : FALLBACK);
+
+/**
+ * Who to ask, in order: the pick, then Sonnet (both on Azure), then Claude Platform as the backup
+ * when its key is set.
+ */
 async function readers(env: Env, use: AiUse, opts: AiOptions): Promise<Reader[]> {
-  const apiKey = env.AZURE_FOUNDRY_API_KEY;
-  if (!apiKey) return [];
+  const azureKey = env.AZURE_FOUNDRY_API_KEY;
+  const claudeKey = env.ANTHROPIC_API_KEY;
+  if (!azureKey && !claudeKey) return [];
   // No retry inside a call: the fallback is the retry.
   const callMs = opts.callMs ?? CALL_MS;
-  const claude = new Anthropic({ apiKey, baseURL: `${AZURE_HOST}/anthropic`, timeout: callMs, maxRetries: 0 });
-  const reader = ({ model, effort }: AiChoice) =>
-    isClaude(model)
-      ? claudeReader(`azure ${model}`, claude, model, opts.effort ?? effort)
-      : openAiReader(apiKey, model, opts.effort ?? effort, callMs);
   const pick = (await aiChoices(env))[use];
-  return pick.model === FALLBACK.model ? [reader(pick)] : [reader(pick), reader(FALLBACK)];
+  const effort = (c: AiChoice) => opts.effort ?? c.effort;
+  const list: Reader[] = [];
+  if (azureKey) {
+    const azure = new Anthropic({
+      apiKey: azureKey,
+      baseURL: `${AZURE_HOST}/anthropic`,
+      timeout: callMs,
+      maxRetries: 0,
+    });
+    const reader = (c: AiChoice) =>
+      isClaude(c.model)
+        ? claudeReader("azure", azure, c.model, effort(c))
+        : openAiReader(azureKey, c.model, effort(c), callMs);
+    list.push(reader(pick));
+    if (pick.model !== FALLBACK.model) list.push(reader(FALLBACK));
+  }
+  if (claudeKey) {
+    const platform = new Anthropic({ apiKey: claudeKey, timeout: callMs, maxRetries: 0 });
+    const c = claudeChoice(pick);
+    list.push(claudeReader("claude", platform, c.model, effort(c)));
+  }
+  return list;
 }
 
-export const aiEnabled = (env: Env) => !!env.AZURE_FOUNDRY_API_KEY;
+export const aiEnabled = (env: Env) => !!env.AZURE_FOUNDRY_API_KEY || !!env.ANTHROPIC_API_KEY;
+
+/** A call that never got an answer: the provider is likely down, so its other readers would only wait too. */
+const unreachable = (err: unknown) =>
+  err instanceof Anthropic.APIConnectionError ||
+  err instanceof TypeError ||
+  ["TimeoutError", "AbortError"].includes((err as { name?: unknown } | null)?.name as string);
 
 /**
  * The first answer any reader gives, parsed; undefined when none could (each failure logged).
@@ -343,7 +392,9 @@ export const aiEnabled = (env: Env) => !!env.AZURE_FOUNDRY_API_KEY;
 export async function askAi(env: Env, use: AiUse, req: AiRequest, opts: AiOptions = {}): Promise<unknown> {
   const request = opts.request ?? crypto.randomUUID();
   const list = await readers(env, use, opts);
+  const down = new Set<Reader["provider"]>();
   for (const [i, r] of list.entries()) {
+    if (down.has(r.provider)) continue;
     let tokens: Tokens = { input: 0, output: 0 };
     const spent = (t: Tokens) => {
       tokens = t;
@@ -356,6 +407,7 @@ export async function askAi(env: Env, use: AiUse, req: AiRequest, opts: AiOption
       await log(true);
       return answer;
     } catch (err) {
+      if (unreachable(err)) down.add(r.provider);
       console.error(
         `ai ${use} (${r.name}):`,
         err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : err instanceof Error ? err.message : err,

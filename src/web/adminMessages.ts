@@ -1656,6 +1656,19 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "No Azure key yet: reading from photos doesn't work for now, and release notes just list the change titles.",
   },
   模型: { tw: "模型", en: "Model" },
+  "还没有设置 Azure 的 key：现在都用备用的 Claude Platform。": {
+    tw: "還沒有設定 Azure 的 key：現在都用備用的 Claude Platform。",
+    en: "No Azure key yet: everything runs on the backup, Claude Platform.",
+  },
+  "Azure 也不行时，改用备用的 Claude Platform（Anthropic 官方 API）：选的是 Claude 就用同一个模型，否则用 claude-sonnet-5-5。":
+    {
+      tw: "Azure 也不行時，改用備用的 Claude Platform（Anthropic 官方 API）：選的是 Claude 就用同一個模型，否則用 claude-sonnet-5-5。",
+      en: "If Azure can't answer either, the backup takes over: Claude Platform (Anthropic's own API), with the same model when a Claude model is picked, otherwise claude-sonnet-5-5.",
+    },
+  "备用的 Claude Platform 还没有开通。": {
+    tw: "備用的 Claude Platform 還沒有開通。",
+    en: "The backup, Claude Platform, isn't set up yet.",
+  },
   "{m}（未部署）": { tw: "{m}（未部署）", en: "{m} (not deployed)" },
   思考强度: { tw: "思考強度", en: "Thinking effort" },
   "Kimi、DeepSeek 等模型没有思考强度，选了也不起作用。出错时自动改用 claude-sonnet-5-5。": {

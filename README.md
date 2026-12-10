@@ -173,6 +173,7 @@ GitHub Actions secrets (none are needed for local development):
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_TOKEN_STAGING` | Telegram bots for Jay's sites (other sites' Owners enter theirs in Settings) |
 | `TELEGRAM_DEV_BOT_TOKEN`, `TELEGRAM_DEV_CHAT_ID` | Optional developer group: merges, releases, release admin sign-ins |
 | `AZURE_FOUNDRY_API_KEY` | Optional AI models (photo check-in, plain-language release notes) |
+| `ANTHROPIC_API_KEY` | Optional Claude Platform key: backup for the AI models when Azure can't answer, or the only provider without an Azure key |
 | `GOOGLE_MAPS_API_KEY` | Optional address suggestions (Photon is used without it) |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional outgoing email |
 | `OPS_EMAIL`, `OPS_GITHUB_TOKEN` | Release admin site: the owner who approves others (viewers, release engineers), and the token that starts workflows |

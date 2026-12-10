@@ -1008,11 +1008,15 @@ adminEventRoutes.get("/settings", async (c) => {
   });
 });
 
-/** AI 模型's menu: what is deployed on Azure right now (asked each time the card opens). */
+/**
+ * AI 模型's menu: what is deployed on Azure right now (asked each time the card opens), and whether
+ * Claude Platform is there as the backup.
+ */
 adminEventRoutes.get("/settings/ai-models", async (c) => {
-  if (!c.env.AZURE_FOUNDRY_API_KEY) return c.json({ models: [], ready: false });
+  const backup = !!c.env.ANTHROPIC_API_KEY;
+  if (!c.env.AZURE_FOUNDRY_API_KEY) return c.json({ models: [], ready: false, backup });
   try {
-    return c.json({ models: await azureDeployments(c.env), ready: true });
+    return c.json({ models: await azureDeployments(c.env), ready: true, backup });
   } catch (err) {
     console.error("ai models:", err instanceof Error ? err.message : err);
     throw new HttpError(502, "ai_models_failed", "没有查到 Azure 上的模型，请稍后再试");

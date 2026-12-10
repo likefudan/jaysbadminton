@@ -136,6 +136,78 @@ describe("AI 模型", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("uses Claude Platform as the backup when Azure can't answer", async () => {
+    const BOTH = { ...AZURE, ANTHROPIC_API_KEY: "claude-key" };
+    const PLATFORM = "https://api.anthropic.com/v1/messages?beta=true";
+    // Azure working: Claude Platform is never asked.
+    const calls = models({ ok: true });
+    expect(await askAi(BOTH, "photo", { text: "hi", schema: SCHEMA, maxTokens: 100 })).toEqual({ ok: true });
+    expect(calls).toHaveLength(1);
+
+    // Both Claude models down on Azure: the pick again on Claude Platform, with its own key and
+    // the server-side refusal fallback.
+    vi.restoreAllMocks();
+    const azureDown: Call[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const req = new Request(input, init);
+      const body = (await req.json()) as any;
+      azureDown.push({ url: req.url, key: req.headers.get("api-key") ?? req.headers.get("x-api-key"), body });
+      if (req.url.startsWith(HOST)) return Response.json({ error: { message: "down" } }, { status: 500 });
+      return Response.json({
+        id: "msg_1",
+        type: "message",
+        role: "assistant",
+        model: body.model,
+        content: [{ type: "text", text: '{"ok":true}' }],
+        stop_reason: "end_turn",
+        stop_sequence: null,
+        usage: { input_tokens: 10, output_tokens: 5 },
+      });
+    });
+    expect(await askAi(BOTH, "photo", { text: "hi", schema: SCHEMA, maxTokens: 100 })).toEqual({ ok: true });
+    expect(azureDown.map((c) => [c.url, c.key, c.body.model])).toEqual([
+      [`${HOST}/anthropic/v1/messages`, "azure-key", "claude-fable-5-1"],
+      [`${HOST}/anthropic/v1/messages`, "azure-key", "claude-sonnet-5-5"],
+      [PLATFORM, "claude-key", "claude-fable-5-1"],
+    ]);
+    expect(azureDown[2]!.body).toMatchObject({ fallbacks: "default", output_config: { effort: "low" } });
+    expect(azureDown[0]!.body.fallbacks).toBeUndefined();
+
+    // Azure not answering at all: its Sonnet isn't waited for, Claude Platform answers next.
+    vi.restoreAllMocks();
+    const seen: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const req = new Request(input, init);
+      const body = (await req.json()) as any;
+      seen.push(`${req.url.startsWith(HOST) ? "azure" : "platform"} ${body.model}`);
+      if (req.url.startsWith(HOST)) throw new TypeError("Network connection lost.");
+      return Response.json({
+        id: "msg_1",
+        type: "message",
+        role: "assistant",
+        model: body.model,
+        content: [{ type: "text", text: '{"ok":true}' }],
+        stop_reason: "end_turn",
+        stop_sequence: null,
+        usage: { input_tokens: 10, output_tokens: 5 },
+      });
+    });
+    expect(await askAi(BOTH, "notes", { text: "hi", schema: SCHEMA, maxTokens: 100 })).toEqual({ ok: true });
+    expect(seen).toEqual(["azure claude-sonnet-5-5", "platform claude-sonnet-5-5"]);
+  });
+
+  it("asks Sonnet on Claude Platform for a non-Claude pick, and runs on Claude Platform alone without an Azure key", async () => {
+    await env.DB.prepare(
+      "INSERT INTO settings (key, value) VALUES ('ai_photo_model', 'gpt-6.1-sol'), ('ai_photo_effort', 'medium')",
+    ).run();
+    const calls = models({ ok: true });
+    const ONLY = { ...env, ANTHROPIC_API_KEY: "claude-key" };
+    expect(await askAi(ONLY, "photo", { text: "hi", schema: SCHEMA, maxTokens: 100 })).toEqual({ ok: true });
+    expect(calls.map((c) => [c.url, c.key, c.body.model, c.body.output_config.effort])).toEqual([
+      ["https://api.anthropic.com/v1/messages?beta=true", "claude-key", "claude-sonnet-5-5", "low"],
+    ]);
+  });
+
   it("writes each call and its tokens to ai_usage, the failed pick too", async () => {
     models({ ok: true }, ["claude-fable-5-1"]);
     await askAi(AZURE, "photo", { text: "hi", schema: SCHEMA, maxTokens: 100 });
@@ -254,6 +326,10 @@ describe("AI 模型", () => {
   it("says when there is no Azure key", async () => {
     const ctx = await setUpAdmin();
     models({});
-    expect((await ctx.admin.call(`${ctx.base}/settings/ai-models`)).data).toEqual({ models: [], ready: false });
+    expect((await ctx.admin.call(`${ctx.base}/settings/ai-models`)).data).toEqual({
+      models: [],
+      ready: false,
+      backup: false,
+    });
   });
 });

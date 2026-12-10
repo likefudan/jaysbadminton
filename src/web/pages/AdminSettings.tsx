@@ -1405,7 +1405,7 @@ const EFFORT_LABEL: Record<AiEffort, string> = { low: tk("低（快）"), medium
  * A saved model that is no longer deployed still shows, marked, so the menu never hides the setting.
  */
 function AiCard(props: { base: string; initial: Record<AiUse, AiChoice> }) {
-  const [list] = useApi<{ models: string[]; ready: boolean }>(`${props.base}/settings/ai-models`);
+  const [list] = useApi<{ models: string[]; ready: boolean; backup: boolean }>(`${props.base}/settings/ai-models`);
   const [pick, setPick] = useState(props.initial);
   // What the server has: only changes from it are sent, so 群操作记录 names just those.
   const [stored, setStored] = useState(props.initial);
@@ -1419,7 +1419,11 @@ function AiCard(props: { base: string; initial: Record<AiUse, AiChoice> }) {
   return (
     <Card title={t("AI 模型")}>
       {list.state === "ok" && !list.data.ready && (
-        <p class="muted small">{t("还没有设置 Azure 的 key：拍照登记暂时用不了，发版说明直接列改动标题。")}</p>
+        <p class="muted small">
+          {list.data.backup
+            ? t("还没有设置 Azure 的 key：现在都用备用的 Claude Platform。")
+            : t("还没有设置 Azure 的 key：拍照登记暂时用不了，发版说明直接列改动标题。")}
+        </p>
       )}
       {list.state === "error" && <p class="error">{list.message}</p>}
       {AI_USES.map((use) => {
@@ -1463,6 +1467,15 @@ function AiCard(props: { base: string; initial: Record<AiUse, AiChoice> }) {
       <p class="muted small">
         {t("Kimi、DeepSeek 等模型没有思考强度，选了也不起作用。出错时自动改用 claude-sonnet-5-5。")}
       </p>
+      {list.state === "ok" && list.data.ready && (
+        <p class="muted small">
+          {list.data.backup
+            ? t(
+                "Azure 也不行时，改用备用的 Claude Platform（Anthropic 官方 API）：选的是 Claude 就用同一个模型，否则用 claude-sonnet-5-5。",
+              )
+            : t("备用的 Claude Platform 还没有开通。")}
+        </p>
+      )}
       {error && <p class="error">{error}</p>}
       <button
         type="button"
