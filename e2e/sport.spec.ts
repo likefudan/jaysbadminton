@@ -341,3 +341,35 @@ test("with the switch off the website is as before", async ({ page }) => {
   await expect(page.locator(".topbar")).toBeVisible();
   await expect(page.locator(".sp")).toHaveCount(0);
 });
+
+test("管理页: a page one level down has its own bar in place of the group pill, the title and the tabs", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
+  await page.route("**/api/admin/test-token/members", (r) =>
+    r.fulfill({ json: { pending: [], active: [], inactive: [], deleted: [], viewer: { caps: ["owner"] } } }),
+  );
+  await page.route("**/api/admin/test-token/events?*", (r) =>
+    r.fulfill({ json: { current: [], past: [], morePast: false } }),
+  );
+  await page.route("**/api/admin/test-token/telegram", (r) => r.fulfill({ json: {} }));
+  await page.route("**/api/admin/test-token/settings", (r) => r.fulfill({ json: { friendCap: 2 } }));
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await page.goto("/admin/test-token");
+  await expect(page.getByRole("button", { name: "＋ 新建活动" })).toBeVisible();
+  await expect(page.locator(".sp-head h1")).toBeVisible();
+  const tabs = page.locator(".tabs.admin-tabs");
+  await expect(tabs).toBeVisible();
+
+  await tabs.getByRole("button", { name: "设置" }).click();
+  await page.getByRole("button", { name: /入群和报名/ }).click();
+  await expect(page.locator(".sub-bar")).toBeVisible();
+  await expect(page.locator(".sp-top")).toBeHidden();
+  await expect(page.locator(".sp-head")).toBeHidden();
+  await expect(tabs).toBeHidden();
+
+  await page.locator(".sub-bar .panel-back").click();
+  await expect(page.locator(".sp-head h1")).toBeVisible();
+  await expect(tabs).toBeVisible();
+});
