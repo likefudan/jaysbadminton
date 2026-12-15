@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7A11D6E70000000000000022 /* CourtLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11D6E70000000000000021 /* CourtLive.swift */; };
+		7A11D6E70000000000000023 /* CourtLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11D6E70000000000000021 /* CourtLive.swift */; };
 		7A11D6E70000000000000005 /* RallyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11D6E70000000000000002 /* RallyWidgets.swift */; };
 		7A11D6E70000000000000006 /* RallyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A11D6E70000000000000001 /* RallyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -22,6 +24,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		7A11D6E70000000000000021 /* CourtLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourtLive.swift; sourceTree = "<group>"; };
 		7A11D6E70000000000000001 /* RallyWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RallyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A11D6E70000000000000002 /* RallyWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RallyWidgets.swift; sourceTree = "<group>"; };
 		7A11D6E70000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -62,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				7A11D6E70000000000000002 /* RallyWidgets.swift */,
+				7A11D6E70000000000000021 /* CourtLive.swift */,
 				7A11D6E70000000000000003 /* Info.plist */,
 				7A11D6E70000000000000004 /* RallyWidgets.entitlements */,
 			);
@@ -215,6 +219,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7A11D6E70000000000000005 /* RallyWidgets.swift in Sources */,
+				7A11D6E70000000000000022 /* CourtLive.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -223,6 +228,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
+				7A11D6E70000000000000023 /* CourtLive.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
@@ -284,7 +290,7 @@
 				DEVELOPMENT_TEAM = U7KRQHKSH9;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = RallyWidgets/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -309,7 +315,7 @@
 				DEVELOPMENT_TEAM = U7KRQHKSH9;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = RallyWidgets/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

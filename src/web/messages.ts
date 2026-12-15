@@ -1183,6 +1183,12 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Only the group owner and admins can delete several at once",
   },
   "{n}号": { tw: "{n}號", en: "Court {n}" },
+  锁屏显示: { tw: "鎖定畫面顯示", en: "On Lock Screen" },
+  "锁屏显示 ✓": { tw: "鎖定畫面顯示 ✓", en: "On Lock Screen ✓" },
+  "没能显示在锁屏上。请在 iPhone 的 设置 › Badminton Rally 里打开「实时活动」。": {
+    tw: "沒能顯示在鎖定畫面上。請在 iPhone 的 設定 › Badminton Rally 裡打開「即時動態」。",
+    en: "Couldn't show it on the Lock Screen. Turn on Live Activities in iPhone Settings › Badminton Rally.",
+  },
   "{name}（{courts}）": { tw: "{name}（{courts}）", en: "{name} ({courts})" },
   "{list} 现在正在 {n}号场上打。确定要登记成排第 {k} 组吗？": {
     tw: "{list} 現在正在 {n}號場上打。確定要登記成排第 {k} 組嗎？",

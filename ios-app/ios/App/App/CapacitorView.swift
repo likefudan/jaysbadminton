@@ -2,6 +2,7 @@ import SwiftUI
 import Capacitor
 import HealthKit
 import WidgetKit
+import ActivityKit
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -16,6 +17,7 @@ class AppViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(CaloriesPlugin())
         bridge?.registerPluginInstance(WidgetPlugin())
+        bridge?.registerPluginInstance(CourtLivePlugin())
         PageLinks.controller = self
     }
 }
@@ -144,6 +146,86 @@ public class CaloriesPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["kcal": Int(kcal.rounded())])
             }
             self.store.execute(query)
+        }
+    }
+}
+
+/// 球场排队 on the Lock Screen and in the Dynamic Island (CourtLive.swift). The 球场排队 card hands
+/// over its lines while it is open and 锁屏显示 is on; one activity at a time, for one event.
+@objc(CourtLivePlugin)
+public class CourtLivePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "CourtLivePlugin"
+    public let jsName = "CourtLive"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+    ]
+
+    override public func load() {
+        // Back in the app: an activity whose last countdown ran out while away is taken down.
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in
+            guard #available(iOS 16.2, *) else { return }
+            Task {
+                for activity in Activity<CourtLiveAttributes>.activities {
+                    let last = activity.content.state.lines.map { $0.at }.max() ?? .distantPast
+                    if last < Date() { await activity.end(nil, dismissalPolicy: .immediate) }
+                }
+            }
+        }
+    }
+
+    /// `title`, `url`, `lines`: [{court, text, at (ISO), playing}]. Resolves {shown}.
+    @objc func set(_ call: CAPPluginCall) {
+        guard #available(iOS 16.2, *) else { return call.resolve(["shown": false]) }
+        let title = call.getString("title") ?? ""
+        let url = call.getString("url") ?? ""
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        let rows = call.getArray("lines") as? [[String: Any]] ?? []
+        let lines: [CourtLiveAttributes.ContentState.Line] = rows.compactMap { row in
+            guard let text = row["at"] as? String, let at = withFraction.date(from: text) ?? plain.date(from: text) else {
+                return nil
+            }
+            return CourtLiveAttributes.ContentState.Line(
+                court: row["court"] as? String ?? "",
+                text: row["text"] as? String ?? "",
+                at: at,
+                playing: row["playing"] as? Bool ?? false
+            )
+        }
+        guard !lines.isEmpty else { return end(call) }
+        let content = ActivityContent(
+            state: CourtLiveAttributes.ContentState(lines: lines),
+            staleDate: lines.map { $0.at }.max()
+        )
+        Task {
+            var shown = false
+            for activity in Activity<CourtLiveAttributes>.activities {
+                if activity.attributes.url == url && !shown {
+                    await activity.update(content)
+                    shown = true
+                } else {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+            }
+            if !shown && ActivityAuthorizationInfo().areActivitiesEnabled {
+                let attributes = CourtLiveAttributes(title: title, url: url)
+                shown = (try? Activity.request(attributes: attributes, content: content, pushType: nil)) != nil
+            }
+            call.resolve(["shown": shown])
+        }
+    }
+
+    @objc func end(_ call: CAPPluginCall) {
+        guard #available(iOS 16.2, *) else { return call.resolve() }
+        Task {
+            for activity in Activity<CourtLiveAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            call.resolve()
         }
     }
 }

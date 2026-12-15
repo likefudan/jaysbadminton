@@ -1,3 +1,4 @@
+import ActivityKit
 import SwiftUI
 import WidgetKit
 
@@ -438,10 +439,83 @@ struct StatsWidget: Widget {
     }
 }
 
+/// One court: 「6号 上场 · 20:55」 and the time left, counting down by itself.
+struct CourtLine: View {
+    let line: CourtLiveAttributes.ContentState.Line
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(line.court).font(.system(size: 16, weight: .heavy)).lineLimit(1)
+            Text(line.text).font(.system(size: 13, weight: .semibold)).opacity(0.85).lineLimit(1)
+            Text(line.at, style: .time).font(.system(size: 13)).opacity(0.7).lineLimit(1)
+            Spacer(minLength: 4)
+            Countdown(to: line.at)
+                .font(.system(size: 18, weight: .heavy))
+                .foregroundColor(line.playing ? .white : coral)
+                .frame(width: 70, alignment: .trailing)
+        }
+    }
+}
+
+/// The time left until `to`; stays at 0:00 once it has passed.
+struct Countdown: View {
+    let to: Date
+    var body: some View {
+        if to > Date() {
+            Text(timerInterval: Date()...to, countsDown: true).monospacedDigit().multilineTextAlignment(.trailing)
+        } else {
+            Text("0:00").monospacedDigit()
+        }
+    }
+}
+
+struct CourtLiveView: View {
+    let title: String
+    let lines: [CourtLiveAttributes.ContentState.Line]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("🏸 \(title)").font(.system(size: 12, weight: .bold)).opacity(0.8).lineLimit(1)
+            ForEach(Array(lines.prefix(4).enumerated()), id: \.offset) { _, line in
+                CourtLine(line: line)
+            }
+        }
+        .foregroundColor(.white)
+    }
+}
+
+/// 球场排队 on the Lock Screen and in the Dynamic Island (CourtLive.swift).
+struct CourtLiveWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: CourtLiveAttributes.self) { context in
+            CourtLiveView(title: context.attributes.title, lines: context.state.lines)
+                .padding(14)
+                .activityBackgroundTint(Color.black.opacity(0.78))
+                .activitySystemActionForegroundColor(.white)
+                .widgetURL(link(context.attributes.url))
+        } dynamicIsland: { context in
+            let first = context.state.lines.first
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.bottom) {
+                    CourtLiveView(title: context.attributes.title, lines: Array(context.state.lines.prefix(3)))
+                }
+            } compactLeading: {
+                Text(first?.court ?? "🏸").font(.system(size: 13, weight: .heavy)).foregroundColor(coral)
+            } compactTrailing: {
+                if let first = first {
+                    Countdown(to: first.at).font(.system(size: 13, weight: .bold)).frame(width: 46)
+                }
+            } minimal: {
+                Text("🏸")
+            }
+            .widgetURL(link(context.attributes.url))
+        }
+    }
+}
+
 @main
 struct RallyWidgets: WidgetBundle {
     var body: some Widget {
         NextEventWidget()
         StatsWidget()
+        CourtLiveWidget()
     }
 }
