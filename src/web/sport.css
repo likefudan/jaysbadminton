@@ -1,0 +1,518 @@
+/* ======================================================================================
+ * 运动风 (方案 C, Ke Li 2026-12-15): the new look, on while <html> has class "sport" (sport.ts).
+ * Everything here is under html.sport or a class that only the new shell and pages use (.sp…),
+ * so the website's own look is untouched. Colours come from the same variables as the rest, so
+ * the eight accents and light/dark follow by themselves.
+ * ====================================================================================== */
+html.sport {
+  /* The phone's own font, as apps use; times and amounts in it too, with even-width digits. */
+  --font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, "Segoe UI", Roboto,
+    "Microsoft YaHei", sans-serif;
+  --mono: var(--font);
+  /* The dark card (and the dark button): black on a light page, near-white on a dark one. */
+  --sp-inv: #111113;
+  --sp-inv-text: #ffffff;
+  /* The big block of the group's colour: lighter at the top left, deeper at the bottom right, so
+     white text reads on every accent. */
+  --sp-colour:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 40%, rgba(40, 14, 0, 0.3) 100%),
+    linear-gradient(135deg, var(--fill-1), var(--fill-2));
+}
+html.sport[data-mode="dark"] {
+  --sp-inv: #f4f3f0;
+  --sp-inv-text: #0c0c0d;
+}
+
+/* As in an app: holding a finger on the page doesn't select its text or open a link's preview.
+   What is typed, and what is there to be copied, still selects. */
+html.sport body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.sport :is(input, textarea, select, [contenteditable], code, pre, .pay-note, .selectable) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* A touch answers at once: what is pressed dims and gives a little. */
+html.sport :is(a, button, .button):active {
+  opacity: 0.62;
+}
+html.sport :is(.sp-poster, .sp-owing, .sp-mini, .sp-num, .sp-pill, .sp-cir):active {
+  opacity: 1;
+  transform: scale(0.975);
+}
+html.sport :is(.sp-poster, .sp-owing, .sp-mini, .sp-num, .sp-pill, .sp-cir) {
+  transition: transform 0.12s ease;
+}
+
+/* ---- The shell ---- */
+/* Under the clock and battery: the page's own colour, so what scrolls up doesn't run through them. */
+.sp-scrim {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+  pointer-events: none;
+}
+.sp-top {
+  --sp-top-pad: calc(env(safe-area-inset-top) + 8px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: var(--sp-top-pad) 0 6px;
+}
+.sp-top.after-banner {
+  --sp-top-pad: 10px;
+}
+.sp-gap {
+  flex: 1;
+}
+.sp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 72vw;
+  height: 38px;
+  padding: 0 14px 0 13px;
+  border: 0;
+  border-radius: 19px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sp-group i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.sp-group span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-group svg {
+  flex: none;
+}
+.sp-pill-acc {
+  background: var(--sp-inv);
+  box-shadow: none;
+  color: var(--sp-inv-text);
+}
+.sp-cir {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+}
+.sp-top-title {
+  position: absolute;
+  top: var(--sp-top-pad);
+  left: 54px;
+  right: 54px;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 42px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.sp-me {
+  flex: none;
+  display: block;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.sp-head {
+  margin: 4px 4px 14px;
+}
+.sp-eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.sp-head h1 {
+  margin: 1px 0 0;
+  background: none;
+  color: var(--text);
+  -webkit-text-fill-color: currentColor;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+.sp-head .subtitle {
+  margin: 6px 0 0;
+}
+/* The old look's own page tabs and the two buttons under an event's page: the tab bar and the back
+   button do that here. */
+.sp .page-tabs,
+.sp .page-body > a.button.block[href="/me"],
+.sp .page-body > a.button.block[href="/"] {
+  display: none;
+}
+.sp-about {
+  margin-top: 18px;
+}
+.sp-langs {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+.sp-langs .button {
+  flex: 1;
+}
+.sp-sponsor {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.sp-sponsor a {
+  color: inherit;
+}
+
+/* ---- The tab bar: a dark capsule, the tab that is open filled with the group's colour ---- */
+.app-tabs.sp-tabs {
+  width: auto;
+  max-width: calc(100% - 24px);
+  gap: 0;
+  padding: 5px;
+  border: 0;
+  background: rgba(20, 20, 22, 0.82);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+[data-mode="dark"] .app-tabs.sp-tabs {
+  background: rgba(40, 40, 43, 0.82);
+}
+.app-tabs.sp-tabs a {
+  flex: none;
+  width: 74px;
+  max-width: none;
+  gap: 2px;
+  color: rgba(255, 255, 255, 0.64);
+  font-weight: 700;
+  text-shadow: none;
+}
+.app-tabs.sp-tabs a svg {
+  filter: none;
+}
+.app-tabs.sp-tabs a.on {
+  background: var(--sp-colour);
+  color: #ffffff;
+}
+/* Five tabs (with 管理) on a narrow phone. */
+@media (max-width: 400px) {
+  .app-tabs.sp-tabs a {
+    width: 66px;
+  }
+}
+
+/* ---- 今天 ---- */
+.sp-today > .empty {
+  margin: 0 0 12px;
+}
+.sp-poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 214px;
+  margin-bottom: 12px;
+  padding: 16px 18px;
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--sp-colour);
+  box-shadow: 0 14px 30px -10px var(--acc);
+  color: #ffffff;
+  text-decoration: none;
+}
+.sp-court {
+  position: absolute;
+  top: -12px;
+  right: -36px;
+  width: 230px;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.sp-poster-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.24);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sp-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  opacity: 0.9;
+}
+.sp-poster-when {
+  margin-top: 14px;
+  font-size: 50px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.sp-poster-when small {
+  margin-left: 8px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.sp-poster-what {
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-poster-foot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 18px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.sp-faces {
+  display: inline-flex;
+}
+.sp-faces i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.12);
+  color: var(--acc-tag);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.sp-faces i:first-child {
+  margin-left: 0;
+}
+[data-mode="dark"] .sp-faces i {
+  color: #3a2a22;
+}
+.sp-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+  margin-left: auto;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #26211d;
+  font-size: 15px;
+  font-weight: 800;
+}
+.sp-trio {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.sp-num {
+  position: relative;
+  min-width: 0;
+  padding: 12px 13px 11px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+.sp-num svg {
+  position: absolute;
+  top: 12px;
+  right: 11px;
+  color: var(--acc-ink);
+}
+.sp-num b {
+  display: block;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.sp-num b small {
+  margin-left: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.sp-num span {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-owing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 24px;
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
+  text-decoration: none;
+}
+.sp-owing-what {
+  flex: 1;
+  min-width: 0;
+}
+.sp-owing-what b {
+  display: block;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.sp-owing-what small {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.68;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-owing-go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 21px;
+  background: var(--sp-colour);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+}
+.sp-h2 {
+  display: flex;
+  align-items: baseline;
+  margin: 18px 4px 10px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.sp-h2 a {
+  margin-left: auto;
+  color: var(--acc-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sp-minis {
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 1px 16px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.sp-minis::-webkit-scrollbar {
+  display: none;
+}
+.sp-mini {
+  flex: none;
+  width: 158px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+.sp-mini-date {
+  display: block;
+  padding: 11px 14px 10px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+}
+.sp-mini-date b {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.sp-mini-date small {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sp-mini-what {
+  display: block;
+  padding: 9px 14px 12px;
+}
+.sp-mini-what b,
+.sp-mini-what small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-mini-what b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.sp-mini-what small {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}

@@ -9,6 +9,7 @@ import { Card, Field, SettingRow, useAction } from "./components";
 import { InstallRow } from "./Install";
 import { PushRow } from "./Push";
 import { PrivacyRow } from "./Privacy";
+import { SportRow } from "./SportShell";
 import { fmtDate, fmtDay, month, t, tk, tm, tx } from "./i18n";
 
 const STATUS_LABEL: Record<ActivityDay["status"], string> = {
@@ -319,6 +320,7 @@ export function AppSettingsList(props: {
       <InstallRow home={props.home} />
       <PushRow base={props.base} home={props.home} memberId={props.me.id} />
       <PrivacyRow base={props.base} active={props.me.active} startOpen={props.boards} onChange={props.onChange} />
+      <SportRow />
     </section>
   );
 }
