@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { toPacific } from "../src/shared/time";
 import { toCsv } from "../src/worker/export";
 import { tierOf } from "../src/shared/milestones";
-import { previousPeriod, stayMinutes, top } from "../src/worker/stats";
+import { placesOf, previousPeriod, stayMinutes, top } from "../src/worker/stats";
 import { Client, ORIGIN, approveMember, createTestEvent, futureDate, googleJoin, setUpAdmin } from "./helpers";
 
 const anon = new Client();
@@ -66,12 +66,19 @@ describe("leaderboard", () => {
       { rank: 1, name: "Alice", value: a, avatar: null },
       { rank: 2, name: "Bob", value: b, avatar: null },
     ];
+    // 名次变化: this month's 出勤, 时长, 连续 and 带朋友 also say where each stood last month
+    // (nowhere, here); the year's boards and the other boards don't compare.
+    const bare = (list: { prev?: number | null }[]) => list.map(({ prev: _, ...rest }) => rest);
+    for (const k of ["attendance", "streak", "friends", "hours"] as const) {
+      expect(board.monthly[k].every((r: { prev?: number | null }) => r.prev === null)).toBe(true);
+      expect(board[k].every((r: object) => !("prev" in r))).toBe(true);
+    }
     for (const b of [board, board.monthly]) {
-      expect(b.attendance).toEqual(two(3, 1));
-      expect(b.streak).toEqual(two(3, 1));
-      expect(b.friends).toEqual([{ rank: 1, name: "Alice", value: 1, avatar: null }]);
+      expect(bare(b.attendance)).toEqual(two(3, 1));
+      expect(bare(b.streak)).toEqual(two(3, 1));
+      expect(bare(b.friends)).toEqual([{ rank: 1, name: "Alice", value: 1, avatar: null }]);
       // 9:00–13:00 (1.5 h of it), 10:00–13:00 and 11:00–13:00; Bob the whole first one.
-      expect(b.hours).toEqual(two(6.5, 4));
+      expect(bare(b.hours)).toEqual(two(6.5, 4));
       expect(b.progress).toEqual(two(3, 1));
       // Both among the first five at every event they came to; the cancelled one doesn't count.
       expect(b.early).toEqual(two(3, 1));
@@ -94,7 +101,7 @@ describe("leaderboard", () => {
 
     const { board } = (await ctx.admin.call(`${ctx.base}/leaderboard`)).data;
     for (const b of [board, board.monthly]) {
-      expect(b.attendance).toEqual([{ rank: 1, name: "Bob", value: 1, avatar: null }]);
+      expect(b.attendance).toMatchObject([{ rank: 1, name: "Bob", value: 1, avatar: null }]);
       expect(b.streak.map((r: { name: string }) => r.name)).toEqual(["Alice", "Bob"]);
     }
     // The home page too; and back on, back on the board.
@@ -117,6 +124,30 @@ describe("leaderboard", () => {
     const { board } = (await ctx.admin.call(`${ctx.base}/leaderboard`)).data;
     expect(board.attendance.find((r: { name: string }) => r.name === "Alice").value).toBe(2);
     expect(board.progress.find((r: { name: string }) => r.name === "Alice").value).toBe(1);
+  });
+
+  it("says where each one stood over the same days of last month", async () => {
+    const { ctx, events } = await history();
+    // The first event (Alice and Bob both came) was on the 1st of last month instead: this month
+    // Alice has 2 and Bob none; last month they shared 1st place.
+    const before = previousPeriod(today, "month");
+    await env.DB.prepare("UPDATE events SET date = ? WHERE id = ?").bind(before.from, events[0].id).run();
+    const { board } = (await ctx.admin.call(`${ctx.base}/leaderboard`)).data;
+    expect(board.monthly.attendance).toEqual([{ rank: 1, name: "Alice", value: 2, avatar: null, prev: 1 }]);
+    // Tom came with Alice this month only: last month she was not on 带朋友.
+    expect(board.monthly.friends).toEqual([{ rank: 1, name: "Alice", value: 1, avatar: null, prev: null }]);
+    // Ties share a place, and the next one skips, as on the board itself.
+    const counts = new Map([
+      ["a", { name: "A", value: 3 }],
+      ["b", { name: "B", value: 3 }],
+      ["c", { name: "C", value: 1 }],
+      ["d", { name: "D", value: 0 }],
+    ]);
+    expect([...placesOf(counts)]).toEqual([
+      ["a", 1],
+      ["b", 1],
+      ["c", 3],
+    ]);
   });
 
   it("finds the period before, up to the same day or that month's last", () => {

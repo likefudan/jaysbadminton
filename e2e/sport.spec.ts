@@ -257,8 +257,8 @@ test("排行榜 is a race: first place on a card, the rest as bars, the member's
   const keys = ["calories", "attendance", "hours", "progress", "streak", "friends", "queue", "early", "likes"];
   const attendance = [
     { rank: 1, name: "Lina", value: 4 },
-    { rank: 2, name: "小明", value: 2 },
-    { rank: 3, name: "Tom", value: 1 },
+    { rank: 2, name: "小明", value: 2, prev: 4 },
+    { rank: 3, name: "Tom", value: 1, prev: 1 },
   ];
   await page.route("**/api/public/home", (route) =>
     route.fulfill({
@@ -282,7 +282,11 @@ test("排行榜 is a race: first place on a card, the rest as bars, the member's
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toHaveClass(/mine/);
   await expect(rows.nth(0).locator(".sp-bar i")).toHaveAttribute("style", /width:\s*50%/);
-  await expect(page.locator(".sp-mine-rank")).toHaveText("你现在排第 2 名");
+  // 名次变化 against the same days of last month: up two for them, down two for Tom.
+  await expect(rows.nth(0).locator(".sp-bar-rank small")).toHaveClass("up");
+  await expect(rows.nth(0).locator(".sp-bar-rank")).toHaveText("2↑前进2");
+  await expect(rows.nth(1).locator(".sp-bar-rank small")).toHaveClass("down");
+  await expect(page.locator(".sp-mine-rank")).toHaveText("你现在排第 2 名比上个月同期前进 2 名");
   await page.getByRole("button", { name: "2030 年", exact: true }).click();
   await expect(rows).toHaveCount(0);
   await page.getByRole("tab", { name: "连续" }).click();

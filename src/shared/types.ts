@@ -500,6 +500,11 @@ export interface RankEntry {
   value: number;
   /** Their 头像's URL; null or missing: the empty one (always left out for visitors not signed in). */
   avatar?: string | null;
+  /**
+   * 名次变化, on this month's 出勤, 时长, 连续 and 带朋友: their place over the same days of last
+   * month; null when they were not on it then. Missing where places are not compared.
+   */
+  prev?: number | null;
 }
 
 /** 排行榜, in the order the tabs show (能量 first, Ke Li). */

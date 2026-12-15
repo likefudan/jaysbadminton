@@ -82,7 +82,10 @@ function Race(props: { board: Leaderboard; me: string | null }) {
             <ol class="sp-bars">
               {list.slice(1).map((e) => (
                 <li key={e.name} class={e.name === props.me ? "mine" : ""}>
-                  <span class="sp-bar-rank">{e.rank}</span>
+                  <span class="sp-bar-rank">
+                    {e.rank}
+                    {period === "month" && <Moved e={e} />}
+                  </span>
                   <Face e={e} size={30} />
                   <span class="sp-bar-name">{e.name}</span>
                   <span class="sp-bar" aria-hidden="true">
@@ -99,6 +102,13 @@ function Race(props: { board: Leaderboard; me: string | null }) {
           {mine && (
             <p class="sp-mine-rank">
               {mine.rank === 1 ? t("你现在是第 1 名") : t("你现在排第 {n} 名", { n: mine.rank })}
+              {period === "month" && mine.prev != null && mine.prev !== mine.rank && (
+                <small>
+                  {mine.prev > mine.rank
+                    ? t("比上个月同期前进 {n} 名", { n: mine.prev - mine.rank })
+                    : t("比上个月同期后退 {n} 名", { n: mine.rank - mine.prev })}
+                </small>
+              )}
             </p>
           )}
         </>
@@ -110,6 +120,23 @@ function Race(props: { board: Leaderboard; me: string | null }) {
         <a href="/me/profile?boards">{t("我的上榜设置 ›")}</a>
       </p>
     </div>
+  );
+}
+
+/**
+ * 名次变化: a small arrow and how many places up or down against the same days of last month.
+ * Nothing when they stand where they stood, were not on the board then, or the board isn't compared.
+ */
+function Moved(props: { e: RankEntry }) {
+  const { prev, rank } = props.e;
+  if (prev == null || prev === rank) return null;
+  const up = prev > rank;
+  return (
+    <small class={up ? "up" : "down"}>
+      <span aria-hidden="true">{up ? "↑" : "↓"}</span>
+      <span class="sr-only">{up ? t("前进") : t("后退")}</span>
+      {Math.abs(prev - rank)}
+    </small>
   );
 }
 
