@@ -8,7 +8,8 @@ import { dollars } from "../shared/settle";
 import { weekStreak } from "../shared/streak";
 import { pacificToUtc, toPacific } from "../shared/time";
 import type { HomeResponse, MeResponse, MemberProfile, MyEvent } from "../shared/types";
-import { t, weekdayOf } from "./i18n";
+// From lang.ts, not i18n.ts: nothing here may bring the browser's types into the Worker's type check (test/widget.test.ts).
+import { t, weekdayOf } from "./lang";
 
 export interface WidgetEvent {
   /** ✓ 我已报名 / 可以报名 */
