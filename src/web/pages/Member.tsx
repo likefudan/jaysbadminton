@@ -47,7 +47,7 @@ import { CalorieRow, CaloriesPage, FlameIcon, FlameOutline, caloriesShown, kcalT
 import { Panel } from "../Panel";
 import { AppBadge } from "../badge";
 import { buzz } from "../native";
-import { sportUi } from "../sport";
+import { faceHue, sportUi } from "../sport";
 import { SportHeat, SportSpend } from "../SportMe";
 import { toPacific } from "../../shared/time";
 import { InstallPrompt } from "../Install";
@@ -421,14 +421,6 @@ function MyEvents(props: { base: string; board?: ComponentChildren }) {
   );
 }
 
-/** A few quiet colours for the faces, the same one for a name every time. */
-const FACE_HUES = [18, 345, 215, 150, 265, 40, 190, 95];
-function hue(name: string): number {
-  let n = 0;
-  for (const ch of name) n = (n * 31 + ch.codePointAt(0)!) % 997;
-  return FACE_HUES[n % FACE_HUES.length]!;
-}
-
 /** 谁会来: one round face per person with the first letter of the name; a friend's is an outline. */
 function SportFaces(props: { roster: NonNullable<MyEvent["roster"]> }) {
   return (
@@ -442,7 +434,7 @@ function SportFaces(props: { roster: NonNullable<MyEvent["roster"]> }) {
           <li
             key={i}
             class={[r.friendOf ? "friend" : "", r.mine ? "mine" : "", r.absent ? "absent" : ""].join(" ").trim()}
-            style={{ "--h": hue(r.friendOf ?? r.name) }}
+            style={{ "--h": faceHue(r.friendOf ?? r.name) }}
           >
             <i aria-hidden="true">{[...r.name][0]?.toUpperCase()}</i>
             <span>{r.name}</span>

@@ -181,6 +181,25 @@ test("the Owner creates an event and is signed up for it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "名单（1）" })).toBeVisible();
 });
 
+test("运动风: the Owner's event page shows the event as a coloured block with the everyday jobs under it", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await openAdmin(page);
+  await page.locator(".event-link").first().click();
+  const hero = page.locator(".sp-adm-hero");
+  await expect(hero).toContainText(VENUE);
+  await expect(hero).toContainText("报名中");
+  await expect(hero.locator(".event-notes")).toHaveText("请自带球拍\n提前十分钟到场");
+  await expect(hero.getByRole("button", { name: "修改" })).toBeVisible();
+  const acts = page.locator(".sp-adm-acts");
+  await expect(acts.getByRole("button")).toHaveText(["添加人员", "预定场地", "复制链接", "截止报名"]);
+  await expect(page.locator(".sp-rface").first()).toBeVisible();
+  // 添加人员 and 预定场地 open the same panels as before.
+  await acts.getByRole("button", { name: "预定场地" }).click();
+  await expect(page.locator(".panel")).toBeVisible();
+});
+
 test("the Owner forgets a venue from 最近的场馆 with its ✕", async ({ page }) => {
   await openAdmin(page);
   await page.getByRole("button", { name: "＋ 新建活动" }).click();

@@ -49,3 +49,11 @@ export const notePage = () => void shown++;
  * at 我的活动; in the new look the visit begins on 今天 instead.
  */
 export const arriving = () => shown === 0;
+
+/** A few quiet colours for the round faces with a letter, the same one for a name every time. */
+const FACE_HUES = [18, 345, 215, 150, 265, 40, 190, 95];
+export function faceHue(name: string): number {
+  let n = 0;
+  for (const ch of name) n = (n * 31 + ch.codePointAt(0)!) % 997;
+  return FACE_HUES[n % FACE_HUES.length]!;
+}

@@ -17,15 +17,16 @@ import type {
   RosterEntry,
   Venue,
 } from "../../shared/types";
-import { BOOKED_COURTS_MAX, BOOKED_COURT_MAX } from "../../shared/types";
+import { BOOKED_COURTS_MAX, BOOKED_COURT_MAX, statusZh } from "../../shared/types";
 import { api } from "../api";
-import { Card, CopyButton, Empty, Field, Load, SettingRow, useAction } from "../components";
-import { EventInfo } from "../events";
+import { Card, CopyButton, copyText, Empty, Field, Load, SettingRow, useAction } from "../components";
+import { EventInfo, mapLink, monthDay } from "../events";
+import { faceHue, sportUi } from "../sport";
 import { type FriendSlot, FriendsEditor, fromSlots, toSlots } from "../FriendsEditor";
 import { useApi, useWide } from "../hooks";
 import { has } from "../organizers";
 import { Billing } from "./AdminSettle";
-import { t, fmtDate, fmtInstant, tk } from "../i18n";
+import { t, fmtDate, fmtInstant, tk, weekdayOf } from "../i18n";
 import { goDown, goReplace, goSide, goUp, useOnReturn } from "../adminNav";
 import { MasterDetail } from "../MasterDetail";
 import { SubBar } from "../SubBar";
@@ -680,14 +681,66 @@ function EventAdminBody(props: {
 
   // One column, on a wide screen too (there the event sits in the right half, beside the list of
   // events), in the workflow order: add walk-ins, check the roster, then fill in the costs.
+  const sport = sportUi();
   const head = (
     <>
-      <Card class={editable ? "ev-admin-info can-edit" : "ev-admin-info"}>
-        <EventInfo e={e} />
-        {editable && <EditEvent eb={eb} e={e} onDone={props.onChange} />}
-        <CopyButton text={publicLink} label={t("复制活动链接")} />
-      </Card>
-      {(me || canBook) && (
+      {sport ? (
+        <>
+          {/* 运动风: the event as a block of the group's colour, the everyday jobs in one row under it. */}
+          <section class="sp-adm-hero">
+            <span class="sp-adm-status">
+              {t(statusZh(e))}
+              {e.status === "open" && !e.noDeadline && ` · ${t("截止 {time}", { time: fmtInstant(e.deadlineAt) })}`}
+            </span>
+            <p class="sp-adm-when">
+              <b>{monthDay(e.date)}</b>
+              <span>
+                {weekdayOf(e.date)} {e.startTime}–{e.endTime}
+              </span>
+            </p>
+            <p class="sp-adm-where">
+              {e.title ? `${e.title} · ` : ""}
+              {e.location}
+            </p>
+            {e.address && (
+              <a class="sp-adm-addr" href={mapLink(e.address)} target="_blank" rel="noreferrer">
+                {e.address} ↗
+              </a>
+            )}
+            {e.notes?.trim() && <p class="sp-adm-notes event-notes">{e.notes}</p>}
+            <p class="sp-adm-count">{t("{n} 人已报名", { n: e.headcount })}</p>
+            {editable && <EditEvent eb={eb} e={e} onDone={props.onChange} />}
+          </section>
+          <div class="sp-adm-acts">
+            {editable && (
+              <button type="button" onClick={() => setMore("add")}>
+                <ActIcon d="M12 5v14M5 12h14" />
+                {t("添加人员")}
+              </button>
+            )}
+            {canBook && (
+              <button type="button" onClick={() => setMore("courts")}>
+                <ActIcon d="M4 5h16v14H4zM4 12h16M12 5v14" />
+                {e.courts.length ? t("场地 {courts}", { courts: e.courts.join(t("、")) }) : t("预定场地")}
+              </button>
+            )}
+            <CopyAct text={publicLink} />
+            {e.status === "open" && (
+              <button type="button" disabled={busy} onClick={closeNow}>
+                <ActIcon d="M7 11V8a5 5 0 0110 0v3M5 11h14v9H5z" />
+                {t("截止报名")}
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <Card class={editable ? "ev-admin-info can-edit" : "ev-admin-info"}>
+          <EventInfo e={e} />
+          {editable && <EditEvent eb={eb} e={e} onDone={props.onChange} />}
+          <CopyButton text={publicLink} label={t("复制活动链接")} />
+        </Card>
+      )}
+      {(me || (canBook && !sport)) && (
         <section class="card set-list bare quick-list">
           {me && (
             <SettingRow
@@ -696,7 +749,7 @@ function EventAdminBody(props: {
               onClick={() => setMore("mine")}
             />
           )}
-          {canBook && (
+          {canBook && !sport && (
             <SettingRow
               label={t("预定场地")}
               value={e.courts.length ? e.courts.map((n) => t("{n} 号", { n })).join(t("、")) : t("还没填")}
@@ -766,7 +819,17 @@ function EventAdminBody(props: {
         {e.roster.map((r) => (
           <div class="row" key={r.id}>
             <div class="who">
-              {(r.friendIndex > 0 || r.paidBy) && "　↳ "}
+              {sport ? (
+                <i
+                  class={r.friendIndex > 0 || r.paidBy ? "sp-rface friend" : "sp-rface"}
+                  style={{ "--h": faceHue(r.friendIndex > 0 ? r.memberName : r.name) }}
+                  aria-hidden="true"
+                >
+                  {[...r.name][0]?.toUpperCase()}
+                </i>
+              ) : (
+                (r.friendIndex > 0 || r.paidBy) && "　↳ "
+              )}
               {r.name}
               {r.friendIndex === 0 && r.arrive && <span class="stay-tag">{stayText(r)}</span>}
               {r.addedByOwner && <span class="badge">{addedBy}</span>}
@@ -1544,5 +1607,40 @@ function EditEvent(props: { eb: string; e: EventDetail; onDone: () => void }) {
         </Card>
       </Panel>
     </>
+  );
+}
+
+/** 运动风: the little drawing on one of the event's everyday jobs. */
+function ActIcon(props: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        d={props.d}
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.9"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** 运动风: 复制链接 as one of the jobs; says 已复制 for a moment. */
+function CopyAct(props: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        if (await copyText(props.text)) {
+          setDone(true);
+          setTimeout(() => setDone(false), 2000);
+        }
+      }}
+    >
+      <ActIcon d="M9 9h10v11H9zM5 15V4h10" />
+      {done ? t("已复制") : t("复制链接")}
+    </button>
   );
 }

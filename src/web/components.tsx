@@ -312,7 +312,7 @@ export function useAction() {
   return { busy, error: tm(error), run, setError };
 }
 
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;

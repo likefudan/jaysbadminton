@@ -909,6 +909,8 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   截止时间: { tw: "截止時間", en: "Closing time" },
   重新开放: { tw: "重新開放", en: "Reopen" },
   添加人员: { tw: "新增人員", en: "Add people" },
+  "场地 {courts}": { tw: "場地 {courts}", en: "Courts {courts}" },
+  截止报名: { tw: "截止報名", en: "Close sign-up" },
   请选择: { tw: "請選擇", en: "Choose" },
   这个成员本人也来: { tw: "這個成員本人也來", en: "This member is coming too" },
   挂在他名下的朋友: { tw: "掛在他名下的朋友", en: "Friends under them" },
