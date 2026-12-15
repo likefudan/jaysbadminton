@@ -11,6 +11,8 @@ updates:
       # @cloudflare/vitest-pool-workers only supports vitest 4; lift this once it supports 5.
       - dependency-name: vitest
         update-types: ["version-update:semver-major"]
+      # Preact stays on 11.0.0 by decision (2026-11-15); bump it by hand when that changes.
+      - dependency-name: preact
     groups:
       minor-and-patch:
         update-types: [minor, patch]
