@@ -68,6 +68,10 @@ websites need nothing: the app always shows the live site.
   `group.dev.llmat.badminton`, which both targets have in their entitlements). They show what was
   true when the app last had that group open; an event that is over drops off by itself. With
   automatic signing Xcode makes the App Group and the widget's App ID the first time it builds.
+- 「下一场」 also has the Lock Screen's sizes (under the clock, and the line above it); 「我的数据」
+  has the round one beside the clock (连续出勤).
+- Long-press on the app's icon: 活动 / 排行榜 / 我的 of the group that was open last
+  (`AppDelegate.registerQuickActions` → `SceneDelegate` → `PageLinks.openInLastGroup`).
 - A tap on a widget opens its page through `badmintonrally://open?url=…` (`PageLinks`; only pages
   of `*.llmat.dev`).
 - **报名 on a notification**: a new event's push is of the kind `EVENT_SIGNUP`

@@ -39,12 +39,24 @@ enum PageLinks {
         let items = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems
         guard let text = items?.first(where: { $0.name == "url" })?.value,
               let page = URL(string: text), allowed(page) else { return true }
+        go(page)
+        return true
+    }
+
+    private static func go(_ page: URL) {
         if let web = controller?.bridge?.webView, web.url != nil {
             web.load(URLRequest(url: page))
         } else {
-            pending = text
+            pending = page.absoluteString
         }
-        return true
+    }
+
+    /// A page of the group that was open last (the app icon's long-press menu, AppDelegate.swift):
+    /// `path` as "/me". With no group opened yet on this phone the app just opens as always.
+    static func openInLastGroup(_ path: String) {
+        guard let origin = UserDefaults(suiteName: "group.dev.llmat.badminton")?.string(forKey: "widget.latest"),
+              let page = URL(string: origin + path), allowed(page) else { return }
+        go(page)
     }
 }
 

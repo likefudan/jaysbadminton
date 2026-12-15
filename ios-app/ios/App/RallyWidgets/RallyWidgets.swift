@@ -160,6 +160,22 @@ extension View {
             padding(14).background(background)
         }
     }
+
+    /// On the Lock Screen: nothing behind the words, the phone tints them itself.
+    @ViewBuilder func lockScreenBackground() -> some View {
+        if #available(iOSApplicationExtension 17.0, *) {
+            containerBackground(for: .widget) { Color.clear }
+        } else {
+            self
+        }
+    }
+}
+
+extension WidgetFamily {
+    /// The Lock Screen's sizes (beside the clock, under it, the line above it).
+    var onLockScreen: Bool {
+        self == .accessoryRectangular || self == .accessoryInline || self == .accessoryCircular
+    }
 }
 
 struct Chip: View {
@@ -195,6 +211,35 @@ struct NextEventView: View {
 
     var body: some View {
         let next = entry.store.next(at: entry.date)
+        if family.onLockScreen {
+            lockScreen(next)
+                .lockScreenBackground()
+                .widgetURL(link(next?.0.url ?? entry.store.latest?.origin))
+        } else {
+            homeScreen(next)
+        }
+    }
+
+    /// Under the clock: three short lines; above the clock: one line.
+    @ViewBuilder private func lockScreen(_ next: (Event, Snapshot)?) -> some View {
+        if let next = next {
+            let event = next.0
+            if family == .accessoryInline {
+                Text("\(event.day) \(event.when) \(event.place)")
+            } else {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(chip(event, next.1)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                    Text("\(event.day) \(event.when)").font(.system(size: 16, weight: .heavy)).lineLimit(1)
+                    Text(event.place).font(.system(size: 12)).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            Text(entry.store.latest?.empty ?? "Badminton Rally").font(.system(size: 13, weight: .semibold))
+        }
+    }
+
+    private func homeScreen(_ next: (Event, Snapshot)?) -> some View {
         Group {
             if let next = next {
                 if family == .systemSmall {
@@ -262,6 +307,29 @@ struct StatsView: View {
 
     var body: some View {
         let snapshot = entry.store.latest
+        if family.onLockScreen {
+            lockScreen(snapshot)
+                .lockScreenBackground()
+                .widgetURL(link(snapshot.map { "\($0.origin)/me/profile" }))
+        } else {
+            homeScreen(snapshot)
+        }
+    }
+
+    /// Beside the clock: 连续出勤 as one number in a ring.
+    @ViewBuilder private func lockScreen(_ snapshot: Snapshot?) -> some View {
+        let stats = snapshot?.stats ?? []
+        let streak = stats.count > 1 ? stats[1] : stats.first
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+                Text(streak?.value ?? "–").font(.system(size: 20, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(streak?.unit ?? "").font(.system(size: 10, weight: .bold))
+            }
+        }
+    }
+
+    private func homeScreen(_ snapshot: Snapshot?) -> some View {
         Group {
             if let snapshot = snapshot, !snapshot.stats.isEmpty {
                 if family == .systemSmall {
@@ -355,7 +423,7 @@ struct NextEventWidget: Widget {
         }
         .configurationDisplayName("下一场 Next event")
         .description("你报了名的下一场活动，或者可以报名的那一场。Your next event, or the next one open for sign-up.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -366,7 +434,7 @@ struct StatsWidget: Widget {
         }
         .configurationDisplayName("我的数据 My numbers")
         .description("本月出勤、连续几周、排名，还有没付的账单。This month, your streak, your rank, and what is still to pay.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
     }
 }
 
