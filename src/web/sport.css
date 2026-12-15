@@ -1330,3 +1330,94 @@ html.sport .sp-card:active {
 .sp .me-card .year-tiles .wide b {
   font-size: 20px;
 }
+
+/* ---- 报名: 几点到 / 几点走 as squares to tap, a row each that scrolls sideways ---- */
+.sp-times {
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.sp-times legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.sp-times > div {
+  display: flex;
+  gap: 8px;
+  margin: 0 -18px;
+  padding: 1px 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sp-times > div::-webkit-scrollbar {
+  display: none;
+}
+.sp-times button {
+  flex: none;
+  min-width: 72px;
+  height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sp-times button[aria-pressed="true"] {
+  background: var(--sp-inv);
+  box-shadow: none;
+  color: var(--sp-inv-text);
+}
+html.sport .sp-times button:active {
+  opacity: 1;
+}
+
+/* ---- 付款: the amount as the biggest thing, one dark button to pay ---- */
+.sp .paybox {
+  margin: 16px -18px -16px;
+  padding: 18px 18px 18px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 24px 24px;
+  background: var(--acc-soft);
+}
+.sp .paybox .pay-label {
+  margin: 0;
+  color: var(--acc-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.sp .paybox .amount {
+  margin: 2px 0 10px;
+  color: var(--text);
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.sp .paybox .button.venmo {
+  min-height: 54px;
+  border-radius: 27px;
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+.sp .paybox .paid-banner {
+  border-radius: 16px;
+  font-weight: 700;
+}
+.sp .ev-main a.ev-meta.address + .sp-who {
+  margin-top: 0;
+  padding-top: 6px;
+  border-top: 0;
+}

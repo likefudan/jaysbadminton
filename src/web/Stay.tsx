@@ -9,6 +9,8 @@ import {
   timeAt,
 } from "../shared/stay";
 import { t } from "./i18n";
+import { buzz } from "./native";
+import { sportUi } from "./sport";
 
 /** 在场时间 (Ke Li 2026-11-06): optional 到 and 走 on a sign-up, and the 各时段人数 chart. */
 
@@ -31,6 +33,32 @@ export function StayPicker(props: { start: string; end: string; value: Stay; onC
   const { start, end, value } = props;
   const arrives = arriveChoices(start, end);
   const leaves = value.arrive ? leaveChoices(start, end, value.arrive) : [];
+  const setArrive = (arrive: string | null) => {
+    // A 走 that no longer comes after the new 到 is dropped.
+    const keep = arrive && value.leave && leaveChoices(start, end, arrive).includes(value.leave);
+    props.onChange({ arrive, leave: keep ? value.leave : null });
+  };
+  // The new look (运动风): the times as squares to tap, a row for 到 and one for 走, no dropdowns.
+  // A tap on the one picked takes it back (both stay optional).
+  if (sportUi())
+    return (
+      <div class="stay-picker sp-stay">
+        <Squares
+          label={t("几点到")}
+          choices={arrives}
+          value={value.arrive}
+          onPick={(a) => setArrive(a === value.arrive ? null : a)}
+        />
+        {value.arrive && (
+          <Squares
+            label={t("几点走")}
+            choices={leaves}
+            value={value.leave}
+            onPick={(l) => props.onChange({ ...value, leave: l === value.leave ? null : l })}
+          />
+        )}
+      </div>
+    );
   return (
     <div class="stay-picker">
       <div class="stay-range">
@@ -38,12 +66,7 @@ export function StayPicker(props: { start: string; end: string; value: Stay; onC
           <select
             aria-label={t("到")}
             value={value.arrive ?? ""}
-            onChange={(e) => {
-              const arrive = (e.target as HTMLSelectElement).value || null;
-              // A 走 that no longer comes after the new 到 is dropped.
-              const keep = arrive && value.leave && leaveChoices(start, end, arrive).includes(value.leave);
-              props.onChange({ arrive, leave: keep ? value.leave : null });
-            }}
+            onChange={(e) => setArrive((e.target as HTMLSelectElement).value || null)}
           >
             <option value="">{t("几点到")}</option>
             {arrives.map((a) => (
@@ -71,6 +94,34 @@ export function StayPicker(props: { start: string; end: string; value: Stay; onC
         </label>
       </div>
     </div>
+  );
+}
+
+function Squares(props: { label: string; choices: string[]; value: string | null; onPick: (time: string) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  // The one picked is in sight when the sheet opens on a sign-up being changed.
+  useEffect(() => {
+    row.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, []);
+  return (
+    <fieldset class="sp-times">
+      <legend>{props.label}</legend>
+      <div ref={row}>
+        {props.choices.map((c) => (
+          <button
+            type="button"
+            key={c}
+            aria-pressed={c === props.value}
+            onClick={() => {
+              buzz();
+              props.onPick(c);
+            }}
+          >
+            {clock(c)}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

@@ -210,6 +210,16 @@ test("报名 opens as a sheet over the page; the dimmed page behind closes it", 
   await expect(sheet).toHaveCSS("position", "fixed");
   await expect(sheet.locator(".sp-sheet-title")).toContainText("11/20 周三加场");
   await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
+  // 几点到 / 几点走 are squares to tap, not dropdowns; 走 shows once 到 is picked, and a second tap takes it back.
+  await expect(sheet.locator("select")).toHaveCount(0);
+  const arrive = sheet.getByRole("group", { name: "几点到" });
+  await expect(sheet.getByRole("group", { name: "几点走" })).toHaveCount(0);
+  await arrive.getByRole("button", { name: "20:30" }).click();
+  await expect(arrive.getByRole("button", { name: "20:30" })).toHaveAttribute("aria-pressed", "true");
+  const leave = sheet.getByRole("group", { name: "几点走" });
+  await expect(leave.getByRole("button").first()).toHaveText("20:45");
+  await arrive.getByRole("button", { name: "20:30" }).click();
+  await expect(sheet.getByRole("group", { name: "几点走" })).toHaveCount(0);
   await page.locator(".sp-sheet-scrim").click({ position: { x: 20, y: 20 } });
   await expect(sheet).toHaveCount(0);
 });
