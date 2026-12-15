@@ -22,13 +22,26 @@ interface Call {
   body: any;
 }
 
+/** The key a request carries: Azure's in api-key or X-Api-Key, Claude Platform's as a bearer token, never both. */
+function sentKey(req: Request): string | null {
+  const keys = [
+    req.headers.get("api-key"),
+    req.headers.get("x-api-key"),
+    req.headers.get("authorization")?.replace(/^Bearer /, "") ?? null,
+  ].filter((k) => k !== null);
+  if (keys.length > 1) throw new Error(`more than one key header on ${req.url}`);
+  // Foundry reads its key from api-key or X-Api-Key, not from Authorization.
+  if (req.url.startsWith(HOST) && req.headers.has("authorization")) throw new Error(`bearer key sent to ${req.url}`);
+  return keys[0] ?? null;
+}
+
 /** Azure answering `answer`; the models in `down` fail. */
 function models(answer: object, down: string[] = []) {
   const calls: Call[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const req = new Request(input, init);
     const body = (req.method === "POST" ? await req.json() : null) as any;
-    calls.push({ url: req.url, key: req.headers.get("api-key") ?? req.headers.get("x-api-key"), body });
+    calls.push({ url: req.url, key: sentKey(req), body });
     if (body && down.includes(body.model)) return Response.json({ error: { message: "down" } }, { status: 500 });
     if (req.url.startsWith(`${HOST}/openai/deployments`))
       return Response.json({
@@ -143,7 +156,7 @@ describe("AI 模型", () => {
   it("runs the 首选 and the 备选 each on Azure or Claude Platform, as picked in 设置", async () => {
     const ctx = await setUpAdmin();
     const BOTH = { ...AZURE, ANTHROPIC_API_KEY: "claude-key" };
-    const PLATFORM = "https://api.anthropic.com/v1/messages?beta=true";
+    const PLATFORM = "https://api.anthropic.com/v1/messages";
     // 首选 on Azure, 备选 on Claude Platform.
     await ctx.admin.call(`${ctx.base}/settings`, {
       ai: { photo: { backup: { provider: "claude", model: "claude-fable-5-2", effort: "medium" } } },
@@ -321,7 +334,7 @@ describe("AI 模型", () => {
       const req = new Request(input, init);
       if (req.url.startsWith(`${HOST}/openai/deployments`))
         return Response.json({ data: [{ id: "gpt-6.1-sol", status: "succeeded" }] });
-      expect(req.headers.get("x-api-key")).toBe("claude-key");
+      expect(req.headers.get("authorization")).toBe("Bearer claude-key");
       if (!claudeUp) return Response.json({ error: { message: "down" } }, { status: 500 });
       return Response.json({
         data: [
