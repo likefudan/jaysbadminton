@@ -1,7 +1,8 @@
 import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { standalone } from "./Install";
-import { useApi } from "./hooks";
+import { useEffect } from "preact/hooks";
+import { TAB_DATA, useApi, warm } from "./hooks";
 import { isAdminPath, t, tk } from "./i18n";
 
 type Tab = "events" | "boards" | "me" | "manage";
@@ -38,6 +39,13 @@ const LABEL: Record<Tab, string> = { events: tk("活动"), boards: tk("排行榜
 export function AppTabs(props: { tabs: Tab[] }) {
   const { path } = useLocation();
   const current = tabOf(path);
+  // The other tabs' answers, asked for once this page is up: each tab then opens with its content.
+  const member = props.tabs.includes("events");
+  useEffect(() => {
+    if (!member) return;
+    const id = setTimeout(() => warm(TAB_DATA), 400);
+    return () => clearTimeout(id);
+  }, [member]);
   return (
     <nav class="app-tabs" aria-label={t("主导航")}>
       {props.tabs.map((k) => (
