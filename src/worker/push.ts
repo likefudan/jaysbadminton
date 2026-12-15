@@ -29,6 +29,8 @@ export interface PushMessage {
   url: string;
   /** Replaces an earlier notification with the same tag instead of stacking. */
   tag: string;
+  /** A button on the notification itself, in the phone apps: 报名 on a new event (fcm.ts). */
+  action?: "signup";
 }
 
 /** Push services browsers use. Anything else is refused, so the Worker never posts to other hosts. */
@@ -438,6 +440,7 @@ export async function pushNewEvent(env: Env, e: EventRow, creatorId: string | nu
       body: `${when(e)}\n${venue(e)}${e.no_deadline ? "" : `\n报名截止：${formatDateZh(toPacific(e.deadline_at).date)} ${toPacific(e.deadline_at).time}`}`,
       url: `/e/${e.code}`,
       tag: `event-${e.id}`,
+      action: "signup",
     };
     const res = await env.DB.prepare(
       `INSERT INTO push_outbox (endpoint, member_id, kind, event_id, payload, created_at)

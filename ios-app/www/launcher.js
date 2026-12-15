@@ -444,9 +444,19 @@
     Promise.resolve(
       push?.addListener("notificationActionPerformed", (e) => {
         const url = e?.notification?.data?.url;
-        if (typeof url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) tapped = url;
+        if (typeof url !== "string" || !/^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) return;
+        // Its 报名 button: the event's page with the sign-up sheet open (the site's native.ts).
+        tapped = e?.actionId === "SIGNUP" ? url.split("#")[0] + "#signup" : url;
       }),
     ).catch(() => {});
+  } catch {}
+  // Or by tapping a Home Screen widget (the app keeps the page asked for until the launcher is up).
+  try {
+    Promise.resolve(P().Widget?.pendingUrl?.())
+      .then((r) => {
+        if (!tapped && typeof r?.url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(r.url)) tapped = r.url;
+      })
+      .catch(() => {});
   } catch {}
   return new Promise((r) => setTimeout(r, 200)).then(() => (tapped ? location.replace(tapped) : show(true)));
 })();

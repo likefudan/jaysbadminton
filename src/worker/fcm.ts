@@ -68,7 +68,10 @@ export async function fcmSend(env: Env, token: string, payload: string, ttlSecon
   const a = account(env);
   // Turned off since they subscribed: nothing can be sent, and the app stays subscribed.
   if (!a) return "drop";
-  const msg = JSON.parse(payload) as { title: string; body: string; url: string; tag: string };
+  const msg = JSON.parse(payload) as { title: string; body: string; url: string; tag: string; action?: string };
+  // 报名 on the notification itself (a new event): the iPhone app knows this kind by name
+  // (AppDelegate.swift) and shows the button; a tap on it comes back as that action (native.ts).
+  const signup = msg.action === "signup";
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(a.project_id)}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${await accessToken(a)}`, "Content-Type": "application/json" },
@@ -77,7 +80,7 @@ export async function fcmSend(env: Env, token: string, payload: string, ttlSecon
         token,
         notification: { title: msg.title, body: msg.body },
         // What the app opens on tap: the whole address, as one app shows every group's site.
-        data: { url: new URL(msg.url, env.SITE_ORIGIN).href, tag: msg.tag },
+        data: { url: new URL(msg.url, env.SITE_ORIGIN).href, tag: msg.tag, ...(signup ? { action: "signup" } : {}) },
         // Same tag: replaces the earlier notification instead of stacking, as in a browser.
         android: { ttl: `${ttlSeconds}s`, collapse_key: msg.tag, notification: { tag: msg.tag } },
         apns: {
@@ -85,7 +88,7 @@ export async function fcmSend(env: Env, token: string, payload: string, ttlSecon
             "apns-collapse-id": msg.tag.slice(0, 64),
             "apns-expiration": String(Math.floor(Date.now() / 1000) + ttlSeconds),
           },
-          payload: { aps: { sound: "default" } },
+          payload: { aps: { sound: "default", ...(signup ? { category: "EVENT_SIGNUP" } : {}) } },
         },
       },
     }),

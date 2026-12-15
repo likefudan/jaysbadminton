@@ -123,6 +123,10 @@ describe("push to a phone app", () => {
     expect(sent).toHaveLength(2);
     expect(sent[1]!.message.data.url).toBe(new URL(`/e/${data.code ?? data.event?.code}`, env.SITE_ORIGIN).href);
     expect(sent[1]!.message.android.collapse_key).toBe(sent[1]!.message.data.tag);
+    // 报名 on the notification itself: only a new event's push is of that kind.
+    expect(sent[1]!.message.data.action).toBe("signup");
+    expect(sent[1]!.message.apns.payload.aps.category).toBe("EVENT_SIGNUP");
+    expect(sent[0]!.message.apns.payload.aps).toEqual({ sound: "default" });
     expect(signIns).toBe(1);
   });
 

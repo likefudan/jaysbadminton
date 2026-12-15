@@ -1,6 +1,7 @@
 import SwiftUI
 import Capacitor
 import HealthKit
+import WidgetKit
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -14,6 +15,83 @@ public struct CapacitorView: UIViewControllerRepresentable {
 class AppViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(CaloriesPlugin())
+        bridge?.registerPluginInstance(WidgetPlugin())
+        PageLinks.controller = self
+    }
+}
+
+/// A page of a group's site asked for from outside the page: a tap on a Home Screen widget
+/// (`badmintonrally://open?url=…`). With the app up, that page opens at once (a group signed out
+/// of comes back through the launcher by itself, as any page of it does); while the app is still
+/// starting, the launcher asks for it (WidgetPlugin.pendingUrl) and goes there instead of to
+/// 「我的群」. Only pages of the groups' own sites.
+enum PageLinks {
+    static weak var controller: AppViewController?
+    static var pending: String?
+
+    static func allowed(_ url: URL) -> Bool {
+        url.scheme == "https" && (url.host ?? "").hasSuffix(".llmat.dev")
+    }
+
+    /// False when the link is not one of ours.
+    static func open(_ link: URL) -> Bool {
+        guard link.scheme == "badmintonrally" else { return false }
+        let items = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems
+        guard let text = items?.first(where: { $0.name == "url" })?.value,
+              let page = URL(string: text), allowed(page) else { return true }
+        if let web = controller?.bridge?.webView, web.url != nil {
+            web.load(URLRequest(url: page))
+        } else {
+            pending = text
+        }
+        return true
+    }
+}
+
+/// The Home Screen widgets (RallyWidgets). A group's page hands over what its widgets draw
+/// (src/web/widget.ts); it is kept where the widgets can read it and they are drawn afresh.
+@objc(WidgetPlugin)
+public class WidgetPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "WidgetPlugin"
+    public let jsName = "Widget"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pendingUrl", returnType: CAPPluginReturnPromise),
+    ]
+    private let defaults = UserDefaults(suiteName: "group.dev.llmat.badminton")
+    private let snapshotsKey = "widget.snapshots"
+    private let latestKey = "widget.latest"
+
+    /// `origin`: the group's site; `json`: its snapshot, or empty to take the group off the widgets.
+    @objc func set(_ call: CAPPluginCall) {
+        guard let origin = call.getString("origin"), !origin.isEmpty else { return call.reject("no_origin") }
+        let json = call.getString("json") ?? ""
+        var all = defaults?.dictionary(forKey: snapshotsKey) as? [String: String] ?? [:]
+        if json.isEmpty {
+            all.removeValue(forKey: origin)
+        } else {
+            all[origin] = json
+            defaults?.set(origin, forKey: latestKey)
+        }
+        defaults?.set(all, forKey: snapshotsKey)
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
+    }
+
+    /// Signed out of the app: the widgets show nobody's events.
+    @objc func clear(_ call: CAPPluginCall) {
+        defaults?.removeObject(forKey: snapshotsKey)
+        defaults?.removeObject(forKey: latestKey)
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
+    }
+
+    /// The page a widget's tap asked for while the app was starting, once.
+    @objc func pendingUrl(_ call: CAPPluginCall) {
+        let url = PageLinks.pending
+        PageLinks.pending = nil
+        call.resolve(["url": url ?? ""])
     }
 }
 
