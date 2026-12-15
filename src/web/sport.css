@@ -996,7 +996,7 @@ html.sport .sp-row:active {
   .sp-sub .app-tabs.sp-tabs {
     display: none;
   }
-  .sp .ev-head > .ev-cta {
+  .sp-sub .ev-head > .ev-cta {
     position: fixed;
     left: 16px;
     right: 16px;
@@ -1444,4 +1444,45 @@ html.sport .sp-times button:active {
   font-size: 13px;
   font-weight: 600;
   opacity: 0.9;
+}
+
+/* ---- 球场排队 on an event's page ---- */
+.sp .cq-sub {
+  margin: 14px 0 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 800;
+}
+.sp .cq-bar .button {
+  min-height: 48px;
+  border-radius: 24px;
+  font-weight: 700;
+}
+.sp .cq-bar .button:not(.secondary) {
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
+}
+.sp .cq-legend {
+  margin: 0 -18px;
+  padding-right: 18px;
+  padding-left: 18px;
+}
+/* A page opened from another has no tab bar on a phone: the key rests on the bottom edge, or
+   above the wide 报名 / 修改 button when there is one. */
+@media (max-width: 999.98px) {
+  .sp-sub.has-app-tabs .cq-legend,
+  html.bars-away .sp-sub.has-app-tabs .cq-legend {
+    bottom: 0;
+    padding-bottom: calc(9px + env(safe-area-inset-bottom));
+  }
+  .sp-sub.has-app-tabs:has(.ev-cta) .cq-legend {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    padding-bottom: 9px;
+  }
+}
+/* The two buttons stay at the top while the courts scroll by: under the clock, there is no top bar here. */
+.sp .cq-bar {
+  top: env(safe-area-inset-top);
+  margin: 0 -18px 12px;
+  padding: 8px 18px;
 }
