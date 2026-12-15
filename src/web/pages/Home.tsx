@@ -9,6 +9,8 @@ import { ShareCardButton } from "../ShareCard";
 import { Leaders } from "../Boards";
 import { SwipeSection } from "../Swipe";
 import { t, tx } from "../i18n";
+import { sportUi } from "../sport";
+import { Today } from "./Today";
 
 /** An event as one big card; 报名 (or 查看 once they're on it) sits in its corner. */
 function NextEvent(props: {
@@ -83,7 +85,9 @@ export function Home() {
         {null}
       </Page>
     );
-  return member === "member" ? <Account /> : <PublicHome pending={member === "pending"} />;
+  // In the new look (运动风) a member's first tab is 今天; 我的活动 is the 活动 tab, at /me.
+  if (member === "member") return sportUi() && !sessionStorage.getItem("google-link-member") ? <Today /> : <Account />;
+  return <PublicHome pending={member === "pending"} />;
 }
 
 function PublicHome(props: { pending: boolean }) {

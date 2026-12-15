@@ -1,6 +1,8 @@
 import { useAutoJoin, useSiteTitle, useStaging } from "../site";
 import { DeveloperLogin } from "../DeveloperTools";
 import { useEffect, useState } from "preact/hooks";
+import { useLocation } from "preact-iso";
+import { arriving, sportUi } from "../sport";
 import { checkMessage, checkNickname, checkUsername } from "../../shared/rules";
 import { api } from "../api";
 import { forgetOfflineData } from "../offline";
@@ -148,6 +150,7 @@ function SignIn(props: { googleEnabled: boolean }) {
 
 export function Account(props: { page?: "profile" | "boards" }) {
   const [session, reload] = useApi<Session>("/api/auth/session");
+  const { path, route } = useLocation();
   return (
     <Load result={session}>
       {(s) => {
@@ -168,7 +171,12 @@ export function Account(props: { page?: "profile" | "boards" }) {
               <Logout />
             </Page>
           );
-        if (s.hasMember && !sessionStorage.getItem("google-link-member"))
+        if (s.hasMember && !sessionStorage.getItem("google-link-member")) {
+          // The app and signing in open a group here; in the new look (运动风) the visit begins on 今天.
+          if (!props.page && sportUi() && arriving() && path === "/me") {
+            route("/", true);
+            return null;
+          }
           return props.page === "profile" ? (
             <MemberProfilePage />
           ) : props.page === "boards" ? (
@@ -176,6 +184,7 @@ export function Account(props: { page?: "profile" | "boards" }) {
           ) : (
             <Member />
           );
+        }
         return <Profile email={s.email!} apple={!!s.apple} onDone={reload} />;
       }}
     </Load>

@@ -1,0 +1,180 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * 运动风 (方案 C, Ke Li 2026-12-15): the new look, while this phone's switch is on (sport.ts).
+ * No website header or footer, 今天 as the first of four tabs, a back button on an event's page.
+ * With the switch off everything is as before (the other specs).
+ */
+const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+const event = {
+  id: 9,
+  code: "30-1118",
+  date: "2030-11-18",
+  startTime: "20:00",
+  endTime: "22:00",
+  location: "Synergy Badminton Academy",
+  address: "44380 Old Warm Springs Blvd, Fremont, CA 94538",
+  title: "快乐星期二",
+  notes: "",
+  queueRoundMin: null,
+  noFee: false,
+  unsettled: false,
+  deadlineAt: "2030-11-18T01:00:00Z",
+  noDeadline: false,
+  status: "open",
+  headcount: 14,
+  myFriends: [],
+  myGuests: [],
+  broughtBy: null,
+  selfSignedUp: true,
+  canEdit: true,
+  friendCap: 2,
+  organizer: "Jay",
+  runByMe: false,
+  managerName: "Jay",
+  ownerName: "Jay",
+  payment: null,
+  myStay: { arrive: null, leave: null },
+  roster: [{ name: "小明", friendOf: null, mine: true, absent: false, arrive: null, leave: null }],
+  queue: null,
+  courts: [],
+  kcal: null,
+  kcalOpen: false,
+  kcalUpdate: false,
+  kcalInstall: "",
+  likes: null,
+  scores: null,
+};
+const open = {
+  ...event,
+  id: 10,
+  code: "30-1120",
+  date: "2030-11-20",
+  title: "周三加场",
+  myFriends: null,
+  selfSignedUp: false,
+  roster: null,
+  headcount: 3,
+};
+const owed = {
+  ...event,
+  id: 8,
+  code: "26-1101",
+  date: "2026-11-01",
+  title: "周六早场",
+  status: "finalized",
+  payment: {
+    amountCents: 1472,
+    paidCents: 0,
+    refundCents: 0,
+    status: "unpaid",
+    code: "x",
+    shares: [],
+    payeeName: "Jay",
+    venmoUsername: "",
+    zelleAccount: "",
+  },
+};
+
+async function member(page: Page, sport = true) {
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({
+      json: {
+        enabled: true,
+        signedIn: true,
+        hasMember: true,
+        pending: false,
+        email: "x@example.com",
+        picture: null,
+        role: "member",
+      },
+    }),
+  );
+  await page.route("**/api/m/session/me", (route) =>
+    route.fulfill({ json: { id: "M007", username: "小明", wechatNickname: "xm", active: true, isOwner: false } }),
+  );
+  await page.route("**/api/m/session/events", (route) =>
+    route.fulfill({ json: { events: [event, open, owed], history: [], friendCap: 2 } }),
+  );
+  await page.route("**/api/m/session/profile", (route) =>
+    route.fulfill({
+      json: {
+        id: "M007",
+        username: "小明",
+        joinedAt: "2026-01-01T00:00:00Z",
+        activity: [{ date: today, code: "x", title: "", location: "", status: "done" }],
+      },
+    }),
+  );
+  await page.route("**/api/public/home", (route) =>
+    route.fulfill({ json: { currentEvents: [event, open], pastEvents: [], leaderboard: null } }),
+  );
+  await page.route("**/api/public/events/30-1118", (route) => route.fulfill({ json: event }));
+  await page.route("**/api/m/session/events/9", (route) => route.fulfill({ json: { event } }));
+  for (const path of ["stats", "push", "calories", "year", "lottery"])
+    await page.route(`**/api/m/session/${path}*`, (route) =>
+      route.fulfill({ status: 503, json: { error: { message: "x" } } }),
+    );
+  if (sport) await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+}
+
+test("the visit begins on 今天, with four tabs and no website header", async ({ page }) => {
+  await member(page);
+  await page.goto("/me");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "今天" })).toBeVisible();
+  await expect(page.locator(".topbar")).toHaveCount(0);
+  await expect(page.locator(".legal-links")).toHaveCount(0);
+  const tabs = page.getByRole("navigation", { name: "主导航" });
+  await expect(tabs.getByRole("link")).toHaveText(["今天", "活动", "排行榜", "我的"]);
+  await expect(tabs.getByRole("link", { name: "今天" })).toHaveAttribute("aria-current", "page");
+  // The next event they are on, this month's count and week run, what they owe, what else is open.
+  const poster = page.locator(".sp-poster");
+  await expect(poster).toContainText("我已报名");
+  await expect(poster).toContainText("快乐星期二 · Synergy Badminton Academy");
+  await expect(page.locator(".sp-num").nth(0)).toContainText("1次本月出勤");
+  await expect(page.locator(".sp-num").nth(1)).toContainText("1周连续出勤");
+  await expect(page.locator(".sp-owing")).toContainText("$14.72");
+  await expect(page.locator(".sp-owing")).toContainText("11/1 周六早场 · 付给 Jay");
+  await expect(page.locator(".sp-mini")).toContainText("周三加场");
+});
+
+test("an event's page has a back button that returns to 今天; 活动 stays at /me", async ({ page }) => {
+  await member(page);
+  await page.goto("/");
+  await page.locator(".sp-poster").click();
+  await expect(page).toHaveURL(/\/e\/30-1118$/);
+  await expect(page.locator(".sp-top-title")).toHaveText("快乐星期二");
+  await expect(page.getByRole("link", { name: "所有活动" })).toBeHidden();
+  await page.getByRole("button", { name: "返回" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "今天" })).toBeVisible();
+  await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "活动" }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();
+});
+
+test("opened straight on an event's page, back goes to 活动", async ({ page }) => {
+  await member(page);
+  await page.goto("/e/30-1118");
+  await page.getByRole("button", { name: "返回" }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();
+});
+
+test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
+  await member(page);
+  await page.goto("/me/profile");
+  const about = page.locator(".sp-about");
+  await expect(about.getByRole("link", { name: "隐私政策" })).toBeVisible();
+  await about.getByRole("button", { name: "语言" }).click();
+  await about.getByRole("radio", { name: "English" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Me" })).toBeVisible();
+});
+
+test("with the switch off the website is as before", async ({ page }) => {
+  await member(page, false);
+  await page.goto("/me");
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.locator(".topbar")).toBeVisible();
+  await expect(page.locator(".sp")).toHaveCount(0);
+});
