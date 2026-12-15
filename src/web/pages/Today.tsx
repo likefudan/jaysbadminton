@@ -32,7 +32,7 @@ export function Today() {
   const [profile] = useApi<MemberProfile>(`${BASE}/profile`);
   const [home] = useApi<HomeResponse>("/api/public/home");
   return (
-    <Page title={t("今天")} bare>
+    <Page title={t("今天")} bare oneColumn>
       <Load result={me}>
         {(m) => (
           <>
@@ -71,33 +71,40 @@ function Body(props: { me: MeResponse; events: MyEvent[]; profile: MemberProfile
   return (
     <div class="sp-today">
       <AppBadge count={owing.length} />
-      {next ? <Poster e={next} today={now.date} signedUp={next === mine[0]} /> : <Empty>{t("暂时没有活动")}</Empty>}
-      <Numbers me={props.me} today={now.date} profile={props.profile} home={props.home} />
-      {owing.length > 0 && <Owing events={owing} />}
-      {more.length > 0 && (
-        <>
-          <h2 class="sp-h2">
-            {t("可以报名")}
-            <a href="/me">{t("全部活动")}</a>
-          </h2>
-          <div class="sp-minis">
-            {more.map((e) => (
-              <a class="sp-mini" key={e.id} href={`/e/${e.code}`}>
-                <span class="sp-mini-date">
-                  <b>{monthDay(e.date)}</b>
-                  <small>{weekdayOf(e.date)}</small>
-                </span>
-                <span class="sp-mini-what">
-                  <b>{e.title || e.location}</b>
-                  <small>
-                    {clock(e.startTime)}
-                    {e.title && ` · ${e.location}`} · {t("共 {n} 人", { n: e.headcount })}
-                  </small>
-                </span>
-              </a>
-            ))}
-          </div>
-        </>
+      {/* Two halves side by side on a wide screen (a computer), one after the other on a phone. */}
+      <div class="sp-half">
+        {next ? <Poster e={next} today={now.date} signedUp={next === mine[0]} /> : <Empty>{t("暂时没有活动")}</Empty>}
+        <Numbers me={props.me} today={now.date} profile={props.profile} home={props.home} />
+      </div>
+      {(owing.length > 0 || more.length > 0) && (
+        <div class="sp-half">
+          {owing.length > 0 && <Owing events={owing} />}
+          {more.length > 0 && (
+            <>
+              <h2 class="sp-h2">
+                {t("可以报名")}
+                <a href="/me">{t("全部活动")}</a>
+              </h2>
+              <div class="sp-minis">
+                {more.map((e) => (
+                  <a class="sp-mini" key={e.id} href={`/e/${e.code}`}>
+                    <span class="sp-mini-date">
+                      <b>{monthDay(e.date)}</b>
+                      <small>{weekdayOf(e.date)}</small>
+                    </span>
+                    <span class="sp-mini-what">
+                      <b>{e.title || e.location}</b>
+                      <small>
+                        {clock(e.startTime)}
+                        {e.title && ` · ${e.location}`} · {t("共 {n} 人", { n: e.headcount })}
+                      </small>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       )}
     </div>
   );
