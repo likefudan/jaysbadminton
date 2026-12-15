@@ -1804,6 +1804,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   收款看板: { tw: "收款看板", en: "Payment board" },
   "已收 / 应收": { tw: "已收 / 應收", en: "Received / owed" },
   "还差 {n} 人 · {amount}": { tw: "還差 {n} 人 · {amount}", en: "{n} still to pay · {amount}" },
+  合计应收: { tw: "合計應收", en: "Total owed" },
   都付了: { tw: "都付了", en: "Everyone has paid" },
   应收: { tw: "應收", en: "Due" },
   已收: { tw: "已收", en: "Received" },

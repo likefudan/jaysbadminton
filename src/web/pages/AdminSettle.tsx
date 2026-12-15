@@ -13,6 +13,15 @@ import { sportUi } from "../sport";
 const perShare = (cents: number, extra: number) =>
   `$${dollars(cents)}${extra > 0 ? t("（{n} 份 {amount}）", { n: extra, amount: usd(cents + 1) }) : ""}`;
 
+/** 报名 12 人 · 到场 12 人 · 每人场地费 … · 每人球费 …, the line over the previewed bills. */
+const shares = (p: Settlement) =>
+  tx("报名 {x} 人 · 到场 {x2} 人 · 每人场地费 {x3} · 每人球费 {x4}", {
+    x: p.registered,
+    x2: p.attended,
+    x3: perShare(p.courtShareCents, p.courtExtraShares),
+    x4: perShare(p.shuttleShareCents, p.shuttleExtraShares),
+  });
+
 export function SettleCard(props: { base: string; e: EventDetail; view: SettlementView; onDone: () => void }) {
   const eb = `${props.base}/events/${props.e.id}`;
   const v = props.view;
@@ -49,8 +58,9 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
   }
 
   const names = new Map(props.e.roster.map((r) => [r.memberId, r.memberName]));
+  const sport = sportUi();
   return (
-    <Card title={finalized ? t("费用（已结算，可修改）") : t("结算")}>
+    <Card title={finalized ? t("费用（已结算，可修改）") : t("结算")} class={sport ? "sp-settle" : undefined}>
       <Field label={t("场地总费用（美元）")} type="text" value={court} onInput={setCourt} />
       <div class="inline">
         <Field label={t("用球个数")} type="number" value={count} onInput={setCount} />
@@ -62,14 +72,15 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
       </button>
       {preview && (
         <>
-          <p class="small">
-            {tx("报名 {x} 人 · 到场 {x2} 人 · 每人场地费 {x3} · 每人球费 {x4}", {
-              x: preview.registered,
-              x2: preview.attended,
-              x3: perShare(preview.courtShareCents, preview.courtExtraShares),
-              x4: perShare(preview.shuttleShareCents, preview.shuttleExtraShares),
-            })}
-          </p>
+          {sport ? (
+            <div class="sp-collected sp-settle-sum">
+              <small>{t("合计应收")}</small>
+              <strong>${dollars(preview.totalCents)}</strong>
+              <small>{shares(preview)}</small>
+            </div>
+          ) : (
+            <p class="small">{shares(preview)}</p>
+          )}
           <table class="bills">
             <tbody>
               {preview.bills.map((b) => (
@@ -85,7 +96,7 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
               ))}
             </tbody>
           </table>
-          <p class="small">{t("合计应收 {amount}", { amount: usd(preview.totalCents) })}</p>
+          {!sport && <p class="small">{t("合计应收 {amount}", { amount: usd(preview.totalCents) })}</p>}
           {noShuttleShare && <p class="error">{t("所有人都标成了未出席，球费不会算进任何人的账单。")}</p>}
           <button type="button" class="button block" disabled={busy} onClick={doFinalize}>
             {finalized ? t("保存修改") : t("结算费用")}

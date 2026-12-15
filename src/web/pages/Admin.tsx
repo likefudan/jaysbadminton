@@ -24,6 +24,7 @@ import { MasterDetail } from "../MasterDetail";
 import { SubBar } from "../SubBar";
 import { AttendanceCard, useAttendance } from "./AdminAttendance";
 import { usd } from "../../shared/settle";
+import { faceHue, sportUi } from "../sport";
 
 export function Admin(props: { token?: string }) {
   const base = `/api/admin/${props.token}`;
@@ -313,6 +314,7 @@ function Pending(props: { base: string; list: MemberSummary[]; readOnly: boolean
           {error && <p class="error">{error}</p>}
           {props.list.map((m) => (
             <div class="row" key={m.id}>
+              {sportUi() && <Face name={m.username} />}
               <div>
                 {who(m)}
                 {m.applicationMessage && (
@@ -564,6 +566,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   const q = query.trim().toLowerCase();
   // 出勤统计 (Ke Li 2026-11-19): the Owner and admins; organizers keep the plain list.
   const att = useAttendance(props.base, !readOnly);
+  const sport = sportUi();
   const found = att.arrange(
     q
       ? props.data.active.filter((m) =>
@@ -697,6 +700,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
             key={m.id}
             onClick={() => openMember(m)}
           >
+            {sport && <Face name={m.username} />}
             <span class="who">
               {att.dot(m)}
               <span class="who-name">{m.username}</span>
@@ -858,5 +862,14 @@ function Organizers(props: {
         </div>
       ))}
     </Card>
+  );
+}
+
+/** 运动风: a round face with the first letter of the name, the same colour for a name every time. */
+function Face(props: { name: string }) {
+  return (
+    <i class="sp-rface" style={{ "--h": faceHue(props.name) }} aria-hidden="true">
+      {[...props.name][0]?.toUpperCase()}
+    </i>
   );
 }

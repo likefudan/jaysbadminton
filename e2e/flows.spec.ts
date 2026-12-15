@@ -198,6 +198,10 @@ test("运动风: the Owner's event page shows the event as a coloured block with
   // 添加人员 and 预定场地 open the same panels as before.
   await acts.getByRole("button", { name: "预定场地" }).click();
   await expect(page.locator(".panel")).toBeVisible();
+  // 成员: each row begins with a face.
+  await openAdmin(page);
+  await page.locator(".tabs.admin-tabs").getByRole("button", { name: "成员" }).click();
+  await expect(page.locator(".member-row > .sp-rface").first()).toHaveText("J");
 });
 
 test("the Owner forgets a venue from 最近的场馆 with its ✕", async ({ page }) => {
