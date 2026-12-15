@@ -287,14 +287,14 @@ const CalendarIcon = () => (
   </svg>
 );
 
-const byTime = (a: { date: string; startTime?: string }, b: { date: string; startTime?: string }) =>
+export const byTime = (a: { date: string; startTime?: string }, b: { date: string; startTime?: string }) =>
   `${a.date} ${a.startTime ?? ""}`.localeCompare(`${b.date} ${b.startTime ?? ""}`);
 
 /**
  * Their own part is settled: paid up, or nothing billed to them once the bills are out. Brought by
  * someone (带群友): once that person has paid.
  */
-const settledForMe = (e: MyEvent) =>
+export const settledForMe = (e: MyEvent) =>
   e.status !== "open" &&
   (e.payment
     ? e.payment.status === "paid"

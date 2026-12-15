@@ -516,3 +516,151 @@ html.sport :is(.sp-poster, .sp-owing, .sp-mini, .sp-num, .sp-pill, .sp-cir) {
   font-size: 12.5px;
   font-weight: 500;
 }
+
+/* ---- 活动: two halves to choose between, then rows ---- */
+.sp-seg {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--sp-seg, rgba(120, 120, 128, 0.14));
+}
+.sp-seg button {
+  flex: 1;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+.sp-seg button[aria-selected="true"] {
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  color: var(--text);
+}
+html.sport .sp-seg button:active {
+  opacity: 1;
+}
+.sp-sec {
+  margin: 20px 4px 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.sp-rows {
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 9px 14px 9px 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+.sp-row + .sp-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 80px;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+html.sport .sp-row:active {
+  background: var(--acc-soft);
+  opacity: 1;
+}
+.sp-date {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 58px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  text-align: center;
+}
+.sp-date b {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.sp-date small {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.sp-row.quiet .sp-date {
+  background: rgba(120, 120, 128, 0.12);
+  color: var(--muted);
+}
+.sp-row-what {
+  flex: 1;
+  min-width: 0;
+}
+.sp-row-what b,
+.sp-row-what small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-row-what b {
+  font-size: 16px;
+  font-weight: 700;
+}
+.sp-row-what small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.sp-row-bit {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  vertical-align: -1px;
+}
+.sp-tag {
+  flex: none;
+  max-width: 42%;
+  overflow: hidden;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-tag.ok {
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+}
+.sp-tag.go {
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
+}
+.sp-tag.due {
+  background: var(--sp-colour);
+  color: #ffffff;
+}
+.sp-tag.none {
+  padding-right: 0;
+  padding-left: 0;
+  color: var(--muted);
+  font-weight: 600;
+}

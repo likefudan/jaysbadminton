@@ -161,6 +161,45 @@ test("opened straight on an event's page, back goes to 活动", async ({ page })
   await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();
 });
 
+test("活动 lists the events as rows in two halves", async ({ page }) => {
+  await member(page);
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "活动" }).click();
+  const rows = page.locator(".sp-row");
+  await expect(page.locator(".sp-sec")).toHaveText(["我报名的", "可以报名", "待结清"]);
+  await expect(rows.nth(0)).toContainText("快乐星期二");
+  await expect(rows.nth(0).locator(".sp-tag")).toHaveText("已报名");
+  await expect(rows.nth(1).locator(".sp-tag")).toHaveText("报名");
+  await expect(rows.nth(2).locator(".sp-tag")).toHaveText("$14.72");
+  await page.getByRole("tab", { name: "历史" }).click();
+  await expect(page.getByText("还没有历史活动")).toBeVisible();
+  // A row opens the event's own page; coming back, the half that was showing is still showing.
+  await page.getByRole("tab", { name: "即将开始" }).click();
+  await rows.nth(0).click();
+  await expect(page).toHaveURL(/\/e\/30-1118$/);
+});
+
+test("a tab gone back to shows its content at once, never 加载中", async ({ page }) => {
+  await member(page);
+  await page.goto("/");
+  await expect(page.locator(".sp-poster")).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "主导航" });
+  await tabs.getByRole("link", { name: "活动" }).click();
+  await expect(page.locator(".sp-row").first()).toBeVisible();
+  // From here on the answers are slow: what was shown before must be there without them.
+  await page.route("**/api/**", async (route) => {
+    await new Promise((r) => setTimeout(r, 3000));
+    await route.fallback();
+  });
+  await tabs.getByRole("link", { name: "今天" }).click();
+  await expect(page.locator(".sp-poster")).toBeVisible({ timeout: 1000 });
+  await expect(page.getByText("加载中…")).toHaveCount(0);
+  await expect(tabs).toBeVisible();
+  await tabs.getByRole("link", { name: "活动" }).click();
+  await expect(page.locator(".sp-row").first()).toBeVisible({ timeout: 1000 });
+  await expect(page.getByText("加载中…")).toHaveCount(0);
+});
+
 test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await member(page);
   await page.goto("/me/profile");

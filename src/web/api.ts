@@ -32,10 +32,26 @@ try {
   // A page without them asks as usual.
 }
 
+/**
+ * The last answer to each question since the page loaded, for a page opened again to show at once
+ * while it asks afresh (hooks.ts, in the new look). Everything is forgotten when anything is
+ * saved: what was kept may no longer be true, and a form must never open on it.
+ */
+const kept = new Map<string, unknown>();
+let saves = 0;
+export const keptAnswer = <T>(path: string) => kept.get(path) as T | undefined;
+/** Keeps an answer, unless something was saved since it was asked for (`since`: savesSoFar() then). */
+export function keepAnswer(path: string, data: unknown, since: number) {
+  if (since === saves) kept.set(path, data);
+}
+export const savesSoFar = () => saves;
+
 export function api<T>(path: string, body?: unknown): Promise<T> {
   if (body !== undefined) {
     primed.clear();
     loading.clear();
+    kept.clear();
+    saves++;
     return request<T>(path, body).finally(() => loading.clear());
   }
   if (primed.has(path)) return Promise.resolve(primed.get(path) as T);
