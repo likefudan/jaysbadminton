@@ -11,6 +11,7 @@ import { Card, Field, Load, Page, useAction } from "../components";
 import { useApi } from "../hooks";
 import { inWeChat, WeChatSheet } from "../WeChat";
 import { Member, MemberBoardsPage, MemberProfilePage } from "./Member";
+import { SportEvents } from "./SportEvents";
 import { t, tk, tm } from "../i18n";
 import { AppleNoMatchCard, AppSignInCard, OtherGoogleCard } from "../AppShell";
 import { appAccount, appProfile, appSignOut, capApp, rememberAppProfile } from "../native";
@@ -181,6 +182,8 @@ export function Account(props: { page?: "profile" | "boards" }) {
             <MemberProfilePage />
           ) : props.page === "boards" ? (
             <MemberBoardsPage />
+          ) : sportUi() ? (
+            <SportEvents />
           ) : (
             <Member />
           );

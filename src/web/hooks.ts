@@ -1,7 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
-import { ApiError, api } from "./api";
+import { ApiError, api, keepAnswer, keptAnswer, savesSoFar } from "./api";
 import { standalone } from "./Install";
 import { lastAnswer } from "./offline";
+import { sportUi } from "./sport";
 
 export type Loaded<T> =
   | { state: "loading" }
@@ -45,8 +46,32 @@ if (typeof document !== "undefined") {
   addEventListener("online", refreshAll);
 }
 
+/**
+ * In the new look (运动风) a page opened again, above all a tab gone back to, shows what it showed
+ * last time at once, as an app does, and puts the fresh answer in its place when it differs (Ke Li
+ * 2026-12-15: the tabs felt like a web page loading). Only a member's own pages and the public
+ * ones: the 管理页's forms open on what is true now, never on what was kept.
+ */
+const keeps = (path: string) => sportUi() && !!path && !path.startsWith("/api/admin");
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Asks ahead of time, so the first visit to a tab has its answer too. Quietly: a failure waits for the page. */
+export function warm(paths: string[]) {
+  for (const path of paths) {
+    if (!keeps(path) || keptAnswer(path) !== undefined) continue;
+    const since = savesSoFar();
+    api(path).then(
+      (data) => keepAnswer(path, data, since),
+      () => {},
+    );
+  }
+}
+
 export function useApi<T>(path: string): [Loaded<T>, () => void] {
-  const [result, setResult] = useState<Loaded<T>>({ state: "loading" });
+  const [result, setResult] = useState<Loaded<T>>(() => {
+    const data = keeps(path) ? keptAnswer<T>(path) : undefined;
+    return data === undefined ? { state: "loading" } : { state: "ok", data, path };
+  });
   // quiet: a refreshAll(), which keeps what's shown if it fails or nothing changed.
   const [tick, setTick] = useState({ n: 0, quiet: false });
   useEffect(() => {
@@ -68,21 +93,23 @@ export function useApi<T>(path: string): [Loaded<T>, () => void] {
         (data) =>
           data !== undefined && alive && setResult((r) => (r.state === "loading" ? { state: "ok", data, path } : r)),
       );
+    const since = savesSoFar();
+    const kept = keeps(path);
     api<T>(path)
-      .then(
-        (data) =>
-          alive &&
+      .then((data) => {
+        if (kept) keepAnswer(path, data, since);
+        if (alive)
           setResult((r) =>
-            quiet && r.state === "ok" && r.path === path && JSON.stringify(r.data) === JSON.stringify(data)
+            (quiet || kept) && r.state === "ok" && r.path === path && same(r.data, data)
               ? r
               : { state: "ok", data, path },
-          ),
-      )
+          );
+      })
       .catch(
         (e: Error) =>
           alive &&
           setResult((r) =>
-            quiet && r.state === "ok"
+            (quiet || kept) && r.state === "ok"
               ? r
               : { state: "error", message: e.message, code: e instanceof ApiError ? e.code : "", path },
           ),

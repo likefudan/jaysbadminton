@@ -6,7 +6,7 @@ import { AppearanceSheet } from "./Appearance";
 import { Avatar } from "./Avatar";
 import { DeveloperSwitch } from "./DeveloperTools";
 import { SettingRow } from "./components";
-import { useApi } from "./hooks";
+import { useApi, warm } from "./hooks";
 import { LANGS, fmtDate, isAdminPath, setLang, t, tk, tx, useLang } from "./i18n";
 import { appGroups, buzz, capApp, openAppGroups, rememberAppGroupName } from "./native";
 import { useStaleAt } from "./offline";
@@ -56,6 +56,11 @@ const LABEL: Record<Tab, string> = {
   manage: tk("管理"),
 };
 
+/** What the four tabs show (Today.tsx, SportEvents.tsx, Member.tsx). */
+const TAB_DATA = ["me", "events", "profile", "stats", "calories", "year"]
+  .map((p) => `/api/m/session/${p}`)
+  .concat("/api/public/home");
+
 /** The tab a page belongs to: an event's page to 活动, the legal pages to 我的. */
 export function sportTabOf(path: string): Tab | null {
   if (isAdminPath(path)) return "manage";
@@ -98,6 +103,13 @@ export function SportPage(props: PageProps) {
   const top = isTop(path);
   const named = top && tabs && tab ? t(LABEL[tab]) : null;
   useEffect(() => notePage(), [path]);
+  // The other tabs' answers, asked for once this page is up: each tab then opens with its content.
+  const member = !!tabs?.includes("today");
+  useEffect(() => {
+    if (!member) return;
+    const id = setTimeout(() => warm(TAB_DATA), 400);
+    return () => clearTimeout(id);
+  }, [member]);
   useEffect(() => {
     document.title = props.title === site ? site : `${props.title} · ${site}`;
   }, [props.title, site]);

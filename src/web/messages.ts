@@ -1524,4 +1524,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "新界面（试用）": { tw: "新介面（試用）", en: "New look (preview)" },
   "运动风的新样子，还在逐步完成": { tw: "運動風的新樣子，還在逐步完成", en: "A sportier look, still being built" },
   "共 {n} 人": { tw: "共 {n} 人", en: "{n} going" },
+  即将开始: { tw: "即將開始", en: "Upcoming" },
+  历史: { tw: "歷史", en: "Past" },
+  我报名的: { tw: "我報名的", en: "I'm going" },
 };
