@@ -378,8 +378,17 @@ async function readers(env: Env, use: AiUse, opts: AiOptions): Promise<Reader[]>
       (c.provider === "azure" ? azureKey : claudeKey && isClaude(c.model)) &&
       !(i === 1 && c.provider === primary.provider && c.model === primary.model),
   );
+  // SDK 1.x sends a key as `Authorization: Bearer`; Foundry's Anthropic endpoint takes its key in X-Api-Key,
+  // so the Azure client keeps sending it there and nothing in Authorization.
   const azure =
-    azureKey && new Anthropic({ apiKey: azureKey, baseURL: `${AZURE_HOST}/anthropic`, timeout: callMs, maxRetries: 0 });
+    azureKey &&
+    new Anthropic({
+      apiKey: azureKey,
+      baseURL: `${AZURE_HOST}/anthropic`,
+      defaultHeaders: { "X-Api-Key": azureKey, Authorization: null },
+      timeout: callMs,
+      maxRetries: 0,
+    });
   const platform = claudeKey && new Anthropic({ apiKey: claudeKey, timeout: callMs, maxRetries: 0 });
   return order.map((c) => {
     const effort = opts.effort ?? c.effort;
