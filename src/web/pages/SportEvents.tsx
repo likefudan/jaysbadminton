@@ -52,7 +52,7 @@ export function SportEvents() {
     }
   }
   return (
-    <Page title={t("活动")} bare>
+    <Page title={t("活动")} bare oneColumn>
       <Load result={me}>
         {(m) => (
           <>

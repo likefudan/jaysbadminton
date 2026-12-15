@@ -18,7 +18,17 @@ import type {
 import { statusZh } from "../../shared/types";
 import { api } from "../api";
 import { Card, Empty, Load, Page, SectionTitle, SettingRow, useAction } from "../components";
-import { CourtsLine, EventHero, FeeLine, MiniEventCard, friendCount, mapLink, mineStatus, onCard } from "../events";
+import {
+  CourtsLine,
+  EventHero,
+  FeeLine,
+  MiniEventCard,
+  friendCount,
+  mapLink,
+  mineStatus,
+  monthDay,
+  onCard,
+} from "../events";
 import { type FriendSlot, FriendsEditor, fromSlots, toSlots } from "../FriendsEditor";
 import { PaymentBox } from "../PaymentBox";
 import { AccountList, AppSettingsList, Heatmap, MeCard, activityCounts } from "../Profile";
@@ -37,6 +47,7 @@ import { CalorieRow, CaloriesPage, FlameIcon, FlameOutline, caloriesShown, kcalT
 import { Panel } from "../Panel";
 import { AppBadge } from "../badge";
 import { buzz } from "../native";
+import { sportUi } from "../sport";
 import { InstallPrompt } from "../Install";
 import { PushPrompt } from "../Push";
 import { GoogleLink } from "./Account";
@@ -494,8 +505,20 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
         {e.organizer && <div class="ev-meta">{t("组织：{name}", { name: e.organizer })}</div>}
         {e.notes?.trim() && <div class="ev-meta event-notes">{e.notes}</div>}
         {/* Right under the top, near the 报名 / 修改 button that opens it. */}
+        {e.canEdit && editing && sportUi() && (
+          <div class="sp-sheet-scrim" aria-hidden="true" onClick={() => !busy && setEditing(false)} />
+        )}
         {e.canEdit && editing && (
           <div class="ev-edit">
+            {/* In the new look this is a sheet over the page: it says what it is for. */}
+            {sportUi() && (
+              <h3 class="sp-sheet-title">
+                {brought || signedUp || friendsOnly ? t("修改") : t("报名")}
+                <small>
+                  {monthDay(e.date)} {e.title || e.location}
+                </small>
+              </h3>
+            )}
             {!brought && (
               <>
                 <StayPicker start={e.startTime} end={e.endTime} value={stay} onChange={setStay} />

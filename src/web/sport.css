@@ -664,3 +664,199 @@ html.sport .sp-row:active {
   color: var(--muted);
   font-weight: 600;
 }
+
+/* ---- Wide screens ---- */
+/* 今天 in two halves: the next event and the numbers, then what is owed and what else is open. */
+@media (min-width: 800px) {
+  .sp-today {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0 26px;
+  }
+  .sp-today > .sp-half:only-of-type {
+    grid-column: 1 / -1;
+    max-width: 640px;
+  }
+  .sp-today .sp-half > :first-child {
+    margin-top: 0;
+  }
+  .sp-minis {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 1px;
+    overflow: visible;
+  }
+  .sp-seg {
+    max-width: 360px;
+  }
+}
+/* A computer (or a tablet on its side): the tabs stand down the left side, and the page beside
+   them. A foldable phone and a phone on its side are narrower than this and keep the capsule. */
+@media (min-width: 1000px) {
+  .page.sp.has-app-tabs {
+    --sp-rail: 208px;
+    --sp-left: max(16px, calc((100vw - 1200px) / 2 + 16px));
+    padding-left: calc(var(--sp-left) + var(--sp-rail) + 28px);
+    padding-bottom: 48px;
+  }
+  .app-tabs.sp-tabs {
+    top: 76px;
+    bottom: auto;
+    left: var(--sp-left);
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    width: var(--sp-rail);
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    transform: none;
+    opacity: 1;
+  }
+  [data-mode="dark"] .app-tabs.sp-tabs {
+    background: none;
+  }
+  .app-tabs.sp-tabs a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    width: auto;
+    height: 46px;
+    padding: 0 16px;
+    border-radius: 16px;
+    color: var(--muted);
+    font-size: 15.5px;
+  }
+  .app-tabs.sp-tabs a:hover {
+    background: rgba(120, 120, 128, 0.12);
+    color: var(--text);
+  }
+  .app-tabs.sp-tabs a.on,
+  .app-tabs.sp-tabs a.on:hover {
+    background: var(--sp-colour);
+    color: #ffffff;
+  }
+  /* The group's name stands over the tabs. */
+  .sp.has-app-tabs .sp-top > .sp-group {
+    position: fixed;
+    top: 18px;
+    left: var(--sp-left);
+    max-width: var(--sp-rail);
+  }
+  .sp.has-app-tabs .sp-top {
+    min-height: 42px;
+  }
+}
+/* On a computer a page opened from another has its name beside the back button, not centred. */
+@media (min-width: 1000px) {
+  .sp.has-app-tabs .sp-top-title {
+    position: static;
+    font-size: 20px;
+    font-weight: 800;
+    text-align: left;
+  }
+  .sp.has-app-tabs .sp-top-title ~ .sp-gap {
+    display: none;
+  }
+}
+
+/* ---- 报名 / 修改: a sheet that comes up from the bottom, over the page and the tabs ---- */
+.sp .ev-edit {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 40px);
+  margin: 0;
+  padding: 26px 18px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  animation: sp-sheet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sp-sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: rgba(0, 0, 0, 0.42);
+  animation: sp-fade 0.2s ease;
+}
+@keyframes sp-fade {
+  from {
+    opacity: 0;
+  }
+}
+.sp-sheet-title {
+  margin: 0 0 14px;
+  font-size: 22px;
+  font-weight: 800;
+}
+.sp-sheet-title small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.sp .ev-edit > .sp-sheet-title + * {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.sp .ev-edit::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(120, 120, 128, 0.36);
+  transform: translateX(-50%);
+}
+.sp .ev-edit .button.block {
+  min-height: 52px;
+  border-radius: 18px;
+  font-size: 17px;
+  font-weight: 700;
+}
+@keyframes sp-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp .ev-edit {
+    animation: none;
+  }
+}
+/* On a wide screen it stands in the middle instead. */
+@media (min-width: 800px) {
+  .sp .ev-edit {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100vh - 64px);
+    padding-bottom: 18px;
+    border-radius: 28px;
+    transform: translate(-50%, -50%);
+    animation: none;
+  }
+  .sp .ev-edit::before {
+    display: none;
+  }
+}
+[data-mode="dark"] .sp-seg button[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}

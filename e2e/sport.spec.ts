@@ -200,6 +200,35 @@ test("a tab gone back to shows its content at once, never 加载中", async ({ p
   await expect(page.getByText("加载中…")).toHaveCount(0);
 });
 
+test("报名 opens as a sheet over the page; the dimmed page behind closes it", async ({ page }) => {
+  await member(page);
+  await page.route("**/api/m/session/events/10", (route) => route.fulfill({ json: { event: open } }));
+  await page.route("**/api/public/events/30-1120", (route) => route.fulfill({ json: open }));
+  await page.goto("/e/30-1120");
+  await page.getByRole("button", { name: "报名", exact: true }).click();
+  const sheet = page.locator(".ev-edit");
+  await expect(sheet).toHaveCSS("position", "fixed");
+  await expect(sheet.locator(".sp-sheet-title")).toContainText("11/20 周三加场");
+  await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
+  await page.locator(".sp-sheet-scrim").click({ position: { x: 20, y: 20 } });
+  await expect(sheet).toHaveCount(0);
+});
+
+test("on a computer the tabs stand down the left side", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await member(page);
+  await page.goto("/");
+  const tabs = page.getByRole("navigation", { name: "主导航" });
+  await expect(tabs.getByRole("link")).toHaveText(["今天", "活动", "排行榜", "我的"]);
+  const first = (await tabs.getByRole("link", { name: "今天" }).boundingBox())!;
+  const second = (await tabs.getByRole("link", { name: "活动" }).boundingBox())!;
+  expect(second.y).toBeGreaterThan(first.y + 30);
+  expect(Math.abs(second.x - first.x)).toBeLessThan(2);
+  // The page stands beside them, not under.
+  const poster = (await page.locator(".sp-poster").boundingBox())!;
+  expect(poster.x).toBeGreaterThan(first.x + first.width);
+});
+
 test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await member(page);
   await page.goto("/me/profile");
