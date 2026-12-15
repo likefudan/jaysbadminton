@@ -292,9 +292,7 @@ test("我的 shows 出勤 as a map and 花费 as bars, each opening its page", a
         lastYearCount: 0,
         lastYearSpendCents: 0,
         today,
-        history: [
-          { id: 8, date: today, title: "周六早场", location: "X", cents: 1472, extraCents: 0, attended: true },
-        ],
+        history: [{ id: 8, date: today, title: "周六早场", location: "X", cents: 1472, extraCents: 0, attended: true }],
       },
     }),
   );
