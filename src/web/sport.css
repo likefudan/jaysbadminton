@@ -1762,3 +1762,74 @@ html.sport.sub-open .sp .sub-bar .panel-back {
   font-size: 14px;
   font-weight: 700;
 }
+
+/* 成员: a face before each name; the one waiting for approval has a dark 通过 and a quiet 拒绝. */
+.sp .member-row > .sp-rface,
+.sp .pending-card .row > .sp-rface {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-right: 4px;
+  font-size: 16px;
+}
+.sp .member-row {
+  padding: 12px 0;
+}
+.sp .member-row > .chevron {
+  display: none;
+}
+.sp .pending-card .row {
+  align-items: center;
+}
+.sp .pending-card .row > div:not(.actions) {
+  flex: 1;
+  min-width: 0;
+}
+.sp .pending-card .actions {
+  flex-direction: row-reverse;
+  gap: 6px;
+}
+.sp .pending-card .actions .button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sp-inv);
+  box-shadow: none;
+  color: var(--sp-inv-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.sp .pending-card .actions .button.danger {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* 结算: the amounts typed big, the total on the dark card, one button in the group's colour. */
+.sp .sp-settle .field input {
+  min-height: 54px;
+  border-radius: 16px;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.sp .sp-settle-sum {
+  margin-top: 12px;
+}
+.sp .sp-settle > .button.block:not(.secondary) {
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sp-colour);
+  box-shadow: none;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+/* English: "Leaderboard" is the long one; the labels a little smaller so it stays inside its pill. */
+@media (max-width: 999.98px) {
+  html[lang="en"] .app-tabs.sp-tabs a {
+    font-size: 10.5px;
+    letter-spacing: -0.02em;
+  }
+}
