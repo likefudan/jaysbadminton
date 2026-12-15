@@ -875,3 +875,42 @@ test("with no court left on the card, 「更新于」 goes too and the buttons e
   });
   expect(gap).toBeLessThanOrEqual(24);
 });
+
+test("in the iPhone app, 锁屏显示 hands the courts to the Lock Screen and takes them off again", async ({ page }) => {
+  // The app's shell, faked: only the plugin that shows the Live Activity, which notes what it was given.
+  await page.addInitScript(() => {
+    const calls: unknown[] = [];
+    Object.assign(window, {
+      liveCalls: calls,
+      Capacitor: {
+        isNativePlatform: () => true,
+        getPlatform: () => "ios",
+        Plugins: {
+          CourtLive: {
+            set: async (state: unknown) => (calls.push(state), { shown: true }),
+            end: async () => void calls.push(null),
+          },
+        },
+      },
+    });
+  });
+  await setUp(page);
+  const button = page.locator(".cq").getByRole("button", { name: "锁屏显示" });
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await button.click();
+  await expect(page.locator(".cq").getByRole("button", { name: "锁屏显示 ✓" })).toHaveAttribute("aria-pressed", "true");
+  const given = await page.evaluate(() => (window as unknown as { liveCalls: any[] }).liveCalls);
+  expect(given).toHaveLength(1);
+  // The groups waiting first, the soonest on top; four lines at most.
+  expect(given[0].lines.map((l: any) => `${l.court} ${l.text}`).slice(0, 2)).toEqual(["6号 上场", "8号 上场"]);
+  expect(given[0].lines).toHaveLength(4);
+  expect(given[0].url).toMatch(/\/e\//);
+  await page.locator(".cq").getByRole("button", { name: "锁屏显示 ✓" }).click();
+  expect(await page.evaluate(() => (window as unknown as { liveCalls: unknown[] }).liveCalls.at(-1))).toBeNull();
+});
+
+test("in a browser there is no 锁屏显示", async ({ page }) => {
+  await setUp(page);
+  await expect(page.locator(".cq")).toBeVisible();
+  await expect(page.getByRole("button", { name: /锁屏显示/ })).toHaveCount(0);
+});

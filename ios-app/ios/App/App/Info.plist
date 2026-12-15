@@ -43,6 +43,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>扫群的分享二维码加入群。</string>
 	<key>NSHealthShareUsageDescription</key>

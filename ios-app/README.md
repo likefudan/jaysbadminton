@@ -72,6 +72,10 @@ websites need nothing: the app always shows the live site.
   has the round one beside the clock (连续出勤).
 - Long-press on the app's icon: 活动 / 排行榜 / 我的 of the group that was open last
   (`AppDelegate.registerQuickActions` → `SceneDelegate` → `PageLinks.openInLastGroup`).
+- **球场排队 as a Live Activity** (Lock Screen and Dynamic Island): 锁屏显示 on the 球场排队 card
+  hands the courts over (`src/web/courtLive.ts` → `CourtLivePlugin` → `CourtLive.swift`, which is in
+  both targets, → `CourtLiveWidget`). Each line counts down to its own moment by itself; nothing is
+  pushed to the phone, so what others enter shows once the card is open again. iOS 16.2 or later.
 - A tap on a widget opens its page through `badmintonrally://open?url=…` (`PageLinks`; only pages
   of `*.llmat.dev`).
 - **报名 on a notification**: a new event's push is of the kind `EVENT_SIGNUP`

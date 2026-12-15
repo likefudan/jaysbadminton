@@ -28,6 +28,8 @@ import { CourtMap, showsCourtMap } from "./CourtMap";
 import { useAction } from "./components";
 import { shrinkPhoto } from "./photo";
 import { t } from "./i18n";
+import { liveLines } from "./courtLive";
+import { appLive, setCourtLive } from "./native";
 
 /** A Pacific wall-clock time for a tile, as the site shows times elsewhere: 20:42, 9:05. */
 const clock = (iso: string | number) => toPacific(new Date(iso)).time.replace(/^0(?=\d:)/, "");
@@ -54,6 +56,8 @@ type Sheet = { kind: "court"; court: QueueCourt | null } | { kind: "accounts" } 
  * halves (Ke Li's design: four to a row, names stacked). The two buttons stay at the top of the
  * screen and the colour key at the bottom while the courts are on screen.
  */
+const LIVE_KEY = "cq-live";
+
 export function CourtQueue(props: { base: string; e: MyEvent; onChange: () => void }) {
   const q = props.e.queue!;
   const now = useNow();
@@ -79,6 +83,26 @@ export function CourtQueue(props: { base: string; e: MyEvent; onChange: () => vo
     const id = setInterval(() => document.visibilityState === "visible" && props.onChange(), REFRESH_MS);
     return () => clearInterval(id);
   }, []);
+
+  // 锁屏显示 (the iPhone app): the courts as a Live Activity, kept up while this card is open and
+  // counting down by itself after; the choice is remembered on this phone.
+  const [live, setLive] = useState(() => appLive() && localStorage.getItem(LIVE_KEY) === "1");
+  const [liveFailed, setLiveFailed] = useState(false);
+  const lines = live ? liveLines(q, now) : [];
+  const linesKey = JSON.stringify(lines);
+  useEffect(() => {
+    if (!live) return;
+    if (lines.length === 0) return void setCourtLive(null);
+    const state = { title: props.e.title || props.e.location, url: `${location.origin}/e/${props.e.code}`, lines };
+    void setCourtLive(state).then((ok) => setLiveFailed(!ok));
+  }, [live, linesKey]);
+  function toggleLive() {
+    const next = !live;
+    localStorage.setItem(LIVE_KEY, next ? "1" : "0");
+    setLive(next);
+    setLiveFailed(false);
+    if (!next) void setCourtLive(null);
+  }
 
   const shown = q.courts.flatMap((c) => {
     const p = courtPhase(c, now);
@@ -145,8 +169,16 @@ export function CourtQueue(props: { base: string; e: MyEvent; onChange: () => vo
             {t("球场图")}
           </button>
         )}
+        {appLive() && (
+          <button type="button" class="button secondary" aria-pressed={live} onClick={toggleLive}>
+            {live ? t("锁屏显示 ✓") : t("锁屏显示")}
+          </button>
+        )}
         <IdleNotice q={q} now={now} />
       </div>
+      {liveFailed && (
+        <p class="error small">{t("没能显示在锁屏上。请在 iPhone 的 设置 › Badminton Rally 里打开「实时活动」。")}</p>
+      )}
       {playing.length > 0 && <p class="cq-sub">{t("在打 · {n} 片", { n: playing.length })}</p>}
       {playing.length > 0 && (
         <div class="cq-grid">

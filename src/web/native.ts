@@ -419,6 +419,28 @@ export function listenForAppNotificationTaps(): void {
   } catch {}
 }
 
+/* ---- 球场排队 on the Lock Screen and in the Dynamic Island (ios-app CourtLivePlugin; courtLive.ts) ---- */
+
+/** Whether this app can show a Live Activity (the iPhone app from the build that added it). */
+export const appLive = () => !!plugin("CourtLive")?.set;
+
+/**
+ * Shows or updates the 球场排队 Live Activity; `null` takes it down. False when the phone would
+ * not show it (Live Activities turned off for the app, or an iPhone older than iOS 16.2).
+ */
+export async function setCourtLive(state: { title: string; url: string; lines: object[] } | null): Promise<boolean> {
+  try {
+    if (!state) {
+      await plugin("CourtLive")?.end?.();
+      return true;
+    }
+    const r = (await plugin("CourtLive")?.set?.(state)) as { shown?: boolean } | undefined;
+    return r?.shown === true;
+  } catch {
+    return false;
+  }
+}
+
 /* ---- Home Screen widgets in the iPhone app (ios-app WidgetPlugin; widget.ts) ---- */
 
 /** Whether this app has widgets to feed (the iPhone app from the build that added them). */
