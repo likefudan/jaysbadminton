@@ -59,6 +59,22 @@ The app opens a list of groups; pick 「测试网站」 to try it on the test si
 After changing anything in `www/` or the plugins, run `npx cap sync ios` again. Changes to the
 websites need nothing: the app always shows the live site.
 
+## Home Screen widgets and the 报名 button on notifications
+
+- **Widgets** (`ios/App/RallyWidgets/`, a second target, `dev.llmat.badminton.RallyWidgets`, built
+  into the app): 「下一场」 and 「我的数据」, each small and medium. A widget can't sign in to a
+  group's site, so each group's page hands the app what to draw while it is open
+  (`src/web/widget.ts` → `WidgetPlugin` in `CapacitorView.swift` → the App Group
+  `group.dev.llmat.badminton`, which both targets have in their entitlements). They show what was
+  true when the app last had that group open; an event that is over drops off by itself. With
+  automatic signing Xcode makes the App Group and the widget's App ID the first time it builds.
+- A tap on a widget opens its page through `badmintonrally://open?url=…` (`PageLinks`; only pages
+  of `*.llmat.dev`).
+- **报名 on a notification**: a new event's push is of the kind `EVENT_SIGNUP`
+  (`src/worker/fcm.ts`); `AppDelegate.swift` gives that kind a 报名 button, and tapping it opens the
+  event's page with the sign-up sheet up (`#signup`). The sign-up itself is still confirmed on
+  the page.
+
 ## The Android app (`android/`)
 
 The same shell, the same `www/` launcher and the same plugins, built for Android (it replaces the

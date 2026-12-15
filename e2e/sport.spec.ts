@@ -224,6 +224,22 @@ test("报名 opens as a sheet over the page; the dimmed page behind closes it", 
   await expect(sheet).toHaveCount(0);
 });
 
+test("an event opened from the notification's 报名 button has the sign-up sheet up, once", async ({ page }) => {
+  await member(page);
+  await page.route("**/api/m/session/events/10", (route) => route.fulfill({ json: { event: open } }));
+  await page.route("**/api/public/events/30-1120", (route) => route.fulfill({ json: open }));
+  await page.goto("/e/30-1120#signup");
+  const sheet = page.locator(".ev-edit");
+  await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
+  // The mark is used up: closing the sheet and coming back to the page does not open it again.
+  await expect(page).toHaveURL(/\/e\/30-1120$/);
+  await page.locator(".sp-sheet-scrim").click({ position: { x: 20, y: 20 } });
+  await expect(sheet).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "报名", exact: true })).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+});
+
 test("on a computer the tabs stand down the left side", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await member(page);

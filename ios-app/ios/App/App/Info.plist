@@ -33,6 +33,15 @@
 				<string>com.googleusercontent.apps.468014941494-1pt3rujha7k5vv3o5ukut38hmam8iav5</string>
 			</array>
 		</dict>
+		<dict>
+			<!-- A tap on a Home Screen widget, or a notification's 报名 button: badmintonrally://open?url=… -->
+			<key>CFBundleURLName</key>
+			<string>open-page</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>badmintonrally</string>
+			</array>
+		</dict>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>扫群的分享二维码加入群。</string>

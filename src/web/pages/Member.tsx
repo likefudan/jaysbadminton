@@ -46,7 +46,7 @@ import { HeartIcon, LikeRow } from "../Likes";
 import { CalorieRow, CaloriesPage, FlameIcon, FlameOutline, caloriesShown, kcalText } from "../Calories";
 import { Panel } from "../Panel";
 import { AppBadge } from "../badge";
-import { buzz } from "../native";
+import { SIGNUP_HASH, buzz } from "../native";
 import { faceHue, sportUi } from "../sport";
 import { SportHeat, SportSpend } from "../SportMe";
 import { toPacific } from "../../shared/time";
@@ -498,6 +498,19 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
     setStay(myStay);
     setEditing(true);
   }
+  // From the 报名 button on a new event's notification (the phone app): the form opens by itself,
+  // once, on the event's own page and only for someone who could tap 报名 here.
+  const canStart = e.canEdit && !signedUp && !brought;
+  useEffect(() => {
+    const asked = () => {
+      if (location.hash !== SIGNUP_HASH || !location.pathname.startsWith("/e/")) return;
+      history.replaceState(history.state, "", location.pathname + location.search);
+      if (canStart) startEditing();
+    };
+    asked();
+    addEventListener("hashchange", asked);
+    return () => removeEventListener("hashchange", asked);
+  }, [e.id, canStart]);
   async function cancel() {
     // Friends hung under them go too, the ones added for them from the admin page included (Ke Li's call),
     // and the group members they bring.

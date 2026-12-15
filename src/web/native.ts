@@ -221,6 +221,10 @@ export async function appSignOut(): Promise<void> {
   await setPref("app-out", JSON.stringify([...out]));
   for (const key of ["app-pass", "app-account", "app-entered", "app-groups-cache", "groups", "current", "apple-code"])
     await plugin("Preferences")?.remove?.({ key });
+  // The widgets show nobody's events once the app is signed out.
+  await plugin("Widget")
+    ?.clear?.()
+    .catch(() => {});
   location.assign(launcher());
 }
 
@@ -381,6 +385,11 @@ export async function appPushToken(): Promise<string> {
   return r.token;
 }
 
+/** The 报名 button on a new event's notification (AppDelegate.swift names it; fcm.ts asks for it). */
+export const SIGNUP_ACTION = "SIGNUP";
+/** On an event's address: open the sign-up sheet at once (Member.tsx). */
+export const SIGNUP_HASH = "#signup";
+
 let tapListening = false;
 /**
  * A tap on a notification opens its page: a whole address (fcm.ts), as the push may be from
@@ -396,9 +405,30 @@ export function listenForAppNotificationTaps(): void {
   try {
     void Promise.resolve(
       p.addListener("notificationActionPerformed", (e) => {
-        const url = (e as { notification?: { data?: { url?: unknown } } })?.notification?.data?.url;
-        if (typeof url === "string" && /^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) location.assign(url);
+        const tap = e as { actionId?: unknown; notification?: { data?: { url?: unknown } } };
+        const url = tap?.notification?.data?.url;
+        if (typeof url !== "string" || !/^https:\/\/[\w.-]+\.llmat\.dev\//.test(url)) return;
+        // The notification's own 报名 button: the event's page with the sign-up sheet open.
+        const page = tap.actionId === SIGNUP_ACTION ? `${url.split("#")[0]}${SIGNUP_HASH}` : url;
+        // The same page with only the mark added would not load anything: say so to the page.
+        if (page.split("#")[0] === location.href.split("#")[0]) {
+          location.hash = page.split("#")[1] ?? "";
+        } else location.assign(page);
       }),
     ).catch(() => {});
   } catch {}
+}
+
+/* ---- Home Screen widgets in the iPhone app (ios-app WidgetPlugin; widget.ts) ---- */
+
+/** Whether this app has widgets to feed (the iPhone app from the build that added them). */
+export const appWidgets = () => !!plugin("Widget")?.set;
+
+/** What this group's widgets draw from now on; `null` takes the group off them (signed out). */
+export async function setAppWidget(origin: string, snapshot: object | null): Promise<void> {
+  try {
+    await plugin("Widget")?.set?.({ origin, json: snapshot ? JSON.stringify(snapshot) : "" });
+  } catch {
+    // An app without the widgets, or one that can't write: the widgets keep what they had.
+  }
 }

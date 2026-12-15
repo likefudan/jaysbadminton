@@ -17,10 +17,17 @@ import { useMemberSession } from "./hooks";
 import { inWeChat, WeChatBanner, WeChatSheet } from "./WeChat";
 import { type PageProps, SportPage } from "./SportShell";
 import { sportUi } from "./sport";
+import { appWidgets } from "./native";
+import { WidgetFeed } from "./WidgetFeed";
 
 /** Every page: in the new look (运动风, sport.ts) its own shell, otherwise the website's as before. */
 export function Page(props: PageProps) {
-  return sportUi() ? <SportPage {...props} /> : <ClassicPage {...props} />;
+  return (
+    <>
+      {appWidgets() && <WidgetFeed />}
+      {sportUi() ? <SportPage {...props} /> : <ClassicPage {...props} />}
+    </>
+  );
 }
 
 function ClassicPage(props: {
