@@ -125,7 +125,7 @@ export function SportPage(props: PageProps) {
   const banner = staging || staleAt !== null;
   return (
     <div
-      class={`page sp${tabs ? " has-app-tabs" : ""}${tab === "me" ? " tab-me" : ""}${staleAt === null ? "" : " is-offline"}`}
+      class={`page sp${top ? "" : " sp-sub"}${tabs ? " has-app-tabs" : ""}${tab === "me" ? " tab-me" : ""}${staleAt === null ? "" : " is-offline"}`}
     >
       <div class="sp-scrim" aria-hidden="true" />
       {staging && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}

@@ -229,6 +229,56 @@ test("on a computer the tabs stand down the left side", async ({ page }) => {
   expect(poster.x).toBeGreaterThan(first.x + first.width);
 });
 
+test("an event's page shows who is coming as faces, with one wide button and no tab bar", async ({ page }) => {
+  await member(page);
+  await page.goto("/e/30-1118");
+  await expect(page.locator(".sp-who h3")).toContainText("谁会来");
+  await expect(page.locator(".sp-who li")).toHaveText(["小小明"]);
+  await expect(page.locator(".sp-who li")).toHaveClass(/mine/);
+  await expect(page.getByRole("navigation", { name: "主导航" })).toBeHidden();
+  const cta = page.getByRole("button", { name: "修改", exact: true });
+  await expect(cta).toHaveCSS("position", "fixed");
+  const box = (await cta.boundingBox())!;
+  expect(box.width).toBeGreaterThan(300);
+});
+
+test("排行榜 is a race: first place on a card, the rest as bars, the member's own row marked", async ({ page }) => {
+  await member(page);
+  const keys = ["calories", "attendance", "hours", "progress", "streak", "friends", "queue", "early", "likes"];
+  const attendance = [
+    { rank: 1, name: "Lina", value: 4 },
+    { rank: 2, name: "小明", value: 2 },
+    { rank: 3, name: "Tom", value: 1 },
+  ];
+  await page.route("**/api/public/home", (route) =>
+    route.fulfill({
+      json: {
+        currentEvents: [],
+        pastEvents: [],
+        leaderboard: {
+          year: 2030,
+          month: 11,
+          boards: ["attendance", "streak"],
+          ...Object.fromEntries(keys.map((k) => [k, k === "attendance" ? attendance.slice(0, 1) : []])),
+          monthly: Object.fromEntries(keys.map((k) => [k, k === "attendance" ? attendance : []])),
+        },
+      },
+    }),
+  );
+  await page.goto("/me/boards");
+  await expect(page.locator(".sp-first")).toContainText("Lina");
+  await expect(page.locator(".sp-first")).toContainText("4 次");
+  const rows = page.locator(".sp-bars li");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toHaveClass(/mine/);
+  await expect(rows.nth(0).locator(".sp-bar i")).toHaveAttribute("style", /width:\s*50%/);
+  await expect(page.locator(".sp-mine-rank")).toHaveText("你现在排第 2 名");
+  await page.getByRole("button", { name: "2030 年", exact: true }).click();
+  await expect(rows).toHaveCount(0);
+  await page.getByRole("tab", { name: "连续" }).click();
+  await expect(page.getByText("这段时间还没有人上榜")).toBeVisible();
+});
+
 test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await member(page);
   await page.goto("/me/profile");
