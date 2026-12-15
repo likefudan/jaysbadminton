@@ -1486,3 +1486,146 @@ html.sport .sp-times button:active {
   margin: 0 -18px 12px;
   padding: 8px 18px;
 }
+
+/* ---- 管理页 ---- */
+/* The four parts as words with a line under the one that is open, as in the mockup. */
+.sp .tabs.admin-tabs {
+  gap: 22px;
+  margin: 2px 0 16px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.sp .tabs.admin-tabs button {
+  flex: none;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-2);
+  font-size: 17px;
+  font-weight: 600;
+}
+.sp .tabs.admin-tabs button.active {
+  background: none;
+  box-shadow: inset 0 -3px 0 var(--acc);
+  color: var(--text);
+  font-weight: 800;
+}
+/* 新建活动 is the dark button, the one thing to press on this page. */
+.sp .md-list > .button.block:first-child,
+.sp .page-body > .button.block:first-child {
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sp-inv);
+  box-shadow: none;
+  color: var(--sp-inv-text);
+  font-weight: 700;
+}
+/* A row of the 活动 list: one line of time and place, the count as a small pill. */
+.sp .event-link {
+  padding: 13px 14px;
+}
+.sp .event-link .event-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+.sp .event-link .ev-line {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp .event-link .ev-body {
+  min-width: 0;
+}
+.sp .event-link .ev-foot {
+  margin-top: 6px;
+}
+.sp .event-link .ev-foot .count {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+.sp .event-link > .chevron {
+  display: none;
+}
+
+/* A page one level down (an event, a member, a 设置 page): its own bar is the top of the screen,
+   so the group pill, the big title and the tab bar step aside. */
+html.sport.sub-open .sp :is(.sp-top, .sp-head),
+html.sport.sub-open .sp .app-tabs.sp-tabs {
+  display: none;
+}
+html.sport.sub-open .sp .sub-bar {
+  top: env(safe-area-inset-top);
+  min-height: 54px;
+  margin-bottom: 10px;
+  padding-top: 0;
+  border-bottom: 0;
+  background: var(--bg);
+}
+html.sport.sub-open .sp:not(:has(.env-banner, .offline-banner)) main {
+  padding-top: env(safe-area-inset-top);
+}
+html.sport.sub-open .sp .sub-bar .panel-back {
+  min-height: 40px;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  font-weight: 600;
+}
+.sp .sub-bar-title {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* 收款看板: what has come in, big, on the dark card, with a bar that fills. */
+.sp-collected {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 16px 18px 18px;
+  border-radius: 20px;
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
+}
+.sp-collected small {
+  opacity: 0.72;
+  font-size: 13px;
+}
+.sp-collected strong {
+  font-size: 40px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.sp-collected strong span {
+  opacity: 0.6;
+  font-size: 20px;
+  font-weight: 700;
+}
+.sp-collected-bar {
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sp-inv-text) 18%, transparent);
+}
+.sp-collected-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sp-colour);
+}

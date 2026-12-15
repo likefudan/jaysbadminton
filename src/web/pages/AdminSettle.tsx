@@ -6,6 +6,7 @@ import { api } from "../api";
 import { Card, Empty, Field, Load, useAction } from "../components";
 import { useApi } from "../hooks";
 import { t, tx } from "../i18n";
+import { sportUi } from "../sport";
 
 /** Fee inputs, live preview and Finalize. After Finalize the same form saves changes. */
 /** "$13.33", or "$13.33（1 份 $13.34）" when some shares carry a leftover cent. */
@@ -132,20 +133,24 @@ export function PaymentsBoard(props: { base: string; e: EventDetail; view: Settl
     <>
       {settled && <div class="collected">{t("✓ 已收齐，活动已归档")}</div>}
       <Card title={t("收款看板")}>
-        <div class="totals">
-          <div>
-            <small class="muted">{t("应收")}</small>
-            <strong>${dollars(v.totals.dueCents)}</strong>
+        {sportUi() ? (
+          <SportCollected totals={v.totals} />
+        ) : (
+          <div class="totals">
+            <div>
+              <small class="muted">{t("应收")}</small>
+              <strong>${dollars(v.totals.dueCents)}</strong>
+            </div>
+            <div>
+              <small class="muted">{t("已收")}</small>
+              <strong>${dollars(v.totals.paidCents)}</strong>
+            </div>
+            <div>
+              <small class="muted">{t("未付")}</small>
+              <strong>{t("{n} 人", { n: v.totals.unpaidCount })}</strong>
+            </div>
           </div>
-          <div>
-            <small class="muted">{t("已收")}</small>
-            <strong>${dollars(v.totals.paidCents)}</strong>
-          </div>
-          <div>
-            <small class="muted">{t("未付")}</small>
-            <strong>{t("{n} 人", { n: v.totals.unpaidCount })}</strong>
-          </div>
-        </div>
+        )}
         {error && <p class="error">{error}</p>}
         {v.payments.length === 0 && <Empty>{t("没有应付款")}</Empty>}
         {v.payments.map((p) => (
@@ -241,5 +246,28 @@ export function Billing(props: { base: string; e: EventDetail; onChange: () => v
         </>
       )}
     </Load>
+  );
+}
+
+/** 运动风: what has come in of what is owed, as one big number and a bar, in place of the three boxes. */
+function SportCollected(props: { totals: SettlementView["totals"] }) {
+  const { dueCents, paidCents, unpaidCount } = props.totals;
+  const share = dueCents > 0 ? Math.min(1, paidCents / dueCents) : 0;
+  return (
+    <div class="sp-collected">
+      <small>{t("已收 / 应收")}</small>
+      <strong>
+        ${dollars(paidCents)}
+        <span> / ${dollars(dueCents)}</span>
+      </strong>
+      <small>
+        {unpaidCount > 0
+          ? t("还差 {n} 人 · {amount}", { n: unpaidCount, amount: usd(Math.max(0, dueCents - paidCents)) })
+          : t("都付了")}
+      </small>
+      <div class="sp-collected-bar" aria-hidden="true">
+        <i style={{ width: `${Math.round(share * 100)}%` }} />
+      </div>
+    </div>
   );
 }
