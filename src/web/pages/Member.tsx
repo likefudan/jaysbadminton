@@ -48,6 +48,8 @@ import { Panel } from "../Panel";
 import { AppBadge } from "../badge";
 import { buzz } from "../native";
 import { sportUi } from "../sport";
+import { SportHeat, SportSpend } from "../SportMe";
+import { toPacific } from "../../shared/time";
 import { InstallPrompt } from "../Install";
 import { PushPrompt } from "../Push";
 import { GoogleLink } from "./Account";
@@ -202,11 +204,24 @@ export function MemberProfilePage(props: { token?: string }) {
           <Page title={t("个人信息")} bare>
             <MemberNav token={props.token} current="profile" />
             {m.active ? <YearReviewTop base={base} me={card} thisYear={year} /> : <MeCard {...card} />}
-            {(s || p || c) && (
+            {/* The new look: 出勤 and 花费 as cards to look at, each opening the page its row opened. */}
+            {sportUi() && (p || s) && (
+              <div class="sp-me-cards">
+                {p && (
+                  <SportHeat
+                    activity={p.activity}
+                    today={toPacific(new Date()).date}
+                    onOpen={() => setOpen("activity")}
+                  />
+                )}
+                {s && <SportSpend stats={s} onOpen={() => setOpen("spend")} />}
+              </div>
+            )}
+            {(sportUi() ? c : s || p || c) && (
               <>
                 <SectionTitle>{t("我的数据")}</SectionTitle>
                 <section class="card set-list">
-                  {spent && (
+                  {spent && !sportUi() && (
                     <SettingRow
                       icon={<ChartIcon />}
                       label={t("我的花费")}
@@ -219,7 +234,7 @@ export function MemberProfilePage(props: { token?: string }) {
                       onClick={() => setOpen("spend")}
                     />
                   )}
-                  {days && (
+                  {days && !sportUi() && (
                     <SettingRow
                       icon={<CalendarIcon />}
                       label={t("活动记录")}

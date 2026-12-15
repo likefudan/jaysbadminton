@@ -279,6 +279,37 @@ test("排行榜 is a race: first place on a card, the rest as bars, the member's
   await expect(page.getByText("这段时间还没有人上榜")).toBeVisible();
 });
 
+test("我的 shows 出勤 as a map and 花费 as bars, each opening its page", async ({ page }) => {
+  await member(page);
+  await page.route("**/api/m/session/stats*", (route) =>
+    route.fulfill({
+      json: {
+        year: Number(today.slice(0, 4)),
+        yearCount: 1,
+        totalCount: 1,
+        yearSpendCents: 1472,
+        avgSpendCents: 1472,
+        lastYearCount: 0,
+        lastYearSpendCents: 0,
+        today,
+        history: [{ id: 8, date: today, title: "周六早场", location: "X", cents: 1472, extraCents: 0, attended: true }],
+      },
+    }),
+  );
+  await page.goto("/me/profile");
+  const heat = page.locator(".sp-heat");
+  await expect(heat.locator(".sp-heat-grid > span")).toHaveCount(26);
+  await expect(heat.locator("i.done")).toHaveCount(1);
+  await expect(heat).toContainText("来了 1 次 · 连续 1 周");
+  const spend = page.locator(".sp-spend");
+  await expect(spend).toContainText("$14.72");
+  await expect(spend.locator("i.now")).toHaveCount(1);
+  // The rows these stand for are not shown twice.
+  await expect(page.getByRole("button", { name: /活动记录/ })).toHaveCount(0);
+  await heat.click();
+  await expect(page.getByRole("dialog", { name: "活动记录" })).toBeVisible();
+});
+
 test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await member(page);
   await page.goto("/me/profile");
