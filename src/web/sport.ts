@@ -3,9 +3,9 @@ import { capApp } from "./native";
 /**
  * 运动风 (Ke Li 2026-12-15, 方案 C): the new look, a page at a time. First in the app only; once it
  * is whole it opens for the website too and the old pages go. While it is being built it is on by
- * itself only in the app on the test site; anywhere else this phone's own switch turns it on
- * (我的 › 设置 in the app, and in a browser on the test site), so a release of a half-built step
- * changes nothing for anyone.
+ * itself only on the test site, in the app and in a browser alike (Ke Li 2026-12-15: the two are
+ * built together and look the same); on the groups' own sites this phone's switch in the app
+ * (我的 › 设置) turns it on, so a release of a half-built step changes nothing for anyone.
  */
 const KEY = "ui-sport";
 
@@ -21,7 +21,7 @@ function chosen(): boolean | null {
 const testSite = () => location.hostname.startsWith("staging.");
 
 /** Decided once as the page loads: the pages and the shell around them are drawn one way or the other. */
-const on = typeof document !== "undefined" && (chosen() ?? (capApp() && testSite()));
+const on = typeof document !== "undefined" && (chosen() ?? testSite());
 if (on) document.documentElement.classList.add("sport");
 
 export const sportUi = () => on;

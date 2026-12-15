@@ -99,6 +99,27 @@ test("in the home-screen app the tabs are at the bottom", async ({ page }) => {
   await expect(page.locator(".legal-links")).toBeVisible();
 });
 
+test("a tab gone back to shows its content at once, never 加载中 (the old look too)", async ({ page }) => {
+  await signedIn(page, { app: true });
+  await page.goto("/");
+  const tabs = page.getByRole("navigation", { name: "主导航" });
+  await expect(page.locator(".ev-card").first()).toBeVisible();
+  await tabs.getByRole("link", { name: "排行榜" }).click();
+  await expect(page.locator(".boards-page .podium")).toBeVisible();
+  // From here on the answers are slow: what was shown before must be there without them.
+  await page.route("**/api/**", async (route) => {
+    await new Promise((r) => setTimeout(r, 3000));
+    await route.fallback();
+  });
+  await tabs.getByRole("link", { name: "活动" }).click();
+  await expect(page.locator(".ev-card").first()).toBeVisible({ timeout: 1000 });
+  await expect(page.getByText("加载中…")).toHaveCount(0);
+  await expect(tabs).toBeVisible();
+  await tabs.getByRole("link", { name: "排行榜" }).click();
+  await expect(page.locator(".boards-page .podium")).toBeVisible({ timeout: 1000 });
+  await expect(page.getByText("加载中…")).toHaveCount(0);
+});
+
 /**
  * The floating capsule slides down and the top bar up while the page is pushed up, and both come
  * back when it is pulled down (Ke Li 2026-11-18).

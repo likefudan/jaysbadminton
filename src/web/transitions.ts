@@ -50,8 +50,8 @@ export function startTransitions() {
     if ((a.getAttribute("href") ?? "").startsWith("#")) return;
     if (a.pathname === location.pathname || a.pathname.startsWith("/api/")) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // The new look's tab bar changes the page at once, as an app's does: nothing to animate.
-    if (a.closest(".sp-tabs")) return;
+    // The tab bar changes the page at once, as an app's does: nothing to animate.
+    if (a.closest(".app-tabs")) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     const go = route;
