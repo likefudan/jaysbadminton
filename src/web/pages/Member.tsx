@@ -406,6 +406,38 @@ function MyEvents(props: { base: string; board?: ComponentChildren }) {
   );
 }
 
+/** A few quiet colours for the faces, the same one for a name every time. */
+const FACE_HUES = [18, 345, 215, 150, 265, 40, 190, 95];
+function hue(name: string): number {
+  let n = 0;
+  for (const ch of name) n = (n * 31 + ch.codePointAt(0)!) % 997;
+  return FACE_HUES[n % FACE_HUES.length]!;
+}
+
+/** 谁会来: one round face per person with the first letter of the name; a friend's is an outline. */
+function SportFaces(props: { roster: NonNullable<MyEvent["roster"]> }) {
+  return (
+    <div class="sp-who">
+      <h3>
+        {t("谁会来")}
+        <small>{t("共 {n} 人", { n: props.roster.length })}</small>
+      </h3>
+      <ul>
+        {props.roster.map((r, i) => (
+          <li
+            key={i}
+            class={[r.friendOf ? "friend" : "", r.mine ? "mine" : "", r.absent ? "absent" : ""].join(" ").trim()}
+            style={{ "--h": hue(r.friendOf ?? r.name) }}
+          >
+            <i aria-hidden="true">{[...r.name][0]?.toUpperCase()}</i>
+            <span>{r.name}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function SignupCard(props: { base: string; e: MyEvent; onChange: () => void }) {
   const e = props.e;
   const [editing, setEditing] = useState(false);
@@ -548,6 +580,8 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
           </div>
         )}
         {!e.roster?.length && <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>}
+        {/* 谁会来 in the new look: everyone at a glance; the list with times is folded underneath. */}
+        {sportUi() && e.roster && e.roster.length > 0 && <SportFaces roster={e.roster} />}
         {e.roster && e.roster.length > 0 && (
           <RosterList
             eventId={String(e.id)}

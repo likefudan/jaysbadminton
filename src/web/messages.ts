@@ -1525,6 +1525,11 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "运动风的新样子，还在逐步完成": { tw: "運動風的新樣子，還在逐步完成", en: "A sportier look, still being built" },
   "共 {n} 人": { tw: "共 {n} 人", en: "{n} going" },
   即将开始: { tw: "即將開始", en: "Upcoming" },
+  "{year} 年 {month} 月": { tw: "{year} 年 {month} 月", en: "{month}/{year}" },
+  "第 {n} 名": { tw: "第 {n} 名", en: "Place {n}" },
+  "你现在是第 1 名": { tw: "你現在是第 1 名", en: "You're in 1st place" },
+  "你现在排第 {n} 名": { tw: "你現在排第 {n} 名", en: "You're in place {n}" },
+  谁会来: { tw: "誰會來", en: "Who's coming" },
   历史: { tw: "歷史", en: "Past" },
   我报名的: { tw: "我報名的", en: "I'm going" },
 };
