@@ -63,6 +63,8 @@ export function top(
   counts: Map<string, { name: string; value: number }>,
   n = 10,
   avatars?: Map<string, string | null>,
+  /** Each member's place one period back (placesOf): the entry says where they stood then. */
+  before?: Map<string, number>,
 ): RankEntry[] {
   const sorted = [...counts.entries()]
     .filter(([, x]) => x.value > 0)
@@ -72,13 +74,25 @@ export function top(
     const prev = out[i - 1];
     const rank = prev && prev.value === x.value ? prev.rank : i + 1;
     if (rank > n) break;
-    out.push(
-      avatars
-        ? { rank, name: x.name, value: x.value, avatar: avatars.get(id) ?? null }
-        : { rank, name: x.name, value: x.value },
-    );
+    const entry: RankEntry = avatars
+      ? { rank, name: x.name, value: x.value, avatar: avatars.get(id) ?? null }
+      : { rank, name: x.name, value: x.value };
+    if (before) entry.prev = before.get(id) ?? null;
+    out.push(entry);
   }
   return out;
+}
+
+/** Everyone's place on a board, ties sharing one as in top(): for saying who moved up or down. */
+export function placesOf(counts: Map<string, { name: string; value: number }>): Map<string, number> {
+  const sorted = [...counts.entries()].filter(([, x]) => x.value > 0).sort(([, a], [, b]) => b.value - a.value);
+  const places = new Map<string, number>();
+  let rank = 0;
+  for (const [i, [id, x]] of sorted.entries()) {
+    if (i === 0 || sorted[i - 1]![1].value !== x.value) rank = i + 1;
+    places.set(id, rank);
+  }
+  return places;
 }
 
 type Tally = Map<string, { name: string; value: number }>;
@@ -192,15 +206,14 @@ async function extra(env: Env, since: string): Promise<Extra> {
   };
 }
 
-/** Every board for one period: the dates from `from` to `to`, and the stretch before it for 进步. */
-function boards(
+/** Every board's counts for one period: the dates from `from` to `to`, and the stretch before it for 进步. */
+function tally(
   all: Row[],
   x: Extra,
   from: string,
   to: string,
   before: { from: string; to: string },
-  avatars?: Map<string, string | null>,
-): Record<BoardKey, RankEntry[]> {
+): Record<BoardKey, Tally> {
   const inside = (d: string) => d >= from && d <= to;
   const tallies = Object.fromEntries(BOARD_KEYS.map((k) => [k, new Map()])) as Record<BoardKey, Tally>;
   const earlier: Tally = new Map();
@@ -236,8 +249,26 @@ function boards(
   // 排行榜参加开关 (Ke Li 2026-11-21): off a board means not on it at all, for anyone looking
   // (admins too); the ones after them move up.
   for (const k of BOARD_KEYS) for (const id of tallies[k].keys()) if (x.off.has(`${id}:${k}`)) tallies[k].delete(id);
-  return Object.fromEntries(BOARD_KEYS.map((k) => [k, top(tallies[k], 10, avatars)])) as Record<BoardKey, RankEntry[]>;
+  return tallies;
 }
+
+/** The boards from their counts; with `was` (the counts one period back) each entry says its place then. */
+function ranked(
+  tallies: Record<BoardKey, Tally>,
+  avatars?: Map<string, string | null>,
+  was?: Partial<Record<BoardKey, Tally>>,
+): Record<BoardKey, RankEntry[]> {
+  return Object.fromEntries(
+    BOARD_KEYS.map((k) => [k, top(tallies[k], 10, avatars, was?.[k] && placesOf(was[k]))]),
+  ) as Record<BoardKey, RankEntry[]>;
+}
+
+/**
+ * The boards last month can be compared on (Ke Li 2026-12-15, 方案 C: 名次变化): the ones counted
+ * from sign-ups, which are loaded a year back. 进步 is itself a comparison, and the others are
+ * loaded from January only.
+ */
+const COMPARED: BoardKey[] = ["attendance", "hours", "streak", "friends"];
 
 /**
  * 排行榜: every board for this year and this month. Members only, never money. Each entry carries
@@ -253,8 +284,15 @@ export async function leaderboard(env: Env, opts: { avatars?: boolean } = {}): P
     extra(env, `${year}-01-01`),
     opts.avatars === false ? undefined : avatarsById(env),
   ]);
-  const yearly = boards(all, x, `${year}-01-01`, day, previousPeriod(day, "year"), faces);
-  const monthly = boards(all, x, `${month}-01`, day, previousPeriod(day, "month"), faces);
+  const yearly = ranked(tally(all, x, `${year}-01-01`, day, previousPeriod(day, "year")), faces);
+  // This month against the same days of last month: where each one on the board stood then.
+  const last = previousPeriod(day, "month");
+  const lastMonth = tally(all, x, last.from, last.to, previousPeriod(last.to, "month"));
+  const monthly = ranked(
+    tally(all, x, `${month}-01`, day, last),
+    faces,
+    Object.fromEntries(COMPARED.map((k) => [k, lastMonth[k]])),
+  );
   return { year: Number(year), month: Number(day.slice(5, 7)), boards: [...BOARD_KEYS], ...yearly, monthly };
 }
 

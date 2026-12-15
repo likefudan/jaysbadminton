@@ -1421,3 +1421,27 @@ html.sport .sp-times button:active {
   padding-top: 6px;
   border-top: 0;
 }
+
+/* 名次变化: a small arrow under the place. */
+.sp-bar-rank {
+  line-height: 1.1;
+}
+.sp-bar-rank small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sp-bar-rank small.up {
+  color: #2c8a68;
+}
+.sp-bar-rank small.down {
+  color: var(--muted);
+}
+.sp-mine-rank small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.9;
+}
