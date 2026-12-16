@@ -22,6 +22,9 @@ const appleKeys = createRemoteJWKSet(new URL("https://appleid.apple.com/auth/key
 const NATIVE_TOKEN_MAX_AGE_S = 300;
 /** How long the app stays signed in without being opened; every look at the groups renews it. */
 const PASS_DAYS = 90;
+export const PASS_MS = PASS_DAYS * 86400_000;
+/** However often it is renewed, a sign-in lasts at most this long: then the app asks again. */
+const SIGN_IN_DAYS = 365;
 const EMAIL = /^[^\s@]{1,200}@[a-z0-9.-]{1,120}$/;
 const list = (v: string | undefined) =>
   (v ?? "")
@@ -121,8 +124,14 @@ export async function verifyNative(env: Env, provider: unknown, token: unknown):
 const passAudience = (env: Env) => `${env.OPS_ORIGIN}/app`;
 
 /** The app's pass: says who it is signed in as, to this Worker only (no site accepts it). */
-export async function appPass(env: Env, key: HubKey, a: AppAccount): Promise<string> {
-  return new SignJWT({ p: a.provider, email: a.email, ...(a.picture ? { picture: a.picture } : {}) })
+export async function appPass(env: Env, key: HubKey, a: SignIn): Promise<string> {
+  return new SignJWT({
+    p: a.provider,
+    email: a.email,
+    sid: a.sid,
+    at: a.at,
+    ...(a.picture ? { picture: a.picture } : {}),
+  })
     .setProtectedHeader({ alg: "ES256", kid: key.kid })
     .setSubject(a.sub)
     .setIssuer(env.OPS_ORIGIN)
@@ -132,8 +141,22 @@ export async function appPass(env: Env, key: HubKey, a: AppAccount): Promise<str
     .sign(await importJWK(key.privateJwk, "ES256"));
 }
 
-/** Who a pass says the app is, or a 401. */
-export async function readPass(env: Env, key: HubKey, authorization: string | null): Promise<AppAccount> {
+/** One sign-in of the app: the account, the sign-in's own number (what signing out revokes, the
+ * same through every renewal) and when it was made (seconds). */
+export type SignIn = AppAccount & { sid: string; at: number };
+export const newSignIn = (a: AppAccount): SignIn => ({
+  ...a,
+  sid: crypto.randomUUID(),
+  at: Math.floor(Date.now() / 1000),
+});
+
+/** Who a pass says the app is, or a 401: also when that sign-in was signed out, or is a year old. */
+export async function readPass(
+  env: Env,
+  key: HubKey,
+  authorization: string | null,
+  revoked: { appRevoked(sid: string): Promise<boolean> },
+): Promise<SignIn> {
   const token = authorization?.match(/^Bearer (.+)$/)?.[1];
   const out = new AppError(401, "signed_out");
   if (!token) throw out;
@@ -142,12 +165,22 @@ export async function readPass(env: Env, key: HubKey, authorization: string | nu
       issuer: env.OPS_ORIGIN,
       audience: passAudience(env),
       algorithms: ["ES256"],
-      requiredClaims: ["sub", "exp", "email", "p"],
+      requiredClaims: ["sub", "exp", "email", "p", "sid", "at"],
     });
-    if ((payload.p !== "google" && payload.p !== "apple") || typeof payload.email !== "string" || !payload.sub)
+    const { p, email, sid, at, sub } = payload;
+    if (
+      (p !== "google" && p !== "apple") ||
+      typeof email !== "string" ||
+      !sub ||
+      typeof sid !== "string" ||
+      !/^[\w-]{1,64}$/.test(sid) ||
+      typeof at !== "number" ||
+      Date.now() / 1000 - at > SIGN_IN_DAYS * 86400
+    )
       throw out;
+    if (await revoked.appRevoked(sid)) throw out;
     const pic = picture(payload.picture);
-    return { provider: payload.p, sub: payload.sub, email: payload.email, ...(pic ? { picture: pic } : {}) };
+    return { provider: p, sub, email, sid, at, ...(pic ? { picture: pic } : {}) };
   } catch {
     throw out;
   }

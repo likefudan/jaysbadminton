@@ -55,6 +55,19 @@ export class UserBook {
     return key;
   }
 
+  /**
+   * The app's sign-ins that were signed out (app.ts): a pass naming one of them is refused from then
+   * on. Kept until the newest pass it could have had has run out; the old ones go at each sign-out.
+   */
+  async revokeApp(sid: string, until: number, now = Date.now()): Promise<void> {
+    for (const [k, end] of await this.store.list<number>({ prefix: "appout:" }))
+      if (end < now) await this.store.delete(k);
+    await this.store.put(`appout:${sid}`, until);
+  }
+  async appRevoked(sid: string): Promise<boolean> {
+    return (await this.store.get<number>(`appout:${sid}`)) !== undefined;
+  }
+
   async get(email: string): Promise<User | null> {
     return (await this.store.get<User>(key(email))) ?? null;
   }

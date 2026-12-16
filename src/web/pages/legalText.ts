@@ -15,7 +15,7 @@ const CONTACT = "likefudan@gmail.com";
 
 export const PRIVACY: Record<Lang, LegalDoc> = {
   "zh-CN": {
-    updated: "最后更新：2026 年 11 月 21 日",
+    updated: "最后更新：2026 年 12 月 16 日",
     sections: [
       {
         h: "这个网站是谁的",
@@ -30,6 +30,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           [
             "申请入群：你填写的用户名、微信名和给群主的留言（选填）；以前用邮箱注册的成员还有邮箱。",
             "Google 登录：Google 账号编号、邮箱和头像链接。网站只请求最基本的登录信息，读不到你的 Gmail 邮件、通讯录、云端硬盘或其他 Google 数据。",
+            "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 里登录一次，App 就用这个账号进入你所有的群。Apple 登录时，网站得到 Apple 账号编号和邮箱（你可以选择隐藏邮箱，用 Apple 转发的地址）；Google 登录同上。App 在手机上保存一张登录凭证，90 天内打开过 App 就自动续期，最长一年后要重新登录。",
             "头像：默认用你 Google 账号的头像；你也可以上传一张照片（在手机上裁成小方图后再上传保存），或者选择不用头像。头像只给登录的成员看（排行榜和「最常一起打球」），没登录的访客看不到。",
             "活动记录：报名和取消、带的朋友（人数和你填的名字）、你填的到场和离开时间、出勤、应付金额和付款状态。",
             "球场排队（活动开了排队时）：成员填的球馆账号用户名和密码、登记的球场和排队情况，以及拍照登记时上传的球馆屏幕照片。照片会交给微软 Azure 上的 AI 模型识别，同时发过去的还有这场的球馆账号用户名（不含密码）；照片里可能有其他人的球馆用户名。照片本身不保存：识别完只留在你的手机网页上，直到你保存球场。",
@@ -64,12 +65,13 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           [
             "Cloudflare：网站托管、数据库、接收转发的付款邮件，以及存放数据库备份：每次发布新版本前和每周各备份一次，备份加密后放在私有的存储空间里，保存 90 天。Cloudflare 会记录 IP 地址等访问日志。",
             "Google：Google 登录。",
+            "Apple：在 App 里用 Apple 登录。",
             "Resend：发送审核结果和专属链接邮件。",
             "Telegram：给群主、管理员和组织者发活动通知，内容包括成员名字和金额。",
             "微软 Azure：拍照登记和球场图识别照片的 AI 模型。",
             "浏览器的推送服务（Apple、Google 或 Mozilla）：转送推送通知，内容是加密的。",
             "Google 表格：群主自己的 Google 表格每天同步一份网站数据，作为备份和对账用。",
-            "Rally 总入口（badminton.llmat.dev，由同一位网站维护者运营）：如果这个群接入了总入口，你用 Google 登录总入口时，它会拿你的 Google 邮箱来问本网站，本网站回答你在这个群的名字、身份、未付金额和近期活动，让你在一个页面看到自己所有的群。不用总入口就不会有这一步。",
+            "Rally 总入口（badminton.llmat.dev，由同一位网站维护者运营）：如果这个群接入了总入口，你用 Google 登录总入口、或者在 App 里登录时，它会拿你的 Google 账号（或 Apple 账号编号）来问本网站，本网站回答你在这个群的名字、身份、未付金额和近期活动，让你在一个页面看到自己所有的群。你在 App 里打开这个群时，总入口给本网站一张只能用 2 分钟的登录凭证，本网站据此让你直接登录。总入口不保存你的群、活动或付款资料；只在你退出 App 时记下那次登录的编号，让那张凭证作废。不用总入口和 App 就不会有这些步骤。",
           ],
         ],
       },
@@ -81,14 +83,14 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "卡路里：保存到你自己删除为止，删除后立即从网站移除。",
             "球场排队：球馆账号（用户名和密码）、登记的球场和照片识别结果只在这场活动期间保存，活动结束 3 小时后（排队卡片消失时）全部删除。",
             "删除账号后（你自己删除，或群主删除成员）：登录、名字、微信名、邮箱、头像、申请留言、备注、推送订阅、卡路里、点赞和自付费用记录立即删除，你带的朋友的名字也一并删除。过去活动的名单、账单和收到的付款记录会留着，因为账目需要完整，但上面只显示「已删除成员」和成员编号。已经做好的数据库备份里的内容会随备份在 90 天内删除。",
-            "登录状态保存 30 天；移到回收站的 Venmo 收款 30 天后永久删除；付款邮件的处理日志（只有时间和结果）120 天后删除；群主开启付款记录诊断后，还会保存邮件标题、付款人、交易编号、备注和处理步骤，仅群主可见，不保存完整邮件正文，诊断记录 14 天后删除；数据库备份 90 天后删除。",
+            "登录状态保存 30 天；App 的登录凭证 90 天没打开 App 就失效，最长一年；你退出 App 后，总入口记下的作废编号在 90 天后删除；移到回收站的 Venmo 收款 30 天后永久删除；付款邮件的处理日志（只有时间和结果）120 天后删除；群主开启付款记录诊断后，还会保存邮件标题、付款人、交易编号、备注和处理步骤，仅群主可见，不保存完整邮件正文，诊断记录 14 天后删除；数据库备份 90 天后删除。",
           ],
         ],
       },
       {
         h: "你的选择",
         body: [
-          "你可以在「个人信息」里修改名字和邮箱、开关推送通知、删除自己的卡路里记录，也可以随时退出 Google 登录。你还可以在「个人信息」里自己删除账号（有未付清的费用，或还在没结算的活动名单上时，要先处理完）。想查看、更正或删除你的个人信息，请联系网站维护者（见下面的「联系我们」）。",
+          "你可以在「个人信息」里修改名字和邮箱、开关推送通知、删除自己的卡路里记录，也可以随时退出 Google 登录；在 App 里退出登录会退出所有的群，并让那次登录的凭证作废。你还可以在「个人信息」里自己删除账号（有未付清的费用，或还在没结算的活动名单上时，要先处理完）。想查看、更正或删除你的个人信息，请联系网站维护者（见下面的「联系我们」）。",
           "本网站不面向 13 岁以下的儿童。",
         ],
       },
@@ -103,7 +105,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   "zh-TW": {
-    updated: "最後更新：2026 年 11 月 21 日",
+    updated: "最後更新：2026 年 12 月 16 日",
     sections: [
       {
         h: "這個網站是誰的",
@@ -118,6 +120,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           [
             "申請入群：你填寫的使用者名稱、微信名和給群主的留言（選填）；以前用電子郵件註冊的成員還有電子郵件。",
             "Google 登入：Google 帳號編號、電子郵件和頭像連結。網站只請求最基本的登入資訊，讀不到你的 Gmail 郵件、聯絡人、雲端硬碟或其他 Google 資料。",
+            "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 裡登入一次，App 就用這個帳號進入你所有的群。Apple 登入時，網站得到 Apple 帳號編號和電子郵件（你可以選擇隱藏郵件，用 Apple 轉寄的地址）；Google 登入同上。App 在手機上保存一張登入憑證，90 天內打開過 App 就自動續期，最長一年後要重新登入。",
             "頭像：預設用你 Google 帳號的頭像；你也可以上傳一張照片（在手機上裁成小方圖後再上傳儲存），或者選擇不用頭像。頭像只給登入的成員看（排行榜和「最常一起打球」），沒登入的訪客看不到。",
             "活動記錄：報名和取消、帶的朋友（人數和你填的名字）、你填的到場和離開時間、出席、應付金額和付款狀態。",
             "球場排隊（活動開了排隊時）：成員填的球館帳號使用者名稱和密碼、登記的球場和排隊情況，以及拍照登記時上傳的球館螢幕照片。照片會交給微軟 Azure 上的 AI 模型辨識，同時傳過去的還有這場的球館帳號使用者名稱（不含密碼）；照片裡可能有其他人的球館使用者名稱。照片本身不保存：辨識完只留在你的手機網頁上，直到你儲存球場。",
@@ -152,12 +155,13 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           [
             "Cloudflare：網站託管、資料庫、接收轉寄的付款郵件，以及存放資料庫備份：每次發布新版本前和每週各備份一次，備份加密後放在私有的儲存空間裡，保存 90 天。Cloudflare 會記錄 IP 位址等存取日誌。",
             "Google：Google 登入。",
+            "Apple：在 App 裡用 Apple 登入。",
             "Resend：寄送審核結果和專屬連結郵件。",
             "Telegram：給群主、管理員和組織者傳送活動通知，內容包括成員名字和金額。",
             "微軟 Azure：拍照登記和球場圖辨識照片的 AI 模型。",
             "瀏覽器的推播服務（Apple、Google 或 Mozilla）：轉送推播通知，內容是加密的。",
             "Google 試算表：群主自己的 Google 試算表每天同步一份網站資料，作為備份和對帳用。",
-            "Rally 總入口（badminton.llmat.dev，由同一位網站維護者經營）：如果這個群接入了總入口，你用 Google 登入總入口時，它會拿你的 Google 電子郵件來問本網站，本網站回答你在這個群的名字、身分、未付金額和近期活動，讓你在一個頁面看到自己所有的群。不用總入口就不會有這一步。",
+            "Rally 總入口（badminton.llmat.dev，由同一位網站維護者經營）：如果這個群接入了總入口，你用 Google 登入總入口、或者在 App 裡登入時，它會拿你的 Google 帳號（或 Apple 帳號編號）來問本網站，本網站回答你在這個群的名字、身分、未付金額和近期活動，讓你在一個頁面看到自己所有的群。你在 App 裡打開這個群時，總入口給本網站一張只能用 2 分鐘的登入憑證，本網站據此讓你直接登入。總入口不保存你的群、活動或付款資料；只在你登出 App 時記下那次登入的編號，讓那張憑證作廢。不用總入口和 App 就不會有這些步驟。",
           ],
         ],
       },
@@ -169,14 +173,14 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "卡路里：保存到你自己刪除為止，刪除後立即從網站移除。",
             "球場排隊：球館帳號（使用者名稱和密碼）、登記的球場和照片辨識結果只在這場活動期間保存，活動結束 3 小時後（排隊卡片消失時）全部刪除。",
             "刪除帳號後（你自己刪除，或群主刪除成員）：登入、名字、微信名、電子郵件、頭像、申請留言、備註、推播訂閱、卡路里、按讚和自付費用記錄立即刪除，你帶的朋友的名字也一併刪除。過去活動的名單、帳單和收到的付款記錄會留著，因為帳目需要完整，但上面只顯示「已刪除成員」和成員編號。已經做好的資料庫備份裡的內容會隨備份在 90 天內刪除。",
-            "登入狀態保存 30 天；移到資源回收筒的 Venmo 收款 30 天後永久刪除；付款郵件的處理日誌（只有時間和結果）120 天後刪除；群主開啟付款記錄診斷後，還會保存郵件標題、付款人、交易編號、備註和處理步驟，僅群主可見，不保存完整郵件正文，診斷記錄 14 天後刪除；資料庫備份 90 天後刪除。",
+            "登入狀態保存 30 天；App 的登入憑證 90 天沒打開 App 就失效，最長一年；你登出 App 後，總入口記下的作廢編號在 90 天後刪除；移到資源回收筒的 Venmo 收款 30 天後永久刪除；付款郵件的處理日誌（只有時間和結果）120 天後刪除；群主開啟付款記錄診斷後，還會保存郵件標題、付款人、交易編號、備註和處理步驟，僅群主可見，不保存完整郵件正文，診斷記錄 14 天後刪除；資料庫備份 90 天後刪除。",
           ],
         ],
       },
       {
         h: "你的選擇",
         body: [
-          "你可以在「個人資訊」裡修改名字和電子郵件、開關推播通知、刪除自己的卡路里記錄，也可以隨時登出 Google。你還可以在「個人資訊」裡自己刪除帳號（有未付清的費用，或還在沒結算的活動名單上時，要先處理完）。想查看、更正或刪除你的個人資訊，請聯絡網站維護者（見下面的「聯絡我們」）。",
+          "你可以在「個人資訊」裡修改名字和電子郵件、開關推播通知、刪除自己的卡路里記錄，也可以隨時登出 Google；在 App 裡登出會登出所有的群，並讓那次登入的憑證作廢。你還可以在「個人資訊」裡自己刪除帳號（有未付清的費用，或還在沒結算的活動名單上時，要先處理完）。想查看、更正或刪除你的個人資訊，請聯絡網站維護者（見下面的「聯絡我們」）。",
           "本網站不以 13 歲以下的兒童為對象。",
         ],
       },
@@ -191,7 +195,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   en: {
-    updated: "Last updated: November 21, 2026",
+    updated: "Last updated: December 16, 2026",
     sections: [
       {
         h: "Who runs this site",
@@ -206,6 +210,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           [
             "When you apply to join: the username, WeChat name and optional note to the group owner that you enter, plus the email address of members who signed up by email before.",
             "When you sign in with Google: your Google account ID, email address and profile photo link. The site asks only for basic sign-in information and cannot read your Gmail, contacts, Drive or any other Google data.",
+            "Badminton Rally app (iPhone and Android): you can sign in once in the app with Apple or Google, and the app opens all your groups with that account. With Apple, the site gets your Apple account ID and email address (you may hide your email and use Apple's relay address); with Google, the same as above. The app keeps a sign-in pass on your phone, renewed whenever you open the app within 90 days, and asks you to sign in again after a year at most.",
             "Profile photo: your Google account's photo by default; you can instead upload a photo (cropped to a small square on your phone before it is uploaded and stored), or choose none. Only signed-in members see it (on the leaderboards and in Played with most); visitors who aren't signed in don't.",
             "Event records: sign-ups and cancellations, friends you bring (how many, and any names you enter), the arrival and leaving times you enter, attendance, amounts owed and payment status.",
             "Court queue (when an event uses it): the gym account usernames and passwords members enter, the courts and queue places recorded, and photos of the gym's screen taken with Read from photo. Photos are read by an AI model on Microsoft Azure, together with the event's gym account usernames (never the passwords); a photo may show other people's gym usernames. The photo itself is never stored: after it is read it stays only on your phone's page until you save the courts.",
@@ -240,12 +245,13 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           [
             "Cloudflare: hosting, the database, receiving forwarded payment emails, and storing database backups: one before each new version of the site is released and one every week, encrypted, in private storage, kept for 90 days. Cloudflare keeps access logs such as IP addresses.",
             "Google: Google sign-in.",
+            "Apple: Sign in with Apple in the app.",
             "Resend: sending application-result and personal-link emails.",
             "Telegram: event notifications to the group owner, admins and organizers, which include member names and amounts.",
             "Microsoft Azure: the AI model that reads photos for Read from photo and for court maps.",
             "Your browser's push service (Apple, Google or Mozilla): delivers push notifications, whose content is encrypted.",
             "Google Sheets: the group owner's own Google Sheet receives a daily copy of the site's data, as a backup and for bookkeeping.",
-            "Rally hub (badminton.llmat.dev, run by the same site maintainer): if this group is connected to the hub, then when you sign in to the hub with Google it asks this site about your Google email address, and this site answers with your name, role, unpaid amount and upcoming events in this group, so that you see all your groups on one page. If you do not use the hub, this never happens.",
+            "Rally hub (badminton.llmat.dev, run by the same site maintainer): if this group is connected to the hub, then when you sign in to the hub with Google, or sign in in the app, it asks this site about your Google account (or Apple account ID), and this site answers with your name, role, unpaid amount and upcoming events in this group, so that you see all your groups on one page. When you open this group in the app, the hub gives this site a sign-in pass good for 2 minutes, with which this site signs you in. The hub keeps none of your groups, events or payments; when you sign out of the app it only records that sign-in's number, so its pass stops working. If you use neither the hub nor the app, none of this happens.",
           ],
         ],
       },
@@ -257,14 +263,14 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Calories: until you delete them; deleting removes them from the site at once.",
             "Court queue: gym accounts (usernames and passwords), recorded courts and what photos showed are kept only for the event, and all deleted 3 hours after it ends (when the queue card goes away).",
             'When an account is deleted (by you, or by the group owner): the sign-in, name, WeChat name, email address, avatar, application message, notes, push subscriptions, calories, likes and own-cost records are removed at once, and so are the names of friends you brought. Past rosters, bills and records of payments received stay, because the accounts must stay complete, but they show only "Deleted member" and the member number. What is already in a database backup goes when that backup is deleted, within 90 days.',
-            "Sign-ins last 30 days. Venmo payments moved to the trash are deleted for good after 30 days. The payment email log (time and outcome only) is deleted after 120 days. If the Owner enables payment diagnostics, email subjects, payer names, transaction IDs, notes and processing steps are also stored, visible only to the Owner; full email bodies are not retained, and diagnostic records are deleted after 14 days. Database backups are deleted after 90 days.",
+            "Sign-ins last 30 days. The app's sign-in pass stops working if the app isn't opened for 90 days, and after a year at most; after you sign out of the app, the number the hub records is deleted after 90 days. Venmo payments moved to the trash are deleted for good after 30 days. The payment email log (time and outcome only) is deleted after 120 days. If the Owner enables payment diagnostics, email subjects, payer names, transaction IDs, notes and processing steps are also stored, visible only to the Owner; full email bodies are not retained, and diagnostic records are deleted after 14 days. Database backups are deleted after 90 days.",
           ],
         ],
       },
       {
         h: "Your choices",
         body: [
-          'You can change your name and email address and turn push notifications on or off and delete your calorie records under "Profile", and sign out of Google at any time. You can also delete your account yourself under "Profile" (first settle anything you owe and any event that is not billed yet). To see, correct or delete your personal information, contact the site maintainer (see "Contact" below).',
+          'You can change your name and email address and turn push notifications on or off and delete your calorie records under "Profile", and sign out of Google at any time; signing out in the app signs you out of every group and makes that sign-in’s pass stop working. You can also delete your account yourself under "Profile" (first settle anything you owe and any event that is not billed yet). To see, correct or delete your personal information, contact the site maintainer (see "Contact" below).',
           "This site is not meant for children under 13.",
         ],
       },

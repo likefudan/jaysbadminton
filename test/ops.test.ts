@@ -18,6 +18,8 @@ import {
   sitesFromStepName,
   unsign,
 } from "../ops/src/logic";
+import { type AppError, readPass } from "../ops/src/app";
+import { newHubKey } from "../ops/src/hub";
 import { APP_JS } from "../ops/src/page";
 import { MAX_PENDING, MAX_USERS, roleOf, type Storage, UserBook } from "../ops/src/users";
 
@@ -884,6 +886,59 @@ describe("the phone app's account: one sign-in for every group", () => {
       (await (await app("/api/app/enter", { origin: "https://sbbc.llmat.dev" }, pass)).json()) as { note: string }
     ).note;
     expect((await app("/api/app/groups", {}, note)).status).toBe(401);
+  });
+
+  it("refuses a pass once its sign-in is signed out, on every copy and renewal, and after a year", async () => {
+    await providers();
+    const { pass } = await signIn("google");
+    const renewed = ((await (await app("/api/app/groups", {}, pass)).json()) as { pass: string }).pass;
+    const other = (await signIn("google")).pass;
+    const out = await app("/api/app/signout", {}, pass);
+    expect(out.status).toBe(200);
+    expect(out.headers.get("Access-Control-Allow-Origin")).toBe(APP);
+    for (const p of [pass, renewed]) {
+      expect((await app("/api/app/groups", {}, p)).status).toBe(401);
+      expect((await app("/api/app/enter", { origin: "https://sbbc.llmat.dev" }, p)).status).toBe(401);
+    }
+    // Another sign-in of the same account (another phone) is not signed out.
+    expect((await app("/api/app/groups", {}, other)).status).toBe(200);
+    // Signing out again, or with nonsense, is fine and changes nothing.
+    expect((await app("/api/app/signout", {}, pass)).status).toBe(200);
+    expect((await app("/api/app/signout", {}, "a.b.c")).status).toBe(200);
+    expect((await app("/api/app/groups", {}, other)).status).toBe(200);
+    // A pass from a sign-in over a year old, however often renewed, and one with no sign-in number.
+    const key = await newHubKey();
+    const signer = await importJWK(key.privateJwk, "ES256");
+    const forge = (claims: Record<string, unknown>) =>
+      new SignJWT({ p: "google", email: "member@x.com", ...claims })
+        .setProtectedHeader({ alg: "ES256", kid: key.kid })
+        .setSubject("1234567890")
+        .setIssuer("https://badminton.llmat.dev")
+        .setAudience("https://badminton.llmat.dev/app")
+        .setIssuedAt()
+        .setExpirationTime("90d")
+        .sign(signer);
+    const read = async (claims: Record<string, unknown>) =>
+      readPass(env, key, `Bearer ${await forge(claims)}`, users).then(
+        (a) => a.sid,
+        (e: AppError) => e.status,
+      );
+    const now = Math.floor(Date.now() / 1000);
+    expect(await read({ sid: "s1", at: now - 366 * 86400 })).toBe(401);
+    expect(await read({ sid: "s1", at: now - 300 * 86400 })).toBe("s1");
+    expect(await read({ at: now })).toBe(401);
+    await users.revokeApp("s1", Date.now() + 1000);
+    expect(await read({ sid: "s1", at: now })).toBe(401);
+  });
+
+  it("forgets signed-out sign-ins once their passes have run out", async () => {
+    const store = memory();
+    const book = new UserBook(store);
+    await book.revokeApp("old", 1000, 0);
+    await book.revokeApp("new", 5000, 2000);
+    expect(await book.appRevoked("old")).toBe(false);
+    expect(await book.appRevoked("new")).toBe(true);
+    expect([...store.map.keys()]).toEqual(["appout:new"]);
   });
 
   it("gives a note that signs one group's site in, for that site only", async () => {

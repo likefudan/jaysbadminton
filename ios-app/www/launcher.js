@@ -276,6 +276,21 @@
 
   /** Signs the app out: each group's page signs itself out when next opened (native.ts appStart). */
   function signOut() {
+    return get("app-pass")
+      .then((pass) => revoke(pass))
+      .then(() => forgetSignIn());
+  }
+
+  /** Tells the 总入口 this sign-in is over, so its pass is refused from now on even if it was copied.
+   * Not reached (offline, 总入口 down): kept to send the next time the app starts. */
+  function revoke(pass) {
+    if (!pass) return Promise.resolve();
+    return hub("/api/app/signout", {}, pass)
+      .then(() => del("app-pass-revoke"))
+      .catch(() => set("app-pass-revoke", pass));
+  }
+
+  function forgetSignIn() {
     return Promise.all([json("groups", []), json("app-entered", []), json("app-out", []), json("app-groups-cache", [])])
       .then(([mine, entered, out, cache]) => {
         const all = new Set(
@@ -524,6 +539,11 @@
   }
 
   /* ---- Which page ---- */
+
+  // A sign-out made on a group's page (native.ts appSignOut), or one that couldn't reach the 总入口.
+  get("app-pass-revoke")
+    .then((pass) => revoke(pass))
+    .catch(() => {});
 
   // A group's page found itself signed out: back there with a note that signs it in.
   const back = groupLink(query.get("enter") || "");
