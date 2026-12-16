@@ -870,6 +870,11 @@ html.sport .sp-row:active {
   border-radius: 0;
   background: none;
   box-shadow: none;
+  /* No glass here (极光): a backdrop filter makes the card the box that the fixed 报名 / 修改
+     button and the sign-up sheet are placed in, pinning them to the card instead of the screen.
+     The card has no background of its own in this look, so the blur showed nothing anyway. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .sp .ev-head {
   overflow: hidden;
@@ -1012,15 +1017,6 @@ html.sport .sp-row:active {
     color: var(--sp-inv-text);
     font-size: 17px;
     font-weight: 700;
-  }
-  /* A backdrop filter (极光 cards) makes the card the box a fixed child is placed in, which
-     would pin the button to the card instead of the screen. */
-  .sp-sub .card:has(.ev-head > .ev-cta) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  [data-style="aurora"] .sp-sub .card:has(.ev-head > .ev-cta) {
-    background: var(--surface-raised);
   }
   .sp-sub:has(.ev-cta) {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
