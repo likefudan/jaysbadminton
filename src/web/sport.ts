@@ -1,11 +1,8 @@
-import { capApp } from "./native";
-
 /**
- * 运动风 (Ke Li 2026-12-15, 方案 C): the new look, a page at a time. First in the app only; once it
- * is whole it opens for the website too and the old pages go. While it is being built it is on by
- * itself only on the test site, in the app and in a browser alike (Ke Li 2026-12-15: the two are
- * built together and look the same); on the groups' own sites this phone's switch in the app
- * (我的 › 设置) turns it on, so a release of a half-built step changes nothing for anyone.
+ * 运动风 (Ke Li 2026-12-15, 方案 C): the new look. A trial that everyone may turn on for themselves,
+ * on every site and in the app and a browser alike (Ke Li 2026-12-16: the groups' own sites offer
+ * it too, marked 试用, and the test site is no different from them): 新界面（试用） in 我的 › 设置,
+ * kept on this phone. Off until someone turns it on; when it opens for all, the old pages go.
  */
 const KEY = "ui-sport";
 
@@ -18,18 +15,11 @@ function chosen(): boolean | null {
   }
 }
 
-const testSite = () => location.hostname.startsWith("staging.");
-
 /** Decided once as the page loads: the pages and the shell around them are drawn one way or the other. */
-const on = typeof document !== "undefined" && (chosen() ?? testSite());
+const on = typeof document !== "undefined" && chosen() === true;
 if (on) document.documentElement.classList.add("sport");
 
 export const sportUi = () => on;
-/**
- * Where the switch itself is shown (我的 › 设置): in the app, and on the test site in a browser
- * too, where the website's version of the new look is tried before it opens for everyone.
- */
-export const sportOffered = () => capApp() || testSite();
 
 /** This phone's own choice. The page loads afresh in the other look. */
 export function setSportUi(next: boolean) {

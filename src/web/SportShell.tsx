@@ -12,7 +12,7 @@ import { appGroups, buzz, capApp, openAppGroups, rememberAppGroupName } from "./
 import { useStaleAt } from "./offline";
 import { Logout } from "./pages/Account";
 import { useSiteTitle, useSponsor, useStaging } from "./site";
-import { notePage, setSportUi, sportOffered, sportUi } from "./sport";
+import { notePage, setSportUi, sportUi } from "./sport";
 
 /**
  * 运动风 (方案 C, Ke Li 2026-12-15): the shell around every page in the new look. No website header
@@ -344,11 +344,9 @@ function About(props: { signedIn: boolean }) {
 }
 
 /**
- * 新界面 in 设置, while the new look is being built: this phone's (or browser's) own switch
- * (sport.ts). In the app, and on the test site's website.
+ * 新界面（试用） in 设置: this phone's (or browser's) own switch (sport.ts), on every site.
  */
 export function SportRow() {
-  if (!sportOffered()) return null;
   const on = sportUi();
   return (
     <SettingRow
