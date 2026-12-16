@@ -226,6 +226,9 @@ export async function appSignOut(): Promise<void> {
   const out = new Set([...(await origins("app-out")), ...known]);
   out.delete(location.origin);
   await setPref("app-out", JSON.stringify([...out]));
+  // The app's first page tells the 总入口, which refuses this sign-in's pass from then on.
+  const pass = await pref("app-pass");
+  if (pass) await setPref("app-pass-revoke", pass);
   for (const key of ["app-pass", "app-account", "app-entered", "app-groups-cache", "groups", "current", "apple-code"])
     await plugin("Preferences")?.remove?.({ key });
   // The widgets show nobody's events once the app is signed out.

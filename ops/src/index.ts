@@ -8,7 +8,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { forget, MainMoved, release, releaseList, restore, state } from "./github";
 import { devPage, homePage } from "./home";
-import { AppError, appCors, appGroups, appPass, entryNote, readPass, verifyNative } from "./app";
+import { AppError, appCors, appGroups, appPass, entryNote, newSignIn, PASS_MS, readPass, verifyNative } from "./app";
 import { groupsOf, type HubKey } from "./hub";
 import { type Env, pickSites, randomToken, sha256, sign, sites, TAG, unsign } from "./logic";
 import { isLang, LANG_COOKIE, type Lang, langOf, tr } from "./i18n";
@@ -143,11 +143,17 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
     if (path === "/api/app/signin") {
       const account = await verifyNative(env, body.provider, body.token);
       return answer({
-        pass: await appPass(env, key, account),
+        pass: await appPass(env, key, newSignIn(account)),
         account: { provider: account.provider, email: account.email },
       });
     }
-    const account = await readPass(env, key, req.headers.get("Authorization"));
+    // Signing the app out: its pass is refused from now on, here and on every phone it was copied to.
+    if (path === "/api/app/signout") {
+      const pass = await readPass(env, key, req.headers.get("Authorization"), book(env)).catch(() => null);
+      if (pass) await book(env).revokeApp(pass.sid, Date.now() + PASS_MS);
+      return answer({ ok: true });
+    }
+    const account = await readPass(env, key, req.headers.get("Authorization"), book(env));
     // Those who work on the sites also get the test site, as on the home page.
     const staff =
       account.provider === "google" &&
@@ -494,5 +500,11 @@ export class OpsUsers extends DurableObject {
   }
   hubKey() {
     return this.book.hubKey();
+  }
+  revokeApp(sid: string, until: number) {
+    return this.book.revokeApp(sid, until);
+  }
+  appRevoked(sid: string) {
+    return this.book.appRevoked(sid);
   }
 }
