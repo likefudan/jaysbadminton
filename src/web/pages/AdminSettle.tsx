@@ -8,6 +8,7 @@ import { useApi } from "../hooks";
 import { t, tx } from "../i18n";
 import { sportUi } from "../sport";
 import { ask } from "../ask";
+import { SportSheet } from "../SportSheet";
 
 /** Fee inputs, live preview and Finalize. After Finalize the same form saves changes. */
 /** "$13.33", or "$13.33（1 份 $13.34）" when some shares carry a leftover cent. */
@@ -59,6 +60,23 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
   }
 
   const names = new Map(props.e.roster.map((r) => [r.memberId, r.memberName]));
+  const bills = (p: Settlement) => (
+    <table class="bills">
+      <tbody>
+        {p.bills.map((b) => (
+          <tr key={b.memberId}>
+            <td>
+              {names.get(b.memberId)}
+              {b.shares.length > 1 && (
+                <span class="muted small">{t("（含 {n} 个朋友）", { n: b.shares.length - 1 })}</span>
+              )}
+            </td>
+            <td>${dollars(b.totalCents)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
   const sport = sportUi();
   return (
     <Card title={finalized ? t("费用（已结算，可修改）") : t("结算")} class={sport ? "sp-settle" : undefined}>
@@ -71,38 +89,37 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
       <button type="button" class="button secondary block" disabled={busy} onClick={doPreview}>
         {t("预览每人金额")}
       </button>
-      {preview && (
+      {/* The old look: the amounts under the button. The new look: a sheet over the page, as 报名 is. */}
+      {preview && !sport && (
         <>
-          {sport ? (
-            <div class="sp-collected sp-settle-sum">
-              <small>{t("合计应收")}</small>
-              <strong>${dollars(preview.totalCents)}</strong>
-              <small>{shares(preview)}</small>
-            </div>
-          ) : (
-            <p class="small">{shares(preview)}</p>
-          )}
-          <table class="bills">
-            <tbody>
-              {preview.bills.map((b) => (
-                <tr key={b.memberId}>
-                  <td>
-                    {names.get(b.memberId)}
-                    {b.shares.length > 1 && (
-                      <span class="muted small">{t("（含 {n} 个朋友）", { n: b.shares.length - 1 })}</span>
-                    )}
-                  </td>
-                  <td>${dollars(b.totalCents)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!sport && <p class="small">{t("合计应收 {amount}", { amount: usd(preview.totalCents) })}</p>}
+          <p class="small">{shares(preview)}</p>
+          {bills(preview)}
+          <p class="small">{t("合计应收 {amount}", { amount: usd(preview.totalCents) })}</p>
           {noShuttleShare && <p class="error">{t("所有人都标成了未出席，球费不会算进任何人的账单。")}</p>}
           <button type="button" class="button block" disabled={busy} onClick={doFinalize}>
             {finalized ? t("保存修改") : t("结算费用")}
           </button>
         </>
+      )}
+      {preview && sport && (
+        <SportSheet title={t("每人金额")} busy={busy} onClose={() => setPreview(null)}>
+          <div class="sp-settle">
+            <div class="sp-collected sp-settle-sum">
+              <small>{t("合计应收")}</small>
+              <strong>${dollars(preview.totalCents)}</strong>
+              <small>{shares(preview)}</small>
+            </div>
+            {bills(preview)}
+            {noShuttleShare && <p class="error">{t("所有人都标成了未出席，球费不会算进任何人的账单。")}</p>}
+            {error && <p class="error">{error}</p>}
+            <button type="button" class="button block" disabled={busy} onClick={doFinalize}>
+              {finalized ? t("保存修改") : t("结算费用")}
+            </button>
+            <button type="button" class="button secondary block" disabled={busy} onClick={() => setPreview(null)}>
+              {t("返回")}
+            </button>
+          </div>
+        </SportSheet>
       )}
     </Card>
   );

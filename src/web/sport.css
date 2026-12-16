@@ -1813,10 +1813,10 @@ html.sport.sub-open .sp .sub-bar .panel-back {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.sp .sp-settle-sum {
+html.sport .sp-settle-sum {
   margin-top: 12px;
 }
-.sp .sp-settle > .button.block:not(.secondary) {
+html.sport .sp-settle > .button.block:not(.secondary) {
   min-height: 52px;
   border: 0;
   border-radius: 999px;
@@ -2019,4 +2019,12 @@ html.sport.sub-open .sp .sub-bar .panel-back {
 }
 .sp-groups b {
   color: var(--acc);
+}
+.sp-bsheet .sp-settle {
+  display: grid;
+  gap: 12px;
+}
+.sp-bsheet .sp-settle .bills {
+  width: 100%;
+  margin: 0;
 }
