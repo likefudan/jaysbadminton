@@ -1,3 +1,5 @@
+import { sportUi } from "./sport";
+
 type Transitioning = Document & {
   startViewTransition?: (update: () => Promise<void>) => {
     finished: Promise<void>;
@@ -37,6 +39,50 @@ export function setRouter(go: (url: string) => void) {
   route = go;
 }
 
+/** The pages the tabs open, and the ones before signing in: not "one level down" from anything. */
+const TAB_PAGE = /^\/(me(\/(boards|profile))?|admin\/[^/]+|login|register)?\/?$/;
+
+/**
+ * The new look's own back button: the page slides away to the right and the one before shows
+ * from under it, the reverse of how it came. `go` leaves the page (history.back(), or the router
+ * to a tab's page). The iPhone's edge swipe is the system's and brings its own animation.
+ */
+export function slideBack(go: () => void) {
+  const doc = document as Transitioning;
+  if (!doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+  const root = document.documentElement;
+  const from = location.href;
+  root.dataset.nav = "out";
+  const done = () => delete root.dataset.nav;
+  try {
+    nameBars();
+    const t = doc.startViewTransition(
+      () =>
+        new Promise<void>((drawn) => {
+          go();
+          // history.back() changes the address a moment later; the router then draws the page.
+          let tries = 0;
+          const wait = () => {
+            if (location.href === from && tries++ < 40) return void setTimeout(wait, 10);
+            setTimeout(() =>
+              setTimeout(() => {
+                nameBars();
+                drawn();
+              }, 0),
+            );
+          };
+          wait();
+        }),
+    );
+    t.ready?.catch(() => {});
+    t.updateCallbackDone?.catch(() => {});
+    t.finished.then(done, done);
+  } catch {
+    done();
+    go();
+  }
+}
+
 export function startTransitions() {
   const doc = document as Transitioning;
   if (!doc.startViewTransition) return;
@@ -57,7 +103,9 @@ export function startTransitions() {
     const go = route;
     const url = a.href.replace(location.origin, "");
     const root = document.documentElement;
-    root.dataset.nav = a.pathname.startsWith("/e/") ? "in" : "fade";
+    // The new look: every page one level down slides in, as an event's page does; the tabs' own
+    // pages (reached from a link elsewhere) cross-fade.
+    root.dataset.nav = (sportUi() ? !TAB_PAGE.test(a.pathname) : a.pathname.startsWith("/e/")) ? "in" : "fade";
     const done = () => delete root.dataset.nav;
     try {
       nameBars();

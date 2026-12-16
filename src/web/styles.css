@@ -7595,6 +7595,25 @@ html[data-nav="in"]::view-transition-old(root) {
 html[data-nav="in"]::view-transition-new(root) {
   animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both nav-in;
 }
+/* Back from a page one level down (the new look's back button): it leaves to the right, over the page before. */
+html[data-nav="out"]::view-transition-old(root) {
+  z-index: 1;
+  animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both nav-away;
+}
+html[data-nav="out"]::view-transition-new(root) {
+  animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both nav-under;
+}
+@keyframes nav-away {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes nav-under {
+  from {
+    transform: translateX(-25%);
+    opacity: 0.6;
+  }
+}
 @keyframes nav-in {
   from {
     transform: translateX(100%);
