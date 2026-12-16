@@ -440,3 +440,47 @@ test("「确定吗？」 is the app's own card, not the browser's box: 取消 ke
   await page.getByRole("alertdialog").getByRole("button", { name: "确定" }).click();
   await expect.poll(() => cancelled).toEqual(["POST"]);
 });
+
+test("in the app, the group's name opens 我的群 as a sheet on the page; another group opens from there", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const groups = [
+      { origin: location.origin, name: "测试群", color: "#d38a6c" },
+      { origin: "https://sbbc.llmat.dev", name: "SBBC", color: "#6d8fb0" },
+    ];
+    Object.assign(window, {
+      Capacitor: {
+        isNativePlatform: () => true,
+        getPlatform: () => "ios",
+        Plugins: {
+          Preferences: {
+            get: async ({ key }: { key: string }) => ({ value: key === "groups" ? JSON.stringify(groups) : null }),
+            set: async () => {},
+          },
+        },
+      },
+    });
+  });
+  await member(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "我的群" }).click();
+  const sheet = page.getByRole("dialog", { name: "我的群" });
+  await expect(sheet).toHaveCSS("position", "fixed");
+  await expect(sheet.getByRole("button", { name: /测试群/ })).toHaveAttribute("aria-current", "true");
+  await expect(sheet.getByRole("button", { name: "全部群 · 加入新群" })).toBeVisible();
+  // The whole sheet is on screen, at the bottom of it.
+  const view = page.viewportSize()!;
+  await expect
+    .poll(async () => {
+      const box = (await sheet.boundingBox())!;
+      return Math.round(box.y + box.height);
+    })
+    .toBe(view.height);
+  // Another group: through the app's first page, which signs in there as the same account.
+  const left = page
+    .waitForRequest((r) => r.url().startsWith("capacitor://localhost/"), { timeout: 5000 })
+    .catch(() => null);
+  await sheet.getByRole("button", { name: /SBBC/ }).click();
+  await left;
+});
