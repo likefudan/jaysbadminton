@@ -103,6 +103,9 @@ export async function rememberAppGroupName(groups: AppGroup[], name: string): Pr
 /** The app's own first page: 「我的群」 (ios-app/www/launcher.js). */
 const launcher = () => (onIos() ? "capacitor://localhost/" : "https://localhost/");
 export const openAppGroups = () => location.assign(`${launcher()}?groups=1`);
+/** Straight to another of the app's groups, signed in there as the same account (the launcher's `enter`). */
+export const enterAppGroup = (origin: string) =>
+  location.assign(`${launcher()}?enter=${encodeURIComponent(origin)}&path=${encodeURIComponent("/me")}`);
 
 /* ---- One sign-in for every group (Ke Li 2026-12-09). The app signs in once (its first page keeps a
    pass from the 总入口) and opens each group's site with a two-minute note that signs the page in

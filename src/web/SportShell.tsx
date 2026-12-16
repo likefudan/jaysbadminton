@@ -8,7 +8,8 @@ import { DeveloperSwitch } from "./DeveloperTools";
 import { SettingRow } from "./components";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { LANGS, fmtDate, isAdminPath, setLang, t, tk, tx, useLang } from "./i18n";
-import { appGroups, buzz, capApp, openAppGroups, rememberAppGroupName } from "./native";
+import { type AppGroup, appGroups, buzz, capApp, enterAppGroup, openAppGroups, rememberAppGroupName } from "./native";
+import { SportSheet } from "./SportSheet";
 import { useStaleAt } from "./offline";
 import { Logout } from "./pages/Account";
 import { useSiteTitle, useSponsor, useStaging } from "./site";
@@ -192,13 +193,58 @@ function GroupPill(props: { site: string }) {
       <span>{props.site}</span>
     </>
   );
+  const [open, setOpen] = useState(false);
   return capApp() ? (
-    <button type="button" class="sp-pill sp-group" aria-label={t("我的群")} onClick={openAppGroups}>
-      {inner}
-      <Chevron d="M6 9l6 6 6-6" size={14} />
-    </button>
+    <>
+      <button
+        type="button"
+        class="sp-pill sp-group"
+        aria-label={t("我的群")}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {inner}
+        <Chevron d="M6 9l6 6 6-6" size={14} />
+      </button>
+      {open && <GroupSheet onClose={() => setOpen(false)} />}
+    </>
   ) : (
     <span class="sp-pill sp-group">{inner}</span>
+  );
+}
+
+/**
+ * 换群 without leaving the page for 「我的群」: the groups this phone has, the one on screen
+ * ticked; a tap opens the other group (signed in as the same account, through the app's first
+ * page, which is not shown). 全部群 is the app's own list, where a group is added or removed.
+ */
+function GroupSheet(props: { onClose: () => void }) {
+  const [groups, setGroups] = useState<AppGroup[] | null>(null);
+  useEffect(() => void appGroups().then(setGroups), []);
+  return (
+    <SportSheet title={t("我的群")} onClose={props.onClose}>
+      <ul class="sp-groups">
+        {(groups ?? []).map((g) => {
+          const here = g.origin === location.origin;
+          return (
+            <li key={g.origin}>
+              <button
+                type="button"
+                aria-current={here ? "true" : undefined}
+                onClick={() => (here ? props.onClose() : enterAppGroup(g.origin))}
+              >
+                <i aria-hidden="true" style={{ background: g.color ?? "var(--acc)" }} />
+                <span>{g.name}</span>
+                {here && <b aria-hidden="true">✓</b>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" class="button secondary block" onClick={openAppGroups}>
+        {t("全部群 · 加入新群")}
+      </button>
+    </SportSheet>
   );
 }
 
