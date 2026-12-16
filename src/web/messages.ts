@@ -432,6 +432,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   发送专属链接: { tw: "傳送專屬連結", en: "Send my personal link" },
   "发送中…": { tw: "傳送中…", en: "Sending…" },
   取消: { tw: "取消", en: "Cancel" },
+  确定: { tw: "確定", en: "OK" },
   "取消你自己和名下 {n} 个朋友的报名？": {
     tw: "取消你自己和名下 {n} 個朋友的報名？",
     en: "Cancel the sign-up for you and the {n} friend(s) under your name?",

@@ -55,6 +55,7 @@ import { PushPrompt } from "../Push";
 import { GoogleLink } from "./Account";
 import { LotteryCard } from "../Lottery";
 import { t, tk, tx } from "../i18n";
+import { ask } from "../ask";
 
 /** On your own page a settled event shows where your bill stands, not the group's. */
 const BILL_STATUS: Record<PaymentStatus, { cls: string; label: string }> = {
@@ -522,7 +523,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
         : n
           ? t("取消你自己和名下 {n} 个朋友的报名？", { n })
           : t("确定取消报名吗？");
-    if (!confirm(question)) return;
+    if (!(await ask(question))) return;
     if (await run(() => api(`${props.base}/events/${e.id}/cancel`, {}))) {
       setEditing(false);
       props.onChange();

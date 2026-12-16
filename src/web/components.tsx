@@ -262,7 +262,17 @@ export function Empty(props: { children: ComponentChildren }) {
 
 export function Load<T>(props: { result: Loaded<T>; children: (data: T) => ComponentChildren }) {
   const r = props.result;
-  if (r.state === "loading") return <p class="muted">{t("加载中…")}</p>;
+  if (r.state === "loading")
+    // The new look: grey shapes of what is coming, as apps show; the words stay for screen readers.
+    return sportUi() ? (
+      <div class="sp-skel" role="status" aria-label={t("加载中…")}>
+        <i />
+        <i />
+        <i />
+      </div>
+    ) : (
+      <p class="muted">{t("加载中…")}</p>
+    );
   if (r.state === "error") return <p class="error">{tm(r.message)}</p>;
   return <>{props.children(r.data)}</>;
 }

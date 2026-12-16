@@ -20,6 +20,7 @@ import { useAction } from "./components";
 import { t } from "./i18n";
 import { Panel } from "./Panel";
 import { shrinkPhoto } from "./photo";
+import { ask } from "./ask";
 
 type Tone = "play" | "soon" | "queue";
 
@@ -541,7 +542,7 @@ export function CourtMapManager(props: {
   }
 
   async function remove() {
-    if (!confirm(t("删掉「{venue}」的球场图？以后在这里的活动都不再显示。", { venue }))) return;
+    if (!(await ask(t("删掉「{venue}」的球场图？以后在这里的活动都不再显示。", { venue })))) return;
     await run(async () => {
       await api(`${path}/remove`, where);
       props.onChange();

@@ -406,3 +406,27 @@ test("管理页: a page one level down has its own bar in place of the group pil
   await expect(page.locator(".sp-head h1")).toBeVisible();
   await expect(tabs).toBeVisible();
 });
+
+test("「确定吗？」 is the app's own card, not the browser's box: 取消 keeps things, 确定 goes on", async ({ page }) => {
+  await member(page);
+  const cancelled: string[] = [];
+  await page.route("**/api/m/session/events/9/cancel", (route) => {
+    cancelled.push(route.request().method());
+    return route.fulfill({ json: { ok: true } });
+  });
+  // The browser's own box would fail the test: nothing answers it.
+  page.on("dialog", () => {
+    throw new Error("the browser's box opened");
+  });
+  await page.goto("/e/30-1118");
+  await page.getByRole("button", { name: "修改", exact: true }).click();
+  await page.getByRole("button", { name: "取消报名" }).click();
+  const card = page.getByRole("alertdialog");
+  await expect(card).toContainText("确定取消报名吗？");
+  await card.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(card).toHaveCount(0);
+  expect(cancelled).toEqual([]);
+  await page.getByRole("button", { name: "取消报名" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "确定" }).click();
+  await expect.poll(() => cancelled).toEqual(["POST"]);
+});

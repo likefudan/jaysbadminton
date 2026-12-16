@@ -7,6 +7,7 @@ import { Card, Empty, Field, Load, useAction } from "../components";
 import { useApi } from "../hooks";
 import { PaymentDiagnostics } from "./AdminPaymentDiagnostics";
 import { t, tx, fmtInstant } from "../i18n";
+import { ask } from "../ask";
 
 /** Forwarded Venmo payments that carry our code but could not be pinned to one bill. */
 export function InboundTab(props: { base: string; owner: boolean }) {
@@ -103,20 +104,20 @@ function Item(props: { base: string; item: InboundRow; groups: [string, OpenPaym
           ? t("多出的钱会列入「需要退款」。")
           : "";
     if (
-      !confirm(
+      !(await ask(
         t("把这笔{amount}算作 {memberName}（{eventLabel}）的付款？{what}", {
           amount,
           memberName: p.memberName,
           eventLabel: p.eventLabel,
           what,
         }),
-      )
+      ))
     )
       return;
     if (await run(() => api(`${props.base}/inbound/${i.id}/link`, { paymentId: p.id }))) props.onDone();
   }
   async function ignore() {
-    if (!confirm(t("忽略这笔收款？之后不会再提醒；忽略错了可以在「已忽略」里移回待确认。"))) return;
+    if (!(await ask(t("忽略这笔收款？之后不会再提醒；忽略错了可以在「已忽略」里移回待确认。")))) return;
     if (await run(() => api(`${props.base}/inbound/${i.id}/ignore`, {}))) props.onDone();
   }
 
@@ -222,16 +223,16 @@ function Trash(props: { base: string; list: InboundRow[]; owner: boolean; onDone
     Math.max(0, Math.ceil((Date.parse(i.deletedAt ?? "") + TRASH_DAYS * 86400_000 - Date.now()) / 86400_000));
 
   async function restore(i: InboundRow) {
-    if (!confirm(t("恢复 {what} 这笔收款？它会回到原来的列表。", { what: what(i) }))) return;
+    if (!(await ask(t("恢复 {what} 这笔收款？它会回到原来的列表。", { what: what(i) })))) return;
     if (await run(() => api(`${props.base}/inbound/${i.id}/restore`, {}))) props.onDone();
   }
   async function purge(i: InboundRow) {
-    if (!confirm(t("永久删除 {what} 这笔收款？删除后无法恢复。", { what: what(i) }))) return;
+    if (!(await ask(t("永久删除 {what} 这笔收款？删除后无法恢复。", { what: what(i) })))) return;
     if (await run(() => api(`${props.base}/inbound/${i.id}/purge`, {}))) props.onDone();
   }
   async function clear(ev: Event) {
     ev.preventDefault();
-    if (!confirm(t("永久删除「已删除」里的全部 {n} 笔收款？删除后无法恢复。", { n: props.list.length }))) return;
+    if (!(await ask(t("永久删除「已删除」里的全部 {n} 笔收款？删除后无法恢复。", { n: props.list.length })))) return;
     if (await run(() => api(`${props.base}/inbound/trash/clear`, { password }))) {
       setClearing(false);
       setPassword("");
@@ -289,7 +290,9 @@ function Refunds(props: { base: string; list: RefundRow[]; onDone: () => void })
   const { busy, error, run } = useAction();
   async function done(r: RefundRow) {
     if (
-      !confirm(t("已经把 {dollars} 退给 {memberName} 了？", { dollars: usd(r.refundCents), memberName: r.memberName }))
+      !(await ask(
+        t("已经把 {dollars} 退给 {memberName} 了？", { dollars: usd(r.refundCents), memberName: r.memberName }),
+      ))
     )
       return;
     if (await run(() => api(`${props.base}/payments/${r.paymentId}/refunded`, {}))) props.onDone();

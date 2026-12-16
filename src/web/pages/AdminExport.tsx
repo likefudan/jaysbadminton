@@ -3,6 +3,7 @@ import { api } from "../api";
 import { Card, CopyButton, Load, useAction } from "../components";
 import { useApi } from "../hooks";
 import { t, tx, fmtInstant } from "../i18n";
+import { ask } from "../ask";
 
 const FILES = [
   ["events", t("活动")],
@@ -49,7 +50,7 @@ export function SheetsCard(props: { base: string; readOnly?: boolean }) {
   const { busy, error, run } = useAction();
 
   async function enable(rotate: boolean) {
-    if (rotate && !confirm(t("重新生成后，旧脚本立即失效，需要把新脚本粘贴到 Google 表格里。继续吗？"))) return;
+    if (rotate && !(await ask(t("重新生成后，旧脚本立即失效，需要把新脚本粘贴到 Google 表格里。继续吗？")))) return;
     const r = await run(() => api<{ script: string }>(`${props.base}/sheets/enable`, {}));
     if (r) {
       setScript(r.script);
@@ -57,7 +58,7 @@ export function SheetsCard(props: { base: string; readOnly?: boolean }) {
     }
   }
   async function disable() {
-    if (!confirm(t("关闭后，Google 表格将无法再同步（表格里已有的数据保留）。继续吗？"))) return;
+    if (!(await ask(t("关闭后，Google 表格将无法再同步（表格里已有的数据保留）。继续吗？")))) return;
     if (await run(() => api(`${props.base}/sheets/disable`, {}))) {
       setScript(null);
       reload();

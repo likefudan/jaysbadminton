@@ -7,6 +7,7 @@ import { Card, SettingRow, useAction } from "./components";
 import { isIos } from "./Install";
 import { fmtDate, t, tx } from "./i18n";
 import { appReadCalories, appReadsHealth } from "./native";
+import { ask } from "./ask";
 
 const INSTALLED_KEY = "kcal-shortcut-installed";
 
@@ -243,10 +244,10 @@ export function CaloriesPage(props: { c: MyCalories; base: string; onChange: () 
     else props.onChange();
   }
   async function remove(e?: MyCalories["events"][number]) {
-    const ask = e
+    const question = e
       ? t("删除 {date} 这场的卡路里记录（{n} 千卡）？", { date: fmtDate(e.date, true), n: kcalText(e.kcal) })
       : t("删除你全部 {n} 场的卡路里记录？删除后不能恢复，排行榜上也不会再有。", { n: c.events.length });
-    if (!confirm(ask)) return;
+    if (!(await ask(question))) return;
     if (await run(() => api(`${props.base}/calories/delete`, e ? { id: e.id } : { all: true }))) props.onChange();
   }
   const year = String(c.year);

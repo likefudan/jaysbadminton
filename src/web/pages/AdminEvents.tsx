@@ -31,6 +31,7 @@ import { goDown, goReplace, goSide, goUp, useOnReturn } from "../adminNav";
 import { MasterDetail } from "../MasterDetail";
 import { SubBar } from "../SubBar";
 import { Panel } from "../Panel";
+import { ask } from "../ask";
 
 const PAST_PAGE = 30;
 
@@ -654,20 +655,20 @@ function EventAdminBody(props: {
     props.onChange();
   };
   async function closeNow() {
-    if (!confirm(t("立即截止后，成员不能再报名或修改。之后如有需要可以重新开放。确定吗？"))) return;
+    if (!(await ask(t("立即截止后，成员不能再报名或修改。之后如有需要可以重新开放。确定吗？")))) return;
     if (await run(() => api(`${eb}/close-now`, {}))) props.onChange();
   }
 
   async function cancelEvent() {
-    if (!confirm(t("取消后这次活动不产生费用，也不计入统计。确定取消吗？"))) return;
+    if (!(await ask(t("取消后这次活动不产生费用，也不计入统计。确定取消吗？")))) return;
     if (await run(() => api(`${eb}/cancel`, {}))) props.onBack();
   }
   async function restoreEvent() {
-    if (!confirm(t("恢复这次活动？名单上的人仍然报了名，会收到通知。"))) return;
+    if (!(await ask(t("恢复这次活动？名单上的人仍然报了名，会收到通知。")))) return;
     if (await run(() => api(`${eb}/restore`, {}))) props.onChange();
   }
   async function remove(r: RosterEntry) {
-    if (!confirm(t("从名单中删除「{name}」？", { name: r.name }))) return;
+    if (!(await ask(t("从名单中删除「{name}」？", { name: r.name })))) return;
     if (await run(() => api(`${eb}/roster/${r.id}/remove`, {}))) props.onChange();
   }
   async function toggleAttendance(r: RosterEntry) {
@@ -1050,7 +1051,7 @@ function Transfer(props: {
           payee: e.payee.name,
         }) +
         (target.ready ? "" : `\n\n${t("{label} 还没填好收款设置，填好之前这场不能结算。", { label: target.label })}`);
-    if (!confirm(t("把这场活动转给 {label}？\n\n{money}", { label: target.label, money }))) return;
+    if (!(await ask(t("把这场活动转给 {label}？\n\n{money}", { label: target.label, money })))) return;
     if (await run(() => api(`${props.eb}/transfer`, { to }))) {
       setTo("");
       props.onDone();
@@ -1100,7 +1101,7 @@ function DeleteEvent(props: { eb: string; e: EventDetail; onDone: () => void }) 
 
   async function submit(ev: Event) {
     ev.preventDefault();
-    if (!confirm(t("最后确认：永久删除 {label} 这次活动？删除后无法恢复。", { label }))) return;
+    if (!(await ask(t("最后确认：永久删除 {label} 这次活动？删除后无法恢复。", { label })))) return;
     if (await run(() => api(`${props.eb}/delete`, { password }))) props.onDone();
   }
 
@@ -1186,9 +1187,9 @@ function MySignup(props: {
   }
   async function cancel() {
     if (
-      !confirm(
+      !(await ask(
         myFriends.length ? t("取消你自己和带的 {n} 个朋友的报名？", { n: myFriends.length }) : t("取消你自己的报名？"),
-      )
+      ))
     )
       return;
     if (await run(() => api(`${props.eb}/self-cancel`, {}))) props.onDone();
@@ -1485,7 +1486,7 @@ function AddPeople(props: {
 function EndNoFee(props: { eb: string; e: EventDetail; onDone: () => void }) {
   const { busy, error, run } = useAction();
   async function end() {
-    if (!confirm(t("结束后活动存进历史活动，名单不能再改。确定结束吗？"))) return;
+    if (!(await ask(t("结束后活动存进历史活动，名单不能再改。确定结束吗？")))) return;
     if (await run(() => api(`${props.eb}/end`, {}))) props.onDone();
   }
   return (
@@ -1546,7 +1547,7 @@ function EditEvent(props: { eb: string; e: EventDetail; onDone: () => void }) {
     const msg = t(
       "修改会立即显示在活动页和成员页，但不会自动通知任何人，请自己在群里说明。活动代号和已发出的链接不变。确定修改吗？",
     );
-    if (!confirm(msg)) return;
+    if (!(await ask(msg))) return;
     if (
       await run(() =>
         api(`${props.eb}/edit`, {
