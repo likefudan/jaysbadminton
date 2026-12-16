@@ -73,7 +73,12 @@
     return json("groups", []).then((mine) => {
       if (!mine.some((g) => g.origin === group.origin))
         mine.push({ origin: group.origin, name: group.name, color: group.color });
-      return Promise.all([set("groups", JSON.stringify(mine)), set("current", group.origin)]);
+      // "last-group" outlives signing out: signing in again goes back to it (if the account is in it).
+      return Promise.all([
+        set("groups", JSON.stringify(mine)),
+        set("current", group.origin),
+        set("last-group", group.origin),
+      ]);
     });
   }
 
@@ -325,8 +330,17 @@
       json("app-account", {}),
       json("app-groups-cache", []),
       json("groups", []),
-    ]).then(([pass, account, cache, mine]) => {
+      get("current"),
+      get("last-group"),
+    ]).then(([pass, account, cache, mine, current, lastGroup]) => {
       if (!pass && !skipped && !mine.length) return loginPage();
+      // Opening the app, or signing in, goes to the group that was open last (Ke Li 2026-12-16), if
+      // the account is in it (or this phone knows it); 「我的群 ▾」 on its pages comes back here.
+      const last = (list) => {
+        const origin = current || lastGroup;
+        return (auto && origin && list.find((g) => g.origin === origin && !g.member?.pending)) || null;
+      };
+      if (last(cache.concat(mine))) return enter(last(cache.concat(mine)));
       const only = (list) => (auto && pass && list.length === 1 && !list[0].member?.pending ? list[0] : null);
       if (only(cache) && !mine.some((g) => g.own)) return enter(only(cache));
       draw(pass, account, cache, mine, !!pass);
@@ -343,6 +357,8 @@
               first && !p.name ? set("app-profile", JSON.stringify({ ...p, name: first.member.name })) : null,
             ),
           ]).then(() => {
+            // Just signed in (nothing was known yet): the group open last time, or the only one.
+            if (!cache.length && last(data.groups)) return enter(last(data.groups));
             if (!cache.length && only(data.groups) && !mine.length) return enter(data.groups[0]);
             return draw(data.pass, data.account, data.groups, mine, false);
           });
@@ -436,7 +452,8 @@
   // Never a blank page: whatever goes wrong, the groups this phone knows or the sign-in page.
   const show = (auto) => home(auto).catch(() => home(false, true).catch(loginPage));
   if (query.has("groups") || query.has("add")) return show(false);
-  // Opened by tapping a notification: its page (any group's), else 「我的群」 (or the only group).
+  // Opened by tapping a notification: its page (any group's), else the group open last time
+  // (「我的群」 when there is none).
   let tapped = null;
   const push = P().FirebaseMessaging;
   // addListener may return the handle itself or a promise of it: never let it stop the launcher.
