@@ -30,6 +30,7 @@ import { shrinkPhoto } from "./photo";
 import { t } from "./i18n";
 import { liveLines } from "./courtLive";
 import { appLive, setCourtLive } from "./native";
+import { ask } from "./ask";
 
 /** A Pacific wall-clock time for a tile, as the site shows times elsewhere: 20:42, 9:05. */
 const clock = (iso: string | number) => toPacific(new Date(iso)).time.replace(/^0(?=\d:)/, "");
@@ -131,7 +132,7 @@ export function CourtQueue(props: { base: string; e: MyEvent; onChange: () => vo
   const ticked = choosing ? shown.filter(({ c }) => picked.has(c.id)).map(({ c }) => c.id) : [];
   const allTicked = ticked.length === shown.length;
   async function removePicked() {
-    if (!confirm(t("删除选中的 {n} 片场和排队？", { n: ticked.length }))) return;
+    if (!(await ask(t("删除选中的 {n} 片场和排队？", { n: ticked.length })))) return;
     const path = `${props.base}/events/${props.e.id}/queue/courts/remove`;
     if (await run(() => api(path, { ids: ticked }))) {
       setPicked(null);
@@ -481,13 +482,13 @@ function CourtSheet(props: {
       );
       if (
         on &&
-        !confirm(
+        !(await ask(
           t("{list} 现在正在 {n}号场上打。确定要登记成排第 {k} 组吗？", {
             list: on.accounts.filter((a) => names.has(a.toLowerCase())).join("、"),
             n: body.court,
             k: position,
           }),
-        )
+        ))
       )
         return;
     }
@@ -499,11 +500,11 @@ function CourtSheet(props: {
     });
     if (
       elsewhere.length &&
-      !confirm(
+      !(await ask(
         t("{list} 已经在别的场上了。一个账号同时只能在一个地方，保存后会从原来的场上去掉。", {
           list: elsewhere.join("、"),
         }),
-      )
+      ))
     )
       return;
     if (!(await run(() => api(path, body)))) return;
@@ -516,7 +517,7 @@ function CourtSheet(props: {
     props.onSaved();
   }
   async function remove() {
-    if (!confirm(position === 0 ? t("删除这片场（提前结束，不打了）？") : t("删除这组排队（不排了）？"))) return;
+    if (!(await ask(position === 0 ? t("删除这片场（提前结束，不打了）？") : t("删除这组排队（不排了）？")))) return;
     if (await run(() => api(`${path}/${c!.id}/remove`, {}))) props.onDone();
   }
 
@@ -1167,11 +1168,12 @@ function AccountsList(props: { base: string; e: MyEvent; q: QueueInfo; bar: Acco
     }
   }
   async function remove(id: number, name: string) {
-    if (!confirm(t("删除账号 {name}？", { name }))) return;
+    if (!(await ask(t("删除账号 {name}？", { name })))) return;
     if (await run(() => api(`${path}/${id}/remove`, {}))) props.onChange();
   }
   async function clear() {
-    if (!confirm(t("清空这场的全部 {n} 个球馆账号？已登记的球场不受影响。", { n: props.q.accounts.length }))) return;
+    if (!(await ask(t("清空这场的全部 {n} 个球馆账号？已登记的球场不受影响。", { n: props.q.accounts.length }))))
+      return;
     if (await run(() => api(`${path}/clear`, {}))) props.onChange();
   }
   return (

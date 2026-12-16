@@ -1833,3 +1833,97 @@ html.sport.sub-open .sp .sub-bar .panel-back {
     letter-spacing: -0.02em;
   }
 }
+
+/* 「确定吗？」 (ask.ts): the app's own card over the dimmed page, in place of the browser's box. */
+.sp-ask-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.42);
+  animation: sp-fade 0.18s ease;
+}
+.sp-ask {
+  width: min(100%, 320px);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  animation: sp-ask-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes sp-ask-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+.sp-ask p {
+  margin: 0;
+  padding: 22px 20px 18px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sp-ask-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+}
+.sp-ask-row button {
+  min-height: 50px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.sp-ask-row .sp-ask-yes {
+  border-left: 1px solid var(--line);
+  color: var(--acc);
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-ask-scrim,
+  .sp-ask {
+    animation: none;
+  }
+}
+
+/* While a page's content is on its way: grey shapes of what is coming, not the word 加载中. */
+.sp-skel {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0;
+}
+.sp-skel i {
+  display: block;
+  height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(100deg, var(--line) 30%, transparent 50%, var(--line) 70%) 0 0 / 300% 100%;
+  opacity: 0.6;
+  animation: sp-skel 1.4s linear infinite;
+}
+.sp-skel i:first-child {
+  height: 120px;
+}
+.sp-skel i:last-child {
+  width: 60%;
+}
+@keyframes sp-skel {
+  to {
+    background-position: -150% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-skel i {
+    animation: none;
+  }
+}

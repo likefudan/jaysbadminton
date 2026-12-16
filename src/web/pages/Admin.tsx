@@ -25,6 +25,7 @@ import { SubBar } from "../SubBar";
 import { AttendanceCard, useAttendance } from "./AdminAttendance";
 import { usd } from "../../shared/settle";
 import { faceHue, sportUi } from "../sport";
+import { ask } from "../ask";
 
 export function Admin(props: { token?: string }) {
   const base = `/api/admin/${props.token}`;
@@ -271,7 +272,7 @@ function Pending(props: { base: string; list: MemberSummary[]; readOnly: boolean
     }
   }
   async function reject(m: MemberSummary) {
-    if (!confirm(t("确定拒绝并删除 {name} 的申请吗？", { name: m.username }))) return;
+    if (!(await ask(t("确定拒绝并删除 {name} 的申请吗？", { name: m.username })))) return;
     if (await run(() => api(`${props.base}/members/${m.id}/reject`, {}))) props.onChange();
   }
 
@@ -408,7 +409,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
     if (r) setShown({ name: m.username, link: r.link, fresh: false });
   }
   async function regenerate(m: MemberSummary) {
-    if (!confirm(t("重新生成后，{name} 的旧链接会立即失效。继续吗？", { name: m.username }))) return;
+    if (!(await ask(t("重新生成后，{name} 的旧链接会立即失效。继续吗？", { name: m.username })))) return;
     const r = await run(() => api<LinkResponse>(`${props.base}/members/${m.id}/regenerate`, {}));
     if (r) setShown({ name: m.username, link: r.link, fresh: true });
   }
@@ -430,12 +431,12 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
         })
       : "";
     if (
-      !confirm(
+      !(await ask(
         t("停用后 {name} 不能再报名，正在报名中的活动会被取消报名；他的链接还能用来付清欠款。{revoke}\n\n继续吗？", {
           name: m.username,
           revoke,
         }),
-      )
+      ))
     )
       return;
     const r = await run(() =>
@@ -453,12 +454,12 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   }
   async function appoint(m: MemberSummary) {
     if (
-      !confirm(
+      !(await ask(
         t(
           "把 {name} 设为组织者？\n\n他用 Google 登录后可以发起活动、管理自己的活动，钱付到他自己的 Venmo；也能只读查看成员和待审核。",
           { name: m.username },
         ),
-      )
+      ))
     )
       return;
     const r = await run(() => api<{ emailStatus: string }>(`${props.base}/members/${m.id}/appoint`, {}));
@@ -478,13 +479,13 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
     const events = await revokePreview(m);
     if (!events) return;
     if (
-      !confirm(
+      !(await ask(
         t("撤销 {name} 的{title}身份？{revokeSummary}\n\n撤销后他马上进不了管理页，系统会发邮件告诉他。", {
           name: m.username,
           title,
           revokeSummary: revokeSummary(events),
         }),
-      )
+      ))
     )
       return;
     const done = await run(() => api<{ emailStatus: string }>(`${props.base}/members/${m.id}/revoke`, {}));
@@ -495,12 +496,12 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   async function appointAdmin(m: MemberSummary) {
     const kept = m.isOrganizer ? t("\n\n他原来的活动、收款设置和 Telegram 都保留。") : "";
     if (
-      !confirm(
+      !(await ask(
         t(
           "把 {name} 设为管理员？\n\n他用 Google 登录后可以像群主一样管理整个群：审核和管理成员、任命组织者、管理所有活动和付款、修改设置、导出数据。只有任命管理员、清空数据、密钥和备份、永久删除仍然只有你能做。{kept}",
           { name: m.username, kept },
         ),
-      )
+      ))
     )
       return;
     const r = await run(() => api<{ emailStatus: string }>(`${props.base}/members/${m.id}/appoint-admin`, {}));
@@ -518,12 +519,12 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   }
   async function demoteAdmin(m: MemberSummary) {
     if (
-      !confirm(
+      !(await ask(
         t(
           "把 {name} 从管理员改为组织者？\n\n他只能管理自己的活动，不再管理成员、别人的活动和设置。他的活动、收款设置和 Telegram 都保留。",
           { name: m.username },
         ),
-      )
+      ))
     )
       return;
     const r = await run(() => api<{ emailStatus: string }>(`${props.base}/members/${m.id}/demote-admin`, {}));
@@ -543,7 +544,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
     props.onChange();
   }
   async function reactivate(m: MemberSummary) {
-    if (!confirm(t("恢复 {name} 为正常成员？", { name: m.username }))) return;
+    if (!(await ask(t("恢复 {name} 为正常成员？", { name: m.username })))) return;
     const r = await run(() => api<{ link: string | null }>(`${props.base}/members/${m.id}/reactivate`, {}));
     if (!r) return;
     if (r.link) setShown({ name: m.username, link: r.link, fresh: true });
@@ -551,12 +552,12 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   }
   async function remove(m: MemberSummary) {
     if (
-      !confirm(
+      !(await ask(
         t(
           "删除 {name}？他的登录、名字、头像、邮箱和个人记录会全部删掉，不能恢复；以前的名单和账单会留着，只显示为「已删除成员」。",
           { name: m.username },
         ),
-      )
+      ))
     )
       return;
     if (await run(() => api(`${props.base}/members/${m.id}/delete`, {}))) props.onChange();

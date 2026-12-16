@@ -50,6 +50,7 @@ import { CourtMapsPage, CourtMapsRow, MapIcon } from "./AdminCourtMaps";
 import { VersionRow, VersionsPage } from "./AdminVersions";
 import { GiftIcon, LotteryPage } from "./AdminLottery";
 import { GroupLogPage, GroupLogRow } from "./AdminGroupLog";
+import { ask } from "../ask";
 
 const SUBS = [
   "looks",
@@ -445,7 +446,7 @@ function AdminLinkCard(props: { base: string; onRotated: (path: string) => void 
   const [newAdmin, setNewAdmin] = useState("");
   const link = useAction();
   async function rotate() {
-    if (!confirm(t("重新生成后，当前管理链接立即失效。继续吗？"))) return;
+    if (!(await ask(t("重新生成后，当前管理链接立即失效。继续吗？")))) return;
     const r = await link.run(() => api<LinkResponse>(`${props.base}/settings/rotate-admin`, {}));
     if (r) {
       setNewAdmin(r.link);
@@ -772,7 +773,8 @@ function MyPaymentForm(props: {
     const changed = props.initial.venmoUsername && venmo.replace(/^@/, "") !== props.initial.venmoUsername;
     const note =
       changed && open > 0 ? t("\n\n你还有 {open} 张账单没收齐：60 天内付到旧账户的钱仍然会自动记账。", { open }) : "";
-    if (!props.first && !confirm(t("修改后，成员付款页上的收款账号会立即改变。确定修改吗？{note}", { note }))) return;
+    if (!props.first && !(await ask(t("修改后，成员付款页上的收款账号会立即改变。确定修改吗？{note}", { note }))))
+      return;
     const body = { venmoUsername: venmo, venmoEmail, zelleAccount: zelle };
     if (await run(() => api(`${props.base}/payment-profile`, body))) props.onDone();
   }
@@ -866,12 +868,12 @@ function RetireCard(props: { base: string; title?: string }) {
     const preview = await run(() => api<{ events: RevokeImpact[] }>(`${props.base}/organizer/retire`));
     if (!preview) return;
     if (
-      !confirm(
+      !(await ask(
         t("确定不再当{title}？{revokeSummary}\n\n之后你就进不了管理页了，想再当{title}要请群主重新任命。", {
           title,
           revokeSummary: revokeSummary(preview.events, true),
         }),
-      )
+      ))
     )
       return;
     if (await run(() => api(`${props.base}/organizer/retire`, {}))) location.assign("/me");
@@ -897,13 +899,13 @@ function ResetAll(props: { base: string }) {
   const [password, setPassword] = useState("");
   const { busy, error, run } = useAction();
 
-  function start() {
-    if (confirm(t("清空后，所有成员、活动、报名、付款记录和设置都会被删除，网站回到初次设置状态。确定要继续吗？")))
+  async function start() {
+    if (await ask(t("清空后，所有成员、活动、报名、付款记录和设置都会被删除，网站回到初次设置状态。确定要继续吗？")))
       setOpen(true);
   }
   async function submit(e: Event) {
     e.preventDefault();
-    if (!confirm(t("最后确认：真的清空所有数据？"))) return;
+    if (!(await ask(t("最后确认：真的清空所有数据？")))) return;
     if (await run(() => api(`${props.base}/settings/reset`, { confirm: phrase, password }))) location.href = "/admin";
   }
 
@@ -1638,7 +1640,7 @@ function PaymentForm(props: {
   const { busy, error, run } = useAction();
   async function save(e: Event) {
     e.preventDefault();
-    if (!props.first && !confirm(t("修改后，成员付款页上的收款账号会立即改变。确定修改吗？"))) return;
+    if (!props.first && !(await ask(t("修改后，成员付款页上的收款账号会立即改变。确定修改吗？")))) return;
     const body = { venmoUsername: venmo, venmoEmail, zelleAccount: zelle, password };
     if (await run(() => api(`${props.base}/settings/payment`, body))) props.onDone();
   }
@@ -1778,7 +1780,7 @@ function GoogleAdminCard(props: { base: string; viaGoogle: boolean }) {
     if (await run(() => api(`${props.base}/settings/google/bind`, {}))) reload();
   }
   async function unbind() {
-    if (!confirm(t("解除后不能再用这个 Google 账号进入管理页（管理链接和密码照常可用）。继续吗？"))) return;
+    if (!(await ask(t("解除后不能再用这个 Google 账号进入管理页（管理链接和密码照常可用）。继续吗？")))) return;
     if (!(await run(() => api(`${props.base}/settings/google/unbind`, {})))) return;
     if (props.viaGoogle) location.assign("/admin");
     else reload();

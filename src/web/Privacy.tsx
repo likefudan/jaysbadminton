@@ -5,6 +5,7 @@ import { t } from "./i18n";
 import { MyBoardsCard } from "./MyBoards";
 import { forgetOfflineData } from "./offline";
 import { Panel } from "./Panel";
+import { ask } from "./ask";
 
 /**
  * 设置 › 隐私 (Ke Li 2026-11-21): a page of its own for what decides what others see of them and
@@ -52,7 +53,7 @@ export function PrivacyRow(props: { base: string; active: boolean; startOpen?: b
 function DeleteAccountForm(props: { base: string; close: () => void }) {
   const { busy, error, run } = useAction();
   async function remove() {
-    if (!confirm(t("确定删除账号？删除后不能恢复。"))) return;
+    if (!(await ask(t("确定删除账号？删除后不能恢复。")))) return;
     if (!(await run(() => api(`${props.base}/account/delete`, { confirm: true })))) return;
     try {
       await api("/api/auth/logout", {});

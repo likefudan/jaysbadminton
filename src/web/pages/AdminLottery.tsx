@@ -17,6 +17,7 @@ import { useApi } from "../hooks";
 import { fmtInstant, t, tm } from "../i18n";
 import { LotteryShow, num3, useClock } from "../Lottery";
 import { Panel } from "../Panel";
+import { ask } from "../ask";
 
 /**
  * 设置 → 抽奖 (Ke Li 2026-11-16, 百人庆祝抽奖): for the Owner and admins. Set one up, 预演 it as
@@ -287,7 +288,7 @@ function Setup(props: {
     if (r) props.onRehearse({ r, body });
   };
   const publish = async () => {
-    if (!confirm(t("公布后名单就锁定了，大家会收到推送。确定公布吗？"))) return;
+    if (!(await ask(t("公布后名单就锁定了，大家会收到推送。确定公布吗？")))) return;
     if (await act.run(() => api(`${props.base}/lottery`, check()))) props.reload();
   };
   const all = props.d.preview;
@@ -465,7 +466,7 @@ function Current(props: {
             type="button"
             class="button secondary block danger"
             disabled={act.busy || v.locked}
-            onClick={() => confirm(t("取消这个抽奖？")) && post("cancel")}
+            onClick={async () => (await ask(t("取消这个抽奖？"))) && post("cancel")}
           >
             {t("取消抽奖")}
           </button>
@@ -479,7 +480,7 @@ function Current(props: {
             type="button"
             class="button secondary block"
             disabled={act.busy}
-            onClick={() => confirm(t("从大家的「我的活动」里收起这次的结果？")) && post("hide")}
+            onClick={async () => (await ask(t("从大家的「我的活动」里收起这次的结果？"))) && post("hide")}
           >
             {t("从我的活动收起")}
           </button>

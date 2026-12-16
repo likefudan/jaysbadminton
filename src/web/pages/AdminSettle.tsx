@@ -7,6 +7,7 @@ import { Card, Empty, Field, Load, useAction } from "../components";
 import { useApi } from "../hooks";
 import { t, tx } from "../i18n";
 import { sportUi } from "../sport";
+import { ask } from "../ask";
 
 /** Fee inputs, live preview and Finalize. After Finalize the same form saves changes. */
 /** "$13.33", or "$13.33（1 份 $13.34）" when some shares carry a leftover cent. */
@@ -50,7 +51,7 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
       (finalized
         ? t("保存后，所有人的金额都会按新数据重新计算；已付款的人会显示还差多少或多付多少。继续吗？")
         : t("结算后，成员就能看到应付金额和付款链接。确定吗？"));
-    if (!confirm(msg)) return;
+    if (!(await ask(msg))) return;
     if (await run(() => api(`${eb}/finalize`, body()))) {
       setPreview(null);
       props.onDone();
@@ -115,12 +116,12 @@ export function PaymentsBoard(props: { base: string; e: EventDetail; view: Settl
   async function mark(p: PaymentRow) {
     const owed = p.amountDueCents - p.amountPaidCents;
     if (
-      !confirm(
+      !(await ask(
         t("确认收到 {memberName} 的 {dollars}（现金、Zelle 等），标记已付清？", {
           memberName: p.memberName,
           dollars: usd(owed),
         }),
-      )
+      ))
     )
       return;
     if (await run(() => api(`${props.base}/payments/${p.id}/mark-paid`, {}))) props.onDone();
@@ -129,13 +130,13 @@ export function PaymentsBoard(props: { base: string; e: EventDetail; view: Settl
     const what =
       r.amountCents < 0 ? t("退款 {dollars}", { dollars: usd(-r.amountCents) }) : `$${dollars(r.amountCents)}`;
     const back = r.method === "venmo" ? t("这笔 Venmo 付款会回到待确认，可以再关联到正确的账单。") : "";
-    if (!confirm(t("撤销 {memberName} 的这笔{what}？{back}", { memberName: p.memberName, what, back }))) return;
+    if (!(await ask(t("撤销 {memberName} 的这笔{what}？{back}", { memberName: p.memberName, what, back })))) return;
     if (await run(() => api(`${props.base}/receipts/${r.id}/remove`, {}))) props.onDone();
   }
 
   async function toggleDunning() {
     const stop = !props.e.dunningStopped;
-    if (stop && !confirm(t("停止后不再发送这个活动的每日收款汇总和账单提醒，但未付记录保留、活动不归档。继续吗？")))
+    if (stop && !(await ask(t("停止后不再发送这个活动的每日收款汇总和账单提醒，但未付记录保留、活动不归档。继续吗？"))))
       return;
     if (await run(() => api(`${props.base}/events/${props.e.id}/dunning`, { stop }))) props.onDone();
   }

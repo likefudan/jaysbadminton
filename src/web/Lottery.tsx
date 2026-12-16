@@ -18,6 +18,7 @@ import { Panel } from "./Panel";
 import { fmtInstant, t, weekdayOf } from "./i18n";
 import { clock } from "./Stay";
 import { toPacific } from "../shared/time";
+import { ask } from "./ask";
 
 /**
  * 抽奖 (Ke Li 2026-11-16, option C 百人头像墙): the faces of everyone on the list on one wall; at
@@ -73,8 +74,8 @@ export function LotteryCard(props: { base: string }) {
   };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const opt = (out: boolean) => {
-    if (out && !confirm(t("不参加这次抽奖？开奖前可以随时回来。"))) return;
+  const opt = async (out: boolean) => {
+    if (out && !(await ask(t("不参加这次抽奖？开奖前可以随时回来。")))) return;
     setBusy(true);
     setError(null);
     api<Res>(`${props.base}/lottery/opt`, { out })

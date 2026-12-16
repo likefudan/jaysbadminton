@@ -3,6 +3,7 @@ import { api } from "../api";
 import { Card, Field, Load, useAction } from "../components";
 import { type Loaded, useApi } from "../hooks";
 import { t, tx } from "../i18n";
+import { ask } from "../ask";
 
 export interface TelegramStatus {
   botReady: boolean;
@@ -60,7 +61,7 @@ export function TelegramCard(props: {
     const warn = props.organizer
       ? t("断开后，你负责的活动的提醒会改发给群主。继续吗？")
       : t("断开后不再收到任何通知。继续吗？");
-    if (!confirm(warn)) return;
+    if (!(await ask(warn))) return;
     if (await run(() => api(`${props.base}/telegram/disconnect`, {}))) reload();
   }
 
@@ -149,7 +150,7 @@ function BotTokenForm(props: { base: string; replacing: boolean; onSaved: () => 
   const [token, setToken] = useState("");
   const { busy, error, run } = useAction();
   async function save() {
-    if (props.replacing && !confirm(t("换成新机器人后，群主和组织者都要重新连接 Telegram。继续吗？"))) return;
+    if (props.replacing && !(await ask(t("换成新机器人后，群主和组织者都要重新连接 Telegram。继续吗？")))) return;
     if (await run(() => api(`${props.base}/settings/telegram-bot`, { token }))) props.onSaved();
   }
   return (
