@@ -140,11 +140,50 @@ const origins = async (key: string): Promise<string[]> => {
  * (#sso=…), or signs out when the app was signed out since this group was last open. True when the
  * page is being loaded afresh, so nothing should be drawn.
  */
+/**
+ * The app's own pages draw each group in its colours and take the look of the group open last
+ * (Ke Li 2026-12-16, 「我的群」 方案 C): this group's colours as this visitor sees them, kept in
+ * the app's preferences (app-looks, by site).
+ */
+function rememberLook() {
+  const root = document.documentElement;
+  let last = "";
+  const keep = async () => {
+    const css = getComputedStyle(root);
+    const v = (name: string) => css.getPropertyValue(name).trim();
+    let mode = "auto";
+    try {
+      mode = localStorage.getItem("my-mode") || "auto";
+    } catch {
+      // private mode: follow the phone
+    }
+    const look = { a: v("--fill-1"), b: v("--fill-2"), acc: v("--acc"), mode };
+    const text = JSON.stringify(look);
+    if (!look.a || text === last) return;
+    last = text;
+    let all: Record<string, unknown> = {};
+    try {
+      all = JSON.parse((await pref("app-looks")) || "{}") as Record<string, unknown>;
+    } catch {
+      all = {};
+    }
+    all[location.origin] = look;
+    await setPref("app-looks", JSON.stringify(all));
+  };
+  const soon = () => void keep().catch(() => {});
+  soon();
+  new MutationObserver(soon).observe(root, {
+    attributes: true,
+    attributeFilter: ["data-style", "data-accent", "data-mode"],
+  });
+}
+
 export function appStart(): Promise<boolean> {
   if (!capApp()) return Promise.resolve(false);
   // The app's own pages (「我的群」, its login) speak the language last picked in a group.
   setPref("app-lang", chosenLang()).catch(() => {});
   langListeners.add((l) => void setPref("app-lang", l).catch(() => {}));
+  rememberLook();
   // Never a blank page: if signing in hangs, the page is drawn as it is.
   return Promise.race([appStarting(), new Promise<boolean>((r) => setTimeout(() => r(false), 10_000))]);
 }

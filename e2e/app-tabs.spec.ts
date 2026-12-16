@@ -213,6 +213,19 @@ test("a browser keeps the tabs at the top", async ({ page }) => {
   await expect(page.getByRole("link", { name: "切换为管理员" })).toBeVisible();
 });
 
+test("opened as an app the page doesn't zoom; a browser tab still does", async ({ page }) => {
+  const viewport = () => page.locator('meta[name="viewport"]').getAttribute("content");
+  await signedIn(page, { app: false });
+  await page.goto("/");
+  await expect(page.locator(".ev-card").first()).toBeVisible();
+  expect(await viewport()).not.toContain("user-scalable=no");
+  await signedIn(page, { app: true });
+  await page.goto("/");
+  await expect(page.locator(".ev-card").first()).toBeVisible();
+  expect(await viewport()).toContain("user-scalable=no");
+  await expect(page.locator("html")).toHaveClass(/no-zoom/);
+});
+
 /** The number on the home-screen icon: the events waiting for this member's payment. */
 test("the icon's badge counts the bills still to pay", async ({ page }) => {
   await signedIn(page, { app: true });

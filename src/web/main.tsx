@@ -8,6 +8,7 @@ import { Account, AccountBoards, AccountProfile } from "./pages/Account";
 import { NotFound } from "./pages/NotFound";
 import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
+import { noZoomInApp } from "./noZoom";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
 import { addMessages, chosenLang, listeners, useActiveLang } from "./i18n";
@@ -126,6 +127,7 @@ function App() {
 }
 
 startOffline();
+noZoomInApp();
 // In the iPhone app: a tap on a notification opens its page.
 listenForAppNotificationTaps();
 startTransitions();
