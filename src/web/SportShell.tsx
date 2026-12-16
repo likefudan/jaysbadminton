@@ -13,6 +13,7 @@ import { useStaleAt } from "./offline";
 import { Logout } from "./pages/Account";
 import { useSiteTitle, useSponsor, useStaging } from "./site";
 import { notePage, setSportUi, sportUi } from "./sport";
+import { slideBack } from "./transitions";
 
 /**
  * 运动风 (方案 C, Ke Li 2026-12-15): the shell around every page in the new look. No website header
@@ -114,8 +115,8 @@ export function SportPage(props: PageProps) {
   }, [site]);
 
   function back() {
-    if ((history.state as { spEntry?: boolean } | null)?.spEntry) route(tab ? HREF[tab] : "/", true);
-    else history.back();
+    const entered = (history.state as { spEntry?: boolean } | null)?.spEntry;
+    slideBack(() => (entered ? route(tab ? HREF[tab] : "/", true) : history.back()));
   }
   const banner = staging || staleAt !== null;
   return (

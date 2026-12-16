@@ -146,8 +146,18 @@ test("an event's page has a back button that returns to 今天; 活动 stays at 
   await expect(page).toHaveURL(/\/e\/30-1118$/);
   await expect(page.locator(".sp-top-title")).toHaveText("快乐星期二");
   await expect(page.getByRole("link", { name: "所有活动" })).toBeHidden();
+  // Back is the way in turned round: the page leaves to the right (transitions.ts slideBack).
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { navSeen: seen });
+    new MutationObserver(() => seen.push(document.documentElement.dataset.nav ?? "")).observe(
+      document.documentElement,
+      { attributes: true, attributeFilter: ["data-nav"] },
+    );
+  });
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "今天" })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { navSeen: string[] }).navSeen)).toContain("out");
   await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "活动" }).click();
   await expect(page).toHaveURL(/\/me$/);
   await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();

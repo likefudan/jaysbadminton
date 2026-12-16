@@ -19,6 +19,8 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(WidgetPlugin())
         bridge?.registerPluginInstance(CourtLivePlugin())
         PageLinks.controller = self
+        // The iPhone's own edge swipe goes back a page, as in any app.
+        webView?.allowsBackForwardNavigationGestures = true
     }
 }
 
