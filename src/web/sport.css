@@ -779,7 +779,9 @@ html.sport .sp-row:active {
   overscroll-behavior: contain;
   border: 0;
   border-radius: 28px 28px 0 0;
-  background: var(--surface);
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
   animation: sp-sheet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .sp-sheet-scrim {
@@ -1010,6 +1012,15 @@ html.sport .sp-row:active {
     color: var(--sp-inv-text);
     font-size: 17px;
     font-weight: 700;
+  }
+  /* A backdrop filter (极光 cards) makes the card the box a fixed child is placed in, which
+     would pin the button to the card instead of the screen. */
+  .sp-sub .card:has(.ev-head > .ev-cta) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-style="aurora"] .sp-sub .card:has(.ev-head > .ev-cta) {
+    background: var(--surface-raised);
   }
   .sp-sub:has(.ev-cta) {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
@@ -1848,7 +1859,9 @@ html.sport .sp-settle > .button.block:not(.secondary) {
 .sp-ask {
   width: min(100%, 320px);
   border-radius: 22px;
-  background: var(--surface);
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
   color: var(--text);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
   overflow: hidden;
@@ -1940,7 +1953,9 @@ html.sport .sp-settle > .button.block:not(.secondary) {
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 28px 28px 0 0;
-  background: var(--surface);
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
   color: var(--text);
   animation: sp-sheet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
