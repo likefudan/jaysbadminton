@@ -33,6 +33,89 @@
     return e;
   };
 
+  /* ---- 简体 / 繁體 / English ---- */
+  // The language last picked in a group (native.ts keeps it as app-lang); before that 繁體 for a
+  // phone set to it, otherwise 简体, as on the sites.
+  let lang = /^zh-(hant|tw|hk|mo)/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "")
+    ? "zh-TW"
+    : "zh-CN";
+  const langReady = get("app-lang")
+    .then((l) => {
+      if (l === "zh-CN" || l === "zh-TW" || l === "en") lang = l;
+    })
+    .catch(() => {})
+    .then(() => {
+      document.documentElement.lang = lang;
+    });
+  // Simplified Chinese → [繁體, English].
+  const WORDS = {
+    "登录一次，你所有的群都用这个账号": [
+      "登入一次，你所有的群都用這個帳號",
+      "Sign in once and use this account in all your groups",
+    ],
+    "登录没有成功，请检查网络后再试一次。": [
+      "登入沒有成功，請檢查網路後再試一次。",
+      "Sign-in didn't work. Check your connection and try again.",
+    ],
+    "请在 Apple 登录时选择分享或隐藏邮箱，不要取消邮箱。": [
+      "請在 Apple 登入時選擇分享或隱藏電郵，不要取消電郵。",
+      "When signing in with Apple, choose to share or hide your email; don't remove it.",
+    ],
+    "这个 App 版本还不能这样登录。": [
+      "這個 App 版本還不能這樣登入。",
+      "This version of the app can't sign in this way yet.",
+    ],
+    "登录没有完成，可以再试一次。": ["登入沒有完成，可以再試一次。", "Sign-in didn't finish. You can try again."],
+    " 通过 Apple 登录": [" 透過 Apple 登入", " Sign in with Apple"],
+    "使用 Google 登录": ["使用 Google 登入", "Sign in with Google"],
+    "这个 App 版本还不能登录。": ["這個 App 版本還不能登入。", "This version of the app can't sign in yet."],
+    "先不登录，直接进群": ["先不登入，直接進群", "Skip sign-in and open a group"],
+    "这台设备不能扫码。": ["這台裝置不能掃碼。", "This device can't scan codes."],
+    对准群的分享二维码或活动二维码: ["對準群的分享 QR Code 或活動 QR Code", "Point at a group's or an event's QR code"],
+    "这不是羽毛球群的二维码。请扫群主或群友分享的群二维码、活动二维码。": [
+      "這不是羽毛球群的 QR Code。請掃群主或群友分享的群 QR Code、活動 QR Code。",
+      "This isn't a badminton group's QR code. Scan a group or event QR code shared by someone in the group.",
+    ],
+    "已申请，等群主审核": ["已申請，等群主審核", "Applied, waiting for approval"],
+    "已报名 {when}": ["已報名 {when}", "Signed up · {when}"],
+    "下次 {when}": ["下次 {when}", "Next · {when}"],
+    "现在连不上，显示的是上次的群。": [
+      "現在連不上，顯示的是上次的群。",
+      "Can't connect right now. These are your groups from last time.",
+    ],
+    我的群: ["我的群", "My groups"],
+    退出: ["登出", "Sign out"],
+    "已登录 {email}，退出登录": ["已登入 {email}，登出", "Signed in as {email}, sign out"],
+    "再点一次：退出所有群": ["再點一次：登出所有群", "Tap again to sign out of every group"],
+    登录: ["登入", "Sign in"],
+    审核中: ["審核中", "Pending"],
+    "待付 {amount}": ["待付 {amount}", "{amount} to pay"],
+    用另一个账号登录: ["用另一個帳號登入", "Signed in with another account"],
+    还没有加入: ["還沒有加入", "Not joined yet"],
+    "正在找你加入的群…": ["正在找你加入的群…", "Finding your groups…"],
+    "还没有找到你加入的群。扫群主或群友分享的群二维码（活动二维码也可以）申请加入。": [
+      "還沒有找到你加入的群。掃群主或群友分享的群 QR Code（活動 QR Code 也可以）申請加入。",
+      "No groups found yet. Scan a group's QR code (an event's works too) shared by someone in the group to ask to join.",
+    ],
+    扫码加入新群: ["掃碼加入新群", "Scan to join a group"],
+    "或者直接选（开发版，正式版只留扫码）：": [
+      "或者直接選（開發版，正式版只留掃碼）：",
+      "Or pick one (development build only):",
+    ],
+    测试: ["測試", "Test"],
+  };
+  const tr = (zh, vars) => {
+    const w = WORDS[zh];
+    let s = w && lang === "zh-TW" ? w[0] : w && lang === "en" ? w[1] : zh;
+    for (const k in vars || {}) s = s.split(`{${k}}`).join(vars[k]);
+    return s;
+  };
+  const WEEKDAYS = {
+    "zh-CN": ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
+    "zh-TW": ["週日", "週一", "週二", "週三", "週四", "週五", "週六"],
+    en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  };
+
   // The pages of every group read the app's settings from here (native.ts appConfig()).
   set("app-config", JSON.stringify({ googleIosClientId: C.googleIosClientId, googleWebClientId: C.googleWebClientId }));
 
@@ -232,7 +315,7 @@
     logo.src = "icon.png";
     logo.alt = "";
     logo.onerror = () => logo.remove();
-    hero.append(logo, el("h1", "", "Badminton Rally"), el("p", "sub", "登录一次，你所有的群都用这个账号"));
+    hero.append(logo, el("h1", "", "Badminton Rally"), el("p", "sub", tr("登录一次，你所有的群都用这个账号")));
     const actions = el("div", "actions");
     const w = ways();
     const button = (provider, cls, text) => {
@@ -248,17 +331,17 @@
             actions.querySelectorAll("button").forEach((x) => {
               x.disabled = false;
             });
-            say(SIGN_IN_ERRORS[e?.code] || "登录没有成功，请检查网络后再试一次。");
+            say(tr(SIGN_IN_ERRORS[e?.code] || "登录没有成功，请检查网络后再试一次。"));
           });
       };
       actions.appendChild(b);
     };
     // Apple first and as large as Google (App Review 4.8).
-    if (w.apple) button("apple", "apple", " 通过 Apple 登录");
-    if (w.google) button("google", "google", "使用 Google 登录");
-    if (!w.apple && !w.google) actions.appendChild(el("p", "note", "这个 App 版本还不能登录。"));
+    if (w.apple) button("apple", "apple", tr(" 通过 Apple 登录"));
+    if (w.google) button("google", "google", tr("使用 Google 登录"));
+    if (!w.apple && !w.google) actions.appendChild(el("p", "note", tr("这个 App 版本还不能登录。")));
     // Without the app's account everything still works as before: each group signs in on its own page.
-    const skip = el("button", "link", "先不登录，直接进群");
+    const skip = el("button", "link", tr("先不登录，直接进群"));
     skip.type = "button";
     skip.onclick = () => home(false, true);
     actions.appendChild(skip);
@@ -267,11 +350,11 @@
 
   function scan() {
     const scanner = P().CapacitorBarcodeScanner;
-    if (!scanner) return say("这台设备不能扫码。");
+    if (!scanner) return say(tr("这台设备不能扫码。"));
     scanner
       .scanBarcode({
         hint: 0, // QR code
-        scanInstructions: "对准群的分享二维码或活动二维码",
+        scanInstructions: tr("对准群的分享二维码或活动二维码"),
         scanButton: false,
         scanText: " ",
         cameraDirection: 1,
@@ -279,7 +362,7 @@
       })
       .then((r) => {
         const u = groupLink(r?.ScanResult);
-        if (!u) return say("这不是羽毛球群的二维码。请扫群主或群友分享的群二维码、活动二维码。");
+        if (!u) return say(tr("这不是羽毛球群的二维码。请扫群主或群友分享的群二维码、活动二维码。"));
         const known = C.groups.filter((g) => g.origin === u.origin)[0];
         // The name is set right when the site opens (src/web/AppShell.tsx).
         const group = known || { origin: u.origin, name: u.hostname.split(".")[0], color: "#d38a6c" };
@@ -288,15 +371,14 @@
       .catch(() => {});
   }
 
-  const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   function nextLine(g) {
-    if (g.member?.pending) return "已申请，等群主审核";
+    if (g.member?.pending) return tr("已申请，等群主审核");
     const who = g.member?.name || "";
     const n = g.next;
     if (!n) return who;
     const d = new Date(`${n.date}T12:00:00`);
-    const when = `${d.getMonth() + 1}/${d.getDate()} ${WEEKDAYS[d.getDay()]}`;
-    return `${who}${who ? " · " : ""}${n.signedUp ? "已报名" : "下次"} ${when}`;
+    const when = `${d.getMonth() + 1}/${d.getDate()} ${WEEKDAYS[lang][d.getDay()]}`;
+    return `${who}${who ? " · " : ""}${tr(n.signedUp ? "已报名 {when}" : "下次 {when}", { when: when })}`;
   }
 
   function groupRow(g, sub, badge) {
@@ -367,7 +449,7 @@
           // The pass ran out or was refused: sign in again. Anything else: what was last seen stays.
           if (e?.status === 401) return signOut().then(loginPage);
           draw(pass, account, cache, mine, false);
-          return say("现在连不上，显示的是上次的群。");
+          return say(tr("现在连不上，显示的是上次的群。"));
         });
     });
   }
@@ -376,20 +458,24 @@
     app.replaceChildren();
     app.className = "";
     const top = el("div", "top");
-    top.append(el("h1", "", "我的群"));
+    top.append(el("h1", "", tr("我的群")));
     const who = el("button", "account");
     who.type = "button";
     if (pass) {
-      who.textContent = `${account.email || ""} · 退出`;
-      who.setAttribute("aria-label", `已登录 ${account.email || ""}，退出登录`);
+      // A long address gives way; 退出 always shows.
+      who.append(
+        el("span", "mail", account.email || ""),
+        el("span", "", `${account.email ? "\u00a0·\u00a0" : ""}${tr("退出")}`),
+      );
+      who.setAttribute("aria-label", tr("已登录 {email}，退出登录", { email: account.email || "" }));
       who.onclick = () => {
         if (who.dataset.sure) return signOut().then(loginPage);
         who.dataset.sure = "1";
-        who.textContent = "再点一次：退出所有群";
+        who.textContent = tr("再点一次：退出所有群");
         return null;
       };
     } else {
-      who.textContent = "登录";
+      who.textContent = tr("登录");
       who.onclick = loginPage;
     }
     top.append(who);
@@ -402,16 +488,16 @@
           g,
           nextLine(g),
           g.member?.pending
-            ? { cls: "pending", text: "审核中" }
+            ? { cls: "pending", text: tr("审核中") }
             : cents > 0
-              ? { cls: "owed", text: `待付 $${(cents / 100).toFixed(2)}` }
+              ? { cls: "owed", text: tr("待付 {amount}", { amount: `$${(cents / 100).toFixed(2)}` }) }
               : null,
         ),
       );
     });
     const extra = mine.filter((g) => !listed.has(g.origin));
     extra.forEach((g) => {
-      app.append(groupRow(g, g.own ? "用另一个账号登录" : pass ? "还没有加入" : "", null));
+      app.append(groupRow(g, g.own ? tr("用另一个账号登录") : pass ? tr("还没有加入") : "", null));
     });
     if (!groups.length && !extra.length)
       app.append(
@@ -419,20 +505,20 @@
           "p",
           "sub",
           loading
-            ? "正在找你加入的群…"
-            : "还没有找到你加入的群。扫群主或群友分享的群二维码（活动二维码也可以）申请加入。",
+            ? tr("正在找你加入的群…")
+            : tr("还没有找到你加入的群。扫群主或群友分享的群二维码（活动二维码也可以）申请加入。"),
         ),
       );
-    const scanButton = el("button", "scan", "扫码加入新群");
+    const scanButton = el("button", "scan", tr("扫码加入新群"));
     scanButton.type = "button";
     scanButton.onclick = scan;
     app.append(scanButton);
     // Development builds: the groups by name, as a simulator has no camera. The store build lists none.
     const dev = C.groups.filter((g) => !listed.has(g.origin) && !extra.some((x) => x.origin === g.origin));
     if (dev.length) {
-      app.append(el("p", "note", "或者直接选（开发版，正式版只留扫码）："));
+      app.append(el("p", "note", tr("或者直接选（开发版，正式版只留扫码）：")));
       dev.forEach((g) => {
-        app.append(groupRow(g, g.test ? "测试" : "", null));
+        app.append(groupRow(g, g.test ? tr("测试") : "", null));
       });
     }
   }
@@ -450,7 +536,7 @@
     );
   }
   // Never a blank page: whatever goes wrong, the groups this phone knows or the sign-in page.
-  const show = (auto) => home(auto).catch(() => home(false, true).catch(loginPage));
+  const show = (auto) => langReady.then(() => home(auto)).catch(() => home(false, true).catch(loginPage));
   if (query.has("groups") || query.has("add")) return show(false);
   // Opened by tapping a notification: its page (any group's), else the group open last time
   // (「我的群」 when there is none).
