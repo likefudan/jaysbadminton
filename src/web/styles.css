@@ -8966,3 +8966,9 @@ html[data-nav="out"]::view-transition-new(root) {
   font: 600 14px var(--font);
   white-space: nowrap;
 }
+
+/* Opened as an app: a double tap never zooms (noZoom.ts). */
+html.no-zoom,
+html.no-zoom body {
+  touch-action: manipulation;
+}

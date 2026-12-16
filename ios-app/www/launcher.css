@@ -1,21 +1,31 @@
+/* The app's own pages (login, 「我的群」) in the new look of the groups' pages (运动风, Ke Li picked
+   方案 C 磁贴 2026-12-16). Colours: --fill and --acc are those of the group open last (launcher.js
+   paint), light or dark as that group's page is. */
 :root {
-  --bg: #f7f4ef;
+  --bg: #f5f4f1;
   --surface: #fff;
-  --edge: #e9e3da;
-  --text: #1f1d1a;
-  --muted: #6f6962;
+  --edge: rgba(0, 0, 0, 0.07);
+  --fill-2: #ebeae6;
+  --text: #0c0c0d;
+  --muted: #6d6d73;
+  --inv: #111113;
+  --inv-text: #fff;
+  --ok: #2f9e5b;
   --acc: #d38a6c;
-  --acc-ink: #ad5c3e;
-  color-scheme: light dark;
+  --fill: linear-gradient(135deg, #e09b7e, #b8694a);
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171513;
-    --surface: #211e1b;
-    --edge: #332f2a;
-    --text: #f3efe9;
-    --muted: #a19a90;
-  }
+:root[data-mode="dark"] {
+  --bg: #0a0a0b;
+  --surface: #18181a;
+  --edge: rgba(255, 255, 255, 0.08);
+  --fill-2: #232326;
+  --text: #fff;
+  --muted: #9c9ca4;
+  --inv: #f4f3f0;
+  --inv-text: #0c0c0d;
+  --ok: #4cd787;
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -26,197 +36,321 @@ body {
   color: var(--text);
   font:
     16px -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
     system-ui,
     sans-serif;
+  font-variant-numeric: tabular-nums;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+}
+button:active {
+  opacity: 0.7;
+}
+button:disabled {
+  opacity: 0.6;
 }
 main {
-  max-width: 520px;
+  max-width: 560px;
   margin: 0 auto;
-  padding: 28px 18px;
+  padding: 18px 16px 28px;
 }
 h1 {
-  font-size: 28px;
-  margin: 12px 4px 6px;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  margin: 0 4px 14px;
 }
 p.sub {
   color: var(--muted);
-  margin: 0 4px 22px;
+  margin: 0 4px 16px;
   line-height: 1.5;
-}
-.group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 16px;
-  margin: 0 0 12px;
-  border: 1px solid var(--edge);
-  border-radius: 18px;
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.group b {
-  flex: 1;
-  font-size: 17px;
-}
-.dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-}
-.tag {
-  font-size: 12px;
-  color: var(--muted);
 }
 .note {
   color: var(--muted);
   font-size: 13px;
-  margin: 18px 4px;
-}
-.scan {
-  display: block;
-  width: 100%;
-  height: 52px;
-  margin: 0 0 8px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--acc);
-  color: #fff;
-  font:
-    600 17px -apple-system,
-    system-ui,
-    sans-serif;
+  margin: 18px 4px 10px;
 }
 .msg {
-  color: #b4522e;
-  margin: 8px 4px;
+  color: #c4532c;
+  margin: 12px 4px;
+  font-weight: 600;
 }
-.top {
+:root[data-mode="dark"] .msg {
+  color: #f0ad90;
+}
+
+/* ---- 「我的群」 ---- */
+.account {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0 4px 14px;
-}
-.top h1 {
-  flex: 1 0 auto;
-  white-space: nowrap;
-  margin: 12px 0 6px;
-}
-.account,
-.link {
+  max-width: 100%;
+  min-width: 0;
+  margin: 8px 0 2px;
+  padding: 6px 4px;
   border: 0;
   background: none;
   color: var(--muted);
-  font: inherit;
   font-size: 13px;
-  padding: 8px 0;
-  max-width: 62%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 600;
   white-space: nowrap;
-}
-.account {
-  display: inline-flex;
-  min-width: 0;
 }
 .account .mail {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.group .text {
-  flex: 1;
-  min-width: 0;
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tile {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  align-items: flex-start;
+  min-width: 0;
+  height: 178px;
+  padding: 14px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 26px;
+  background: var(--fill);
+  color: #fff;
+  text-align: left;
 }
-.group small {
-  color: var(--muted);
+.tile .name {
+  max-width: 100%;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.tile .date {
+  margin-top: auto;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.05;
+}
+.tile small {
   font-size: 13px;
+  font-weight: 700;
+  opacity: 0.92;
+  margin-top: 2px;
 }
-.group .arrow {
-  color: var(--muted);
+.tile .later {
+  margin-top: auto;
 }
-.group:disabled {
-  opacity: 0.6;
+.tile .chips {
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: 8px;
 }
-.badge {
-  font-size: 13px;
-  padding: 3px 8px;
-  border-radius: 999px;
+.tile .chip {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.24);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 24px;
   white-space: nowrap;
 }
-.badge.owed {
-  color: #b4522e;
-  background: #fbeee2;
+.tile .chip.owe {
+  background: #fff;
+  color: #9c4f33;
+  font-weight: 800;
 }
-.badge.pending {
-  color: #6d58a0;
-  background: #eee9f7;
+.tile.quiet,
+.tile.add {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--edge);
 }
-.scan {
-  margin-top: 10px;
+.tile.quiet .face {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
 }
+.tile.quiet small {
+  margin-top: auto;
+  color: var(--muted);
+  opacity: 1;
+}
+.tile.quiet .pill {
+  margin-top: 8px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: var(--fill-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.tile.add {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--acc);
+  text-align: center;
+  font-size: 15px;
+}
+.tile.add .plus {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--acc) 16%, transparent);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+}
+.bill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px 14px 14px 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--inv);
+  color: var(--inv-text);
+  text-align: left;
+}
+.bill .text {
+  flex: 1;
+  min-width: 0;
+}
+.bill b {
+  display: block;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  line-height: 1.1;
+}
+.bill small {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.65;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bill .pay {
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 21px;
+  background: var(--inv-text);
+  color: var(--inv);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 42px;
+}
+
+/* ---- 登录 ---- */
 main.login {
+  max-width: none;
   min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  text-align: center;
+  padding: 0;
+}
+body:has(main.login) {
+  padding-top: 0;
 }
 .hero {
-  margin-top: 16vh;
-}
-.hero .logo {
-  width: 96px;
-  height: 96px;
-  border-radius: 24px;
-}
-.hero h1 {
-  margin: 18px 0 8px;
-}
-.actions {
-  padding-bottom: 6vh;
-}
-.big {
-  display: block;
-  width: 100%;
-  height: 52px;
-  margin: 0 0 12px;
-  border-radius: 14px;
-  border: 1px solid transparent;
-  font:
-    600 17px -apple-system,
-    system-ui,
-    sans-serif;
-}
-.big.apple {
-  background: #000;
+  padding: calc(env(safe-area-inset-top) + 13vh) 28px 36px;
+  border-radius: 0 0 44px 44px;
+  background: var(--fill);
   color: #fff;
 }
+.hero .logo {
+  display: block;
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+.hero h1 {
+  margin: 24px 0 8px;
+  font-size: 40px;
+  letter-spacing: -0.8px;
+}
+.hero p.sub {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  opacity: 0.92;
+}
+.hero .faces {
+  display: flex;
+  gap: 8px;
+  margin-top: 22px;
+}
+.hero .faces span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.26);
+  font-size: 15px;
+  font-weight: 800;
+}
+.actions {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  margin: auto auto 0;
+  padding: 28px 20px 4vh;
+}
+.actions .msg,
+.actions .note {
+  text-align: center;
+}
+.big {
+  height: 56px;
+  border: 0;
+  border-radius: 28px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.big.apple {
+  background: var(--inv);
+  color: var(--inv-text);
+}
 .big.google {
-  background: #fff;
-  color: #1f1d1a;
-  border-color: #dadce0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--edge);
 }
-@media (prefers-color-scheme: dark) {
-  .big.apple {
-    background: #fff;
-    color: #000;
-  }
-  .badge.owed {
-    background: #3a2a20;
-    color: #e9a585;
-  }
-  .badge.pending {
-    background: #2c2540;
-    color: #b9a8e6;
-  }
-}
-.big:disabled {
-  opacity: 0.6;
+.link {
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
 }

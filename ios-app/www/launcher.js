@@ -23,6 +23,9 @@
         return empty;
       }
     });
+  // An app: no pinch zoom (Ke Li 2026-12-16), as on the groups' pages in the app (noZoom.ts).
+  for (const name of ["gesturestart", "gesturechange", "gestureend"])
+    document.addEventListener(name, (e) => e.preventDefault(), { passive: false });
   const app = document.getElementById("app");
   const query = new URLSearchParams(location.search);
   const onIos = window.Capacitor?.getPlatform?.() !== "android";
@@ -46,7 +49,47 @@
     .catch(() => {})
     .then(() => {
       document.documentElement.lang = lang;
-    });
+    })
+    .then(() => Promise.all([json("app-looks", {}), get("last-group")]))
+    .then(([all, lastGroup]) => {
+      looks = all && typeof all === "object" ? all : {};
+      paint(looks[lastGroup] || null);
+    })
+    .catch(() => paint(null));
+
+  /* ---- The look: each group in its colours; the page in those of the group open last ---- */
+  // Each group's page leaves its colours here as this phone shows them (native.ts rememberLook).
+  let looks = {};
+  const CORAL = ["#e09b7e", "#b8694a"];
+  const hex = (c) => /^#[0-9a-f]{6}$/i.test(c || "");
+  // A group never opened on this phone: its own colour, a little lighter and deeper.
+  const shade = (c, by) => {
+    const n = Number.parseInt(c.slice(1), 16);
+    const ch = (v) => Math.round(by > 0 ? v + (255 - v) * by : v * (1 + by));
+    const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(ch);
+    return `rgb(${rgb.join(",")})`;
+  };
+  function coloursOf(g) {
+    const l = looks[g.origin];
+    if (l && l.a && l.b) return [l.a, l.b];
+    return hex(g.color) ? [shade(g.color, 0.18), shade(g.color, -0.22)] : CORAL;
+  }
+  const fill = (c) =>
+    `linear-gradient(150deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 40%, rgba(40,14,0,.3) 100%), linear-gradient(135deg, ${c[0]}, ${c[1]})`;
+  const dark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  let mode = "auto";
+  function paint(look) {
+    const root = document.documentElement;
+    const c = look && look.a && look.b ? [look.a, look.b] : CORAL;
+    root.style.setProperty("--fill", fill(c));
+    root.style.setProperty("--acc", (look && look.acc) || "#d38a6c");
+    mode = (look && look.mode) || "auto";
+    const isDark = mode === "dark" || (mode !== "light" && !!dark?.matches);
+    root.dataset.mode = isDark ? "dark" : "light";
+  }
+  dark?.addEventListener?.("change", () => {
+    if (mode === "auto") document.documentElement.dataset.mode = dark.matches ? "dark" : "light";
+  });
   // Simplified Chinese → [繁體, English].
   const WORDS = {
     "登录一次，你所有的群都用这个账号": [
@@ -77,8 +120,12 @@
       "This isn't a badminton group's QR code. Scan a group or event QR code shared by someone in the group.",
     ],
     "已申请，等群主审核": ["已申請，等群主審核", "Applied, waiting for approval"],
-    "已报名 {when}": ["已報名 {when}", "Signed up · {when}"],
-    "下次 {when}": ["下次 {when}", "Next · {when}"],
+    已报名: ["已報名", "Signed up"],
+    未报名: ["未報名", "Not signed up"],
+    暂无活动: ["暫無活動", "No events yet"],
+    "{name} · 待付款": ["{name} · 待付款", "{name} · to pay"],
+    "{n} 个群待付款": ["{n} 個群待付款", "To pay in {n} groups"],
+    去付款: ["去付款", "Pay"],
     "现在连不上，显示的是上次的群。": [
       "現在連不上，顯示的是上次的群。",
       "Can't connect right now. These are your groups from last time.",
@@ -326,11 +373,18 @@
     app.replaceChildren();
     app.className = "login";
     const hero = el("div", "hero");
+    const faces = el("div", "faces");
+    (C.groups.filter((g) => !g.test).length ? C.groups.filter((g) => !g.test) : [{ name: "+" }])
+      .slice(0, 3)
+      .forEach((g) => {
+        faces.append(el("span", "", [...g.name][0].toUpperCase()));
+      });
+    faces.append(el("span", "", "+"));
     const logo = el("img", "logo");
     logo.src = "icon.png";
     logo.alt = "";
     logo.onerror = () => logo.remove();
-    hero.append(logo, el("h1", "", "Badminton Rally"), el("p", "sub", tr("登录一次，你所有的群都用这个账号")));
+    hero.append(logo, el("h1", "", "Badminton Rally"), el("p", "sub", tr("登录一次，你所有的群都用这个账号")), faces);
     const actions = el("div", "actions");
     const w = ways();
     const button = (provider, cls, text) => {
@@ -386,33 +440,61 @@
       .catch(() => {});
   }
 
-  function nextLine(g) {
-    if (g.member?.pending) return tr("已申请，等群主审核");
-    const who = g.member?.name || "";
-    const n = g.next;
-    if (!n) return who;
-    const d = new Date(`${n.date}T12:00:00`);
-    const when = `${d.getMonth() + 1}/${d.getDate()} ${WEEKDAYS[lang][d.getDay()]}`;
-    return `${who}${who ? " · " : ""}${tr(n.signedUp ? "已报名 {when}" : "下次 {when}", { when: when })}`;
-  }
-
-  function groupRow(g, sub, badge) {
-    const b = el("button", "group");
-    b.type = "button";
-    const dot = el("span", "dot");
-    dot.style.background = g.color || "#d38a6c";
-    const text = el("span", "text");
-    text.append(el("b", "", g.name));
-    if (sub) text.append(el("small", "", sub));
-    b.append(dot, text);
-    if (badge) b.append(el("span", `badge ${badge.cls}`, badge.text));
-    const arrow = el("span", "arrow", "›");
-    arrow.setAttribute("aria-hidden", "true");
-    b.append(arrow);
+  const money = (cents) => `$${(cents / 100).toFixed(2)}`;
+  const go = (b, g, path) => {
     b.onclick = () => {
       b.disabled = true;
-      enter(g);
+      enter(g, path);
     };
+  };
+
+  /**
+   * One group as a tile: in its colours, the date of its next event in big type, 已报名 or not,
+   * and what is owed there. A group not joined yet (or waiting for approval) is a plain tile.
+   */
+  function groupTile(g, sub) {
+    const b = el("button", "tile");
+    b.type = "button";
+    go(b, g);
+    const name = el("b", "name", g.name);
+    if (g.member?.pending || sub !== undefined) {
+      b.classList.add("quiet");
+      const face = el("span", "face", [...g.name][0].toUpperCase());
+      face.style.background = fill(coloursOf(g));
+      b.append(face, name);
+      if (g.member?.pending) {
+        b.append(el("small", "", tr("已申请，等群主审核")), el("span", "pill", tr("审核中")));
+      } else if (sub) b.append(el("small", "", sub));
+      return b;
+    }
+    b.style.background = fill(coloursOf(g));
+    b.append(name);
+    const cents = g.member?.unpaidCents || 0;
+    const n = g.next;
+    const chips = el("span", "chips");
+    if (n) {
+      const d = new Date(`${n.date}T12:00:00`);
+      b.append(
+        el("span", "date", `${d.getMonth() + 1}/${d.getDate()}`),
+        el("small", "", `${WEEKDAYS[lang][d.getDay()]} ${n.startTime || ""}`.trim()),
+      );
+      chips.append(el("span", "chip", n.signedUp ? `✓ ${tr("已报名")}` : tr("未报名")));
+    } else {
+      b.append(el("small", "later", tr("暂无活动")));
+    }
+    if (cents > 0) chips.append(el("span", "chip owe", money(cents)));
+    if (chips.children.length) b.append(chips);
+    b.setAttribute(
+      "aria-label",
+      [
+        g.name,
+        n ? `${n.date} ${n.startTime || ""}` : tr("暂无活动"),
+        n?.signedUp ? tr("已报名") : "",
+        cents ? tr("待付 {amount}", { amount: money(cents) }) : "",
+      ]
+        .filter(Boolean)
+        .join("，"),
+    );
     return b;
   }
 
@@ -472,16 +554,11 @@
   function draw(pass, account, groups, mine, loading) {
     app.replaceChildren();
     app.className = "";
-    const top = el("div", "top");
-    top.append(el("h1", "", tr("我的群")));
     const who = el("button", "account");
     who.type = "button";
     if (pass) {
       // A long address gives way; 退出 always shows.
-      who.append(
-        el("span", "mail", account.email || ""),
-        el("span", "", `${account.email ? "\u00a0·\u00a0" : ""}${tr("退出")}`),
-      );
+      who.append(el("span", "mail", account.email || ""), el("span", "", `${account.email ? " · " : ""}${tr("退出")}`));
       who.setAttribute("aria-label", tr("已登录 {email}，退出登录", { email: account.email || "" }));
       who.onclick = () => {
         if (who.dataset.sure) return signOut().then(loginPage);
@@ -493,27 +570,21 @@
       who.textContent = tr("登录");
       who.onclick = loginPage;
     }
-    top.append(who);
-    app.append(top);
+    app.append(who, el("h1", "", tr("我的群")));
+
+    const tiles = el("div", "tiles");
     const listed = new Set(groups.map((g) => g.origin));
     groups.forEach((g) => {
-      const cents = g.member?.unpaidCents || 0;
-      app.append(
-        groupRow(
-          g,
-          nextLine(g),
-          g.member?.pending
-            ? { cls: "pending", text: tr("审核中") }
-            : cents > 0
-              ? { cls: "owed", text: tr("待付 {amount}", { amount: `$${(cents / 100).toFixed(2)}` }) }
-              : null,
-        ),
-      );
+      tiles.append(groupTile(g));
     });
     const extra = mine.filter((g) => !listed.has(g.origin));
     extra.forEach((g) => {
-      app.append(groupRow(g, g.own ? tr("用另一个账号登录") : pass ? tr("还没有加入") : "", null));
+      tiles.append(groupTile(g, g.own ? tr("用另一个账号登录") : pass ? tr("还没有加入") : ""));
     });
+    const add = el("button", "tile add");
+    add.type = "button";
+    add.append(el("span", "plus", "+"), el("b", "", tr("扫码加入新群")));
+    add.onclick = scan;
     if (!groups.length && !extra.length)
       app.append(
         el(
@@ -524,17 +595,40 @@
             : tr("还没有找到你加入的群。扫群主或群友分享的群二维码（活动二维码也可以）申请加入。"),
         ),
       );
-    const scanButton = el("button", "scan", tr("扫码加入新群"));
-    scanButton.type = "button";
-    scanButton.onclick = scan;
-    app.append(scanButton);
+    tiles.append(add);
+    app.append(tiles);
+
+    // What is owed, all groups together; tapping it opens the (first) group that is owed.
+    const owing = groups.filter((g) => !g.member?.pending && (g.member?.unpaidCents || 0) > 0);
+    if (owing.length) {
+      const total = owing.reduce((s, g) => s + g.member.unpaidCents, 0);
+      const bill = el("button", "bill");
+      bill.type = "button";
+      const text = el("span", "text");
+      text.append(
+        el("b", "", money(total)),
+        el(
+          "small",
+          "",
+          owing.length === 1
+            ? tr("{name} · 待付款", { name: owing[0].name })
+            : tr("{n} 个群待付款", { n: owing.length }),
+        ),
+      );
+      bill.append(text, el("span", "pay", tr("去付款")));
+      go(bill, owing[0], "/");
+      app.append(bill);
+    }
+
     // Development builds: the groups by name, as a simulator has no camera. The store build lists none.
     const dev = C.groups.filter((g) => !listed.has(g.origin) && !extra.some((x) => x.origin === g.origin));
     if (dev.length) {
       app.append(el("p", "note", tr("或者直接选（开发版，正式版只留扫码）：")));
+      const more = el("div", "tiles");
       dev.forEach((g) => {
-        app.append(groupRow(g, g.test ? tr("测试") : "", null));
+        more.append(groupTile(g, g.test ? tr("测试") : ""));
       });
+      app.append(more);
     }
   }
 
