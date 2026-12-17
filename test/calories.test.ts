@@ -194,7 +194,10 @@ describe("卡路里", () => {
     await anon.call(`${bob.base}/calories/board`, { on: false });
     expect(await board()).toEqual([{ rank: 1, name: "Alice", value: 400, avatar: null }]);
 
-    // 已结清 shows it too.
+    // 已结清 shows it too, once it is no longer 刚打完 (a day after the end).
+    await env.DB.prepare("UPDATE events SET end_at = ? WHERE id = ?")
+      .bind(new Date(Date.now() - 25 * 3600_000).toISOString(), e.id)
+      .run();
     const { history } = (await anon.call(`${bob.base}/events`)).data;
     expect(history.find((h: { id: number }) => h.id === e.id)?.kcal).toBe(500);
 

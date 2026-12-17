@@ -42,7 +42,7 @@ import { siteCardText } from "../../shared/shareCard";
 import { SwipeSection } from "../Swipe";
 import { SpendingCard, thisYear } from "../Stats";
 import { YearReviewTop } from "../YearReview";
-import { JustPlayedCard, JustPlayedStrip, jpMock, justPlayedOf } from "../JustPlayed";
+import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { HeartIcon, LikeRow } from "../Likes";
 import { CalorieRow, CaloriesPage, FlameIcon, FlameOutline, caloriesShown, kcalText } from "../Calories";
 import { Panel } from "../Panel";
@@ -355,27 +355,16 @@ function MyEvents(props: { base: string; board?: ComponentChildren }) {
           ...r.history,
         ].sort((a, b) => byTime(b, a));
         const played = justPlayedOf(r.events);
-        const mock = jpMock();
         return (
           <>
             <AppBadge count={r.events.filter((e) => e.payment && e.payment.status !== "paid").length} />
-            {mock === "A" && played.length > 0 && (
+            {/* 刚打完 (Ke Li 2026-12-17): 卡路里 and 点赞 on top, before 报名中. */}
+            {played.length > 0 && (
               <div class="card-grid jp-grid">
                 {played.map((e) => (
                   <JustPlayedCard key={e.id} base={props.base} e={e} onChange={reload} />
                 ))}
               </div>
-            )}
-            {mock === "C" && played.map((e) => <JustPlayedStrip key={e.id} e={e} />)}
-            {mock === "B" && played.length > 0 && (
-              <>
-                <SectionTitle>{t("刚打完")}</SectionTitle>
-                <div class="card-grid">
-                  {played.map((e) => (
-                    <SignupCard key={e.id} base={props.base} e={e} onChange={reload} />
-                  ))}
-                </div>
-              </>
             )}
             <SectionTitle>{t("报名中")}</SectionTitle>
             {open.length === 0 && (

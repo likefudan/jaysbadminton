@@ -118,6 +118,12 @@ describe("无需收款", () => {
     await endDueNoFeeEvents(env);
     expect((await status(e.id)).status).toBe("settled");
     expect((await status(plain.id)).status).toBe("closed"); // waits for Finalize as before
+    // 刚打完: on top for a day (点赞, 卡路里), then in history.
+    const now = await new Client().call(`${alice.base}/events`);
+    expect(now.data.events.find((x: { id: number }) => x.id === e.id)).toMatchObject({ justPlayed: true });
+    await env.DB.prepare("UPDATE events SET end_at = ? WHERE id = ?")
+      .bind(new Date(Date.now() - 25 * 3600_000).toISOString(), e.id)
+      .run();
     const mine = await new Client().call(`${alice.base}/events`);
     expect(mine.data.history).toEqual([expect.objectContaining({ id: e.id, noFee: true, amountCents: null })]);
     const log = await ctx.admin.call(`${ctx.base}/events/${e.id}/audit`);

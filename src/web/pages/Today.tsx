@@ -8,7 +8,7 @@ import { Empty, Load, Page } from "../components";
 import { friendCount, mineStatus, monthDay } from "../events";
 import { useApi } from "../hooks";
 import { currentLang, t, weekdayOf } from "../i18n";
-import { JustPlayedCard, JustPlayedStrip, jpMock, justPlayedOf } from "../JustPlayed";
+import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { LotteryCard } from "../Lottery";
 import { PushPrompt } from "../Push";
 import { clock } from "../Stay";
@@ -68,7 +68,6 @@ function Body(props: {
   home: HomeResponse | null;
 }) {
   const played = justPlayedOf(props.events);
-  const mock = jpMock();
   const now = toPacific(new Date());
   const ahead = (e: MyEvent) => e.date > now.date || (e.date === now.date && e.endTime > now.time);
   const mine = props.events
@@ -81,18 +80,13 @@ function Body(props: {
   return (
     <div class="sp-today">
       <AppBadge count={owing.length} />
-      {mock === "A" &&
-        played.map((e) => <JustPlayedCard key={e.id} base={BASE} e={e} onChange={props.reload} />)}
-      {mock === "C" && played.map((e) => <JustPlayedStrip key={e.id} e={e} />)}
+      {/* 刚打完 (Ke Li 2026-12-17): 卡路里 and 点赞 first, while they are still to do. */}
+      {played.map((e) => (
+        <JustPlayedCard key={e.id} base={BASE} e={e} onChange={props.reload} />
+      ))}
       {/* Two halves side by side on a wide screen (a computer), one after the other on a phone. */}
       <div class="sp-half">
-        {mock === "B" && played[0] ? (
-          <Poster e={played[0]} today={now.date} signedUp played />
-        ) : next ? (
-          <Poster e={next} today={now.date} signedUp={next === mine[0]} />
-        ) : (
-          <Empty>{t("暂时没有活动")}</Empty>
-        )}
+        {next ? <Poster e={next} today={now.date} signedUp={next === mine[0]} /> : <Empty>{t("暂时没有活动")}</Empty>}
         <Numbers me={props.me} today={now.date} profile={props.profile} home={props.home} />
       </div>
       {(owing.length > 0 || more.length > 0) && (
@@ -140,10 +134,10 @@ function dayWord(date: string, today: string): { big: string; small: string } {
 }
 
 /** The next event as one big block of the group's colour: when, what, where, how many, and the way in. */
-function Poster(props: { e: MyEvent; today: string; signedUp: boolean; played?: boolean }) {
+function Poster(props: { e: MyEvent; today: string; signedUp: boolean }) {
   const e = props.e;
   const day = dayWord(e.date, props.today);
-  const status = props.played ? { label: t("刚打完") } : props.signedUp ? mineStatus(e) : null;
+  const status = props.signedUp ? mineStatus(e) : null;
   const names = (e.roster ?? []).filter((r) => !r.friendOf).map((r) => r.name);
   return (
     <a class="sp-poster" href={`/e/${e.code}`}>
@@ -153,7 +147,7 @@ function Poster(props: { e: MyEvent; today: string; signedUp: boolean; played?: 
           {status && <Tick />}
           {status?.label ?? t("报名中")}
         </span>
-        <span class="sp-kicker">{props.played ? t("点个赞 · 读取卡路里") : t("下一场")}</span>
+        <span class="sp-kicker">{t("下一场")}</span>
       </span>
       <span class="sp-poster-when">
         {day.big}

@@ -2078,11 +2078,3 @@ html.sport .jp-kicker {
 html.sport .jp-card .kcal-row {
   border-radius: 18px;
 }
-html.sport .jp-strip {
-  border-radius: 20px;
-}
-.jp-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}

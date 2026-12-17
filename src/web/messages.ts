@@ -1549,10 +1549,4 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   历史: { tw: "歷史", en: "Past" },
   我报名的: { tw: "我報名的", en: "I'm going" },
   刚打完: { tw: "剛打完", en: "Just played" },
-  已点赞: { tw: "已點讚", en: "Liked" },
-  "点个赞 · 读取卡路里": { tw: "點個讚 · 讀取卡路里", en: "Give likes · Read calories" },
-  "{when} 的活动：还可以点赞、读取卡路里": {
-    tw: "{when} 的活動：還可以點讚、讀取卡路里",
-    en: "{when}: you can still give likes and read calories",
-  },
 };

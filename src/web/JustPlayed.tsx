@@ -1,29 +1,27 @@
 import type { MyEvent } from "../shared/types";
-import { CalorieRow, FlameIcon } from "./Calories";
+import { CalorieRow } from "./Calories";
 import { monthDay } from "./events";
+import { isIos } from "./Install";
 import { t, weekdayOf } from "./i18n";
-import { HeartIcon, LikeRow } from "./Likes";
+import { LikeRow } from "./Likes";
 import { clock } from "./Stay";
 
-/** MOCKUP ONLY: which option the screenshots show (A card, B stays in place, C strip). */
-export function jpMock(): "A" | "B" | "C" {
-  try {
-    const v = localStorage.getItem("jp-mock");
-    return v === "B" || v === "C" ? v : "A";
-  } catch {
-    return "A";
-  }
-}
+/** Something for the card to show: 点赞 still open or already given/got, or 卡路里 read or readable here. */
+const hasRows = (e: MyEvent) =>
+  (e.likes != null && (e.likes.open || e.likes.received > 0 || e.likes.given > 0)) ||
+  e.kcal != null ||
+  (e.kcalOpen && isIos());
 
-/** 刚打完 first, newest first. */
+/** 刚打完 ones, newest first. */
 export const justPlayedOf = (events: MyEvent[]) =>
   events
-    .filter((e) => e.justPlayed)
+    .filter((e) => e.justPlayed && hasRows(e))
     .sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`));
 
 /**
- * 刚打完 (Ke Li 2026-12-17): an event that just ended keeps 卡路里 and 点赞 on top of the list for a
- * while (as long as likes may be given, at least a day), paid or not, so nobody has to dig in 历史.
+ * 刚打完 (Ke Li 2026-12-17, option A): an event they just played keeps 卡路里 and 点赞 on top of
+ * 今天, 活动 and 我的活动 for a while (as long as likes may be given, at least a day), paid or not,
+ * so nobody has to look for it in 历史. The header opens the event's own page.
  */
 export function JustPlayedCard(props: { base: string; e: MyEvent; onChange: () => void }) {
   const e = props.e;
@@ -41,24 +39,5 @@ export function JustPlayedCard(props: { base: string; e: MyEvent; onChange: () =
       <CalorieRow base={props.base} e={e} onChange={props.onChange} />
       <LikeRow base={props.base} e={e} onChange={props.onChange} />
     </section>
-  );
-}
-
-/** Option C: one thin line that leads to the event's own page. */
-export function JustPlayedStrip(props: { e: MyEvent }) {
-  const e = props.e;
-  return (
-    <a class="jp-strip" href={`/e/${e.code}`}>
-      <span class="jp-icons">
-        <HeartIcon size={16} />
-        <FlameIcon size={16} />
-      </span>
-      <span>
-        {t("{when} 的活动：还可以点赞、读取卡路里", { when: `${monthDay(e.date)} ${e.title || e.location}` })}
-      </span>
-      <span class="jp-more" aria-hidden="true">
-        ›
-      </span>
-    </a>
   );
 }

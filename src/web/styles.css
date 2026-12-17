@@ -9018,30 +9018,3 @@ html.no-zoom body {
 .jp-grid {
   margin-bottom: 8px;
 }
-.jp-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius);
-  background: var(--acc-soft);
-  border: 1px solid var(--acc-line);
-  color: var(--text);
-  font-size: 14px;
-  text-decoration: none;
-}
-.jp-strip > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-.jp-icons {
-  display: inline-flex;
-  gap: 2px;
-}
-.jp-icons .heart {
-  color: var(--heart);
-}
-.jp-icons .flame {
-  color: var(--flame);
-}
