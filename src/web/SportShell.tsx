@@ -157,9 +157,8 @@ export function SportPage(props: PageProps) {
       <main>
         {top ? (
           <div class="sp-head">
-            {(named || props.title !== site) && (
-              <p class="sp-eyebrow">{tab === "today" && named ? fmtDate(toPacific(new Date()).date, false) : site}</p>
-            )}
+            {/* The group's name is in the pill above; only 今天 says the date here. */}
+            {tab === "today" && named && <p class="sp-eyebrow">{fmtDate(toPacific(new Date()).date, false)}</p>}
             <h1>{named ?? props.title}</h1>
             {!named && props.subtitle && <p class="subtitle">{props.subtitle}</p>}
           </div>
