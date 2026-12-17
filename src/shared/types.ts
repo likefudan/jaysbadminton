@@ -327,6 +327,11 @@ export interface MyEvent extends EventSummary {
   kcalUpdate: boolean;
   /** The Shortcut's iCloud link from 设置, while 读取 is offered; empty otherwise. */
   kcalInstall: string;
+  /**
+   * 刚打完: they played it and it ended a little while ago (while 点赞 is open, at least a day), so
+   * it shows on top with 点赞 and 卡路里 at hand, paid or not.
+   */
+  justPlayed: boolean;
   /** 点赞: once it is over, for members who played themselves; null otherwise. */
   likes: LikeSummary | null;
   /** 比分: once it starts, for members on the list themselves; null otherwise or when there is nothing to show. */

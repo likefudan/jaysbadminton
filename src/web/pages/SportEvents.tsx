@@ -9,6 +9,7 @@ import { Empty, Load, Page } from "../components";
 import { friendCount, monthDay } from "../events";
 import { useApi } from "../hooks";
 import { t, weekdayOf } from "../i18n";
+import { JustPlayedCard, JustPlayedStrip, jpMock, justPlayedOf } from "../JustPlayed";
 import { HeartIcon } from "../Likes";
 import { LotteryCard } from "../Lottery";
 import { buzz } from "../native";
@@ -39,7 +40,7 @@ function savedSeg(): Seg {
  */
 export function SportEvents() {
   const [me] = useApi<MeResponse>(`${BASE}/me`);
-  const [res] = useApi<MyEventsResponse>(`${BASE}/events`);
+  const [res, reload] = useApi<MyEventsResponse>(`${BASE}/events`);
   const [seg, setSeg] = useState<Seg>(savedSeg);
   function pick(next: Seg) {
     if (next === seg) return;
@@ -69,7 +70,7 @@ export function SportEvents() {
                 {t("历史")}
               </button>
             </div>
-            <Load result={res}>{(r) => (seg === "next" ? <Next r={r} /> : <History r={r} />)}</Load>
+            <Load result={res}>{(r) => (seg === "next" ? <Next r={r} reload={reload} /> : <History r={r} />)}</Load>
             <ShareCardButton text={siteCardText(location.origin, t)} />
           </>
         )}
@@ -82,8 +83,10 @@ export function SportEvents() {
 const upcoming = (e: MyEvent) => e.status === "open" || (e.noFee && e.status === "closed");
 const onIt = (e: MyEvent) => e.selfSignedUp || friendCount(e) > 0 || !!e.broughtBy;
 
-function Next(props: { r: MyEventsResponse }) {
+function Next(props: { r: MyEventsResponse; reload: () => void }) {
   const r = props.r;
+  const played = justPlayedOf(r.events);
+  const mock = jpMock();
   const coming = r.events.filter(upcoming).sort(byTime);
   const mine = coming.filter(onIt);
   const open = coming.filter((e) => !onIt(e));
@@ -91,7 +94,10 @@ function Next(props: { r: MyEventsResponse }) {
   return (
     <>
       <AppBadge count={r.events.filter((e) => e.payment && e.payment.status !== "paid").length} />
-      {coming.length === 0 && owing.length === 0 && (
+      {mock === "A" && played.map((e) => <JustPlayedCard key={e.id} base={BASE} e={e} onChange={props.reload} />)}
+      {mock === "C" && played.map((e) => <JustPlayedStrip key={e.id} e={e} />)}
+      {mock === "B" && played.length > 0 && <Section title={t("刚打完")} events={played} played />}
+      {coming.length === 0 && owing.length === 0 && played.length === 0 && (
         <Empty>
           {r.events.length === 0 && r.history.length === 0 ? t("还没有报名过活动") : t("暂时没有可以报名的活动")}
         </Empty>
@@ -103,7 +109,7 @@ function Next(props: { r: MyEventsResponse }) {
   );
 }
 
-function Section(props: { title: string; events: MyEvent[] }) {
+function Section(props: { title: string; events: MyEvent[]; played?: boolean }) {
   if (props.events.length === 0) return null;
   return (
     <>
@@ -119,7 +125,7 @@ function Section(props: { title: string; events: MyEvent[] }) {
                 {e.title && ` · ${e.location}`} · {t("共 {n} 人", { n: e.headcount })}
               </>
             }
-            tag={<Tag e={e} />}
+            tag={props.played ? <PlayedTag e={e} /> : <Tag e={e} />}
           />
         ))}
       </div>
@@ -137,6 +143,18 @@ function Tag(props: { e: MyEvent }) {
   if (e.selfSignedUp || e.broughtBy) return <span class="sp-tag ok">{t("已报名")}</span>;
   if (friendCount(e) > 0) return <span class="sp-tag ok">{t("朋友已报名")}</span>;
   return <span class="sp-tag go">{t("报名")}</span>;
+}
+
+/** Option B: what is still to do on a just-played one. */
+function PlayedTag(props: { e: MyEvent }) {
+  const e = props.e;
+  return (
+    <span class="sp-tag go jp-tag">
+      {e.likes?.open && <HeartIcon size={13} filled={(e.likes?.given ?? 0) > 0} />}
+      {e.kcalOpen && e.kcal == null && <FlameIcon size={13} />}
+      {e.likes?.open && (e.likes.given > 0 ? t("已点赞") : t("点个赞"))}
+    </span>
+  );
 }
 
 function History(props: { r: MyEventsResponse }) {
