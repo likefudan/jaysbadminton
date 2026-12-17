@@ -1548,4 +1548,5 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   谁会来: { tw: "誰會來", en: "Who's coming" },
   历史: { tw: "歷史", en: "Past" },
   我报名的: { tw: "我報名的", en: "I'm going" },
+  刚打完: { tw: "剛打完", en: "Just played" },
 };

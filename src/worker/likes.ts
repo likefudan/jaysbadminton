@@ -53,6 +53,18 @@ export function likeOpen(e: Pick<EventRow, "status" | "end_at">, hours: number, 
   return at.getTime() >= end && at.getTime() <= end + hours * HOUR;
 }
 
+/** Hours after the end that a just-played event stays on top even when 点赞 closes sooner (calories). */
+export const JUST_PLAYED_MIN_HOURS = 24;
+
+/**
+ * 刚打完 (Ke Li 2026-12-17): an event that ended a little while ago stays with the coming ones,
+ * whether paid or not, so 点赞 and 读取卡路里 are at hand: for as long as likes may be given, and
+ * at least a day.
+ */
+export function justPlayed(e: Pick<EventRow, "status" | "end_at">, hours: number, at = new Date()): boolean {
+  return likeOpen(e, Math.max(hours, JUST_PLAYED_MIN_HOURS), at);
+}
+
 /** It is over (likes may have been given), and wasn't cancelled. */
 export const likeShown = (e: Pick<EventRow, "status" | "end_at">, at = new Date()) =>
   e.status !== "cancelled" && at.getTime() >= Date.parse(e.end_at);

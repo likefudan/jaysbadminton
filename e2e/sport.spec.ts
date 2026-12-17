@@ -484,3 +484,27 @@ test("in the app, the group's name opens 我的群 as a sheet on the page; anoth
   await sheet.getByRole("button", { name: /SBBC/ }).click();
   await left;
 });
+
+/** 刚打完 (Ke Li 2026-12-17): on top of 今天 and of 活动 › 即将开始, with 点个赞 at hand. */
+test("a just-played event stays on top of 今天 and 活动 with 点赞", async ({ page }) => {
+  await member(page);
+  const played = {
+    ...event,
+    id: 7,
+    code: "26-1116",
+    title: "下午场",
+    status: "settled",
+    justPlayed: true,
+    likes: { open: true, max: 2, given: 0, received: 0 },
+  };
+  await page.route("**/api/m/session/events", (route) =>
+    route.fulfill({ json: { events: [played, event, open], history: [], friendCap: 2 } }),
+  );
+  await page.goto("/");
+  const card = page.locator(".jp-card");
+  await expect(card).toContainText("刚打完");
+  await expect(card.getByRole("button", { name: "点个赞" })).toBeVisible();
+  await page.locator('a[href="/me"]').last().click();
+  await expect(page.getByRole("tab", { name: "即将开始" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".jp-card")).toContainText("下午场");
+});

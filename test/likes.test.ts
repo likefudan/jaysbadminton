@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { toPacific } from "../src/shared/time";
 import { likeCap } from "../src/shared/rules";
-import { likeOpen } from "../src/worker/likes";
+import { JUST_PLAYED_MIN_HOURS, justPlayed, likeOpen } from "../src/worker/likes";
 import { Client, approveMember, createTestEvent, setUpAdmin } from "./helpers";
 
 const anon = new Client();
@@ -151,5 +151,37 @@ describe("点赞", () => {
 
     await env.DB.prepare("UPDATE events SET status = 'cancelled' WHERE id = ?").bind(e.id).run();
     expect((await anon.call(`${amy.base}/events/${e.id}/likes`)).status).toBe(400);
+  });
+
+  it("keeps a just-played event out of 历史 while 点赞 is open, at least a day, paid or not", async () => {
+    const end = new Date("2026-11-01T05:00:00Z");
+    const ev = { status: "settled" as const, end_at: end.toISOString() };
+    const at = (h: number) => new Date(end.getTime() + h * HOUR);
+    expect(justPlayed(ev, 2, at(JUST_PLAYED_MIN_HOURS))).toBe(true);
+    expect(justPlayed(ev, 2, at(JUST_PLAYED_MIN_HOURS + 0.01))).toBe(false);
+    expect(justPlayed(ev, 48, at(47))).toBe(true);
+    expect(justPlayed({ ...ev, status: "cancelled" as const }, 24, at(1))).toBe(false);
+
+    const { e, people } = await played(["Amy", "Bob"]);
+    const [amy, bob] = people as [(typeof people)[0], (typeof people)[0]];
+    // Over and nothing owed (settled): still among the current ones, marked 刚打完.
+    await env.DB.prepare("UPDATE events SET status = 'settled' WHERE id = ?").bind(e.id).run();
+    const mine = (await anon.call(`${amy.base}/events`)).data;
+    expect(mine.history.map((h: { id: number }) => h.id)).not.toContain(e.id);
+    expect(mine.events.find((x: { id: number }) => x.id === e.id)).toMatchObject({
+      justPlayed: true,
+      likes: { open: true },
+    });
+    // Marked absent: not theirs to like, so it goes to 历史 as before.
+    await env.DB.prepare("UPDATE registrations SET attended = 0 WHERE event_id = ? AND member_id = ?")
+      .bind(e.id, bob.id)
+      .run();
+    expect((await anon.call(`${bob.base}/events`)).data.history.map((h: { id: number }) => h.id)).toContain(e.id);
+    // A day and more later it is in 历史.
+    const old = new Date(Date.now() - (JUST_PLAYED_MIN_HOURS + 1) * HOUR).toISOString();
+    await env.DB.prepare("UPDATE events SET end_at = ? WHERE id = ?").bind(old, e.id).run();
+    const later = (await anon.call(`${amy.base}/events`)).data;
+    expect(later.history.map((h: { id: number }) => h.id)).toContain(e.id);
+    expect(later.events.some((x: { id: number }) => x.id === e.id)).toBe(false);
   });
 });

@@ -119,3 +119,39 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
   await expect(row.getByRole("button", { name: "修改" })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-after.png` });
 });
+
+/** 刚打完 (Ke Li 2026-12-17): paid and over, it stays on top of 我的活动 with 点个赞 at hand. */
+test("a just-played event stays on top of 我的活动 with 点赞", async ({ page }) => {
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
+  await page.route("**/api/m/tok/me", (route) =>
+    route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
+  );
+  for (const path of ["profile", "stats", "push"])
+    await page.route(`**/api/m/tok/${path}`, (route) =>
+      route.fulfill({ status: 503, json: { error: { message: "x" } } }),
+    );
+  await page.route("**/api/m/tok/events", (route) =>
+    route.fulfill({
+      json: {
+        events: [
+          {
+            ...event({ open: true, max: 2, given: 0, received: 0 }),
+            status: "settled",
+            title: "下午场",
+            justPlayed: true,
+          },
+        ],
+        history: [],
+        friendCap: 2,
+      },
+    }),
+  );
+  await page.goto("/m/tok");
+  const card = page.locator(".jp-card");
+  await expect(card).toContainText("刚打完");
+  await expect(card).toContainText("下午场");
+  await expect(card.getByRole("button", { name: "点个赞" })).toBeVisible();
+  // Above 报名中.
+  const top = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!.y;
+  expect(await top(card)).toBeLessThan(await top(page.getByRole("heading", { name: "报名中" })));
+});

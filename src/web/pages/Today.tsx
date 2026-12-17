@@ -8,6 +8,7 @@ import { Empty, Load, Page } from "../components";
 import { friendCount, mineStatus, monthDay } from "../events";
 import { useApi } from "../hooks";
 import { currentLang, t, weekdayOf } from "../i18n";
+import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { LotteryCard } from "../Lottery";
 import { PushPrompt } from "../Push";
 import { clock } from "../Stay";
@@ -28,7 +29,7 @@ const dayNumber = (date: string) => Date.parse(`${date}T12:00:00Z`) / DAY;
  */
 export function Today() {
   const [me] = useApi<MeResponse>(`${BASE}/me`);
-  const [events] = useApi<MyEventsResponse>(`${BASE}/events`);
+  const [events, reload] = useApi<MyEventsResponse>(`${BASE}/events`);
   const [profile] = useApi<MemberProfile>(`${BASE}/profile`);
   const [home] = useApi<HomeResponse>("/api/public/home");
   return (
@@ -46,6 +47,7 @@ export function Today() {
                 <Body
                   me={m}
                   events={r.events}
+                  reload={reload}
                   profile={profile.state === "ok" ? profile.data : null}
                   home={home.state === "ok" ? home.data : null}
                 />
@@ -58,7 +60,14 @@ export function Today() {
   );
 }
 
-function Body(props: { me: MeResponse; events: MyEvent[]; profile: MemberProfile | null; home: HomeResponse | null }) {
+function Body(props: {
+  me: MeResponse;
+  events: MyEvent[];
+  reload: () => void;
+  profile: MemberProfile | null;
+  home: HomeResponse | null;
+}) {
+  const played = justPlayedOf(props.events);
   const now = toPacific(new Date());
   const ahead = (e: MyEvent) => e.date > now.date || (e.date === now.date && e.endTime > now.time);
   const mine = props.events
@@ -71,6 +80,10 @@ function Body(props: { me: MeResponse; events: MyEvent[]; profile: MemberProfile
   return (
     <div class="sp-today">
       <AppBadge count={owing.length} />
+      {/* 刚打完 (Ke Li 2026-12-17): 卡路里 and 点赞 first, while they are still to do. */}
+      {played.map((e) => (
+        <JustPlayedCard key={e.id} base={BASE} e={e} onChange={props.reload} />
+      ))}
       {/* Two halves side by side on a wide screen (a computer), one after the other on a phone. */}
       <div class="sp-half">
         {next ? <Poster e={next} today={now.date} signedUp={next === mine[0]} /> : <Empty>{t("暂时没有活动")}</Empty>}

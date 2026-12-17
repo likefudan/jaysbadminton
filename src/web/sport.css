@@ -2062,3 +2062,19 @@ html.sport .sp-settle > .button.block:not(.secondary) {
   width: 100%;
   margin: 0;
 }
+
+/* 刚打完 in the new look: a rounded card like the others, above everything. */
+html.sport .jp-card {
+  margin: 0 0 12px;
+  padding: 14px 14px 12px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+html.sport .jp-kicker {
+  background: var(--sp-colour, var(--acc));
+}
+html.sport .jp-card .kcal-row {
+  border-radius: 18px;
+}

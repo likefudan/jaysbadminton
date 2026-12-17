@@ -9,6 +9,7 @@ import { Empty, Load, Page } from "../components";
 import { friendCount, monthDay } from "../events";
 import { useApi } from "../hooks";
 import { t, weekdayOf } from "../i18n";
+import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { HeartIcon } from "../Likes";
 import { LotteryCard } from "../Lottery";
 import { buzz } from "../native";
@@ -39,7 +40,7 @@ function savedSeg(): Seg {
  */
 export function SportEvents() {
   const [me] = useApi<MeResponse>(`${BASE}/me`);
-  const [res] = useApi<MyEventsResponse>(`${BASE}/events`);
+  const [res, reload] = useApi<MyEventsResponse>(`${BASE}/events`);
   const [seg, setSeg] = useState<Seg>(savedSeg);
   function pick(next: Seg) {
     if (next === seg) return;
@@ -69,7 +70,7 @@ export function SportEvents() {
                 {t("历史")}
               </button>
             </div>
-            <Load result={res}>{(r) => (seg === "next" ? <Next r={r} /> : <History r={r} />)}</Load>
+            <Load result={res}>{(r) => (seg === "next" ? <Next r={r} reload={reload} /> : <History r={r} />)}</Load>
             <ShareCardButton text={siteCardText(location.origin, t)} />
           </>
         )}
@@ -82,8 +83,9 @@ export function SportEvents() {
 const upcoming = (e: MyEvent) => e.status === "open" || (e.noFee && e.status === "closed");
 const onIt = (e: MyEvent) => e.selfSignedUp || friendCount(e) > 0 || !!e.broughtBy;
 
-function Next(props: { r: MyEventsResponse }) {
+function Next(props: { r: MyEventsResponse; reload: () => void }) {
   const r = props.r;
+  const played = justPlayedOf(r.events);
   const coming = r.events.filter(upcoming).sort(byTime);
   const mine = coming.filter(onIt);
   const open = coming.filter((e) => !onIt(e));
@@ -91,7 +93,11 @@ function Next(props: { r: MyEventsResponse }) {
   return (
     <>
       <AppBadge count={r.events.filter((e) => e.payment && e.payment.status !== "paid").length} />
-      {coming.length === 0 && owing.length === 0 && (
+      {/* 刚打完 (Ke Li 2026-12-17): 卡路里 and 点赞 right here, before what is coming. */}
+      {played.map((e) => (
+        <JustPlayedCard key={e.id} base={BASE} e={e} onChange={props.reload} />
+      ))}
+      {coming.length === 0 && owing.length === 0 && played.length === 0 && (
         <Empty>
           {r.events.length === 0 && r.history.length === 0 ? t("还没有报名过活动") : t("暂时没有可以报名的活动")}
         </Empty>

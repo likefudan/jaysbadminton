@@ -61,7 +61,7 @@ import { avatarMode, avatarUrl, setAvatarMode, uploadAvatar } from "../avatars";
 import { siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
-import { eventLikes, likeCounts, likeOpen, likeSettings, likeSummary, setLike } from "../likes";
+import { eventLikes, justPlayed, likeCounts, likeOpen, likeSettings, likeSummary, setLike } from "../likes";
 import {
   calorieReadDays,
   caloriesOf,
@@ -228,9 +228,13 @@ memberRoutes.get("/:token/events", async (c) => {
   // 历史活动: over and paid up. Kept light (no roster or bill breakdown) so years of history stay
   // within the per-request query budget; the event's own page (/e/:code) has the full card.
   const ended = new Date().toISOString();
+  // 刚打完: one they played a little while ago stays among the current ones (MyEvent.justPlayed).
+  const played = (e: EventRow) =>
+    m.status === "active" && mine.regsOf(e.id).some((r) => r.friend_index === 0 && r.attended === 1);
   const isHistory = (e: EventRow) =>
     (e.status === "finalized" || e.status === "settled") &&
     e.end_at <= ended &&
+    !(played(e) && justPlayed(e, likeCfg.hours)) &&
     // Brought by someone (带群友): over once whoever brought them has paid.
     (mine.payOf(e.id)?.status ?? mine.broughtOf(e.id)?.status ?? "paid") === "paid";
   const history: MyHistoryEvent[] = results.filter(isHistory).map((e) => {
@@ -468,6 +472,10 @@ async function myEvents(
         kcalOpen: canRead(row, selfOn, readDays),
         kcalUpdate: canRead(row, selfOn, readDays) && shortcutOutdated(m.calorie_shortcut_v, shortcut.version),
         kcalInstall: canRead(row, selfOn, readDays) ? shortcut.url : "",
+        justPlayed:
+          m.status === "active" &&
+          rows.some((r) => r.friend_index === 0 && r.attended === 1) &&
+          justPlayed(row, likeCfg.hours),
         likes: await likeSummary(
           env,
           row,
