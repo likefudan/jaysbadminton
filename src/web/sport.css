@@ -206,24 +206,32 @@ html.sport :is(.sp-poster, .sp-owing, .sp-mini, .sp-num, .sp-pill, .sp-cir) {
   gap: 0;
   padding: 5px;
   border: 0;
-  background: rgba(20, 20, 22, 0.82);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
+  /* Frosted glass, as iOS's own tab bars (Ke Li 2026-12-17): the page shows through, blurred. */
+  background: rgba(250, 250, 252, 0.62);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
   box-shadow:
-    0 12px 30px rgba(0, 0, 0, 0.28),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    0 10px 30px rgba(0, 0, 0, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 [data-mode="dark"] .app-tabs.sp-tabs {
-  background: rgba(40, 40, 43, 0.82);
+  background: rgba(40, 40, 44, 0.58);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 .app-tabs.sp-tabs a {
   flex: none;
   width: 74px;
   max-width: none;
   gap: 2px;
-  color: rgba(255, 255, 255, 0.64);
+  color: rgba(20, 20, 24, 0.62);
   font-weight: 700;
   text-shadow: none;
+}
+[data-mode="dark"] .app-tabs.sp-tabs a {
+  color: rgba(255, 255, 255, 0.66);
 }
 .app-tabs.sp-tabs a svg {
   filter: none;
@@ -720,6 +728,10 @@ html.sport .sp-row:active {
   }
   [data-mode="dark"] .app-tabs.sp-tabs {
     background: none;
+    box-shadow: none;
+  }
+  [data-mode="dark"] .app-tabs.sp-tabs a:not(.on) {
+    color: var(--muted);
   }
   .app-tabs.sp-tabs a {
     flex-direction: row;
@@ -1062,7 +1074,7 @@ html.sport .sp-chips button:active {
   align-items: center;
   gap: 14px;
   min-height: 84px;
-  padding: 14px 84px 14px 16px;
+  padding: 14px 18px 14px 16px;
   overflow: hidden;
   border-radius: 26px;
   background: var(--sp-inv);
@@ -1088,19 +1100,33 @@ html.sport .sp-chips button:active {
   font-weight: 600;
   opacity: 0.72;
 }
-.sp-first-1 {
-  position: absolute;
-  right: 14px;
-  bottom: -22px;
+.sp-first-who {
+  flex: 1;
+}
+.sp-first-rank {
+  display: inline-block !important;
+  margin-bottom: 4px;
+  padding: 2px 9px;
+  border-radius: 10px;
   background: var(--sp-colour);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-size: 120px;
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  color: #fff;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+.sp-first-value {
+  flex: none;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sp-first-value small {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0.72;
 }
 .sp-face {
   flex: none;
@@ -1158,7 +1184,7 @@ html.sport .sp-chips button:active {
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: rgba(120, 120, 128, 0.62);
+  background: var(--sp-colour);
 }
 .sp-bar-value {
   flex: none;
@@ -1175,9 +1201,6 @@ html.sport .sp-chips button:active {
 }
 .sp-bars li.mine :is(.sp-bar-rank, .sp-bar-name, .sp-bar-value) {
   color: var(--acc-ink);
-}
-.sp-bars li.mine .sp-bar i {
-  background: var(--sp-colour);
 }
 .sp-mine-rank {
   margin: 12px 0 0;

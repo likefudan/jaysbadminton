@@ -68,15 +68,14 @@ function Race(props: { board: Leaderboard; me: string | null }) {
           <div class={first.name === props.me ? "sp-first mine" : "sp-first"}>
             <Face e={first} size={52} />
             <span class="sp-first-who">
+              <small class="sp-first-rank">{t("第 {n} 名", { n: 1 })}</small>
               <b>{first.name}</b>
-              <small>
-                {valueText(key, first.value)} {unit}
-              </small>
             </span>
-            <span class="sp-first-1" aria-hidden="true">
-              1
+            {/* The number, as big as it can be: never read as a place (Ke Li 2026-12-17). */}
+            <span class="sp-first-value">
+              {valueText(key, first.value)}
+              {unit && <small> {unit}</small>}
             </span>
-            <span class="sr-only">{t("第 {n} 名", { n: 1 })}</span>
           </div>
           {list.length > 1 && (
             <ol class="sp-bars">
