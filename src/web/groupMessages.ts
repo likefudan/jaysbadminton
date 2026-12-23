@@ -165,4 +165,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "停用「{name}」？群裡的人會打不開它，資料都留著，隨時可以恢復。",
     en: 'Stop "{name}"? Its members won\'t be able to open it. Its data is kept and you can resume it any time.',
   },
+  "连接 Telegram": { tw: "連線 Telegram", en: "Connect Telegram" },
+  "报名截止、催款这些提醒会发到那里": {
+    tw: "報名截止、催款這些提醒會發到那裡",
+    en: "Sign-up deadlines, payment reminders and other notices go there",
+  },
 };

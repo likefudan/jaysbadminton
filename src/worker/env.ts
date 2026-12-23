@@ -38,6 +38,8 @@ export interface Env {
   /** From BotFather, pushed from the GitHub secret (production and the test site). Sites from sites.json
    *  have none: their Owner saves the bot in 设置 (telegram.ts botToken). Notifications wait for either. */
   TELEGRAM_BOT_TOKEN?: string;
+  /** For a group under /g/: the website's own bot, which it uses until its Owner saves another (telegram.ts). */
+  SHARED_BOT_TOKEN?: string;
   /** Google Places (New) key for address suggestions; Photon is used while it is missing. */
   GOOGLE_MAPS_API_KEY?: string;
   RESEND_API_KEY?: string;

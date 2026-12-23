@@ -16,7 +16,7 @@ import { appNames, isStaging } from "./site";
 import { appNameFor, isSiteLang } from "../shared/rules";
 import { SECURITY_HEADERS } from "../shared/security";
 import { checkExportKey } from "./sheets";
-import { handleUpdate, webhookSecret } from "./telegram";
+import { handleSharedUpdate, handleUpdate, webhookSecret } from "./telegram";
 import { adminRoutes } from "./routes/admin";
 import { groupRoutes } from "./routes/groups";
 import { memberRoutes } from "./routes/member";
@@ -118,7 +118,7 @@ app.post("/api/telegram/webhook", async (c) => {
   if (c.req.header("X-Telegram-Bot-Api-Secret-Token") !== (await webhookSecret(c.env)))
     return c.json({ ok: false }, 403);
   try {
-    await handleUpdate(c.env, await c.req.json());
+    await (c.env.DIRECTORY ? handleSharedUpdate : handleUpdate)(c.env, await c.req.json());
   } catch (err) {
     console.error("telegram update failed:", err);
   }
