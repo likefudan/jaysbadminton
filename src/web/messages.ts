@@ -50,6 +50,10 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你之前關掉了 App 的通知。請在 iPhone 設定 › 通知 › Badminton Rally 裡允許通知。",
     en: "You turned off notifications for the app. Allow them in iPhone Settings › Notifications › Badminton Rally.",
   },
+  "这个群已经停用，有问题请联系网站维护者。": {
+    tw: "這個群已經停用，有問題請聯絡網站維護者。",
+    en: "This group has been stopped. Contact the site's maintainer with any questions.",
+  },
   我的群: { tw: "我的群", en: "My groups" },
   我已经在这个群里: { tw: "我已經在這個群裡", en: "I'm already in this group" },
   "你在这个群登记的可能是另一个 Google 账号。用它登录一次，以后在 App 里打开这个群就是它。": {

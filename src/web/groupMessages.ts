@@ -13,10 +13,11 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "建群申請審核中，有結果會寄電子郵件告訴你。",
     en: "Your application is being reviewed. We'll email you the result.",
   },
-  "建群申请已通过。建群的页面还在做，做好后就能在这里建群。": {
-    tw: "建群申請已通過。建群的頁面還在做，做好後就能在這裡建群。",
-    en: "Approved. The page for starting your group is still being built; you'll find it here.",
+  "建群申请已通过，现在就可以建群。": {
+    tw: "建群申請已通過，現在就可以建群。",
+    en: "Your application is approved. You can start your group now.",
   },
+  去建群: { tw: "去建群", en: "Start the group" },
   "「{name}」的建群申请没有通过，可以修改以后再申请。": {
     tw: "「{name}」的建群申請沒有通過，可以修改以後再申請。",
     en: 'Your application for "{name}" was not approved. You can change it and apply again.',
@@ -90,5 +91,78 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "填写对方的 Google 邮箱，对方用它登录就能审核": {
     tw: "填寫對方的 Google 信箱，對方用它登入就能審核",
     en: "Their Google email: they can review once they sign in with it",
+  },
+
+  // 建群
+  建群: { tw: "建群", en: "Start a group" },
+  "要先申请并通过审核才能建群。": {
+    tw: "要先申請並通過審核才能建群。",
+    en: "You need an approved application before starting a group.",
+  },
+  你的群: { tw: "你的群", en: "Your group" },
+  怎么入群: { tw: "怎麼入群", en: "Joining and you" },
+  "第 {n} 步，共 2 步": { tw: "第 {n} 步，共 2 步", en: "Step {n} of 2" },
+  群的网址: { tw: "群的網址", en: "The group's address" },
+  "{address} 可以用。建好后不能再改。": {
+    tw: "{address} 可以用。建好後不能再改。",
+    en: "{address} is free. It can't be changed later.",
+  },
+  "只能用小写英文、数字和中间的 -，建好后不能再改。": {
+    tw: "只能用小寫英文、數字和中間的 -，建好後不能再改。",
+    en: "Lowercase letters, numbers and - in between. It can't be changed later.",
+  },
+  群的颜色: { tw: "群的顏色", en: "The group's colour" },
+  新成员要群主审核: { tw: "新成員要群主審核", en: "You approve new members" },
+  "关掉的话，有链接的人用 Google 登录就能直接加入。": {
+    tw: "關掉的話，有連結的人用 Google 登入就能直接加入。",
+    en: "When off, anyone with the link can join at once by signing in with Google.",
+  },
+  你自己: { tw: "你自己", en: "About you" },
+  你在群里的名字: { tw: "你在群裡的名字", en: "Your name in the group" },
+  报名和账单上显示的名字: { tw: "報名和帳單上顯示的名字", en: "Shown on sign-ups and bills" },
+  群主密码: { tw: "群主密碼", en: "Owner password" },
+  "平时用 Google 登录，不用输密码。改收款方式、删除活动时才要输。": {
+    tw: "平時用 Google 登入，不用輸密碼。改收款方式、刪除活動時才要輸。",
+    en: "You sign in with Google and don't need it. It's asked for when you change how you're paid or delete an event.",
+  },
+  再输一次密码: { tw: "再輸一次密碼", en: "The password again" },
+  两次输入的密码不一致: { tw: "兩次輸入的密碼不一致", en: "The two passwords don't match" },
+  上一步: { tw: "上一步", en: "Back" },
+  下一步: { tw: "下一步", en: "Next" },
+  "建群中…": { tw: "建群中…", en: "Starting…" },
+  "{name} 建好了": { tw: "{name} 建好了", en: "{name} is ready" },
+  "把邀请发到你的微信群，大家扫码就能加入。": {
+    tw: "把邀請發到你的微信群，大家掃碼就能加入。",
+    en: "Send the invitation to your WeChat group. People join by scanning it.",
+  },
+  邀请加入: { tw: "邀請加入", en: "Invitation" },
+  接下来: { tw: "接下來", en: "What's next" },
+  填收款方式: { tw: "填收款方式", en: "Say how you're paid" },
+  "Venmo / Zelle，不收钱的活动可以不填": {
+    tw: "Venmo / Zelle，不收錢的活動可以不填",
+    en: "Venmo / Zelle. Not needed for free events",
+  },
+  建第一场活动: { tw: "建第一場活動", en: "Create your first event" },
+  "时间、地点、人数上限": { tw: "時間、地點、人數上限", en: "Time, place and how many can come" },
+  请人帮忙管理: { tw: "請人幫忙管理", en: "Get help running it" },
+  "成员加入后，可以指定管理员、组织者": {
+    tw: "成員加入後，可以指定管理員、組織者",
+    en: "Once members join, you can appoint admins and organizers",
+  },
+  进入我的群: { tw: "進入我的群", en: "Open my group" },
+
+  // 所有的群, for the 超级管理员
+  所有的群: { tw: "所有的群", en: "All groups" },
+  "停用或恢复一分钟内生效。": { tw: "停用或恢復一分鐘內生效。", en: "Stopping or resuming takes up to a minute." },
+  还没有群: { tw: "還沒有群", en: "No groups yet" },
+  "已停用@groups": { tw: "已停用", en: "Stopped" },
+  "停用@groups": { tw: "停用", en: "Stop" },
+  "恢复@groups": { tw: "恢復", en: "Resume" },
+  "{n} 位成员": { tw: "{n} 位成員", en: "{n} members" },
+  "群主 {name}（{email}）": { tw: "群主 {name}（{email}）", en: "Owner: {name} ({email})" },
+  没有群主: { tw: "沒有群主", en: "No Owner" },
+  "停用「{name}」？群里的人会打不开它，资料都留着，随时可以恢复。": {
+    tw: "停用「{name}」？群裡的人會打不開它，資料都留著，隨時可以恢復。",
+    en: 'Stop "{name}"? Its members won\'t be able to open it. Its data is kept and you can resume it any time.',
   },
 };

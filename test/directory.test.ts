@@ -8,9 +8,10 @@ import {
   decide,
   directory,
   forgetAccount,
+  type GroupMember,
   groupBySlug,
   groupsOf,
-  noteMember,
+  noteMembers,
   slugFree,
   slugProblem,
 } from "../src/worker/directory";
@@ -20,8 +21,8 @@ beforeEach(async () => {
   await db.batch(["applications", "memberships", "groups", "accounts"].map((t) => db.prepare(`DELETE FROM ${t}`)));
 });
 
-const account = (name: string) =>
-  accountFor(db, { provider: "google", sub: `sub-${name}`, email: `${name}@Example.com`, name });
+const who = (name: string) => ({ provider: "google", sub: `sub-${name}`, email: `${name}@Example.com`, name }) as const;
+const account = (name: string) => accountFor(db, who(name));
 const BY = "boss@example.com";
 const FORM = { groupName: " Sunnyvale  周末羽毛球 ", place: "Sunnyvale", size: "10-30", intro: "每周六下午" };
 const GROUP = { name: "Sunnyvale 周末羽毛球", slug: "sv-weekend", theme: "minimal-coral" };
@@ -105,12 +106,29 @@ describe("the directory of all groups", () => {
     const kevin = await approved("kevin");
     const g = await createGroup(db, kevin.id, GROUP);
     const lily = await account("lily");
-    await noteMember(db, g.id, lily.id, { role: "member", pending: true });
+    const now = (members: Partial<GroupMember>[]) =>
+      noteMembers(db, g.id, {
+        name: "新名字",
+        theme: "minimal-ocean",
+        members: [{ ...who("kevin"), role: "owner", pending: 0 }, ...(members as GroupMember[])],
+      });
+    await now([{ ...who("lily"), role: "member", pending: 1 }]);
     expect(await groupsOf(db, lily.id)).toMatchObject([{ slug: "sv-weekend", role: "member", pending: 1 }]);
-    await noteMember(db, g.id, lily.id, { role: "admin", pending: false });
+    await now([
+      { ...who("lily"), role: "admin", pending: 0 },
+      { ...who("newcomer"), role: "member", pending: 0 },
+    ]);
     expect(await groupsOf(db, lily.id)).toMatchObject([{ role: "admin", pending: 0 }]);
-    await noteMember(db, g.id, lily.id, null);
+    expect(await groupBySlug(db, "sv-weekend")).toMatchObject({
+      name: "新名字",
+      theme: "minimal-ocean",
+      owner_id: kevin.id,
+    });
+    await now([]);
     expect(await groupsOf(db, lily.id)).toEqual([]);
+    // In no group and never applied for one: nothing is kept of them.
+    const { results } = await db.prepare("SELECT name FROM accounts").all();
+    expect(results).toEqual([{ name: "kevin" }]);
 
     await forgetAccount(db, kevin.id);
     expect(await groupBySlug(db, "sv-weekend")).toMatchObject({ owner_id: null });

@@ -95,3 +95,68 @@ test("the super admin approves it and names a reviewer", async ({ page }) => {
   await expect(page.getByText("lily@example.com")).toBeVisible();
   await expect(page.getByRole("button", { name: "移除" })).toBeVisible();
 });
+
+test("an approved applicant makes the group in two steps and gets its invitation", async ({ page }) => {
+  const state = await serve(page, null);
+  state.application = { ...application, status: "approved" };
+  let sent: unknown;
+  await page.route("**/api/groups/address?slug=*", (r) =>
+    r.fulfill({
+      json: { problem: r.request().url().endsWith("=sunnyvale") ? "这个网址已经有人用了，请换一个" : null },
+    }),
+  );
+  await page.route("**/api/groups/create", (r) => {
+    sent = r.request().postDataJSON();
+    return r.fulfill({ json: { slug: "sv-weekend", name: application.groupName } });
+  });
+  await page.goto("/groups");
+  await page.getByRole("link", { name: "去建群" }).click();
+  await expect(page.getByLabel("群名称")).toHaveValue(application.groupName);
+  await expect(page.getByText("这个网址已经有人用了")).toBeVisible();
+  await expect(page.getByRole("button", { name: "下一步" })).toBeDisabled();
+  await page.getByLabel("群的网址").fill("SV-weekend");
+  await expect(page.getByText("/g/sv-weekend 可以用")).toBeVisible();
+  await page.getByRole("button", { name: "森林绿" }).click();
+  await page.getByRole("button", { name: "下一步" }).click();
+
+  await page.getByLabel("你在群里的名字").fill("Kevin");
+  await page.getByLabel("群主密码").fill("a-long-password");
+  await page.getByLabel("再输一次密码").fill("another-password");
+  await page.getByRole("button", { name: "建群", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("两次输入的密码不一致");
+  await page.getByLabel("再输一次密码").fill("a-long-password");
+  await page.getByRole("button", { name: "建群", exact: true }).click();
+  await expect(page.getByRole("heading", { name: `${application.groupName} 建好了` })).toBeVisible();
+  await expect(page.locator("code.link")).toHaveText(/\/g\/sv-weekend$/);
+  await expect(page.getByRole("link", { name: "进入我的群" })).toHaveAttribute("href", "/g/sv-weekend/me");
+  expect(sent).toMatchObject({ slug: "sv-weekend", theme: "minimal-forest", approval: true, username: "Kevin" });
+});
+
+test("the super admin stops a group, after being asked", async ({ page }) => {
+  await serve(page, "super");
+  let stopped = false;
+  await page.route("**/api/groups/all", (r) =>
+    r.fulfill({
+      json: [
+        {
+          slug: "sv-weekend",
+          name: application.groupName,
+          owner: "Kevin",
+          ownerEmail: "kevin@example.com",
+          members: 12,
+          createdAt: application.appliedAt,
+          stopped,
+        },
+      ],
+    }),
+  );
+  await page.route("**/api/groups/all/sv-weekend/stop", (r) => {
+    stopped = true;
+    return r.fulfill({ json: { ok: true } });
+  });
+  page.on("dialog", (d) => void d.accept());
+  await page.goto("/groups");
+  await page.getByRole("link", { name: "所有的群" }).click();
+  await page.getByRole("button", { name: "停用" }).click();
+  await expect(page.getByRole("button", { name: "恢复" })).toBeVisible();
+});

@@ -9,6 +9,7 @@ import { Card, Field, SettingRow, useAction } from "./components";
 import { InstallRow } from "./Install";
 import { PushRow } from "./Push";
 import { PrivacyRow } from "./Privacy";
+import { useManyGroups } from "./site";
 import { SportRow } from "./SportShell";
 import { fmtDate, fmtDay, month, t, tk, tm, tx } from "./i18n";
 
@@ -315,12 +316,14 @@ export function AppSettingsList(props: {
   /** 隐私 opens straight away (from 「我的上榜设置」 under the boards). */
   boards?: boolean;
 }) {
+  const many = useManyGroups();
   return (
     <section class="card set-list">
       <InstallRow home={props.home} />
       <PushRow base={props.base} home={props.home} memberId={props.me.id} />
       <PrivacyRow base={props.base} active={props.me.active} startOpen={props.boards} onChange={props.onChange} />
       <SportRow />
+      {many && <SettingRow icon={<UserIcon />} label={t("我的群")} href={`${location.origin}/groups`} />}
     </section>
   );
 }

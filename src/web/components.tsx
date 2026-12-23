@@ -385,7 +385,7 @@ export function LinkCard(props: { title: string; link: string; note?: string }) 
 }
 
 /** The sign-in pages themselves (and member links, signed in by their token): no 登录 / 注册 on top. */
-const SIGN_IN_PAGES = /^\/(me|login|join|recover|m)(\/|$)/;
+const SIGN_IN_PAGES = /^\/(me|login|join|recover|m|groups)(\/|$)/;
 
 /** Signed out: one 登录 / 注册 for the whole site, in the top bar (Ke Li: at the top, never on a card). */
 function TopSignIn() {

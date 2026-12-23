@@ -9018,3 +9018,32 @@ html.no-zoom body {
 .jp-grid {
   margin-bottom: 8px;
 }
+
+/* 建群 (pages/Groups.tsx) */
+.group-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 6px 4px;
+}
+.group-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.group-preview i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  font-style: normal;
+  font-weight: 700;
+}

@@ -214,6 +214,11 @@ export class GroupStore extends SqlStore {
     return saveDump(this.env, group, this.dump());
   }
 
+  /** Which group this is: the name its backups are kept under. */
+  nameIt(group: string): void {
+    this.ctx.storage.kv.put("group", group);
+  }
+
   /** Once a week. A failed one is tried again in an hour. */
   async alarm(): Promise<void> {
     const { storage, id } = this.ctx;
@@ -299,7 +304,7 @@ export class GroupStore extends SqlStore {
     this.ctx.storage.transactionSync(() => this.fill([], []));
   }
 
-  /** For the drill: nothing left at all, until the object restarts. */
+  /** For the drill, and a group that could not be made: nothing left at all, until the object restarts. */
   async wipe(): Promise<void> {
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();

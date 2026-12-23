@@ -18,13 +18,16 @@ const known = new Map<string, { group: Group; until: number }>();
 export const basePath = (env: Env) => (env.GROUP ? `/g/${env.GROUP.slug}` : "");
 
 /** `env` is the website's own (withStore), not a group's. */
-export async function groupEnv(env: Env, group: Pick<Group, "id" | "slug" | "name">): Promise<Env> {
+export async function groupEnv(
+  env: Env,
+  group: Pick<Group, "id" | "slug" | "name"> & { suspended_at?: string | null },
+): Promise<Env> {
   const key = await hmac(`group:${group.id}`, env.TOKEN_KEY);
   return {
     ...env,
     DB: groupDb(env.GROUPS!, group.id),
     SESSIONS: env.DB,
-    GROUP: { id: group.id, slug: group.slug },
+    GROUP: { id: group.id, slug: group.slug, ...(group.suspended_at && { suspended: true }) },
     SITE_ORIGIN: `${new URL(env.SITE_ORIGIN).origin}/g/${group.slug}`,
     SITE_NAME: group.name,
     TOKEN_KEY: key,
@@ -62,10 +65,10 @@ export const objectName = (env: Env, name: string) => (env.GROUP ? `${env.GROUP.
 
 /**
  * The environment such an object works in, from what it stored: the website's own when it stored
- * no group. An object wakes by its alarm, with no request to tell it. Undefined once the group is gone.
+ * no group. An object wakes by its alarm, with no request to tell it. Undefined once the group is gone or stopped.
  */
 export async function objectEnv(env: Env, groupId: string | undefined): Promise<Env | undefined> {
   if (!groupId) return withStore(env);
   const group = await directory(env).prepare("SELECT * FROM groups WHERE id = ?").bind(groupId).first<Group>();
-  return group ? groupEnv(withStore(env), group) : undefined;
+  return group && !group.suspended_at ? groupEnv(withStore(env), group) : undefined;
 }

@@ -50,6 +50,7 @@ export interface Group {
   theme: string;
   owner_id: string | null;
   created_at: string;
+  suspended_at: string | null;
 }
 
 export function directory(env: Env): D1Database {
@@ -175,14 +176,30 @@ export async function slugFree(db: D1Database, slug: string): Promise<boolean> {
   return !slugProblem(slug) && !(await db.prepare("SELECT 1 FROM groups WHERE slug = ?").bind(slug).first());
 }
 
+/** Throws unless this account may make this group now. createGroup() has the last word. */
+export async function mayCreate(db: D1Database, accountId: string, body: Record<string, unknown>): Promise<void> {
+  groupName(body.name);
+  if (!isTheme(body.theme)) throw badRequest("请选择群的颜色");
+  const slug = str(body.slug).trim();
+  const problem = slugProblem(slug);
+  if (problem) throw badRequest(problem);
+  if (!(await slugFree(db, slug))) throw badRequest("这个网址已经有人用了，请换一个");
+  const last = await lastApplication(db, accountId);
+  if (last?.status !== "approved" || last.used_at) throw badRequest("要先申请并通过审核才能建群");
+}
+
 /** Makes the group an approval allows, its applicant as Owner. All or nothing, and once per approval. */
-export async function createGroup(db: D1Database, accountId: string, body: Record<string, unknown>): Promise<Group> {
+export async function createGroup(
+  db: D1Database,
+  accountId: string,
+  body: Record<string, unknown>,
+  id: string = crypto.randomUUID(),
+): Promise<Group> {
   const name = groupName(body.name);
   const slug = str(body.slug).trim();
   const problem = slugProblem(slug);
   if (problem) throw badRequest(problem);
   if (!isTheme(body.theme)) throw badRequest("请选择群的颜色");
-  const id = crypto.randomUUID();
   const at = now();
   const OPEN = "account_id = ? AND status = 'approved' AND used_at IS NULL";
   try {
@@ -232,22 +249,87 @@ export async function groupsOf(
   return results;
 }
 
-/** What a group's database now says about one account; null once it is no longer in the group. */
-export async function noteMember(
+export interface GroupMember extends SignedIn {
+  role: Role;
+  pending: number;
+}
+
+/**
+ * What a group's database says now: its name, its colours and everyone in it who signs in. Someone
+ * who left it and is in no other group, and never applied for one, is forgotten here altogether.
+ */
+export async function noteMembers(
   db: D1Database,
   groupId: string,
-  accountId: string,
-  is: { role: Role; pending: boolean } | null,
+  is: { name: string; theme: string; members: GroupMember[] },
 ): Promise<void> {
-  if (!is) {
-    await db.prepare("DELETE FROM memberships WHERE group_id = ? AND account_id = ?").bind(groupId, accountId).run();
-    return;
-  }
+  const list = JSON.stringify(is.members);
+  const HERE = `SELECT a.id, j.value ->> 'role' AS role, j.value ->> 'pending' AS pending
+    FROM json_each(?) j JOIN accounts a ON a.provider = j.value ->> 'provider' AND a.sub = j.value ->> 'sub'`;
+  const [, , , , gone] = await db.batch<{ account_id: string }>([
+    db.prepare("UPDATE groups SET name = ?, theme = ? WHERE id = ?").bind(is.name, is.theme, groupId),
+    db
+      .prepare(
+        `INSERT INTO accounts (id, provider, sub, email, name, created_at)
+         SELECT lower(hex(randomblob(16))), value ->> 'provider', value ->> 'sub', value ->> 'email', value ->> 'name', ?
+         FROM json_each(?) WHERE true ON CONFLICT (provider, sub) DO NOTHING`,
+      )
+      .bind(now(), list),
+    db
+      .prepare(
+        `INSERT INTO memberships (account_id, group_id, role, pending, joined_at)
+         SELECT id, ?, role, pending, ? FROM (${HERE}) WHERE true
+         ON CONFLICT (account_id, group_id) DO UPDATE SET role = excluded.role, pending = excluded.pending`,
+      )
+      .bind(groupId, now(), list),
+    db
+      .prepare(
+        `UPDATE groups SET owner_id = (SELECT account_id FROM memberships WHERE group_id = ?1 AND role = 'owner') WHERE id = ?1`,
+      )
+      .bind(groupId),
+    db
+      .prepare(
+        `DELETE FROM memberships WHERE group_id = ? AND account_id NOT IN (SELECT id FROM (${HERE})) RETURNING account_id`,
+      )
+      .bind(groupId, list),
+  ]);
+  const ids = gone!.results.map((r) => r.account_id);
+  if (!ids.length) return;
   await db
     .prepare(
-      `INSERT INTO memberships (account_id, group_id, role, pending, joined_at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (account_id, group_id) DO UPDATE SET role = excluded.role, pending = excluded.pending`,
+      `DELETE FROM accounts WHERE id IN (SELECT value FROM json_each(?))
+         AND NOT EXISTS (SELECT 1 FROM memberships WHERE account_id = accounts.id)
+         AND NOT EXISTS (SELECT 1 FROM applications WHERE account_id = accounts.id)`,
     )
-    .bind(accountId, groupId, is.role, is.pending, now())
+    .bind(JSON.stringify(ids))
     .run();
+}
+
+/** Every group, for the 超级管理员: who runs it and how many are in it, and nothing from inside. */
+export async function allGroups(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT g.slug, g.name, g.created_at, g.suspended_at, a.name AS owner, a.email AS owner_email,
+         (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.pending = 0) AS members
+       FROM groups g LEFT JOIN accounts a ON a.id = g.owner_id ORDER BY g.created_at DESC, g.id`,
+    )
+    .all<{
+      slug: string;
+      name: string;
+      created_at: string;
+      suspended_at: string | null;
+      owner: string | null;
+      owner_email: string | null;
+      members: number;
+    }>();
+  return results;
+}
+
+/** 停用 and 恢复. The Worker goes by it within a minute (groupEnv.ts). */
+export async function suspendGroup(db: D1Database, slug: string, stop: boolean): Promise<void> {
+  const done = await db
+    .prepare("UPDATE groups SET suspended_at = ? WHERE slug = ? RETURNING id")
+    .bind(stop ? now() : null, slug)
+    .first();
+  if (!done) throw new HttpError(404, "not_found", "找不到这个群");
 }

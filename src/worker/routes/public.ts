@@ -30,6 +30,9 @@ export async function siteInfo(env: Env) {
     // How see-through the app's bottom tabs are, 1 (clearest) to 4 (frosted).
     glass,
     staging: isStaging(env),
+    // One website for every group: 我的 has the way to 「我的群」.
+    ...((env.GROUP || env.DIRECTORY) && { groups: true }),
+    ...(env.GROUP?.suspended && { stopped: true }),
     // The site's own icon colour (sites.json "icon"), for the logo in the top bar.
     icon: env.SITE_ICON || null,
     // 入群不需要审核: the join pages leave out 「审核通过后」.
