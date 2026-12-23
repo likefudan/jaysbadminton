@@ -70,7 +70,8 @@ describe("deadline alarms", () => {
     const { start_at } = (await env.DB.prepare("SELECT start_at FROM events WHERE id = ?")
       .bind(e.id)
       .first<{ start_at: string }>())!;
-    expect(await alarmOf(e.id)).toBe(Date.parse(start_at) - 10 * 60_000);
+    // Waited for: an alarm that fired by itself sets the next one only after the post went out.
+    await vi.waitFor(async () => expect(await alarmOf(e.id)).toBe(Date.parse(start_at) - 10 * 60_000));
   });
 
   it("posts the roster right away when sign-up is closed early, and only once", async () => {
