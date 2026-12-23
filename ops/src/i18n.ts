@@ -127,6 +127,10 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "读取失败：{msg}": { tw: "讀取失敗：{msg}", en: "Couldn't load: {msg}" },
   页码不对: { tw: "頁碼不對", en: "Invalid page number" },
+  "这个站点的数据按群分开备份，不能在这里恢复": {
+    tw: "這個站點的資料按群分開備份，不能在這裡恢復",
+    en: "This site's data is backed up per group and can't be restored here",
+  },
   请选择站点: { tw: "請選擇站點", en: "Please choose a site" },
   版本不对: { tw: "版本不對", en: "Invalid version" },
   "请输入 {id} 确认": { tw: "請輸入 {id} 確認", en: "Type {id} to confirm" },

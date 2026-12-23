@@ -192,13 +192,19 @@ export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
   };
 }
 googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));
+/** Where a sign-in that failed says so: the group it was for, 我的群, or the site's own sign-in page. */
+const signInPage = (next: string | null, error: string) => {
+  const at = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(next ?? "")?.[0];
+  return `${/^\/groups(\/|$)/.test(next ?? "") ? "/groups" : `${at ?? ""}/login`}?error=${error}`;
+};
 googleRoutes.get("/google", async (c) => {
   // Google knows one address to come back to: the website's own, which then goes on to the group.
   if (c.env.GROUP) {
     const page = basePath(c.env) + (safeNext(c.req.query("next")) ?? "/me");
     return c.redirect(`/api/auth/google?next=${encodeURIComponent(page)}`);
   }
-  if (!googleEnabled(c.env)) return c.redirect("/login?error=not_configured");
+  const next = safeNext(c.req.query("next"));
+  if (!googleEnabled(c.env)) return c.redirect(signInPage(next, "not_configured"));
   const state = randomToken(),
     nonce = randomToken(),
     verifier = randomToken();
@@ -218,7 +224,6 @@ googleRoutes.get("/google", async (c) => {
     ),
   ]);
   setCookie(c, STATE_COOKIE, state, { ...cookieOptions(c), maxAge: 600 });
-  const next = safeNext(c.req.query("next"));
   if (next) setCookie(c, NEXT_COOKIE, next, { ...cookieOptions(c), maxAge: 600 });
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
@@ -241,16 +246,16 @@ googleRoutes.get("/google/callback", async (c) => {
   deleteCookie(c, STATE_COOKIE, cookieOptions(c));
   if (getCookie(c, NEXT_COOKIE)) deleteCookie(c, NEXT_COOKIE, cookieOptions(c));
   if (!googleEnabled(c.env) || !state || !cookie || !timingSafeEqual(state, cookie))
-    return c.redirect("/login?error=invalid_state");
+    return c.redirect(signInPage(next, "invalid_state"));
   const saved = await c.env.DB.prepare(
     "DELETE FROM oauth_states WHERE id_hash = ? AND expires_at > ? RETURNING nonce, verifier",
   )
     .bind(await sha256(state), now())
     .first<{ nonce: string; verifier: string }>();
-  if (!saved) return c.redirect("/login?error=invalid_state");
-  if (c.req.query("error")) return c.redirect("/login?error=cancelled");
+  if (!saved) return c.redirect(signInPage(next, "invalid_state"));
+  if (c.req.query("error")) return c.redirect(signInPage(next, "cancelled"));
   const code = c.req.query("code");
-  if (!code) return c.redirect("/login?error=failed");
+  if (!code) return c.redirect(signInPage(next, "failed"));
   try {
     const response = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
@@ -286,7 +291,7 @@ googleRoutes.get("/google/callback", async (c) => {
     return c.redirect(next);
   } catch {
     // Never log codes, tokens, or provider responses.
-    return c.redirect("/login?error=failed");
+    return c.redirect(signInPage(next, "failed"));
   }
 });
 googleRoutes.post("/native/google", async (c) => {

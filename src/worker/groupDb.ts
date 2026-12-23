@@ -92,67 +92,23 @@ abstract class SqlStore extends DurableObject<Env> {
 
 /** While each group has a Worker of its own, that Worker's namespace holds one object, under this name. */
 export const ONLY_GROUP = "main";
+/** The directory (directory.ts) is one object, under this name; a group's is its id, never this. */
+export const DIRECTORY_NAME = "directory";
 /** Rows read from D1 at once when a site moves: few, as a photo comes over as a long list of numbers. */
 const COPY_PAGE = 50;
 const quoted = (name: string) => `"${name}"`;
 const DAY_MS = 24 * 3600_000;
 
-/** One per group, named by the group's id. */
-export class GroupStore extends SqlStore {
-  protected migrations() {
-    return MIGRATIONS;
-  }
-
+/** A store that backs itself up every week, and can take a backup back (groupBackup.ts). */
+abstract class BackedUpStore extends SqlStore {
   protected async prepare(): Promise<void> {
     const { env, ctx } = this;
     // The first backup within a day, at a time of its own, so that not all groups do it at once.
     if (backupsOn(env) && (await ctx.storage.getAlarm()) === null)
       await ctx.storage.setAlarm(Date.now() + Math.random() * DAY_MS);
-    if (env.DB_STORE !== "do" || !env.GROUPS || !ctx.id.equals(env.GROUPS.idFromName(ONLY_GROUP))) return;
-    if (env.DB_COPY === "1" && !ctx.storage.kv.get("copied")) await this.copyFrom(env.DB);
-    // CI's "reset the admin link": once for each run that asks for it.
-    if (env.RESET_ADMIN_LINK && ctx.storage.kv.get("reset") !== env.RESET_ADMIN_LINK) {
-      ctx.storage.sql.exec("DELETE FROM settings WHERE key IN ('admin_token_hash', 'admin_token_enc')");
-      ctx.storage.kv.put("reset", env.RESET_ADMIN_LINK);
-    }
   }
 
-  /**
-   * Takes over a site that ran on D1, once: every table's rows as they are there, all or nothing. D1 is
-   * only read, so the site can go back to it (without what was changed since). It must have run the same
-   * migrations, and nothing may write to it meanwhile.
-   */
-  async copyFrom(d1: D1Database): Promise<void> {
-    const tables: { table: string; columns: string[]; rows: Param[][] }[] = [];
-    for (const table of this.tableNames()) {
-      const list = this.columnsOf(table);
-      const page = d1.prepare(
-        `SELECT rowid AS _row, ${list.map(quoted).join(", ")} FROM ${quoted(table)} WHERE rowid > ? ORDER BY rowid LIMIT ?`,
-      );
-      const rows: Param[][] = [];
-      for (let last = -1; ; ) {
-        const { results } = await page.bind(last, COPY_PAGE).all<Record<string, unknown>>();
-        for (const r of results) rows.push(list.map((c) => toParam(r[c])));
-        if (results.length < COPY_PAGE) break;
-        last = results.at(-1)!._row as number;
-      }
-      const there = await d1.prepare(`SELECT COUNT(*) AS n FROM ${quoted(table)}`).first<number>("n");
-      if (there !== rows.length) throw new Error(`copy: ${table} has ${there} rows, read ${rows.length}`);
-      tables.push({ table, columns: list, rows });
-    }
-    // The highest number each table ever gave out, so that a deleted row's is not given out again.
-    const { results: counters } = await d1
-      .prepare("SELECT name, seq FROM sqlite_sequence")
-      .all<{ name: string; seq: number }>();
-
-    this.ctx.storage.transactionSync(() => {
-      this.fill(tables, counters);
-      this.ctx.storage.kv.put("copied", new Date().toISOString());
-    });
-    console.log("copied from D1:", tables.map((t) => `${t.table} ${t.rows.length}`).join(", "));
-  }
-
-  private tableNames(): string[] {
+  protected tableNames(): string[] {
     return this.ctx.storage.sql
       .exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")
       .toArray()
@@ -160,13 +116,21 @@ export class GroupStore extends SqlStore {
       .filter((n) => !/^(sqlite_|_cf_|d1_)/.test(n));
   }
 
-  private columnsOf(table: string): string[] {
+  protected columnsOf(table: string): string[] {
     const { sql } = this.ctx.storage;
     return [...sql.exec<{ name: string }>(`PRAGMA table_info(${quoted(table)})`)].map((c) => c.name);
   }
 
+  /** The other tables a table's foreign keys refer to. */
+  private parentsOf(table: string): string[] {
+    const { sql } = this.ctx.storage;
+    return [...sql.exec<{ table: string }>(`PRAGMA foreign_key_list(${quoted(table)})`)]
+      .map((k) => k.table)
+      .filter((t) => t !== table);
+  }
+
   /** Puts these rows in place of everything there is. Within a transaction: a row that is missing throws. */
-  private fill(tables: { table: string; columns: string[]; rows: Param[][] }[], counters: Dump["counters"]): void {
+  protected fill(tables: { table: string; columns: string[]; rows: Param[][] }[], counters: Dump["counters"]): void {
     const { sql } = this.ctx.storage;
     sql.exec("PRAGMA defer_foreign_keys = ON");
     const names = this.tableNames();
@@ -222,9 +186,11 @@ export class GroupStore extends SqlStore {
   /** Once a week. A failed one is tried again in an hour. */
   async alarm(): Promise<void> {
     const { storage, id } = this.ctx;
-    const only = this.env.GROUPS && id.equals(this.env.GROUPS.idFromName(ONLY_GROUP)) ? ONLY_GROUP : undefined;
+    const { GROUPS, DIRECTORY } = this.env;
+    const only = GROUPS && id.equals(GROUPS.idFromName(ONLY_GROUP)) ? ONLY_GROUP : undefined;
+    const directory = DIRECTORY && id.equals(DIRECTORY.idFromName(DIRECTORY_NAME)) ? DIRECTORY_NAME : undefined;
     try {
-      const name = await this.backup(only ?? storage.kv.get<string>("group") ?? id.toString());
+      const name = await this.backup(only ?? directory ?? storage.kv.get<string>("group") ?? id.toString());
       storage.kv.put("backup", { at: new Date().toISOString(), name });
       await storage.setAlarm(Date.now() + 7 * DAY_MS);
     } catch (err) {
@@ -258,7 +224,13 @@ export class GroupStore extends SqlStore {
       sql.exec("PRAGMA defer_foreign_keys = ON");
       const names = this.tableNames();
       for (const table of names) sql.exec(`DELETE FROM ${quoted(table)}`);
-      for (const table of names) sql.exec(`DROP TABLE ${quoted(table)}`);
+      // A table goes before those it refers to: SQLite can't drop one that would look for a table already gone.
+      for (const left = new Set(names); left.size; ) {
+        const used = new Set([...left].flatMap((table) => this.parentsOf(table)));
+        const table = [...left].find((t) => !used.has(t)) ?? [...left][0]!;
+        sql.exec(`DROP TABLE ${quoted(table)}`);
+        left.delete(table);
+      }
       sql.exec("DELETE FROM d1_migrations");
       this.migrate(new Set(dump.migrations.map((m) => m.name)));
       this.fill(
@@ -311,8 +283,62 @@ export class GroupStore extends SqlStore {
   }
 }
 
+/** One per group, named by the group's id. */
+export class GroupStore extends BackedUpStore {
+  protected migrations() {
+    return MIGRATIONS;
+  }
+
+  protected async prepare(): Promise<void> {
+    const { env, ctx } = this;
+    await super.prepare();
+    if (env.DB_STORE !== "do" || !env.GROUPS || !ctx.id.equals(env.GROUPS.idFromName(ONLY_GROUP))) return;
+    if (env.DB_COPY === "1" && !ctx.storage.kv.get("copied")) await this.copyFrom(env.DB);
+    // CI's "reset the admin link": once for each run that asks for it.
+    if (env.RESET_ADMIN_LINK && ctx.storage.kv.get("reset") !== env.RESET_ADMIN_LINK) {
+      ctx.storage.sql.exec("DELETE FROM settings WHERE key IN ('admin_token_hash', 'admin_token_enc')");
+      ctx.storage.kv.put("reset", env.RESET_ADMIN_LINK);
+    }
+  }
+
+  /**
+   * Takes over a site that ran on D1, once: every table's rows as they are there, all or nothing. D1 is
+   * only read, so the site can go back to it (without what was changed since). It must have run the same
+   * migrations, and nothing may write to it meanwhile.
+   */
+  async copyFrom(d1: D1Database): Promise<void> {
+    const tables: { table: string; columns: string[]; rows: Param[][] }[] = [];
+    for (const table of this.tableNames()) {
+      const list = this.columnsOf(table);
+      const page = d1.prepare(
+        `SELECT rowid AS _row, ${list.map(quoted).join(", ")} FROM ${quoted(table)} WHERE rowid > ? ORDER BY rowid LIMIT ?`,
+      );
+      const rows: Param[][] = [];
+      for (let last = -1; ; ) {
+        const { results } = await page.bind(last, COPY_PAGE).all<Record<string, unknown>>();
+        for (const r of results) rows.push(list.map((c) => toParam(r[c])));
+        if (results.length < COPY_PAGE) break;
+        last = results.at(-1)!._row as number;
+      }
+      const there = await d1.prepare(`SELECT COUNT(*) AS n FROM ${quoted(table)}`).first<number>("n");
+      if (there !== rows.length) throw new Error(`copy: ${table} has ${there} rows, read ${rows.length}`);
+      tables.push({ table, columns: list, rows });
+    }
+    // The highest number each table ever gave out, so that a deleted row's is not given out again.
+    const { results: counters } = await d1
+      .prepare("SELECT name, seq FROM sqlite_sequence")
+      .all<{ name: string; seq: number }>();
+
+    this.ctx.storage.transactionSync(() => {
+      this.fill(tables, counters);
+      this.ctx.storage.kv.put("copied", new Date().toISOString());
+    });
+    console.log("copied from D1:", tables.map((t) => `${t.table} ${t.rows.length}`).join(", "));
+  }
+}
+
 /** The one directory of all groups (directory.ts). */
-export class DirectoryStore extends SqlStore {
+export class DirectoryStore extends BackedUpStore {
   protected migrations() {
     return DIRECTORY_MIGRATIONS;
   }

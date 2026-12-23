@@ -12,7 +12,7 @@
 // Usage: node scripts/sync-secrets.mjs [production|staging|site <id>] — each Worker has its own secrets.
 import { execFileSync } from "node:child_process";
 import { createHash, createHmac, randomBytes, webcrypto } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { groupBackupKey } from "./open-group-backup.mjs";
@@ -95,13 +95,20 @@ if (process.env.APPLE_SIGNIN_KEY) secrets.APPLE_SIGNIN_KEY = process.env.APPLE_S
 // Claude Platform: the other provider 设置 → AI 模型 can pick, for 首选 or 备选 (src/worker/ai.ts).
 if (process.env.ANTHROPIC_API_KEY) secrets.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
-// The test site's data is in Durable Objects, which back themselves up (src/worker/groupBackup.ts). They
-// get a key of their own, not BACKUP_KEY, which opens every production backup.
-if (target === "staging" && process.env.BACKUP_KEY)
-  secrets.GROUP_BACKUP_KEY = groupBackupKey(process.env.BACKUP_KEY, "staging");
+// The test site's data, and that of the website of all groups, is in Durable Objects, which back themselves
+// up (src/worker/groupBackup.ts). They get a key of their own, not BACKUP_KEY, which opens every
+// production backup.
+const allGroups = siteId
+  ? JSON.parse(readFileSync("sites.json", "utf8")).some((s) => s.id === siteId && s.groups === true)
+  : target === "staging";
+if (allGroups && process.env.BACKUP_KEY)
+  secrets.GROUP_BACKUP_KEY = groupBackupKey(process.env.BACKUP_KEY, siteId ?? target);
 
-// Who approves groups on the shared website (src/worker/routes/groups.ts), tried on the test site first.
-if (target === "staging" && process.env.OPS_EMAIL) secrets.SUPER_ADMIN_EMAIL = process.env.OPS_EMAIL;
+// Who approves groups on the shared website (src/worker/routes/groups.ts), and the bot its groups share
+// (src/worker/telegram.ts): one of its own, as a bot answers at one website only.
+if (allGroups && process.env.OPS_EMAIL) secrets.SUPER_ADMIN_EMAIL = process.env.OPS_EMAIL;
+if (siteId && allGroups && process.env.GROUPS_TELEGRAM_BOT_TOKEN)
+  secrets.TELEGRAM_BOT_TOKEN = process.env.GROUPS_TELEGRAM_BOT_TOKEN;
 
 if (!existing.has("TOKEN_KEY")) {
   if (backup) {

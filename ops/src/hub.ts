@@ -94,7 +94,8 @@ export function readAnswer(site: Site, data: unknown): Group | null {
 
 /** The sites the 总入口 asks: every production site, and the test site for those who work on them. */
 export function hubSites(env: Env, staff: boolean): Site[] {
-  const all = sites(env);
+  // Not the website of all groups: it is no group itself, and its groups are listed on its own page.
+  const all = sites(env).filter((s) => !s.groups);
   if (staff && env.STAGING_DOMAIN)
     all.push({ id: "staging", name: "测试站", domain: env.STAGING_DOMAIN, color: "#8a63d2" });
   return all;

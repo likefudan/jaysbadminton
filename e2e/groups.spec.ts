@@ -160,3 +160,30 @@ test("the super admin stops a group, after being asked", async ({ page }) => {
   await page.getByRole("button", { name: "停用" }).click();
   await expect(page.getByRole("button", { name: "恢复" })).toBeVisible();
 });
+
+test("signing in that failed comes back to 我的群 and says why", async ({ page }) => {
+  await page.route("**/api/groups", (r) =>
+    r.fulfill({ status: 401, json: { error: { code: "login_required", message: "请先用 Google 登录" } } }),
+  );
+  await page.goto("/groups?error=cancelled");
+  await expect(page.getByRole("alert")).toHaveText("你取消了 Google 登录，可以再试一次。");
+  await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveAttribute(
+    "href",
+    "/api/auth/google?next=/groups",
+  );
+});
+
+test("the home page beside 我的群 is opened afresh: on badminton.llmat.dev another site answers it", async ({
+  page,
+}) => {
+  await serve(page, null);
+  await page.goto("/groups");
+  await expect(page.getByText("SBBC 羽毛球")).toBeVisible();
+  await page.route(/:\d+\/$/, (r) =>
+    r.request().isNavigationRequest()
+      ? r.fulfill({ contentType: "text/html; charset=utf-8", body: "<h1>总入口</h1>" })
+      : r.fallback(),
+  );
+  await page.locator(".topbar .brand, .sp-top a").first().click();
+  await expect(page.getByRole("heading", { name: "总入口" })).toBeVisible();
+});

@@ -26,7 +26,7 @@ import { makeGroup } from "../newGroup";
 
 /*
  * 我的群, 申请创建群 and its 审批 (Ke Li 2026-12-23), on the website that will hold every group: the
- * test site only, as nothing else has the directory (404 there). Signed in as on the rest of the site.
+ * test site and badminton.llmat.dev, as nothing else has the directory (404 there). Signed in as on the rest of the site.
  * Two roles above the groups, both by Google email: the 超级管理员 decides applications and names the
  * 审核员, who only decide applications (not their own) and see nothing inside any group.
  */

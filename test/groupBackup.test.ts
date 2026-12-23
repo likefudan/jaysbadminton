@@ -121,6 +121,23 @@ describe("backups of a group's object", () => {
     expect(await members(db)).toBe(2);
     expect(await members(groupDb(site.GROUPS, "drill"))).toBe(0);
   });
+
+  it("cover the directory of all groups, which is kept apart from them", async () => {
+    const db = groupDb(site.DIRECTORY!, "directory");
+    await db
+      .prepare("INSERT INTO groups (id, slug, name, theme, created_at) VALUES ('g1', 'sv', 'SV', 'coral', 'now')")
+      .run();
+    const { name } = await drill(site, "directory", false);
+    const dump = JSON.parse(
+      openGroupBackup(Buffer.from(await (await site.BACKUPS.get(name))!.arrayBuffer()), name, KEY),
+    ) as Dump;
+    expect(dump.tables.find((t) => t.table === "groups")!.rows).toHaveLength(1);
+    expect(await db.prepare("SELECT slug FROM groups").first("slug")).toBe("sv");
+    const store = site.DIRECTORY!.get(site.DIRECTORY!.idFromName("directory"));
+    expect(await runDurableObjectAlarm(store)).toBe(true);
+    expect((await store.backupStatus()).at).toBeTruthy();
+    expect((await site.BACKUPS.list({ prefix: "directory/" })).objects).toHaveLength(2);
+  });
 });
 
 describe("asking for one from CI", () => {

@@ -35,6 +35,12 @@ const ERRORS: Record<string, string> = {
   failed: tk("Google 登录未完成，请重试。若持续失败，请联系群主。"),
 };
 
+/** Why the sign-in that just came back failed, if it did (signInPage in the Worker's googleAuth.ts). */
+export function signInError(): string | undefined {
+  const text = ERRORS[new URLSearchParams(window.location.search).get("error") ?? ""];
+  return text && t(text);
+}
+
 export function Logout() {
   const { busy, error, run } = useAction();
   // In an app signed in once for every group, signing out is of the app: every group with it.
@@ -116,8 +122,7 @@ export const AccountBoards = () => <Account page="boards" />;
 /** 登录 / 注册: Google is the one way in for new members; old members may still use their /m/ link. */
 function SignIn(props: { googleEnabled: boolean }) {
   const staging = useStaging();
-  const code = ERRORS[new URLSearchParams(window.location.search).get("error") ?? ""];
-  const error = code && t(code);
+  const error = signInError();
   // WeChat can't do Google sign-in: the button shows how to get to Safari / the browser instead.
   const [steps, setSteps] = useState(false);
   return (

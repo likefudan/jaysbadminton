@@ -487,6 +487,15 @@ jobs:
         env:
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
       - run: npx wrangler d1 migrations apply DB --remote --config "$CONFIG"
+      # Its groups are in Durable Objects, not D1 (src/worker/groupBackup.ts).
+      - name: The bucket for the groups' backups
+        if: env.GROUPS_SITE == 'true'
+        run: |
+          bucket=jaysbadminton-${{ matrix.site }}
+          if ! npx wrangler r2 bucket info "$bucket" > /dev/null 2>&1; then
+            npx wrangler r2 bucket create "$bucket"
+            npx wrangler r2 bucket lifecycle add "$bucket" expire-after-90-days --expire-days 90 --force
+          fi
       - run: npx wrangler deploy --config "$CONFIG" --var "APP_VERSION:${GITHUB_REF_NAME}" --var "GOOGLE_NATIVE_CLIENT_IDS:${GOOGLE_OAUTH_IOS_CLIENT_ID}"
         env:
           # The iPhone app's Google client ID (not secret), as on the test site.
@@ -495,7 +504,11 @@ jobs:
         env:
           ADMIN_PASSWORD: ${{ secrets.SITES_ADMIN_PASSWORD }}
           SITES_KEY: ${{ secrets.SITES_KEY }}
-          # No TELEGRAM_BOT_TOKEN: each site's Owner saves their own bot in 设置.
+          # No TELEGRAM_BOT_TOKEN: each site's Owner saves their own bot in 设置. The website of all groups
+          # has one its groups share, the super admin and the key of the groups' backups.
+          GROUPS_TELEGRAM_BOT_TOKEN: ${{ secrets.GROUPS_TELEGRAM_BOT_TOKEN }}
+          OPS_EMAIL: ${{ secrets.OPS_EMAIL }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           # Same OAuth client; its redirect URIs must also list this site's callback.
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -510,6 +523,7 @@ jobs:
       - name: Smoke test the site
         run: node scripts/smoke.mjs
       - name: Tell the site's Owner and admins
+        if: env.GROUPS_SITE != 'true' # nobody's group is on it itself
         continue-on-error: true
         run: node scripts/release-notice.mjs
         env:

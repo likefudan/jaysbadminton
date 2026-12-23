@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Env } from "./env";
-import { type GroupStore, ONLY_GROUP } from "./groupDb";
+import { DIRECTORY_NAME, type GroupStore, ONLY_GROUP } from "./groupDb";
 import { hmac, sha256 } from "./lib/crypto";
 
 /*
@@ -77,8 +77,11 @@ export async function openDump(env: BackupEnv, name: string): Promise<Dump> {
 export const digest = ({ tables, counters }: Dump) => sha256(JSON.stringify([tables, counters]));
 
 type Stub = DurableObjectStub<GroupStore>;
-const stubOf = (env: BackupEnv, group: string): Stub =>
-  env.GROUPS.get(env.GROUPS.idFromName(group), { locationHint: "wnam" });
+/** The object called `name` where `group` is kept: the directory's are apart from the groups'. */
+const stubOf = (env: BackupEnv, group: string, name = group): Stub => {
+  const objects = group === DIRECTORY_NAME && env.DIRECTORY ? env.DIRECTORY : env.GROUPS;
+  return objects.get(objects.idFromName(name), { locationHint: "wnam" }) as Stub;
+};
 
 /** Restarts the object; the call itself always fails, as the object is gone. */
 const restart = (stub: Stub) => stub.restart().catch(() => {});
@@ -97,29 +100,30 @@ export async function drill(env: BackupEnv, group: string, timeTravel = true) {
   const name = await stubOf(env, group).backup(group);
   const want = await digest(await openDump(env, name));
   const same = async (step: string) => {
-    if ((await stubOf(env, DRILL).digest()) !== want) throw new Error(`drill: ${step} does not give the backup back`);
+    if ((await stubOf(env, group, DRILL).digest()) !== want)
+      throw new Error(`drill: ${step} does not give the backup back`);
   };
   const lose = async () => {
-    await stubOf(env, DRILL).empty();
-    if ((await stubOf(env, DRILL).digest()) === want) throw new Error("drill: nothing was deleted");
+    await stubOf(env, group, DRILL).empty();
+    if ((await stubOf(env, group, DRILL).digest()) === want) throw new Error("drill: nothing was deleted");
   };
   try {
-    const rows = await stubOf(env, DRILL).restore(name);
+    const rows = await stubOf(env, group, DRILL).restore(name);
     await same("the file");
     if (timeTravel) {
-      const before = await stubOf(env, DRILL).bookmark();
+      const before = await stubOf(env, group, DRILL).bookmark();
       await lose();
-      await stubOf(env, DRILL).rewind(before);
-      await restart(stubOf(env, DRILL));
+      await stubOf(env, group, DRILL).rewind(before);
+      await restart(stubOf(env, group, DRILL));
       await same("going back in time");
     }
     await lose();
-    await stubOf(env, DRILL).restore(name);
+    await stubOf(env, group, DRILL).restore(name);
     await same("the file after a loss");
     return { name, rows, timeTravel, weekly };
   } finally {
-    await stubOf(env, DRILL).wipe();
-    await restart(stubOf(env, DRILL));
+    await stubOf(env, group, DRILL).wipe();
+    await restart(stubOf(env, group, DRILL));
   }
 }
 

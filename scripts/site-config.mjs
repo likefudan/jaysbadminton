@@ -23,6 +23,7 @@ if (!db) throw new Error(`D1 database ${name} not found after create`);
 
 // wrangler.jsonc only has whole-line comments.
 const base = JSON.parse(readFileSync("wrangler.jsonc", "utf8").replace(/^\s*\/\/.*$/gm, ""));
+const staging = base.env.staging;
 delete base.env;
 const config = {
   ...base,
@@ -31,6 +32,22 @@ const config = {
   vars: { ...base.vars, SITE_ORIGIN: `https://${site.domain}`, SITE_ID: id, SITE_NAME: site.name },
   routes: [{ pattern: site.domain, custom_domain: true }],
 };
+// "groups": true is the website of all groups (src/worker/groupEnv.ts), each in its own Durable Object, with
+// the directory and the backups' bucket the test site has. Its address is the 总入口's (ops/), which stays
+// behind it: these paths come here first, every other one goes on to the 总入口. /login and /sw.js are not
+// among them on purpose: the first is the 总入口's own, the second would take over its pages too.
+if (site.groups === true) {
+  const zone = site.domain.split(".").slice(-2).join(".");
+  const pages = ["/g/*", "/groups*", "/privacy", "/terms"];
+  const files = ["/assets/*", "/splash/*", "/site-icons/*", "/theme-init.js", "/favicon*", "/icon*"];
+  files.push("/apple-touch-icon.png", "/og-image.jpg", "/manifest.webmanifest");
+  const api = ["/api/auth/*", "/api/public/*", "/api/groups*", "/api/telegram/webhook", "/api/health"];
+  api.push("/api/csp-report", "/api/ops/groups");
+  config.routes = [...pages, ...files, ...api].map((p) => ({ pattern: site.domain + p, zone_name: zone }));
+  config.durable_objects = staging.durable_objects;
+  config.migrations = staging.migrations;
+  config.r2_buckets = [{ binding: "BACKUPS", bucket_name: name }];
+}
 // 总入口 (src/worker/hub.ts): only for the sites whose group was let in, "hub": true.
 if (site.hub !== true) delete config.vars.HUB_ORIGIN;
 // wrangler.jsonc runs production's Worker in US East, next to Jay's database. These sites' databases
@@ -57,5 +74,6 @@ if (site.icon) {
 }
 writeFileSync(`wrangler.${id}.json`, JSON.stringify(config, null, 2));
 // The smoke test and the release notice in the later CI steps check this site.
-if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `SITE_ORIGIN=https://${site.domain}\n`);
+if (process.env.GITHUB_ENV)
+  appendFileSync(process.env.GITHUB_ENV, `SITE_ORIGIN=https://${site.domain}\nGROUPS_SITE=${site.groups === true}\n`);
 console.log(`Using Worker ${name}, D1 database ${name} (${db.uuid}), https://${site.domain}`);

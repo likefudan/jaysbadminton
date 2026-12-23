@@ -10,10 +10,10 @@ export interface Env {
   DB_COPY?: string;
   /** Set by CI for one deploy, a run's number: clears the admin link, where DB_STORE is "do". */
   RESET_ADMIN_LINK?: string;
-  /** One database per group. Only on the test site: a new class needs a Durable Object migration,
+  /** One database per group. Only on the test site and badminton.llmat.dev (sites.json "groups"): a new class needs a Durable Object migration,
    *  which no earlier release could be rolled back across. */
   GROUPS?: DurableObjectNamespace<GroupStore>;
-  /** The directory of all groups (directory.ts), for the shared website; like GROUPS, on the test site only. */
+  /** The directory of all groups (directory.ts), for the shared website; like GROUPS, there and on the test site only. */
   DIRECTORY?: DurableObjectNamespace<DirectoryStore>;
   /** Set while the code runs for one group of many on this website (groupEnv.ts). */
   GROUP?: { id: string; slug: string; suspended?: boolean };

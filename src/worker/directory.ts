@@ -1,7 +1,7 @@
 import { isTheme } from "../shared/themes";
 import { now } from "./db";
 import type { Env } from "./env";
-import { groupDb } from "./groupDb";
+import { DIRECTORY_NAME, groupDb } from "./groupDb";
 import { badRequest, HttpError, str } from "./http";
 
 /*
@@ -55,7 +55,7 @@ export interface Group {
 
 export function directory(env: Env): D1Database {
   if (!env.DIRECTORY) throw new HttpError(404, "not_found", "找不到这个地址");
-  return groupDb(env.DIRECTORY, "directory");
+  return groupDb(env.DIRECTORY, DIRECTORY_NAME);
 }
 
 /** The account behind a sign-in, made the first time; email and name follow what the provider says now. */

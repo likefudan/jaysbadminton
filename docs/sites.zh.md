@@ -33,3 +33,18 @@
 6. 群主在自己的 Gmail 里加过滤器，把 `venmo@venmo.com` 的邮件转发到 `venmo@<domain>`。
 
 站点的加密密钥不需要另外备份：它由 GitHub secret `SITES_KEY` 生成，每次部署都会核对。
+
+## 所有群的网站：badminton.llmat.dev/g/…
+
+`sites.json` 里 `"groups": true` 的那一行（`groups`）不是一个群，而是装下所有新群的网站：群主申请、审批通过后自己建群，不用再加站点。
+
+- 它和「总入口」共用 `badminton.llmat.dev`。总入口（`ops/`）仍是这个域名的主人，这个 Worker 用路由排在它前面，只接 `/g/*`、`/groups*` 和自己需要的文件和接口（清单在 `scripts/site-config.mjs`），其余的照旧由总入口回答。
+- 每个群的数据在自己的 Durable Object 里，群的名单（directory）也是。它们每周自己备份到 R2 的 `jaysbadminton-groups`；恢复用 Actions → Group backups（site 选 `groups`），不用发布网站的「恢复」。D1 里只有谁登录了。
+- 不发更新通知，因为网站本身没有群主。
+
+第一次发布之前：
+
+1. Google 登录的重定向 URI 加上 `https://badminton.llmat.dev/api/auth/google/callback`。
+2. 用 @BotFather 新建一个机器人，token 存成 GitHub secret `GROUPS_TELEGRAM_BOT_TOKEN`（不能和别的站点共用）。没有它网站照常能用，只是各群要自己建机器人。
+
+第一次发布之后：收 Venmo 邮件，给 `badminton.llmat.dev` 开启邮件路由和子地址（subaddressing），加规则 `venmo@badminton.llmat.dev` → Send to a Worker → `jaysbadminton-groups`。每个群的地址是 `venmo+<群网址>@badminton.llmat.dev`。

@@ -9,10 +9,12 @@ import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
 import { addMessages, fmtInstant, t, tk } from "../lang";
 
+import { signInError } from "./Account";
+
 /**
  * 我的群, 申请创建群 and 建群申请 (Ke Li 2026-12-23, mockups new-group/apply-board): /groups,
  * /groups/apply, /groups/review, /groups/reviewers; 建群 (create-board): /groups/create; every group,
- * for the 超级管理员 to stop one: /groups/all. On the test site only (src/worker/routes/groups.ts).
+ * for the 超级管理员 to stop one: /groups/all. Only where there is a directory (src/worker/routes/groups.ts).
  */
 addMessages(GROUP_MESSAGES);
 
@@ -65,6 +67,11 @@ export function Groups(props: { page?: string }) {
       <Page title={t("我的群")}>
         <Card>
           <p>{t("登录以后，可以看到你在的群，也可以申请创建自己的群。")}</p>
+          {signInError() && (
+            <p class="error" role="alert">
+              {signInError()}
+            </p>
+          )}
           <a
             class="button block"
             href={`/api/auth/google?next=/groups${props.page ? `/${props.page}` : ""}`}

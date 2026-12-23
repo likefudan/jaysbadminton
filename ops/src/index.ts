@@ -452,6 +452,8 @@ export default {
       const site = sites(env).find((x) => x.id === body?.site);
       const tag = body?.tag;
       if (!site) return json({ error: tr(lang, "请选择站点") }, 400);
+      // Restore turns back a D1 database, and this site's groups are not in one.
+      if (site.groups) return json({ error: tr(lang, "这个站点的数据按群分开备份，不能在这里恢复") }, 400);
       if (typeof tag !== "string" || !TAG.test(tag)) return json({ error: tr(lang, "版本不对") }, 400);
       if (body?.confirm !== site.id) return json({ error: tr(lang, "请输入 {id} 确认", { id: site.id }) }, 400);
       try {

@@ -17,7 +17,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const ask = { action, group: group || "main", ...(name && { name }), ...(at && { at }) };
   const res = await fetch(`${origin}/api/ops/groups`, {
     method: "POST",
-    ...signed(ask, groupBackupKey(BACKUP_KEY, "staging")),
+    ...signed(ask, groupBackupKey(BACKUP_KEY, process.env.SITE || "staging")),
   });
   const text = await res.text();
   console.log(`${action} ${ask.group}: HTTP ${res.status} ${text}`);
