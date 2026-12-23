@@ -18,7 +18,8 @@ export const MEMBER_COOKIE = "jb_member";
 const STATE_COOKIE = "jb_google_state";
 const NEXT_COOKIE = "jb_google_next";
 /** Where to land after Google: only this site's own pages, never another host. */
-const safeNext = (v: string | undefined) => (v && /^\/(me|admin\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null);
+const safeNext = (v: string | undefined) =>
+  v && /^\/(me|groups(\/[a-z]+)?|admin\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
 const keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 export const googleEnabled = (env: Env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 const cookieOptions = (c: Ctx) => ({

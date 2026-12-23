@@ -1,5 +1,6 @@
 // Written by scripts/group-migrations.mjs: run it after adding a migration.
 import d0001 from "../../migrations-directory/0001_directory.sql";
+import d0002 from "../../migrations-directory/0002_reviewers.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -124,4 +125,7 @@ export const MIGRATIONS: Migration[] = [
   ["0059_apple_tokens.sql", m0059],
 ];
 
-export const DIRECTORY_MIGRATIONS: Migration[] = [["0001_directory.sql", d0001]];
+export const DIRECTORY_MIGRATIONS: Migration[] = [
+  ["0001_directory.sql", d0001],
+  ["0002_reviewers.sql", d0002],
+];

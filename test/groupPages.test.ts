@@ -1,0 +1,111 @@
+import { env } from "cloudflare:workers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { directory } from "../src/worker/directory";
+import worker from "../src/worker/index";
+import { sha256 } from "../src/worker/lib/crypto";
+
+const ORIGIN = "https://jaysbadminton.test";
+const site = () => ({
+  ...env,
+  SITE_ORIGIN: ORIGIN,
+  SUPER_ADMIN_EMAIL: "Boss@Example.com",
+  RESEND_API_KEY: "re_test",
+  EMAIL_FROM: "site@example.com",
+});
+const db = directory(env);
+let mails: { to: string[]; subject: string; text: string }[];
+
+beforeEach(async () => {
+  await db.batch(
+    ["applications", "memberships", "groups", "accounts", "reviewers"].map((t) => db.prepare(`DELETE FROM ${t}`)),
+  );
+  mails = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+    mails.push(JSON.parse(String(init?.body)));
+    return Response.json({});
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+/** Signed in as this Google account (or Apple ID); answers what a call does, its emails sent. */
+async function signIn(email: string, sub = `sub-${email}`) {
+  const raw = `session-${email}-${sub}`;
+  await env.DB.prepare(
+    "INSERT OR REPLACE INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES (?, ?, ?, '2099-01-01')",
+  )
+    .bind(await sha256(raw), sub, email)
+    .run();
+  return (path: string, body?: unknown, origin = ORIGIN) => call(path, body, `jb_member=${raw}`, origin);
+}
+async function call(path: string, body?: unknown, cookie = "", origin = ORIGIN, bindings: unknown = site()) {
+  const work: Promise<unknown>[] = [];
+  const res = await worker.fetch(
+    new Request(`${ORIGIN}/api/groups${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+    bindings as typeof env,
+    { waitUntil: (p: Promise<unknown>) => void work.push(p) } as unknown as ExecutionContext,
+  );
+  await Promise.all(work);
+  return { status: res.status, data: (await res.json()) as any };
+}
+const FORM = { groupName: "周末羽毛球", place: "Sunnyvale", size: "10-30", intro: "每周六", agreed: true };
+
+describe("applying to start a group, and deciding it", () => {
+  it("goes from the application to the super admin's approval, each told by email", async () => {
+    const kevin = await signIn("kevin@example.com");
+    const boss = await signIn("boss@example.com");
+    expect((await kevin("")).data).toMatchObject({ role: null, groups: [], application: null, waiting: 0 });
+    expect((await kevin("/apply", { ...FORM, agreed: false })).status).toBe(400);
+    expect((await kevin("/apply", FORM)).status).toBe(200);
+    expect(mails.map((m) => m.to)).toEqual([["boss@example.com"]]);
+    expect(mails[0]!.text).toContain("周末羽毛球");
+    expect((await kevin("")).data.application).toMatchObject({ status: "pending" });
+
+    expect((await boss("")).data).toMatchObject({ role: "super", waiting: 1 });
+    const [a] = (await boss("/applications")).data;
+    expect(a).toMatchObject({ email: "kevin@example.com", size: "10-30", mine: false });
+    expect((await boss(`/applications/${a.id}/approve`, {})).data.status).toBe("approved");
+    expect(mails[1]).toMatchObject({ to: ["kevin@example.com"], subject: "你的建群申请通过了" });
+    expect((await boss("/applications?status=approved")).data[0]).toMatchObject({ decidedBy: "boss@example.com" });
+    expect((await kevin("")).data.application).toMatchObject({ status: "approved", used: false });
+  });
+
+  it("lets a 审核员 decide others' applications, not their own, and nothing more", async () => {
+    const boss = await signIn("boss@example.com");
+    const lily = await signIn("lily@example.com");
+    const kevin = await signIn("kevin@example.com");
+    expect((await lily("/applications")).status).toBe(403);
+    expect((await boss("/reviewers/add", { email: "nobody" })).status).toBe(400);
+    expect((await boss("/reviewers/add", { email: " Lily@Example.com " })).data).toEqual(["lily@example.com"]);
+    expect((await lily("")).data.role).toBe("reviewer");
+    expect((await lily("/reviewers")).status).toBe(403);
+    expect((await lily("/reviewers/add", { email: "kevin@example.com" })).status).toBe(403);
+
+    const own = (await lily("/apply", FORM)).data;
+    const other = (await kevin("/apply", FORM)).data;
+    // Both hear of Kevin's; Lily is not asked about her own.
+    expect(mails.map((m) => m.to[0]).sort()).toEqual(["boss@example.com", "boss@example.com", "lily@example.com"]);
+    expect((await lily(`/applications/${own.id}/approve`, {})).status).toBe(403);
+    expect((await lily("/applications")).data.map((x: { mine: boolean }) => x.mine)).toEqual([true, false]);
+    expect((await lily(`/applications/${other.id}/reject`, {})).status).toBe(200);
+    expect(mails.at(-1)).toMatchObject({ to: ["kevin@example.com"], subject: "你的建群申请没有通过" });
+    // The first decision counts.
+    expect((await boss(`/applications/${other.id}/approve`, {})).status).toBe(400);
+    expect((await boss(`/applications/${own.id}/approve`, {})).status).toBe(200);
+
+    expect((await boss("/reviewers/remove", { email: "lily@example.com" })).data).toEqual([]);
+    expect((await lily("/applications")).status).toBe(403);
+  });
+
+  it("gives a role to Google accounts only, and to nobody signed out or on another site", async () => {
+    const apple = await signIn("boss@example.com", "apple:123");
+    expect((await apple("")).data.role).toBeNull();
+    expect((await call("")).status).toBe(401);
+    const boss = await signIn("boss@example.com");
+    expect((await boss("/reviewers/add", { email: "a@b.co" }, "https://evil.test")).status).toBe(403);
+    expect((await call("", undefined, "", ORIGIN, { ...site(), DIRECTORY: undefined })).status).toBe(404);
+  });
+});

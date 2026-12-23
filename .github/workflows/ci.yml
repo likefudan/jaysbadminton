@@ -272,6 +272,7 @@ jobs:
           # Backup of the test site's own TOKEN_KEY (never production's): checked, and put back if lost.
           LINK_ENCRYPTION_KEY: ${{ secrets.LINK_ENCRYPTION_KEY_STAGING }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          OPS_EMAIL: ${{ secrets.OPS_EMAIL }}
           # Its own bot: a bot has one webhook, so sharing production's would steal its replies.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_STAGING }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}

@@ -7,8 +7,8 @@ import { badRequest, HttpError, str } from "./http";
 /*
  * The directory of all groups, for one website that holds every group (Ke Li 2026-12-23): accounts,
  * groups, who is in which, and applications to start a group. Anyone signed in may apply; the site's
- * developer approves; an approval lets that account make one group, with its own database (groupDb.ts).
- * No page uses this yet.
+ * 超级管理员 or a 审核员 approves; an approval lets that account make one group, with its own database
+ * (groupDb.ts). The pages for it: routes/groups.ts.
  */
 
 export type Role = "owner" | "admin" | "organizer" | "member";
@@ -38,6 +38,8 @@ export interface Application {
   status: "pending" | "approved" | "rejected";
   applied_at: string;
   decided_at: string | null;
+  /** The email of who decided it. */
+  decided_by: string | null;
   group_id: string | null;
   used_at: string | null;
 }
@@ -118,15 +120,42 @@ export async function applications(
   return results;
 }
 
-/** The developer's decision, once: a second one (another tab) finds nothing waiting. */
-export async function decide(db: D1Database, id: number, approve: boolean): Promise<Application> {
+/** One decision each: the second one (another tab, another 审核员) finds nothing waiting. */
+export async function decide(db: D1Database, id: number, approve: boolean, by: string): Promise<Application> {
   const done = await db
-    .prepare("UPDATE applications SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending' RETURNING *")
-    .bind(approve ? "approved" : "rejected", now(), id)
+    .prepare(
+      `UPDATE applications SET status = ?, decided_at = ?, decided_by = ?
+       WHERE id = ? AND status = 'pending' RETURNING *`,
+    )
+    .bind(approve ? "approved" : "rejected", now(), by, id)
     .first<Application>();
   if (!done) throw badRequest("这个申请已经处理过了，请刷新页面");
   return done;
 }
+
+/** What an account applied for last. */
+export const lastApplication = (db: D1Database, accountId: string) =>
+  db
+    .prepare("SELECT * FROM applications WHERE account_id = ? ORDER BY id DESC LIMIT 1")
+    .bind(accountId)
+    .first<Application>();
+
+export async function reviewers(db: D1Database): Promise<string[]> {
+  const { results } = await db.prepare("SELECT email FROM reviewers ORDER BY added_at, email").all<{ email: string }>();
+  return results.map((r) => r.email);
+}
+
+export async function addReviewer(db: D1Database, address: unknown): Promise<void> {
+  const email = str(address).trim().toLowerCase();
+  if (email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw badRequest("请填写正确的邮箱");
+  await db
+    .prepare("INSERT INTO reviewers (email, added_at) VALUES (?, ?) ON CONFLICT DO NOTHING")
+    .bind(email, now())
+    .run();
+}
+
+export const removeReviewer = (db: D1Database, email: unknown) =>
+  db.prepare("DELETE FROM reviewers WHERE email = ?").bind(str(email)).run();
 
 // Addresses the website may want for itself, and the groups that have sites of their own today.
 const RESERVED = new Set(
