@@ -152,7 +152,7 @@ npm run lint                  # Biome; `npm run format` fixes what it can
 ### Working rules
 - Every PR runs lint, typecheck, unit tests (two shards) and browser tests (two jobs). Merging to `main` deploys the test site and the release admin site.
 - Update a PR branch by rebasing onto `main`, not by merging.
-- Only add migrations, never edit old ones. A migration that only adds tables or settings old code ignores, and can safely run twice, may be listed in `scripts/rollback-safe-migrations.json`; one that adds columns cannot.
+- Only add migrations, never edit old ones, and run `node scripts/group-migrations.mjs` after adding one (it lists them for `src/worker/groupDb.ts`). A migration that only adds tables or settings old code ignores, and can safely run twice, may be listed in `scripts/rollback-safe-migrations.json`; one that adds columns cannot.
 - Money is always in integer cents; `settle()` in `src/shared/settle.ts` is the one place that splits it, for preview and Finalize alike.
 - New user-facing text needs all three languages. In English, call the place a *venue* or *gym* and a single playing area a *court*.
 - The test site has a **developer login** on `/login` (password = the test site's Owner password) to try the admin and member views; production refuses it.

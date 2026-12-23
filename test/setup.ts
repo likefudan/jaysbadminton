@@ -1,8 +1,11 @@
 import { env } from "cloudflare:workers";
 import { beforeEach } from "vitest";
+import { withStore } from "../src/worker/groupDb";
 
+// TEST_STORE=do: the tests' own queries go where the Worker's do. The object makes its tables itself.
+if (env.DB_STORE === "do") env.DB = withStore(env).DB;
 // What applyD1Migrations does, without importing "cloudflare:test" into every test file.
-for (const m of env.TEST_MIGRATIONS) await env.DB.batch(m.queries.map((q) => env.DB.prepare(q)));
+else for (const m of env.TEST_MIGRATIONS) await env.DB.batch(m.queries.map((q) => env.DB.prepare(q)));
 
 const TABLES = [
   "payment_diagnostics",

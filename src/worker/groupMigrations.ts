@@ -1,0 +1,122 @@
+// Written by scripts/group-migrations.mjs: run it after adding a migration.
+import m0001 from "../../migrations/0001_initial.sql";
+import m0002 from "../../migrations/0002_admin_auth.sql";
+import m0003 from "../../migrations/0003_inbound_reason.sql";
+import m0004 from "../../migrations/0004_payment_receipts.sql";
+import m0005 from "../../migrations/0005_venue_address.sql";
+import m0006 from "../../migrations/0006_member_deleted.sql";
+import m0007 from "../../migrations/0007_event_title.sql";
+import m0008 from "../../migrations/0008_email_log.sql";
+import m0009 from "../../migrations/0009_google_auth.sql";
+import m0010 from "../../migrations/0010_google_profile.sql";
+import m0011 from "../../migrations/0011_release_deleted_google.sql";
+import m0012 from "../../migrations/0012_member_profile.sql";
+import m0013 from "../../migrations/0013_release_deleted_usernames.sql";
+import m0014 from "../../migrations/0014_member_application.sql";
+import m0015 from "../../migrations/0015_application_message.sql";
+import m0016 from "../../migrations/0016_member_link_email.sql";
+import m0017 from "../../migrations/0017_member_indexes.sql";
+import m0018 from "../../migrations/0018_net_paid.sql";
+import m0019 from "../../migrations/0019_deleted_events.sql";
+import m0020 from "../../migrations/0020_inbound_trash.sql";
+import m0021 from "../../migrations/0021_event_number.sql";
+import m0022 from "../../migrations/0022_receipt_source.sql";
+import m0023 from "../../migrations/0023_multi_admin.sql";
+import m0024 from "../../migrations/0024_email_log_payee.sql";
+import m0025 from "../../migrations/0025_push.sql";
+import m0026 from "../../migrations/0026_event_notes.sql";
+import m0027 from "../../migrations/0027_payment_diagnostics.sql";
+import m0028 from "../../migrations/0028_group_audit.sql";
+import m0029 from "../../migrations/0029_exact_split.sql";
+import m0030 from "../../migrations/0030_court_queue.sql";
+import m0031 from "../../migrations/0031_venue_queue.sql";
+import m0032 from "../../migrations/0032_queue_photos.sql";
+import m0033 from "../../migrations/0033_booked_courts.sql";
+import m0034 from "../../migrations/0034_telegram_lang.sql";
+import m0035 from "../../migrations/0035_release_notices.sql";
+import m0036 from "../../migrations/0036_calories.sql";
+import m0037 from "../../migrations/0037_calorie_shortcut_version.sql";
+import m0038 from "../../migrations/0038_registration_paid_by.sql";
+import m0039 from "../../migrations/0039_ai_usage.sql";
+import m0040 from "../../migrations/0040_drop_google_member_links.sql";
+import m0041 from "../../migrations/0041_event_no_deadline.sql";
+import m0042 from "../../migrations/0042_no_fee.sql";
+import m0043 from "../../migrations/0043_settle_deadline.sql";
+import m0044 from "../../migrations/0044_stay_times.sql";
+import m0045 from "../../migrations/0045_queue_credits.sql";
+import m0046 from "../../migrations/0046_avatars.sql";
+import m0047 from "../../migrations/0047_likes.sql";
+import m0048 from "../../migrations/0048_extra_spend.sql";
+import m0049 from "../../migrations/0049_queue_photos_no_image.sql";
+import m0050 from "../../migrations/0050_court_maps.sql";
+import m0051 from "../../migrations/0051_court_map_photos.sql";
+import m0052 from "../../migrations/0052_court_map_photo_jobs.sql";
+import m0053 from "../../migrations/0053_lotteries.sql";
+import m0054 from "../../migrations/0054_lottery_excluded.sql";
+import m0055 from "../../migrations/0055_lottery_optouts.sql";
+import m0056 from "../../migrations/0056_matches.sql";
+import m0057 from "../../migrations/0057_board_optouts.sql";
+import m0058 from "../../migrations/0058_apple_sign_in.sql";
+import m0059 from "../../migrations/0059_apple_tokens.sql";
+
+export const MIGRATIONS: [name: string, sql: string][] = [
+  ["0001_initial.sql", m0001],
+  ["0002_admin_auth.sql", m0002],
+  ["0003_inbound_reason.sql", m0003],
+  ["0004_payment_receipts.sql", m0004],
+  ["0005_venue_address.sql", m0005],
+  ["0006_member_deleted.sql", m0006],
+  ["0007_event_title.sql", m0007],
+  ["0008_email_log.sql", m0008],
+  ["0009_google_auth.sql", m0009],
+  ["0010_google_profile.sql", m0010],
+  ["0011_release_deleted_google.sql", m0011],
+  ["0012_member_profile.sql", m0012],
+  ["0013_release_deleted_usernames.sql", m0013],
+  ["0014_member_application.sql", m0014],
+  ["0015_application_message.sql", m0015],
+  ["0016_member_link_email.sql", m0016],
+  ["0017_member_indexes.sql", m0017],
+  ["0018_net_paid.sql", m0018],
+  ["0019_deleted_events.sql", m0019],
+  ["0020_inbound_trash.sql", m0020],
+  ["0021_event_number.sql", m0021],
+  ["0022_receipt_source.sql", m0022],
+  ["0023_multi_admin.sql", m0023],
+  ["0024_email_log_payee.sql", m0024],
+  ["0025_push.sql", m0025],
+  ["0026_event_notes.sql", m0026],
+  ["0027_payment_diagnostics.sql", m0027],
+  ["0028_group_audit.sql", m0028],
+  ["0029_exact_split.sql", m0029],
+  ["0030_court_queue.sql", m0030],
+  ["0031_venue_queue.sql", m0031],
+  ["0032_queue_photos.sql", m0032],
+  ["0033_booked_courts.sql", m0033],
+  ["0034_telegram_lang.sql", m0034],
+  ["0035_release_notices.sql", m0035],
+  ["0036_calories.sql", m0036],
+  ["0037_calorie_shortcut_version.sql", m0037],
+  ["0038_registration_paid_by.sql", m0038],
+  ["0039_ai_usage.sql", m0039],
+  ["0040_drop_google_member_links.sql", m0040],
+  ["0041_event_no_deadline.sql", m0041],
+  ["0042_no_fee.sql", m0042],
+  ["0043_settle_deadline.sql", m0043],
+  ["0044_stay_times.sql", m0044],
+  ["0045_queue_credits.sql", m0045],
+  ["0046_avatars.sql", m0046],
+  ["0047_likes.sql", m0047],
+  ["0048_extra_spend.sql", m0048],
+  ["0049_queue_photos_no_image.sql", m0049],
+  ["0050_court_maps.sql", m0050],
+  ["0051_court_map_photos.sql", m0051],
+  ["0052_court_map_photo_jobs.sql", m0052],
+  ["0053_lotteries.sql", m0053],
+  ["0054_lottery_excluded.sql", m0054],
+  ["0055_lottery_optouts.sql", m0055],
+  ["0056_matches.sql", m0056],
+  ["0057_board_optouts.sql", m0057],
+  ["0058_apple_sign_in.sql", m0058],
+  ["0059_apple_tokens.sql", m0059],
+];

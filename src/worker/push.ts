@@ -5,6 +5,7 @@ import { dollars } from "../shared/settle";
 import { formatDateZh, toPacific } from "../shared/time";
 import { getSettings, now } from "./db";
 import type { Env } from "./env";
+import { withStore } from "./groupDb";
 import { type EventRow, bookedCourts } from "./events";
 import { FCM_PREFIX, fcmConfigured, fcmSend, isFcmToken } from "./fcm";
 import { badRequest } from "./http";
@@ -257,6 +258,10 @@ export async function drainPushes(env: Env, endpoint?: string): Promise<boolean>
  * alarm is retried by Cloudflare, and the cron sends anything left over either way.
  */
 export class PushSender extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, withStore(env));
+  }
+
   /** Another run in NEXT_RUN_MS, unless one is due sooner. */
   async soon(): Promise<void> {
     const at = Date.now() + NEXT_RUN_MS;
