@@ -1,0 +1,61 @@
+name: Group backups
+
+# The test site's data is in Durable Objects, which back themselves up every week
+# (src/worker/groupBackup.ts). Every week this rehearses getting it back, on a copy: from the backup
+# file and by going back in time. Also by hand, on main:
+#   drill    the same rehearsal now
+#   backup   a backup now
+#   restore  puts the backup file `name` in place of the group's data
+#   rewind   puts the group's data back to how it was `at` a moment of the last 30 days
+# The last two back the data up as it is first, and lose what was saved since.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [drill, backup, restore, rewind]
+        default: drill
+      group:
+        type: string
+        default: main
+      name:
+        description: "restore: the file's name in the bucket, <group>/<time>.json.gz.enc"
+        type: string
+      at:
+        description: "rewind: the time, e.g. 2026-12-24T18:00:00Z"
+        type: string
+      confirm:
+        description: "restore and rewind: the group again, to confirm that newer data is lost"
+        type: string
+  schedule:
+    # Mondays 11:41 UTC, after the weekly backup of the other sites.
+    - cron: "41 11 * * 1"
+
+permissions:
+  contents: read
+
+concurrency: deploy-staging
+
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      ACTION: ${{ inputs.action || 'drill' }}
+      GROUP: ${{ inputs.group || 'main' }}
+    steps:
+      - if: inputs.action == 'restore' || inputs.action == 'rewind'
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "$GROUP" ]; then echo "::error::confirm is not the group"; exit 1; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node scripts/group-ops.mjs
+        env:
+          SITE_ORIGIN: https://staging.jaysbadminton.llmat.dev
+          NAME: ${{ inputs.name }}
+          AT: ${{ inputs.at }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}

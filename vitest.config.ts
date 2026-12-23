@@ -15,7 +15,9 @@ export default defineConfig({
           GROUPS: { className: "GroupStore", useSQLite: true },
           DIRECTORY: { className: "DirectoryStore", useSQLite: true },
         },
+        r2Buckets: ["BACKUPS"],
         bindings: {
+          GROUP_BACKUP_KEY: "test-backup-key",
           // `TEST_STORE=do npm test` runs every test on that store instead of D1. CI runs both.
           DB_STORE: process.env.TEST_STORE ?? "d1",
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),

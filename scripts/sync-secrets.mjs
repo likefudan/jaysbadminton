@@ -15,6 +15,7 @@ import { createHash, createHmac, randomBytes, webcrypto } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { groupBackupKey } from "./open-group-backup.mjs";
 
 const target = process.argv[2] ?? "production";
 const siteId = target === "site" ? process.argv[3] : null;
@@ -93,6 +94,11 @@ if (process.env.FCM_SERVICE_ACCOUNT) secrets.FCM_SERVICE_ACCOUNT = process.env.F
 if (process.env.APPLE_SIGNIN_KEY) secrets.APPLE_SIGNIN_KEY = process.env.APPLE_SIGNIN_KEY;
 // Claude Platform: the other provider 设置 → AI 模型 can pick, for 首选 or 备选 (src/worker/ai.ts).
 if (process.env.ANTHROPIC_API_KEY) secrets.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
+
+// The test site's data is in Durable Objects, which back themselves up (src/worker/groupBackup.ts). They
+// get a key of their own, not BACKUP_KEY, which opens every production backup.
+if (target === "staging" && process.env.BACKUP_KEY)
+  secrets.GROUP_BACKUP_KEY = groupBackupKey(process.env.BACKUP_KEY, "staging");
 
 if (!existing.has("TOKEN_KEY")) {
   if (backup) {

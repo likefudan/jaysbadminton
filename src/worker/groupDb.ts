@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
+import { backupsOn, digest, type Dump, openDump, saveDump, type Table, type Value } from "./groupBackup";
 import { DIRECTORY_MIGRATIONS, type Migration, MIGRATIONS } from "./groupMigrations";
 
 /*
@@ -34,14 +35,14 @@ abstract class SqlStore extends DurableObject<Env> {
   protected async prepare(): Promise<void> {}
 
   /** Brings the tables up to this release, a transaction per file, noted in the table wrangler uses on D1. */
-  private migrate(): void {
+  protected migrate(only?: Set<string>): void {
     const { sql } = this.ctx.storage;
     sql.exec(`CREATE TABLE IF NOT EXISTS d1_migrations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE,
       applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)`);
     const done = new Set([...sql.exec("SELECT name FROM d1_migrations")].map((r) => r.name));
     for (const [name, text] of this.migrations()) {
-      if (done.has(name)) continue;
+      if (done.has(name) || (only && !only.has(name))) continue;
       this.ctx.storage.transactionSync(() => {
         sql.exec(text);
         sql.exec("INSERT INTO d1_migrations (name) VALUES (?)", name);
@@ -90,10 +91,11 @@ abstract class SqlStore extends DurableObject<Env> {
 }
 
 /** While each group has a Worker of its own, that Worker's namespace holds one object, under this name. */
-const ONLY_GROUP = "main";
+export const ONLY_GROUP = "main";
 /** Rows read from D1 at once when a site moves: few, as a photo comes over as a long list of numbers. */
 const COPY_PAGE = 50;
 const quoted = (name: string) => `"${name}"`;
+const DAY_MS = 24 * 3600_000;
 
 /** One per group, named by the group's id. */
 export class GroupStore extends SqlStore {
@@ -103,6 +105,9 @@ export class GroupStore extends SqlStore {
 
   protected async prepare(): Promise<void> {
     const { env, ctx } = this;
+    // The first backup within a day, at a time of its own, so that not all groups do it at once.
+    if (backupsOn(env) && (await ctx.storage.getAlarm()) === null)
+      await ctx.storage.setAlarm(Date.now() + Math.random() * DAY_MS);
     if (env.DB_STORE !== "do" || !env.GROUPS || !ctx.id.equals(env.GROUPS.idFromName(ONLY_GROUP))) return;
     if (env.DB_COPY === "1" && !ctx.storage.kv.get("copied")) await this.copyFrom(env.DB);
     // CI's "reset the admin link": once for each run that asks for it.
@@ -118,16 +123,9 @@ export class GroupStore extends SqlStore {
    * migrations, and nothing may write to it meanwhile.
    */
   async copyFrom(d1: D1Database): Promise<void> {
-    const { sql, kv } = this.ctx.storage;
-    const names = sql
-      .exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")
-      .toArray()
-      .map((t) => t.name)
-      .filter((n) => !/^(sqlite_|_cf_|d1_)/.test(n));
     const tables: { table: string; columns: string[]; rows: Param[][] }[] = [];
-    for (const table of names) {
-      const columns = sql.exec<{ name: string }>(`PRAGMA table_info(${quoted(table)})`).toArray();
-      const list = columns.map((c) => c.name);
+    for (const table of this.tableNames()) {
+      const list = this.columnsOf(table);
       const page = d1.prepare(
         `SELECT rowid AS _row, ${list.map(quoted).join(", ")} FROM ${quoted(table)} WHERE rowid > ? ORDER BY rowid LIMIT ?`,
       );
@@ -148,24 +146,163 @@ export class GroupStore extends SqlStore {
       .all<{ name: string; seq: number }>();
 
     this.ctx.storage.transactionSync(() => {
-      sql.exec("PRAGMA defer_foreign_keys = ON");
-      for (const { table } of tables) sql.exec(`DELETE FROM ${quoted(table)}`);
-      for (const { table, columns, rows } of tables) {
-        const insert = `INSERT INTO ${quoted(table)} (${columns.map(quoted).join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`;
-        for (const row of rows) sql.exec(insert, ...row);
-      }
-      for (const { table, rows } of tables) {
-        const here = sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${quoted(table)}`).one().n;
-        if (here !== rows.length) throw new Error(`copy: ${table} has ${here} of ${rows.length} rows`);
-      }
-      for (const c of counters) {
-        if (!names.includes(c.name)) continue;
-        sql.exec("DELETE FROM sqlite_sequence WHERE name = ?", c.name);
-        sql.exec("INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)", c.name, c.seq);
-      }
-      kv.put("copied", new Date().toISOString());
+      this.fill(tables, counters);
+      this.ctx.storage.kv.put("copied", new Date().toISOString());
     });
     console.log("copied from D1:", tables.map((t) => `${t.table} ${t.rows.length}`).join(", "));
+  }
+
+  private tableNames(): string[] {
+    return this.ctx.storage.sql
+      .exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .toArray()
+      .map((t) => t.name)
+      .filter((n) => !/^(sqlite_|_cf_|d1_)/.test(n));
+  }
+
+  private columnsOf(table: string): string[] {
+    const { sql } = this.ctx.storage;
+    return [...sql.exec<{ name: string }>(`PRAGMA table_info(${quoted(table)})`)].map((c) => c.name);
+  }
+
+  /** Puts these rows in place of everything there is. Within a transaction: a row that is missing throws. */
+  private fill(tables: { table: string; columns: string[]; rows: Param[][] }[], counters: Dump["counters"]): void {
+    const { sql } = this.ctx.storage;
+    sql.exec("PRAGMA defer_foreign_keys = ON");
+    const names = this.tableNames();
+    for (const table of names) sql.exec(`DELETE FROM ${quoted(table)}`);
+    for (const { table, columns, rows } of tables) {
+      const insert = `INSERT INTO ${quoted(table)} (${columns.map(quoted).join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`;
+      for (const row of rows) sql.exec(insert, ...row);
+    }
+    for (const { table, rows } of tables) {
+      const here = sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${quoted(table)}`).one().n;
+      if (here !== rows.length) throw new Error(`copy: ${table} has ${here} of ${rows.length} rows`);
+    }
+    for (const c of counters) {
+      if (!names.includes(c.name)) continue;
+      sql.exec("DELETE FROM sqlite_sequence WHERE name = ?", c.name);
+      sql.exec("INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)", c.name, c.seq);
+    }
+  }
+
+  // Backups (groupBackup.ts)
+
+  /** Everything in the tables, as of one moment: nothing else runs in between. */
+  private dump(): Dump {
+    const { sql } = this.ctx.storage;
+    const tables = this.tableNames().map((table): Table => {
+      const columns = this.columnsOf(table);
+      const rows = sql.exec(`SELECT ${columns.map(quoted).join(", ")} FROM ${quoted(table)} ORDER BY rowid`).raw();
+      return { table, columns, rows: [...rows].map((row) => row.map(toValue)) };
+    });
+    return {
+      migrations: [...sql.exec<Dump["migrations"][0]>("SELECT name, applied_at FROM d1_migrations ORDER BY id")],
+      tables,
+      counters: [
+        ...sql.exec<Dump["counters"][0]>(
+          "SELECT name, seq FROM sqlite_sequence WHERE name NOT LIKE 'd1\\_%' ESCAPE '\\' ORDER BY name",
+        ),
+      ],
+    };
+  }
+
+  /** Saves a backup file; answers its name. `group` is this object's name, which it doesn't know itself. */
+  async backup(group: string): Promise<string> {
+    if (!backupsOn(this.env)) throw new Error("backups are off");
+    this.ctx.storage.kv.put("group", group);
+    return saveDump(this.env, group, this.dump());
+  }
+
+  /** Once a week. A failed one is tried again in an hour. */
+  async alarm(): Promise<void> {
+    const { storage, id } = this.ctx;
+    const only = this.env.GROUPS && id.equals(this.env.GROUPS.idFromName(ONLY_GROUP)) ? ONLY_GROUP : undefined;
+    try {
+      const name = await this.backup(only ?? storage.kv.get<string>("group") ?? id.toString());
+      storage.kv.put("backup", { at: new Date().toISOString(), name });
+      await storage.setAlarm(Date.now() + 7 * DAY_MS);
+    } catch (err) {
+      console.error("weekly backup of a group failed:", err);
+      await storage.setAlarm(Date.now() + 3600_000);
+    }
+  }
+
+  /** When the last weekly backup was made. */
+  backupStatus(): { at: string | null } {
+    return { at: this.ctx.storage.kv.get<{ at: string }>("backup")?.at ?? null };
+  }
+
+  digest(): Promise<string> {
+    return digest(this.dump());
+  }
+
+  /**
+   * Puts a backup in place of everything here, all or nothing; answers how many rows it had. The tables
+   * are made again as they were when it was taken, then brought up to this release like any others.
+   */
+  async restore(name: string): Promise<number> {
+    if (!backupsOn(this.env)) throw new Error("backups are off");
+    const dump = await openDump(this.env, name);
+    const known = new Set(this.migrations().map(([migration]) => migration));
+    const newer = dump.migrations.filter((m) => !known.has(m.name));
+    if (newer.length) throw new Error(`the backup is from a newer release (${newer.map((m) => m.name).join(", ")})`);
+    const { storage } = this.ctx;
+    const { sql, kv } = storage;
+    storage.transactionSync(() => {
+      sql.exec("PRAGMA defer_foreign_keys = ON");
+      const names = this.tableNames();
+      for (const table of names) sql.exec(`DELETE FROM ${quoted(table)}`);
+      for (const table of names) sql.exec(`DROP TABLE ${quoted(table)}`);
+      sql.exec("DELETE FROM d1_migrations");
+      this.migrate(new Set(dump.migrations.map((m) => m.name)));
+      this.fill(
+        dump.tables.map((t) => ({ ...t, rows: t.rows.map((row) => row.map(fromValue)) })),
+        dump.counters,
+      );
+      for (const m of dump.migrations)
+        sql.exec("UPDATE d1_migrations SET applied_at = ? WHERE name = ?", m.applied_at, m.name);
+      this.migrate();
+      // It has its data: what D1 holds must not come over it (prepare()).
+      if (!kv.get("copied")) kv.put("copied", new Date().toISOString());
+    });
+    return dump.tables.reduce((n, t) => n + t.rows.length, 0);
+  }
+
+  /** Where Cloudflare's record of every change is now. */
+  bookmark(): Promise<string> {
+    return this.ctx.storage.getCurrentBookmark();
+  }
+
+  /** Everything goes back to how it was at the bookmark, once the object restarts. */
+  async rewind(bookmark: string): Promise<void> {
+    await this.ctx.storage.onNextSessionRestoreBookmark(bookmark);
+  }
+
+  /** The same for a moment in the last 30 days. */
+  async rewindTo(at: string): Promise<void> {
+    const time = Date.parse(at);
+    if (!(time < Date.now())) throw new Error(`not a time in the past: ${at}`);
+    const copied = this.ctx.storage.kv.get<string>("copied");
+    // Before that there was nothing here, and prepare() would copy D1 again.
+    if (copied && time <= Date.parse(copied)) throw new Error(`its data only starts at ${copied}`);
+    await this.rewind(await this.ctx.storage.getBookmarkForTime(time));
+  }
+
+  restart(): Promise<void> {
+    this.ctx.abort("restarting");
+    return Promise.resolve();
+  }
+
+  /** For the drill: every row gone. */
+  empty(): void {
+    this.ctx.storage.transactionSync(() => this.fill([], []));
+  }
+
+  /** For the drill: nothing left at all, until the object restarts. */
+  async wipe(): Promise<void> {
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
   }
 }
 
@@ -174,6 +311,16 @@ export class DirectoryStore extends SqlStore {
   protected migrations() {
     return DIRECTORY_MIGRATIONS;
   }
+}
+
+function toValue(value: SqlStorageValue): Value {
+  if (!(value instanceof ArrayBuffer)) return value;
+  return { base64: Buffer.from(value).toString("base64") };
+}
+
+function fromValue(value: Value): Param {
+  if (value === null || typeof value !== "object") return value;
+  return new Uint8Array(Buffer.from(value.base64, "base64")).buffer;
 }
 
 function toParam(value: unknown): Param {

@@ -253,6 +253,13 @@ jobs:
       - run: npm run build
       - run: node scripts/resolve-d1.mjs staging
       - run: npx wrangler d1 migrations apply DB --remote --env staging
+      - name: The bucket for the groups' backups
+        run: |
+          bucket=jaysbadminton-staging-groups
+          if ! npx wrangler r2 bucket info "$bucket" > /dev/null 2>&1; then
+            npx wrangler r2 bucket create "$bucket"
+            npx wrangler r2 bucket lifecycle add "$bucket" expire-after-90-days --expire-days 90 --force
+          fi
       # The iPhone app's Google client ID (not secret, kept as the GitHub secret GOOGLE_OAUTH_IOS_CLIENT_ID).
       - run: npx wrangler deploy --env staging --var "APP_VERSION:main-${GITHUB_SHA:0:7}" --var "GOOGLE_NATIVE_CLIENT_IDS:${GOOGLE_OAUTH_IOS_CLIENT_ID}" ${RESET:+--var "RESET_ADMIN_LINK:$RESET"}
         env:
@@ -264,6 +271,7 @@ jobs:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD_STAGING || secrets.ADMIN_PASSWORD }}
           # Backup of the test site's own TOKEN_KEY (never production's): checked, and put back if lost.
           LINK_ENCRYPTION_KEY: ${{ secrets.LINK_ENCRYPTION_KEY_STAGING }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
           # Its own bot: a bot has one webhook, so sharing production's would steal its replies.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_STAGING }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
