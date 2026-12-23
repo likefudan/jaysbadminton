@@ -74,6 +74,11 @@ describe("groups on one website", () => {
       icons: [{ src: "/g/south/icon-192.png" }],
       shortcuts: [{ url: "/g/south/me" }],
     });
+    // Beside the 总入口 the way back to it stays inside the app.
+    const beside = { ...root, HUB_ORIGIN: ORIGIN };
+    const at = (path: string) => worker.fetch(new Request(`${ORIGIN}${path}`), beside as Env, {} as ExecutionContext);
+    expect(await (await at("/g/south/manifest.webmanifest")).json()).toMatchObject({ id: "/g/south/", scope: "/" });
+    expect(await (await at("/g/south/api/public/site")).json()).toMatchObject({ rally: true });
     expect(await manifest("")).toMatchObject({ id: "/", scope: "/", icons: [{ src: "/icon-192.png" }] });
   });
 

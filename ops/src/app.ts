@@ -229,11 +229,13 @@ export async function entryNote(
   a: AppAccount,
   origin: unknown,
   staff: boolean,
+  /** The browser it is for (index.ts /enter), known by the hash of a number in its cookie. */
+  browser?: string,
 ): Promise<string | null> {
   const site = siteOf(env, origin, staff);
   if (!site) return null;
   const who = { sub: a.sub, email: a.email, ...(a.picture ? { picture: a.picture } : {}) };
-  return new SignJWT({ use: "signin", [a.provider]: who })
+  return new SignJWT({ use: "signin", [a.provider]: who, ...(browser && { browser }) })
     .setProtectedHeader({ alg: "ES256", kid: key.kid })
     .setIssuer(env.OPS_ORIGIN)
     .setAudience(`https://${site.domain}`)

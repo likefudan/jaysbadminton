@@ -45,7 +45,13 @@ export function homePage(o: {
   error: string | null;
   /** The main site, whose 隐私政策 and 使用条款 cover this page too. */
   legal: string;
+  /** This page's own address, if the groups below it can be opened signed in (/enter). */
+  origin: string | null;
 }): string {
+  const at = (address: string) =>
+    o.origin && address.startsWith(`${o.origin}/`)
+      ? `/enter?to=${encodeURIComponent(address.slice(o.origin.length))}`
+      : address;
   const t = (key: string, vars?: Record<string, string | number>) => tr(o.lang, key, vars);
   const title = HUB_NAME;
   const legal = `<p class="legal muted"><a href="https://${o.legal}/privacy">${t("隐私政策")}</a> · <a href="https://${o.legal}/terms">${t("使用条款")}</a></p>`;
@@ -77,7 +83,7 @@ export function homePage(o: {
       : e.status === "open"
         ? `<span class="status"><i></i>${t("报名中")}</span>`
         : `<span class="status shut"><i></i>${t("报名已截止")}</span>`;
-    return `<a class="card ev ${tone(g.site.color)}" href="https://${g.site.domain}/e/${encodeURIComponent(e.code)}">
+    return `<a class="card ev ${tone(g.site.color)}" href="${at(`https://${g.site.domain}/e/${e.code}`)}">
 <div class="evhead"><div class="evtop">${status}</div>
 <span class="evdate">${month}/${date}<small>${esc(weekday(o.lang, e.date))} ${e.startTime}–${e.endTime}</small></span>
 <span class="evwhat">${esc(e.title || e.location)}${e.title && e.location ? `<small> · ${esc(e.location)}</small>` : ""}</span>
@@ -93,8 +99,8 @@ export function homePage(o: {
       : m.unpaidCents
         ? `<span class="pill old">${t("待付 ${amount}", { amount: (m.unpaidCents / 100).toFixed(2) })}</span>`
         : "";
-    const manage = ROLES[m.role] ? `<a class="btn" href="${home}/admin/google">${t("管理")}</a>` : "";
-    return `<div class="group ${tone(g.site.color)}">${dot}<a class="who" href="${home}/me"><b>${esc(named(o.lang, g.name))}</b><span class="muted">${bits}</span></a>${pills}${manage}</div>`;
+    const manage = ROLES[m.role] ? `<a class="btn" href="${at(`${home}/admin/google`)}">${t("管理")}</a>` : "";
+    return `<div class="group ${tone(g.site.color)}">${dot}<a class="who" href="${at(`${home}/me`)}"><b>${esc(named(o.lang, g.name))}</b><span class="muted">${bits}</span></a>${pills}${manage}</div>`;
   };
   const body = o.groups.length
     ? `<h3>${t("近期活动")}</h3>${
@@ -104,7 +110,7 @@ export function homePage(o: {
         t("用这个 Google 账号（{email}）在群自己的网站上加入后，群和活动就会出现在这里。", { email: o.email }),
       )}</p></div>`;
   const start = o.start
-    ? `<a class="card menu" href="${o.start}"><span><b>${t("申请创建群")}</b><span class="muted">${t(
+    ? `<a class="card menu" href="${at(o.start)}"><span><b>${t("申请创建群")}</b><span class="muted">${t(
         "想自己组织打球？申请通过后就可以建自己的群。",
       )}</span></span><span class="muted">›</span></a>`
     : "";

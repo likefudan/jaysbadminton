@@ -163,6 +163,12 @@ export async function sha256(s: string): Promise<string> {
   return b64url(await crypto.subtle.digest("SHA-256", enc.encode(s)));
 }
 
+/** The same in hex, as the groups' sites write it (src/worker/lib/crypto.ts). */
+export async function sha256Hex(s: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** A CI job as GitHub lists it, with its steps. */
 export interface Job {
   name: string;

@@ -174,3 +174,73 @@ describe("signing a group's page in with the app's account", () => {
     expect((await ask({})).status).toBe(401);
   });
 });
+
+describe("coming from the 总入口 at the same address", () => {
+  const beside = { ...site, HUB_ORIGIN: ORIGIN };
+  const number = "n".repeat(32);
+  const browser = async (n = number) =>
+    [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(n)))]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  const come = async (n: string, o: { cookie?: string; next?: string; bindings?: object } = {}) => {
+    const query = new URLSearchParams({ note: n, next: o.next ?? "/me" });
+    return worker.fetch(
+      new Request(`${ORIGIN}/api/auth/hub?${query}`, {
+        headers: { Cookie: o.cookie ?? `__Host-enter=${number}` },
+        redirect: "manual",
+      }),
+      (o.bindings ?? beside) as typeof env,
+      {} as ExecutionContext,
+    );
+  };
+  beforeEach(() => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ keys: [jwk] }));
+  });
+  const mine = async (claims: object = alice) => note({ ...claims, browser: await browser() }, { iss: ORIGIN });
+
+  it("opens the page signed in, and a used note's cookie is gone", async () => {
+    const res = await come(await mine(), { next: "/e/26-1105" });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/e/26-1105");
+    expect(res.headers.get("set-cookie")).toMatch(/__Host-enter=;/);
+    expect(await session(res)).toMatchObject({ signedIn: true, email: "alice@gmail.com", hasMember: true });
+  });
+
+  it("signs nobody in by a link from someone else, but still opens the page", async () => {
+    const plain = async (res: Response) => {
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe("/me");
+      expect(res.headers.get("set-cookie") ?? "").not.toContain("jb_member=");
+    };
+    await plain(await come(await mine(), { cookie: "" }));
+    await plain(await come(await mine(), { cookie: "__Host-enter=another" }));
+    await plain(await come(await note(alice, { iss: ORIGIN })));
+    await plain(await come(await mine({ ...alice, use: "ask" })));
+    await plain(await come("nonsense"));
+    await plain(await come(await mine(), { next: "//evil.example", cookie: "" }));
+    // Not where the 总入口 is at another address.
+    await plain(await come(await note({ ...alice, browser: await browser() }), { bindings: site }));
+  });
+
+  it("keeps who is signed in already as the same account", async () => {
+    const first = (await come(await mine())).headers.get("set-cookie")!.match(/jb_member=[^; ,]+/)![0];
+    const again = await come(await mine(), { cookie: `__Host-enter=${number}; ${first}` });
+    expect(again.headers.get("set-cookie")).not.toContain("jb_member=");
+    // Another account signed in to the 总入口 since then: that one.
+    const bob = await come(await mine({ use: "signin", google: { sub: "google-bob", email: "bob@gmail.com" } }), {
+      cookie: `__Host-enter=${number}; ${first}`,
+    });
+    expect((await session(bob)).email).toBe("bob@gmail.com");
+  });
+
+  it("signs out of the 总入口 too", async () => {
+    const out = (bindings: object) =>
+      worker.fetch(
+        new Request(`${ORIGIN}/api/auth/logout`, { method: "POST", headers: { Origin: ORIGIN } }),
+        bindings as typeof env,
+        {} as ExecutionContext,
+      );
+    expect((await out(beside)).headers.get("set-cookie")).toMatch(/__Host-ops=;.*__Host-ops-sub=;/);
+    expect((await out(site)).headers.get("set-cookie")).not.toContain("__Host-ops");
+  });
+});

@@ -55,6 +55,8 @@ let autoJoin = false;
 const autoJoinListeners = new Set<(on: boolean) => void>();
 
 // One website for many groups (/g/<slug>): 我的 then has a way to 「我的群」.
+let rally = false;
+const rallyListeners = new Set<(on: boolean) => void>();
 let manyGroups = false;
 const manyListeners = new Set<(on: boolean) => void>();
 
@@ -74,6 +76,7 @@ function load() {
       sponsor?: Sponsor | null;
       autoJoin?: boolean;
       groups?: boolean;
+      rally?: boolean;
       stopped?: boolean;
     }>("/api/public/site")
       .then((r) => {
@@ -97,6 +100,8 @@ function load() {
         autoJoinListeners.forEach((l) => l(autoJoin));
         manyGroups = !!r.groups;
         manyListeners.forEach((l) => l(manyGroups));
+        rally = !!r.rally;
+        rallyListeners.forEach((l) => l(rally));
         stopped = !!r.stopped;
         stoppedListeners.forEach((l) => l(stopped));
       })
@@ -149,6 +154,18 @@ export function useManyGroups(): boolean {
     load();
     setOn(manyGroups);
     return () => void manyListeners.delete(setOn);
+  }, []);
+  return on;
+}
+
+/** Whether the 总入口, with all of one's groups, is at this website's own address ("/"). */
+export function useRally(): boolean {
+  const [on, setOn] = useState(rally);
+  useEffect(() => {
+    rallyListeners.add(setOn);
+    load();
+    setOn(rally);
+    return () => void rallyListeners.delete(setOn);
   }, []);
   return on;
 }

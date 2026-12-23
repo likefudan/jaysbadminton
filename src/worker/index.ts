@@ -28,7 +28,7 @@ import { saveUpload } from "./calories";
 import { withBoot } from "./boot";
 import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
-import { basePath, groupRequest, mailEnv } from "./groupEnv";
+import { basePath, besideHub, groupRequest, mailEnv } from "./groupEnv";
 import { runJobs, startGroupJobs } from "./jobs";
 import { noteGroup } from "./newGroup";
 
@@ -190,6 +190,8 @@ app.get("/manifest.webmanifest", async (c) => {
   const base = basePath(c.env);
   if (base) {
     manifest.id = manifest.scope = manifest.start_url = `${base}/`;
+    // The way back to the 总入口 stays in the app: outside its scope a phone opens a browser over it.
+    if (besideHub(c.env)) manifest.scope = "/";
     manifest.shortcuts = (manifest.shortcuts as { url: string }[]).map((s) => ({ ...s, url: base + s.url }));
     manifest.icons = (manifest.icons as { src: string }[]).map((i) => ({ ...i, src: base + i.src }));
   }

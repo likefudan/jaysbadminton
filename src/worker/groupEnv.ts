@@ -60,6 +60,10 @@ export async function groupRequest(request: Request, env: Env): Promise<{ reques
   return { request: new Request(url, request), env: await groupEnv(env, hit.group) };
 }
 
+/** Whether the 总入口's own pages (ops/) are at this website's address too, as on badminton.llmat.dev. */
+export const besideHub = (env: Env) =>
+  !!env.HUB_ORIGIN && new URL(env.HUB_ORIGIN).origin === new URL(env.SITE_ORIGIN).origin;
+
 /** The name of a Durable Object that works for this group (deadlines.ts, push.ts). */
 export const objectName = (env: Env, name: string) => (env.GROUP ? `${env.GROUP.id}:${name}` : name);
 

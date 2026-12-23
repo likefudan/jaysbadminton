@@ -1,4 +1,4 @@
-import { SITE } from "./base";
+import { BASE, SITE } from "./base";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
@@ -13,7 +13,7 @@ import { type AppGroup, appGroups, buzz, capApp, enterAppGroup, openAppGroups, r
 import { SportSheet } from "./SportSheet";
 import { useStaleAt } from "./offline";
 import { Logout } from "./pages/Account";
-import { useSiteTitle, useSponsor, useStaging } from "./site";
+import { useRally, useSiteTitle, useSponsor, useStaging } from "./site";
 import { notePage, setSportUi, sportUi } from "./sport";
 import { slideBack } from "./transitions";
 
@@ -134,7 +134,7 @@ export function SportPage(props: PageProps) {
       )}
       <header class={banner ? "sp-top after-banner" : "sp-top"}>
         {top ? (
-          <GroupPill site={site} />
+          <GroupPill site={site} signedIn={!!session?.signedIn} />
         ) : (
           <>
             <button type="button" class="sp-cir" aria-label={t("返回")} onClick={back}>
@@ -186,7 +186,8 @@ function keptTime(at: number): string {
 }
 
 /** The group's name at the top left. In the app it opens 「我的群」, where the other groups are. */
-function GroupPill(props: { site: string }) {
+function GroupPill(props: { site: string; signedIn: boolean }) {
+  const rally = useRally();
   const inner = (
     <>
       <i aria-hidden="true" />
@@ -208,6 +209,12 @@ function GroupPill(props: { site: string }) {
       </button>
       {open && <GroupSheet onClose={() => setOpen(false)} />}
     </>
+  ) : rally && BASE && props.signedIn ? (
+    // Beside the 总入口: back to it, where the other groups are.
+    <a class="sp-pill sp-group" href={`${location.origin}/`} aria-label={`${props.site} · ${t("我的群")}`}>
+      {inner}
+      <Chevron d="M6 9l6 6 6-6" size={14} />
+    </a>
   ) : (
     <span class="sp-pill sp-group">{inner}</span>
   );
