@@ -58,7 +58,7 @@ import {
 import { googleMember, requireSameOrigin } from "../googleAuth";
 import { readCourtPhoto } from "../courtPhoto";
 import { avatarMode, avatarUrl, setAvatarMode, uploadAvatar } from "../avatars";
-import { siteGreeting } from "../site";
+import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
 import { eventLikes, justPlayed, likeCounts, likeOpen, likeSettings, likeSummary, setLike } from "../likes";
@@ -680,7 +680,7 @@ memberRoutes.post("/:token/events/:id/queue/courts/:cid/remove", async (c) => {
 // 卡路里榜 choice.
 memberRoutes.post("/:token/events/:id/calories", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
-  return c.json(await startUpload(c.env, c.get("member"), e, new URL(c.req.url).origin));
+  return c.json(await startUpload(c.env, c.get("member"), e, linkBase(c.env, c.req.url)));
 });
 
 memberRoutes.get("/:token/calories", async (c) => c.json(await myCalories(c.env, c.get("member"))));

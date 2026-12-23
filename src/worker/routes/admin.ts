@@ -21,6 +21,7 @@ import { now } from "../db";
 import { closeExpired } from "../events";
 import { actorId, audit, groupAudit, groupAuditRows } from "../audit";
 import type { Env } from "../env";
+import { linkBase } from "../site";
 import { HttpError, badRequest, readJson, str } from "../http";
 import { adminEventRoutes } from "./adminEvents";
 import {
@@ -169,8 +170,6 @@ adminRoutes.post("/:token/organizer/retire", async (c) => {
   return c.json(res);
 });
 
-const origin = (url: string) => new URL(url).origin;
-
 /**
  * The member in the path, read again in the handler: someone made an admin after access.ts let the
  * request through (memberTarget) is still the Owner's alone.
@@ -203,7 +202,7 @@ adminRoutes.post("/:token/members/:id/approve", async (c) => {
   // Registered with email: the link goes out by email right away (the admin can still copy it).
   const emailStatus = m.email ? await sendApprovalEmail(c.env, m.id) : undefined;
   return c.json<ApproveResponse>({
-    link: memberLink(origin(c.req.url), token),
+    link: memberLink(linkBase(c.env, c.req.url), token),
     googleEmail: null,
     email: m.email,
     emailStatus,
@@ -253,7 +252,7 @@ const noLinkForGoogle = (m: { google_sub: string | null }) => {
 adminRoutes.get("/:token/members/:id/link", async (c) => {
   const m = await target(c);
   noLinkForGoogle(m);
-  return c.json<LinkResponse>({ link: memberLink(origin(c.req.url), await revealMemberToken(c.env, m)) });
+  return c.json<LinkResponse>({ link: memberLink(linkBase(c.env, c.req.url), await revealMemberToken(c.env, m)) });
 });
 
 adminRoutes.post("/:token/members/:id/regenerate", async (c) => {
@@ -263,7 +262,7 @@ adminRoutes.post("/:token/members/:id/regenerate", async (c) => {
   noLinkForGoogle(m);
   const token = await issueMemberToken(c.env, m.id);
   await groupAudit(c.env, c.get("actor"), "link_regen", m.id, `重新生成 ${m.username} 的专属链接`);
-  return c.json<LinkResponse>({ link: memberLink(origin(c.req.url), token) });
+  return c.json<LinkResponse>({ link: memberLink(linkBase(c.env, c.req.url), token) });
 });
 
 adminRoutes.post("/:token/members/:id/deactivate", async (c) => {
@@ -382,7 +381,8 @@ adminRoutes.post("/:token/members/:id/reactivate", async (c) => {
       m.id,
       `恢复 ${m.username}${isStaff(m.role) ? `（同时撤销${ROLE_TITLE[m.role as "admin"] ?? "组织者"}身份）` : ""}`,
     );
-  const link = m.token_enc || m.google_sub ? null : memberLink(origin(c.req.url), await issueMemberToken(c.env, m.id));
+  const link =
+    m.token_enc || m.google_sub ? null : memberLink(linkBase(c.env, c.req.url), await issueMemberToken(c.env, m.id));
   return c.json({ ok: true, link });
 });
 
@@ -434,7 +434,7 @@ async function owingByMember(env: Env, manager: string | null = null): Promise<M
 
 adminRoutes.post("/:token/settings/rotate-admin", async (c) => {
   const token = await issueAdminToken(c.env);
-  return c.json<LinkResponse>({ link: `${origin(c.req.url)}/admin/${token}` });
+  return c.json<LinkResponse>({ link: `${linkBase(c.env, c.req.url)}/admin/${token}` });
 });
 
 /**

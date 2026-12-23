@@ -12,6 +12,7 @@ import {
 } from "./lib/crypto";
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
+import { basePath } from "./groupEnv";
 import { HttpError, invalidLink } from "./http";
 
 export const SESSION_COOKIE = "jb_admin";
@@ -150,7 +151,7 @@ export async function startSession<E extends { Bindings: Env }>(c: Context<E>): 
     ),
   ]);
   setCookie(c, SESSION_COOKIE, raw, {
-    path: "/api/admin",
+    path: `${basePath(c.env)}/api/admin`,
     httpOnly: true,
     secure: true,
     sameSite: "Strict",
@@ -174,5 +175,5 @@ export async function endSession<E extends { Bindings: Env }>(c: Context<E>): Pr
     await c.env.DB.prepare("DELETE FROM admin_sessions WHERE id_hash = ?")
       .bind(await sha256(raw))
       .run();
-  deleteCookie(c, SESSION_COOKIE, { path: "/api/admin" });
+  deleteCookie(c, SESSION_COOKIE, { path: `${basePath(c.env)}/api/admin` });
 }

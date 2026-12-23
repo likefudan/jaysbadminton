@@ -5,7 +5,7 @@ import { summaries, type EventRow } from "../events";
 import { adminLinkExists, checkPassword, issueAdminToken, startSession } from "../auth";
 import type { Env } from "../env";
 import { HttpError, readJson, str } from "../http";
-import { appNames, isStaging, siteGlass, siteTheme } from "../site";
+import { appNames, isStaging, linkBase, siteGlass, siteTheme } from "../site";
 import { boardSettings, leaderboard, onlyBoards } from "../stats";
 import { signedInMember } from "../googleAuth";
 import { readAvatar } from "../avatars";
@@ -127,7 +127,7 @@ publicRoutes.post("/admin-setup", async (c) => {
   const body = await readJson(c.req.raw);
   if (!(await checkPassword(c.env, str(body.password)))) throw new HttpError(401, "wrong_password", "密码不正确");
 
-  const origin = new URL(c.req.url).origin;
+  const origin = linkBase(c.env, c.req.url);
   // The Owner is also a player (on rosters and bills), but signs up from the admin page, so they
   // get no member link of their own: the admin link is the only one to keep.
   const owner = await c.env.DB.prepare("SELECT id FROM members WHERE is_owner = 1").first<{ id: string }>();

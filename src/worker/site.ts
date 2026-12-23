@@ -48,5 +48,8 @@ export async function siteGreeting(env: Env): Promise<Greeting> {
   return normalizeGreeting((await getSettings(env.DB, ["greeting"])).greeting);
 }
 
+/** What this site's links start with: the address it was opened at, or the group's on the website of all groups. */
+export const linkBase = (env: Env, requestUrl: string) => (env.GROUP ? env.SITE_ORIGIN : new URL(requestUrl).origin);
+
 /** The test site (staging.…) shows a banner, is hidden from search engines and expects no real mail. */
 export const isStaging = (env: Env) => env.ENVIRONMENT === "staging";

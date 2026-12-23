@@ -1,0 +1,130 @@
+import { runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { beforeAll, describe, expect, it } from "vitest";
+import { accountFor, apply, createGroup, decide, directory } from "../src/worker/directory";
+import { withStore } from "../src/worker/groupDb";
+import { groupEnv, groupRequest, objectEnv, objectName } from "../src/worker/groupEnv";
+import type { Env } from "../src/worker/env";
+import worker from "../src/worker/index";
+import { sha256 } from "../src/worker/lib/crypto";
+import { createMember } from "../src/worker/members";
+import { vapidKeys } from "../src/worker/push";
+import { setPassword } from "../src/worker/auth";
+import { setSetting } from "../src/worker/db";
+import { syncDeadline } from "../src/worker/deadlines";
+
+/** Several groups under one website: /g/<slug>/ (src/worker/groupEnv.ts). */
+const ORIGIN = "https://jaysbadminton.test";
+const root = withStore({ ...env, SITE_ORIGIN: ORIGIN, GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" } as Env);
+const groups: Record<string, { id: string; env: Env }> = {};
+
+const get = (path: string, init: RequestInit = {}) =>
+  worker.fetch(
+    new Request(ORIGIN + path, { redirect: "manual", ...init }),
+    { ...env, SITE_ORIGIN: ORIGIN, GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" } as Env,
+    { waitUntil: () => {} } as unknown as ExecutionContext,
+  );
+
+beforeAll(async () => {
+  const db = directory(env);
+  for (const slug of ["north", "south"]) {
+    const a = await accountFor(db, { provider: "google", sub: `owner-${slug}`, email: `${slug}@x.co`, name: slug });
+    const form = { groupName: slug, place: "x", size: "10-30", intro: "x" };
+    await decide(db, (await apply(db, a.id, form)).id, true, "boss@x.co");
+    const g = await createGroup(db, a.id, { name: `群 ${slug}`, slug, theme: "minimal-coral" });
+    groups[slug] = { id: g.id, env: await groupEnv(root, g) };
+  }
+});
+
+describe("groups on one website", () => {
+  it("each have their own name, data and address", async () => {
+    await setSetting(groups.north!.env.DB, "site_title", "北群").run();
+    const title = async (path: string) =>
+      (await (await get(`${path}/api/public/site`)).json<{ title: string }>()).title;
+    expect(await title("/g/north")).toBe("北群");
+    expect(await title("/g/south")).toBe("群 south");
+    expect(await title("")).toBe("Jay's 羽毛球");
+
+    const page = await get("/g/north/", { headers: { "X-Plain-Page": "1" } });
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain(`content="${ORIGIN}/g/north/"`);
+    expect((await get("/g/north")).status).toBe(200);
+    // Nobody's address: the app's own not-found page, and an error for its API.
+    expect((await get("/g/nobody/api/public/site")).status).toBe(404);
+    expect((await get("/g/nobody/me")).headers.get("content-type")).toContain("text/html");
+  });
+
+  it("share who is signed in, but not who is a member", async () => {
+    await createMember(groups.north!.env, { username: "小明", wechatNickname: "x", status: "active" });
+    await groups.north!.env.DB.prepare("UPDATE members SET google_sub = 'g-ming' WHERE username = '小明'").run();
+    await root.DB.prepare(
+      "INSERT INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES (?, 'g-ming', 'm@x.co', '2099')",
+    )
+      .bind(await sha256("raw"))
+      .run();
+    const session = async (path: string) =>
+      (await get(`${path}/api/auth/session`, { headers: { Cookie: "jb_member=raw" } })).json();
+    expect(await session("/g/north")).toMatchObject({ signedIn: true, hasMember: true });
+    expect(await session("/g/south")).toMatchObject({ signedIn: true, hasMember: false });
+    expect(await session("")).toMatchObject({ signedIn: true, hasMember: false });
+
+    const out = await get("/g/south/api/auth/logout", {
+      method: "POST",
+      headers: { Cookie: "jb_member=raw", Origin: ORIGIN },
+    });
+    expect(out.status).toBe(200);
+    expect(await session("/g/north")).toMatchObject({ signedIn: false });
+  });
+
+  it("sign in at the website's own address, and come back to the group", async () => {
+    const to = (await get("/g/north/api/auth/google?next=/admin/google")).headers.get("Location")!;
+    expect(to).toBe(`/api/auth/google?next=${encodeURIComponent("/g/north/admin/google")}`);
+    const start = await get(to);
+    expect(new URL(start.headers.get("Location")!).searchParams.get("redirect_uri")).toBe(
+      `${ORIGIN}/api/auth/google/callback`,
+    );
+    expect(start.headers.get("Set-Cookie")).toContain(encodeURIComponent("/g/north/admin/google"));
+    const evil = await get(`/api/auth/google?next=${encodeURIComponent("/g/north//evil.test")}`);
+    expect(evil.headers.get("Set-Cookie")).not.toContain("evil");
+  });
+
+  it("keep their secrets apart, and the website's to itself", async () => {
+    const [north, south] = [groups.north!.env, groups.south!.env];
+    expect(new Set([env.TOKEN_KEY, north.TOKEN_KEY, south.TOKEN_KEY]).size).toBe(3);
+    expect(north.ADMIN_PASSWORD).not.toBe(south.ADMIN_PASSWORD);
+    for (const k of ["TELEGRAM_BOT_TOKEN", "GROUPS", "DIRECTORY", "BACKUPS", "HUB_ORIGIN"] as const)
+      expect(north[k], k).toBeUndefined();
+    // The website's password opens no group; the group's own does, with a cookie for its admin pages only.
+    const login = (slug: string, password: string) =>
+      get(`/g/${slug}/api/public/admin-setup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password, username: "Owner", wechatNickname: "w" }),
+      });
+    expect((await login("south", env.ADMIN_PASSWORD)).status).toBe(401);
+    await setPassword(south, "south-password");
+    const res = await login("south", "south-password");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Set-Cookie")).toContain("Path=/g/south/api/admin");
+    expect((await res.json<{ adminLink: string }>()).adminLink).toContain(`${ORIGIN}/g/south/admin/`);
+    // One subscription per browser, so one key for all groups.
+    expect((await vapidKeys(north)).publicKey).toBe((await vapidKeys(root)).publicKey);
+  });
+
+  it("have alarms of their own that know their group", async () => {
+    expect(objectName(root, "7")).toBe("7");
+    const name = objectName(groups.north!.env, "7");
+    expect(name).toBe(`${groups.north!.id}:7`);
+    await syncDeadline(groups.north!.env, 7);
+    const stub = env.DEADLINES.get(env.DEADLINES.idFromName(name));
+    const kept = await runInDurableObject(stub, async (_, ctx) => Object.fromEntries(await ctx.storage.list()));
+    expect(kept).toEqual({ eventId: 7, group: groups.north!.id });
+    expect((await objectEnv(env, groups.north!.id))!.SITE_ORIGIN).toMatch(/\/g\/north$/);
+    expect(await objectEnv(env, "gone")).toBeUndefined();
+  });
+
+  it("are not looked for on a website without them", async () => {
+    const plain = { ...root, DIRECTORY: undefined };
+    expect(await groupRequest(new Request(`${ORIGIN}/g/north/me`), plain)).toBeNull();
+  });
+});

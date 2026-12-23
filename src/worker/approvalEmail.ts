@@ -54,7 +54,7 @@ export async function sendEmail(
   }
 }
 
-export const site = (env: Env, path: string) => new URL(path, env.SITE_ORIGIN).href;
+export const site = (env: Env, path: string) => `${env.SITE_ORIGIN}${path}`;
 export const SPAM_HINT = "如果没在收件箱里找到我们的邮件，请看一下垃圾邮件文件夹。";
 
 /** The member's own link, written for someone who registered with email (or asked for it again). */
@@ -81,7 +81,7 @@ export async function sendApprovalEmail(env: Env, id: string): Promise<ApprovalE
         subject: "你的羽毛球群专属链接",
         text: linkEmailText(
           m,
-          memberLink(new URL(env.SITE_ORIGIN).origin, await revealMemberToken(env, m)),
+          memberLink(env.SITE_ORIGIN, await revealMemberToken(env, m)),
           "你的入群申请已通过审核。",
         ),
       };
