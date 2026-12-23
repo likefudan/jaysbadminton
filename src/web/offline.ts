@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { full } from "./base";
 
 /**
  * 没网也能打开 (Ke Li 2026-11-15). sw.js keeps the page, its code and what a member's own pages
@@ -84,14 +85,18 @@ export function keepBoot(boot: Boot) {
   ready = (async () => {
     try {
       const cache = await caches.open(DATA);
-      const before = await cache.match("/api/auth/session");
-      if (before && who(await before.json()) !== who(boot["/api/auth/session"])) {
+      // Every group's pages say who is signed in, which is the same person in all of them.
+      const sessions = (await cache.keys()).filter((r) => r.url.endsWith("/api/auth/session"));
+      for (const req of sessions) {
+        const before = await cache.match(req);
+        if (!before || who(await before.json()) === who(boot["/api/auth/session"])) continue;
         await caches.delete(DATA);
+        break;
       }
       const fresh = await caches.open(DATA);
       for (const [path, data] of Object.entries(boot))
         await fresh.put(
-          path,
+          full(path),
           new Response(JSON.stringify(data), {
             headers: { "Content-Type": "application/json", "X-Kept-At": String(Date.now()) },
           }),
@@ -106,7 +111,7 @@ export function keepBoot(boot: Boot) {
 export async function lastAnswer<T>(path: string): Promise<T | undefined> {
   try {
     await ready;
-    const kept = await (await caches.open(DATA)).match(path);
+    const kept = await (await caches.open(DATA)).match(full(path));
     return kept ? ((await kept.json()) as T) : undefined;
   } catch {
     return undefined;

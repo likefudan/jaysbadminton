@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { SITE } from "./base";
 import { calendarEntry, googleCalendarUrl } from "../shared/calendar";
 import type { EventSummary } from "../shared/types";
 import { t } from "./i18n";
@@ -8,7 +9,7 @@ const inWeChat = () => /MicroMessenger/i.test(navigator.userAgent);
 /** 加入日历 makes sense until the event is over, cancelled or settled. */
 export function canAddToCalendar(e: EventSummary): boolean {
   if (e.status === "cancelled" || e.status === "settled") return false;
-  return Date.parse(calendarEntry(e, location.origin).endUtc) >= Date.now();
+  return Date.parse(calendarEntry(e, SITE).endUtc) >= Date.now();
 }
 
 /**
@@ -31,7 +32,7 @@ export function CalendarButton(props: { e: EventSummary; icon?: boolean }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
-  const entry = calendarEntry(e, location.origin);
+  const entry = calendarEntry(e, SITE);
   const close = () => setOpen(false);
   return (
     <span class={props.icon ? "cal-box cal-corner" : "cal-box"} ref={box}>

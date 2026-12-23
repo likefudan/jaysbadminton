@@ -1,0 +1,51 @@
+/**
+ * On the website of all groups a group's pages are below /g/<slug> (src/worker/groupEnv.ts), and the
+ * same code runs there as on a group's own website. The pages go on naming addresses without that
+ * part ("/me", "/api/public/site"); it is added here, where an address leaves the page's code: links
+ * and pictures (startBase), requests (api.ts), and going somewhere (go). BASE is "" on a website of
+ * its own, and there all of this changes nothing.
+ *
+ * Another group, and the website's own pages, are other pages to the browser: a link there names the
+ * whole address (https://…) and opens afresh.
+ */
+import { options } from "preact";
+
+const at = (globalThis as { location?: { origin: string; pathname: string } }).location;
+
+export const BASE = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(at?.pathname ?? "")?.[0] ?? "";
+
+/** This group's address, to show or share: "https://…" with no slash at the end. */
+export const SITE = `${at?.origin ?? ""}${BASE}`;
+
+/** An address on this site as the browser needs it: "/me" is "/g/sv-weekend/me". Others stay as they are. */
+export const full = (path: string) =>
+  !BASE || !path.startsWith("/") || path === BASE || path.startsWith(`${BASE}/`) ? path : BASE + path;
+
+/** And back: the path as the pages know it. */
+export const inner = (path: string) =>
+  BASE && (path === BASE || path.startsWith(`${BASE}/`)) ? path.slice(BASE.length) || "/" : path;
+
+/** The page being shown, as the pages know it. */
+export const herePath = () => inner(location.pathname);
+
+export const go = (path: string) => location.assign(full(path));
+
+/** What a browser remembers about one group (its name and colours) is kept apart from the others'. */
+export const ownKey = (key: string) => (BASE ? `${BASE}:${key}` : key);
+
+/** The addresses the router answers itself: this group's, or on the website's own pages all but the groups'. */
+export const SCOPE = BASE ? new RegExp(`^${BASE}(/|$)`) : /^(?!\/g\/)/;
+
+/** Links and pictures drawn from now on get this group's address. */
+export function startBase() {
+  if (!BASE) return;
+  const before = options.vnode;
+  options.vnode = (vnode) => {
+    const props = vnode.props as { href?: unknown; src?: unknown };
+    if (vnode.type === "a" && typeof props.href === "string") props.href = full(props.href);
+    // Only what this group keeps itself (头像): the site's own pictures are the same for all.
+    if (vnode.type === "img" && typeof props.src === "string" && props.src.startsWith("/api/"))
+      props.src = full(props.src);
+    before?.(vnode);
+  };
+}

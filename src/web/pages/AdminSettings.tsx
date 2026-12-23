@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
+import { go, herePath } from "../base";
 import {
   AI_DAILY_CAP_MAX,
   AI_EFFORTS,
@@ -284,7 +285,7 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
 
   async function logout() {
     if (props.viaGoogle) {
-      await signOutGoogle().catch(() => location.assign("/login"));
+      await signOutGoogle().catch(() => go("/login"));
       return;
     }
     await api(`${props.base}/logout`, {}).catch(() => undefined);
@@ -392,7 +393,7 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
 function SecurityPage(props: { base: string; viaGoogle: boolean; back: () => void }) {
   const [newPath, setNewPath] = useState("");
   return (
-    <SubPage title={t("账号与安全")} back={newPath ? () => location.assign(`${newPath}?tab=settings`) : props.back}>
+    <SubPage title={t("账号与安全")} back={newPath ? () => go(`${newPath}?tab=settings`) : props.back}>
       <GoogleAdminCard base={props.base} viaGoogle={props.viaGoogle} />
       <PasswordCard base={props.base} />
       <AdminLinkCard base={props.base} onRotated={setNewPath} />
@@ -555,11 +556,7 @@ function OrganizerSettingsPage(props: { base: string }) {
         telegram={done(telegram, (d) => (d.botReady ? d.connected : null))}
       />
       <RetireCard base={props.base} />
-      <button
-        type="button"
-        class="button secondary block"
-        onClick={() => signOutGoogle().catch(() => location.assign("/login"))}
-      >
+      <button type="button" class="button secondary block" onClick={() => signOutGoogle().catch(() => go("/login"))}>
         {t("退出登录")}
       </button>
     </>
@@ -676,11 +673,7 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
         telegram={done(telegram, (d) => (d.botReady ? d.connected : null))}
       />
       <RetireCard base={props.base} title={tk("管理员")} />
-      <button
-        type="button"
-        class="button secondary block"
-        onClick={() => signOutGoogle().catch(() => location.assign("/login"))}
-      >
+      <button type="button" class="button secondary block" onClick={() => signOutGoogle().catch(() => go("/login"))}>
         {t("退出登录")}
       </button>
     </MasterDetail>
@@ -876,7 +869,7 @@ function RetireCard(props: { base: string; title?: string }) {
       ))
     )
       return;
-    if (await run(() => api(`${props.base}/organizer/retire`, {}))) location.assign("/me");
+    if (await run(() => api(`${props.base}/organizer/retire`, {}))) go("/me");
   }
   return (
     <Card title={t("不再当{title}", { title })}>
@@ -906,7 +899,7 @@ function ResetAll(props: { base: string }) {
   async function submit(e: Event) {
     e.preventDefault();
     if (!(await ask(t("最后确认：真的清空所有数据？")))) return;
-    if (await run(() => api(`${props.base}/settings/reset`, { confirm: phrase, password }))) location.href = "/admin";
+    if (await run(() => api(`${props.base}/settings/reset`, { confirm: phrase, password }))) go("/admin");
   }
 
   return (
@@ -1774,15 +1767,14 @@ function GoogleAdminCard(props: { base: string; viaGoogle: boolean }) {
   type State = { bound: string | null; current: { email: string; holder: string | null; isOwner: boolean } | null };
   const [res, reload] = useApi<State>(`${props.base}/settings/google`);
   const { busy, error, run } = useAction();
-  const signIn = () =>
-    location.assign(`/api/auth/google?next=${encodeURIComponent(`${location.pathname}?tab=settings&sub=security`)}`);
+  const signIn = () => go(`/api/auth/google?next=${encodeURIComponent(`${herePath()}?tab=settings&sub=security`)}`);
   async function bind() {
     if (await run(() => api(`${props.base}/settings/google/bind`, {}))) reload();
   }
   async function unbind() {
     if (!(await ask(t("解除后不能再用这个 Google 账号进入管理页（管理链接和密码照常可用）。继续吗？")))) return;
     if (!(await run(() => api(`${props.base}/settings/google/unbind`, {})))) return;
-    if (props.viaGoogle) location.assign("/admin");
+    if (props.viaGoogle) go("/admin");
     else reload();
   }
   return (

@@ -1,3 +1,4 @@
+import { inner, SCOPE } from "./base";
 import { sportUi } from "./sport";
 
 type Transitioning = Document & {
@@ -94,7 +95,9 @@ export function startTransitions() {
       | undefined;
     if (!a || a.origin !== location.origin || a.hasAttribute("download") || !/^(_?self)?$/i.test(a.target)) return;
     if ((a.getAttribute("href") ?? "").startsWith("#")) return;
-    if (a.pathname === location.pathname || a.pathname.startsWith("/api/")) return;
+    if (a.pathname === location.pathname || inner(a.pathname).startsWith("/api/")) return;
+    // Another group: another site to the browser, as the router leaves it too.
+    if (!SCOPE.test(a.pathname)) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // The tab bar changes the page at once, as an app's does: nothing to animate.
     if (a.closest(".app-tabs")) return;
@@ -105,7 +108,9 @@ export function startTransitions() {
     const root = document.documentElement;
     // The new look: every page one level down slides in, as an event's page does; the tabs' own
     // pages (reached from a link elsewhere) cross-fade.
-    root.dataset.nav = (sportUi() ? !TAB_PAGE.test(a.pathname) : a.pathname.startsWith("/e/")) ? "in" : "fade";
+    root.dataset.nav = (sportUi() ? !TAB_PAGE.test(inner(a.pathname)) : inner(a.pathname).startsWith("/e/"))
+      ? "in"
+      : "fade";
     const done = () => delete root.dataset.nav;
     try {
       nameBars();

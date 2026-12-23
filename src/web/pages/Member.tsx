@@ -1,3 +1,4 @@
+import { herePath, SITE } from "../base";
 import { ScoreRow } from "../Scores";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -106,7 +107,7 @@ export function Member(props: { token?: string }) {
               }
             />
             {/* 分享 the whole group, at the bottom of 我的活动 as on the public home page (Ke Li 2026-11-19). */}
-            <ShareCardButton text={siteCardText(location.origin, t)} />
+            <ShareCardButton text={siteCardText(SITE, t)} />
           </Page>
         );
       }}
@@ -514,7 +515,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
   const canStart = e.canEdit && !signedUp && !brought;
   useEffect(() => {
     const asked = () => {
-      if (location.hash !== SIGNUP_HASH || !location.pathname.startsWith("/e/")) return;
+      if (location.hash !== SIGNUP_HASH || !herePath().startsWith("/e/")) return;
       history.replaceState(history.state, "", location.pathname + location.search);
       if (canStart) startEditing();
     };

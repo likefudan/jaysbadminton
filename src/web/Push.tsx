@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { api } from "./api";
+import { BASE, ownKey } from "./base";
 import { Card, SettingRow, useAction } from "./components";
 import { isIos, standalone } from "./Install";
 import { t } from "./i18n";
@@ -31,6 +32,8 @@ async function current(): Promise<PushSubscription | null> {
   return (await reg?.pushManager.getSubscription()) ?? null;
 }
 
+const MEMBER = `${BASE}/push-member`;
+
 /**
  * Who turned push on in this browser, and their page: the link page, or /me with Google. sw.js
  * opens the page on a tap. The member id tells one member's page from another's in the same
@@ -40,8 +43,9 @@ async function current(): Promise<PushSubscription | null> {
 async function saveOwner(home: string, memberId: string) {
   try {
     const cache = await caches.open("push");
-    await cache.put("/push-home", new Response(home));
-    await cache.put("/push-member", new Response(memberId));
+    // One page to open, but a member in each group: a group's pushes name the group's own pages.
+    if (!BASE) await cache.put("/push-home", new Response(home));
+    await cache.put(MEMBER, new Response(memberId));
   } catch {
     /* private mode: notifications open the event page instead */
   }
@@ -49,13 +53,25 @@ async function saveOwner(home: string, memberId: string) {
 
 async function savedMember(): Promise<string | null> {
   try {
-    return (await (await caches.open("push")).match("/push-member"))?.text() ?? null;
+    return (await (await caches.open("push")).match(MEMBER))?.text() ?? null;
   } catch {
     return null;
   }
 }
 
-/** sessionStorage, quietly doing nothing where storage is blocked. */
+/** This group's member here is done with push. True when another group of this website still uses it. */
+async function dropOwner(all = false): Promise<boolean> {
+  try {
+    const cache = await caches.open("push");
+    await cache.delete(MEMBER);
+    const others = (await cache.keys()).filter((r) => r.url.endsWith("/push-member"));
+    if (all) for (const r of others) await cache.delete(r);
+    return others.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * When this browser last checked in, at most hourly (localStorage, as an app on the home screen
  * keeps one session for days); quietly nothing where storage is blocked.
@@ -81,7 +97,7 @@ const synced = {
  * which member of this site turned it on here, with the token they handed over. Per site, as
  * localStorage is.
  */
-const APP_KEY = "app-push:";
+const APP_KEY = ownKey("app-push:");
 const appSaved = {
   get(memberId: string): string | null {
     try {
@@ -123,8 +139,18 @@ export async function stopPush() {
     if (!supported()) return;
     const sub = await current();
     if (!sub) return;
-    const { removed } = await api<{ removed: boolean }>("/api/m/session/push/unsubscribe", { endpoint: sub.endpoint });
-    if (removed) await sub.unsubscribe();
+    const { removed } = await api<{ removed: boolean }>("/api/m/session/push/unsubscribe", {
+      endpoint: sub.endpoint,
+    }).catch((e) => {
+      // Not a member of this group: another one may have turned it on.
+      if (BASE) return { removed: false };
+      throw e;
+    });
+    // Signing out is for every group of the website, whichever of them it is done in.
+    const elsewhere = (await savedMember()) === null && (await dropOwner());
+    if (!removed && !elsewhere) return;
+    await dropOwner(true);
+    await sub.unsubscribe();
   } catch {
     /* signing out still goes ahead */
   }
@@ -143,7 +169,7 @@ export function usePush(base: string, home: string, memberId: string) {
         const saved = appSaved.get(memberId);
         if (permission !== "granted" || !saved) return "off";
         // At most hourly: the token may have changed, or the server dropped it (a link reset).
-        const key = `push-synced:${memberId}:app`;
+        const key = ownKey(`push-synced:${memberId}:app`);
         if (!synced.recently(key)) {
           try {
             const fcmToken = await appPushToken();
@@ -167,7 +193,7 @@ export function usePush(base: string, home: string, memberId: string) {
       // At most hourly: made for the site's current key (a reset makes a new one), the server still
       // has it (a link reset drops it), and a tap opens this page (their current link).
       // (Keyed by the page too: a new link means the old one's subscription was dropped.)
-      const key = `push-synced:${memberId}:${home}:${sub.endpoint}`;
+      const key = ownKey(`push-synced:${memberId}:${home}:${sub.endpoint}`);
       if (!synced.recently(key)) {
         try {
           const { publicKey } = await api<{ publicKey: string }>(`${base}/push`);
@@ -247,7 +273,8 @@ export function usePush(base: string, home: string, memberId: string) {
       const sub = await current();
       if (sub) {
         await api(`${base}/push/unsubscribe`, { endpoint: sub.endpoint });
-        await sub.unsubscribe();
+        // The browser has one subscription for the website, which its other groups may be using.
+        if (!(await dropOwner())) await sub.unsubscribe();
       }
       setState("off");
     });

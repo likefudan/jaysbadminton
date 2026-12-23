@@ -1,5 +1,6 @@
 import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
+import { SITE } from "./base";
 import { MILESTONES, type MilestoneKey } from "../shared/milestones";
 import { shareColours } from "../shared/themes";
 import type { YearReview } from "../shared/types";
@@ -428,7 +429,7 @@ export async function drawYearCard(siteTitle: string, name: string, r: YearRevie
   // The group's QR code, small and top right, beside the group's name: the person is the point of
   // this card (Ke Li 2026-11-19, option C). No link written out any more.
   if (QRCode) {
-    const m = QRCode.create(`${location.origin}/`, { errorCorrectionLevel: "H" }).modules;
+    const m = QRCode.create(`${SITE}/`, { errorCorrectionLevel: "H" }).modules;
     const s = 140;
     const pad = 12;
     const x = W - 70 - pad - s;

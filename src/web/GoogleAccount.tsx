@@ -1,5 +1,6 @@
 import { useLocation } from "preact-iso";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { go, ownKey } from "./base";
 import { api } from "./api";
 import { useApi } from "./hooks";
 import { useAppTabs } from "./AppTabs";
@@ -14,10 +15,10 @@ export async function signOutGoogle(): Promise<void> {
   try {
     await api("/api/auth/logout", {});
   } finally {
-    sessionStorage.removeItem("google-link-member");
+    sessionStorage.removeItem(ownKey("google-link-member"));
     await forgetOfflineData();
   }
-  window.location.assign("/login");
+  go("/login");
 }
 
 /** Shows the avatar received from the verified Google profile, with a fallback. */

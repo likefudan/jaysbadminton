@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { ownKey } from "./base";
 import { offsetOf } from "../shared/stay";
 import type { MyRosterEntry } from "../shared/types";
 import { t } from "./i18n";
@@ -65,7 +66,7 @@ const key = (start: string, r: MyRosterEntry) => (r.arrive ? offsetOf(start, r.a
 const stays = (list: MyRosterEntry[]) => list.map((r) => ({ arrive: r.arrive, leave: r.leave }));
 
 /** Upcoming events whose 名单 the viewer left open, newest last, kept on this device only. */
-const FOLD_KEY = "roster-open-events";
+const FOLD_KEY = ownKey("roster-open-events");
 const FOLD_KEEP = 50; // old events drop off the front
 function readOpen(): string[] {
   try {

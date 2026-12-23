@@ -1,3 +1,4 @@
+import { full } from "./base";
 import { currentLang, tk } from "./i18n";
 import { keepBoot, noteAnswer } from "./offline";
 
@@ -67,7 +68,7 @@ export function api<T>(path: string, body?: unknown): Promise<T> {
 async function request<T>(path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await fetch(full(path), {
       method: body === undefined ? "GET" : "POST",
       // The language this page reads in, so errors come back in it (src/worker/errorText.ts).
       headers:

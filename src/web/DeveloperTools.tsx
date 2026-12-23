@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { go, herePath, ownKey } from "./base";
 import { api } from "./api";
 import { Card, Field, useAction } from "./components";
 import { stopPush } from "./Push";
@@ -11,8 +12,8 @@ export function DeveloperLogin() {
   async function login(e: Event) {
     e.preventDefault();
     if (await run(() => api("/api/developer/login", { password }))) {
-      sessionStorage.removeItem("google-link-member");
-      location.assign("/me");
+      sessionStorage.removeItem(ownKey("google-link-member"));
+      go("/me");
     }
   }
   return (
@@ -51,9 +52,9 @@ export function DeveloperSwitch() {
         return api("/api/developer/logout", {});
       })
     )
-      location.assign("/login");
+      go("/login");
   }
-  const admin = location.pathname.startsWith("/admin/");
+  const admin = herePath().startsWith("/admin/");
   return (
     <aside class="developer-tools" aria-label={t("开发者工具")}>
       {open && (

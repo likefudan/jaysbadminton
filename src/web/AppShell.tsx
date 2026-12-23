@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { go } from "./base";
 import { useAction } from "./components";
 import { t } from "./i18n";
 import {
@@ -21,7 +22,7 @@ import {
 /** Signs in, then opens 我的活动 afresh as the signed-in person. */
 async function signInAndGo(provider: "apple" | "google", options?: { linkApple?: boolean }) {
   await appSignIn(provider, options);
-  location.assign("/me");
+  go("/me");
 }
 
 /** 登录 in the app: Apple's and Google's own sheets; Google's web page can't open inside an app. */
@@ -132,7 +133,7 @@ export function OtherGoogleCard(props: { siteName: string }) {
           run(async () => {
             await appSignIn("google");
             await keepOwnSignIn(props.siteName);
-            location.assign("/me");
+            go("/me");
           })
         }
       >

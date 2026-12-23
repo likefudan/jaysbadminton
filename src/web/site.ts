@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { full, ownKey } from "./base";
 import { DEFAULT_THEME, isTheme, normalizeTheme, themeById, type ThemeId } from "../shared/themes";
 import { DEFAULT_GLASS, type AppNames, appNameFor, normalizeGlass } from "../shared/rules";
 import { api } from "./api";
@@ -7,11 +8,11 @@ import { chosenLang, listeners as langListeners } from "./lang";
 // The site title and default appearance are admin settings, fetched once per page load and shared
 // by every page. Each visitor may also pick their own appearance and light/dark mode; that choice
 // lives only in this browser. index.html applies the cached values before anything renders.
-const TITLE_KEY = "site-title";
-const APP_NAME_KEY = "app-name";
-const SITE_THEME_KEY = "site-theme";
-const SITE_GLASS_KEY = "site-glass";
-const MY_THEME_KEY = "my-theme";
+const TITLE_KEY = ownKey("site-title");
+const APP_NAME_KEY = ownKey("app-name");
+const SITE_THEME_KEY = ownKey("site-theme");
+const SITE_GLASS_KEY = ownKey("site-glass");
+const MY_THEME_KEY = ownKey("my-theme");
 const MY_MODE_KEY = "my-mode";
 const DEFAULT = "Jay's 羽毛球";
 
@@ -155,7 +156,7 @@ function applyAppName() {
   const lang = chosenLang();
   const name = appNameFor(appNames, lang, current);
   document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", name);
-  document.querySelector('link[rel="manifest"]')?.setAttribute("href", `/manifest.webmanifest?lang=${lang}`);
+  document.querySelector('link[rel="manifest"]')?.setAttribute("href", full(`/manifest.webmanifest?lang=${lang}`));
 }
 
 /** The names as set ("" for a language not set), as the site answers them. */
@@ -179,6 +180,7 @@ export function useSiteTitle(): string {
   useEffect(() => {
     listeners.add(setTitle);
     load();
+    setTitle(current); // it may have come in before this was listening
     return () => void listeners.delete(setTitle);
   }, []);
   return title;
