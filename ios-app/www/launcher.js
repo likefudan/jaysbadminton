@@ -185,13 +185,17 @@
 
   /* ---- A group's own address ---- */
 
-  // Only the groups' sites (*.llmat.dev); anything else is not a group.
+  // Only the groups' sites (*.llmat.dev); anything else is not a group. `origin` names the group
+  // everywhere in the app: its site's address, with /g/<name> on the website of all groups.
   function groupLink(text) {
     try {
       const u = new URL(String(text).trim());
       if (u.protocol !== "https:" || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.llmat\.dev$/.test(u.hostname)) return null;
+      // On the website of all groups (the 总入口's address) a group is all that is below /g/<its name>.
+      const at = /^\/g\/([a-z0-9-]{1,40})(?=\/|$)/.exec(u.pathname);
+      if (at) return { origin: u.origin + at[0], path: u.pathname.slice(at[0].length) || "/", name: at[1] };
       if (u.hostname === new URL(C.hub).hostname) return null; // the 总入口, not a group
-      return u;
+      return { origin: u.origin, path: u.pathname, name: u.hostname.split(".")[0] };
     } catch (_e) {
       return null;
     }
@@ -434,8 +438,8 @@
         if (!u) return say(tr("这不是羽毛球群的二维码。请扫群主或群友分享的群二维码、活动二维码。"));
         const known = C.groups.filter((g) => g.origin === u.origin)[0];
         // The name is set right when the site opens (src/web/AppShell.tsx).
-        const group = known || { origin: u.origin, name: u.hostname.split(".")[0], color: "#d38a6c" };
-        return enter(group, u.pathname, true);
+        const group = known || { origin: u.origin, name: u.name, color: "#d38a6c" };
+        return enter(group, u.path, true);
       })
       .catch(() => {});
   }
@@ -643,11 +647,7 @@
   const back = groupLink(query.get("enter") || "");
   if (back) {
     const known = C.groups.filter((g) => g.origin === back.origin)[0];
-    return enter(
-      known || { origin: back.origin, name: back.hostname.split(".")[0], color: "#d38a6c" },
-      query.get("path"),
-      true,
-    );
+    return enter(known || { origin: back.origin, name: back.name, color: "#d38a6c" }, query.get("path"), true);
   }
   // Never a blank page: whatever goes wrong, the groups this phone knows or the sign-in page.
   const show = (auto) => langReady.then(() => home(auto)).catch(() => home(false, true).catch(loginPage));

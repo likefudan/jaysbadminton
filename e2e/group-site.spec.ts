@@ -91,3 +91,15 @@ test("the Owner who forgot the password sets a new one with an emailed code", as
   await page.getByRole("button", { name: "保存新密码" }).click();
   await expect.poll(() => sent).toEqual({ code: "12345678", next: "a-new-password-1" });
 });
+
+test("the service worker looks after the groups' pages only, not the 总入口's beside them", async ({ page }) => {
+  await serve(page, false);
+  await page.addInitScript(() => Object.assign(window, { offlineTest: true }));
+  const scopes = () =>
+    page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map((r) => new URL(r.scope).pathname));
+  await page.goto("/groups");
+  await page.waitForLoadState("networkidle");
+  expect(await scopes()).toEqual([]);
+  await page.goto(`${G}/`);
+  await expect.poll(scopes).toEqual(["/g/"]);
+});

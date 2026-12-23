@@ -2,6 +2,12 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import worker from "../src/worker/index";
+import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
+import { setSetting } from "../src/worker/db";
+import type { Env } from "../src/worker/env";
+import { groupEnv } from "../src/worker/groupEnv";
+import { createMember } from "../src/worker/members";
+import { noteGroup } from "../src/worker/newGroup";
 import { ORIGIN, appoint, createTestEvent, googleJoin, setUpAdmin } from "./helpers";
 
 /** What a group's site tells the 总入口 about one Google account (src/worker/hub.ts). */
@@ -46,6 +52,61 @@ async function ask(token: string | null, bindings: object = withHub) {
   );
   return { status: res.status, data: (await res.json()) as any };
 }
+
+describe("what the website of all groups tells the 总入口", () => {
+  const groups = async (token: string | null, bindings: object = withHub, path = "/api/hub/groups") => {
+    const res = await worker.fetch(
+      new Request(ORIGIN + path, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+      bindings as typeof env,
+      {} as ExecutionContext,
+    );
+    return { status: res.status, data: (await res.json()) as any };
+  };
+
+  it("lists the groups an account is in, by Google or by the Apple ID bound to it", async () => {
+    const db = directory(env as unknown as Env);
+    const root = { ...withHub } as unknown as Env;
+    const made: Record<string, Env> = {};
+    for (const slug of ["hub-north", "hub-south", "hub-shut"]) {
+      const a = await accountFor(db, { provider: "google", sub: `boss-${slug}`, email: `${slug}@x.co`, name: slug });
+      const form = { groupName: slug, place: "x", size: "10-30", intro: "x" };
+      await decide(db, (await apply(db, a.id, form)).id, true, "boss@x.co");
+      const g = await createGroup(db, a.id, { name: slug, slug, theme: "minimal-ocean" });
+      made[slug] = await groupEnv(root, g);
+      if (slug === "hub-south") continue; // Alice is in the other two
+      const m = await createMember(made[slug]!, { username: "Alice", wechatNickname: "alice-wx", status: "active" });
+      await made[slug]!.DB.prepare(
+        "UPDATE members SET google_sub = 'g-alice', google_email = 'alice@x.co', apple_sub = 'a.alice' WHERE id = ?",
+      )
+        .bind(m.id)
+        .run();
+      await setSetting(made[slug]!.DB, "theme", "minimal-ocean").run();
+      await noteGroup(root, made[slug]!);
+      if (slug === "hub-shut") await suspendGroup(db, slug, true);
+    }
+    const alice = await groups(await question("alice@x.co", { claims: { sub: "g-alice" } }));
+    expect(alice.data.groups).toHaveLength(1);
+    expect(alice.data.groups[0]).toMatchObject({
+      slug: "hub-north",
+      color: "#6d8fb0",
+      site: { name: "hub-north" },
+      member: { name: "Alice", pending: false },
+    });
+    const apple = await new SignJWT({ apple: "a.alice" })
+      .setProtectedHeader({ alg: "ES256", kid: "hub-test" })
+      .setIssuer(HUB)
+      .setAudience(ORIGIN)
+      .setIssuedAt()
+      .setExpirationTime("2m")
+      .sign(privateKey);
+    expect((await groups(apple)).data.groups).toMatchObject([{ slug: "hub-north" }]);
+    expect((await groups(await question("nobody@x.co"))).data.groups).toEqual([]);
+    expect((await groups(null)).status).toBe(401);
+    // Not on a group's own website, nor from inside one group.
+    expect((await groups(await question("alice@x.co"), { ...withHub, DIRECTORY: undefined })).status).toBe(404);
+    expect((await groups(await question("alice@x.co"), withHub, "/g/hub-north/api/hub/groups")).status).toBe(404);
+  });
+});
 
 describe("what a site tells the 总入口", () => {
   it("is off until the site is given the 总入口's address", async () => {

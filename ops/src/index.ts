@@ -338,12 +338,12 @@ export default {
     const html = (body: string) => respond(body, { type: "text/html; charset=utf-8" });
     // The home page: the groups this Google account belongs to and their coming events.
     if (path === "/" && !here.release) {
-      let groups: Awaited<ReturnType<typeof groupsOf>> = [];
+      let found: Awaited<ReturnType<typeof groupsOf>> = { groups: [], start: null };
       if (me)
         try {
           // Signed in before this cookie existed: by email until the next sign-in.
           const [sub, mail] = ((await unsign(env.OPS_SESSION_KEY!, readCookie(req, ACCOUNT))) ?? "").split(" ");
-          groups = await groupsOf(
+          found = await groupsOf(
             env,
             await signingKey(env),
             me.email,
@@ -358,7 +358,7 @@ export default {
           lang,
           email: me?.email ?? null,
           role: me?.role ?? null,
-          groups,
+          ...found,
           problem,
           error: url.searchParams.get("error"),
           legal: env.MAIN_SITE_DOMAIN,

@@ -34,14 +34,14 @@ const config = {
 };
 // "groups": true is the website of all groups (src/worker/groupEnv.ts), each in its own Durable Object, with
 // the directory and the backups' bucket the test site has. Its address is the 总入口's (ops/), which stays
-// behind it: these paths come here first, every other one goes on to the 总入口. /login and /sw.js are not
-// among them on purpose: the first is the 总入口's own, the second would take over its pages too.
+// behind it: these paths come here first, every other one goes on to the 总入口. /login is not
+// among them on purpose: it is the 总入口's own.
 if (site.groups === true) {
   const zone = site.domain.split(".").slice(-2).join(".");
   const pages = ["/g/*", "/groups*", "/privacy", "/terms"];
   const files = ["/assets/*", "/splash/*", "/site-icons/*", "/theme-init.js", "/favicon*", "/icon*"];
-  files.push("/apple-touch-icon.png", "/og-image.jpg", "/manifest.webmanifest");
-  const api = ["/api/auth/*", "/api/public/*", "/api/groups*", "/api/telegram/webhook", "/api/health"];
+  files.push("/apple-touch-icon.png", "/og-image.jpg", "/manifest.webmanifest", "/sw.js");
+  const api = ["/api/auth/*", "/api/public/*", "/api/groups*", "/api/hub/*", "/api/telegram/webhook", "/api/health"];
   api.push("/api/csp-report", "/api/ops/groups");
   config.routes = [...pages, ...files, ...api].map((p) => ({ pattern: site.domain + p, zone_name: zone }));
   config.durable_objects = staging.durable_objects;

@@ -101,9 +101,41 @@ export function hubSites(env: Env, staff: boolean): Site[] {
   return all;
 }
 
+/** The websites of all groups, asked for every group the account is in there: production's, and the test site. */
+const groupSites = (env: Env, staff: boolean): Site[] => [
+  ...sites(env).filter((s) => s.groups),
+  ...hubSites(env, staff).filter((s) => s.id === "staging"),
+];
+
+const SLUG = /^[a-z0-9-]{1,40}$/;
+const COLOR = /^#[0-9a-f]{6}$/;
+
+/** One group on a website of all groups, as a site of its own: its pages are below its address. */
+function readGroup(site: Site, data: unknown): Group | null {
+  const { slug, color } = (data ?? {}) as { slug?: unknown; color?: unknown };
+  if (!SLUG.test(str(slug))) return null;
+  return readAnswer(
+    {
+      id: `${site.id}/${slug}`,
+      name: str(slug),
+      domain: `${site.domain}/g/${slug}`,
+      color: COLOR.test(str(color)) ? str(color) : site.color,
+    },
+    data,
+  );
+}
+
+/** The site that signs `origin` in: a group's own, or the website of all groups it is on. */
+export function siteOf(env: Env, origin: unknown, staff: boolean): Site | undefined {
+  const own = hubSites(env, staff).find((s) => `https://${s.domain}` === origin);
+  const at = /^(https:\/\/[a-z0-9.-]+)\/g\/([a-z0-9-]{1,40})$/.exec(typeof origin === "string" ? origin : "")?.[1];
+  return own ?? groupSites(env, staff).find((s) => `https://${s.domain}` === at);
+}
+
 /**
- * The groups this Google account belongs to, in the sites' order. Each site is asked at once and
- * given a few seconds; one that is slow, down or not taking part yet is left out.
+ * The groups this Google account belongs to, in the sites' order, then those on the website of all
+ * groups; `start` is where one can apply for a group of one's own, once that website is there. Each
+ * site is asked at once and given a few seconds; one that is slow, down or not taking part yet is left out.
  */
 export async function groupsOf(
   env: Env,
@@ -114,32 +146,43 @@ export async function groupsOf(
   /** Signed in with an Apple ID in the app (app.ts): the sites find the member bound to it, and are
    *  not told an address (a site from before this would go by it, and refuses the question instead). */
   apple: string | null = null,
-): Promise<Group[]> {
+): Promise<{ groups: Group[]; start: string | null }> {
   const signer = await importJWK(key.privateJwk, "ES256");
-  const answers = await Promise.all(
-    hubSites(env, staff).map(async (site) => {
-      try {
-        const origin = `https://${site.domain}`;
-        const token = await new SignJWT(apple ? { apple } : sub ? { email, sub } : { email })
-          .setProtectedHeader({ alg: "ES256", kid: key.kid })
-          .setIssuer(env.OPS_ORIGIN)
-          .setAudience(origin)
-          .setIssuedAt()
-          .setExpirationTime("2m")
-          .sign(signer);
-        const res = await fetch(`${origin}/api/hub/me`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-          signal: AbortSignal.timeout(4000),
-        });
-        if (!res.ok) {
-          await res.body?.cancel();
-          return null;
-        }
-        return readAnswer(site, await res.json());
-      } catch {
+  const ask = async (site: Site, path: string): Promise<unknown> => {
+    try {
+      const origin = `https://${site.domain}`;
+      const token = await new SignJWT(apple ? { apple } : sub ? { email, sub } : { email })
+        .setProtectedHeader({ alg: "ES256", kid: key.kid })
+        .setIssuer(env.OPS_ORIGIN)
+        .setAudience(origin)
+        .setIssuedAt()
+        .setExpirationTime("2m")
+        .sign(signer);
+      const res = await fetch(origin + path, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!res.ok) {
+        await res.body?.cancel();
         return null;
       }
-    }),
-  );
-  return answers.filter((g): g is Group => g !== null);
+      return await res.json();
+    } catch {
+      return null;
+    }
+  };
+  const [own, many] = await Promise.all([
+    Promise.all(hubSites(env, staff).map(async (s) => readAnswer(s, await ask(s, "/api/hub/me")))),
+    Promise.all(
+      groupSites(env, staff).map(async (s) => {
+        const list = ((await ask(s, "/api/hub/groups")) as { groups?: unknown } | null)?.groups;
+        return { site: s, groups: Array.isArray(list) ? list.slice(0, 30).map((g) => readGroup(s, g)) : null };
+      }),
+    ),
+  ]);
+  const open = many.find((m) => m.site.groups && m.groups);
+  return {
+    groups: [...own, ...many.flatMap((m) => m.groups ?? [])].filter((g): g is Group => g !== null),
+    start: open ? `https://${open.site.domain}/groups` : null,
+  };
 }

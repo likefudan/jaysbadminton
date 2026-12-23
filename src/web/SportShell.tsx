@@ -1,3 +1,4 @@
+import { SITE } from "./base";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
@@ -224,7 +225,7 @@ function GroupSheet(props: { onClose: () => void }) {
     <SportSheet title={t("我的群")} onClose={props.onClose}>
       <ul class="sp-groups">
         {(groups ?? []).map((g) => {
-          const here = g.origin === location.origin;
+          const here = g.origin === SITE;
           return (
             <li key={g.origin}>
               <button

@@ -281,6 +281,11 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   近期活动: { tw: "近期活動", en: "Upcoming events" },
   "最近没有活动。": { tw: "最近沒有活動。", en: "No events coming up." },
   我的群: { tw: "我的群", en: "My groups" },
+  申请创建群: { tw: "申請創建群", en: "Start your own group" },
+  "想自己组织打球？申请通过后就可以建自己的群。": {
+    tw: "想自己組織打球？申請通過後就可以建自己的群。",
+    en: "Want to run your own games? Apply, and once approved you can create a group.",
+  },
   还没有找到你加入的群: { tw: "還沒有找到你加入的群", en: "No groups found for you yet" },
   "用这个 Google 账号（{email}）在群自己的网站上加入后，群和活动就会出现在这里。": {
     tw: "用這個 Google 帳號（{email}）在群自己的網站上加入後，群和活動就會出現在這裡。",

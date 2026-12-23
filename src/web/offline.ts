@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { full } from "./base";
+import { full, SW_SCOPE } from "./base";
 
 /**
  * 没网也能打开 (Ke Li 2026-11-15). sw.js keeps the page, its code and what a member's own pages
@@ -12,6 +12,8 @@ const SWITCH = "offline-on"; // keep in step with sw.js
 
 /** Browser tests answer the page's requests themselves, which a service worker would take over. */
 export function startOffline() {
+  const scope = SW_SCOPE;
+  if (!scope) return;
   if (!("serviceWorker" in navigator) || (navigator.webdriver && !(window as { offlineTest?: boolean }).offlineTest))
     return;
   // sw.js showed the page it had kept (the network was slow), and the site has a newer one since:
@@ -26,7 +28,7 @@ export function startOffline() {
     try {
       // sw.js keeps nothing until told to, here and (when it starts up later) by this mark.
       await caches.open(SWITCH);
-      const reg = await navigator.serviceWorker.register("/sw.js");
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope });
       (await navigator.serviceWorker.ready).active?.postMessage({ offline: true });
       reg.active?.postMessage({ offline: true });
     } catch {

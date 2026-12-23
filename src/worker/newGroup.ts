@@ -71,26 +71,35 @@ export async function makeGroup(site: Env, account: Account, body: Record<string
  */
 export async function noteGroup(site: Env, env: Env): Promise<void> {
   const { results } = await env.DB.prepare(
-    `SELECT google_sub AS sub, google_email AS email, username AS name, status,
+    `SELECT google_sub AS sub, apple_sub AS apple, google_email AS email, username AS name, status,
        CASE WHEN is_owner = 1 THEN 'owner' ELSE role END AS role
      FROM members WHERE google_sub IS NOT NULL AND deleted_at IS NULL AND status IN ('active', 'pending') ORDER BY id`,
-  ).all<{ sub: string; email: string | null; name: string; status: string; role: GroupMember["role"] }>();
+  ).all<{
+    sub: string;
+    apple: string | null;
+    email: string | null;
+    name: string;
+    status: string;
+    role: GroupMember["role"];
+  }>();
   const s = await getSettings(env.DB, ["site_title", "theme", "directory_noted"]);
   const now = { name: s.site_title || env.SITE_NAME || "", theme: normalizeTheme(s.theme), members: results };
   const digest = await sha256(JSON.stringify(now));
   if (digest === s.directory_noted) return;
   await noteMembers(directory(site), env.GROUP!.id, {
     ...now,
-    members: results.map((m) => {
-      const apple = m.sub.startsWith(APPLE_PREFIX);
-      return {
-        provider: apple ? ("apple" as const) : ("google" as const),
-        sub: apple ? m.sub.slice(APPLE_PREFIX.length) : m.sub,
+    members: results.flatMap((m) => {
+      const is = {
         email: (m.email ?? "").toLowerCase(),
         name: m.name,
         role: m.role,
         pending: m.status === "pending" ? 1 : 0,
       };
+      if (m.sub.startsWith(APPLE_PREFIX))
+        return [{ ...is, provider: "apple" as const, sub: m.sub.slice(APPLE_PREFIX.length) }];
+      const google = { ...is, provider: "google" as const, sub: m.sub };
+      // Signed in to the app with the Apple ID they bound here: the same groups.
+      return m.apple ? [google, { ...is, provider: "apple" as const, sub: m.apple }] : [google];
     }),
   });
   await setSetting(env.DB, "directory_noted", digest).run();

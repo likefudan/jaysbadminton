@@ -4,7 +4,7 @@
  * browser goes through here, so the pages don't ask which one they are in: today the number on the
  * icon and a short buzz; later turning push on, signing in and reading calories.
  */
-import { full, herePath } from "./base";
+import { full, herePath, SITE } from "./base";
 import { api } from "./api";
 import { tk } from "./i18n";
 import { chosenLang, listeners as langListeners } from "./lang";
@@ -95,7 +95,7 @@ export async function appGroups(): Promise<AppGroup[]> {
 /** Keeps the name the app shows for this site up to date: a group added by its QR code starts with
  * its address as the name, and a group can be renamed. */
 export async function rememberAppGroupName(groups: AppGroup[], name: string): Promise<AppGroup[]> {
-  const here = groups.find((g) => g.origin === location.origin);
+  const here = groups.find((g) => g.origin === SITE);
   if (!here || !name || here.name === name) return groups;
   const next = groups.map((g) => (g === here ? { ...g, name } : g));
   await setPref("groups", JSON.stringify(next));
@@ -168,7 +168,7 @@ function rememberLook() {
     } catch {
       all = {};
     }
-    all[location.origin] = look;
+    all[SITE] = look;
     await setPref("app-looks", JSON.stringify(all));
   };
   const soon = () => void keep().catch(() => {});
@@ -190,7 +190,7 @@ export function appStart(): Promise<boolean> {
 }
 async function appStarting(): Promise<boolean> {
   try {
-    const here = location.origin;
+    const here = SITE;
     const out = await origins("app-out");
     const forget = () =>
       out.includes(here) ? setPref("app-out", JSON.stringify(out.filter((o) => o !== here))) : null;
@@ -246,25 +246,25 @@ async function appStarting(): Promise<boolean> {
 export async function appSsoBounce(): Promise<boolean> {
   if (!capApp() || sessionStorage.getItem(SSO_TRIED)) return false;
   if (!(await appAccount())) return false;
-  if ((await appGroups()).some((g) => g.origin === location.origin && (g as { own?: boolean }).own)) return false;
+  if ((await appGroups()).some((g) => g.origin === SITE && (g as { own?: boolean }).own)) return false;
   sessionStorage.setItem(SSO_TRIED, "1");
   const path = /^\/e\/[\w-]+$/.test(herePath()) ? herePath() : "/me";
-  location.assign(`${launcher()}?enter=${encodeURIComponent(location.origin)}&path=${encodeURIComponent(path)}`);
+  location.assign(`${launcher()}?enter=${encodeURIComponent(SITE)}&path=${encodeURIComponent(path)}`);
   return true;
 }
 
 /** This group is signed in with an account of its own (another Google account than the app's):
  * the app opens it as it is and never signs it in again by itself. */
 export async function keepOwnSignIn(siteName: string): Promise<void> {
-  const groups = (await appGroups()).filter((g) => g.origin !== location.origin);
-  await setPref("groups", JSON.stringify([...groups, { origin: location.origin, name: siteName, own: true }]));
+  const groups = (await appGroups()).filter((g) => g.origin !== SITE);
+  await setPref("groups", JSON.stringify([...groups, { origin: SITE, name: siteName, own: true }]));
 }
 
 /** Signs the app out: every group's page signs itself out when next opened (appStart). */
 export async function appSignOut(): Promise<void> {
   const known = [...(await appGroups()).map((g) => g.origin), ...(await origins("app-entered"))];
   const out = new Set([...(await origins("app-out")), ...known]);
-  out.delete(location.origin);
+  out.delete(SITE);
   await setPref("app-out", JSON.stringify([...out]));
   // The app's first page tells the 总入口, which refuses this sign-in's pass from then on.
   const pass = await pref("app-pass");
