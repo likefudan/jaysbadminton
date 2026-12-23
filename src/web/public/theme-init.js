@@ -11,7 +11,10 @@
       forest: "minimal-forest",
       graphite: "minimal-ocean",
     };
-    var t = localStorage.getItem("my-theme") || localStorage.getItem("site-theme") || "minimal-coral";
+    // Each group's own on the website of all groups (base.ts).
+    var g = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(location.pathname);
+    g = g ? g[0] + ":" : "";
+    var t = localStorage.getItem(g + "my-theme") || localStorage.getItem(g + "site-theme") || "minimal-coral";
     t = old[t] || t;
     var p = t.split("-");
     if (p.length === 2) {

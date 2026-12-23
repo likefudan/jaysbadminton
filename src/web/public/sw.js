@@ -9,7 +9,7 @@
 const SHELL = "shell-v1";
 const STATIC = "static-v1";
 const DATA = "data-v1"; // keep in step with src/web/offline.ts, which empties it on signing out
-const SHELL_KEY = "/__shell";
+const SHELL_KEY = "/__shell"; // after the group's own path: its name and icon are in it
 const STATIC_MAX = 120;
 const PAGE_WAIT_MS = 4000;
 const DATA_WAIT_MS = 6000;
@@ -30,6 +30,8 @@ self.addEventListener("message", (event) => {
   if (event.data?.offline) on = true;
 });
 
+// On the website of all groups a group's pages and API are below /g/<slug> (src/web/base.ts).
+const baseOf = (path) => /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(path)?.[0] ?? "";
 const isData = (path) => path === "/api/auth/session" || path.startsWith("/api/public/") || path.startsWith("/api/m/");
 
 /** The answer if it comes in time; otherwise whatever fallback() finds, and failing that the answer after all. */
@@ -47,12 +49,12 @@ async function inTime(fetched, ms, fallback) {
   }
 }
 
-async function keepShell(res) {
+async function keepShell(res, key) {
   if (!res.ok || !(res.headers.get("content-type") ?? "").includes("text/html")) return;
   const html = (await res.text()).replace(BOOT, "");
   if (!html.includes('id="app"')) return;
   const cache = await caches.open(SHELL);
-  await cache.put(SHELL_KEY, new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+  await cache.put(key, new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
 }
 
 const scriptOf = (html) => /<script[^>]*type="module"[^>]*\bsrc="([^"]+)"/.exec(html)?.[1] ?? null;
@@ -62,13 +64,13 @@ const scriptOf = (html) => /<script[^>]*type="module"[^>]*\bsrc="([^"]+)"/.exec(
  * without what is new (Ke Li 2026-11-16: 设置里的抽奖菜单有时候不显示). Once the real one is in,
  * keep it, and if its code is not the code shown, tell the page, which opens again on the new.
  */
-async function newerPage(copy, kept) {
+async function newerPage(copy, kept, key) {
   const res = await copy;
-  if (!kept) return keepShell(res);
-  const old = await (await caches.open(SHELL)).match(SHELL_KEY);
+  if (!kept) return keepShell(res, key);
+  const old = await (await caches.open(SHELL)).match(key);
   const before = old ? scriptOf(await old.text()) : null;
   const now = scriptOf(await res.clone().text());
-  await keepShell(res);
+  await keepShell(res, key);
   if (!before || !now || before === now) return;
   for (const client of await self.clients.matchAll({ type: "window" })) client.postMessage({ newPage: before });
 }
@@ -102,7 +104,9 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
-  const api = url.pathname.startsWith("/api/");
+  const base = baseOf(url.pathname);
+  const path = url.pathname.slice(base.length);
+  const api = path.startsWith("/api/");
   if (req.mode === "navigate") {
     if (api) return; // Google sign-in and the like
     // Opening the page may be what woke this worker: wait to know whether it is switched on.
@@ -111,17 +115,18 @@ self.addEventListener("fetch", (event) => {
         await switched;
         const fetched = fetch(req);
         if (!on) return fetched;
+        const key = base + SHELL_KEY;
         const copy = fetched.then((res) => res.clone());
         let kept = false;
         const shown = inTime(fetched, PAGE_WAIT_MS, async () => {
-          const page = await (await caches.open(SHELL)).match(SHELL_KEY);
+          const page = await (await caches.open(SHELL)).match(key);
           kept = !!page;
           return page;
         });
         event.waitUntil(
           shown
             .catch(() => {})
-            .then(() => newerPage(copy, kept))
+            .then(() => newerPage(copy, kept, key))
             .catch(() => {}),
         );
         return shown;
@@ -130,7 +135,7 @@ self.addEventListener("fetch", (event) => {
   } else if (!on) {
     return;
   } else if (api) {
-    if (!isData(url.pathname)) return;
+    if (!isData(path)) return;
     const fetched = fetch(req);
     event.waitUntil(fetched.then((res) => keepData(req, res.clone())).catch(() => {}));
     event.respondWith(inTime(fetched, DATA_WAIT_MS, () => keptData(req)));

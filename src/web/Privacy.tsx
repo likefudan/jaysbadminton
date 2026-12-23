@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { go } from "./base";
 import { api } from "./api";
 import { SectionTitle, SettingRow, useAction } from "./components";
 import { t } from "./i18n";
@@ -61,7 +62,7 @@ function DeleteAccountForm(props: { base: string; close: () => void }) {
       /* the account is gone either way */
     }
     await forgetOfflineData();
-    window.location.assign("/");
+    go("/");
   }
   return (
     <div>

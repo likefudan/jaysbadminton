@@ -1,5 +1,5 @@
 import { Fragment, h, render, type ComponentChildren, type ComponentType } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { LocationProvider, Route, Router, useLocation } from "preact-iso";
 import { EventPage } from "./pages/EventPage";
 import { Home } from "./pages/Home";
@@ -9,6 +9,7 @@ import { NotFound } from "./pages/NotFound";
 import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
 import { noZoomInApp } from "./noZoom";
+import { full, inner, SCOPE, startBase } from "./base";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
 import { addMessages, chosenLang, listeners, useActiveLang } from "./i18n";
@@ -94,6 +95,16 @@ function Localized(props: { children: ComponentChildren }) {
   return <Fragment key={lang}>{props.children}</Fragment>;
 }
 
+/** On the website of all groups the router's address has the group's part in it, which the pages don't know (base.ts). */
+function InGroup(props: { children: ComponentChildren }) {
+  const loc = useLocation();
+  const value = useMemo(
+    () => ({ ...loc, path: inner(loc.path), route: (url: string, replace?: boolean) => loc.route(full(url), replace) }),
+    [loc],
+  );
+  return <LocationProvider.ctx.Provider value={value}>{props.children}</LocationProvider.ctx.Provider>;
+}
+
 /** Hands the router's own way to go to a page to transitions.ts. */
 function RouterHandle() {
   setRouter(useLocation().route);
@@ -102,34 +113,37 @@ function RouterHandle() {
 
 function App() {
   return (
-    <LocationProvider>
-      <RouterHandle />
-      <Localized>
-        <PullToRefresh />
-        <Router>
-          <Route path="/" component={Home} />
-          <Route path="/join" component={Account} />
-          <Route path="/recover" component={Account} />
-          <Route path="/login" component={Account} />
-          <Route path="/me" component={Account} />
-          <Route path="/me/profile" component={AccountProfile} />
-          <Route path="/me/boards" component={AccountBoards} />
-          <Route path="/privacy" component={Privacy} />
-          <Route path="/terms" component={Terms} />
-          <Route path="/groups" component={Groups} />
-          <Route path="/groups/:page" component={Groups} />
-          <Route path="/e/:code" component={EventPage} />
-          <Route path="/m/:token" component={Member} />
-          <Route path="/m/:token/profile" component={MemberProfilePage} />
-          <Route path="/admin" component={AdminSetup} />
-          <Route path="/admin/:token" component={Admin} />
-          <Route default component={NotFound} />
-        </Router>
-      </Localized>
+    <LocationProvider scope={SCOPE}>
+      <InGroup>
+        <RouterHandle />
+        <Localized>
+          <PullToRefresh />
+          <Router>
+            <Route path="/" component={Home} />
+            <Route path="/join" component={Account} />
+            <Route path="/recover" component={Account} />
+            <Route path="/login" component={Account} />
+            <Route path="/me" component={Account} />
+            <Route path="/me/profile" component={AccountProfile} />
+            <Route path="/me/boards" component={AccountBoards} />
+            <Route path="/privacy" component={Privacy} />
+            <Route path="/terms" component={Terms} />
+            <Route path="/groups" component={Groups} />
+            <Route path="/groups/:page" component={Groups} />
+            <Route path="/e/:code" component={EventPage} />
+            <Route path="/m/:token" component={Member} />
+            <Route path="/m/:token/profile" component={MemberProfilePage} />
+            <Route path="/admin" component={AdminSetup} />
+            <Route path="/admin/:token" component={Admin} />
+            <Route default component={NotFound} />
+          </Router>
+        </Localized>
+      </InGroup>
     </LocationProvider>
   );
 }
 
+startBase();
 startOffline();
 noZoomInApp();
 // In the iPhone app: a tap on a notification opens its page.

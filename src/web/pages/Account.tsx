@@ -1,3 +1,4 @@
+import { go, ownKey } from "../base";
 import { useAutoJoin, useSiteTitle, useStaging } from "../site";
 import { DeveloperLogin } from "../DeveloperTools";
 import { useEffect, useState } from "preact/hooks";
@@ -43,10 +44,10 @@ export function Logout() {
   }, []);
   async function logout() {
     if (await run(() => api("/api/auth/logout", {}))) {
-      sessionStorage.removeItem("google-link-member");
+      sessionStorage.removeItem(ownKey("google-link-member"));
       await forgetOfflineData();
       if (everywhere) await appSignOut();
-      else window.location.assign("/login");
+      else go("/login");
     }
   }
   return (
@@ -69,8 +70,8 @@ export function GoogleLink(props: { token: string }) {
       reload();
       return;
     }
-    sessionStorage.setItem("google-link-member", props.token);
-    window.location.assign(current.signedIn ? "/me" : "/api/auth/google");
+    sessionStorage.setItem(ownKey("google-link-member"), props.token);
+    go(current.signedIn ? "/me" : "/api/auth/google");
   }
   return (
     <Card title={t("下次直接用 Google 登录")}>
@@ -135,7 +136,7 @@ function SignIn(props: { googleEnabled: boolean }) {
           <button
             type="button"
             class="button block"
-            onClick={() => (inWeChat() ? setSteps(true) : window.location.assign("/api/auth/google"))}
+            onClick={() => (inWeChat() ? setSteps(true) : go("/api/auth/google"))}
           >
             {t("用 Google 登录 / 注册")}
           </button>
@@ -173,7 +174,7 @@ export function Account(props: { page?: "profile" | "boards" }) {
               <Logout />
             </Page>
           );
-        if (s.hasMember && !sessionStorage.getItem("google-link-member")) {
+        if (s.hasMember && !sessionStorage.getItem(ownKey("google-link-member"))) {
           // The app and signing in open a group here; in the new look (运动风) the visit begins on 今天.
           if (!props.page && sportUi() && arriving() && path === "/me") {
             route("/", true);
@@ -203,7 +204,7 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
   const [username, setUsername] = useState("");
   const [nickname, setNickname] = useState("");
   const [message, setMessage] = useState("");
-  const [oldLink, setOldLink] = useState(sessionStorage.getItem("google-link-member") ?? "");
+  const [oldLink, setOldLink] = useState(sessionStorage.getItem(ownKey("google-link-member")) ?? "");
   const [linkExisting, setLinkExisting] = useState(!!oldLink);
   const autoJoin = useAutoJoin();
   const { busy, error, run } = useAction();
@@ -235,7 +236,7 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
       return joined;
     });
     if (result) {
-      sessionStorage.removeItem("google-link-member");
+      sessionStorage.removeItem(ownKey("google-link-member"));
       props.onDone();
     }
   }

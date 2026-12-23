@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { SITE } from "../base";
 import { StayChart, stayText } from "../Stay";
 import { AI_PRICES, type PhotoUsage } from "../../shared/ai";
 import { QUEUE_DEFAULT_ROUND_MIN, QUEUE_ROUND_MAX, QUEUE_ROUND_MIN } from "../../shared/courtQueue";
@@ -631,7 +632,7 @@ function EventAdminBody(props: {
   const addedBy = props.organizers ? t("代为添加") : t("群主添加");
   const eb = `${props.base}/events/${e.id}`;
   const editable = e.status === "open" || e.status === "closed" || e.status === "finalized";
-  const publicLink = `${location.origin}/e/${e.code}`;
+  const publicLink = `${SITE}/e/${e.code}`;
   const { busy, error, run } = useAction();
   // 名单: rows show 到场 only; 编辑 brings out 改名 and 删除 (Ke Li 2026-11-12, option B).
   const [editing, setEditing] = useState(false);

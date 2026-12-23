@@ -44,7 +44,7 @@ import { saveUpload } from "./calories";
 import { withBoot } from "./boot";
 import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
-import { groupRequest } from "./groupEnv";
+import { basePath, groupRequest } from "./groupEnv";
 import { lotteryCron } from "./lottery";
 
 // A site with its own icon colour (sites.json "icon") gets its icons from public/site-icons/<colour>/,
@@ -192,6 +192,13 @@ app.get("/manifest.webmanifest", async (c) => {
       ...s,
       name: shortcuts[i] ?? s.url,
     }));
+  // On the website of all groups the app on the home screen is this group's (its icons are served there too).
+  const base = basePath(c.env);
+  if (base) {
+    manifest.id = manifest.scope = manifest.start_url = `${base}/`;
+    manifest.shortcuts = (manifest.shortcuts as { url: string }[]).map((s) => ({ ...s, url: base + s.url }));
+    manifest.icons = (manifest.icons as { src: string }[]).map((i) => ({ ...i, src: base + i.src }));
+  }
   return c.body(JSON.stringify(manifest), 200, { "Content-Type": "application/manifest+json" });
 });
 

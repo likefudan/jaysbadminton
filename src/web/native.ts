@@ -4,6 +4,7 @@
  * browser goes through here, so the pages don't ask which one they are in: today the number on the
  * icon and a short buzz; later turning push on, signing in and reading calories.
  */
+import { full, herePath } from "./base";
 import { api } from "./api";
 import { tk } from "./i18n";
 import { chosenLang, listeners as langListeners } from "./lang";
@@ -196,7 +197,7 @@ async function appStarting(): Promise<boolean> {
     const signOutHere = async () => {
       await api("/api/auth/logout", {}).catch(() => {});
       await forget();
-      location.replace("/login");
+      location.replace(full("/login"));
       return true;
     };
     const m = location.hash.match(/^#sso=([\w.-]+)&n=(\w+)(?:&code=([\w.%-]+))?$/);
@@ -221,7 +222,7 @@ async function appStarting(): Promise<boolean> {
       } catch {
         // The note was refused or the site doesn't take part: the page offers signing in by hand.
         sessionStorage.setItem(SSO_TRIED, "1");
-        if (stale) location.replace("/login");
+        if (stale) location.replace(full("/login"));
         return stale;
       }
       sessionStorage.removeItem(SSO_TRIED);
@@ -247,7 +248,7 @@ export async function appSsoBounce(): Promise<boolean> {
   if (!(await appAccount())) return false;
   if ((await appGroups()).some((g) => g.origin === location.origin && (g as { own?: boolean }).own)) return false;
   sessionStorage.setItem(SSO_TRIED, "1");
-  const path = /^\/e\/[\w-]+$/.test(location.pathname) ? location.pathname : "/me";
+  const path = /^\/e\/[\w-]+$/.test(herePath()) ? herePath() : "/me";
   location.assign(`${launcher()}?enter=${encodeURIComponent(location.origin)}&path=${encodeURIComponent(path)}`);
   return true;
 }

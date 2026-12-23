@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { go } from "../base";
 import { api } from "../api";
 import { Card, Field, Load, LinkCard, Page, useAction } from "../components";
 import { useApi } from "../hooks";
@@ -45,11 +46,7 @@ function GoogleEntry() {
           {t("进入管理页")}
         </a>
       ) : (
-        <button
-          type="button"
-          class="button block"
-          onClick={() => location.assign("/api/auth/google?next=/admin/google")}
-        >
+        <button type="button" class="button block" onClick={() => go("/api/auth/google?next=/admin/google")}>
           {t("用 Google 登录管理页")}
         </button>
       )}

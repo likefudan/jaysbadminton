@@ -20,10 +20,12 @@ const groups: Record<string, { id: string; env: Env }> = {};
 
 // The web app isn't built where the unit tests run: a page like its own.
 const ASSETS = {
-  fetch: async () =>
-    new Response("<html><head><title>x</title></head><body></body></html>", {
-      headers: { "Content-Type": "text/html" },
-    }),
+  fetch: async (req: Request) =>
+    new URL(req.url).pathname === "/manifest.webmanifest"
+      ? Response.json({ id: "/", scope: "/", icons: [{ src: "/icon-192.png" }], shortcuts: [{ url: "/me" }] })
+      : new Response("<html><head><title>x</title></head><body></body></html>", {
+          headers: { "Content-Type": "text/html" },
+        }),
 } as unknown as Env["ASSETS"];
 
 const get = (path: string, init: RequestInit = {}) =>
@@ -60,6 +62,19 @@ describe("groups on one website", () => {
     // Nobody's address: the app's own not-found page, and an error for its API.
     expect((await get("/g/nobody/api/public/site")).status).toBe(404);
     expect((await get("/g/nobody/me")).headers.get("content-type")).toContain("text/html");
+  });
+
+  it("are an app of their own on the home screen", async () => {
+    const manifest = async (path: string) => (await get(`${path}/manifest.webmanifest`)).json();
+    expect(await manifest("/g/south")).toMatchObject({
+      name: "群 south",
+      id: "/g/south/",
+      scope: "/g/south/",
+      start_url: "/g/south/",
+      icons: [{ src: "/g/south/icon-192.png" }],
+      shortcuts: [{ url: "/g/south/me" }],
+    });
+    expect(await manifest("")).toMatchObject({ id: "/", scope: "/", icons: [{ src: "/icon-192.png" }] });
   });
 
   it("share who is signed in, but not who is a member", async () => {

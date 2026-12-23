@@ -1,3 +1,4 @@
+import { SITE } from "./base";
 import { Panel } from "./Panel";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
@@ -94,7 +95,7 @@ export function CourtQueue(props: { base: string; e: MyEvent; onChange: () => vo
   useEffect(() => {
     if (!live) return;
     if (lines.length === 0) return void setCourtLive(null);
-    const state = { title: props.e.title || props.e.location, url: `${location.origin}/e/${props.e.code}`, lines };
+    const state = { title: props.e.title || props.e.location, url: `${SITE}/e/${props.e.code}`, lines };
     void setCourtLive(state).then((ok) => setLiveFailed(!ok));
   }, [live, linesKey]);
   function toggleLive() {
