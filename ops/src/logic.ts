@@ -4,7 +4,13 @@ import sitesJson from "../../sites.json";
 import type { OpsUsers } from "./index";
 
 export interface Env {
+  /** The 总入口. */
   OPS_ORIGIN: string;
+  /** 站点管理 (the Release Service) at an address of its own, so that no group's page under the 总入口's
+   *  address could ever reach it (Ke Li 2026-12-23). */
+  RELEASE_ORIGIN?: string;
+  /** "1" once it is only there: its old address then forwards and has none of its API. */
+  RELEASE_MOVED?: string;
   GITHUB_REPO: string;
   MAIN_SITE_DOMAIN: string;
   /** The test site: the 总入口 lists it too, but only for the developer and those she approved. */

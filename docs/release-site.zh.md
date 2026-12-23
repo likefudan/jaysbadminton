@@ -4,6 +4,8 @@
 
 发布管理网站（站点管理 / Release Service）搬到了**开发者设置**里：首页右上角「开发者设置」→「站点管理」，地址是 https://badminton.llmat.dev/dev/release 。下面说的都是它。
 
+它正在搬到自己的网址 https://badminton-release.llmat.dev （2026-12-23 起），这样以后各群的页面放到 badminton.llmat.dev/g/ 下面时，碰不到发布功能。两个网址现在都能用，登录各算各的；新网址确认能登录后，把 `ops/wrangler.jsonc` 的 `RELEASE_MOVED` 改成 `"1"`，旧网址就只会跳转到新网址，也不再回答发布的接口。
+
 用手机或电脑打开 https://badminton.llmat.dev/dev/release ，用 Google 登录。GitHub secret `OPS_EMAIL` 里的邮箱是超级管理员（Ke Li），什么都能做。
 
 ## 用户和权限
@@ -26,7 +28,7 @@
 2. 仓库 → Settings → Secrets and variables → Actions → New repository secret：
    - `OPS_GITHUB_TOKEN`：上一步的令牌。
    - `OPS_EMAIL`：超级管理员的 Google 邮箱（批准别人、给发布工程师权限的人）。
-3. **Google 登录**：Google Cloud → APIs & Services → Credentials → 现有的 OAuth 客户端 → Authorized redirect URIs 加上 `https://badminton.llmat.dev/auth/callback`。
+3. **Google 登录**：Google Cloud → APIs & Services → Credentials → 现有的 OAuth 客户端 → Authorized redirect URIs 加上 `https://badminton.llmat.dev/auth/callback` 和 `https://badminton-release.llmat.dev/auth/callback`。
 4. 重新运行一次 main 上的 CI（或者等下一次合并），secret 就会推到网站上。
 
 登录密钥 `OPS_SESSION_KEY` 由 CI 第一次部署时自动生成，不需要备份（丢了只是要重新登录）。登录 7 天有效；「退出」只清这台设备的登录，要让所有设备的登录马上失效，在 Cloudflare 里删掉这个 Worker 的 `OPS_SESSION_KEY` 再重新运行一次 main 上的 CI。
