@@ -3,50 +3,34 @@ import { appleAppSiteAssociation, assetLinks } from "../shared/apps";
 import { developerRoutes } from "./developer";
 import { Hono } from "hono";
 import type { Env } from "./env";
-import { closeExpired } from "./events";
-import { endDueNoFeeEvents } from "./noFee";
-import { archiveUnsettled } from "./settleDeadline";
-import { syncAllDeadlines } from "./deadlines";
 export { DeadlineAlarm } from "./deadlines";
 export { DirectoryStore, GroupStore } from "./groupDb";
 export { PushSender } from "./push";
 import { errorText, requestLang } from "./errorText";
 import { HttpError, readJson } from "./http";
-import {
-  MAX_EMAIL_BYTES,
-  purgeDeletedInbound,
-  purgeGmailConfirmations,
-  receiveEmail,
-  recordEmailOutcome,
-} from "./inbound";
+import { MAX_EMAIL_BYTES, receiveEmail, recordEmailOutcome } from "./inbound";
 import { exportAll } from "./export";
-import { remindExpiredPayees } from "./appointments";
-import { emailProblemAlert, pruneEmailLog, recordCronError } from "./health";
-import { runScheduled } from "./notify";
+import { emailProblemAlert } from "./health";
 import { eventMeta, homeMeta, sharePage } from "./share";
 import { appNames, isStaging } from "./site";
 import { appNameFor, isSiteLang } from "../shared/rules";
 import { SECURITY_HEADERS } from "../shared/security";
 import { checkExportKey } from "./sheets";
-import { handleUpdate, upgradeCommands, upgradeWebhookSecret, webhookSecret } from "./telegram";
+import { handleUpdate, webhookSecret } from "./telegram";
 import { adminRoutes } from "./routes/admin";
 import { groupRoutes } from "./routes/groups";
 import { memberRoutes } from "./routes/member";
 import { publicRoutes } from "./routes/public";
 import { googleRoutes } from "./googleAuth";
-import { diagnoseOversizedEmail, purgePaymentDiagnostics } from "./paymentDiagnostics";
-import { eraseOldDeleted } from "./erase";
-import { purgeCourtMapHistory, rekeyCourtMaps, tendCourtMapPhotos } from "./courtMap";
-import { purgeCourtPhotos } from "./courtPhoto";
-import { purgeEndedQueues } from "./courtQueue";
+import { diagnoseOversizedEmail } from "./paymentDiagnostics";
 import { sendReleaseNotices } from "./releaseNotice";
 import { saveUpload } from "./calories";
 import { withBoot } from "./boot";
 import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
 import { basePath, groupRequest } from "./groupEnv";
+import { runJobs, startGroupJobs } from "./jobs";
 import { noteGroup } from "./newGroup";
-import { lotteryCron } from "./lottery";
 
 // A site with its own icon colour (sites.json "icon") gets its icons from public/site-icons/<colour>/,
 // under the usual names, so the home-screen app, tab, share card and link previews all match.
@@ -263,60 +247,13 @@ export default {
   },
   async scheduled(_controller, siteEnv, _ctx) {
     const env = withStore(siteEnv);
-    // Independent of the rest of cron and the opt-in switch: other job failures must not
-    // prevent diagnostic data from expiring.
-    try {
-      await purgePaymentDiagnostics(env);
-    } catch (err) {
-      console.error("payment diagnostic cleanup failed:", err);
-    }
-    try {
-      await purgeEndedQueues(env); // 球馆账号, courts and what photos showed once the event's queue is over
-      await purgeCourtPhotos(env); // and what photos showed, after 7 days
-      await purgeCourtMapHistory(env); // 球场图: replaced plans, after 30 days
-      await tendCourtMapPhotos(env); // and photos the reader dropped or never took
-      await rekeyCourtMaps(env); // and plans kept under an address as it used to be told apart
-    } catch (err) {
-      console.error("court queue cleanup failed:", err);
-    }
-    try {
-      await eraseOldDeleted(env); // members deleted before deleting removed everything about them
-    } catch (err) {
-      console.error("erasing old deleted members failed:", err);
-    }
-    try {
-      await endDueNoFeeEvents(env); // 无需收款 events an hour past their end go to history
-    } catch (err) {
-      console.error("ending 无需收款 events failed:", err);
-      await recordCronError(env, err);
-    }
-    try {
-      await archiveUnsettled(env); // past their 结算期限 without a Finalize: to history, nothing billed
-    } catch (err) {
-      console.error("archiving unsettled events failed:", err);
-      await recordCronError(env, err);
-    }
-    try {
-      await lotteryCron(env); // 抽奖: the reminder before, the results after (pushes go out below)
-    } catch (err) {
-      console.error("lottery notices failed:", err);
-      await recordCronError(env, err);
-    }
-    try {
-      await closeExpired(env);
-      // Re-aims every open event's alarm, so events created before alarms existed (or whose
-      // sync failed) still get theirs.
-      await syncAllDeadlines(env);
-      await runScheduled(env);
-      await purgeDeletedInbound(env); // 已删除 Venmo payments older than 30 days
-      await purgeGmailConfirmations(env); // organizers' Gmail confirmation codes after 24 hours
-      await remindExpiredPayees(env); // former organizers whose account no longer takes payments
-      await pruneEmailLog(env);
-      await upgradeWebhookSecret(env);
-      await upgradeCommands(env); // /language in the bot menu of a bot set up before it
-    } catch (err) {
-      console.error("scheduled run failed:", err);
-      await recordCronError(env, err);
+    await runJobs(env);
+    if (env.DIRECTORY) {
+      try {
+        await startGroupJobs(env); // the same for the groups under /g/, each in an object of its own
+      } catch (err) {
+        console.error("starting the groups' jobs failed:", err);
+      }
     }
     // Last: it may wait on Claude, and the jobs above are on the clock.
     try {

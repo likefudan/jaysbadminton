@@ -1,0 +1,62 @@
+import { env } from "cloudflare:workers";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
+import type { Env } from "../src/worker/env";
+import { withStore } from "../src/worker/groupDb";
+import { groupEnv } from "../src/worker/groupEnv";
+import { startGroupJobs } from "../src/worker/jobs";
+
+/** The cron's jobs for the groups under /g/ (src/worker/jobs.ts). */
+const site = withStore(env as unknown as Env);
+const db = directory(env);
+const groups: Record<string, { id: string; env: Env }> = {};
+
+const dueAt = (slug: string) =>
+  db.prepare("SELECT jobs_at FROM groups WHERE slug = ?").bind(slug).first<string>("jobs_at");
+const minutesTo = async (slug: string) => (Date.parse((await dueAt(slug))!) - Date.now()) / 60_000;
+
+/** An event whose sign-up closed an hour ago and which nobody has closed yet. */
+const overdue = (of: Env) => {
+  const at = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+  return of.DB.prepare(
+    `INSERT INTO events (code, date, start_at, end_at, location, deadline_at, deadline_offset_min, status, created_at)
+     VALUES ('26-1', ?, ?, ?, 'x', ?, 60, 'open', ?)`,
+  )
+    .bind(at(20).slice(0, 10), at(20), at(22), at(-1), at(-48))
+    .run();
+};
+const status = (of: Env) => of.DB.prepare("SELECT status FROM events").first<string>("status");
+
+beforeAll(async () => {
+  await db.batch(["applications", "memberships", "groups", "accounts"].map((t) => db.prepare(`DELETE FROM ${t}`)));
+  for (const slug of ["busy", "idle", "stopped"]) {
+    const a = await accountFor(db, { provider: "google", sub: slug, email: `${slug}@x.co`, name: slug });
+    const form = { groupName: slug, place: "x", size: "10-30", intro: "x" };
+    await decide(db, (await apply(db, a.id, form)).id, true, "boss@x.co");
+    const g = await createGroup(db, a.id, { name: slug, slug, theme: "minimal-coral" });
+    groups[slug] = { id: g.id, env: await groupEnv(site, g) };
+  }
+  await overdue(groups.busy!.env);
+  await overdue(groups.stopped!.env);
+  await suspendGroup(db, "stopped", true);
+});
+
+describe("the groups' regular jobs", () => {
+  it("run for each group in its own object, and not for a stopped one", async () => {
+    expect(await startGroupJobs(site)).toBe(2);
+    // Their alarms go off by themselves.
+    await vi.waitFor(async () => expect(await status(groups.busy!.env)).toBe("closed"), 10_000);
+    expect(await status(groups.stopped!.env)).toBe("open");
+  });
+
+  it("come again at the next cron where an event is going, later where none is", async () => {
+    await vi.waitFor(async () => expect(await minutesTo("idle")).toBeGreaterThan(30), 10_000);
+    expect(await minutesTo("busy")).toBeLessThan(15);
+    expect(await startGroupJobs(site)).toBe(0);
+    await db.prepare("UPDATE groups SET jobs_at = ''").run();
+    await suspendGroup(db, "stopped", false);
+    expect(await startGroupJobs(site)).toBe(3);
+    await vi.waitFor(async () => expect(await status(groups.stopped!.env)).toBe("closed"), 10_000);
+    await vi.waitFor(async () => expect(await minutesTo("idle")).toBeGreaterThan(30), 10_000);
+  });
+});
