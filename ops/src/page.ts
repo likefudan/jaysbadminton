@@ -81,7 +81,7 @@ export function shell(o: {
 <header class="top"><span class="lead">${back}<b>${esc(o.title)}</b></span><span class="acts">${o.extra ?? ""}${langSwitch(o.lang)}${out}</span></header><main class="wrap">${o.body}</main></body></html>`;
 }
 
-/** 站点管理 (the Release Service), under 开发者设置: /dev/release. */
+/** 站点管理 (the Release Service): at its own address (`hub` is then the 总入口's), or /dev/release. */
 export function page({
   email,
   role = null,
@@ -90,6 +90,7 @@ export function page({
   problem,
   error,
   lang = "zh-CN",
+  hub,
 }: {
   email: string | null;
   role?: Role | null;
@@ -98,6 +99,7 @@ export function page({
   problem: string | null;
   error: string | null;
   lang?: Lang;
+  hub?: string;
 }) {
   const t = (key: string, vars?: Record<string, string>) => tr(lang, key, vars);
   let body: string;
@@ -105,7 +107,7 @@ export function page({
   else if (!email)
     body = `<div class="card login"><p>${t("用 Google 登录。第一次来的人登录后可以申请。")}</p>${
       error && ERRORS[error] ? `<p class="warn">${t(ERRORS[error])}</p>` : ""
-    }<a class="btn p" href="/login?next=dev">${t("用 Google 登录")}</a></div>`;
+    }<a class="btn p" href="${hub ? "/login" : "/login?next=dev"}">${t("用 Google 登录")}</a></div>`;
   else if (!role) body = applyCard(t, email, user, owner, error);
   else body = `<div id="app"><p class="muted center">${t("正在读取…")}</p></div><script src="/app.js"></script>`;
   return shell({
@@ -113,7 +115,11 @@ export function page({
     title: t("站点发布管理"),
     email,
     body,
-    back: email ? { href: "/dev", label: t("开发者设置") } : { href: "/", label: t("首页") },
+    back: hub
+      ? { href: `${hub}/`, label: t("首页") }
+      : email
+        ? { href: "/dev", label: t("开发者设置") }
+        : { href: "/", label: t("首页") },
   });
 }
 

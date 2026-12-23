@@ -16,8 +16,25 @@ import { APP_CSS, APP_JS, page } from "./page";
 import { DurableObject } from "cloudflare:workers";
 import { canRelease, type Role, roleOf, type Status, type User, UserBook } from "./users";
 
-/** 站点管理 (the Release Service), under 开发者设置. */
+/** 站点管理 (the Release Service) at the 总入口's address, under 开发者设置. */
 const RELEASE = "/dev/release";
+/** Its API and its form, which the 总入口's address no longer answers once it has moved. */
+const RELEASE_ONLY = ["/apply", "/api/state", "/api/releases", "/api/release", "/api/restore", "/api/users"];
+
+/** Which of the two addresses a request came to: the 总入口's, or 站点管理's own. */
+interface Here {
+  origin: string;
+  /** 站点管理's own address. */
+  release: boolean;
+  /** Where 站点管理 is at this address. */
+  page: string;
+}
+const whereIs = (url: URL, env: Env): Here =>
+  env.RELEASE_ORIGIN && url.origin === env.RELEASE_ORIGIN
+    ? { origin: env.RELEASE_ORIGIN, release: true, page: "/" }
+    : { origin: env.OPS_ORIGIN, release: false, page: RELEASE };
+/** What a session is signed over: one from the 总入口's address doesn't open 站点管理's, nor the reverse. */
+const FOR_RELEASE = "release ";
 const SESSION = "__Host-ops";
 // The Google account's own number beside the session (which only holds the email): the groups' sites
 // find the member by it, so an address that changed hands never opens someone else's groups.
@@ -109,9 +126,10 @@ interface Me {
 }
 
 /** Who is signed in and what they may do now (read afresh every time, so a change is immediate). */
-async function who(req: Request, env: Env): Promise<Me | null> {
+async function who(req: Request, env: Env, here: Here): Promise<Me | null> {
   if (!env.OPS_SESSION_KEY || !env.OPS_EMAIL) return null;
-  const email = await unsign(env.OPS_SESSION_KEY, readCookie(req, SESSION));
+  let email = await unsign(env.OPS_SESSION_KEY, readCookie(req, SESSION));
+  if (here.release) email = email?.startsWith(FOR_RELEASE) ? email.slice(FOR_RELEASE.length) : null;
   if (!email || !EMAIL.test(email)) return null;
   const user = email === owner(env) ? null : await book(env).get(email);
   return { email, role: roleOf(email, env.OPS_EMAIL, user), user };
@@ -187,14 +205,14 @@ function ready(env: Env, lang: Lang): string | null {
   return null;
 }
 
-async function startLogin(env: Env, dev: boolean): Promise<Response> {
+async function startLogin(env: Env, here: Here, dev: boolean): Promise<Response> {
   const state = randomToken();
   const nonce = randomToken();
   const verifier = randomToken() + randomToken();
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID!,
-    redirect_uri: `${env.OPS_ORIGIN}/auth/callback`,
+    redirect_uri: `${here.origin}/auth/callback`,
     response_type: "code",
     scope: "openid email",
     state,
@@ -208,7 +226,7 @@ async function startLogin(env: Env, dev: boolean): Promise<Response> {
   return redirect(url.toString(), [cookie(OAUTH, saved, 600)]);
 }
 
-async function finishLogin(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function finishLogin(req: Request, env: Env, ctx: ExecutionContext, here: Here): Promise<Response> {
   const q = new URL(req.url).searchParams;
   const saved = await unsign(env.OPS_SESSION_KEY!, readCookie(req, OAUTH));
   const clear = cookie(OAUTH, "", 0);
@@ -223,7 +241,7 @@ async function finishLogin(req: Request, env: Env, ctx: ExecutionContext): Promi
         code: q.get("code")!,
         client_id: env.GOOGLE_CLIENT_ID!,
         client_secret: env.GOOGLE_CLIENT_SECRET!,
-        redirect_uri: `${env.OPS_ORIGIN}/auth/callback`,
+        redirect_uri: `${here.origin}/auth/callback`,
         grant_type: "authorization_code",
         code_verifier: verifier,
       }),
@@ -250,10 +268,11 @@ async function finishLogin(req: Request, env: Env, ctx: ExecutionContext): Promi
           `🔑 ${label(env, { email, role, user })}（${ROLE_NAME[role]}）登录了发布管理网站（${from(req)}）`,
         ),
       );
-    return redirect(next === "d" ? RELEASE : "/", [
+    const session = (here.release ? FOR_RELEASE : "") + email;
+    return redirect(next === "d" ? here.page : "/", [
       clear,
-      cookie(SESSION, await sign(env.OPS_SESSION_KEY!, email, 7 * DAY), 7 * DAY),
-      ...(typeof payload.sub === "string" && payload.sub
+      cookie(SESSION, await sign(env.OPS_SESSION_KEY!, session, 7 * DAY), 7 * DAY),
+      ...(!here.release && typeof payload.sub === "string" && payload.sub
         ? [cookie(ACCOUNT, await sign(env.OPS_SESSION_KEY!, `${payload.sub} ${email}`, 7 * DAY), 7 * DAY)]
         : []),
     ]);
@@ -267,23 +286,31 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
+    const here = whereIs(url, env);
     if (path === "/app.js") return respond(APP_JS, { type: "text/javascript; charset=utf-8" });
     if (path === "/app.css") return respond(APP_CSS, { type: "text/css; charset=utf-8" });
     if (path === "/health") return json({ ok: true });
     const lang = langOf(req);
+    if (here.release) {
+      if (path === RELEASE || path === "/dev") return redirect("/");
+    } else if (env.RELEASE_ORIGIN && env.RELEASE_MOVED === "1") {
+      if (path === RELEASE || path === "/dev" || (path === "/login" && url.searchParams.get("next") === "dev"))
+        return redirect(`${env.RELEASE_ORIGIN}/`);
+      if (RELEASE_ONLY.includes(path)) return json({ error: tr(lang, "找不到这个地址") }, 404);
+    }
     // The 文A menu's links: remember the language for a year and go back to the page.
     const to = path.match(/^\/lang\/([\w-]+)$/)?.[1];
     if (to && req.method === "GET") {
       // Back to the page the menu was on (only this site's own pages).
       const ref = req.headers.get("Referer");
-      const back = ref?.startsWith(`${env.OPS_ORIGIN}/`) ? new URL(ref).pathname : "/";
+      const back = ref?.startsWith(`${here.origin}/`) ? new URL(ref).pathname : "/";
       return redirect(
-        [RELEASE, "/dev"].includes(back) ? back : "/",
+        !here.release && [RELEASE, "/dev"].includes(back) ? back : "/",
         isLang(to) ? [`${LANG_COOKIE}=${to}; Path=/; Max-Age=${365 * DAY}; Secure; SameSite=Lax`] : [],
       );
     }
     // The public half of the key the 总入口 signs its questions to the groups' sites with.
-    if (path === "/.well-known/jwks.json" && req.method === "GET") {
+    if (!here.release && path === "/.well-known/jwks.json" && req.method === "GET") {
       try {
         return json({ keys: [(await signingKey(env)).publicJwk] });
       } catch (err) {
@@ -294,22 +321,23 @@ export default {
 
     // The phone app's account (app.ts): asked by the app's own page, which says who it is with the
     // pass it was given at sign-in, never with this site's cookies.
-    if (path.startsWith("/api/app/")) return appApi(req, env, path);
+    if (!here.release && path.startsWith("/api/app/")) return appApi(req, env, path);
 
     // Changes come only from this site's own page.
-    if (req.method !== "GET" && req.method !== "HEAD" && req.headers.get("Origin") !== env.OPS_ORIGIN)
+    if (req.method !== "GET" && req.method !== "HEAD" && req.headers.get("Origin") !== here.origin)
       return json({ error: tr(lang, "来源不对") }, 403);
 
     const problem = ready(env, lang);
-    if (path === "/login") return problem ? redirect("/") : startLogin(env, url.searchParams.get("next") === "dev");
-    if (path === "/auth/callback") return problem ? redirect("/") : finishLogin(req, env, ctx);
+    if (path === "/login")
+      return problem ? redirect("/") : startLogin(env, here, url.searchParams.get("next") === "dev");
+    if (path === "/auth/callback") return problem ? redirect("/") : finishLogin(req, env, ctx, here);
     if (path === "/logout" && req.method === "POST")
       return redirect("/", [cookie(SESSION, "", 0), cookie(ACCOUNT, "", 0)]);
 
-    const me = problem ? null : await who(req, env);
+    const me = problem ? null : await who(req, env, here);
     const html = (body: string) => respond(body, { type: "text/html; charset=utf-8" });
     // The home page: the groups this Google account belongs to and their coming events.
-    if (path === "/") {
+    if (path === "/" && !here.release) {
       let groups: Awaited<ReturnType<typeof groupsOf>> = [];
       if (me)
         try {
@@ -338,7 +366,7 @@ export default {
       );
     }
     if (path === "/dev") return me ? html(devPage({ lang, email: me.email })) : redirect(RELEASE);
-    if (path === RELEASE)
+    if (path === here.page)
       return html(
         page({
           email: me?.email ?? null,
@@ -348,30 +376,31 @@ export default {
           problem,
           error: url.searchParams.get("error"),
           lang,
+          hub: here.release ? env.OPS_ORIGIN : undefined,
         }),
       );
-    if (!me) return path === "/apply" ? redirect(RELEASE) : json({ error: tr(lang, "请先登录") }, 401);
+    if (!me) return path === "/apply" ? redirect(here.page) : json({ error: tr(lang, "请先登录") }, 401);
     const email = me.email;
 
     // The application form (server-drawn, no script): a new account, or a waiting one changing its note.
     if (path === "/apply" && req.method === "POST") {
-      if (me.role) return redirect(RELEASE);
+      if (me.role) return redirect(here.page);
       const form = await req.formData().catch(() => null);
       const name = form?.get("name");
-      if (typeof name !== "string" || !name.trim()) return redirect(`${RELEASE}?error=name`);
+      if (typeof name !== "string" || !name.trim()) return redirect(`${here.page}?error=name`);
       const done = await book(env).apply(email, name, typeof form?.get("note") === "string" ? form.get("note") : "");
-      if (!done.ok) return redirect(`${RELEASE}?error=${done.reason}`);
+      if (!done.ok) return redirect(`${here.page}?error=${done.reason}`);
       if (done.isNew) {
         console.log(`ops: ${email} applied`);
         const u = done.user;
         ctx.waitUntil(
           notifyDev(
             env,
-            `📝 ${u.name}（${u.email}）申请使用发布管理网站${u.note ? `：${u.note}` : ""}\n请到 ${env.OPS_ORIGIN}${RELEASE} 审核`,
+            `📝 ${u.name}（${u.email}）申请使用发布管理网站${u.note ? `：${u.note}` : ""}\n请到 ${here.origin}${here.page} 审核`,
           ),
         );
       }
-      return redirect(RELEASE);
+      return redirect(here.page);
     }
     if (!me.role) return json({ error: tr(lang, "还没有批准") }, 403);
 
@@ -432,7 +461,7 @@ export default {
         ctx.waitUntil(
           notifyDev(
             env,
-            `⏪ ${label(env, me)} 从发布管理网站开始恢复备份：${site.name} 的数据库回到迁移之前，再换到 ${tag}\n${env.OPS_ORIGIN}${RELEASE}`,
+            `⏪ ${label(env, me)} 从发布管理网站开始恢复备份：${site.name} 的数据库回到迁移之前，再换到 ${tag}\n${here.origin}${here.page}`,
           ),
         );
         return json({ ok: true });
@@ -463,7 +492,7 @@ export default {
         ctx.waitUntil(
           notifyDev(
             env,
-            `🚀 ${label(env, me)} 从发布管理网站开始发布：${tag ? `把 ${tag} ` : "从 main 打新版本并"}发到 ${names}\n${env.OPS_ORIGIN}${RELEASE}`,
+            `🚀 ${label(env, me)} 从发布管理网站开始发布：${tag ? `把 ${tag} ` : "从 main 打新版本并"}发到 ${names}\n${here.origin}${here.page}`,
           ),
         );
         return json({ ok: true });

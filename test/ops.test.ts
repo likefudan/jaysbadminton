@@ -747,6 +747,60 @@ describe("总入口: the groups and events of whoever signs in", () => {
   });
 });
 
+describe("站点管理 at an address of its own", () => {
+  const NEW = "https://badminton-release.llmat.dev";
+  const BOTH = { ...ENV, RELEASE_ORIGIN: NEW };
+  const MOVED = { ...BOTH, RELEASE_MOVED: "1" };
+  const at = async (path: string, init: RequestInit = {}, env: Env = BOTH) => {
+    const ctx = createExecutionContext();
+    const res = await ops.fetch(new Request(`${NEW}${path}`, init), env, ctx);
+    await waitOnExecutionContext(ctx);
+    return res;
+  };
+  const session = async () => `__Host-ops=${await sign(ENV.OPS_SESSION_KEY!, "release owner@example.com", 3600)}`;
+
+  it("signs in there, with its own callback and session", async () => {
+    const page = await (await at("/")).text();
+    expect(page).toContain('href="/login"');
+    expect(page).toContain('href="https://badminton.llmat.dev/"');
+    const google = new URL((await at("/login")).headers.get("Location")!);
+    expect(google.searchParams.get("redirect_uri")).toBe(`${NEW}/auth/callback`);
+    expect(await (await at("/", { headers: { Cookie: await session() } })).text()).toContain("/app.js");
+    // A session of one address is none at the other.
+    expect((await at("/api/users", { headers: { Cookie: await signedIn() } })).status).toBe(401);
+    expect((await call("/api/users", { headers: { Cookie: await session() } }, BOTH)).status).toBe(401);
+    expect((await at("/api/users", { headers: { Cookie: await session() } })).status).toBe(200);
+  });
+
+  it("takes changes only from its own page, and has none of the 总入口", async () => {
+    const post = async (Origin: string) =>
+      at("/api/release", {
+        method: "POST",
+        headers: { Cookie: await session(), Origin, "Content-Type": "application/json" },
+        body: "{}",
+      });
+    expect((await post(ENV.OPS_ORIGIN)).status).toBe(403);
+    expect((await post(NEW)).status).toBe(400); // past the check: no sites chosen
+    expect((await at("/dev/release")).headers.get("Location")).toBe("/");
+    expect((await at("/.well-known/jwks.json")).status).toBe(401);
+    expect((await at("/api/app/groups", { method: "POST" })).status).toBe(403);
+  });
+
+  it("leaves the old address as it was until it has moved, then forwards from there", async () => {
+    const owner = { headers: { Cookie: await signedIn(), Origin: ENV.OPS_ORIGIN } };
+    expect(await (await call("/dev/release", owner, BOTH)).text()).toContain("/app.js");
+    for (const path of ["/dev", "/dev/release", "/login?next=dev"])
+      expect((await call(path, owner, MOVED)).headers.get("Location")).toBe(`${NEW}/`);
+    for (const path of ["/apply", "/api/state", "/api/releases", "/api/release", "/api/restore", "/api/users"]) {
+      expect((await call(path, owner, MOVED)).status).toBe(404);
+      expect((await call(path, { ...owner, method: "POST", body: "{}" }, MOVED)).status).toBe(404);
+    }
+    // The 总入口 itself stays.
+    expect((await call("/login", {}, MOVED)).headers.get("Location")).toContain("accounts.google.com");
+    expect((await at("/", {}, MOVED)).status).toBe(200);
+  });
+});
+
 describe("the phone app's account: one sign-in for every group", () => {
   const APP = "capacitor://localhost";
   const env: Env = { ...ENV, GOOGLE_NATIVE_CLIENT_IDS: "ios-client", APPLE_NATIVE_CLIENT_IDS: "dev.llmat.badminton" };
