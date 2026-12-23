@@ -6,6 +6,14 @@
 
 export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   // Anyone
+  "正在搬到新网址，请几分钟后再试": {
+    tw: "正在搬到新網址，請幾分鐘後再試",
+    en: "This group is moving to a new address. Please try again in a few minutes.",
+  },
+  "这个群已经搬到新网址，请重新打开页面": {
+    tw: "這個群已經搬到新網址，請重新打開頁面",
+    en: "This group has moved to a new address. Please open the page again.",
+  },
   找不到这个地址: { tw: "找不到這個網址", en: "Page not found" },
   "服务器出错了，请稍后再试": {
     tw: "伺服器出錯了，請稍後再試",
