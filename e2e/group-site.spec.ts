@@ -68,3 +68,26 @@ test("what a browser remembers of a group is not the next group's", async ({ pag
   expect(kept.length).toBeGreaterThan(0);
   for (const key of kept) expect(key).toMatch(/^\/g\/sv-weekend:/);
 });
+
+test("the Owner who forgot the password sets a new one with an emailed code", async ({ page }) => {
+  await serve(page, true);
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  await page.route(`**${G}/api/admin/google/settings/password/code`, (r) =>
+    r.fulfill({ json: { sentTo: "o***@x.co" } }),
+  );
+  let sent: unknown;
+  await page.route(`**${G}/api/admin/google/settings/password/reset`, (r) => {
+    sent = r.request().postDataJSON();
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto(`${G}/admin/google?tab=settings&sub=security`);
+  await page.getByRole("button", { name: "忘记当前密码" }).click();
+  await page.getByRole("button", { name: "发送验证码" }).click();
+  await expect(page.getByText("验证码已发到 o***@x.co")).toBeVisible();
+  await page.getByLabel("验证码", { exact: true }).fill("12345678");
+  await page.getByLabel("新密码").fill("a-new-password-1");
+  await page.getByRole("button", { name: "保存新密码" }).click();
+  await expect.poll(() => sent).toEqual({ code: "12345678", next: "a-new-password-1" });
+});

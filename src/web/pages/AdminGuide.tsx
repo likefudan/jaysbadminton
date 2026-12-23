@@ -1,6 +1,6 @@
 import type { ComponentChildren, Ref } from "preact";
 import { useRef } from "preact/hooks";
-import { SITE } from "../base";
+import { BASE, SITE } from "../base";
 import { Card, CopyButton } from "../components";
 import { type Loaded, useApi } from "../hooks";
 import type { TelegramStatus } from "./AdminTelegram";
@@ -151,7 +151,8 @@ function EventHowTos(props: { admin: boolean }) {
  * one forwarding address. `confirm` is the step about Gmail's confirmation email, which differs.
  */
 export function ForwardingSteps(props: { confirm: ComponentChildren; otherMail?: boolean; test?: ComponentChildren }) {
-  const forward = `venmo@${location.hostname}`;
+  // A group under /g/ has its own address by what follows the plus (src/worker/groupEnv.ts mailEnv).
+  const forward = `venmo${BASE && `+${BASE.slice("/g/".length)}`}@${location.hostname}`;
   return (
     <ol class="steps">
       <li>
@@ -300,19 +301,25 @@ export function AdminGuide(props: {
         <Steps>
           {t("忘了链接：在 Telegram 里给机器人发「管理页面」，它把链接发给你。")}
           <>
-            {tx("没连 Telegram：请网站维护者重置管理链接，然后打开 {code}，用群主密码重新生成。", {
-              code: <code>{admin}</code>,
-            })}
+            {BASE
+              ? t("不用管理链接也能进来：用你的账号登录，就能打开管理页。")
+              : tx("没连 Telegram：请网站维护者重置管理链接，然后打开 {code}，用群主密码重新生成。", {
+                  code: <code>{admin}</code>,
+                })}
           </>
-          {t(
-            "忘了密码：请网站维护者重置群主密码，用新密码登录后，到「设置 › 账号与安全」改成你自己的。所有设备会退出登录。",
-          )}
+          {BASE
+            ? t("忘了密码：到「设置 › 账号与安全」点「忘记当前密码」，用发到你邮箱的验证码设一个新的。")
+            : t(
+                "忘了密码：请网站维护者重置群主密码，用新密码登录后，到「设置 › 账号与安全」改成你自己的。所有设备会退出登录。",
+              )}
         </Steps>
-        <p class="muted small">
-          {t(
-            "给网站维护者：GitHub › Actions › CI › Run workflow，「Use workflow from」选最新的版本标签（v 开头，测试环境选 main）。重置链接勾选 reset_admin_link；重置密码先改仓库的 ADMIN_PASSWORD（测试环境是 ADMIN_PASSWORD_STAGING）再运行。",
-          )}
-        </p>
+        {!BASE && (
+          <p class="muted small">
+            {t(
+              "给网站维护者：GitHub › Actions › CI › Run workflow，「Use workflow from」选最新的版本标签（v 开头，测试环境选 main）。重置链接勾选 reset_admin_link；重置密码先改仓库的 ADMIN_PASSWORD（测试环境是 ADMIN_PASSWORD_STAGING）再运行。",
+            )}
+          </p>
+        )}
       </Section>
       <Section title={t("换手机、交接给新群主")}>
         <Steps>

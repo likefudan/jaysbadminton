@@ -73,3 +73,14 @@ export async function objectEnv(env: Env, groupId: string | undefined): Promise<
   const group = await directory(env).prepare("SELECT * FROM groups WHERE id = ?").bind(groupId).first<Group>();
   return group && !group.suspended_at ? groupEnv(withStore(env), group) : undefined;
 }
+
+/**
+ * Whose email this is, by the address it was forwarded to: a group's is venmo+<slug>@ the website's
+ * host, anything else is the website's own. Null for an address of no group, or of a stopped one.
+ */
+export async function mailEnv(env: Env, to: string): Promise<Env | null> {
+  const slug = /^[^@+]+\+([^@]*)@/.exec(to)?.[1]?.toLowerCase();
+  if (slug === undefined || !env.DIRECTORY || !env.GROUPS) return env;
+  const group = await groupBySlug(directory(env), slug);
+  return group && !group.suspended_at ? groupEnv(env, group) : null;
+}

@@ -28,7 +28,7 @@ import { saveUpload } from "./calories";
 import { withBoot } from "./boot";
 import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
-import { basePath, groupRequest } from "./groupEnv";
+import { basePath, groupRequest, mailEnv } from "./groupEnv";
 import { runJobs, startGroupJobs } from "./jobs";
 import { noteGroup } from "./newGroup";
 
@@ -263,9 +263,10 @@ export default {
     }
   },
   async email(message, siteEnv, _ctx) {
-    const env = withStore(siteEnv);
     // Never bounce or throw: a bounce would land in the Owner's Gmail for every non-receipt.
     try {
+      const env = await mailEnv(withStore(siteEnv), message.to);
+      if (!env) return console.warn("email for no group");
       if (message.rawSize > MAX_EMAIL_BYTES) {
         await diagnoseOversizedEmail(env, message.headers.get("From") ?? message.from);
         console.warn("email too large:", message.rawSize);
