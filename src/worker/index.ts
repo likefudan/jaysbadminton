@@ -41,6 +41,7 @@ import { purgeEndedQueues } from "./courtQueue";
 import { sendReleaseNotices } from "./releaseNotice";
 import { saveUpload } from "./calories";
 import { withBoot } from "./boot";
+import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
 import { lotteryCron } from "./lottery";
 
@@ -204,6 +205,7 @@ app.route("/api/auth", googleRoutes);
 app.route("/api/hub", hubRoutes);
 app.route("/api/m", memberRoutes);
 app.route("/api/admin", adminRoutes);
+app.route("/api/ops", opsRoutes);
 
 // Every other page of the app (/me, /admin/…, /board, an address nobody knows): the same app, which
 // finds the page itself. Not for a file that is gone (an old /assets/ script after a release), nor the API.

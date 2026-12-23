@@ -15,6 +15,10 @@ export interface Env {
   GROUPS?: DurableObjectNamespace<GroupStore>;
   /** The directory of all groups (directory.ts), for the shared website; like GROUPS, on the test site only. */
   DIRECTORY?: DurableObjectNamespace<DirectoryStore>;
+  /** The groups' backup files, and the key they are encrypted with, derived by CI from the GitHub secret
+   *  BACKUP_KEY (groupBackup.ts). No backups while either is missing. */
+  BACKUPS?: R2Bucket;
+  GROUP_BACKUP_KEY?: string;
   /** One alarm per event for its reminder and deadline (see deadlines.ts). */
   DEADLINES: DurableObjectNamespace<DeadlineAlarm>;
   /** Sends a push backlog one batch a second (see push.ts). */
