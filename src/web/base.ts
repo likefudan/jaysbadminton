@@ -14,6 +14,16 @@ const at = (globalThis as { location?: { origin: string; pathname: string } }).l
 
 export const BASE = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(at?.pathname ?? "")?.[0] ?? "";
 
+/** 我的群, 建群 and the rest of /groups: the website's own pages, beside the groups. */
+export const GROUPS_PAGES = /^\/groups([/?#]|$)/;
+
+/**
+ * What the service worker (sw.js) looks after: this site's pages, or on the website of all groups the
+ * groups' (one for all of them, as a browser has one address for pushes). Null on 我的群 and the
+ * other pages beside which the 总入口's own pages are.
+ */
+export const SW_SCOPE = BASE ? "/g/" : /^\/(groups|privacy|terms)(\/|$)/.test(at?.pathname ?? "") ? null : "/";
+
 /** This group's address, to show or share: "https://…" with no slash at the end. */
 export const SITE = `${at?.origin ?? ""}${BASE}`;
 
@@ -32,9 +42,6 @@ export const go = (path: string) => location.assign(full(path));
 
 /** What a browser remembers about one group (its name and colours) is kept apart from the others'. */
 export const ownKey = (key: string) => (BASE ? `${BASE}:${key}` : key);
-
-/** 我的群, 建群 and the rest of /groups: the website's own pages, beside the groups. */
-export const GROUPS_PAGES = /^\/groups([/?#]|$)/;
 
 /**
  * The addresses the router answers itself: this group's, or on the website's own pages all but the groups'.

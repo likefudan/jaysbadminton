@@ -36,7 +36,6 @@ export async function groupEnv(
     // The website's own, not a group's.
     TELEGRAM_BOT_TOKEN: undefined,
     SHARED_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN,
-    HUB_ORIGIN: undefined,
     GROUPS: undefined,
     DIRECTORY: undefined,
     BACKUPS: undefined,

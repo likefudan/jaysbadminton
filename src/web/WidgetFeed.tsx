@@ -1,3 +1,4 @@
+import { SITE } from "./base";
 import { useEffect } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import type { HomeResponse, MeResponse, MemberProfile, MyEventsResponse } from "../shared/types";
@@ -43,7 +44,7 @@ export function WidgetFeed() {
     if (state === null) return;
     if (!state) {
       // Signed out of this group (or not a member yet): its events leave the widgets.
-      if (sent !== "out") void setAppWidget(location.origin, null);
+      if (sent !== "out") void setAppWidget(SITE, null);
       sent = "out";
       return;
     }
@@ -53,7 +54,7 @@ export function WidgetFeed() {
       const events = keptAnswer<MyEventsResponse>("/api/m/session/events");
       if (!me || !events) return;
       const snapshot = widgetSnapshot({
-        origin: location.origin,
+        origin: SITE,
         site,
         colors: [hex("--fill-1", "#d38a6c"), hex("--fill-2", "#c47a5c")],
         now: new Date(),
@@ -66,7 +67,7 @@ export function WidgetFeed() {
       const json = JSON.stringify(snapshot);
       if (json === sent) return;
       sent = json;
-      void setAppWidget(location.origin, snapshot);
+      void setAppWidget(SITE, snapshot);
     }, 2500);
     return () => clearTimeout(id);
   }, [path, lang, site, state]);

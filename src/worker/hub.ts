@@ -1,8 +1,11 @@
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { normalizeTheme, themeById } from "../shared/themes";
 import { toPacific } from "../shared/time";
 import { APPLE_PREFIX } from "./appleTokens";
+import { directory, groupsOf } from "./directory";
 import type { Env } from "./env";
+import { groupEnv } from "./groupEnv";
 import { HttpError } from "./http";
 import type { MemberRow } from "./members";
 import { memberRole } from "./organizers";
@@ -161,4 +164,35 @@ hubRoutes.get("/me", async (c) => {
   if (!c.env.HUB_ORIGIN) throw new HttpError(404, "not_found", "找不到这个地址");
   const { email, sub, apple } = await asker(c.env, c.req.header("Authorization"));
   return c.json(await hubAnswer(c.env, email, sub, apple), 200, { "Cache-Control": "no-store" });
+});
+
+/** At most this many groups are looked into for one question. */
+const MAX_GROUPS = 30;
+
+/** The same for every group the account is in on the website of all groups, each with its address and colour. */
+export async function hubGroups(env: Env, email: string, sub: string | null, apple: string | null) {
+  const db = directory(env);
+  const account = await db
+    .prepare(`SELECT id FROM accounts WHERE provider = ? AND ${apple || sub ? "sub" : "email"} = ?`)
+    .bind(apple ? "apple" : "google", apple ?? sub ?? email)
+    .first<{ id: string }>();
+  if (!account) return [];
+  const groups = (await groupsOf(db, account.id)).filter((g) => !g.suspended_at).slice(0, MAX_GROUPS);
+  const answers = await Promise.all(
+    groups.map(async (g) => {
+      try {
+        const answer = await hubAnswer(await groupEnv(env, g), email, sub, apple);
+        return { slug: g.slug, color: themeById(normalizeTheme(g.theme)).swatch[0], ...answer };
+      } catch (err) {
+        console.error("a group's answer to the 总入口 failed:", err);
+        return null;
+      }
+    }),
+  );
+  return answers.filter((a) => a !== null);
+}
+hubRoutes.get("/groups", async (c) => {
+  if (!c.env.HUB_ORIGIN || !c.env.DIRECTORY) throw new HttpError(404, "not_found", "找不到这个地址");
+  const { email, sub, apple } = await asker(c.env, c.req.header("Authorization"));
+  return c.json({ groups: await hubGroups(c.env, email, sub, apple) }, 200, { "Cache-Control": "no-store" });
 });

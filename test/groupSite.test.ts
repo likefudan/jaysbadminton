@@ -115,7 +115,7 @@ describe("groups on one website", () => {
     const [north, south] = [groups.north!.env, groups.south!.env];
     expect(new Set([env.TOKEN_KEY, north.TOKEN_KEY, south.TOKEN_KEY]).size).toBe(3);
     expect(north.ADMIN_PASSWORD).not.toBe(south.ADMIN_PASSWORD);
-    for (const k of ["TELEGRAM_BOT_TOKEN", "GROUPS", "DIRECTORY", "BACKUPS", "HUB_ORIGIN"] as const)
+    for (const k of ["TELEGRAM_BOT_TOKEN", "GROUPS", "DIRECTORY", "BACKUPS"] as const)
       expect(north[k], k).toBeUndefined();
     // The website's password opens no group; the group's own does, with a cookie for its admin pages only.
     const login = (slug: string, password: string) =>

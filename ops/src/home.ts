@@ -12,6 +12,13 @@ const TONES: Record<string, string> = {
   "#3aa564": "t-forest",
   "#9b7fa8": "t-grape",
   "#8a63d2": "t-violet",
+  // The groups on the website of all groups, in their own colours (src/shared/themes.ts).
+  "#6d8fb0": "t-ocean",
+  "#6a8ecc": "t-ocean",
+  "#6f9a7e": "t-forest",
+  "#60aa8c": "t-forest",
+  "#9686b8": "t-grape",
+  "#9680d6": "t-violet",
 };
 const tone = (color: string) => TONES[color] ?? "t-coral";
 const dot = `<i class="gdot"></i>`;
@@ -32,6 +39,8 @@ export function homePage(o: {
   email: string | null;
   role: Role | null;
   groups: Group[];
+  /** Where one can apply for a group of one's own; null until that website is there. */
+  start: string | null;
   problem: string | null;
   error: string | null;
   /** The main site, whose 隐私政策 and 使用条款 cover this page too. */
@@ -94,11 +103,16 @@ export function homePage(o: {
     : `<div class="card login"><b>${t("还没有找到你加入的群")}</b><p class="muted">${esc(
         t("用这个 Google 账号（{email}）在群自己的网站上加入后，群和活动就会出现在这里。", { email: o.email }),
       )}</p></div>`;
+  const start = o.start
+    ? `<a class="card menu" href="${o.start}"><span><b>${t("申请创建群")}</b><span class="muted">${t(
+        "想自己组织打球？申请通过后就可以建自己的群。",
+      )}</span></span><span class="muted">›</span></a>`
+    : "";
   return shell({
     lang: o.lang,
     title,
     email: o.email,
-    body: body + legal,
+    body: body + start + legal,
     extra: o.role ? `<a class="devlink" href="/dev">${t("开发者设置")}</a>` : "",
   });
 }

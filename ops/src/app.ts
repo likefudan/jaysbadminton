@@ -5,7 +5,7 @@
 // account (POST /api/auth/app on the site, src/worker/googleAuth.ts). The groups' sites keep signing
 // people in by themselves as before; a site that doesn't take part is opened as it always was.
 import { createRemoteJWKSet, importJWK, type JWTPayload, jwtVerify, SignJWT } from "jose";
-import { groupsOf, type HubKey, hubSites } from "./hub";
+import { groupsOf, type HubKey, siteOf } from "./hub";
 import type { Env } from "./logic";
 
 /** Who the app is signed in as: a Google account (its number) or an Apple ID. */
@@ -198,7 +198,7 @@ export interface AppGroup {
 
 /** The groups the account is in, as their sites answer (hub.ts); `staff` also asks the test site. */
 export async function appGroups(env: Env, key: HubKey, a: AppAccount, staff: boolean): Promise<AppGroup[]> {
-  const groups = await groupsOf(
+  const { groups } = await groupsOf(
     env,
     key,
     a.email,
@@ -230,7 +230,7 @@ export async function entryNote(
   origin: unknown,
   staff: boolean,
 ): Promise<string | null> {
-  const site = hubSites(env, staff).find((s) => `https://${s.domain}` === origin);
+  const site = siteOf(env, origin, staff);
   if (!site) return null;
   const who = { sub: a.sub, email: a.email, ...(a.picture ? { picture: a.picture } : {}) };
   return new SignJWT({ use: "signin", [a.provider]: who })

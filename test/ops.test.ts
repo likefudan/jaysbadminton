@@ -732,6 +732,28 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(asked.some((a) => a.url === "https://staging.jaysbadminton.llmat.dev/api/hub/me")).toBe(true);
   });
 
+  it("lists the groups on the website of all groups, and the way to start one", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) !== "https://badminton.llmat.dev/api/hub/groups") return Response.json({}, { status: 404 });
+      return Response.json({
+        groups: [
+          { ...answer, slug: "sv-weekend", color: "#6d8fb0", site: { name: "SV 周末" } },
+          { ...answer, slug: "../evil", site: { name: "Evil" } },
+        ],
+      });
+    });
+    const page = await (await as("member@x.com", "/")).text();
+    expect(page).toContain("SV 周末");
+    expect(page).toContain('href="https://badminton.llmat.dev/g/sv-weekend/e/26-1120"');
+    expect(page).toContain('href="https://badminton.llmat.dev/g/sv-weekend/me"');
+    expect(page).toContain("t-ocean");
+    expect(page).not.toContain("Evil");
+    expect(page).toContain('href="https://badminton.llmat.dev/groups"');
+    // Until that website is released, nothing leads to it.
+    sites();
+    expect(await (await as("member@x.com", "/")).text()).not.toContain("/groups");
+  });
+
   it("tells someone in no group how to get one listed", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 404 }));
     const page = await (await as("nobody@x.com", "/")).text();
@@ -1025,6 +1047,11 @@ describe("the phone app's account: one sign-in for every group", () => {
     // Only the groups' sites, and the test site only for those who work on them.
     expect((await app("/api/app/enter", { origin: "https://evil.example" }, pass)).status).toBe(404);
     expect((await app("/api/app/enter", { origin: "https://badminton.llmat.dev" }, pass)).status).toBe(404);
+    expect((await app("/api/app/enter", { origin: "https://sbbc.llmat.dev/g/x" }, pass)).status).toBe(404);
+    // A group on the website of all groups: a note for that website, where its groups share who is signed in.
+    const g = await app("/api/app/enter", { origin: "https://badminton.llmat.dev/g/sv-weekend" }, pass);
+    const forGroup = await jwtVerify(((await g.json()) as { note: string }).note, await importJWK(keys[0]!, "ES256"));
+    expect(forGroup.payload.aud).toBe("https://badminton.llmat.dev");
     const staging = { ...env, STAGING_DOMAIN: "staging.jaysbadminton.llmat.dev" };
     const test = { origin: "https://staging.jaysbadminton.llmat.dev" };
     expect((await app("/api/app/enter", test, pass, staging)).status).toBe(404);

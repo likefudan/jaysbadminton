@@ -36,6 +36,7 @@ if (process.env.GROUPS_SITE === "true") {
     ["applying for a group", "/groups/apply", page],
     ["groups need signing in", "/api/groups", (r) => r.status === 401],
     ["no such group", "/g/nobody-here/api/public/site", (r) => r.status === 404],
+    ["the 总入口's questions need its signature", "/api/hub/groups", (r) => r.status === 401],
     ["the 总入口's home page", "/", (r, body) => r.status === 200 && !body.includes('<div id="app">')],
     ["the 总入口's key", "/.well-known/jwks.json", (r, body) => r.status === 200 && JSON.parse(body).keys.length === 1],
     ["the app's sign-in", "/api/app/groups", (r) => r.status === 401, { method: "POST", body: "{}" }],

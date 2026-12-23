@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { api } from "./api";
-import { BASE, ownKey } from "./base";
+import { BASE, ownKey, SW_SCOPE } from "./base";
 import { Card, SettingRow, useAction } from "./components";
 import { isIos, standalone } from "./Install";
 import { t } from "./i18n";
@@ -28,7 +28,7 @@ function sameKey(sub: PushSubscription, publicKey: string): boolean {
 }
 
 async function current(): Promise<PushSubscription | null> {
-  const reg = await navigator.serviceWorker.getRegistration("/");
+  const reg = await navigator.serviceWorker.getRegistration(SW_SCOPE ?? "/");
   return (await reg?.pushManager.getSubscription()) ?? null;
 }
 
@@ -236,7 +236,7 @@ export function usePush(base: string, home: string, memberId: string) {
         setState(permission === "denied" ? "denied" : "off");
         return;
       }
-      const reg = await navigator.serviceWorker.register("/sw.js");
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: SW_SCOPE ?? "/" });
       await navigator.serviceWorker.ready;
       const { publicKey } = await api<{ publicKey: string }>(`${base}/push`);
       // One already here (改为推送给我) moves over as it is; one made for another key can't be reused.
