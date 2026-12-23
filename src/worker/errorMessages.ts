@@ -415,6 +415,23 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   请输入群主密码: { tw: "請輸入群主密碼", en: "Please enter the Owner password" },
   群主密码不正确: { tw: "群主密碼不正確", en: "The Owner password is incorrect" },
+  "你的账号没有邮箱，请联系网站维护者": {
+    tw: "你的帳號沒有信箱，請聯絡網站維護者",
+    en: "Your account has no email address. Please contact the site's maintainer",
+  },
+  "刚发过验证码，请等一分钟再试": {
+    tw: "剛發過驗證碼，請等一分鐘再試",
+    en: "A code was just sent. Please wait a minute and try again",
+  },
+  "验证码没能发出，请稍后再试": {
+    tw: "驗證碼沒能寄出，請稍後再試",
+    en: "The code couldn't be sent. Please try again later",
+  },
+  "验证码已经失效，请重新发送": {
+    tw: "驗證碼已經失效，請重新發送",
+    en: "This code is no longer valid. Please send a new one",
+  },
+  验证码不对: { tw: "驗證碼不對", en: "Wrong code" },
   密码不正确: { tw: "密碼不正確", en: "Incorrect password" },
   当前密码不正确: { tw: "目前密碼不正確", en: "The current password is incorrect" },
   "密码错误次数过多，请 {n} 分钟后再试": {

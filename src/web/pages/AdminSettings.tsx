@@ -407,12 +407,14 @@ function PasswordCard(props: { base: string }) {
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
   const pw = useAction();
+  const [forgot, setForgot] = useState(false);
   async function changePassword(e: Event) {
     e.preventDefault();
     const err = checkPassword(next) ?? (next !== again ? t("两次输入的新密码不一致") : null);
     if (err) return pw.setError(err);
     if (await pw.run(() => api(`${props.base}/settings/password`, { current, next }))) location.reload();
   }
+  if (forgot) return <ForgotPassword base={props.base} back={() => setForgot(false)} />;
   return (
     <Card title={t("修改群主密码")}>
       <form onSubmit={changePassword}>
@@ -437,10 +439,62 @@ function PasswordCard(props: { base: string }) {
         </button>
         <p class="muted small">
           {BASE
-            ? t("修改后所有设备都会退出登录。忘记密码时，请联系网站维护者。")
+            ? t("修改后所有设备都会退出登录。")
             : t("修改后所有设备都会退出登录。忘记密码时，改 GitHub 里的 ADMIN_PASSWORD 并重新部署即可重置。")}
         </p>
       </form>
+      {BASE && (
+        <button type="button" class="link-button" onClick={() => setForgot(true)}>
+          {t("忘记当前密码")}
+        </button>
+      )}
+    </Card>
+  );
+}
+
+/** A group under /g/: the Owner's inbox stands in for the password they forgot (src/worker/passwordReset.ts). */
+function ForgotPassword(props: { base: string; back: () => void }) {
+  const [sentTo, setSentTo] = useState("");
+  const [code, setCode] = useState("");
+  const [next, setNext] = useState("");
+  const { busy, error, run, setError } = useAction();
+  async function send() {
+    const r = await run(() => api<{ sentTo: string }>(`${props.base}/settings/password/code`, {}));
+    if (r) setSentTo(r.sentTo);
+  }
+  async function save(e: Event) {
+    e.preventDefault();
+    const err = checkPassword(next);
+    if (err) return setError(err);
+    if (await run(() => api(`${props.base}/settings/password/reset`, { code, next }))) location.reload();
+  }
+  return (
+    <Card title={t("重设群主密码")}>
+      {sentTo ? (
+        <form onSubmit={save}>
+          <p class="muted">{t("验证码已发到 {email}，15 分钟内有效。没收到的话看一下垃圾邮件。", { email: sentTo })}</p>
+          <Field label={t("验证码")} value={code} onInput={setCode} verbatim autocomplete="one-time-code" />
+          <Field label={t("新密码")} type="password" value={next} onInput={setNext} autocomplete="new-password" />
+          {error && <p class="error">{error}</p>}
+          <button type="submit" class="button block" disabled={busy || !code.trim()}>
+            {t("保存新密码")}
+          </button>
+          <button type="button" class="link-button" disabled={busy} onClick={send}>
+            {t("重新发送验证码")}
+          </button>
+        </form>
+      ) : (
+        <>
+          <p class="muted">{t("我们会把验证码发到你登录用的邮箱，用它设一个新密码。")}</p>
+          {error && <p class="error">{error}</p>}
+          <button type="button" class="button block" disabled={busy} onClick={send}>
+            {t("发送验证码")}
+          </button>
+        </>
+      )}
+      <button type="button" class="link-button" disabled={busy} onClick={props.back}>
+        {t("返回")}
+      </button>
     </Card>
   );
 }

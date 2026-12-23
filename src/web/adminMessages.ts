@@ -682,6 +682,14 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "沒連 Telegram：請網站維護者重置管理連結，然後打開 {code}，用群主密碼重新產生。",
     en: "No Telegram: ask the site maintainer to reset the admin link, then open {code} and create a new one with the owner password.",
   },
+  "不用管理链接也能进来：用你的账号登录，就能打开管理页。": {
+    tw: "不用管理連結也能進來：用你的帳號登入，就能打開管理頁。",
+    en: "You don't need the admin link: sign in with your account to open the admin page.",
+  },
+  "忘了密码：到「设置 › 账号与安全」点「忘记当前密码」，用发到你邮箱的验证码设一个新的。": {
+    tw: "忘了密碼：到「設定 › 帳號與安全」點「忘記目前密碼」，用寄到你信箱的驗證碼設一個新的。",
+    en: 'Lost the password: under "Settings › Account & security", tap "Forgot the current password" and set a new one with the code sent to your email.',
+  },
   "忘了密码：请网站维护者重置群主密码，用新密码登录后，到「设置 › 账号与安全」改成你自己的。所有设备会退出登录。": {
     tw: "忘了密碼：請網站維護者重置群主密碼，用新密碼登入後，到「設定 › 帳號與安全」改成你自己的。所有裝置會登出。",
     en: 'Lost the password: ask the site maintainer to reset the owner password, sign in with the new one, then change it under "Settings › Account & security". Every device is signed out.',
@@ -1472,10 +1480,20 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "每天把資料備份到你自己的 Google 表格",
     en: "Back up the data to your own Google Sheet every day",
   },
-  "修改后所有设备都会退出登录。忘记密码时，请联系网站维护者。": {
-    tw: "修改後所有裝置都會登出。忘記密碼時，請聯絡網站維護者。",
-    en: "Changing it signs out every device. If you forget it, contact the site's maintainer.",
+  "修改后所有设备都会退出登录。": { tw: "修改後所有裝置都會登出。", en: "Changing it signs out every device." },
+  忘记当前密码: { tw: "忘記目前密碼", en: "Forgot the current password" },
+  重设群主密码: { tw: "重設群主密碼", en: "Reset owner password" },
+  "我们会把验证码发到你登录用的邮箱，用它设一个新密码。": {
+    tw: "我們會把驗證碼寄到你登入用的信箱，用它設一個新密碼。",
+    en: "We'll email a code to the address you sign in with. Use it to set a new password.",
   },
+  "验证码已发到 {email}，15 分钟内有效。没收到的话看一下垃圾邮件。": {
+    tw: "驗證碼已寄到 {email}，15 分鐘內有效。沒收到的話看一下垃圾郵件。",
+    en: "A code was sent to {email}. It's good for 15 minutes. If you don't see it, check your spam folder.",
+  },
+  验证码: { tw: "驗證碼", en: "Code" },
+  发送验证码: { tw: "發送驗證碼", en: "Send code" },
+  重新发送验证码: { tw: "重新發送驗證碼", en: "Send a new code" },
   修改群主密码: { tw: "修改群主密碼", en: "Change owner password" },
   当前密码: { tw: "當前密碼", en: "Current password" },
   新密码: { tw: "新密碼", en: "New password" },

@@ -37,6 +37,7 @@ import {
 import { memberProfile, setAdminNote } from "../profile";
 import { memberAttendance, membersAttendance, parseWindow } from "../attendance";
 import { googleSession, memberByGoogle, requireSameOrigin } from "../googleAuth";
+import { resetPassword, sendResetCode } from "../passwordReset";
 import { saveBotToken } from "../telegram";
 
 export const adminRoutes = new Hono<AdminEnv>();
@@ -348,6 +349,17 @@ adminRoutes.post("/:token/settings/password", async (c) => {
   const err = checkPasswordRule(next);
   if (err) throw badRequest(err);
   await setPassword(c.env, next);
+  return c.json({ ok: true });
+});
+
+/** 忘记密码, in a group under /g/ (passwordReset.ts): a code by email, then a new password with it. */
+adminRoutes.post("/:token/settings/password/code", async (c) => c.json({ sentTo: await sendResetCode(c.env) }));
+adminRoutes.post("/:token/settings/password/reset", async (c) => {
+  const body = await readJson(c.req.raw);
+  const next = str(body.next);
+  const err = checkPasswordRule(next);
+  if (err) throw badRequest(err);
+  await resetPassword(c.env, str(body.code), next);
   return c.json({ ok: true });
 });
 
