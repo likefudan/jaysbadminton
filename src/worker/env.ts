@@ -4,12 +4,16 @@ import type { PushSender } from "./push";
 
 export interface Env {
   DB: D1Database;
-  /** "do" keeps the site's data in its GroupStore instead of D1 (groupDb.ts). No site has it yet. */
+  /** "do" keeps the site's data in its GroupStore instead of D1 (groupDb.ts): the test site only. */
   DB_STORE?: string;
-  /** One database per group. Not in wrangler.jsonc yet: a new class needs a Durable Object migration,
+  /** "1": the GroupStore starts with a copy of what D1 holds, taken once. */
+  DB_COPY?: string;
+  /** Set by CI for one deploy, a run's number: clears the admin link, where DB_STORE is "do". */
+  RESET_ADMIN_LINK?: string;
+  /** One database per group. Only on the test site: a new class needs a Durable Object migration,
    *  which no earlier release could be rolled back across. */
   GROUPS?: DurableObjectNamespace<GroupStore>;
-  /** The directory of all groups (directory.ts), for the shared website; like GROUPS, not deployed yet. */
+  /** The directory of all groups (directory.ts), for the shared website; like GROUPS, on the test site only. */
   DIRECTORY?: DurableObjectNamespace<DirectoryStore>;
   /** One alarm per event for its reminder and deadline (see deadlines.ts). */
   DEADLINES: DurableObjectNamespace<DeadlineAlarm>;

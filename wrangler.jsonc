@@ -93,6 +93,10 @@
       "vars": {
         "SITE_ORIGIN": "https://staging.jaysbadminton.llmat.dev",
         "ENVIRONMENT": "staging",
+        // Its data is in a Durable Object (src/worker/groupDb.ts), copied from D1 on its first use. Take
+        // both out to go back to D1, as it was when it was copied.
+        "DB_STORE": "do",
+        "DB_COPY": "1",
         "ORGANIZERS": "1",
         // 总入口 (src/worker/hub.ts): on the test site only for now; a production site gets it when
         // Ke Li turns that group on.
@@ -109,9 +113,17 @@
       "durable_objects": {
         "bindings": [
           { "name": "DEADLINES", "class_name": "DeadlineAlarm" },
-          { "name": "PUSH", "class_name": "PushSender" }
+          { "name": "PUSH", "class_name": "PushSender" },
+          { "name": "GROUPS", "class_name": "GroupStore" },
+          { "name": "DIRECTORY", "class_name": "DirectoryStore" }
         ]
       },
+      // v3 here only: a release of production from before it could not be rolled back to.
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["DeadlineAlarm"] },
+        { "tag": "v2", "new_sqlite_classes": ["PushSender"] },
+        { "tag": "v3", "new_sqlite_classes": ["GroupStore", "DirectoryStore"] }
+      ],
       "triggers": { "crons": ["*/15 * * * *"] },
       "routes": [{ "pattern": "staging.jaysbadminton.llmat.dev", "custom_domain": true }],
       "observability": { "enabled": true }
