@@ -2,21 +2,24 @@ import { checkPassword as checkPasswordRule } from "../shared/rules";
 import { isTheme, normalizeTheme } from "../shared/themes";
 import { setPassword, syncEnvPassword, issueAdminToken } from "./auth";
 import { APPLE_PREFIX } from "./appleTokens";
-import { getSettings, setSetting } from "./db";
+import { getSettings, now, setSetting } from "./db";
 import {
   type Account,
   createGroup,
   directory,
   type Group,
+  groupBySlug,
   type GroupMember,
   mayCreate,
   noteMembers,
 } from "./directory";
 import type { Env } from "./env";
+import type { BackupEnv } from "./groupBackup";
 import { groupEnv } from "./groupEnv";
 import { badRequest, str } from "./http";
-import { sha256 } from "./lib/crypto";
+import { decryptToken, sha256 } from "./lib/crypto";
 import { createMember, validateNames } from "./members";
+import { moveWebhook } from "./telegram";
 
 /*
  * Making a group (the 建群 page, routes/groups.ts), and keeping the directory's copy of who is in it.
@@ -103,4 +106,86 @@ export async function noteGroup(site: Env, env: Env): Promise<void> {
     }),
   });
   await setSetting(env.DB, "directory_noted", digest).run();
+}
+
+/*
+ * A website of one group moves here (scripts/move-group.mjs): its data comes as a backup file, already
+ * encrypted for this group's own key, and it gets its place in the directory with no application. Such a
+ * group's id starts with "moved-", and only such a group can be sent back out again.
+ */
+const ADOPTED = /^moved-[a-z0-9-]+$/;
+
+export async function adoptGroup(
+  site: BackupEnv,
+  is: { id: string; slug: string; name: string; file: string },
+): Promise<{ rows: number; members: number; owner: boolean; ownBot: boolean }> {
+  const db = directory(site);
+  if (!ADOPTED.test(is.id) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(is.slug) || is.slug.length > 30)
+    throw new Error("bad id or address");
+  if (await db.prepare("SELECT 1 FROM groups WHERE id = ? OR slug = ?").bind(is.id, is.slug).first())
+    throw new Error(`/g/${is.slug} is taken`);
+  const store = site.GROUPS.get(site.GROUPS.idFromName(is.id), { locationHint: "wnam" });
+  try {
+    const rows = await store.restore(is.file);
+    await store.nameIt(is.id);
+    const env = await groupEnv(site, is);
+    const s = await getSettings(env.DB, ["admin_token_enc", "telegram_bot_token_enc", "site_title", "theme"]);
+    // Whatever was encrypted opens with this group's key, or links and the bot would be lost unnoticed.
+    const { results: links } = await env.DB.prepare(
+      "SELECT token_enc AS enc FROM members WHERE token_enc IS NOT NULL",
+    ).all<{ enc: string }>();
+    for (const enc of [s.admin_token_enc, s.telegram_bot_token_enc, ...links.map((l) => l.enc)])
+      if (enc) await decryptToken(enc, env.TOKEN_KEY);
+    await syncEnvPassword(env);
+    await db
+      .prepare("INSERT INTO groups (id, slug, name, theme, owner_id, created_at) VALUES (?, ?, ?, ?, NULL, ?)")
+      .bind(is.id, is.slug, s.site_title || is.name, normalizeTheme(s.theme), now())
+      .run();
+    await noteGroup(site, env);
+    const { members } = (await db
+      .prepare("SELECT COUNT(*) AS members FROM memberships WHERE group_id = ?")
+      .bind(is.id)
+      .first<{ members: number }>())!;
+    const group = await groupBySlug(db, is.slug);
+    return { rows, members, owner: !!group?.owner_id, ownBot: !!s.telegram_bot_token_enc };
+  } catch (err) {
+    await db.prepare("DELETE FROM groups WHERE id = ?").bind(is.id).run();
+    await emptied(site, is.id).catch((e) => console.error("removing a half-moved group failed:", e));
+    throw err;
+  }
+}
+
+/** Nothing left under this id, and ready to be used again: the object starts afresh with its tables. */
+async function emptied(site: BackupEnv, id: string): Promise<void> {
+  const store = () => site.GROUPS.get(site.GROUPS.idFromName(id), { locationHint: "wnam" });
+  await store().wipe();
+  await store()
+    .restart()
+    .catch(() => {}); // always fails, as the object is gone
+}
+
+async function adopted(site: BackupEnv, id: string): Promise<Group> {
+  const group = ADOPTED.test(id)
+    ? await directory(site).prepare("SELECT * FROM groups WHERE id = ?").bind(id).first<Group>()
+    : null;
+  if (!group) throw new Error("no group that moved here has this id");
+  return group;
+}
+
+/** Once the old website leads here: what calls the group from outside calls it here. */
+export async function connectAdopted(site: BackupEnv, id: string): Promise<{ bot: boolean }> {
+  return { bot: await moveWebhook(await groupEnv(site, await adopted(site, id))) };
+}
+
+/** Takes it out again, after a last backup. The old website still has its data as it was. */
+export async function disownGroup(site: BackupEnv, id: string): Promise<{ before: string }> {
+  await adopted(site, id);
+  const store = site.GROUPS.get(site.GROUPS.idFromName(id), { locationHint: "wnam" });
+  const before = await store.backup(id);
+  const db = directory(site);
+  // First everyone's place in it, so that who is in no other group is forgotten here again.
+  await noteMembers(db, id, { name: "", theme: "", members: [] });
+  await db.prepare("DELETE FROM groups WHERE id = ?").bind(id).run();
+  await emptied(site, id);
+  return { before };
 }

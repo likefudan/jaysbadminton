@@ -136,7 +136,15 @@ export async function opsRequest(env: BackupEnv, body: string, signature: string
   const want = await hmac(`ops:${body}`, env.GROUP_BACKUP_KEY);
   const [a, b] = [enc.encode(want), enc.encode(signature)];
   if (a.length !== b.length || !crypto.subtle.timingSafeEqual(a, b)) return null;
-  const ask = JSON.parse(body) as { action: string; group?: string; name?: string; at?: string; until: number };
+  const ask = JSON.parse(body) as {
+    action: string;
+    group?: string;
+    name?: string;
+    at?: string;
+    slug?: string;
+    title?: string;
+    until: number;
+  };
   const left = ask.until - Date.now();
   return left > 0 && left <= SIGNED_MS ? ask : null;
 }
@@ -166,6 +174,15 @@ opsRoutes.post("/groups", async (c) => {
       await stub.rewindTo(ask.at);
       await restart(stub);
       return c.json({ before });
+    }
+    // A website of one group moves here (scripts/move-group.mjs). Loaded here: these use most of the Worker.
+    if (ask.action === "adopt" && ask.name && ask.slug && ask.title) {
+      const { adoptGroup } = await import("./newGroup");
+      return c.json(await adoptGroup(env, { id: group, slug: ask.slug, name: ask.title, file: ask.name }));
+    }
+    if (ask.action === "connect" || ask.action === "disown") {
+      const { connectAdopted, disownGroup } = await import("./newGroup");
+      return c.json(await (ask.action === "connect" ? connectAdopted : disownGroup)(env, group));
     }
     return c.json({ error: "unknown action" }, 400);
   } catch (err) {

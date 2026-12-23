@@ -316,6 +316,14 @@ async function setWebhook(env: Env): Promise<TgResult<unknown>> {
   return hook;
 }
 
+/** The group's address changed (newGroup.ts): its own bot, if it has one, delivers to the new one. */
+export async function moveWebhook(env: Env): Promise<boolean> {
+  if (!(await ownBotToken(env))) return false;
+  const hook = await setWebhook(env);
+  if (!hook.ok) throw new Error(`setWebhook: ${hook.description ?? "unknown error"}`);
+  return true;
+}
+
 /**
  * From the cron: a chat connected before the secret was stored still has the one derived from
  * TOKEN_KEY, so a replaced key would silence the bot. Moves it to a stored secret once.

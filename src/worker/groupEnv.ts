@@ -2,6 +2,7 @@ import { directory, type Group, groupBySlug } from "./directory";
 import type { Env } from "./env";
 import { groupDb, withStore } from "./groupDb";
 import { hmac } from "./lib/crypto";
+import { movedTo } from "./moved";
 
 /*
  * One website, every group (Ke Li 2026-12-23): a group's pages and API are the usual ones under
@@ -72,7 +73,10 @@ export const objectName = (env: Env, name: string) => (env.GROUP ? `${env.GROUP.
  * no group. An object wakes by its alarm, with no request to tell it. Undefined once the group is gone or stopped.
  */
 export async function objectEnv(env: Env, groupId: string | undefined): Promise<Env | undefined> {
-  if (!groupId) return withStore(env);
+  if (!groupId) {
+    const site = withStore(env);
+    return (await movedTo(site)) ? undefined : site; // nor when the website has moved (moved.ts)
+  }
   const group = await directory(env).prepare("SELECT * FROM groups WHERE id = ?").bind(groupId).first<Group>();
   return group && !group.suspended_at ? groupEnv(withStore(env), group) : undefined;
 }

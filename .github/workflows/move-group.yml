@@ -1,0 +1,56 @@
+name: Move group
+
+# Moves a website of one group to badminton.llmat.dev/g/<site> (scripts/move-group.mjs), by hand, on main:
+#   check  reads its database and counts, changes nothing
+#   move   the old website takes no changes for a few minutes, then leads to the new address
+#   undo   the old website is open again as it was; what was changed at the new address since is lost
+# staging is the rehearsal: made-up data, to /g/rehearsal on the test site.
+# Both websites must run a release that knows how (v2026.12.24 or later).
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        type: choice
+        options: [staging, bewithyou, coco, sbbc, jays]
+        default: staging
+      action:
+        type: choice
+        options: [check, move, undo]
+        default: check
+      confirm:
+        description: "move and undo: the site again, to confirm"
+        type: string
+
+permissions:
+  contents: read
+
+# Not while a release is going out.
+concurrency: release
+
+jobs:
+  move:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - if: inputs.action != 'check'
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          SITE: ${{ inputs.site }}
+        run: |
+          if [ "$CONFIRM" != "$SITE" ]; then echo "::error::confirm is not the site"; exit 1; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/move-group.mjs "$SITE" "$ACTION"
+        env:
+          SITE: ${{ inputs.site }}
+          ACTION: ${{ inputs.action }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SITES_KEY: ${{ secrets.SITES_KEY }}
+          LINK_ENCRYPTION_KEY: ${{ secrets.LINK_ENCRYPTION_KEY }}
+          LINK_ENCRYPTION_KEY_STAGING: ${{ secrets.LINK_ENCRYPTION_KEY_STAGING }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}

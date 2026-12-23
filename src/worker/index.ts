@@ -30,6 +30,9 @@ import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
 import { basePath, besideHub, groupRequest, mailEnv } from "./groupEnv";
 import { runJobs, startGroupJobs } from "./jobs";
+import { getSettings } from "./db";
+import { timingSafeEqual } from "./lib/crypto";
+import { mailMovedTo, movedAnswer, movedTo, relayEmail } from "./moved";
 import { noteGroup } from "./newGroup";
 
 // A site with its own icon colour (sites.json "icon") gets its icons from public/site-icons/<colour>/,
@@ -135,6 +138,17 @@ app.post("/api/calories/:code", async (c) => {
   return c.json({ ok: true, kcal: await saveUpload(c.env, c.req.param("code"), body.kcal, body.v) });
 });
 
+// A payment email sent to the address a group had before it moved here (moved.ts), handed on by that
+// website. Only one that moved has a relay_key.
+app.post("/api/relayed-email", async (c) => {
+  const { relay_key: key } = await getSettings(c.env.DB, ["relay_key"]);
+  if (!key || !c.env.GROUP || !timingSafeEqual(c.req.header("X-Relay-Key") ?? "", key))
+    return c.json({ ok: false }, 403);
+  if (Number(c.req.header("Content-Length") ?? Infinity) > MAX_EMAIL_BYTES) return c.json({ ok: false }, 413);
+  await takeEmail(c.env, new Uint8Array(await c.req.arrayBuffer()));
+  return c.json({ ok: true });
+});
+
 // Pulled once a day by the Apps Script in the Owner's Google Sheet; the key is the only credential.
 app.get("/export/:key/all.json", async (c) => {
   if (!(await checkExportKey(c.env, c.req.param("key"))))
@@ -237,11 +251,21 @@ app.onError((err, c) => {
   return c.json({ error: { code: "internal", message: errorText(lang, "服务器出错了，请稍后再试") } }, 500);
 });
 
+async function takeEmail(env: Env, raw: Uint8Array): Promise<void> {
+  const { outcome, organizer } = await receiveEmail(env, raw);
+  console.log("email:", outcome);
+  await recordEmailOutcome(env, outcome, organizer);
+  await emailProblemAlert(env, outcome, new Date(), organizer);
+}
+
 export default {
   async fetch(request: Request, siteEnv: Env, ctx: ExecutionContext) {
     const env = withStore(siteEnv);
     const group = await groupRequest(request, env);
-    if (!group) return app.fetch(request, env, ctx);
+    if (!group) {
+      const moved = await movedTo(env);
+      return (moved && movedAnswer(request, moved)) || app.fetch(request, env, ctx);
+    }
     const res = await app.fetch(group.request, group.env, ctx);
     if (request.method !== "GET" && request.method !== "HEAD" && res.ok)
       ctx.waitUntil(noteGroup(env, group.env).catch((err) => console.error("noting a group's members failed:", err)));
@@ -249,6 +273,7 @@ export default {
   },
   async scheduled(_controller, siteEnv, _ctx) {
     const env = withStore(siteEnv);
+    if (await movedTo(env)) return;
     await runJobs(env);
     if (env.DIRECTORY) {
       try {
@@ -275,10 +300,9 @@ export default {
         return;
       }
       const raw = new Uint8Array(await new Response(message.raw).arrayBuffer());
-      const { outcome, organizer } = await receiveEmail(env, raw);
-      console.log("email:", outcome);
-      await recordEmailOutcome(env, outcome, organizer);
-      await emailProblemAlert(env, outcome, new Date(), organizer);
+      const moved = await mailMovedTo(env);
+      if (moved) return await relayEmail(env, moved, raw);
+      await takeEmail(env, raw);
     } catch (err) {
       console.error("email handler failed:", err);
     }
