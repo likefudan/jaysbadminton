@@ -132,6 +132,13 @@ export function siteOf(env: Env, origin: unknown, staff: boolean): Site | undefi
   return own ?? groupSites(env, staff).find((s) => `https://${s.domain}` === at);
 }
 
+export interface Found {
+  groups: Group[];
+  start: string | null;
+  /** The website of all groups can open its pages signed in (index.ts /enter); an older release can't. */
+  enter: boolean;
+}
+
 /**
  * The groups this Google account belongs to, in the sites' order, then those on the website of all
  * groups; `start` is where one can apply for a group of one's own, once that website is there. Each
@@ -146,7 +153,7 @@ export async function groupsOf(
   /** Signed in with an Apple ID in the app (app.ts): the sites find the member bound to it, and are
    *  not told an address (a site from before this would go by it, and refuses the question instead). */
   apple: string | null = null,
-): Promise<{ groups: Group[]; start: string | null }> {
+): Promise<Found> {
   const signer = await importJWK(key.privateJwk, "ES256");
   const ask = async (site: Site, path: string): Promise<unknown> => {
     try {
@@ -175,8 +182,13 @@ export async function groupsOf(
     Promise.all(hubSites(env, staff).map(async (s) => readAnswer(s, await ask(s, "/api/hub/me")))),
     Promise.all(
       groupSites(env, staff).map(async (s) => {
-        const list = ((await ask(s, "/api/hub/groups")) as { groups?: unknown } | null)?.groups;
-        return { site: s, groups: Array.isArray(list) ? list.slice(0, 30).map((g) => readGroup(s, g)) : null };
+        const answer = (await ask(s, "/api/hub/groups")) as { groups?: unknown; enter?: unknown } | null;
+        const list = answer?.groups;
+        return {
+          site: s,
+          enter: answer?.enter === true,
+          groups: Array.isArray(list) ? list.slice(0, 30).map((g) => readGroup(s, g)) : null,
+        };
       }),
     ),
   ]);
@@ -184,5 +196,6 @@ export async function groupsOf(
   return {
     groups: [...own, ...many.flatMap((m) => m.groups ?? [])].filter((g): g is Group => g !== null),
     start: open ? `https://${open.site.domain}/groups` : null,
+    enter: !!open?.enter,
   };
 }

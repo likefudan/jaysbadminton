@@ -10,7 +10,7 @@ import { forget, MainMoved, release, releaseList, restore, state } from "./githu
 import { devPage, homePage } from "./home";
 import { AppError, appCors, appGroups, appPass, entryNote, newSignIn, PASS_MS, readPass, verifyNative } from "./app";
 import { groupsOf, type HubKey } from "./hub";
-import { type Env, pickSites, randomToken, sha256, sign, sites, TAG, unsign } from "./logic";
+import { type Env, pickSites, randomToken, sha256, sha256Hex, sign, sites, TAG, unsign } from "./logic";
 import { isLang, LANG_COOKIE, type Lang, langOf, tr } from "./i18n";
 import { APP_CSS, APP_JS, page } from "./page";
 import { DurableObject } from "cloudflare:workers";
@@ -332,13 +332,41 @@ export default {
       return problem ? redirect("/") : startLogin(env, here, url.searchParams.get("next") === "dev");
     if (path === "/auth/callback") return problem ? redirect("/") : finishLogin(req, env, ctx, here);
     if (path === "/logout" && req.method === "POST")
-      return redirect("/", [cookie(SESSION, "", 0), cookie(ACCOUNT, "", 0)]);
+      // With it the groups at this address (src/worker/googleAuth.ts): one sign-in, one sign-out.
+      return redirect(
+        "/",
+        [SESSION, ACCOUNT, ...(here.release ? [] : ["jb_member"])].map((name) => cookie(name, "", 0)),
+      );
 
     const me = problem ? null : await who(req, env, here);
     const html = (body: string) => respond(body, { type: "text/html; charset=utf-8" });
+    // From the home page into a group at this same address, signed in there as the same account.
+    if (path === "/enter" && !here.release) {
+      const to = /^(\/g\/[a-z0-9-]{1,40})?(\/(?:me|groups|admin\/google|e\/[\w-]+))$/.exec(
+        url.searchParams.get("to") ?? "",
+      );
+      if (!to) return redirect("/");
+      const [, group = "", next] = to;
+      const [sub, email] = ((await unsign(env.OPS_SESSION_KEY ?? "", readCookie(req, ACCOUNT))) ?? "").split(" ");
+      if (!me || !sub || email !== me.email) return redirect(group + next);
+      try {
+        const number = randomToken();
+        const account = { provider: "google" as const, sub, email };
+        // A note for the website all these groups are on, 我的群 (/groups) included.
+        const site = here.origin + (group || "/g/any");
+        const note = await entryNote(env, await signingKey(env), account, site, false, await sha256Hex(number));
+        if (note)
+          return redirect(`${group}/api/auth/hub?${new URLSearchParams({ note, next: next! })}`, [
+            cookie("__Host-enter", number, 120),
+          ]);
+      } catch (err) {
+        console.error("ops: entering a group failed:", err);
+      }
+      return redirect(group + next);
+    }
     // The home page: the groups this Google account belongs to and their coming events.
     if (path === "/" && !here.release) {
-      let found: Awaited<ReturnType<typeof groupsOf>> = { groups: [], start: null };
+      let found: Awaited<ReturnType<typeof groupsOf>> = { groups: [], start: null, enter: false };
       if (me)
         try {
           // Signed in before this cookie existed: by email until the next sign-in.
@@ -362,6 +390,7 @@ export default {
           problem,
           error: url.searchParams.get("error"),
           legal: env.MAIN_SITE_DOMAIN,
+          origin: found.enter ? here.origin : null,
         }),
       );
     }

@@ -103,3 +103,16 @@ test("the service worker looks after the groups' pages only, not the 总入口's
   await page.goto(`${G}/`);
   await expect.poll(scopes).toEqual(["/g/"]);
 });
+
+test("beside the 总入口, a signed-in member has the way back to all groups", async ({ page }) => {
+  await serve(page, true);
+  await page.route(`**${G}/api/public/site`, (r) =>
+    r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest", rally: true } }),
+  );
+  await page.goto(`${G}/me`);
+  const back = page.getByRole("link", { name: "我的群" }).first();
+  await expect(back).toHaveAttribute("href", new URL("/", page.url()).href);
+  await page.evaluate(() => localStorage.setItem("ui-sport", "1"));
+  await page.goto(`${G}/me`);
+  await expect(page.locator("a.sp-group")).toHaveAttribute("href", new URL("/", page.url()).href);
+});

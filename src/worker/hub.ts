@@ -5,7 +5,7 @@ import { toPacific } from "../shared/time";
 import { APPLE_PREFIX } from "./appleTokens";
 import { directory, groupsOf } from "./directory";
 import type { Env } from "./env";
-import { groupEnv } from "./groupEnv";
+import { besideHub, groupEnv } from "./groupEnv";
 import { HttpError } from "./http";
 import type { MemberRow } from "./members";
 import { memberRole } from "./organizers";
@@ -194,5 +194,7 @@ export async function hubGroups(env: Env, email: string, sub: string | null, app
 hubRoutes.get("/groups", async (c) => {
   if (!c.env.HUB_ORIGIN || !c.env.DIRECTORY) throw new HttpError(404, "not_found", "找不到这个地址");
   const { email, sub, apple } = await asker(c.env, c.req.header("Authorization"));
-  return c.json({ groups: await hubGroups(c.env, email, sub, apple) }, 200, { "Cache-Control": "no-store" });
+  // `enter`: at this same address, and its groups can be opened signed in (/api/auth/hub in googleAuth.ts).
+  const enter = besideHub(c.env) && { enter: true };
+  return c.json({ groups: await hubGroups(c.env, email, sub, apple), ...enter }, 200, { "Cache-Control": "no-store" });
 });

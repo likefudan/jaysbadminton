@@ -733,9 +733,11 @@ describe("总入口: the groups and events of whoever signs in", () => {
   });
 
   it("lists the groups on the website of all groups, and the way to start one", async () => {
+    let enter: true | undefined = true;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       if (String(input) !== "https://badminton.llmat.dev/api/hub/groups") return Response.json({}, { status: 404 });
       return Response.json({
+        enter,
         groups: [
           { ...answer, slug: "sv-weekend", color: "#6d8fb0", site: { name: "SV 周末" } },
           { ...answer, slug: "../evil", site: { name: "Evil" } },
@@ -744,14 +746,19 @@ describe("总入口: the groups and events of whoever signs in", () => {
     });
     const page = await (await as("member@x.com", "/")).text();
     expect(page).toContain("SV 周末");
-    expect(page).toContain('href="https://badminton.llmat.dev/g/sv-weekend/e/26-1120"');
-    expect(page).toContain('href="https://badminton.llmat.dev/g/sv-weekend/me"');
+    expect(page).toContain('href="/enter?to=%2Fg%2Fsv-weekend%2Fe%2F26-1120"');
+    expect(page).toContain('href="/enter?to=%2Fg%2Fsv-weekend%2Fme"');
     expect(page).toContain("t-ocean");
     expect(page).not.toContain("Evil");
-    expect(page).toContain('href="https://badminton.llmat.dev/groups"');
+    expect(page).toContain('href="/enter?to=%2Fgroups"');
+    // An older release of that website can't open them signed in: plain links.
+    enter = undefined;
+    const older = await (await as("member@x.com", "/")).text();
+    expect(older).toContain('href="https://badminton.llmat.dev/g/sv-weekend/me"');
+    expect(older).not.toContain("/enter");
     // Until that website is released, nothing leads to it.
     sites();
-    expect(await (await as("member@x.com", "/")).text()).not.toContain("/groups");
+    expect(await (await as("member@x.com", "/")).text()).not.toContain('groups"');
   });
 
   it("tells someone in no group how to get one listed", async () => {
@@ -1063,5 +1070,48 @@ describe("the phone app's account: one sign-in for every group", () => {
     ).json()) as { pass: string };
     expect((await app("/api/app/enter", test, owner.pass, staging)).status).toBe(200);
     expect((await app("/api/app/enter", { origin: "https://sbbc.llmat.dev" })).status).toBe(401);
+  });
+});
+
+describe("from the 总入口 into a group at the same address", () => {
+  const account = async (email: string) =>
+    `__Host-ops-sub=${await sign(ENV.OPS_SESSION_KEY!, "1234567890 member@x.com", 3600)}; ${await signedIn(email)}`;
+  const go = async (to: string, Cookie = "") =>
+    call(`/enter?to=${encodeURIComponent(to)}`, { headers: { Cookie }, redirect: "manual" });
+
+  it("sends the signed-in visitor on with a note for this browser only", async () => {
+    const res = await go("/g/sv-weekend/e/26-1105", await account("member@x.com"));
+    expect(res.status).toBe(302);
+    const to = new URL(res.headers.get("location")!, ENV.OPS_ORIGIN);
+    expect(to.origin + to.pathname).toBe("https://badminton.llmat.dev/g/sv-weekend/api/auth/hub");
+    expect(to.searchParams.get("next")).toBe("/e/26-1105");
+    const { keys } = (await (await call("/.well-known/jwks.json")).json()) as { keys: JWK[] };
+    const { payload } = await jwtVerify(to.searchParams.get("note")!, await importJWK(keys[0]!, "ES256"), {
+      issuer: ENV.OPS_ORIGIN,
+      audience: "https://badminton.llmat.dev",
+    });
+    expect(payload).toMatchObject({ use: "signin", google: { sub: "1234567890", email: "member@x.com" } });
+    const cookie = res.headers.get("set-cookie")!;
+    expect(cookie).toMatch(/HttpOnly/i);
+    const number = cookie.match(/__Host-enter=([^;]+)/)![1]!;
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(number));
+    expect(payload.browser).toBe([...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join(""));
+    const groups = await go("/groups", await account("member@x.com"));
+    expect(groups.headers.get("location")).toMatch(/^\/api\/auth\/hub\?/);
+  });
+
+  it("opens the page as it is for others, and nothing but the groups' pages", async () => {
+    expect((await go("/g/sv-weekend/me")).headers.get("location")).toBe("/g/sv-weekend/me");
+    // The two cookies are not the same account's.
+    expect((await go("/g/sv-weekend/me", await account("owner@example.com"))).headers.get("location")).toBe(
+      "/g/sv-weekend/me",
+    );
+    for (const to of ["https://evil.example/me", "//evil.example/me", "/g/x/api/auth/logout", "/dev", ""])
+      expect((await go(to, await account("member@x.com"))).headers.get("location")).toBe("/");
+  });
+
+  it("signs out of those groups as well", async () => {
+    const res = await call("/logout", { method: "POST", headers: { Origin: ENV.OPS_ORIGIN }, redirect: "manual" });
+    expect(res.headers.get("set-cookie")).toMatch(/__Host-ops=;.*__Host-ops-sub=;.*jb_member=;/);
   });
 });

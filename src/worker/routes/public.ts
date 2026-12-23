@@ -1,3 +1,4 @@
+import { besideHub } from "../groupEnv";
 import { type Context, Hono } from "hono";
 import { calendarEntry, icsFile } from "../../shared/calendar";
 import type { EventSummary, HomeResponse, PublicEvent } from "../../shared/types";
@@ -32,6 +33,8 @@ export async function siteInfo(env: Env) {
     staging: isStaging(env),
     // One website for every group: 我的 has the way to 「我的群」.
     ...((env.GROUP || env.DIRECTORY) && { groups: true }),
+    // The 总入口 is at this address too: a group's pages have the way back to it.
+    ...(besideHub(env) && { rally: true }),
     ...(env.GROUP?.suspended && { stopped: true }),
     // The site's own icon colour (sites.json "icon"), for the logo in the top bar.
     icon: env.SITE_ICON || null,

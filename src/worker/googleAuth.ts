@@ -2,7 +2,7 @@ import { syncGooglePicture } from "./avatars";
 import { developerMember, endDeveloperSession } from "./developer";
 import { APPLE_PREFIX, keepAppleToken } from "./appleTokens";
 import { applyToJoin } from "./joining";
-import { basePath } from "./groupEnv";
+import { basePath, besideHub } from "./groupEnv";
 import { hubSigned } from "./hub";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -454,6 +454,39 @@ googleRoutes.post("/app", async (c) => {
   throw failed;
 });
 
+/**
+ * 「我的群」 → a group on a phone or a computer (Ke Li 2026-12-23: 同一个 app 的体验): the 总入口 at this
+ * same address sends its signed-in visitor here with a note, as it does for the app, and the group opens
+ * signed in. The note counts only in the browser it was made for, which holds its number in a cookie, so
+ * that nobody can be signed in as someone else by a link. Whatever is wrong with it, the page opens.
+ */
+const ENTER_COOKIE = "__Host-enter";
+googleRoutes.get("/hub", async (c) => {
+  const to = c.req.query("next") ?? "";
+  const next = /^\/(me|groups|admin\/google|e\/[\w-]+)$/.test(to) ? to : "/me";
+  const open = () => c.redirect(basePath(c.env) + next);
+  const number = getCookie(c, ENTER_COOKIE);
+  deleteCookie(c, ENTER_COOKIE, { path: "/", secure: true });
+  if (!besideHub(c.env) || !googleEnabled(c.env) || !number) return open();
+  const payload = await hubSigned(c.env, c.req.query("note"), ["jti"]).catch(() => null);
+  const who =
+    payload?.use === "signin" ? (payload.google as { sub?: unknown; email?: unknown } | undefined) : undefined;
+  if (
+    !payload ||
+    typeof payload.browser !== "string" ||
+    !timingSafeEqual(payload.browser, await sha256(number)) ||
+    typeof who?.sub !== "string" ||
+    !/^[\w-]{1,255}$/.test(who.sub) ||
+    typeof who.email !== "string"
+  )
+    return open();
+  // Signed in here already as the same account, or by hand as a member with another one: left so.
+  const { session, member } = await googleSessionMember(c);
+  if (session?.google_sub !== who.sub && !(member && !(await memberByGoogle(c.env, who.sub))))
+    await startSession(c, who.sub, who.email, undefined);
+  return open();
+});
+
 /** 个人信息 in the app: a member signed in with Google binds the phone's Apple ID. */
 googleRoutes.post("/apple/link", async (c) => {
   if (!appleSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 Apple 登录");
@@ -528,5 +561,8 @@ googleRoutes.post("/logout", async (c) => {
       .bind(await sha256(raw))
       .run();
   deleteCookie(c, MEMBER_COOKIE, cookieOptions(c));
+  // One sign-in with the 总入口 at the same address (ops/src/index.ts), so one sign-out.
+  if (besideHub(c.env))
+    for (const name of ["__Host-ops", "__Host-ops-sub"]) deleteCookie(c, name, { path: "/", secure: true });
   return c.json({ ok: true });
 });

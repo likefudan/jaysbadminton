@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
-import { go } from "./base";
+import { BASE, go } from "./base";
 import { useAction } from "./components";
+import { useApi } from "./hooks";
 import { t } from "./i18n";
 import {
   appAccount,
@@ -13,6 +14,7 @@ import {
   openAppGroups,
   rememberAppGroupName,
 } from "./native";
+import { useRally } from "./site";
 
 /**
  * What the pages show only inside the iPhone app (ios-app/, Ke Li 2026-12-08: one app for all
@@ -159,7 +161,15 @@ export function AppGroupsButton(props: { siteName: string }) {
     // A group added by its QR code starts with its address as the name, and a group can be renamed.
     void appGroups().then((g) => rememberAppGroupName(g, props.siteName));
   }, [props.siteName]);
-  if (!inApp) return null;
+  const rally = useRally();
+  const [session] = useApi<{ signedIn: boolean }>(!inApp && rally && BASE ? "/api/auth/session" : "");
+  if (!inApp)
+    // A group beside the 总入口: the way back to it, for whoever came from there.
+    return rally && BASE && session.state === "ok" && session.data.signedIn ? (
+      <a class="app-groups-pill" href={`${location.origin}/`}>
+        {t("我的群")}
+      </a>
+    ) : null;
   return (
     <button type="button" class="app-groups-pill" onClick={openAppGroups}>
       {t("我的群")}
