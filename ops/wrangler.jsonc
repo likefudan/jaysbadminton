@@ -1,4 +1,5 @@
-// 发布管理网站 badminton.llmat.dev: Ke Li (and the release engineers she approves) sees which release each production site runs and releases a
+// 总入口 badminton.llmat.dev and 发布管理网站 badminton-release.llmat.dev, where Ke Li (and the release
+// engineers she approves) sees which release each production site runs and releases a
 // version to chosen sites (it starts the Release workflow). Deployed from main by CI (deploy-ops), not by
 // releases. Secrets (scripts/sync-ops-secrets.mjs): OPS_GITHUB_TOKEN, OPS_EMAIL, GOOGLE_CLIENT_ID,
 // GOOGLE_CLIENT_SECRET, OPS_SESSION_KEY (made once by CI).
@@ -16,8 +17,8 @@
   "vars": {
     "OPS_ORIGIN": "https://badminton.llmat.dev",
     "RELEASE_ORIGIN": "https://badminton-release.llmat.dev",
-    // "1" makes the old address (/dev/release) forward there: once signing in at the new one works.
-    "RELEASE_MOVED": "0",
+    // The old address (/dev/release) forwards there and has none of its API. "0" brings it back.
+    "RELEASE_MOVED": "1",
     "GITHUB_REPO": "likefudan/jaysbadminton",
     // Jay's site: the production Worker from wrangler.jsonc; the others come from sites.json.
     "MAIN_SITE_DOMAIN": "jaysbadminton.llmat.dev",

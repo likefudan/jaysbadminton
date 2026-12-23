@@ -2,11 +2,11 @@
 
 从 2026-11-17 起，https://badminton.llmat.dev 的首页是所有群的**总入口**：任何人用 Google 登录后，看到这个账号加入的群和近期活动，点进去是各群自己的网站。各群站点照常独立运行、独立登录，总入口只是向它们问「这个账号是不是你的成员」（站点的 `GET /api/hub/me`，设置了 `HUB_ORIGIN` 的站点才回答；现在只有测试站打开）。
 
-发布管理网站（站点管理 / Release Service）搬到了**开发者设置**里：首页右上角「开发者设置」→「站点管理」，地址是 https://badminton.llmat.dev/dev/release 。下面说的都是它。
+发布管理网站（站点管理 / Release Service）搬到了**开发者设置**里：首页右上角「开发者设置」。下面说的都是它。
 
-它正在搬到自己的网址 https://badminton-release.llmat.dev （2026-12-23 起），这样以后各群的页面放到 badminton.llmat.dev/g/ 下面时，碰不到发布功能。两个网址现在都能用，登录各算各的；新网址确认能登录后，把 `ops/wrangler.jsonc` 的 `RELEASE_MOVED` 改成 `"1"`，旧网址就只会跳转到新网址，也不再回答发布的接口。
+它有自己的网址 https://badminton-release.llmat.dev （2026-12-23 搬过去），这样以后各群的页面放到 badminton.llmat.dev/g/ 下面时，碰不到发布功能。旧网址只会跳转到新网址，不再回答发布的接口；要临时退回，把 `ops/wrangler.jsonc` 的 `RELEASE_MOVED` 改成 `"0"`。
 
-用手机或电脑打开 https://badminton.llmat.dev/dev/release ，用 Google 登录。GitHub secret `OPS_EMAIL` 里的邮箱是超级管理员（Ke Li），什么都能做。
+用手机或电脑打开 https://badminton-release.llmat.dev ，用 Google 登录。GitHub secret `OPS_EMAIL` 里的邮箱是超级管理员（Ke Li），什么都能做。
 
 ## 用户和权限
 

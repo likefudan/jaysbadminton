@@ -5,7 +5,7 @@ Sign-ups, rosters, fees and payments for badminton groups, in one mobile-first w
 - **Production**: https://jaysbadminton.llmat.dev
 - **Test site (staging)**: https://staging.jaysbadminton.llmat.dev (purple logo, separate data)
 - **Other groups' sites**: https://sbbc.llmat.dev, https://bewithyou.llmat.dev, https://coco.llmat.dev
-- **Release admin site**: https://badminton.llmat.dev (maintainer only)
+- **Release admin site**: https://badminton-release.llmat.dev (maintainer only)
 
 <table>
   <tr>
@@ -115,7 +115,7 @@ Sign in with Google and open the admin view from the avatar menu (the Owner's fi
 The in-app **Guide** (for the Owner) and **Notes for admins and organizers** walk through the rest.
 
 ### Maintainer
-- **Release**: merging to `main` deploys the test site. To release production, open https://badminton.llmat.dev, tick the sites and press **Release**, or run GitHub → Actions → **Release** (input *sites*: `all` or e.g. `jays, sbbc`; *version*: empty for a new `vYYYY.MM.DD` tag from `main`, or an existing tag to deploy it to the chosen sites). Each chosen site's database is backed up (encrypted) first, then migrated, deployed and smoke-tested, and its Owner and admins get a Telegram note. Details in [docs/release-site.zh.md](docs/release-site.zh.md).
+- **Release**: merging to `main` deploys the test site. To release production, open https://badminton-release.llmat.dev, tick the sites and press **Release**, or run GitHub → Actions → **Release** (input *sites*: `all` or e.g. `jays, sbbc`; *version*: empty for a new `vYYYY.MM.DD` tag from `main`, or an existing tag to deploy it to the chosen sites). Each chosen site's database is backed up (encrypted) first, then migrated, deployed and smoke-tested, and its Owner and admins get a Telegram note. Details in [docs/release-site.zh.md](docs/release-site.zh.md).
 - **Rollback**: same as release, with an older version. A version is locked when the site's database already ran a migration that the version doesn't know (see [Rollback limits](#rollback-limits)); the release admin site can restore a backup and switch in one step.
 - **Add a group's site**: one line in `sites.json`, merge, release; then follow [docs/sites.zh.md](docs/sites.zh.md).
 - **Lost Owner password** (Jay's sites): change the `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_STAGING`) secret and deploy again. Before going live on real phones, see [docs/launch-checklist.md](docs/launch-checklist.md).
