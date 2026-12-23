@@ -18,10 +18,18 @@ const ORIGIN = "https://jaysbadminton.test";
 const root = withStore({ ...env, SITE_ORIGIN: ORIGIN, GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" } as Env);
 const groups: Record<string, { id: string; env: Env }> = {};
 
+// The web app isn't built where the unit tests run: a page like its own.
+const ASSETS = {
+  fetch: async () =>
+    new Response("<html><head><title>x</title></head><body></body></html>", {
+      headers: { "Content-Type": "text/html" },
+    }),
+} as unknown as Env["ASSETS"];
+
 const get = (path: string, init: RequestInit = {}) =>
   worker.fetch(
     new Request(ORIGIN + path, { redirect: "manual", ...init }),
-    { ...env, SITE_ORIGIN: ORIGIN, GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" } as Env,
+    { ...env, ASSETS, SITE_ORIGIN: ORIGIN, GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" } as Env,
     { waitUntil: () => {} } as unknown as ExecutionContext,
   );
 
