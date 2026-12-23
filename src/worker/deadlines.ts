@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
 import { objectEnv, objectName } from "./groupEnv";
 import { recordCronError } from "./health";
+import { runGroupJobs } from "./jobs";
 import { deadlineNotices, nextDeadlineAlarm } from "./notify";
 
 /**
@@ -20,6 +21,12 @@ export class DeadlineAlarm extends DurableObject<Env> {
     else await this.ctx.storage.setAlarm(at);
   }
 
+  /** This one is not an event's: it runs a group's jobs (jobs.ts), now. */
+  async startJobs(group: string): Promise<void> {
+    await this.ctx.storage.put("jobs", group);
+    await this.ctx.storage.setAlarm(Date.now());
+  }
+
   /** The event was deleted from the database: drop its alarm and everything stored here. */
   async clear(): Promise<void> {
     await this.ctx.storage.deleteAlarm();
@@ -27,6 +34,11 @@ export class DeadlineAlarm extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
+    const jobs = await this.ctx.storage.get<string>("jobs");
+    if (jobs) {
+      const group = await objectEnv(this.env, jobs);
+      return group && runGroupJobs(this.env, group);
+    }
     const eventId = await this.ctx.storage.get<number>("eventId");
     const env = await objectEnv(this.env, await this.ctx.storage.get<string>("group"));
     if (eventId === undefined || !env) return;
@@ -41,6 +53,9 @@ export class DeadlineAlarm extends DurableObject<Env> {
     if (next !== null) await this.ctx.storage.setAlarm(next);
   }
 }
+
+/** The object that runs a group's jobs. */
+export const groupJobs = (env: Env, group: string) => env.DEADLINES.get(env.DEADLINES.idFromName(`${group}:jobs`));
 
 /** Re-aims an event's alarm. Never fails the request: the cron sends anything a missed alarm would have. */
 export async function syncDeadline(env: Env, eventId: number): Promise<void> {
