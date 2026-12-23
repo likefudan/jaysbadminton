@@ -2,7 +2,6 @@ import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
 import { objectEnv, objectName } from "./groupEnv";
 import { recordCronError } from "./health";
-import { runGroupJobs } from "./jobs";
 import { deadlineNotices, nextDeadlineAlarm } from "./notify";
 
 /**
@@ -37,7 +36,10 @@ export class DeadlineAlarm extends DurableObject<Env> {
     const jobs = await this.ctx.storage.get<string>("jobs");
     if (jobs) {
       const group = await objectEnv(this.env, jobs);
-      return group && runGroupJobs(this.env, group);
+      if (!group) return;
+      // Loaded here: the jobs use nearly all of the Worker, which itself uses this file.
+      const { runGroupJobs } = await import("./jobs");
+      return runGroupJobs(this.env, group);
     }
     const eventId = await this.ctx.storage.get<number>("eventId");
     const env = await objectEnv(this.env, await this.ctx.storage.get<string>("group"));
