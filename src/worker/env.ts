@@ -15,6 +15,10 @@ export interface Env {
   GROUPS?: DurableObjectNamespace<GroupStore>;
   /** The directory of all groups (directory.ts), for the shared website; like GROUPS, on the test site only. */
   DIRECTORY?: DurableObjectNamespace<DirectoryStore>;
+  /** Set while the code runs for one group of many on this website (groupEnv.ts). */
+  GROUP?: { id: string; slug: string };
+  /** There: the website's database, which knows who is signed in on a browser. */
+  SESSIONS?: D1Database;
   /** The groups' backup files, and the key they are encrypted with, derived by CI from the GitHub secret
    *  BACKUP_KEY (groupBackup.ts). No backups while either is missing. */
   BACKUPS?: R2Bucket;

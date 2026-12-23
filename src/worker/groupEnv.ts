@@ -1,0 +1,71 @@
+import { directory, type Group, groupBySlug } from "./directory";
+import type { Env } from "./env";
+import { groupDb, withStore } from "./groupDb";
+import { hmac } from "./lib/crypto";
+
+/*
+ * One website, every group (Ke Li 2026-12-23): a group's pages and API are the usual ones under
+ * /g/<slug>/. The Worker takes that prefix off and runs the same code with the group's own environment:
+ * its database, its address, and keys nobody else's data opens with. What is shared by all groups is who
+ * is signed in on a browser (SESSIONS) and the key browsers subscribe to pushes with.
+ */
+
+/** How long an isolate goes by what it knows about a group's address. */
+const KNOWN_MS = 60_000;
+const known = new Map<string, { group: Group; until: number }>();
+
+/** The path below which a group's pages are: "/g/sv-weekend", or "" on a website of its own. */
+export const basePath = (env: Env) => (env.GROUP ? `/g/${env.GROUP.slug}` : "");
+
+/** `env` is the website's own (withStore), not a group's. */
+export async function groupEnv(env: Env, group: Pick<Group, "id" | "slug" | "name">): Promise<Env> {
+  const key = await hmac(`group:${group.id}`, env.TOKEN_KEY);
+  return {
+    ...env,
+    DB: groupDb(env.GROUPS!, group.id),
+    SESSIONS: env.DB,
+    GROUP: { id: group.id, slug: group.slug },
+    SITE_ORIGIN: `${new URL(env.SITE_ORIGIN).origin}/g/${group.slug}`,
+    SITE_NAME: group.name,
+    TOKEN_KEY: key,
+    // Known to nobody: the Owner gets in with their account, and sets a password of their own.
+    ADMIN_PASSWORD: await hmac("first-password", key),
+    // The website's own, not a group's.
+    TELEGRAM_BOT_TOKEN: undefined,
+    HUB_ORIGIN: undefined,
+    GROUPS: undefined,
+    DIRECTORY: undefined,
+    BACKUPS: undefined,
+  };
+}
+
+/** Which group a request is for, the request as that group's code sees it, and its environment. */
+export async function groupRequest(request: Request, env: Env): Promise<{ request: Request; env: Env } | null> {
+  if (!env.DIRECTORY || !env.GROUPS) return null;
+  const url = new URL(request.url);
+  const at = /^\/g\/([a-z0-9-]{1,40})(\/.*)?$/.exec(url.pathname);
+  if (!at) return null;
+  const slug = at[1]!;
+  let hit = known.get(slug);
+  if (!hit || hit.until < Date.now()) {
+    const group = await groupBySlug(directory(env), slug);
+    if (!group) return null;
+    hit = { group, until: Date.now() + KNOWN_MS };
+    known.set(slug, hit);
+  }
+  url.pathname = at[2] ?? "/";
+  return { request: new Request(url, request), env: await groupEnv(env, hit.group) };
+}
+
+/** The name of a Durable Object that works for this group (deadlines.ts, push.ts). */
+export const objectName = (env: Env, name: string) => (env.GROUP ? `${env.GROUP.id}:${name}` : name);
+
+/**
+ * The environment such an object works in, from what it stored: the website's own when it stored
+ * no group. An object wakes by its alarm, with no request to tell it. Undefined once the group is gone.
+ */
+export async function objectEnv(env: Env, groupId: string | undefined): Promise<Env | undefined> {
+  if (!groupId) return withStore(env);
+  const group = await directory(env).prepare("SELECT * FROM groups WHERE id = ?").bind(groupId).first<Group>();
+  return group ? groupEnv(withStore(env), group) : undefined;
+}

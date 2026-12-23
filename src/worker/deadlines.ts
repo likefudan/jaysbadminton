@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
-import { withStore } from "./groupDb";
+import { objectEnv, objectName } from "./groupEnv";
 import { recordCronError } from "./health";
 import { deadlineNotices, nextDeadlineAlarm } from "./notify";
 
@@ -11,14 +11,11 @@ import { deadlineNotices, nextDeadlineAlarm } from "./notify";
  * sends anything an alarm missed; notification_log keeps the two from sending the same notice twice.
  */
 export class DeadlineAlarm extends DurableObject<Env> {
-  constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, withStore(env));
-  }
-
   /** Points the alarm at the event's next moment, or clears it. Called whenever the deadline may have changed. */
-  async sync(eventId: number): Promise<void> {
-    await this.ctx.storage.put("eventId", eventId);
-    const at = await nextDeadlineAlarm(this.env, eventId);
+  async sync(eventId: number, group?: string): Promise<void> {
+    await this.ctx.storage.put({ eventId, ...(group && { group }) });
+    const env = await objectEnv(this.env, group);
+    const at = env ? await nextDeadlineAlarm(env, eventId) : null;
     if (at === null) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(at);
   }
@@ -31,15 +28,16 @@ export class DeadlineAlarm extends DurableObject<Env> {
 
   async alarm(): Promise<void> {
     const eventId = await this.ctx.storage.get<number>("eventId");
-    if (eventId === undefined) return;
+    const env = await objectEnv(this.env, await this.ctx.storage.get<string>("group"));
+    if (eventId === undefined || !env) return;
     try {
-      await deadlineNotices(this.env, eventId);
+      await deadlineNotices(env, eventId);
     } catch (err) {
-      await recordCronError(this.env, err); // shows up in the weekly digest's health check
+      await recordCronError(env, err); // shows up in the weekly digest's health check
       throw err; // Cloudflare retries a failed alarm
     }
     // After the reminder, the deadline is next; then 快开始了; after that there is nothing left.
-    const next = await nextDeadlineAlarm(this.env, eventId, new Date(), true);
+    const next = await nextDeadlineAlarm(env, eventId, new Date(), true);
     if (next !== null) await this.ctx.storage.setAlarm(next);
   }
 }
@@ -47,7 +45,7 @@ export class DeadlineAlarm extends DurableObject<Env> {
 /** Re-aims an event's alarm. Never fails the request: the cron sends anything a missed alarm would have. */
 export async function syncDeadline(env: Env, eventId: number): Promise<void> {
   try {
-    await env.DEADLINES.get(env.DEADLINES.idFromName(String(eventId))).sync(eventId);
+    await env.DEADLINES.get(env.DEADLINES.idFromName(objectName(env, String(eventId)))).sync(eventId, env.GROUP?.id);
   } catch (err) {
     console.error(`deadline alarm for event ${eventId} failed:`, err);
   }
@@ -56,7 +54,7 @@ export async function syncDeadline(env: Env, eventId: number): Promise<void> {
 /** After 从数据库永久删除. Like syncDeadline it never fails the request: a stray alarm finds no event and sends nothing. */
 export async function clearDeadline(env: Env, eventId: number): Promise<void> {
   try {
-    await env.DEADLINES.get(env.DEADLINES.idFromName(String(eventId))).clear();
+    await env.DEADLINES.get(env.DEADLINES.idFromName(objectName(env, String(eventId)))).clear();
   } catch (err) {
     console.error(`clearing deadline alarm for event ${eventId} failed:`, err);
   }

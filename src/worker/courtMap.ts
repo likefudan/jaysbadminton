@@ -17,6 +17,7 @@ import { actorId, groupAudit, OWNER } from "./audit";
 import { now } from "./db";
 import type { Env } from "./env";
 import { checkVenue } from "./events";
+import { objectName } from "./groupEnv";
 import { badRequest } from "./http";
 
 /**
@@ -165,7 +166,7 @@ export async function sendCourtMapPhoto(
 /** Wakes the reader (a PushSender of its own, off any request). Never throws: the cron wakes it otherwise. */
 async function startCourtMapReader(env: Env): Promise<void> {
   try {
-    await env.PUSH.get(env.PUSH.idFromName("court-map")).readMaps();
+    await env.PUSH.get(env.PUSH.idFromName(objectName(env, "court-map"))).readMaps(env.GROUP?.id);
   } catch (err) {
     console.error("court map reader failed to start:", err);
   }

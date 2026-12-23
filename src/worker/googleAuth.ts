@@ -2,6 +2,7 @@ import { syncGooglePicture } from "./avatars";
 import { developerMember, endDeveloperSession } from "./developer";
 import { APPLE_PREFIX, keepAppleToken } from "./appleTokens";
 import { applyToJoin } from "./joining";
+import { basePath } from "./groupEnv";
 import { hubSigned } from "./hub";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -19,7 +20,7 @@ const STATE_COOKIE = "jb_google_state";
 const NEXT_COOKIE = "jb_google_next";
 /** Where to land after Google: only this site's own pages, never another host. */
 const safeNext = (v: string | undefined) =>
-  v && /^\/(me|groups(\/[a-z]+)?|admin\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
+  v && /^(\/g\/[a-z0-9-]+)?\/(me|groups(\/[a-z]+)?|admin\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
 const keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 export const googleEnabled = (env: Env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 const cookieOptions = (c: Ctx) => ({
@@ -28,6 +29,8 @@ const cookieOptions = (c: Ctx) => ({
   secure: new URL(c.req.url).protocol === "https:",
   sameSite: "Lax" as const,
 });
+/** Where it is kept who is signed in: the site's database, shared by all groups of one website. */
+const sessionsDb = (env: Env) => env.SESSIONS ?? env.DB;
 const loginRequired = () => new HttpError(401, "login_required", "请先使用 Google 登录");
 /** One email is one person: a Google account whose email another member already holds is refused. */
 const googleEmailTaken = () =>
@@ -58,7 +61,8 @@ export function requireSameOrigin<E extends { Bindings: Env }>(c: Context<E>) {
 export async function googleSession<E extends { Bindings: Env }>(c: Context<E>) {
   const raw = getCookie(c, MEMBER_COOKIE);
   if (!raw) return null;
-  return c.env.DB.prepare("SELECT google_sub, email, picture FROM member_sessions WHERE id_hash = ? AND expires_at > ?")
+  return sessionsDb(c.env)
+    .prepare("SELECT google_sub, email, picture FROM member_sessions WHERE id_hash = ? AND expires_at > ?")
     .bind(await sha256(raw), now())
     .first<{ google_sub: string; email: string; picture: string | null }>();
 }
@@ -75,6 +79,11 @@ export async function googleSessionMember<E extends { Bindings: Env }>(c: Contex
   if (!raw) return { session: null, member: null };
   const hash = await sha256(raw),
     at = now();
+  if (c.env.SESSIONS) {
+    // Two databases: who is signed in, then who that is in this group.
+    const session = await googleSession(c);
+    return { session, member: session && (await memberByGoogle(c.env, session.google_sub)) };
+  }
   const [s, m] = await c.env.DB.batch([
     c.env.DB.prepare(
       "SELECT google_sub, email, picture FROM member_sessions WHERE id_hash = ? AND expires_at > ?",
@@ -119,15 +128,15 @@ async function startSession(c: Ctx, sub: string, email: string, picture: string 
   const raw = randomToken(),
     expires = new Date(Date.now() + 30 * 86400_000);
   const old = getCookie(c, MEMBER_COOKIE);
-  await c.env.DB.batch([
-    c.env.DB.prepare("DELETE FROM member_sessions WHERE expires_at < ? OR id_hash = ?").bind(
-      now(),
-      old ? await sha256(old) : "",
-    ),
-    c.env.DB.prepare(
-      "INSERT INTO member_sessions (id_hash, google_sub, email, expires_at, picture) VALUES (?, ?, ?, ?, ?)",
-    ).bind(await sha256(raw), sub, email, expires.toISOString(), picture ?? null),
-    ...(picture === undefined ? [] : [syncGooglePicture(c.env.DB, sub, picture)]),
+  const db = sessionsDb(c.env);
+  await db.batch([
+    db
+      .prepare("DELETE FROM member_sessions WHERE expires_at < ? OR id_hash = ?")
+      .bind(now(), old ? await sha256(old) : ""),
+    db
+      .prepare("INSERT INTO member_sessions (id_hash, google_sub, email, expires_at, picture) VALUES (?, ?, ?, ?, ?)")
+      .bind(await sha256(raw), sub, email, expires.toISOString(), picture ?? null),
+    ...(picture === undefined ? [] : [syncGooglePicture(db, sub, picture)]),
   ]);
   setCookie(c, MEMBER_COOKIE, raw, { ...cookieOptions(c), expires });
 }
@@ -184,6 +193,11 @@ export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
 }
 googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));
 googleRoutes.get("/google", async (c) => {
+  // Google knows one address to come back to: the website's own, which then goes on to the group.
+  if (c.env.GROUP) {
+    const page = basePath(c.env) + (safeNext(c.req.query("next")) ?? "/me");
+    return c.redirect(`/api/auth/google?next=${encodeURIComponent(page)}`);
+  }
   if (!googleEnabled(c.env)) return c.redirect("/login?error=not_configured");
   const state = randomToken(),
     nonce = randomToken(),
@@ -504,7 +518,8 @@ googleRoutes.post("/logout", async (c) => {
   await endDeveloperSession(c);
   const raw = getCookie(c, MEMBER_COOKIE);
   if (raw)
-    await c.env.DB.prepare("DELETE FROM member_sessions WHERE id_hash = ?")
+    await sessionsDb(c.env)
+      .prepare("DELETE FROM member_sessions WHERE id_hash = ?")
       .bind(await sha256(raw))
       .run();
   deleteCookie(c, MEMBER_COOKIE, cookieOptions(c));

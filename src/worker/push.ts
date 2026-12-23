@@ -5,7 +5,7 @@ import { dollars } from "../shared/settle";
 import { formatDateZh, toPacific } from "../shared/time";
 import { getSettings, now } from "./db";
 import type { Env } from "./env";
-import { withStore } from "./groupDb";
+import { basePath, objectEnv, objectName } from "./groupEnv";
 import { type EventRow, bookedCourts } from "./events";
 import { FCM_PREFIX, fcmConfigured, fcmSend, isFcmToken } from "./fcm";
 import { badRequest } from "./http";
@@ -74,8 +74,10 @@ interface VapidKeys {
   privateJwk: JsonWebKey;
 }
 
+/** One pair for a whole website: a browser subscribes to it once, whichever of its groups it is in. */
 export async function vapidKeys(env: Env): Promise<VapidKeys> {
-  const { vapid_keys: saved } = await getSettings(env.DB, ["vapid_keys"]);
+  const db = env.SESSIONS ?? env.DB;
+  const { vapid_keys: saved } = await getSettings(db, ["vapid_keys"]);
   if (saved) return JSON.parse(saved) as VapidKeys;
   const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
     "sign",
@@ -87,7 +89,8 @@ export async function vapidKeys(env: Env): Promise<VapidKeys> {
     privateJwk: (await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey,
   };
   // Two first requests at once: whichever lands first wins and both use it.
-  await env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('vapid_keys', ?)")
+  await db
+    .prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('vapid_keys', ?)")
     .bind(JSON.stringify(keys))
     .run();
   return vapidKeys(env);
@@ -258,12 +261,9 @@ export async function drainPushes(env: Env, endpoint?: string): Promise<boolean>
  * alarm is retried by Cloudflare, and the cron sends anything left over either way.
  */
 export class PushSender extends DurableObject<Env> {
-  constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, withStore(env));
-  }
-
   /** Another run in NEXT_RUN_MS, unless one is due sooner. */
-  async soon(): Promise<void> {
+  async soon(group?: string): Promise<void> {
+    if (group) await this.ctx.storage.put("group", group);
     const at = Date.now() + NEXT_RUN_MS;
     const set = await this.ctx.storage.getAlarm();
     if (set === null || set > at) await this.ctx.storage.setAlarm(at);
@@ -274,21 +274,24 @@ export class PushSender extends DurableObject<Env> {
    * of a minute or two never holds up pushes. Kept in this class: a new one would need a Durable
    * Object migration, which no earlier release could be rolled back across.
    */
-  async readMaps(): Promise<void> {
+  async readMaps(group?: string): Promise<void> {
+    if (group) await this.ctx.storage.put("group", group);
     await this.ctx.storage.put("maps", true);
     await this.ctx.storage.setAlarm(Date.now());
   }
 
   async alarm(): Promise<void> {
-    if (await this.ctx.storage.get("maps")) return readCourtMapPhotos(this.env);
-    if (await drainPushes(this.env)) await this.soon();
+    const env = await objectEnv(this.env, await this.ctx.storage.get<string>("group"));
+    if (!env) return;
+    if (await this.ctx.storage.get("maps")) return readCourtMapPhotos(env);
+    if (await drainPushes(env)) await this.soon();
   }
 }
 
 /** Hands what is left to the PushSender. Never throws: the cron sends it otherwise. */
 export async function sendRest(env: Env): Promise<void> {
   try {
-    await env.PUSH.get(env.PUSH.idFromName("push")).soon();
+    await env.PUSH.get(env.PUSH.idFromName(objectName(env, "push"))).soon(env.GROUP?.id);
   } catch (err) {
     console.error("push sender failed:", err);
   }
@@ -311,6 +314,13 @@ export async function pushWelcome(env: Env, memberId: string, endpoint: string, 
       now(),
     )
     .run();
+}
+
+/** On the website of all groups: the page a tap opens is that group's, and only its own pushes replace each other. */
+function ofGroup(env: Env, payload: string): string {
+  if (!env.GROUP) return payload; // urls are paths on this site ("/e/26-1105")
+  const msg = JSON.parse(payload) as PushMessage;
+  return JSON.stringify({ ...msg, url: `${basePath(env)}${msg.url}`, tag: `${env.GROUP.slug}:${msg.tag}` });
 }
 
 /** `later`: this run is out of subrequests (the Worker refused the fetch); not counted as a try. */
@@ -409,7 +419,7 @@ async function sendBatch(env: Env, keys: VapidKeys, endpoint?: string): Promise<
       // nothing to send.
       outcome:
         r.endpoint && !r.stale
-          ? await deliver(env, authFor, { ...r, endpoint: r.endpoint }, r.payload)
+          ? await deliver(env, authFor, { ...r, endpoint: r.endpoint }, ofGroup(env, r.payload))
           : ("drop" as Outcome),
     })),
   );

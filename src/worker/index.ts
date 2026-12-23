@@ -44,6 +44,7 @@ import { saveUpload } from "./calories";
 import { withBoot } from "./boot";
 import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
+import { groupRequest } from "./groupEnv";
 import { lotteryCron } from "./lottery";
 
 // A site with its own icon colour (sites.json "icon") gets its icons from public/site-icons/<colour>/,
@@ -211,7 +212,7 @@ app.route("/api/groups", groupRoutes);
 
 // Every other page of the app (/me, /admin/…, /board, an address nobody knows): the same app, which
 // finds the page itself. Not for a file that is gone (an old /assets/ script after a release), nor the API.
-const NOT_A_PAGE = /^\/(api|export|assets)\/|\.[a-z0-9]+$/i;
+const NOT_A_PAGE = /^(\/g\/[^/]*)?\/(api|export|assets)\/|\.[a-z0-9]+$/i;
 app.notFound(async (c) => {
   if ((c.req.method === "GET" || c.req.method === "HEAD") && !NOT_A_PAGE.test(c.req.path)) {
     const page = await c.env.ASSETS.fetch(new Request(new URL("/", c.req.url)));
@@ -231,7 +232,11 @@ app.onError((err, c) => {
 });
 
 export default {
-  fetch: (request: Request, env: Env, ctx: ExecutionContext) => app.fetch(request, withStore(env), ctx),
+  async fetch(request: Request, siteEnv: Env, ctx: ExecutionContext) {
+    const env = withStore(siteEnv);
+    const group = await groupRequest(request, env);
+    return group ? app.fetch(group.request, group.env, ctx) : app.fetch(request, env, ctx);
+  },
   async scheduled(_controller, siteEnv, _ctx) {
     const env = withStore(siteEnv);
     // Independent of the rest of cron and the opt-in switch: other job failures must not
