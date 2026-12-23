@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
-import { MIGRATIONS } from "./groupMigrations";
+import { DIRECTORY_MIGRATIONS, type Migration, MIGRATIONS } from "./groupMigrations";
 
 /*
  * A group's database as a Durable Object with its own SQLite, for when every group has one (a new
@@ -17,8 +17,9 @@ interface Query {
 }
 type Answer = { ok: true; results: D1Result[] } | { ok: false; error: string };
 
-/** One per group, named by the group's id. */
-export class GroupStore extends DurableObject<Env> {
+abstract class SqlStore extends DurableObject<Env> {
+  protected abstract migrations(): Migration[];
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     // Before the first query after a deploy. A failed step throws: the object restarts and tries again
@@ -33,7 +34,7 @@ export class GroupStore extends DurableObject<Env> {
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE,
       applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)`);
     const done = new Set([...sql.exec("SELECT name FROM d1_migrations")].map((r) => r.name));
-    for (const [name, text] of MIGRATIONS) {
+    for (const [name, text] of this.migrations()) {
       if (done.has(name)) continue;
       this.ctx.storage.transactionSync(() => {
         sql.exec(text);
@@ -82,6 +83,20 @@ export class GroupStore extends DurableObject<Env> {
   }
 }
 
+/** One per group, named by the group's id. */
+export class GroupStore extends SqlStore {
+  protected migrations() {
+    return MIGRATIONS;
+  }
+}
+
+/** The one directory of all groups (directory.ts). */
+export class DirectoryStore extends SqlStore {
+  protected migrations() {
+    return DIRECTORY_MIGRATIONS;
+  }
+}
+
 function toParam(value: unknown): Param {
   if (value === null || typeof value === "string" || typeof value === "number") return value;
   if (typeof value === "boolean") return value ? 1 : 0;
@@ -94,7 +109,7 @@ function toParam(value: unknown): Param {
 
 const READ_TRIES = 3;
 
-async function send(ns: DurableObjectNamespace<GroupStore>, group: string, queries: Query[]): Promise<D1Result[]> {
+async function send(ns: DurableObjectNamespace<SqlStore>, group: string, queries: Query[]): Promise<D1Result[]> {
   // As D1 does: a read is tried again when the object was just restarting (a deploy); a write never is,
   // as it may have been done.
   const reads = queries.every((q) => /^\s*SELECT\b/i.test(q.sql));
@@ -141,8 +156,8 @@ class Statement {
   }
 }
 
-/** A group's database, with the part of D1's API this code uses. */
-export function groupDb(ns: DurableObjectNamespace<GroupStore>, group: string): D1Database {
+/** An object's database, with the part of D1's API this code uses. */
+export function groupDb(ns: DurableObjectNamespace<SqlStore>, group: string): D1Database {
   const run = (queries: Query[]) => send(ns, group, queries);
   const db = {
     prepare: (sql: string) => new Statement(run, { sql, params: [] }),

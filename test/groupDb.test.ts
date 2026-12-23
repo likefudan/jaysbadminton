@@ -2,9 +2,10 @@ import { env } from "cloudflare:workers";
 import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { groupDb } from "../src/worker/groupDb";
-import { MIGRATIONS } from "../src/worker/groupMigrations";
+import { DIRECTORY_MIGRATIONS, MIGRATIONS } from "../src/worker/groupMigrations";
 
 const FILES = import.meta.glob("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
+const DIRECTORY = import.meta.glob("../migrations-directory/*.sql", { query: "?raw", import: "default", eager: true });
 
 let n = 0;
 const fresh = () => {
@@ -30,11 +31,12 @@ const message = (p: Promise<unknown>) =>
 describe("a group's own database", () => {
   it("lists every migration, in order", () => {
     // Fails after adding a migration: run node scripts/group-migrations.mjs
-    expect(MIGRATIONS).toEqual(
-      Object.entries(FILES)
+    const listed = (files: Record<string, unknown>) =>
+      Object.entries(files)
         .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([path, text]) => [path.split("/").pop(), text]),
-    );
+        .map(([path, text]) => [path.split("/").pop(), text]);
+    expect(MIGRATIONS).toEqual(listed(FILES));
+    expect(DIRECTORY_MIGRATIONS).toEqual(listed(DIRECTORY));
   });
 
   it("makes its tables on first use, the same as D1's, and does not run a migration twice", async () => {

@@ -9,8 +9,12 @@ export default defineConfig({
         // Two more databases for checking a migration against data from before it: one with an Owner
         // and events, one for a site not set up yet.
         d1Databases: { MIGRATION_DB: "migration-test", MIGRATION_DB_EMPTY: "migration-test-empty" },
-        // A group's own database (src/worker/groupDb.ts); no deployed site has it yet.
-        durableObjects: { GROUPS: { className: "GroupStore", useSQLite: true } },
+        // Each group's own database and the directory of all groups (src/worker/groupDb.ts); no deployed
+        // site has them yet.
+        durableObjects: {
+          GROUPS: { className: "GroupStore", useSQLite: true },
+          DIRECTORY: { className: "DirectoryStore", useSQLite: true },
+        },
         bindings: {
           // `TEST_STORE=do npm test` runs every test on that store instead of D1. CI runs both.
           DB_STORE: process.env.TEST_STORE ?? "d1",

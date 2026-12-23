@@ -515,4 +515,36 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "發送失敗：請先連接 Telegram，或檢查機器人是否被停用",
     en: "Couldn't send: connect Telegram first, or check whether the bot was blocked",
   },
+
+  // Starting a group (directory.ts)
+  请填写群名称: { tw: "請填寫群名稱", en: "Enter the group's name" },
+  "群名称最多 {n} 个字": { tw: "群名稱最多 {n} 個字", en: "The group's name can be at most {n} characters" },
+  请填写在哪里打球: { tw: "請填寫在哪裡打球", en: "Enter where you play" },
+  "打球的地方最多 {n} 个字": { tw: "打球的地方最多 {n} 個字", en: "Where you play can be at most {n} characters" },
+  请介绍一下你的群: { tw: "請介紹一下你的群", en: "Tell us about your group" },
+  "介绍最多 {n} 个字": { tw: "介紹最多 {n} 個字", en: "The introduction can be at most {n} characters" },
+  请选择大概多少人: { tw: "請選擇大概多少人", en: "Choose about how many people" },
+  你已经有一个建群申请了: { tw: "你已經有一個建群申請了", en: "You already have an application to start a group" },
+  "现在等待审核的申请太多了，请过几天再试": {
+    tw: "現在等待審核的申請太多了，請過幾天再試",
+    en: "Too many applications are waiting right now. Please try again in a few days.",
+  },
+  "这个申请已经处理过了，请刷新页面": {
+    tw: "這個申請已經處理過了，請重新整理頁面",
+    en: "This application has already been decided. Refresh the page.",
+  },
+  "网址只能用小写英文、数字和中间的 -": {
+    tw: "網址只能用小寫英文、數字和中間的 -",
+    en: "The address can only have lowercase letters, numbers and - in between",
+  },
+  "网址要 3 到 30 个字符": { tw: "網址要 3 到 30 個字元", en: "The address must be 3 to 30 characters" },
+  "这个网址已经有人用了，请换一个": {
+    tw: "這個網址已經有人用了，請換一個",
+    en: "This address is taken. Choose another.",
+  },
+  请选择群的颜色: { tw: "請選擇群的顏色", en: "Choose the group's colour" },
+  要先申请并通过审核才能建群: {
+    tw: "要先申請並通過審核才能建群",
+    en: "You need an approved application before starting a group",
+  },
 };
