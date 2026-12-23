@@ -11,6 +11,8 @@ declare global {
       MIGRATION_DB_EMPTY: D1Database;
       DEADLINES: DurableObjectNamespace<import("../src/worker/deadlines").DeadlineAlarm>;
       PUSH: DurableObjectNamespace<import("../src/worker/push").PushSender>;
+      GROUPS: DurableObjectNamespace<import("../src/worker/groupDb").GroupStore>;
+      DB_STORE?: string;
       ASSETS: Fetcher;
       TEST_MIGRATIONS: D1Migration[];
       TOKEN_KEY: string;

@@ -113,7 +113,7 @@ jobs:
   # The unit tests, a quarter of the files on each runner (each file loads the Worker afresh, so the
   # cost is per file and splits well).
   unit:
-    name: unit (${{ matrix.shard }}/4)
+    name: unit (${{ matrix.shard }}/4 ${{ matrix.store }})
     needs: [tested-on-pr]
     if: >-
       !cancelled() && needs.tested-on-pr.outputs.tested != 'true' &&
@@ -122,6 +122,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Every test on both databases: D1, and a group's own Durable Object (src/worker/groupDb.ts).
+        store: [d1, do]
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,6 +139,8 @@ jobs:
         run: npm ci
       # The runner has 2 CPUs, so Vitest would default to one worker and run the files one by one.
       - run: npm test -- --maxWorkers=2 --shard=${{ matrix.shard }}/4
+        env:
+          TEST_STORE: ${{ matrix.store }}
 
   # The browser tests, split by file over five runners. Each runner starts its own local Worker with a
   # fresh database and still runs one test at a time, as before, so no test runs under more load than

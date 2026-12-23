@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
+import { withStore } from "./groupDb";
 import { recordCronError } from "./health";
 import { deadlineNotices, nextDeadlineAlarm } from "./notify";
 
@@ -10,6 +11,10 @@ import { deadlineNotices, nextDeadlineAlarm } from "./notify";
  * sends anything an alarm missed; notification_log keeps the two from sending the same notice twice.
  */
 export class DeadlineAlarm extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, withStore(env));
+  }
+
   /** Points the alarm at the event's next moment, or clears it. Called whenever the deadline may have changed. */
   async sync(eventId: number): Promise<void> {
     await this.ctx.storage.put("eventId", eventId);

@@ -342,7 +342,7 @@ describe("release progress", () => {
     ];
     expect(progressOf(parts, ["coco"]).coco).toEqual({ done: 0, label: "测试中", failed: false });
     const red = progressOf(
-      [done("lint"), { name: "unit (2/4)", status: "completed", conclusion: "failure" }],
+      [done("lint"), { name: "unit (2/4 do)", status: "completed", conclusion: "failure" }],
       ["coco"],
     );
     expect(red.coco).toEqual({ done: 0, label: "测试没通过", failed: true });

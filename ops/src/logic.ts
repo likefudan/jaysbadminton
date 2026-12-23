@@ -193,9 +193,9 @@ function stepOf(name: string, before: number): number {
   return before;
 }
 
-/** The test jobs: the gates `check` and `e2e`, their parts (`lint`, `unit (1/4)`, `e2e (2/5)`), and the
- * jobs of older releases (`unit-2`, `e2e-2`, `e2e-3`). The gates appear only once their parts are done. */
-const isTest = (name: string) => /^(check|lint|unit-2|e2e|e2e-[23])$|^(unit|e2e) \(\d+\/\d+\)$/.test(name);
+/** The test jobs: the gates `check` and `e2e`, their parts (`lint`, `unit (1/4 d1)`, `e2e (2/5)`), and the
+ * jobs of older releases (`unit (1/4)`, `unit-2`, `e2e-2`, `e2e-3`). The gates appear only once their parts are done. */
+const isTest = (name: string) => /^(check|lint|unit-2|e2e|e2e-[23])$|^(unit|e2e) \(\d+\/\d+( d1| do)?\)$/.test(name);
 const jobOf = (id: string) => (id === MAIN_SITE ? "deploy-production" : `deploy-sites (${id})`);
 
 /**

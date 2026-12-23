@@ -1,8 +1,14 @@
 import type { DeadlineAlarm } from "./deadlines";
+import type { GroupStore } from "./groupDb";
 import type { PushSender } from "./push";
 
 export interface Env {
   DB: D1Database;
+  /** "do" keeps the site's data in its GroupStore instead of D1 (groupDb.ts). No site has it yet. */
+  DB_STORE?: string;
+  /** One database per group. Not in wrangler.jsonc yet: a new class needs a Durable Object migration,
+   *  which no earlier release could be rolled back across. */
+  GROUPS?: DurableObjectNamespace<GroupStore>;
   /** One alarm per event for its reminder and deadline (see deadlines.ts). */
   DEADLINES: DurableObjectNamespace<DeadlineAlarm>;
   /** Sends a push backlog one batch a second (see push.ts). */

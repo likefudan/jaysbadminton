@@ -8,6 +8,7 @@ import { endDueNoFeeEvents } from "./noFee";
 import { archiveUnsettled } from "./settleDeadline";
 import { syncAllDeadlines } from "./deadlines";
 export { DeadlineAlarm } from "./deadlines";
+export { GroupStore } from "./groupDb";
 export { PushSender } from "./push";
 import { errorText, requestLang } from "./errorText";
 import { HttpError, readJson } from "./http";
@@ -40,6 +41,7 @@ import { purgeEndedQueues } from "./courtQueue";
 import { sendReleaseNotices } from "./releaseNotice";
 import { saveUpload } from "./calories";
 import { withBoot } from "./boot";
+import { withStore } from "./groupDb";
 import { lotteryCron } from "./lottery";
 
 // A site with its own icon colour (sites.json "icon") gets its icons from public/site-icons/<colour>/,
@@ -225,8 +227,9 @@ app.onError((err, c) => {
 });
 
 export default {
-  fetch: app.fetch,
-  async scheduled(_controller, env, _ctx) {
+  fetch: (request: Request, env: Env, ctx: ExecutionContext) => app.fetch(request, withStore(env), ctx),
+  async scheduled(_controller, siteEnv, _ctx) {
+    const env = withStore(siteEnv);
     // Independent of the rest of cron and the opt-in switch: other job failures must not
     // prevent diagnostic data from expiring.
     try {
@@ -289,7 +292,8 @@ export default {
       console.error("release notice failed:", err);
     }
   },
-  async email(message, env, _ctx) {
+  async email(message, siteEnv, _ctx) {
+    const env = withStore(siteEnv);
     // Never bounce or throw: a bounce would land in the Owner's Gmail for every non-receipt.
     try {
       if (message.rawSize > MAX_EMAIL_BYTES) {
