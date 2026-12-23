@@ -899,8 +899,10 @@ test("in the iPhone app, 锁屏显示 hands the courts to the Lock Screen and ta
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await button.click();
   await expect(page.locator(".cq").getByRole("button", { name: "锁屏显示 ✓" })).toHaveAttribute("aria-pressed", "true");
-  const given = await page.evaluate(() => (window as unknown as { liveCalls: any[] }).liveCalls);
-  expect(given).toHaveLength(1);
+  const calls = () => page.evaluate(() => (window as unknown as { liveCalls: any[] }).liveCalls);
+  // The phone is told just after the button is drawn anew.
+  await expect.poll(async () => (await calls()).length).toBe(1);
+  const given = await calls();
   // The groups waiting first, the soonest on top; four lines at most.
   expect(given[0].lines.map((l: any) => `${l.court} ${l.text}`).slice(0, 2)).toEqual(["6号 上场", "8号 上场"]);
   expect(given[0].lines).toHaveLength(4);
