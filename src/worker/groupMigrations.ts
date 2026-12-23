@@ -3,6 +3,7 @@ import d0001 from "../../migrations-directory/0001_directory.sql";
 import d0002 from "../../migrations-directory/0002_reviewers.sql";
 import d0003 from "../../migrations-directory/0003_suspend.sql";
 import d0004 from "../../migrations-directory/0004_jobs.sql";
+import d0005 from "../../migrations-directory/0005_telegram_chats.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -132,4 +133,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0002_reviewers.sql", d0002],
   ["0003_suspend.sql", d0003],
   ["0004_jobs.sql", d0004],
+  ["0005_telegram_chats.sql", d0005],
 ];

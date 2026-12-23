@@ -559,6 +559,11 @@ function Created(props: { slug: string; name: string }) {
           href={`${admin}settings&sub=pay`}
         />
         <SettingRow label={t("建第一场活动")} sub={t("时间、地点、人数上限")} href={`${admin}events&event=new`} />
+        <SettingRow
+          label={t("连接 Telegram")}
+          sub={t("报名截止、催款这些提醒会发到那里")}
+          href={`${admin}settings&sub=advanced`}
+        />
         <SettingRow label={t("请人帮忙管理")} sub={t("成员加入后，可以指定管理员、组织者")} href={`${admin}members`} />
       </Card>
       <a class="button block" href={`${at}/me`}>

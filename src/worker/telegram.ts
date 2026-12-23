@@ -3,6 +3,8 @@ import type { Env } from "./env";
 import { HttpError } from "./http";
 import { decryptToken, encryptToken, hmac, randomToken, sha256 } from "./lib/crypto";
 import { currentAdminToken } from "./auth";
+import { directory, type Group, groupBySlug } from "./directory";
+import { groupEnv } from "./groupEnv";
 import { ROLE_TITLE, currentStaffSql, eventManager, isStaff, memberRole, organizersEnabled } from "./organizers";
 import { BOT_LANGS, type BotLang, type BotText, bt, chatLang, initChatLang, setChatLang } from "./botLang";
 
@@ -15,6 +17,8 @@ import { BOT_LANGS, type BotLang, type BotText, bt, chatLang, initChatLang, setC
  */
 
 const BIND_MINUTES = 10;
+/** Letters of the one-time code in a shared bot's start link, after the group's address: 192 bits. */
+const SHARED_CODE = 32;
 /** Bumped when the bot's menu changes, so the cron sets it again (telegram_commands). */
 const COMMANDS_VERSION = "2";
 
@@ -28,11 +32,27 @@ interface TgResult<T> {
  * The bot's token: the GitHub secret where this site has one (production and the test site), else
  * the one the Owner saved in 设置 (every other site deployed from sites.json). Null while neither is set.
  */
-export async function botToken(env: Env): Promise<string | null> {
+async function ownBotToken(env: Env): Promise<string | null> {
   if (env.TELEGRAM_BOT_TOKEN) return env.TELEGRAM_BOT_TOKEN;
   const { telegram_bot_token_enc: enc } = await getSettings(env.DB, ["telegram_bot_token_enc"]);
   return enc ? decryptToken(enc, env.TOKEN_KEY).catch(() => null) : null;
 }
+
+/** The same, or for a group under /g/ without a bot of its own the website's, shared by all of them. */
+export const botToken = async (env: Env): Promise<string | null> =>
+  (await ownBotToken(env)) ?? env.SHARED_BOT_TOKEN ?? null;
+
+/** Whether this group writes through the website's bot. One chat may then hear from several groups. */
+const sharesBot = async (env: Env): Promise<boolean> => !!env.SHARED_BOT_TOKEN && !(await ownBotToken(env));
+
+/** The website itself, as the shared bot's keeper: the bot has one webhook, there. */
+const keeperOf = (env: Env): Env => ({
+  ...env,
+  DB: env.SESSIONS!,
+  GROUP: undefined,
+  SITE_ORIGIN: new URL(env.SITE_ORIGIN).origin,
+  TELEGRAM_BOT_TOKEN: env.SHARED_BOT_TOKEN,
+});
 
 async function call<T>(env: Env, method: string, body: unknown, token?: string): Promise<TgResult<T>> {
   token ??= (await botToken(env)) ?? undefined;
@@ -53,9 +73,10 @@ async function call<T>(env: Env, method: string, body: unknown, token?: string):
 export const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 async function sendTo(env: Env, chatId: string, text: BotText, replyMarkup?: unknown): Promise<boolean> {
+  const from = (await sharesBot(env)) ? `<b>${escapeHtml(env.SITE_NAME ?? "")}</b>\n` : "";
   const r = await call(env, "sendMessage", {
     chat_id: chatId,
-    text: await text(await chatLang(env, chatId)),
+    text: from + (await text(await chatLang(env, chatId))),
     parse_mode: "HTML",
     link_preview_options: { is_disabled: true },
     ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
@@ -300,7 +321,7 @@ async function setWebhook(env: Env): Promise<TgResult<unknown>> {
  * TOKEN_KEY, so a replaced key would silence the bot. Moves it to a stored secret once.
  */
 export async function upgradeWebhookSecret(env: Env): Promise<void> {
-  if (!(await botToken(env))) return;
+  if (!(await ownBotToken(env))) return;
   const s = await getSettings(env.DB, ["telegram_chat_id", "telegram_webhook_secret"]);
   if (!s.telegram_chat_id || s.telegram_webhook_secret) return;
   const hook = await setWebhook(env);
@@ -353,10 +374,13 @@ export async function startBinding(env: Env, who: ChatOwner): Promise<string> {
   const me = await call<{ username: string }>(env, "getMe", {});
   if (!me.ok || !me.result)
     throw new HttpError(502, "telegram", `连接 Telegram 失败：${me.description ?? "unknown error"}`);
-  const hook = await setWebhook(env);
+  const shared = await sharesBot(env);
+  const keeper = shared ? keeperOf(env) : env;
+  const hook = await setWebhook(keeper);
   if (!hook.ok) throw new HttpError(502, "telegram", `设置 Telegram 回调失败：${hook.description ?? "unknown error"}`);
-  if (await setCommands(env)) await setSetting(env.DB, "telegram_commands", COMMANDS_VERSION).run();
-  const code = randomToken();
+  if (await setCommands(keeper)) await setSetting(keeper.DB, "telegram_commands", COMMANDS_VERSION).run();
+  // The shared bot's webhook has to know whose code it is. Telegram takes 64 characters at most.
+  const code = shared ? `${env.GROUP!.slug}_${randomToken().slice(0, SHARED_CODE)}` : randomToken();
   const hash = await sha256(code);
   const expires = new Date(Date.now() + BIND_MINUTES * 60_000).toISOString();
   await env.DB.batch([
@@ -418,7 +442,7 @@ async function setCommands(env: Env): Promise<boolean> {
 
 /** From the cron: a bot set up before /language was in its menu gets it, once. */
 export async function upgradeCommands(env: Env): Promise<void> {
-  if (!(await botToken(env))) return;
+  if (!(await ownBotToken(env))) return;
   const s = await getSettings(env.DB, ["telegram_chat_id", "telegram_commands"]);
   if (s.telegram_commands === COMMANDS_VERSION) return;
   // Only a bot someone has connected: the Owner, or an organizer or admin.
@@ -441,6 +465,52 @@ interface Update {
     chat?: { id: number; type: string; first_name?: string; last_name?: string; username?: string };
     from?: { language_code?: string };
   };
+}
+
+/**
+ * An update for the website's own bot, which the groups under /g/ share: it is handed to the group whose
+ * start link was opened, or to every group this chat gets notices from, and those answer as they would
+ * with a bot of their own. Then to the website's own group, unless it was a start link of another.
+ */
+export async function handleSharedUpdate(env: Env, update: Update): Promise<void> {
+  const chat = update.message?.chat;
+  const text = update.message?.text?.trim() ?? "";
+  if (chat?.type !== "private") return;
+  const chatId = String(chat.id);
+  const db = directory(env);
+  const start = new RegExp(`^/start\\s+([a-z0-9-]{3,30})_[\\w-]{${SHARED_CODE}}$`).exec(text);
+  const asked = start && (await groupBySlug(db, start[1]!));
+  if (asked) {
+    if (asked.suspended_at) return;
+    const group = await groupEnv(env, asked);
+    await handleUpdate(group, update);
+    if (await connected(group, chatId))
+      await db
+        .prepare("INSERT INTO telegram_chats (chat_id, group_id) VALUES (?, ?) ON CONFLICT DO NOTHING")
+        .bind(chatId, asked.id)
+        .run();
+    return;
+  }
+  const { results } = await db
+    .prepare(
+      `SELECT g.* FROM telegram_chats t JOIN groups g ON g.id = t.group_id
+       WHERE t.chat_id = ? AND g.suspended_at IS NULL ORDER BY g.created_at, g.id LIMIT 20`,
+    )
+    .bind(chatId)
+    .all<Group>();
+  // A chat has one language keyboard, so one of its groups shows it; the answer goes to all of them.
+  const once = LANG_WORDS.has(text.toLowerCase());
+  for (const g of results) {
+    try {
+      const group = await groupEnv(env, g);
+      if (!(await sharesBot(group)) || !(await connected(group, chatId))) continue;
+      await handleUpdate(group, update);
+      if (once) return;
+    } catch (err) {
+      console.error("telegram update for a group failed:", err);
+    }
+  }
+  await handleUpdate(env, update);
 }
 
 const ADMIN_LINK_WORDS = new Set([
