@@ -131,6 +131,20 @@ describe("Google authorization flow", () => {
     ).toContain("cancelled");
   });
   it.each([
+    ["/groups/apply", "/groups?error=cancelled"],
+    ["/g/sv-weekend/me", "/g/sv-weekend/login?error=cancelled"],
+    ["/me/profile", "/login?error=cancelled"],
+  ])("says that signing in for %s failed where it began", async (next, back) => {
+    const start = await request(`/api/auth/google?next=${next}`);
+    const cookie = start.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    const state = new URL(start.headers.get("Location")!).searchParams.get("state");
+    const res = await request(`/api/auth/google/callback?state=${state}&error=access_denied`, cookie);
+    expect(res.headers.get("Location")).toBe(back);
+  });
+  it.each([
     { audience: "different-client" },
     { issuer: "https://evil.test" },
     { expires: "-1m" },

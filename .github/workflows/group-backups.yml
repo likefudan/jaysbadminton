@@ -1,6 +1,7 @@
 name: Group backups
 
-# The test site's data is in Durable Objects, which back themselves up every week
+# The data of the test site and of the website of all groups is in Durable Objects, which back themselves
+# up every week
 # (src/worker/groupBackup.ts). Every week this rehearses getting it back, on a copy: from the backup
 # file and by going back in time. Also by hand, on main:
 #   drill    the same rehearsal now
@@ -11,13 +12,18 @@ name: Group backups
 on:
   workflow_dispatch:
     inputs:
+      site:
+        description: "groups: badminton.llmat.dev"
+        type: choice
+        options: [staging, groups]
+        default: staging
       action:
         type: choice
         options: [drill, backup, restore, rewind]
         default: drill
       group:
+        description: "main (the test site's own), a group's id, or directory (the list of all groups). Empty: main on the test site, directory on the other"
         type: string
-        default: main
       name:
         description: "restore: the file's name in the bucket, <group>/<time>.json.gz.enc"
         type: string
@@ -34,11 +40,10 @@ on:
 permissions:
   contents: read
 
-concurrency: deploy-staging
-
 jobs:
   staging:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.site != 'groups'
+    concurrency: deploy-staging
     runs-on: ubuntu-latest
     env:
       ACTION: ${{ inputs.action || 'drill' }}
@@ -56,6 +61,39 @@ jobs:
       - run: node scripts/group-ops.mjs
         env:
           SITE_ORIGIN: https://staging.jaysbadminton.llmat.dev
+          NAME: ${{ inputs.name }}
+          AT: ${{ inputs.at }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+
+  # The website of all groups: every week the directory, the one thing all groups depend on.
+  groups:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.site == 'groups')
+    concurrency: release
+    runs-on: ubuntu-latest
+    env:
+      ACTION: ${{ inputs.action || 'drill' }}
+      GROUP: ${{ inputs.group || 'directory' }}
+    steps:
+      - if: inputs.action == 'restore' || inputs.action == 'rewind'
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "$GROUP" ]; then echo "::error::confirm is not the group"; exit 1; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Before its first release its address answers 404 (the 总入口's): nothing to rehearse yet.
+      - id: live
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 https://badminton.llmat.dev/api/health)
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          [ "$status" != 404 ] || echo "::notice::badminton.llmat.dev/g/ is not released yet"
+      - if: steps.live.outputs.status != '404'
+        run: node scripts/group-ops.mjs
+        env:
+          SITE_ORIGIN: https://badminton.llmat.dev
+          SITE: groups
           NAME: ${{ inputs.name }}
           AT: ${{ inputs.at }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}

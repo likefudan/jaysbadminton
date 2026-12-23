@@ -33,8 +33,18 @@ export const go = (path: string) => location.assign(full(path));
 /** What a browser remembers about one group (its name and colours) is kept apart from the others'. */
 export const ownKey = (key: string) => (BASE ? `${BASE}:${key}` : key);
 
-/** The addresses the router answers itself: this group's, or on the website's own pages all but the groups'. */
-export const SCOPE = BASE ? new RegExp(`^${BASE}(/|$)`) : /^(?!\/g\/)/;
+/** 我的群, 建群 and the rest of /groups: the website's own pages, beside the groups. */
+export const GROUPS_PAGES = /^\/groups([/?#]|$)/;
+
+/**
+ * The addresses the router answers itself: this group's, or on the website's own pages all but the groups'.
+ * From /groups only those: on badminton.llmat.dev the home page beside them is the 总入口's (ops/).
+ */
+export const SCOPE = BASE
+  ? new RegExp(`^${BASE}(/|$)`)
+  : GROUPS_PAGES.test(at?.pathname ?? "")
+    ? GROUPS_PAGES
+    : /^(?!\/g\/)/;
 
 /** Links and pictures drawn from now on get this group's address. */
 export function startBase() {

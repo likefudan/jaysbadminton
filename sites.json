@@ -1,5 +1,6 @@
 [
   { "id": "sbbc", "domain": "sbbc.llmat.dev", "name": "SBBC 羽毛球", "icon": "blue", "hub": true },
   { "id": "bewithyou", "domain": "bewithyou.llmat.dev", "name": "Be With You 羽毛球", "icon": "green", "hub": true },
-  { "id": "coco", "domain": "coco.llmat.dev", "name": "Coco 羽毛球", "icon": "purple", "hub": true }
+  { "id": "coco", "domain": "coco.llmat.dev", "name": "Coco 羽毛球", "icon": "purple", "hub": true },
+  { "id": "groups", "domain": "badminton.llmat.dev", "name": "Rally 羽毛球", "groups": true }
 ]

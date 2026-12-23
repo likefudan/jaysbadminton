@@ -19,7 +19,7 @@ import {
   unsign,
 } from "../ops/src/logic";
 import { type AppError, readPass } from "../ops/src/app";
-import { newHubKey } from "../ops/src/hub";
+import { hubSites, newHubKey } from "../ops/src/hub";
 import { APP_JS } from "../ops/src/page";
 import { MAX_PENDING, MAX_USERS, roleOf, type Storage, UserBook } from "../ops/src/users";
 
@@ -71,6 +71,12 @@ describe("release site logic", () => {
     const all = sites(ENV);
     expect(all[0]).toMatchObject({ id: "jays", domain: "jaysbadminton.llmat.dev" });
     expect(all.map((s) => s.id)).toContain("sbbc");
+  });
+
+  it("releases the website of all groups like a site, and never asks it as a group", () => {
+    expect(sites(ENV).find((s) => s.groups)).toMatchObject({ id: "groups", domain: "badminton.llmat.dev" });
+    expect(hubSites(ENV, true).map((s) => s.id)).not.toContain("groups");
+    expect(hubSites(ENV, true).map((s) => s.id)).toContain("sbbc");
   });
 
   it("orders release tags, same-day ones after the first", () => {
@@ -404,6 +410,8 @@ describe("restore a site's database, then change its version", () => {
     expect((await post({ site: "sbbc", tag: "v2026.11.10.4", confirm: "jays" })).status).toBe(400);
     expect((await post({ site: "nope", tag: "v2026.11.10.4", confirm: "nope" })).status).toBe(400);
     expect((await post({ site: "sbbc", tag: "v1; rm", confirm: "sbbc" })).status).toBe(400);
+    // Its groups are in Durable Objects, with backups of their own.
+    expect((await post({ site: "groups", tag: "v2026.11.10.4", confirm: "groups" })).status).toBe(400);
     expect(asked).toHaveLength(0);
     expect((await post({ site: "sbbc", tag: "v2026.11.10.4", confirm: "sbbc" })).status).toBe(200);
     expect(asked[0]).toEqual({

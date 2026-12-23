@@ -172,6 +172,7 @@ GitHub Actions secrets (none are needed for local development):
 | `BACKUP_KEY` | Encrypts the database backups taken before each release |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in ([docs/google-login.zh.md](docs/google-login.zh.md)) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_TOKEN_STAGING` | Telegram bots for Jay's sites (other sites' Owners enter theirs in Settings) |
+| `GROUPS_TELEGRAM_BOT_TOKEN` | The bot shared by the groups on `badminton.llmat.dev/g/…`: one of its own, as a bot answers at one website only |
 | `TELEGRAM_DEV_BOT_TOKEN`, `TELEGRAM_DEV_CHAT_ID` | Optional developer group: merges, releases, release admin sign-ins |
 | `AZURE_FOUNDRY_API_KEY` | Optional AI models (photo check-in, plain-language release notes) |
 | `ANTHROPIC_API_KEY` | Optional Claude Platform key: backup for the AI models when Azure can't answer, or the only provider without an Azure key |

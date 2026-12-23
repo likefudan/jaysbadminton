@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: ids
-        run: echo "ids=$(jq -c 'map(.id)' sites.json)" >> "$GITHUB_OUTPUT"
+        run: echo "ids=$(jq -c 'map(select(.groups != true) | .id)' sites.json)" >> "$GITHUB_OUTPUT"
 
   backup-sites:
     needs: sites

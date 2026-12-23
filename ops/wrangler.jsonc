@@ -8,7 +8,9 @@
   "name": "jaysbadminton-ops",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-15",
-  "compatibility_flags": ["nodejs_compat"],
+  // The second: badminton.llmat.dev is also the address of the website of all groups (sites.json "groups"),
+  // whose Worker is on routes in front of this one. Asked from here, only the public way in goes by them.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "routes": [
     { "pattern": "badminton.llmat.dev", "custom_domain": true },
     // 站点管理 at an address of its own (Ke Li 2026-12-23), apart from the groups' pages to come on the first.
