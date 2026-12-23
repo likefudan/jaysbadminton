@@ -1472,6 +1472,10 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "每天把資料備份到你自己的 Google 表格",
     en: "Back up the data to your own Google Sheet every day",
   },
+  "修改后所有设备都会退出登录。忘记密码时，请联系网站维护者。": {
+    tw: "修改後所有裝置都會登出。忘記密碼時，請聯絡網站維護者。",
+    en: "Changing it signs out every device. If you forget it, contact the site's maintainer.",
+  },
   修改群主密码: { tw: "修改群主密碼", en: "Change owner password" },
   当前密码: { tw: "當前密碼", en: "Current password" },
   新密码: { tw: "新密碼", en: "New password" },

@@ -1,15 +1,18 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { api } from "../api";
 import { ask } from "../ask";
-import { Card, Empty, Field, Load, Page, SettingRow, useAction } from "../components";
+import { checkPassword } from "../../shared/rules";
+import { DEFAULT_THEME, THEMES, type ThemeId } from "../../shared/themes";
+import { Card, Empty, Field, LinkCard, Load, Page, SettingRow, useAction } from "../components";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
 import { addMessages, fmtInstant, t, tk } from "../lang";
 
 /**
  * 我的群, 申请创建群 and 建群申请 (Ke Li 2026-12-23, mockups new-group/apply-board): /groups,
- * /groups/apply, /groups/review, /groups/reviewers. On the test site only (src/worker/routes/groups.ts).
+ * /groups/apply, /groups/review, /groups/reviewers; 建群 (create-board): /groups/create; every group,
+ * for the 超级管理员 to stop one: /groups/all. On the test site only (src/worker/routes/groups.ts).
  */
 addMessages(GROUP_MESSAGES);
 
@@ -27,7 +30,7 @@ interface Application {
 interface Home {
   email: string;
   role: "super" | "reviewer" | null;
-  groups: { slug: string; name: string; pending: boolean }[];
+  groups: { slug: string; name: string; pending: boolean; stopped: boolean }[];
   application: Application | null;
   waiting: number;
 }
@@ -89,6 +92,8 @@ export function Groups(props: { page?: string }) {
         }}
       />
     );
+  if (props.page === "create") return <Create me={me} />;
+  if (props.page === "all" && me.role === "super") return <AllGroups />;
   if (props.page === "review" && me.role) return <Reviews onDecided={reload} />;
   if (props.page === "reviewers" && me.role === "super") return <Reviewers />;
   return <MyGroups me={me} />;
@@ -103,10 +108,12 @@ function MyGroups({ me }: { me: Home }) {
       <Card>
         {me.groups.length === 0 && !open && <Empty>{t("你还没有加入任何群")}</Empty>}
         {me.groups.map((g) => (
-          <div class="row" key={g.slug}>
-            <strong>{g.name}</strong>
-            {g.pending && <span class="badge">{t("待审核")}</span>}
-          </div>
+          <SettingRow
+            key={g.slug}
+            label={g.name}
+            href={`/g/${g.slug}/`}
+            value={g.stopped ? t("已停用@groups") : g.pending ? t("待审核") : ""}
+          />
         ))}
         {open && (
           <div class="row">
@@ -115,10 +122,15 @@ function MyGroups({ me }: { me: Home }) {
               <p class="muted small">
                 {open.status === "pending"
                   ? t("建群申请审核中，有结果会发邮件告诉你。")
-                  : t("建群申请已通过。建群的页面还在做，做好后就能在这里建群。")}
+                  : t("建群申请已通过，现在就可以建群。")}
               </p>
             </div>
           </div>
+        )}
+        {open?.status === "approved" && (
+          <a class="button block" href="/groups/create">
+            {t("去建群")}
+          </a>
         )}
         {a?.status === "rejected" && (
           <p class="muted small">{t("「{name}」的建群申请没有通过，可以修改以后再申请。", { name: a.groupName })}</p>
@@ -137,6 +149,7 @@ function MyGroups({ me }: { me: Home }) {
             value={me.waiting ? t("{n} 个待审核", { n: me.waiting }) : ""}
           />
           {me.role === "super" && <SettingRow label={t("审核员")} href="/groups/reviewers" />}
+          {me.role === "super" && <SettingRow label={t("所有的群")} href="/groups/all" />}
         </Card>
       )}
     </Page>
@@ -352,6 +365,268 @@ function Reviewers() {
           </button>
         </form>
       </Card>
+    </Page>
+  );
+}
+
+/** What an address could be, from the group's name: "Sunnyvale 周末羽毛球" → "sunnyvale". */
+const addressFrom = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 30);
+
+/** What is wrong with an address, asked a moment after the typing stops; undefined until it is known. */
+function useAddress(slug: string): string | null | undefined {
+  const [known, setKnown] = useState<{ slug: string; problem: string | null }>();
+  useEffect(() => {
+    if (!slug) return;
+    const timer = setTimeout(() => {
+      api<{ problem: string | null }>(`/api/groups/address?slug=${encodeURIComponent(slug)}`).then(
+        (r) => setKnown({ slug, problem: r.problem }),
+        () => {}, // 建群 asks again
+      );
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [slug]);
+  return known?.slug === slug ? known.problem : undefined;
+}
+
+/** 建群, once an application is approved: the group, how one joins and who runs it, then where to go next. */
+function Create(props: { me: Home }) {
+  const a = props.me.application;
+  const [step, setStep] = useState(1);
+  const [name, setName] = useState(a?.groupName ?? "");
+  const [slug, setSlug] = useState(addressFrom(a?.groupName ?? ""));
+  const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME);
+  const [approval, setApproval] = useState(true);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [made, setMade] = useState<{ slug: string; name: string } | null>(null);
+  const problem = useAddress(slug);
+  const { busy, error, run, setError } = useAction();
+
+  if (made) return <Created {...made} />;
+  if (a?.status !== "approved" || a.used)
+    return (
+      <Page title={t("建群")}>
+        <Card>
+          <p>{t("要先申请并通过审核才能建群。")}</p>
+          <a class="button block" href="/groups">
+            {t("我的群")}
+          </a>
+        </Card>
+      </Page>
+    );
+
+  async function next(e: Event) {
+    e.preventDefault();
+    setError("");
+    if (step === 1) {
+      setStep(2);
+      window.scrollTo(0, 0);
+      return;
+    }
+    const wrong = checkPassword(password) ?? (password !== again ? t("两次输入的密码不一致") : null);
+    if (wrong) return setError(wrong);
+    const group = await run(() =>
+      api<{ slug: string; name: string }>("/api/groups/create", { name, slug, theme, approval, username, password }),
+    );
+    if (!group) return;
+    setMade(group);
+    window.scrollTo(0, 0);
+  }
+  const swatch = THEMES.find((x) => x.id === theme)!.swatch;
+  return (
+    <Page title={step === 1 ? t("你的群") : t("怎么入群")} subtitle={t("第 {n} 步，共 2 步", { n: step })}>
+      <form onSubmit={next}>
+        {step === 1 ? (
+          <>
+            <Card>
+              <Field label={t("群名称")} value={name} onInput={setName} />
+              <Field
+                label={t("群的网址")}
+                value={slug}
+                onInput={(v) => setSlug(v.trim().toLowerCase())}
+                hint={
+                  problem === null
+                    ? t("{address} 可以用。建好后不能再改。", { address: `${location.host}/g/${slug}` })
+                    : t("只能用小写英文、数字和中间的 -，建好后不能再改。")
+                }
+                error={slug ? problem : null}
+                verbatim
+              />
+              <div class="field">
+                <span>{t("群的颜色")}</span>
+                <div class="group-colours">
+                  {THEMES.map((x) => (
+                    <button
+                      type="button"
+                      key={x.id}
+                      title={t(x.name)}
+                      aria-label={t(x.name)}
+                      aria-pressed={x.id === theme}
+                      class={x.id === theme ? "swatch on" : "swatch"}
+                      style={{ background: `linear-gradient(135deg, ${x.swatch[0]}, ${x.swatch[1]})` }}
+                      onClick={() => setTheme(x.id)}
+                    />
+                  ))}
+                </div>
+              </div>
+            </Card>
+            <div class="group-preview" style={{ background: `linear-gradient(135deg, ${swatch[0]}, ${swatch[1]})` }}>
+              <i aria-hidden="true">{[...name.trim()][0] ?? ""}</i>
+              <strong>{name}</strong>
+            </div>
+          </>
+        ) : (
+          <>
+            <Card>
+              <label class="check">
+                <input
+                  type="checkbox"
+                  checked={approval}
+                  onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
+                />
+                <span>{t("新成员要群主审核")}</span>
+              </label>
+              <p class="muted small">{t("关掉的话，有链接的人用 Google 登录就能直接加入。")}</p>
+            </Card>
+            <Card title={t("你自己")}>
+              <Field
+                label={t("你在群里的名字")}
+                value={username}
+                onInput={setUsername}
+                hint={t("报名和账单上显示的名字")}
+                verbatim
+              />
+              <Field
+                label={t("群主密码")}
+                type="password"
+                value={password}
+                onInput={setPassword}
+                hint={t("平时用 Google 登录，不用输密码。改收款方式、删除活动时才要输。")}
+                autocomplete="new-password"
+              />
+              <Field
+                label={t("再输一次密码")}
+                type="password"
+                value={again}
+                onInput={setAgain}
+                autocomplete="new-password"
+              />
+            </Card>
+          </>
+        )}
+        {error && (
+          <p class="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          class="button block"
+          disabled={
+            busy || !name.trim() || !slug || !!problem || (step === 2 && (!username.trim() || !password || !again))
+          }
+        >
+          {step === 1 ? t("下一步") : busy ? t("建群中…") : t("建群")}
+        </button>
+        {step === 2 && (
+          <button type="button" class="button secondary block" disabled={busy} onClick={() => setStep(1)}>
+            {t("上一步")}
+          </button>
+        )}
+      </form>
+    </Page>
+  );
+}
+
+function Created(props: { slug: string; name: string }) {
+  const at = `/g/${props.slug}`;
+  const admin = `${at}/admin/google?tab=`;
+  return (
+    <Page title={t("{name} 建好了", { name: props.name })} subtitle={t("把邀请发到你的微信群，大家扫码就能加入。")}>
+      <Card>
+        <LinkCard title={t("邀请加入")} link={`${location.origin}${at}`} />
+      </Card>
+      <Card title={t("接下来")}>
+        <SettingRow
+          label={t("填收款方式")}
+          sub={t("Venmo / Zelle，不收钱的活动可以不填")}
+          href={`${admin}settings&sub=pay`}
+        />
+        <SettingRow label={t("建第一场活动")} sub={t("时间、地点、人数上限")} href={`${admin}events&event=new`} />
+        <SettingRow label={t("请人帮忙管理")} sub={t("成员加入后，可以指定管理员、组织者")} href={`${admin}members`} />
+      </Card>
+      <a class="button block" href={`${at}/me`}>
+        {t("进入我的群")}
+      </a>
+    </Page>
+  );
+}
+
+interface OneOfAll {
+  slug: string;
+  name: string;
+  owner: string | null;
+  ownerEmail: string | null;
+  members: number;
+  createdAt: string;
+  stopped: boolean;
+}
+
+function AllGroups() {
+  const [list, reload] = useApi<OneOfAll[]>("/api/groups/all");
+  const { busy, error, run } = useAction();
+  async function set(g: OneOfAll, what: "stop" | "resume") {
+    const sure = t("停用「{name}」？群里的人会打不开它，资料都留着，随时可以恢复。", { name: g.name });
+    if (what === "stop" && !(await ask(sure))) return;
+    await run(() => api(`/api/groups/all/${g.slug}/${what}`, {}));
+    reload();
+  }
+  return (
+    <Page title={t("所有的群")} subtitle={t("停用或恢复一分钟内生效。")} oneColumn>
+      {error && (
+        <p class="error" role="alert">
+          {error}
+        </p>
+      )}
+      <Load result={list}>
+        {(all) =>
+          all.length === 0 ? (
+            <Empty>{t("还没有群")}</Empty>
+          ) : (
+            <Card>
+              {all.map((g) => (
+                <div class="row" key={g.slug}>
+                  <div>
+                    <strong>{g.name}</strong> {g.stopped && <span class="badge">{t("已停用@groups")}</span>}
+                    <p class="muted small">
+                      /g/{g.slug} · {t("{n} 位成员", { n: g.members })} · {fmtInstant(g.createdAt)}
+                    </p>
+                    <p class="muted small">
+                      {g.owner
+                        ? t("群主 {name}（{email}）", { name: g.owner, email: g.ownerEmail ?? "" })
+                        : t("没有群主")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="button secondary"
+                    disabled={busy}
+                    onClick={() => void set(g, g.stopped ? "resume" : "stop")}
+                  >
+                    {g.stopped ? t("恢复@groups") : t("停用@groups")}
+                  </button>
+                </div>
+              ))}
+            </Card>
+          )
+        }
+      </Load>
     </Page>
   );
 }

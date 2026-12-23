@@ -5,6 +5,7 @@ import {
   type Account,
   accountFor,
   addReviewer,
+  allGroups,
   type Application,
   applications,
   apply,
@@ -14,10 +15,14 @@ import {
   lastApplication,
   removeReviewer,
   reviewers,
+  slugFree,
+  slugProblem,
+  suspendGroup,
 } from "../directory";
 import type { Env } from "../env";
 import { googleSessionMember, requireSameOrigin } from "../googleAuth";
 import { badRequest, HttpError, readJson, str } from "../http";
+import { makeGroup } from "../newGroup";
 
 /*
  * 我的群, 申请创建群 and its 审批 (Ke Li 2026-12-23), on the website that will hold every group: the
@@ -59,7 +64,7 @@ async function reviewer(c: C) {
 
 async function boss(c: C) {
   const me = await who(c);
-  if (me.role !== "super") throw new HttpError(403, "forbidden", "只有超级管理员能指定审核员");
+  if (me.role !== "super") throw new HttpError(403, "forbidden", "只有超级管理员能做这个操作");
   return me;
 }
 
@@ -87,7 +92,7 @@ async function tellApplicant(env: Env, db: D1Database, a: Application) {
     to,
     subject: yes ? "你的建群申请通过了" : "你的建群申请没有通过",
     text: yes
-      ? `你申请创建的「${a.group_name}」通过了。\n${site(env, "/groups")}`
+      ? `你申请创建的「${a.group_name}」通过了，现在可以去建群：\n${site(env, "/groups/create")}`
       : `你申请创建的「${a.group_name}」没有通过。可以修改以后再申请一次。\n${site(env, "/groups")}`,
     key: `group-decision/${a.id}`,
   });
@@ -121,7 +126,14 @@ groupRoutes.get("/", async (c) => {
   return c.json({
     email: account.email,
     role,
-    groups: groups.map((g) => ({ slug: g.slug, name: g.name, theme: g.theme, role: g.role, pending: !!g.pending })),
+    groups: groups.map((g) => ({
+      slug: g.slug,
+      name: g.name,
+      theme: g.theme,
+      role: g.role,
+      pending: !!g.pending,
+      stopped: !!g.suspended_at,
+    })),
     application: application && shown(application),
     waiting: waiting.length,
   });
@@ -134,6 +146,40 @@ groupRoutes.post("/apply", async (c) => {
   const made = await apply(db, account.id, body);
   later(c, tellReviewers(c.env, db, made, account));
   return c.json(shown(made));
+});
+
+/** Whether an address can be had, as it is typed: what is wrong with it, or null. */
+groupRoutes.get("/address", async (c) => {
+  const { db } = await who(c);
+  const slug = (c.req.query("slug") ?? "").trim();
+  const problem = slugProblem(slug) ?? ((await slugFree(db, slug)) ? null : "这个网址已经有人用了，请换一个");
+  return c.json({ problem });
+});
+
+groupRoutes.post("/create", async (c) => {
+  const { account } = await who(c);
+  const group = await makeGroup(c.env, account, await readJson(c.req.raw));
+  return c.json({ slug: group.slug, name: group.name });
+});
+
+groupRoutes.get("/all", async (c) => {
+  const list = await allGroups((await boss(c)).db);
+  return c.json(
+    list.map((g) => ({
+      slug: g.slug,
+      name: g.name,
+      owner: g.owner,
+      ownerEmail: g.owner_email,
+      members: g.members,
+      createdAt: g.created_at,
+      stopped: !!g.suspended_at,
+    })),
+  );
+});
+groupRoutes.post("/all/:slug/:what{stop|resume}", async (c) => {
+  const { db } = await boss(c);
+  await suspendGroup(db, c.req.param("slug"), c.req.param("what") === "stop");
+  return c.json({ ok: true });
 });
 
 groupRoutes.get("/applications", async (c) => {

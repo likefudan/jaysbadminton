@@ -54,6 +54,14 @@ const sponsorListeners = new Set<(s: Sponsor | null) => void>();
 let autoJoin = false;
 const autoJoinListeners = new Set<(on: boolean) => void>();
 
+// One website for many groups (/g/<slug>): 我的 then has a way to 「我的群」.
+let manyGroups = false;
+const manyListeners = new Set<(on: boolean) => void>();
+
+// The 超级管理员 has stopped this group.
+let stopped = false;
+const stoppedListeners = new Set<(on: boolean) => void>();
+
 function load() {
   if (!loading)
     loading = api<{
@@ -65,6 +73,8 @@ function load() {
       icon?: string | null;
       sponsor?: Sponsor | null;
       autoJoin?: boolean;
+      groups?: boolean;
+      stopped?: boolean;
     }>("/api/public/site")
       .then((r) => {
         setSiteTitle(r.title);
@@ -85,6 +95,10 @@ function load() {
         sponsorListeners.forEach((l) => l(sponsor));
         autoJoin = !!r.autoJoin;
         autoJoinListeners.forEach((l) => l(autoJoin));
+        manyGroups = !!r.groups;
+        manyListeners.forEach((l) => l(manyGroups));
+        stopped = !!r.stopped;
+        stoppedListeners.forEach((l) => l(stopped));
       })
       .catch(() => {
         // The defaults stand: the site's name and theme just stay as they were.
@@ -123,6 +137,30 @@ export function useAutoJoin(): boolean {
     load();
     setOn(autoJoin);
     return () => void autoJoinListeners.delete(setOn);
+  }, []);
+  return on;
+}
+
+/** Whether this website holds many groups, with 「我的群」 at /groups. */
+export function useManyGroups(): boolean {
+  const [on, setOn] = useState(manyGroups);
+  useEffect(() => {
+    manyListeners.add(setOn);
+    load();
+    setOn(manyGroups);
+    return () => void manyListeners.delete(setOn);
+  }, []);
+  return on;
+}
+
+/** Whether this group has been stopped: every page then only says so (main.tsx). */
+export function useStopped(): boolean {
+  const [on, setOn] = useState(stopped);
+  useEffect(() => {
+    stoppedListeners.add(setOn);
+    load();
+    setOn(stopped);
+    return () => void stoppedListeners.delete(setOn);
   }, []);
   return on;
 }

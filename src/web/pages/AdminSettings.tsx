@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import { go, herePath } from "../base";
+import { BASE, go, herePath } from "../base";
 import {
   AI_DAILY_CAP_MAX,
   AI_EFFORTS,
@@ -436,7 +436,9 @@ function PasswordCard(props: { base: string }) {
           {t("保存新密码")}
         </button>
         <p class="muted small">
-          {t("修改后所有设备都会退出登录。忘记密码时，改 GitHub 里的 ADMIN_PASSWORD 并重新部署即可重置。")}
+          {BASE
+            ? t("修改后所有设备都会退出登录。忘记密码时，请联系网站维护者。")
+            : t("修改后所有设备都会退出登录。忘记密码时，改 GitHub 里的 ADMIN_PASSWORD 并重新部署即可重置。")}
         </p>
       </form>
     </Card>

@@ -6,13 +6,15 @@ import { Home } from "./pages/Home";
 import { Member, MemberProfilePage } from "./pages/Member";
 import { Account, AccountBoards, AccountProfile } from "./pages/Account";
 import { NotFound } from "./pages/NotFound";
+import { Card, Page } from "./components";
+import { useSiteTitle, useStopped } from "./site";
 import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
 import { noZoomInApp } from "./noZoom";
 import { full, inner, SCOPE, startBase } from "./base";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
-import { addMessages, chosenLang, listeners, useActiveLang } from "./i18n";
+import { addMessages, chosenLang, listeners, t, useActiveLang } from "./i18n";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./styles.css";
@@ -111,6 +113,39 @@ function RouterHandle() {
   return null;
 }
 
+function Pages() {
+  const title = useSiteTitle();
+  if (useStopped())
+    return (
+      <Page title={title}>
+        <Card>
+          <p>{t("这个群已经停用，有问题请联系网站维护者。")}</p>
+        </Card>
+      </Page>
+    );
+  return (
+    <Router>
+      <Route path="/" component={Home} />
+      <Route path="/join" component={Account} />
+      <Route path="/recover" component={Account} />
+      <Route path="/login" component={Account} />
+      <Route path="/me" component={Account} />
+      <Route path="/me/profile" component={AccountProfile} />
+      <Route path="/me/boards" component={AccountBoards} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/groups" component={Groups} />
+      <Route path="/groups/:page" component={Groups} />
+      <Route path="/e/:code" component={EventPage} />
+      <Route path="/m/:token" component={Member} />
+      <Route path="/m/:token/profile" component={MemberProfilePage} />
+      <Route path="/admin" component={AdminSetup} />
+      <Route path="/admin/:token" component={Admin} />
+      <Route default component={NotFound} />
+    </Router>
+  );
+}
+
 function App() {
   return (
     <LocationProvider scope={SCOPE}>
@@ -118,25 +153,7 @@ function App() {
         <RouterHandle />
         <Localized>
           <PullToRefresh />
-          <Router>
-            <Route path="/" component={Home} />
-            <Route path="/join" component={Account} />
-            <Route path="/recover" component={Account} />
-            <Route path="/login" component={Account} />
-            <Route path="/me" component={Account} />
-            <Route path="/me/profile" component={AccountProfile} />
-            <Route path="/me/boards" component={AccountBoards} />
-            <Route path="/privacy" component={Privacy} />
-            <Route path="/terms" component={Terms} />
-            <Route path="/groups" component={Groups} />
-            <Route path="/groups/:page" component={Groups} />
-            <Route path="/e/:code" component={EventPage} />
-            <Route path="/m/:token" component={Member} />
-            <Route path="/m/:token/profile" component={MemberProfilePage} />
-            <Route path="/admin" component={AdminSetup} />
-            <Route path="/admin/:token" component={Admin} />
-            <Route default component={NotFound} />
-          </Router>
+          <Pages />
         </Localized>
       </InGroup>
     </LocationProvider>

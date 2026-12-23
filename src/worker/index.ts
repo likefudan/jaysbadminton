@@ -45,6 +45,7 @@ import { withBoot } from "./boot";
 import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
 import { basePath, groupRequest } from "./groupEnv";
+import { noteGroup } from "./newGroup";
 import { lotteryCron } from "./lottery";
 
 // A site with its own icon colour (sites.json "icon") gets its icons from public/site-icons/<colour>/,
@@ -78,6 +79,15 @@ app.use("*", async (c, next) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.header(name, value);
   if (isStaging(c.env)) c.header("X-Robots-Tag", "noindex, nofollow");
 });
+
+// A group the 超级管理员 has stopped answers only what a page needs to say so, and signing out.
+const STOPPED_TOO = ["/api/public/site", "/api/auth/session", "/api/auth/logout"];
+for (const path of ["/api/*", "/export/*"])
+  app.use(path, async (c, next) => {
+    if (c.env.GROUP?.suspended && !STOPPED_TOO.includes(c.req.path))
+      throw new HttpError(403, "group_stopped", "这个群已经停用，有问题请联系网站维护者");
+    await next();
+  });
 
 // The icons in this site's colour, when it has its own.
 for (const file of SITE_ICON_FILES)
@@ -205,7 +215,10 @@ app.get("/manifest.webmanifest", async (c) => {
 // Link previews for WeChat and friends: the app shell with this page's title and summary.
 app.get("/", async (c) => withBoot(c, await sharePage(c.env, c.req.raw, await homeMeta(c.env))));
 app.get("/e/:code", async (c) =>
-  withBoot(c, await sharePage(c.env, c.req.raw, await eventMeta(c.env, c.req.param("code")))),
+  withBoot(
+    c,
+    await sharePage(c.env, c.req.raw, c.env.GROUP?.suspended ? null : await eventMeta(c.env, c.req.param("code"))),
+  ),
 );
 
 app.route("/api/developer", developerRoutes);
@@ -242,7 +255,11 @@ export default {
   async fetch(request: Request, siteEnv: Env, ctx: ExecutionContext) {
     const env = withStore(siteEnv);
     const group = await groupRequest(request, env);
-    return group ? app.fetch(group.request, group.env, ctx) : app.fetch(request, env, ctx);
+    if (!group) return app.fetch(request, env, ctx);
+    const res = await app.fetch(group.request, group.env, ctx);
+    if (request.method !== "GET" && request.method !== "HEAD" && res.ok)
+      ctx.waitUntil(noteGroup(env, group.env).catch((err) => console.error("noting a group's members failed:", err)));
+    return res;
   },
   async scheduled(_controller, siteEnv, _ctx) {
     const env = withStore(siteEnv);

@@ -537,9 +537,9 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   "请先用 Google 登录": { tw: "請先用 Google 登入", en: "Please sign in with Google first" },
   请填写正确的邮箱: { tw: "請填寫正確的信箱", en: "Enter a valid email address" },
   你没有审核的权限: { tw: "你沒有審核的權限", en: "You can't review applications" },
-  只有超级管理员能指定审核员: {
-    tw: "只有超級管理員能指定審核員",
-    en: "Only the super admin can choose reviewers",
+  只有超级管理员能做这个操作: {
+    tw: "只有超級管理員能做這個操作",
+    en: "Only the super admin can do this",
   },
   "不能审核自己的申请，请等其他人处理": {
     tw: "不能審核自己的申請，請等其他人處理",
@@ -554,6 +554,11 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這個網址已經有人用了，請換一個",
     en: "This address is taken. Choose another.",
   },
+  "这个群已经停用，有问题请联系网站维护者": {
+    tw: "這個群已經停用，有問題請聯絡網站維護者",
+    en: "This group has been stopped. Contact the site's maintainer with any questions.",
+  },
+  找不到这个群: { tw: "找不到這個群", en: "No such group" },
   请选择群的颜色: { tw: "請選擇群的顏色", en: "Choose the group's colour" },
   要先申请并通过审核才能建群: {
     tw: "要先申請並通過審核才能建群",
