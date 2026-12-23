@@ -533,6 +533,18 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這個申請已經處理過了，請重新整理頁面",
     en: "This application has already been decided. Refresh the page.",
   },
+  "请先同意《群主须知》": { tw: "請先同意《群主須知》", en: "Please agree to the Owner's guidelines first" },
+  "请先用 Google 登录": { tw: "請先用 Google 登入", en: "Please sign in with Google first" },
+  请填写正确的邮箱: { tw: "請填寫正確的信箱", en: "Enter a valid email address" },
+  你没有审核的权限: { tw: "你沒有審核的權限", en: "You can't review applications" },
+  只有超级管理员能指定审核员: {
+    tw: "只有超級管理員能指定審核員",
+    en: "Only the super admin can choose reviewers",
+  },
+  "不能审核自己的申请，请等其他人处理": {
+    tw: "不能審核自己的申請，請等其他人處理",
+    en: "You can't review your own application. Someone else has to.",
+  },
   "网址只能用小写英文、数字和中间的 -": {
     tw: "網址只能用小寫英文、數字和中間的 -",
     en: "The address can only have lowercase letters, numbers and - in between",

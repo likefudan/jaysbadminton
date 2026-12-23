@@ -22,11 +22,12 @@ beforeEach(async () => {
 
 const account = (name: string) =>
   accountFor(db, { provider: "google", sub: `sub-${name}`, email: `${name}@Example.com`, name });
+const BY = "boss@example.com";
 const FORM = { groupName: " Sunnyvale  周末羽毛球 ", place: "Sunnyvale", size: "10-30", intro: "每周六下午" };
 const GROUP = { name: "Sunnyvale 周末羽毛球", slug: "sv-weekend", theme: "minimal-coral" };
 const approved = async (name: string) => {
   const a = await account(name);
-  await decide(db, (await apply(db, a.id, FORM)).id, true);
+  await decide(db, (await apply(db, a.id, FORM)).id, true, BY);
   return a;
 };
 
@@ -46,8 +47,8 @@ describe("the directory of all groups", () => {
     await expect(apply(db, a.id, FORM)).rejects.toThrow("你已经有一个建群申请了");
     const [waiting] = await applications(db, "pending");
     expect(waiting).toMatchObject({ name: "kevin", email: "kevin@example.com", size: "10-30" });
-    await decide(db, waiting!.id, false);
-    await expect(decide(db, waiting!.id, true)).rejects.toThrow("已经处理过了");
+    await decide(db, waiting!.id, false, BY);
+    await expect(decide(db, waiting!.id, true, BY)).rejects.toThrow("已经处理过了");
     expect(await applications(db, "pending")).toEqual([]);
     expect(await applications(db, "rejected")).toHaveLength(1);
     await apply(db, a.id, FORM); // refused once, may try again
@@ -69,7 +70,7 @@ describe("the directory of all groups", () => {
     await expect(createGroup(db, a.id, GROUP)).rejects.toThrow("要先申请并通过审核");
     const { id } = await apply(db, a.id, FORM);
     await expect(createGroup(db, a.id, GROUP)).rejects.toThrow("要先申请并通过审核");
-    await decide(db, id, true);
+    await decide(db, id, true, BY);
     await expect(apply(db, a.id, FORM)).rejects.toThrow("你已经有一个建群申请了");
     const g = await createGroup(db, a.id, GROUP);
     expect(await groupBySlug(db, "sv-weekend")).toEqual(g);

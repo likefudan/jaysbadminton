@@ -19,6 +19,9 @@ export interface Env {
    *  BACKUP_KEY (groupBackup.ts). No backups while either is missing. */
   BACKUPS?: R2Bucket;
   GROUP_BACKUP_KEY?: string;
+  /** The 超级管理员's Google email: approves groups and names the 审核员 (routes/groups.ts). CI takes it
+   *  from the GitHub secret OPS_EMAIL, as for the release site. */
+  SUPER_ADMIN_EMAIL?: string;
   /** One alarm per event for its reminder and deadline (see deadlines.ts). */
   DEADLINES: DurableObjectNamespace<DeadlineAlarm>;
   /** Sends a push backlog one batch a second (see push.ts). */

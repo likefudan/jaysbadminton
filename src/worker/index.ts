@@ -30,6 +30,7 @@ import { SECURITY_HEADERS } from "../shared/security";
 import { checkExportKey } from "./sheets";
 import { handleUpdate, upgradeCommands, upgradeWebhookSecret, webhookSecret } from "./telegram";
 import { adminRoutes } from "./routes/admin";
+import { groupRoutes } from "./routes/groups";
 import { memberRoutes } from "./routes/member";
 import { publicRoutes } from "./routes/public";
 import { googleRoutes } from "./googleAuth";
@@ -206,6 +207,7 @@ app.route("/api/hub", hubRoutes);
 app.route("/api/m", memberRoutes);
 app.route("/api/admin", adminRoutes);
 app.route("/api/ops", opsRoutes);
+app.route("/api/groups", groupRoutes);
 
 // Every other page of the app (/me, /admin/…, /board, an address nobody knows): the same app, which
 // finds the page itself. Not for a file that is gone (an old /assets/ script after a release), nor the API.

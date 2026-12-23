@@ -51,6 +51,7 @@ function later<T>(load: () => Promise<T>): () => Promise<T> {
     });
 }
 const adminPages = later(() => import("./pages/adminPages"));
+const groupPages = later(() => import("./pages/Groups"));
 const legalPages = later(() => import("./pages/Legal"));
 /**
  * The page once its code is here, nothing until then. Not preact-iso's lazy(): a route that
@@ -76,6 +77,7 @@ function page<M, P>(load: () => Promise<M>, pick: (m: M) => ComponentType<P>) {
 }
 const Admin = page(adminPages, (m) => m.Admin);
 const AdminSetup = page(adminPages, (m) => m.AdminSetup);
+const Groups = page(groupPages, (m) => m.Groups);
 const Privacy = page(legalPages, (m) => m.Privacy);
 const Terms = page(legalPages, (m) => m.Terms);
 
@@ -114,6 +116,8 @@ function App() {
           <Route path="/me/boards" component={AccountBoards} />
           <Route path="/privacy" component={Privacy} />
           <Route path="/terms" component={Terms} />
+          <Route path="/groups" component={Groups} />
+          <Route path="/groups/:page" component={Groups} />
           <Route path="/e/:code" component={EventPage} />
           <Route path="/m/:token" component={Member} />
           <Route path="/m/:token/profile" component={MemberProfilePage} />

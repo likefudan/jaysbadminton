@@ -100,6 +100,9 @@ if (process.env.ANTHROPIC_API_KEY) secrets.ANTHROPIC_API_KEY = process.env.ANTHR
 if (target === "staging" && process.env.BACKUP_KEY)
   secrets.GROUP_BACKUP_KEY = groupBackupKey(process.env.BACKUP_KEY, "staging");
 
+// Who approves groups on the shared website (src/worker/routes/groups.ts), tried on the test site first.
+if (target === "staging" && process.env.OPS_EMAIL) secrets.SUPER_ADMIN_EMAIL = process.env.OPS_EMAIL;
+
 if (!existing.has("TOKEN_KEY")) {
   if (backup) {
     console.log(`Restoring TOKEN_KEY from ${backupName}`);
