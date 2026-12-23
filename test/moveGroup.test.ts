@@ -158,10 +158,10 @@ describe("the website of all groups", () => {
     expect(await groupBySlug(db, "sbbc")).toBeNull();
 
     const name = await file(groupKey(all.TOKEN_KEY, ID));
-    const { status, data } = await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name });
+    const { status, data } = await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name, icon: "blue" });
     expect({ status, data }).toEqual({ status: 200, data: { rows: 5, members: 1, owner: true, ownBot: false } });
     const site_ = await (await ask(all, "/g/sbbc/api/public/site")).json();
-    expect(site_).toMatchObject({ title: "南湾" });
+    expect(site_).toMatchObject({ title: "南湾", icon: "blue" });
     const ann = await db.prepare("SELECT id FROM accounts WHERE sub = 'g-ann'").first<{ id: string }>();
     expect(await groupsOf(db, ann!.id)).toMatchObject([{ slug: "sbbc", role: "owner" }]);
     expect((await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name })).data.error).toContain("taken");

@@ -140,7 +140,10 @@ const extraSites = () =>
   Object.fromEntries(
     JSON.parse(readFileSync(new URL("../sites.json", import.meta.url), "utf8"))
       .filter((s) => !s.groups)
-      .map((s) => [s.id, { database: `jaysbadminton-${s.id}`, origin: `https://${s.domain}`, name: s.name }]),
+      .map((s) => [
+        s.id,
+        { database: `jaysbadminton-${s.id}`, origin: `https://${s.domain}`, name: s.name, icon: s.icon },
+      ]),
   );
 const SITES = {
   jays: { database: "jaysbadminton-wnam", origin: "https://jaysbadminton.llmat.dev", name: "Jay's 羽毛球" },
@@ -250,7 +253,7 @@ async function main(id, mode) {
       const name = `${group}/${new Date().toISOString().replace(/[-:]/g, "")}.json.gz.enc`;
       writeFileSync(join(away, "file.enc"), sealed(dump, name, fileKey));
       wrangler("r2", "object", "put", `${bucket}/${name}`, "--file", join(away, "file.enc"), "--remote");
-      const done = await ops({ action: "adopt", slug, title: site.name, name });
+      const done = await ops({ action: "adopt", slug, title: site.name, name, icon: site.icon });
       if (done.rows !== rows) throw new Error(`${done.rows} of ${rows} rows arrived`);
       console.log(`${to}/g/${slug}: ${done.rows} rows, ${done.members} members who sign in`);
       if (!done.owner)

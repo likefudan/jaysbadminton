@@ -51,6 +51,8 @@ export interface Group {
   owner_id: string | null;
   created_at: string;
   suspended_at: string | null;
+  /** Its own icon colour (public/site-icons/), or null for the usual icon. */
+  icon: string | null;
 }
 
 export function directory(env: Env): D1Database {

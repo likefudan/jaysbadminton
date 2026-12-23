@@ -117,7 +117,7 @@ const ADOPTED = /^moved-[a-z0-9-]+$/;
 
 export async function adoptGroup(
   site: BackupEnv,
-  is: { id: string; slug: string; name: string; file: string },
+  is: { id: string; slug: string; name: string; file: string; icon?: string },
 ): Promise<{ rows: number; members: number; owner: boolean; ownBot: boolean }> {
   const db = directory(site);
   if (!ADOPTED.test(is.id) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(is.slug) || is.slug.length > 30)
@@ -138,8 +138,8 @@ export async function adoptGroup(
       if (enc) await decryptToken(enc, env.TOKEN_KEY);
     await syncEnvPassword(env);
     await db
-      .prepare("INSERT INTO groups (id, slug, name, theme, owner_id, created_at) VALUES (?, ?, ?, ?, NULL, ?)")
-      .bind(is.id, is.slug, s.site_title || is.name, normalizeTheme(s.theme), now())
+      .prepare("INSERT INTO groups (id, slug, name, theme, owner_id, created_at, icon) VALUES (?, ?, ?, ?, NULL, ?, ?)")
+      .bind(is.id, is.slug, s.site_title || is.name, normalizeTheme(s.theme), now(), is.icon ?? null)
       .run();
     await noteGroup(site, env);
     const { members } = (await db

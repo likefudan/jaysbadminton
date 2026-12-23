@@ -5,7 +5,7 @@ name: Move group
 #   move   the old website takes no changes for a few minutes, then leads to the new address
 #   undo   the old website is open again as it was; what was changed at the new address since is lost
 # staging is the rehearsal: made-up data, to /g/rehearsal on the test site.
-# Both websites must run a release that knows how (v2026.12.24 or later).
+# Both websites must run a release that knows how (one with src/worker/moved.ts).
 on:
   workflow_dispatch:
     inputs:
