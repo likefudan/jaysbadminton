@@ -73,7 +73,7 @@ Nobody has a site password except the Owner. A member is identified either by th
 
 ## Data model
 
-D1 (SQLite) holds the tables below. Money is stored as integer cents, times as UTC ISO strings and shown in America/Los\_Angeles. Schema changes ship as numbered migrations in `migrations/`. `src/worker/groupDb.ts` can hold the same tables in a Durable Object per group instead (`GroupStore`; it runs the same migrations itself on first use), behind the part of D1's API the code uses; no site has it on yet, and CI runs every unit test on both.
+D1 (SQLite) holds the tables below. Money is stored as integer cents, times as UTC ISO strings and shown in America/Los\_Angeles. Schema changes ship as numbered migrations in `migrations/`. `src/worker/groupDb.ts` can hold the same tables in a Durable Object per group instead (`GroupStore`; it runs the same migrations itself on first use), behind the part of D1's API the code uses; no site has it on yet, and CI runs every unit test on both. `src/worker/directory.ts` is the directory for one website holding every group: accounts, groups and their addresses, who is in which, and applications to start a group (`migrations-directory/`); no page uses it yet.
 
 | Table | Key columns | Notes |
 | --- | --- | --- |

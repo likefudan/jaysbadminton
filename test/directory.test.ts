@@ -1,0 +1,119 @@
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  accountFor,
+  applications,
+  apply,
+  createGroup,
+  decide,
+  directory,
+  forgetAccount,
+  groupBySlug,
+  groupsOf,
+  noteMember,
+  slugFree,
+  slugProblem,
+} from "../src/worker/directory";
+
+const db = directory(env);
+beforeEach(async () => {
+  await db.batch(["applications", "memberships", "groups", "accounts"].map((t) => db.prepare(`DELETE FROM ${t}`)));
+});
+
+const account = (name: string) =>
+  accountFor(db, { provider: "google", sub: `sub-${name}`, email: `${name}@Example.com`, name });
+const FORM = { groupName: " Sunnyvale  周末羽毛球 ", place: "Sunnyvale", size: "10-30", intro: "每周六下午" };
+const GROUP = { name: "Sunnyvale 周末羽毛球", slug: "sv-weekend", theme: "minimal-coral" };
+const approved = async (name: string) => {
+  const a = await account(name);
+  await decide(db, (await apply(db, a.id, FORM)).id, true);
+  return a;
+};
+
+describe("the directory of all groups", () => {
+  it("knows an account by its provider's number, and follows its email and name", async () => {
+    const a = await account("kevin");
+    expect(a.email).toBe("kevin@example.com");
+    const again = await accountFor(db, { provider: "google", sub: "sub-kevin", email: "new@example.com", name: "K" });
+    expect(again).toEqual({ ...a, email: "new@example.com", name: "K" });
+    const apple = await accountFor(db, { provider: "apple", sub: "sub-kevin", email: "new@example.com", name: "K" });
+    expect(apple.id).not.toBe(a.id);
+  });
+
+  it("takes one application at a time, and lists it with who applied", async () => {
+    const a = await account("kevin");
+    expect((await apply(db, a.id, FORM)).group_name).toBe("Sunnyvale 周末羽毛球");
+    await expect(apply(db, a.id, FORM)).rejects.toThrow("你已经有一个建群申请了");
+    const [waiting] = await applications(db, "pending");
+    expect(waiting).toMatchObject({ name: "kevin", email: "kevin@example.com", size: "10-30" });
+    await decide(db, waiting!.id, false);
+    await expect(decide(db, waiting!.id, true)).rejects.toThrow("已经处理过了");
+    expect(await applications(db, "pending")).toEqual([]);
+    expect(await applications(db, "rejected")).toHaveLength(1);
+    await apply(db, a.id, FORM); // refused once, may try again
+  });
+
+  it.each([
+    [{ groupName: " " }, "请填写群名称"],
+    [{ groupName: "群".repeat(31) }, "群名称最多 30 个字"],
+    [{ place: "" }, "请填写在哪里打球"],
+    [{ intro: 5 }, "请介绍一下你的群"],
+    [{ size: "2" }, "请选择大概多少人"],
+  ])("refuses the application %j", async (part, message) => {
+    const a = await account("kevin");
+    await expect(apply(db, a.id, { ...FORM, ...part })).rejects.toThrow(message);
+  });
+
+  it("lets an approved account make one group, as its Owner", async () => {
+    const a = await account("kevin");
+    await expect(createGroup(db, a.id, GROUP)).rejects.toThrow("要先申请并通过审核");
+    const { id } = await apply(db, a.id, FORM);
+    await expect(createGroup(db, a.id, GROUP)).rejects.toThrow("要先申请并通过审核");
+    await decide(db, id, true);
+    await expect(apply(db, a.id, FORM)).rejects.toThrow("你已经有一个建群申请了");
+    const g = await createGroup(db, a.id, GROUP);
+    expect(await groupBySlug(db, "sv-weekend")).toEqual(g);
+    expect(await groupsOf(db, a.id)).toEqual([{ ...g, role: "owner", pending: 0 }]);
+    await expect(createGroup(db, a.id, { ...GROUP, slug: "second" })).rejects.toThrow("要先申请并通过审核");
+    expect(await groupBySlug(db, "second")).toBeNull();
+    expect((await applications(db, "approved"))[0]).toMatchObject({ group_id: g.id });
+  });
+
+  it("makes one group even when asked twice at once", async () => {
+    const a = await approved("kevin");
+    const tries = await Promise.allSettled(["one-a", "one-b"].map((slug) => createGroup(db, a.id, { ...GROUP, slug })));
+    expect(tries.map((t) => t.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(await groupsOf(db, a.id)).toHaveLength(1);
+  });
+
+  it("keeps the approval when the address is taken", async () => {
+    await createGroup(db, (await approved("kevin")).id, GROUP);
+    const b = await approved("vivian");
+    expect(await slugFree(db, "sv-weekend")).toBe(false);
+    await expect(createGroup(db, b.id, GROUP)).rejects.toThrow("这个网址已经有人用了");
+    expect((await createGroup(db, b.id, { ...GROUP, slug: "early-birds" })).owner_id).toBe(b.id);
+  });
+
+  it("checks a group's address", () => {
+    for (const ok of ["sv-weekend", "abc", "a1b", "x".repeat(30)]) expect(slugProblem(ok), ok).toBeNull();
+    for (const bad of ["ab", "x".repeat(31), "-abc", "abc-", "a--b", "Abc", "a_b", "群abc", "", "admin", "sbbc"])
+      expect(slugProblem(bad), bad).not.toBeNull();
+  });
+
+  it("follows who is in a group, and forgets an account but not the group it owned", async () => {
+    const kevin = await approved("kevin");
+    const g = await createGroup(db, kevin.id, GROUP);
+    const lily = await account("lily");
+    await noteMember(db, g.id, lily.id, { role: "member", pending: true });
+    expect(await groupsOf(db, lily.id)).toMatchObject([{ slug: "sv-weekend", role: "member", pending: 1 }]);
+    await noteMember(db, g.id, lily.id, { role: "admin", pending: false });
+    expect(await groupsOf(db, lily.id)).toMatchObject([{ role: "admin", pending: 0 }]);
+    await noteMember(db, g.id, lily.id, null);
+    expect(await groupsOf(db, lily.id)).toEqual([]);
+
+    await forgetAccount(db, kevin.id);
+    expect(await groupBySlug(db, "sv-weekend")).toMatchObject({ owner_id: null });
+    expect(await applications(db, "approved")).toEqual([]);
+    expect(await groupsOf(db, kevin.id)).toEqual([]);
+  });
+});

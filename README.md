@@ -143,6 +143,7 @@ npm run lint                  # Biome; `npm run format` fixes what it can
 | `src/web/` | Preact single-page app (built by Vite into `dist/web`), pages in `pages/`, translations in `i18n.ts`, `messages.ts`, `adminMessages.ts` |
 | `src/shared/` | Code used by both sides: types, settlement, time, rules, themes, calendar |
 | `migrations/` | Numbered D1 SQL migrations |
+| `migrations-directory/` | The same for the directory of all groups (`src/worker/directory.ts`), not deployed yet |
 | `ops/` | The release admin site (its own Worker) |
 | `test/`, `e2e/` | Vitest tests, Playwright tests |
 | `scripts/` | CI helpers: D1 lookup, secrets sync, backups, release plan and notes, migration checks, smoke test, local test server |

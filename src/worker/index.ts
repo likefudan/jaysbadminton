@@ -8,7 +8,7 @@ import { endDueNoFeeEvents } from "./noFee";
 import { archiveUnsettled } from "./settleDeadline";
 import { syncAllDeadlines } from "./deadlines";
 export { DeadlineAlarm } from "./deadlines";
-export { GroupStore } from "./groupDb";
+export { DirectoryStore, GroupStore } from "./groupDb";
 export { PushSender } from "./push";
 import { errorText, requestLang } from "./errorText";
 import { HttpError, readJson } from "./http";

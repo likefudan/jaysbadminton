@@ -12,6 +12,7 @@ declare global {
       DEADLINES: DurableObjectNamespace<import("../src/worker/deadlines").DeadlineAlarm>;
       PUSH: DurableObjectNamespace<import("../src/worker/push").PushSender>;
       GROUPS: DurableObjectNamespace<import("../src/worker/groupDb").GroupStore>;
+      DIRECTORY: DurableObjectNamespace<import("../src/worker/groupDb").DirectoryStore>;
       DB_STORE?: string;
       ASSETS: Fetcher;
       TEST_MIGRATIONS: D1Migration[];
