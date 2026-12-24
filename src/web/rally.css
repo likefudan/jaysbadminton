@@ -1009,3 +1009,21 @@ button.hub-choice {
 .hub-pick.open .chevron {
   transform: rotate(90deg);
 }
+
+/* 模型单价 (pages/ManageSettings.tsx): a model, its two prices side by side, and the way to drop it. */
+.rl-price-two {
+  display: flex;
+  gap: 10px;
+}
+.rl-price-two > * {
+  flex: 1;
+  min-width: 0;
+}
+.rl-price-del {
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+  color: var(--rl-bad);
+  font-size: 14px;
+  font-weight: 700;
+}

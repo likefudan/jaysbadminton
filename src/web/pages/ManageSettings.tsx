@@ -42,6 +42,14 @@ interface Site {
   budget: number | null;
   /** The 卡路里 Shortcut every group's members install. */
   shortcut: { url: string; version: number };
+  /** Each model with a price, the site's own or the list's. */
+  prices: {
+    model: string;
+    input: number;
+    output: number;
+    own: boolean;
+    list: { input: number; output: number } | null;
+  }[];
   /** Groups that are open, and how many have a limit of their own. */
   groups: number;
   own: number;
@@ -72,6 +80,15 @@ export function SiteSettings({ tabs }: Page) {
                   s.budget ? t("每月 {money}", { money: usd(s.budget) }) : t("没有设预算"),
                 ].join(" · ")}
                 href={`${HERE}/limits`}
+              />
+              <Row
+                label={t("模型单价")}
+                sub={
+                  s.prices.some((p) => p.own)
+                    ? t("{n} 个模型用自己填的单价", { n: s.prices.filter((p) => p.own).length })
+                    : t("都按公开价估算")
+                }
+                href={`${HERE}/prices`}
               />
             </div>
             <div class="rl-list">
@@ -388,6 +405,131 @@ function GroupLimitForm(props: { aiCap: number | null; siteCap: number; at: stri
         {t("保存")}
       </button>
       <p class="rl-note">{t("群主和管理员在「群概况」里看得到这个上限，但不能改。一分钟内生效。")}</p>
+    </form>
+  );
+}
+
+interface PriceRow {
+  model: string;
+  input: string;
+  output: string;
+}
+const amount = (text: string): number | null => {
+  const n = Number(text);
+  return text.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= 10_000 ? n : null;
+};
+
+/**
+ * 模型单价: what a million tokens cost on each model, which the AI 花销 everywhere is worked out with. The
+ * list's prices are Claude's public ones; a model without one (GPT, Grok…) shows tokens only until it
+ * gets one here, and one billed differently can be given the bill's price.
+ */
+export function SitePrices({ tabs, reload }: Page) {
+  const [site] = useApi<Site>("/api/groups/settings");
+  return (
+    <Screen title={t("模型单价")} back={[HERE, t("全站设置")]} tabs={tabs}>
+      <Wait result={site}>{(s) => <PricesForm site={s} reload={reload} />}</Wait>
+    </Screen>
+  );
+}
+function PricesForm({ site, reload }: { site: Site; reload: () => void }) {
+  const [rows, setRows] = useState<PriceRow[]>(
+    site.prices.filter((p) => p.own).map((p) => ({ model: p.model, input: String(p.input), output: String(p.output) })),
+  );
+  const [saved, setSaved] = useState(false);
+  const { busy, error, run, setError } = useAction();
+  const change = (next: PriceRow[]) => {
+    setRows(next);
+    setSaved(false);
+  };
+  const set = (i: number, part: Partial<PriceRow>) => change(rows.map((r, j) => (j === i ? { ...r, ...part } : r)));
+  // Those the site has no price of its own for go by the list.
+  const listed = site.prices.filter((p) => p.list && !rows.some((r) => r.model.trim() === p.model));
+  async function save(e: Event) {
+    e.preventDefault();
+    const prices: { model: string; input: number; output: number }[] = [];
+    for (const r of rows) {
+      const input = amount(r.input);
+      const output = amount(r.output);
+      if (!r.model.trim()) return setError(t("请填模型的名字"));
+      if (input === null || output === null) return setError(t("单价请填 0–10000 的数"));
+      prices.push({ model: r.model.trim(), input, output });
+    }
+    if (await run(() => api("/api/groups/settings", { prices }))) {
+      setSaved(true);
+      reload();
+    }
+  }
+  return (
+    <form onSubmit={save}>
+      <p class="rl-note">{t("每百万 token 的美元价，输入和输出分开。AI 花销都按这里的单价估算，实际以账单为准。")}</p>
+      {rows.map((r, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: rows are typed into in place and have no other name yet
+        <div class="rl-card rl-price" key={i}>
+          <label class="field">
+            <span>{t("模型")}</span>
+            <input
+              type="text"
+              value={r.model}
+              autocapitalize="off"
+              autocomplete="off"
+              spellcheck={false}
+              placeholder="gpt-5"
+              onInput={(e) => set(i, { model: (e.target as HTMLInputElement).value })}
+            />
+          </label>
+          <div class="rl-price-two">
+            <label class="field">
+              <span>{t("输入")}</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0"
+                value={r.input}
+                onInput={(e) => set(i, { input: (e.target as HTMLInputElement).value })}
+              />
+            </label>
+            <label class="field">
+              <span>{t("输出")}</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0"
+                value={r.output}
+                onInput={(e) => set(i, { output: (e.target as HTMLInputElement).value })}
+              />
+            </label>
+          </div>
+          <button type="button" class="rl-price-del" onClick={() => change(rows.filter((_, j) => j !== i))}>
+            {site.prices.find((p) => p.model === r.model.trim())?.list ? t("改回公开价") : t("删除")}
+          </button>
+        </div>
+      ))}
+      <button type="button" class="rl-more" onClick={() => change([...rows, { model: "", input: "", output: "" }])}>
+        {t("添加一个模型的单价")}
+      </button>
+      <Oops error={error} />
+      <button type="submit" class="rl-big" disabled={busy}>
+        {saved ? t("已保存") : t("保存")}
+      </button>
+      {listed.length > 0 && (
+        <>
+          <h2 class="section-title">{t("按公开价算的模型")}</h2>
+          <div class="rl-list">
+            {listed.map((p) => (
+              <Row
+                key={p.model}
+                label={p.model}
+                sub={t("输入 {input} · 输出 {output}", { input: `$${p.input}`, output: `$${p.output}` })}
+                end={t("改")}
+                onClick={() => change([...rows, { model: p.model, input: String(p.input), output: String(p.output) }])}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </form>
   );
 }

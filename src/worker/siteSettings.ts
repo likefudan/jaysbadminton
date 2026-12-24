@@ -2,12 +2,14 @@ import {
   AI_DAILY_CAP_MAX,
   AI_EFFORTS,
   AI_PROVIDER_NAME,
+  AI_PRICES,
   AI_PROVIDERS,
   AI_SLOT_NAME,
   AI_SLOTS,
   AI_USE_NAME,
   AI_USES,
   type AiEffort,
+  type AiPrices,
   type AiProvider,
 } from "../shared/ai";
 import { toPacific } from "../shared/time";
@@ -125,3 +127,59 @@ export function readAiPicks(ai: unknown): { values: Record<string, string>; said
   }
   return { values, said };
 }
+
+/*
+ * 模型单价 (Ke Li 2026-12-24, the design's 「模型单价」): US$ per million tokens, input and output, for a
+ * model the list in shared/ai.ts has no price for (GPT, Grok…) or has another price for than the bill
+ * shows. Kept as the site's own entries only (ai_prices); a model without one goes by the list.
+ */
+export const PRICE_MAX = 10_000;
+export const PRICES_MAX = 40;
+type OwnPrices = Record<string, { input: number; output: number }>;
+
+function ownPrices(values: Record<string, string>): OwnPrices {
+  try {
+    const kept = JSON.parse(values.ai_prices || "{}") as OwnPrices;
+    return kept && typeof kept === "object" ? kept : {};
+  } catch {
+    return {};
+  }
+}
+/** Every price the money is worked out with: the list's, and the site's own over them. */
+export function sitePrices(values: Record<string, string>): AiPrices {
+  const all: AiPrices = { ...AI_PRICES };
+  for (const [model, p] of Object.entries(ownPrices(values)))
+    all[model] = { name: AI_PRICES[model]?.name ?? model, input: p.input, output: p.output };
+  return all;
+}
+/** For the page: each model with a price, and whether that is the site's own. */
+export function priceList(values: Record<string, string>) {
+  const own = ownPrices(values);
+  return Object.entries(sitePrices(values)).map(([model, p]) => ({
+    model,
+    input: p.input,
+    output: p.output,
+    own: !!own[model],
+    /** The list's price, to go back to. */
+    list: AI_PRICES[model] ? { input: AI_PRICES[model].input, output: AI_PRICES[model].output } : null,
+  }));
+}
+/** The site's own prices as a form sent them: the whole list of them, each a model and two amounts. */
+export function readPrices(v: unknown): { value: string; said: string } {
+  if (!Array.isArray(v) || v.length > PRICES_MAX) throw badRequest("模型单价填得不对");
+  const own: OwnPrices = {};
+  for (const row of v as { model?: unknown; input?: unknown; output?: unknown }[]) {
+    const model = String(row?.model ?? "").trim();
+    if (!MODEL_RE.test(model)) throw badRequest("请填模型的名字");
+    const amount = (n: unknown) => {
+      if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > PRICE_MAX)
+        throw badRequest("单价请填 0–10000 的数");
+      return Math.round(n * 10_000) / 10_000;
+    };
+    own[model] = { input: amount(row.input), output: amount(row.output) };
+  }
+  const said = Object.entries(own).map(([m, p]) => `${m} ${p.input} / ${p.output}`);
+  return { value: JSON.stringify(own), said: said.join("；") || "全部按公开价" };
+}
+/** Read from the directory, for what is worked out there (管理). */
+export const pricesOf = async (db: D1Database) => sitePrices(await allSiteSettings(db));

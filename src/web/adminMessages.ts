@@ -825,6 +825,10 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "按 Anthropic 公開價估算：{prices}。",
     en: "Estimated at Anthropic's public prices: {prices}.",
   },
+  "按网站设置的单价估算：{prices}。": {
+    tw: "按網站設定的單價估算：{prices}。",
+    en: "Estimated at the prices the website has set: {prices}.",
+  },
   "{name} 每百万 token 输入 {input}、输出 {output}": {
     tw: "{name} 每百萬 token 輸入 {input}、輸出 {output}",
     en: "{name}: input {input}, output {output} per million tokens",

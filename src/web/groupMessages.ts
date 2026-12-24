@@ -547,4 +547,22 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "點「加群」填群號，或者掃群的 QR code。用這個帳號（{email}）加入以後，群和活動就會出現在這裡。",
     en: "Tap Join a group to enter its ID, or scan its QR code. Once you have joined with this account ({email}), the group and its events appear here.",
   },
+  // 全站设置 › 模型单价 (pages/ManageSettings.tsx).
+  "{who} 改了模型单价": { tw: "{who} 改了模型單價", en: "{who} changed the model prices" },
+  模型单价: { tw: "模型單價", en: "Model prices" },
+  "{n} 个模型用自己填的单价": { tw: "{n} 個模型用自己填的單價", en: "{n} with a price of your own" },
+  都按公开价估算: { tw: "都按公開價估算", en: "All at list prices" },
+  请填模型的名字: { tw: "請填模型的名稱", en: "Enter the model's name" },
+  "单价请填 0–10000 的数": { tw: "單價請填 0–10000 的數", en: "Enter a price from 0 to 10000" },
+  "每百万 token 的美元价，输入和输出分开。AI 花销都按这里的单价估算，实际以账单为准。": {
+    tw: "每百萬 token 的美元價，輸入和輸出分開。AI 花費都按這裡的單價估算，實際以帳單為準。",
+    en: "US$ per million tokens, input and output apart. AI cost everywhere is estimated with these prices; the bill is what counts.",
+  },
+  输入: { tw: "輸入", en: "Input" },
+  输出: { tw: "輸出", en: "Output" },
+  改回公开价: { tw: "改回公開價", en: "Back to the list price" },
+  添加一个模型的单价: { tw: "新增一個模型的單價", en: "Add a model's price" },
+  按公开价算的模型: { tw: "按公開價算的模型", en: "Models at list prices" },
+  "输入 {input} · 输出 {output}": { tw: "輸入 {input} · 輸出 {output}", en: "Input {input} · output {output}" },
+  改: { tw: "改", en: "Change" },
 };

@@ -1,3 +1,4 @@
+import type { AiPrices } from "../shared/ai";
 import { now } from "./db";
 import { type AiMonth, activityOf, type Figures, rising, spentOn } from "../shared/figures";
 import { toPacific } from "../shared/time";
@@ -5,6 +6,7 @@ import { ICON_COLORS, normalizeTheme, themeById } from "../shared/themes";
 import { type Account, allGroups, type Application, type Group, namedAs } from "./directory";
 import type { Env } from "./env";
 import { badRequest, HttpError, str } from "./http";
+import { pricesOf } from "./siteSettings";
 
 /*
  * 管理 in Rally (Ke Li 2026-12-24), out of the directory: what the 超级管理员 and the 审核员 see of
@@ -63,7 +65,7 @@ async function risingGroups(db: D1Database): Promise<{ slug: string; name: strin
 }
 
 /** What the list of all groups shows of one's figures. */
-export function inShort(g: { figures: string | null; created_at: string }) {
+export function inShort(g: { figures: string | null; created_at: string }, prices?: AiPrices) {
   const f = readFigures(g.figures);
   return {
     // What 群概况 says, where it is there: the directory counts those with an account only.
@@ -73,12 +75,13 @@ export function inShort(g: { figures: string | null; created_at: string }) {
     next: f?.next ?? null,
     events: f?.events ?? 0,
     venues: f?.venues ?? [],
-    ai: spentOn(thisMonth(f?.ai)).cost,
+    ai: spentOn(thisMonth(f?.ai), prices).cost,
   };
 }
 
 /** The whole site's figures, for the 超级管理员: every group's put together. */
 export async function wholeSite(db: D1Database) {
+  const prices = await pricesOf(db);
   const { results } = await db
     .prepare("SELECT slug, name, theme, icon, created_at, suspended_at, figures FROM groups")
     .all<Pick<Group, "slug" | "name" | "theme" | "icon" | "created_at" | "suspended_at" | "figures">>();
@@ -87,7 +90,7 @@ export async function wholeSite(db: D1Database) {
   let events = 0;
   const groups = results.map((g) => {
     const f = readFigures(g.figures);
-    const short = inShort(g);
+    const short = inShort(g, prices);
     if (!g.suspended_at) {
       if (short.activity === "active") active++;
       events += short.events;
@@ -104,7 +107,7 @@ export async function wholeSite(db: D1Database) {
       }
       months.set(m.month, all);
     }
-    return { slug: g.slug, name: g.name, color: groupColor(g), ...spentOn(thisMonth(f?.ai)) };
+    return { slug: g.slug, name: g.name, color: groupColor(g), ...spentOn(thisMonth(f?.ai), prices) };
   });
   return {
     active,
@@ -118,6 +121,7 @@ export async function wholeSite(db: D1Database) {
 /** Groups that play in the city an application names. */
 export async function groupsNear(db: D1Database, place: string) {
   const at = place.toLowerCase();
+  const prices = await pricesOf(db);
   const near = (await allGroups(db)).filter((g) => {
     if (g.suspended_at) return false;
     const cities = [...(readFigures(g.figures)?.venues.map((v) => v.city) ?? []), g.place?.split(/[,，]/)[0] ?? ""];
@@ -128,7 +132,7 @@ export async function groupsNear(db: D1Database, place: string) {
     name: g.name,
     color: groupColor(g),
     members: g.members,
-    ...inShort(g),
+    ...inShort(g, prices),
   }));
 }
 
@@ -162,6 +166,7 @@ export type Did =
   | "ai_models"
   | "ai_cap"
   | "ai_budget"
+  | "ai_prices"
   | "group_cap"
   | "shortcut";
 
@@ -224,6 +229,8 @@ export async function groupNamed(db: D1Database, slug: string): Promise<Group> {
 /** One group: the directory's own figures, how it came to be, and the notes on it. */
 export async function groupDetail(db: D1Database, slug: string) {
   const g = await groupNamed(db, slug);
+  const prices = await pricesOf(db);
+  const figures = readFigures(g.figures);
   const [facts, notes] = await db.batch([
     db
       .prepare(
@@ -245,8 +252,8 @@ export async function groupDetail(db: D1Database, slug: string) {
   ]);
   return {
     group: g,
-    figures: readFigures(g.figures),
-    short: inShort(g),
+    figures: figures && { ...figures, prices },
+    short: inShort(g, prices),
     facts: facts!.results[0] as {
       owner: string | null;
       owner_email: string | null;
