@@ -1,8 +1,9 @@
 export const now = () => new Date().toISOString();
 
 /**
- * On a database made by groupDb(): how many writes went through it. Such a database is made for one
- * request (or one run of a job), so what that request read of the settings holds until it writes.
+ * On a database made by groupDb(): how many writes this isolate has sent to that group's database. Such a
+ * database is made for one request (or one run of a job), so what that request read of the settings
+ * holds until something here writes to the group.
  */
 export const WRITES = Symbol("writes");
 /** A job runs longer than a request: what it read is asked for again after this long. */

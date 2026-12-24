@@ -424,14 +424,22 @@ class Statement {
 }
 
 /** An object's database, with the part of D1's API this code uses. */
+/**
+ * How many writes this isolate has sent to each object, by its id: what was read of one before a
+ * write to it, through whichever groupDb(), may no longer hold (db.ts keeps the settings it read).
+ */
+const writesTo = new Map<string, number>();
+
 export function groupDb(ns: DurableObjectNamespace<SqlStore>, group: string): D1Database {
+  const id = ns.idFromName(group).toString();
   const run = (queries: Query[]) => {
-    // What was read before a write may no longer hold (db.ts keeps the settings a request has read).
-    if (!queries.every((q) => READ.test(q.sql))) db[WRITES]++;
+    if (!queries.every((q) => READ.test(q.sql))) writesTo.set(id, (writesTo.get(id) ?? 0) + 1);
     return send(ns, group, queries);
   };
   const db = {
-    [WRITES]: 0,
+    get [WRITES]() {
+      return writesTo.get(id) ?? 0;
+    },
     prepare: (sql: string) => new Statement(run, { sql, params: [] }),
     batch: async (statements: Statement[]) => run(statements.map((s) => s.query)),
   };

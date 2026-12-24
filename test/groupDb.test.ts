@@ -74,11 +74,15 @@ describe("a group's own database", () => {
     // Its own write, by whatever statement: asked again.
     await db.prepare("DELETE FROM settings WHERE key = 'greeting'").run();
     expect(await getSettings(db, ["theme", "greeting"])).toEqual({ theme: "b" });
-    // Another request's database starts afresh.
+    // Another request's database starts afresh, and what it writes is seen here too.
     await runInDurableObject(stub, async (_o, state) => {
       state.storage.sql.exec("UPDATE settings SET value = 'c' WHERE key = 'theme'");
     });
-    expect(await getSettings(groupDb(env.GROUPS, `test-${n}`), ["theme"])).toEqual({ theme: "c" });
+    const other = groupDb(env.GROUPS, `test-${n}`);
+    expect(await getSettings(other, ["theme"])).toEqual({ theme: "c" });
+    expect(await getSettings(db, ["theme"])).toEqual({ theme: "b" });
+    await setSetting(other, "theme", "d").run();
+    expect(await getSettings(db, ["theme"])).toEqual({ theme: "d" });
   });
 
   it("keeps groups apart", async () => {
