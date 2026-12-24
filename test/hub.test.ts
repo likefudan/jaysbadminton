@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { localToUtc } from "../src/shared/time";
 import worker from "../src/worker/index";
+import { hubGroupsLeftOut } from "../src/worker/hub";
 import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
 import { setSetting } from "../src/worker/db";
 import type { Env } from "../src/worker/env";
@@ -219,5 +220,35 @@ describe("what a site tells the 总入口", () => {
     ({ data } = await ask(await question("alice@gmail.com")));
     expect(data.events[0]).toMatchObject({ signedUp: true, headcount: 1 });
     expect(data.member.role).toBe("organizer");
+  });
+});
+
+describe("someone in more groups than one answer holds", () => {
+  it("is told how many are left out, stopped ones not counted", async () => {
+    const db = directory(env);
+    const many = await accountFor(db, { provider: "google", sub: "g-many", email: "many@x.co", name: "Many" });
+    const n = 33;
+    await db.batch(
+      Array.from({ length: n }, (_, i) => [
+        db
+          .prepare(
+            `INSERT INTO groups (id, slug, name, theme, created_at, suspended_at)
+             VALUES (?1, ?1, ?1, 'minimal-coral', '2026-01-01T00:00:00Z', ?2)`,
+          )
+          .bind(`many-${i}`, i === 0 ? "2026-12-01T00:00:00Z" : null),
+        db
+          .prepare(
+            "INSERT INTO memberships (account_id, group_id, role, pending, joined_at) VALUES (?, ?, 'member', 0, '2026-01-01')",
+          )
+          .bind(many.id, `many-${i}`),
+      ]).flat(),
+    );
+    // 33 groups, one of them stopped: 30 are looked into, 2 are not.
+    expect(await hubGroupsLeftOut(env as unknown as Env, "many@x.co", "g-many", null)).toBe(2);
+    expect(await hubGroupsLeftOut(env as unknown as Env, "nobody@x.co", "g-nobody", null)).toBe(0);
+    await db.batch([
+      db.prepare("DELETE FROM memberships WHERE account_id = ?").bind(many.id),
+      db.prepare("DELETE FROM groups WHERE id LIKE 'many-%'"),
+    ]);
   });
 });

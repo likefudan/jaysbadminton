@@ -193,6 +193,66 @@ export const stoppedByMail: In<{
   }),
 };
 
+/** To those who run the website, when someone flagged a group. */
+export const flaggedMail: In<{ group: string; reason: string; name: string; email: string; link: string }> = {
+  "zh-CN": (p) => ({
+    subject: `「${p.group}」被标记了`,
+    text: `${p.name}（${p.email}）标记了「${p.group}」，原因：${p.reason}\n\n去看：\n${p.link}`,
+  }),
+  "zh-TW": (p) => ({
+    subject: `「${p.group}」被標記了`,
+    text: `${p.name}（${p.email}）標記了「${p.group}」，原因：${p.reason}\n\n去看：\n${p.link}`,
+  }),
+  en: (p) => ({
+    subject: `"${p.group}" was flagged`,
+    text: `${p.name} (${p.email}) flagged "${p.group}". The reason given: ${p.reason}\n\nSee it here:\n${p.link}`,
+  }),
+};
+
+/** To those who run the website: groups whose AI cost shot up this month. */
+export const risingMail: In<{ groups: string[]; link: string }> = {
+  "zh-CN": (p) => ({
+    subject:
+      p.groups.length === 1
+        ? `「${p.groups[0]}」这个月的 AI 花销涨得很快`
+        : `${p.groups.length} 个群这个月的 AI 花销涨得很快`,
+    text: `这个月 AI 花销比以往高出很多的群：\n${p.groups.map((g) => `· ${g}`).join("\n")}\n\n这只是提醒，什么都不会自动停用。去看：\n${p.link}`,
+  }),
+  "zh-TW": (p) => ({
+    subject:
+      p.groups.length === 1
+        ? `「${p.groups[0]}」這個月的 AI 花費漲得很快`
+        : `${p.groups.length} 個群這個月的 AI 花費漲得很快`,
+    text: `這個月 AI 花費比以往高出很多的群：\n${p.groups.map((g) => `· ${g}`).join("\n")}\n\n這只是提醒，什麼都不會自動停用。去看：\n${p.link}`,
+  }),
+  en: (p) => ({
+    subject:
+      p.groups.length === 1
+        ? `AI cost of "${p.groups[0]}" is rising fast this month`
+        : `AI cost of ${p.groups.length} groups is rising fast this month`,
+    text: `Groups whose AI cost this month is far above what it used to be:\n${p.groups.map((g) => `· ${g}`).join("\n")}\n\nThis is only a reminder: nothing is turned off by itself. See them here:\n${p.link}`,
+  }),
+};
+
+/** To those who run the website: the month's AI budget is nearly spent (80%), or all of it. */
+export const budgetMail: In<{ level: "near" | "over"; spent: string; limit: number; month: string; link: string }> = {
+  "zh-CN": (p) => ({
+    subject: p.level === "over" ? "这个月的 AI 花销超过了预算" : "这个月的 AI 花销已到预算的 80%",
+    text: `${p.month} 到现在，全站的 AI 花了大约 $${p.spent}，每月预算是 $${p.limit}。\n\n这只是提醒，什么都不会自动停用。去看：\n${p.link}`,
+  }),
+  "zh-TW": (p) => ({
+    subject: p.level === "over" ? "這個月的 AI 花費超過了預算" : "這個月的 AI 花費已到預算的 80%",
+    text: `${p.month} 到現在，全站的 AI 花了大約 $${p.spent}，每月預算是 $${p.limit}。\n\n這只是提醒，什麼都不會自動停用。去看：\n${p.link}`,
+  }),
+  en: (p) => ({
+    subject:
+      p.level === "over"
+        ? "This month's AI spend is over the budget"
+        : "This month's AI spend has reached 80% of the budget",
+    text: `So far in ${p.month} the whole site has spent about $${p.spent} on AI; the monthly budget is $${p.limit}.\n\nThis is only a reminder: nothing is turned off by itself. See it here:\n${p.link}`,
+  }),
+};
+
 export const renameMail: In<{ old: string; next: string; slug: string; by: string; link: string }> = {
   "zh-CN": (p) => ({
     subject: `改群名申请：${p.old} → ${p.next}`,

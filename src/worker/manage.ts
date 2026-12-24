@@ -97,7 +97,11 @@ export async function risingGroups(db: D1Database): Promise<{ slug: string; name
   ]);
   const month = monthNow();
   return results
-    .filter((g) => seen[g.slug] !== month && rising(readFigures(g.figures)!.ai))
+    .filter((g) => {
+      const ai = readFigures(g.figures)!.ai ?? [];
+      // A group's figures are sent when something changes: a quiet one's last month is not this one.
+      return seen[g.slug] !== month && ai.at(-1)?.month === month && rising(ai);
+    })
     .map(({ slug, name }) => ({ slug, name }));
 }
 
@@ -219,11 +223,24 @@ export const log = (db: D1Database, by: string, what: Did, subject: string, deta
     .bind(now(), by, what, subject, detail)
     .run();
 
-export async function logged(db: D1Database) {
+/** How many rows of the record one answer holds: the page asks for older ones after it. */
+export const LOG_PAGE = 100;
+/**
+ * The record, the latest first: all of it is kept, read a page at a time. `before`: rows older than
+ * this one; `find`: only those that name this group, person or thing, in any of what a row says.
+ */
+export async function logged(db: D1Database, { before, find }: { before?: number; find?: string } = {}) {
+  const words = (find ?? "").trim().slice(0, 80);
+  const like = words ? `%${words.replace(/[\\%_]/g, "\\$&")}%` : null;
   const { results } = await db
     .prepare(
-      `SELECT id, at, ${NAMED("by_email")} AS by, what, subject, detail FROM manage_log ORDER BY id DESC LIMIT 200`,
+      `SELECT id, at, ${NAMED("by_email")} AS by, what, subject, detail FROM manage_log
+       WHERE (?1 IS NULL OR id < ?1)
+         AND (?2 IS NULL OR subject LIKE ?2 ESCAPE '\\' OR by_email LIKE ?2 ESCAPE '\\'
+              OR detail LIKE ?2 ESCAPE '\\' OR ${NAMED("by_email")} LIKE ?2 ESCAPE '\\')
+       ORDER BY id DESC LIMIT ${LOG_PAGE}`,
     )
+    .bind(before && Number.isInteger(before) && before > 0 ? before : null, like)
     .all<{ id: number; at: string; by: string; what: Did; subject: string; detail: string | null }>();
   return results;
 }

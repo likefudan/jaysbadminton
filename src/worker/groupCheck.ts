@@ -1,4 +1,4 @@
-import { MAIL_KEYS } from "./approvalEmail";
+import { GROUP_MAIL_A_DAY, MAIL_KEYS } from "./approvalEmail";
 import { directory } from "./directory";
 import type { BackupEnv } from "./groupBackup";
 import { DIRECTORY_NAME, groupDb } from "./groupDb";
@@ -103,8 +103,12 @@ async function checkGroup(env: BackupEnv, g: Row, at: number): Promise<Problem[]
 const MAIL = MAIL_KEYS.map((k) => `'${k}'`).join(", ");
 /** One email that fails may be one address; several in a row, the latest lately, is the sending itself. */
 export const MAIL_FAILURES = 3;
+const DAY_MS = 86_400_000;
 /** What is wrong with the emails a group, or the website itself, sends (approvalEmail.ts noteMail), if anything. */
 export function mailTrouble(last: Record<string, string | undefined>, at: number): string | null {
+  // A group whose day was full (GROUP_MAIL_A_DAY): its later emails that day were not sent.
+  if (last.mail_capped_at && at - Date.parse(last.mail_capped_at) <= DAY_MS)
+    return `it reached its limit of ${GROUP_MAIL_A_DAY} emails a day at ${last.mail_capped_at}; later ones that day were not sent`;
   const failures = Number(last.mail_failures ?? 0);
   if (failures < MAIL_FAILURES || !last.mail_failed_at || at - Date.parse(last.mail_failed_at) > JOB_ERROR_MS)
     return null;

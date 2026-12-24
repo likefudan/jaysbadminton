@@ -1551,29 +1551,67 @@ const DID: Record<string, string> = {
   shortcut: tk("{who} 换了卡路里快捷指令"),
   pin: tk("{who} 设了新的管理 PIN"),
 };
+type Logged = { id: number; at: string; by: string; what: string; subject: string; detail: string | null };
+/** As many as one answer holds (LOG_PAGE in src/worker/manage.ts): a full one may have older ones after it. */
+const LOG_PAGE = 100;
 function Log({ home }: At) {
-  const [list] =
-    useApi<{ id: number; at: string; by: string; what: string; subject: string; detail: string | null }[]>(
-      "/api/groups/log",
-    );
+  const [typed, setTyped] = useState("");
+  const [find, setFind] = useState("");
+  // Asked for once the typing stops, not with every letter.
+  useEffect(() => {
+    const wait = setTimeout(() => setFind(typed.trim()), 300);
+    return () => clearTimeout(wait);
+  }, [typed]);
+  const path = `/api/groups/log${find ? `?find=${encodeURIComponent(find)}` : ""}`;
+  const [list] = useApi<Logged[]>(path);
+  // The older pages asked for so far, of this search.
+  const [older, setOlder] = useState<{ of: string; rows: Logged[]; whole: boolean }>({
+    of: path,
+    rows: [],
+    whole: false,
+  });
+  const { busy, error, run } = useAction();
   return (
     <Screen title={t("操作记录")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
+      <input
+        type="search"
+        class="rl-find"
+        placeholder={t("搜群名、人名、邮箱")}
+        aria-label={t("搜群名、人名、邮箱")}
+        value={typed}
+        onInput={(e) => setTyped((e.target as HTMLInputElement).value)}
+      />
       <Wait result={list}>
-        {(all) =>
-          all.length === 0 ? (
-            <Nothing title={t("还没有操作记录")} />
+        {(first) => {
+          const more = older.of === path ? older : { of: path, rows: [], whole: false };
+          const all = [...first, ...more.rows];
+          const next = async () => {
+            const sep = find ? "&" : "?";
+            const rows = await run(() => api<Logged[]>(`${path}${sep}before=${all[all.length - 1]!.id}`));
+            if (rows) setOlder({ of: path, rows: [...more.rows, ...rows], whole: rows.length < LOG_PAGE });
+          };
+          return all.length === 0 ? (
+            <Nothing title={find ? t("没有找到这样的记录") : t("还没有操作记录")} />
           ) : (
-            <div class="card set-list bare">
-              {all.map((l) => (
-                <Row
-                  key={l.id}
-                  label={t(DID[l.what] ?? "", { who: l.by, name: l.subject })}
-                  sub={[dayTime(l.at), l.detail].filter(Boolean).join(" · ")}
-                />
-              ))}
-            </div>
-          )
-        }
+            <>
+              <div class="card set-list bare">
+                {all.map((l) => (
+                  <Row
+                    key={l.id}
+                    label={t(DID[l.what] ?? "", { who: l.by, name: l.subject })}
+                    sub={[dayTime(l.at), l.detail].filter(Boolean).join(" · ")}
+                  />
+                ))}
+              </div>
+              {error && <p class="error">{error}</p>}
+              {(more.rows.length ? !more.whole : first.length >= LOG_PAGE) && (
+                <button type="button" class="button secondary block" disabled={busy} onClick={next}>
+                  {t("更早的记录")}
+                </button>
+              )}
+            </>
+          );
+        }}
       </Wait>
     </Screen>
   );

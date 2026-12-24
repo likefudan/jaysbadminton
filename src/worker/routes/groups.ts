@@ -40,7 +40,7 @@ import { KEPT_DAYS } from "../../shared/groupEnd";
 import { deleteGroup, endOf, readyToDelete, tellDeleted } from "../groupEnd";
 import { candidates, changeOwner } from "../ownerChange";
 import { besideHub, groupEnv } from "../groupEnv";
-import { accountMember, hubGroups } from "../hub";
+import { accountMember, hubGroups, hubGroupsLeftOut } from "../hub";
 import {
   drainPushes,
   endpointOf,
@@ -80,6 +80,7 @@ import {
 } from "../manage";
 import { applyForGroup, approveGroup, makeGroup, noteGroup } from "../newGroup";
 import { decideRename, tellAsker, waitingRenames } from "../renames";
+import { tellFlagged } from "../siteAlerts";
 import { applicationMail, decisionMail, langOf, stoppedByMail, stoppedMail, toEach } from "../siteMail";
 import {
   allSiteSettings,
@@ -437,8 +438,12 @@ groupRoutes.post("/look", async (c) => {
  */
 groupRoutes.get("/home", async (c) => {
   const { known } = await who(c);
-  const groups = await hubGroups(c.env, known.email, known.sub, known.apple);
+  const [groups, more] = await Promise.all([
+    hubGroups(c.env, known.email, known.sub, known.apple),
+    hubGroupsLeftOut(c.env, known.email, known.sub, known.apple),
+  ]);
   return c.json({
+    ...(more > 0 && { more }),
     groups: groups
       .filter((g) => g.member)
       .map((g) => ({ name: g.site.name, color: g.color, home: `/g/${g.slug}`, member: g.member, events: g.events })),
@@ -780,7 +785,11 @@ groupRoutes.post("/all/:slug/owner", async (c) => {
 groupRoutes.post("/all/:slug/note", async (c) => {
   const { db, account } = await reviewer(c);
   const body = await readJson(c.req.raw);
-  await addNote(db, await groupNamed(db, c.req.param("slug")), account.email, body.text, body.flagged === true);
+  const g = await groupNamed(db, c.req.param("slug"));
+  const flagged = body.flagged === true;
+  await addNote(db, g, account.email, body.text, flagged);
+  // It waits in 管理 either way: those who can act on it hear of it now.
+  if (flagged) later(c, tellFlagged(c.env, db, account, g, noteText(body.text) ?? ""));
   return c.json({ ok: true });
 });
 groupRoutes.post("/notes/:id/handled", async (c) => {
@@ -788,7 +797,11 @@ groupRoutes.post("/notes/:id/handled", async (c) => {
   await handleNote(db, Number(c.req.param("id")), account.email);
   return c.json({ ok: true });
 });
-groupRoutes.get("/log", async (c) => c.json(await logged((await boss(c)).db)));
+groupRoutes.get("/log", async (c) =>
+  c.json(
+    await logged((await boss(c)).db, { before: Number(c.req.query("before")) || undefined, find: c.req.query("find") }),
+  ),
+);
 
 groupRoutes.get("/applications", async (c) => {
   const { db, account, role } = await reviewer(c);

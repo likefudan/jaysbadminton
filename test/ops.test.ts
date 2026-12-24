@@ -874,6 +874,21 @@ describe("总入口: the groups and events of whoever signs in", () => {
     ]);
     // Every other site said no (404), which is an answer: nothing is missing.
     expect(home).not.toHaveProperty("partial");
+    expect(home).not.toHaveProperty("more");
+    // Someone in more groups than one answer holds: how many are left out is passed on, if it is a count.
+    for (const [more, said] of [
+      [2, 2],
+      [0, undefined],
+      ["many", undefined],
+      [1e9, 9999],
+    ] as const) {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+        String(input) === "https://badminton.llmat.dev/api/hub/groups"
+          ? Response.json({ groups: [{ ...answer, slug: "sv-weekend", site: { name: "SV 周末" } }], more })
+          : Response.json({}, { status: 404 }),
+      );
+      expect(((await (await as("member@x.com", "/home.json")).json()) as { more?: number }).more).toBe(said);
+    }
     // In no group: nothing, and the page says how to get one listed.
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 404 }));
     expect(await (await as("nobody@x.com", "/home.json")).json()).toEqual({ groups: [] });

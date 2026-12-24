@@ -876,4 +876,11 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "最近兩次申請都沒有通過。{date} 之後可以再申請。",
     en: "Your last two applications were not approved. You can apply again after {date}.",
   },
+  "搜群名、人名、邮箱": { tw: "搜群名、人名、電子郵件", en: "Search by group, person or email" },
+  没有找到这样的记录: { tw: "沒有找到這樣的記錄", en: "No such entries" },
+  更早的记录: { tw: "更早的記錄", en: "Older entries" },
+  "你的群很多，这里只显示其中一部分，还有 {n} 个没有显示。别的群请从它自己的链接打开。": {
+    tw: "你的群很多，這裡只顯示其中一部分，還有 {n} 個沒有顯示。別的群請從它自己的連結打開。",
+    en: "You are in many groups, and only some are shown here: {n} more are not. Open those from their own links.",
+  },
 };

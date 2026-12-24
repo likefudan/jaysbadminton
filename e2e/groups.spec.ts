@@ -445,7 +445,8 @@ test("Rally's tabs are pages of this web app: a tap switches without loading a p
   // 我的群: the group with its next event, what is owed, and 管理 for who runs it.
   // The top bar is the groups' own, and as tall as theirs (group-site.spec.ts) with nothing at its end.
   await expect(page.getByRole("banner")).toBeVisible();
-  expect((await page.getByRole("banner").boundingBox())!.height).toBe(56);
+  // Asked until it holds: measured once, right as the page appears, it was now and then not laid out yet.
+  await expect.poll(async () => (await page.getByRole("banner").boundingBox())?.height).toBe(56);
   const row = page.locator(".hub-g");
   await expect(row.getByRole("link", { name: "SBBC 羽毛球" })).toHaveAttribute("href", "/g/jay/me");
   await expect(row).toContainText("12/28");
@@ -454,7 +455,7 @@ test("Rally's tabs are pages of this web app: a tap switches without loading a p
   await expect(page.getByRole("link", { name: /\$23\.92.*去付款/ })).toBeVisible();
   // The bar is the one a group's pages have, as tall as there.
   const bar = page.locator("nav.app-tabs");
-  expect((await bar.boundingBox())!.height).toBe(64);
+  await expect.poll(async () => (await bar.boundingBox())?.height).toBe(64);
   await bar.getByRole("link", { name: "活动" }).click();
   await expect(
     page.getByRole("link", { name: /SBBC 羽毛球.*12\/28.*19:00–21:00.*Bay Badminton.*报名/ }),
@@ -1268,4 +1269,66 @@ test("refused twice of late, the form says from when one may apply again and sen
   await expect(page.getByText(/最近两次申请都没有通过。/)).toHaveCount(0);
   await page.getByLabel("我已读过并同意《群主须知》").check();
   await expect(page.getByRole("button", { name: "提交申请" })).toBeEnabled();
+});
+
+test("管理's record is searched as one types, and older rows come a page at a time", async ({ page }) => {
+  await serve(page, "super");
+  const row = (id: number, subject: string) => ({
+    id,
+    at: "2026-12-24T10:00:00.000Z",
+    by: "Ke",
+    what: "stop",
+    subject,
+    detail: null,
+  });
+  const asked: string[] = [];
+  await page.route("**/api/groups/log*", (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    asked.push(q.toString());
+    const find = q.get("find");
+    const before = Number(q.get("before") ?? 0);
+    if (find) return r.fulfill({ json: find === "sunny" ? [row(7, "Sunnyvale 周末")] : [] });
+    // 205 rows in all: two full pages and five more.
+    const from = before ? before - 1 : 205;
+    const n = Math.min(100, from);
+    return r.fulfill({ json: Array.from({ length: n }, (_, i) => row(from - i, `群 ${from - i}`)) });
+  });
+  await page.goto("/groups/manage/log");
+  await expect(page.getByText("Ke 停用了「群 205」")).toBeVisible();
+  await expect(page.getByText("Ke 停用了「群 105」")).toHaveCount(0);
+  await page.getByRole("button", { name: "更早的记录" }).click();
+  await expect(page.getByText("Ke 停用了「群 105」")).toBeVisible();
+  await page.getByRole("button", { name: "更早的记录" }).click();
+  await expect(page.getByText("Ke 停用了「群 1」")).toBeVisible();
+  // The last page was not full: there is nothing older to ask for.
+  await expect(page.getByRole("button", { name: "更早的记录" })).toHaveCount(0);
+  expect(asked).toEqual(["", "before=106", "before=6"]);
+
+  await page.getByLabel("搜群名、人名、邮箱").fill("sunny");
+  await expect(page.getByText("Ke 停用了「Sunnyvale 周末」")).toBeVisible();
+  await expect(page.getByText("Ke 停用了「群 205」")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "更早的记录" })).toHaveCount(0);
+  await page.getByLabel("搜群名、人名、邮箱").fill("nothing");
+  await expect(page.getByText("没有找到这样的记录")).toBeVisible();
+  // Asked once the typing stopped, not letter by letter.
+  expect(asked.slice(3)).toEqual(["find=sunny", "find=nothing"]);
+});
+
+test("someone in more groups than Rally is given is told how many are not shown", async ({ page }) => {
+  await serve(page, null, true);
+  const groups = [
+    {
+      name: "SBBC 羽毛球",
+      color: "#6d8fb0",
+      home: "/g/jay",
+      member: { name: "Kevin", pending: false, role: "member", unpaidCents: 0 },
+      events: [],
+    },
+  ];
+  await page.route("**/home.json", (r) => r.fulfill({ json: { groups, more: 3 } }));
+  await page.goto("/groups");
+  await expect(page.getByText("SBBC 羽毛球", { exact: true })).toBeVisible();
+  await expect(page.getByText(/这里只显示其中一部分，还有 3 个没有显示/)).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "活动", exact: true }).click();
+  await expect(page.getByText(/还有 3 个没有显示/)).toBeVisible();
 });
