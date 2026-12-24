@@ -6,6 +6,7 @@ import { appHome, appSignOut, capApp, enterAppGroup, openAppJoin } from "../nati
 import { GROUP_MESSAGES } from "../groupMessages";
 import { addMessages, chosenLang, LANGS, type Lang, setLang, t, tk } from "../lang";
 import { signOutGoogle } from "../GoogleAccount";
+import { InstallPrompt, RallyInstallRow } from "../Install";
 import { Oops, Screen, type TabsAt, Wait } from "./RallyLook";
 
 /**
@@ -131,6 +132,8 @@ function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   return (
     <Screen title={t("我的群")} tabs={props.tabs} bare>
+      {/* Rally is the app to add to a home screen, with every group in it (Ke Li 2026-12-24). */}
+      <InstallPrompt rally />
       <Wait result={found}>
         {({ groups }) => {
           const bills = groups.filter((g) => g.member.unpaidCents > 0);
@@ -391,6 +394,7 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
       <section class="card">
         <h2>{t("设置")}</h2>
         <div class="hub-rows">
+          <RallyInstallRow />
           {/* The app's notifications are the phone's own, turned on in each group's 我的. */}
           {!capApp() && (
             <a class="menu-row" href="/groups/push">

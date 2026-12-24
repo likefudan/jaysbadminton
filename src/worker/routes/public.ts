@@ -1,4 +1,4 @@
-import { besideHub } from "../groupEnv";
+import { besideHub, groupPath } from "../groupEnv";
 import { type Context, Hono } from "hono";
 import { calendarEntry, icsFile } from "../../shared/calendar";
 import type { EventSummary, HomeResponse, PublicEvent } from "../../shared/types";
@@ -38,6 +38,9 @@ export async function siteInfo(env: Env) {
     ...(env.GROUP?.oldHost && { address: env.SITE_ORIGIN }),
     // The 总入口 is at this address too: a group's pages have the way back to it.
     ...(besideHub(env) && { rally: true }),
+    // At the address it had as a website of its own: where the same group is beside Rally, which is
+    // the app to add to a home screen (Install.tsx).
+    ...(env.GROUP?.oldHost && env.HUB_ORIGIN && { rallyAt: `${new URL(env.HUB_ORIGIN).origin}${groupPath(env)}` }),
     // Since when: why is for those who run it (googleAuth.ts).
     ...(env.GROUP?.suspended && { stopped: true, stoppedAt: env.GROUP.suspended.at }),
     // The group's time zone, where it is not Pacific time: its pages show the clock of the place it plays.
