@@ -136,6 +136,8 @@ describe("t / tm", () => {
     expect(t("最多 {n} 个朋友", { n: 3 })).toBe("最多 3 个朋友");
     activate("en");
     expect(t("最多 {n} 个朋友", { n: 3 })).toBe("Up to 3 friends");
+    // One of a thing is in the singular.
+    expect(t("最多 {n} 个朋友", { n: 1 })).toBe("Up to 1 friend");
     expect(t("没有这条")).toBe("没有这条");
     expect(t("撤销@undo")).toBe("Undo");
     expect(t("撤销")).toBe("Remove");

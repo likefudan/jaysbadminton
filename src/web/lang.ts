@@ -107,9 +107,19 @@ export function lookup(zh: string): string {
 /** Marks text kept as data and translated where it is shown, with t(). */
 export const tk = (zh: string) => zh;
 
+/**
+ * English counts one of a thing in the singular: "1 event", not "1 events". The nouns our texts count,
+ * right after the number; what follows a noun ("{n} groups have…") is left as written.
+ */
+const COUNTED =
+  /\{(\w+)\} (events|groups|members|days|hours|minutes|weeks|months|photos|courts|accounts|times|likes|friends|winners|tokens|characters|bills)\b/g;
+const oneOf = (en: string, vars: Record<string, string | number>) =>
+  en.replace(COUNTED, (m, k: string, noun: string) => (vars[k] === 1 ? `{${k}} ${noun.slice(0, -1)}` : m));
+
 /** The text in the current language, with {name} placeholders filled in. */
 export function t(zh: string, vars?: Record<string, string | number>): string {
-  return fill(lookup(zh), vars);
+  const text = lookup(zh);
+  return fill(vars && active === "en" ? oneOf(text, vars) : text, vars);
 }
 
 /**

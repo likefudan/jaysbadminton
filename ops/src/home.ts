@@ -18,6 +18,8 @@ function frame(o: { lang: Lang; title: string; body: string; foot: string; test?
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex"><title>${esc(o.title)}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23${o.test ? "8a63d2" : "d38a6c"}'/%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="${esc(t(HUB_NAME))}">
 <link rel="stylesheet" href="/api/groups/look.css"><link rel="stylesheet" href="/hub.css"><script src="/theme-init.js"></script></head><body>
 <div class="page">${o.test ? `<div class="env-banner">${t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>` : ""}
 <header class="topbar"><a href="/" class="brand"><span class="logo${o.test ? " logo-staging" : ""}">${MARK}</span><span class="brand-name">${t(HUB_NAME)}</span></a></header>
