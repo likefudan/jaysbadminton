@@ -405,6 +405,7 @@ export default {
           error: url.searchParams.get("error"),
           legal: env.MAIN_SITE_DOMAIN,
           origin: found.enter ? here.origin : null,
+          test: !!env.TEST_GROUPS_DOMAIN,
         }),
       );
     }

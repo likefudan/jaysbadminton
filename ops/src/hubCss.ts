@@ -40,6 +40,7 @@ a:active,button:active{opacity:.7}
 .tile.quiet small{color:var(--muted);opacity:1}
 .tile .pill{height:24px;padding:0 9px;border-radius:12px;background:var(--fill-2);color:var(--muted);font-size:12.5px;font-weight:700;line-height:24px}
 .tile.quiet .chip.owe{background:var(--inv);color:var(--inv-text)}
+.testsite{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:14px;z-index:60;padding:3px 10px;border-radius:999px;background:#8a63d2;color:#fff;font-size:12px;font-weight:700;font-style:normal}
 .tile.add{align-items:center;justify-content:center;gap:8px;color:var(--acc);text-align:center;font-size:15px;font-weight:700}
 .tile.add .plus{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,transparent);font-size:30px;font-weight:500;line-height:1}
 .bill{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 14px 14px 18px;border-radius:24px;background:var(--inv);color:var(--inv-text)}

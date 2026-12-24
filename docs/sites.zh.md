@@ -49,3 +49,16 @@
 2. 用 @BotFather 新建一个机器人，token 存成 GitHub secret `GROUPS_TELEGRAM_BOT_TOKEN`（不能和别的站点共用）。没有它网站照常能用，只是各群要自己建机器人。
 
 第一次发布之后：收 Venmo 邮件，给 `badminton.llmat.dev` 开启邮件路由和子地址（subaddressing），加规则 `venmo@badminton.llmat.dev` → Send to a Worker → `jaysbadminton-groups`。每个群的地址是 `venmo+<群网址>@badminton.llmat.dev`。
+
+## Rally 的测试站：badminton-staging.llmat.dev
+
+和 `badminton.llmat.dev` 的结构完全一样，用来在发布之前试 Rally 的全部功能（我的群、活动、我的、管理、从 Rally 进群）。它不在 `sites.json` 里，不参加发布，定义在 `scripts/sites.mjs`，每次合并到 main 由 CI 的 `deploy-test-rally` 部署。
+
+- 所有群的网站：Worker `jaysbadminton-groups-test`，有自己的 D1、Durable Object 和 R2（`jaysbadminton-groups-test`），路由和正式站同一份清单（`scripts/site-config.mjs`）。
+- Rally：Worker `jaysbadminton-rally-test`（`scripts/rally-config.mjs --test`），是这个网址的自定义域名，有自己的用户名单和签名密钥，只认识上面这一个网站，不会去问正式站的任何群。页面右上角有紫色的「测试站」。
+- 和正式站的数据、登录、密钥都不相通。里面的群是测试用的，在 `badminton-staging.llmat.dev/groups` 申请和建群。
+- 没有 Telegram 机器人，也不收 Venmo 邮件。
+
+第一次部署之前，Google 登录的重定向 URI 加上 `https://badminton-staging.llmat.dev/auth/callback` 和 `https://badminton-staging.llmat.dev/api/auth/google/callback`。
+
+原来的测试站 `staging.jaysbadminton.llmat.dev` 照旧。

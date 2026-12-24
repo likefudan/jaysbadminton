@@ -1,14 +1,15 @@
 // CI helper for the extra sites in sites.json (each group's own site, apart from Jay's production
-// and the test site): writes wrangler.<id>.json, production's configuration with that site's own
+// and the test site), and for Rally's test site (scripts/sites.mjs): writes wrangler.<id>.json, production's configuration with that site's own
 // Worker, D1 database (found, or created on its first deploy), domain and name. Every later wrangler
 // command for the site takes --config wrangler.<id>.json.
 // Usage: node scripts/site-config.mjs <id>
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { siteNamed } from "./sites.mjs";
 import { keptAddresses } from "./worker-routes.mjs";
 
 const id = process.argv[2];
-const site = JSON.parse(readFileSync("sites.json", "utf8")).find((s) => s.id === id);
+const site = siteNamed(id);
 if (!site) throw new Error(`site ${id} is not in sites.json`);
 
 const name = `jaysbadminton-${id}`;
@@ -57,6 +58,12 @@ if (site.groups === true) {
 }
 // 总入口 (src/worker/hub.ts): only for the sites whose group was let in, "hub": true.
 if (site.hub !== true) delete config.vars.HUB_ORIGIN;
+// Rally's test site (scripts/sites.mjs): the test Rally at its own address is its 总入口, and it says it is
+// a test site as staging.jaysbadminton.llmat.dev does (purple icon, not indexed, 开发者登录).
+if (site.test === true) {
+  config.vars.HUB_ORIGIN = `https://${site.domain}`;
+  config.vars.ENVIRONMENT = "staging";
+}
 // wrangler.jsonc runs production's Worker in US East, next to Jay's database. These sites' databases
 // are in US West (WNAM), where their members are: their Workers run wherever the visitor is.
 config.placement = { mode: "off" };

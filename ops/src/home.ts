@@ -75,6 +75,8 @@ function frame(o: {
   body: string;
   /** The 管理 tab, for those who have it. */
   manage?: { href: string; waiting: number } | null;
+  /** Rally's test site says so on every page, in the test site's purple. */
+  test?: boolean;
 }): string {
   const t = (key: string) => tr(o.lang, key);
   const icon = (paths: string) =>
@@ -95,9 +97,9 @@ function frame(o: {
   return `<!doctype html><html lang="${o.lang}"${o.mode === "auto" ? "" : ` data-mode="${o.mode}"`}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex"><title>${esc(o.title)}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23d38a6c'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23${o.test ? "8a63d2" : "d38a6c"}'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/hub.css"></head><body${o.tab ? ' class="has-tabs"' : ""}>
-<div class="scrim"></div>${o.body}${tabs}</body></html>`;
+<div class="scrim"></div>${o.test ? `<i class="testsite">${t("测试站")}</i>` : ""}${o.body}${tabs}</body></html>`;
 }
 
 export function homePage(o: {
@@ -116,6 +118,7 @@ export function homePage(o: {
   legal: string;
   /** This page's own address, if the groups below it can be opened signed in (/enter). */
   origin: string | null;
+  test?: boolean;
 }): string {
   const at = (address: string) =>
     o.origin && address.startsWith(`${o.origin}/`)
@@ -130,6 +133,7 @@ export function homePage(o: {
       title,
       tab,
       body,
+      test: o.test,
       manage: o.manage && o.start ? { href: at(`${o.start}/manage`), waiting: o.manage.waiting } : null,
     });
 

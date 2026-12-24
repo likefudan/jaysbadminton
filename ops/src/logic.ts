@@ -20,6 +20,9 @@ export interface Env {
   MAIN_SITE_MOVED?: string;
   /** The test site: the 总入口 lists it too, but only for the developer and those she approved. */
   STAGING_DOMAIN?: string;
+  /** Only on Rally's test site (scripts/rally-config.mjs --test): the one website it knows is the test
+   *  website of all groups at this address, its own. No production site is asked or signed in from there. */
+  TEST_GROUPS_DOMAIN?: string;
   /** Fine-grained GitHub token for this repository only: Actions read/write, Contents read. */
   OPS_GITHUB_TOKEN?: string;
   /** The owner's Google account (Ke Li's): every power, and the only one who approves others. */
@@ -63,8 +66,14 @@ export const sites = (env: SitesEnv): Site[] => listed(env, false);
 export const movedSites = (env: SitesEnv): Site[] =>
   listed(env, true).filter((s) => s.id === MAIN_SITE || sitesJson.some((j) => j.id === s.id && "keepsAddress" in j));
 
-type SitesEnv = Pick<Env, "MAIN_SITE_DOMAIN" | "MAIN_SITE_MOVED">;
-const listed = (env: SitesEnv, moved: boolean): Site[] => [
+type SitesEnv = Pick<Env, "MAIN_SITE_DOMAIN" | "MAIN_SITE_MOVED" | "TEST_GROUPS_DOMAIN">;
+const listed = (env: SitesEnv, moved: boolean): Site[] =>
+  env.TEST_GROUPS_DOMAIN
+    ? moved
+      ? []
+      : [{ id: "groups", name: "Rally约球", domain: env.TEST_GROUPS_DOMAIN, color: "#8a63d2", groups: true }]
+    : productionSites(env, moved);
+const productionSites = (env: SitesEnv, moved: boolean): Site[] => [
   ...((env.MAIN_SITE_MOVED === "1") === moved
     ? [{ id: MAIN_SITE, name: "Jay's 羽毛球", domain: env.MAIN_SITE_DOMAIN, color: "#e8664f" }]
     : []),
