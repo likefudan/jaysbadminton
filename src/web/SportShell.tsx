@@ -14,6 +14,7 @@ import { SportSheet } from "./SportSheet";
 import { useStaleAt } from "./offline";
 import { Logout } from "./pages/Account";
 import { useRally, useSiteTitle, useSponsor, useStaging } from "./site";
+import { GroupSwitch } from "./GroupSwitch";
 import { notePage, setSportUi, sportUi } from "./sport";
 import { slideBack } from "./transitions";
 import { siteZone } from "./zone";
@@ -188,7 +189,7 @@ function keptTime(at: number): string {
   return p.date === toLocal(new Date(), siteZone()).date ? p.time : `${fmtDate(p.date, false)} ${p.time}`;
 }
 
-/** The group's name at the top left. In the app it opens 「我的群」, where the other groups are. */
+/** The group's name at the top left: the way to one's other groups, where there are any to go to. */
 function GroupPill(props: { site: string; signedIn: boolean }) {
   const rally = useRally();
   const inner = (
@@ -198,6 +199,8 @@ function GroupPill(props: { site: string; signedIn: boolean }) {
     </>
   );
   const [open, setOpen] = useState(false);
+  // Beside the 总入口 the same menu as in the old look: a few of one's groups, and the way to all of them.
+  if (rally && BASE && (props.signedIn || capApp())) return <GroupSwitch name={props.site} pill />;
   return capApp() ? (
     <>
       <button
@@ -212,12 +215,6 @@ function GroupPill(props: { site: string; signedIn: boolean }) {
       </button>
       {open && <GroupSheet onClose={() => setOpen(false)} />}
     </>
-  ) : rally && BASE && props.signedIn ? (
-    // Beside the 总入口: back to it, where the other groups are.
-    <a class="sp-pill sp-group" href={`${location.origin}/`} aria-label={`${props.site} · ${t("我的群")}`}>
-      {inner}
-      <Chevron d="M6 9l6 6 6-6" size={14} />
-    </a>
   ) : (
     <span class="sp-pill sp-group">{inner}</span>
   );
@@ -375,14 +372,14 @@ function About(props: { signedIn: boolean }) {
 }
 
 /**
- * 新界面（试用） in 设置: this phone's (or browser's) own switch (sport.ts), on every site.
+ * 新界面 in 设置: this phone's (or browser's) own switch (sport.ts), on every site. On unless turned off.
  */
 export function SportRow() {
   const on = sportUi();
   return (
     <SettingRow
-      label={t("新界面（试用）")}
-      sub={t("运动风的新样子，还在逐步完成")}
+      label={t("新界面")}
+      sub={t("运动风的新样子；关掉就回到原来的样子")}
       value={on ? t("已开启") : t("未开启")}
       onClick={() => setSportUi(!on)}
     />

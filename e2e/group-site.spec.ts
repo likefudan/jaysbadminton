@@ -207,7 +207,7 @@ test("beside the 总入口, the group's name opens the way to one's other groups
     /Sunnyvale 周末羽毛球.*12\/28.*19:00 有活动/,
     /早鸟.*最近没有活动/,
     /SBBC/,
-    /Rally 首页/,
+    /所有的群.*我的群、加群/,
   ]);
   await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
   await expect(rows.nth(1)).toHaveAttribute("href", new URL("/g/early-birds/me", page.url()).href);
@@ -219,10 +219,34 @@ test("beside the 总入口, the group's name opens the way to one's other groups
   await name.click();
   expect(asked).toBe(1);
 
-  await page.evaluate(() => localStorage.setItem("ui-sport", "1"));
-  await page.goto(`${G}/me`);
-  await expect(page.locator("a.sp-group")).toHaveAttribute("href", new URL("/", page.url()).href);
-  await page.evaluate(() => localStorage.removeItem("ui-sport"));
+  // The new look (Ke Li 2026-12-24): the name is a pill with the same menu. A few groups only, the one
+  // on screen first and then the ones opened most lately; 「所有的群」 says how many more there are.
+  await page.unroute("**/home.json");
+  const many = ["a", "b", "c", "d", "e", "f"].map((x) => group(`群 ${x}`, `/g/group-${x}`));
+  await page.route("**/home.json", (r) => r.fulfill({ json: { groups: [...many, group("Sunnyvale 周末羽毛球", G)] } }));
+  await page.evaluate(() => {
+    localStorage.setItem("ui-sport", "1");
+    localStorage.setItem("groups-recent", JSON.stringify([`${location.origin}/g/group-e`]));
+  });
+  await page.goto(`${G}/me/profile`);
+  const pill = page.locator("button.sp-group");
+  await expect(pill).toHaveText("Sunnyvale 周末羽毛球");
+  await pill.click();
+  await expect(rows).toHaveText([
+    /Sunnyvale 周末羽毛球/,
+    /群 e/,
+    /群 a/,
+    /群 b/,
+    /群 c/,
+    /所有的群.*还有 2 个群、加群/,
+  ]);
+  await expect(rows.nth(5)).toHaveAttribute("href", new URL("/", page.url()).href);
+  // The whole menu is on the screen, under the pill.
+  const box = (await menu.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(box.y).toBeGreaterThan((await pill.boundingBox())!.y);
+  await page.evaluate(() => localStorage.setItem("ui-sport", "0"));
 
   // Signed out there is no menu: the name leads home, and 登录 and 文A are at the bar's end.
   await page.unroute(/\/api\//);
@@ -280,7 +304,7 @@ test("in the app the group's name opens the same menu, and a group opens through
   const name = page.getByRole("banner").getByRole("button", { name: "Sunnyvale 周末羽毛球" });
   await name.click();
   const rows = page.getByRole("menu", { name: "切换群" }).getByRole("menuitem");
-  await expect(rows).toHaveText([/Sunnyvale 周末羽毛球/, /早鸟/, /Rally 首页/]);
+  await expect(rows).toHaveText([/Sunnyvale 周末羽毛球/, /早鸟/, /所有的群/]);
   await rows.nth(2).click();
   await expect(page).toHaveURL("https://localhost/?groups=1");
   await page.goto(`${G}/me`);
