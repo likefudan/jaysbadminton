@@ -127,9 +127,24 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "進去以後填寫資料，申請加入。",
     en: "Fill in your details there to ask to join.",
   },
-  "有群的二维码？用手机相机扫一下，就会直接打开这个群。": {
-    tw: "有群的 QR Code？用手機相機掃一下，就會直接打開這個群。",
-    en: "Have the group's QR code? Scan it with your phone's camera and the group opens.",
+  扫二维码: { tw: "掃 QR Code", en: "Scan a QR code" },
+  "对准群的二维码或活动的二维码。": {
+    tw: "對準群的 QR Code 或活動的 QR Code。",
+    en: "Point at a group's or an event's QR code.",
+  },
+  不扫了: { tw: "不掃了", en: "Stop scanning" },
+  相机画面: { tw: "相機畫面", en: "Camera" },
+  "用不了相机。请在浏览器的设置里允许使用相机，或者直接填群号。": {
+    tw: "用不了相機。請在瀏覽器的設定裡允許使用相機，或者直接填群號。",
+    en: "The camera can't be used. Allow it in the browser's settings, or enter the group ID.",
+  },
+  "这个浏览器不能扫码，请直接填群号。": {
+    tw: "這個瀏覽器不能掃碼，請直接填群號。",
+    en: "This browser can't scan codes. Enter the group ID.",
+  },
+  "这不是这里的群的二维码。请扫群主或群友分享的群二维码、活动二维码。": {
+    tw: "這不是這裡的群的 QR Code。請掃群主或群友分享的群 QR Code、活動 QR Code。",
+    en: "This isn't the QR code of a group here. Scan a group's or an event's code shared by someone in the group.",
   },
   "没有找到这个群，请检查群号": {
     tw: "沒有找到這個群，請檢查群號",
