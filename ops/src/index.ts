@@ -400,7 +400,7 @@ export default {
           email: me?.email ?? null,
           problem,
           error: url.searchParams.get("error"),
-          legal: env.MAIN_SITE_DOMAIN,
+          legal: url.host,
           test: !!env.TEST_GROUPS_DOMAIN,
         }),
       );
