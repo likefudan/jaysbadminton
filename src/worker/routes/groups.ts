@@ -31,7 +31,7 @@ import {
 } from "../directory";
 import type { Env } from "../env";
 import { besideHub, groupEnv } from "../groupEnv";
-import { accountMember } from "../hub";
+import { accountMember, hubGroups } from "../hub";
 import { drainPushes, endpointOf, pushWelcome, subscribe, unsubscribe, vapidKeys } from "../push";
 import { googleSessionMember, requireSameOrigin } from "../googleAuth";
 import { badRequest, HttpError, readJson, str } from "../http";
@@ -299,6 +299,20 @@ groupRoutes.post("/look", async (c) => {
   const look: Look = { theme: body.theme, mode, at };
   await db.prepare("UPDATE accounts SET look = ? WHERE id = ?").bind(JSON.stringify(look), account.id).run();
   return c.json({ look });
+});
+
+/**
+ * 我的群 and 活动 (src/web/pages/RallyHome.tsx): each group of theirs on this website, as the group
+ * itself knows them. Beside Rally the page asks Rally instead, which knows the sites of their own too.
+ */
+groupRoutes.get("/home", async (c) => {
+  const { known } = await who(c);
+  const groups = await hubGroups(c.env, known.email, known.sub, known.apple);
+  return c.json({
+    groups: groups
+      .filter((g) => g.member)
+      .map((g) => ({ name: g.site.name, color: g.color, home: `/g/${g.slug}`, member: g.member, events: g.events })),
+  });
 });
 
 groupRoutes.get("/", async (c) => {

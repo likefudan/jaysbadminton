@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
-import { BridgeMark } from "../components";
+import { GROUPS_ICON, ICONS, TabBar, type TabItem } from "../AppTabs";
+import { TopBar } from "../components";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tm } from "../lang";
 import { useStaging } from "../site";
@@ -18,56 +19,37 @@ const cookie = (name: string) =>
     .find((c) => c.startsWith(`${name}=`))
     ?.slice(name.length + 1);
 
-const ICONS = {
-  groups:
-    "M5.5 3.5H9a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2zM15 3.5h3.5a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2zM5.5 13H9a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V15a2 2 0 0 1 2-2zM15 13h3.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V15a2 2 0 0 1 2-2z",
-  events: "M6.5 5h11a3 3 0 0 1 3 3v9.5a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3.5 10h17M8 3v4M16 3v4",
-  me: "M16 8.5a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4.5 20.5c1.3-3.7 4.2-5.5 7.5-5.5s6.2 1.8 7.5 5.5",
-  manage:
-    "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M18 6a2 2 0 1 1-4 0a2 2 0 1 1 4 0M12 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0M20 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0",
-};
+let followed = false;
 
 /** The tab bar's: which tab this page is under, and what the others are for this person. */
 export interface TabsAt {
-  on: "groups" | "me" | "manage";
-  /** Whether Rally is at this address. On the test site it isn't: only the pages here have a tab. */
-  rally: boolean;
+  on: "groups" | "events" | "me" | "manage";
   /** How much waits for them in 管理; null without that tab. */
   waiting: number | null;
 }
-/** Rally's tabs (ops/src/home.ts), in the groups' tab bar. */
-function Tabs({ on, rally, waiting }: TabsAt) {
-  const tab = (at: TabsAt["on"] | "events", href: string, label: string, n = 0) => (
-    <a href={href} class={at === on ? "on" : undefined} aria-current={at === on ? "page" : undefined}>
-      <Icon d={ICONS[at]} />
-      <span>{label}</span>
-      {n > 0 && <i class="rl-dot">{Math.min(n, 99)}</i>}
-    </a>
-  );
+/** Where Rally's tabs are: pages of this web app, so a tap switches without loading a page. */
+export const RALLY = { groups: "/groups", events: "/groups/events", me: "/groups/me", manage: "/groups/manage" };
+/** Rally's tabs, in the bar a group's tabs are in (AppTabs.tsx). */
+function Tabs({ on, waiting }: TabsAt) {
+  const item = (key: TabsAt["on"], label: string, icon: ComponentChildren, count = 0): TabItem => ({
+    key,
+    href: RALLY[key],
+    label,
+    icon,
+    on: key === on,
+    count,
+  });
   return (
-    <nav class="app-tabs" aria-label={t("主导航")}>
-      {tab("groups", rally ? "/" : "/groups", t("我的群"))}
-      {rally && tab("events", "/events", t("活动"))}
-      {rally && tab("me", "/me", t("我的"))}
-      {waiting !== null && tab("manage", "/groups/manage", t("管理"), waiting)}
-    </nav>
+    <TabBar
+      items={[
+        item("groups", t("我的群"), GROUPS_ICON),
+        item("events", t("活动"), ICONS.events),
+        item("me", t("我的"), ICONS.me),
+        ...(waiting === null ? [] : [item("manage", t("管理"), ICONS.manage, waiting)]),
+      ]}
+    />
   );
 }
-const Icon = ({ d }: { d: string }) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="24"
-    height="24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d={d} />
-  </svg>
-);
 
 export function Screen(props: {
   title: string;
@@ -77,40 +59,37 @@ export function Screen(props: {
   /** Said under the title. */
   sub?: string;
   wide?: boolean;
+  /** A tab's own first page: no title above its cards (the tab says it), as on a group's pages. */
+  bare?: boolean;
   children: ComponentChildren;
 }) {
   const test = useStaging();
   // The language chosen in Rally, without changing what this browser keeps for the groups' pages.
+  // Once a visit: a language picked on these pages since (RallyHome.tsx) is the newer choice.
   useEffect(() => {
+    if (followed) return;
+    followed = true;
     const lang = cookie("ops-lang");
     if (isLang(lang) && lang !== chosenLang()) setLang(lang, false);
   }, []);
   useEffect(() => {
     document.title = `${props.title} · ${t("Rally约球")}`;
   }, [props.title]);
-  const tabs = props.tabs && (props.tabs.rally || props.tabs.waiting !== null) ? props.tabs : null;
   return (
-    <div class={`page rl${tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}>
+    <div class={`page rl${props.tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}>
       {test && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}
-      <header class="topbar">
-        <a href={props.tabs?.rally === false ? "/groups" : `${location.origin}/`} class="brand">
-          <span class={test ? "logo logo-staging" : "logo"}>
-            <BridgeMark />
-          </span>
-          <span class="brand-name">{t("Rally约球")}</span>
-        </a>
-      </header>
+      <TopBar name={t("Rally约球")} logo={test ? "logo logo-staging" : "logo"} home={RALLY.groups} />
       <main class="rl-wrap">
         {props.back && (
           <a class="rl-back" href={props.back[0]}>
             ‹ {props.back[1]}
           </a>
         )}
-        <h1>{props.title}</h1>
+        <h1 class={props.bare ? "sr-only" : undefined}>{props.title}</h1>
         {props.sub && <p class="rl-sub">{props.sub}</p>}
         {props.children}
       </main>
-      {tabs && <Tabs {...tabs} />}
+      {props.tabs && <Tabs {...props.tabs} />}
     </div>
   );
 }

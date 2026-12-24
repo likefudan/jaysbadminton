@@ -49,7 +49,7 @@ interface Home {
   budget?: { limit: number; level: "near" | "over" | null } | null;
 }
 const waitingIn = (h: Home) => h.pending + (h.flags?.length ?? 0) + (h.rising?.length ?? 0);
-const tabsOf = (h: Home): TabsAt => ({ on: "manage", rally: h.rally, waiting: waitingIn(h) });
+const tabsOf = (h: Home): TabsAt => ({ on: "manage", waiting: waitingIn(h) });
 interface Waiting extends Application {
   name: string;
   mine: boolean;
@@ -128,7 +128,7 @@ function MineHome() {
     );
   const me = mine.data;
   const run = me.groups.filter((g) => g.role in RUNS && !g.pending && !g.stopped);
-  const tabs: TabsAt = { on: "manage", rally: me.rally, waiting: me.role || me.manages ? me.waiting : null };
+  const tabs: TabsAt = { on: "manage", waiting: me.role || me.manages ? me.waiting : null };
   return (
     <Screen title={t("管理")} tabs={tabs}>
       {run.length === 0 && !me.role && (

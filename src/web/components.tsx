@@ -68,20 +68,12 @@ function ClassicPage(props: {
           {t("没有网络，显示的是 {time} 的内容", { time: keptTime(staleAt) })}
         </div>
       )}
-      <header class="topbar">
-        <a href="/" class="brand">
-          <span class={staging ? "logo logo-staging" : icon ? `logo logo-${icon}` : "logo"}>
-            <BridgeMark />
-          </span>
-          <span class="brand-name">{site}</span>
-        </a>
-        <div class="topbar-actions">
-          <AppGroupsButton siteName={site} />
-          {!admin && !SIGN_IN_PAGES.test(path) && <TopSignIn />}
-          <GoogleAccount onAppearance={() => setLooks(true)} onShown={setAvatar} />
-          <LangSwitch />
-        </div>
-      </header>
+      <TopBar name={site} logo={staging ? "logo logo-staging" : icon ? `logo logo-${icon}` : "logo"}>
+        <AppGroupsButton siteName={site} />
+        {!admin && !SIGN_IN_PAGES.test(path) && <TopSignIn />}
+        <GoogleAccount onAppearance={() => setLooks(true)} onShown={setAvatar} />
+        <LangSwitch />
+      </TopBar>
       {!admin && <SignedOutWeChatBanner />}
       {looks && <AppearanceSheet onClose={() => setLooks(false)} />}
       <main>
@@ -145,6 +137,24 @@ function keptTime(at: number): string {
 }
 
 /** The app icon's Golden Gate towers, main cable, deck and shuttlecock, simplified, in the current accent colour. */
+/**
+ * The bar at the top of every page: a group's (Page) and Rally's (pages/RallyLook.tsx) are this one
+ * component (Ke Li 2026-12-24: 「尽量复用代码保证一致」).
+ */
+export function TopBar(props: { name: string; logo?: string; home?: string; children?: ComponentChildren }) {
+  return (
+    <header class="topbar">
+      <a href={props.home ?? "/"} class="brand">
+        <span class={props.logo ?? "logo"}>
+          <BridgeMark />
+        </span>
+        <span class="brand-name">{props.name}</span>
+      </a>
+      <div class="topbar-actions">{props.children}</div>
+    </header>
+  );
+}
+
 export function BridgeMark() {
   return (
     <svg viewBox="0 0 512 512" width="22" height="22" aria-hidden="true" fill="currentColor">

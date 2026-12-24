@@ -15,6 +15,32 @@ const application = {
 async function serve(page: Page, role: string | null, rally = false) {
   const state = { application: null as typeof application | null, sent: null as unknown, reviewers: [] as string[] };
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: true, email: "kevin@example.com" } }));
+  // 我的群 and 活动: beside Rally it answers, which knows the sites of their own too.
+  const home = {
+    groups: [
+      {
+        name: "SBBC 羽毛球",
+        color: "#6d8fb0",
+        home: "/g/jay",
+        member: { name: "Kevin", pending: false, role: "owner", unpaidCents: 2392 },
+        events: [
+          {
+            code: "26-1228",
+            date: "2026-12-28",
+            startTime: "19:00",
+            endTime: "21:00",
+            location: "Bay Badminton",
+            title: "",
+            status: "open",
+            headcount: 7,
+            signedUp: false,
+          },
+        ],
+      },
+    ],
+  };
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: home }));
+  await page.route("**/home.json", (r) => (rally ? r.fulfill({ json: home }) : r.fulfill({ status: 404, json: {} })));
   await page.route("**/api/groups", (r) =>
     r.fulfill({
       json: {
@@ -79,15 +105,18 @@ test("someone applies to start a group and sees it waiting", async ({ page }) =>
   await page.goto("/groups");
   await expect(page.getByText("SBBC 羽毛球", { exact: true })).toBeVisible();
   await expect(page.getByText("建群申请", { exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "创建自己的群" }).click();
+  // Most come to play: starting a group is under 我的, a tab that opens without loading a page.
+  await page.getByRole("navigation").getByRole("link", { name: "我的", exact: true }).click();
+  await page.getByRole("link", { name: /申请创建群/ }).click();
   await page.getByLabel("群名称").fill(application.groupName);
   await page.getByLabel("在哪里打球").fill(application.place);
   await page.getByRole("button", { name: "10–30" }).click();
   await page.getByLabel("介绍一下你的群").fill(application.intro);
   await page.getByLabel("我已读过并同意《群主须知》").check();
   await page.getByRole("button", { name: "提交申请" }).click();
-  await expect(page.getByText("建群申请审核中")).toBeVisible();
-  await expect(page.getByRole("link", { name: "创建自己的群" })).toHaveCount(0);
+  await expect(page.getByText("申请审核中，有结果会发邮件告诉你")).toBeVisible();
+  await expect(page).toHaveURL(/\/groups\/me$/);
+  await expect(page.getByRole("link", { name: /申请创建群/ })).toHaveCount(0);
   expect(state.sent).toMatchObject({ size: "10-30", agreed: true, groupName: application.groupName });
 });
 
@@ -148,8 +177,8 @@ test("an approved applicant makes the group in two steps and gets its invitation
     sent = r.request().postDataJSON();
     return r.fulfill({ json: { slug: "sv-weekend", name: application.groupName } });
   });
-  await page.goto("/groups");
-  await page.getByRole("link", { name: "去建群" }).click();
+  await page.goto("/groups/me");
+  await page.getByRole("link", { name: /去建群/ }).click();
   await expect(page.getByLabel("群名称")).toHaveValue(application.groupName);
   await expect(page.getByText("这个群号已经有人用了")).toBeVisible();
   await expect(page.getByRole("button", { name: "下一步" })).toBeDisabled();
@@ -246,27 +275,42 @@ test("signing in that failed comes back to 我的群 and says why", async ({ pag
   );
 });
 
-test("Rally's own tabs are opened afresh: on badminton.llmat.dev another site answers them", async ({ page }) => {
+test("Rally's tabs are pages of this web app: a tap switches without loading a page", async ({ page }) => {
   await serve(page, null, true);
-  await page.route(/:\d+\/$/, (r) =>
-    r.request().isNavigationRequest()
-      ? r.fulfill({ contentType: "text/html; charset=utf-8", body: "<h1>总入口</h1>" })
-      : r.fallback(),
-  );
-  await page.goto("/groups/apply");
-  await page.getByRole("navigation").getByRole("link", { name: "我的群" }).click();
-  await expect(page.getByRole("heading", { name: "总入口" })).toBeVisible();
+  const loads: string[] = [];
+  page.on("request", (r) => r.isNavigationRequest() && loads.push(new URL(r.url()).pathname));
+  await page.goto("/groups");
+  // 我的群: the group with its next event, what is owed, and 管理 for who runs it.
+  const row = page.locator(".hub-g");
+  await expect(row.getByRole("link", { name: "SBBC 羽毛球" })).toHaveAttribute("href", "/g/jay/me");
+  await expect(row).toContainText("12/28");
+  await expect(row).toContainText("Kevin · 群主");
+  await expect(row.getByRole("link", { name: "管理" })).toHaveAttribute("href", "/g/jay/admin/google");
+  await expect(page.getByRole("link", { name: /\$23\.92.*去付款/ })).toBeVisible();
+  // The bar is the one a group's pages have, as tall as there.
+  const bar = page.locator("nav.app-tabs");
+  expect((await bar.boundingBox())!.height).toBe(64);
+  await bar.getByRole("link", { name: "活动" }).click();
+  await expect(
+    page.getByRole("link", { name: /SBBC 羽毛球.*12\/28.*19:00–21:00.*Bay Badminton.*报名/ }),
+  ).toHaveAttribute("href", "/g/jay/e/26-1228");
+  await bar.getByRole("link", { name: "我的", exact: true }).click();
+  await expect(page.getByText("kevin@example.com")).toBeVisible();
+  await expect(page.getByRole("link", { name: /推送通知/ })).toHaveAttribute("href", "/groups/push");
+  await expect(page.getByRole("link", { name: /外观/ })).toHaveAttribute("href", "/groups/looks");
+  // 语言 changes the page where it stands.
+  await page.getByRole("button", { name: /语言/ }).click();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(bar.getByRole("link", { name: "My groups" })).toBeVisible();
+  await bar.getByRole("link", { name: "My groups" }).click();
+  await expect(row).toBeVisible();
+  expect(loads).toEqual(["/groups"]);
 });
 
-test("beside Rally there is no second 我的群: its first page is that", async ({ page }) => {
-  await serve(page, null, true);
-  await page.route(/:\d+\/$/, (r) =>
-    r.request().isNavigationRequest()
-      ? r.fulfill({ contentType: "text/html; charset=utf-8", body: "<h1>总入口</h1>" })
-      : r.fallback(),
-  );
-  await page.goto("/groups");
-  await expect(page.getByRole("heading", { name: "总入口" })).toBeVisible();
+test("away from Rally the same tabs are answered by this website alone", async ({ page }) => {
+  await serve(page, null);
+  await page.goto("/groups/events");
+  await expect(page.getByRole("link", { name: /SBBC 羽毛球.*12\/28/ })).toBeVisible();
 });
 
 test("the super admin sets the AI's models and limit for every group, and one group's own", async ({ page }) => {
@@ -357,7 +401,7 @@ test("加群: the group with the 群号 typed is shown by name, and joined on it
       : r.fulfill({ status: 404, json: { error: { code: "not_found", message: "没有找到这个群，请检查群号" } } }),
   );
   await page.goto("/groups");
-  await page.getByRole("link", { name: "加群" }).click();
+  await page.getByRole("link", { name: "加群", exact: true }).click();
   await page.getByLabel("群号").fill("nobody");
   await page.getByRole("button", { name: "查找" }).click();
   await expect(page.getByText("没有找到这个群，请检查群号")).toBeVisible();
@@ -445,7 +489,7 @@ test("someone who only runs a group has 管理 too, with their groups and nothin
 }) => {
   await serve(page, null);
   await page.goto("/groups");
-  await page.getByRole("link", { name: "管理", exact: true }).click();
+  await page.locator("nav.app-tabs").getByRole("link", { name: "管理", exact: true }).click();
   await expect(page.getByRole("heading", { name: "我管理的群" })).toBeVisible();
   await expect(page.getByRole("link", { name: /SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/admin/google");
   await expect(page.getByText("全站管理")).toHaveCount(0);

@@ -509,4 +509,42 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "加入一個群以後，就可以在這裡開啟它的推播。",
     en: "Once you are in a group, you can turn its notifications on here.",
   },
+  // Rally's own tabs (pages/RallyHome.tsx).
+  报名已截止: { tw: "報名已截止", en: "Sign-up closed" },
+  "已申请，等群主审核": { tw: "已申請，等群主審核", en: "Applied, waiting for the Owner" },
+  "最近没有活动。": { tw: "最近沒有活動。", en: "No events coming up." },
+  等待审核: { tw: "等待審核", en: "Awaiting approval" },
+  还没有找到你加入的群: { tw: "還沒有找到你加入的群", en: "No groups found for you yet" },
+  "扫群的二维码，或者填群号。": {
+    tw: "掃群的 QR code，或者填群號。",
+    en: "Scan a group's QR code, or type its group ID.",
+  },
+  我要建群: { tw: "我要建群", en: "Your own group" },
+  "申请已通过，现在可以建群": { tw: "申請已通過，現在可以建群", en: "Approved. You can start the group now." },
+  "申请审核中，有结果会发邮件告诉你": {
+    tw: "申請審核中，有結果會寄電子郵件告訴你",
+    en: "Being reviewed. We'll email you the result.",
+  },
+  "「{name}」没有通过，可以修改以后再申请": {
+    tw: "「{name}」沒有通過，可以修改以後再申請",
+    en: "“{name}” was not approved. You can change it and apply again.",
+  },
+  "想自己组织打球？申请通过后就可以建自己的群。": {
+    tw: "想自己組織打球？申請通過後就可以建自己的群。",
+    en: "Want to run your own games? Apply, and once approved you can create a group.",
+  },
+  "新活动、账单出来时通知你，可以选接收哪些群的": {
+    tw: "新活動、帳單出來時通知你，可以選接收哪些群的",
+    en: "New events and your bills, from the groups you choose",
+  },
+  "风格、强调色、深浅色，Rally 和每个群都一样": {
+    tw: "風格、強調色、深淺色，Rally 和每個群都一樣",
+    en: "Style, accent and light or dark: the same in Rally and every group",
+  },
+  账号: { tw: "帳號", en: "Account" },
+  登录的账号: { tw: "登入的帳號", en: "Signed-in account" },
+  "点「加群」填群号，或者扫群的二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。": {
+    tw: "點「加群」填群號，或者掃群的 QR code。用這個帳號（{email}）加入以後，群和活動就會出現在這裡。",
+    en: "Tap Join a group to enter its ID, or scan its QR code. Once you have joined with this account ({email}), the group and its events appear here.",
+  },
 };

@@ -176,6 +176,17 @@ describe("making a group", () => {
     expect(res.status).toBe(401);
   });
 
+  it("tells 我的群 and 活动 each group of the account's, as the group knows them", async () => {
+    const { data, status } = await lily("/api/groups/home");
+    expect(status).toBe(200);
+    for (const g of data.groups) {
+      expect(g.home).toMatch(/^\/g\/[a-z0-9-]+$/);
+      expect(g.member).toMatchObject({ pending: expect.any(Boolean), unpaidCents: expect.any(Number) });
+      expect(Array.isArray(g.events)).toBe(true);
+    }
+    expect(data.groups.length).toBeGreaterThan(0);
+  });
+
   it("keeps the account's 外观, the newest pick of any phone", async () => {
     expect((await lily("/api/groups/look")).data).toEqual({ look: null });
     const first = { theme: "minimal-ocean", mode: "dark", at: 1000 };

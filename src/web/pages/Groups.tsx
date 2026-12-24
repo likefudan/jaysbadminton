@@ -9,8 +9,8 @@ import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
 import { addMessages, t, tk } from "../lang";
 import { signInError } from "./Account";
-import { shortDay } from "./Figures";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
+import { RallyHome } from "./RallyHome";
 import { ScanGroup } from "./ScanGroup";
 import { useSitePush } from "../Push";
 
@@ -45,10 +45,8 @@ interface Home {
   application: Application | null;
   waiting: number;
 }
-/** 建群 is under 我的 in Rally; where there is no Rally, under 我的群. */
-const tabsOf = (me: Home, on: "groups" | "me"): TabsAt => ({
-  on: me.rally ? on : "groups",
-  rally: me.rally,
+const tabsOf = (me: Home, on: "groups" | "events" | "me"): TabsAt => ({
+  on,
   waiting: me.role || me.manages ? me.waiting : null,
 });
 const SIZES: [string, string][] = [
@@ -105,10 +103,9 @@ export function Groups(props: { page?: string }) {
       <Apply
         me={me}
         onDone={() => {
-          // Beside Rally its 我的 shows the application waiting.
-          if (me.rally) return location.replace("/me");
+          // 我的 shows the application waiting.
           reload();
-          route("/groups", true);
+          route("/groups/me", true);
         }}
       />
     );
@@ -118,93 +115,20 @@ export function Groups(props: { page?: string }) {
   // Rally's 我的 › 外观 (ops/src/home.ts): the groups' own choice, one for Rally and every group.
   if (props.page === "looks")
     return (
-      <Screen
-        title={t("外观")}
-        back={[me.rally ? `${location.origin}/me` : "/groups", me.rally ? t("我的") : t("我的群")]}
-        tabs={tabsOf(me, me.rally ? "me" : "groups")}
-      >
+      <Screen title={t("外观")} back={["/groups/me", t("我的")]} tabs={tabsOf(me, "me")}>
         <div class="card">
           <AppearanceChoices />
         </div>
       </Screen>
     );
-  // Beside Rally its first page is 我的群: this one would be the same again (Ke Li 2026-12-24).
-  if (me.rally) {
-    location.replace("/");
-    return null;
-  }
-  return <MyGroups me={me} />;
+  // Rally's own tabs (RallyHome.tsx): 我的群, 活动 and 我的.
+  const tab = props.page === "events" || props.page === "me" ? props.page : "groups";
+  return <RallyHome page={tab} me={me} tabs={tabsOf(me, tab)} />;
 }
 
 /** What whoever decided the application wrote: until now it was in the email alone. */
 function Said({ a }: { a: Application }) {
   return a.status !== "pending" && a.note ? <p class="rl-said">{t("审核的人说：{note}", { note: a.note })}</p> : null;
-}
-
-function MyGroups({ me }: { me: Home }) {
-  const a = me.application;
-  // One at a time: waiting, or approved with the group not made yet.
-  const open = a && (a.status === "pending" || (a.status === "approved" && !a.used)) ? a : null;
-  return (
-    <Screen title={t("我的群")} sub={me.email} tabs={tabsOf(me, "groups")}>
-      {open && (
-        <div class="rl-card">
-          <h3>{open.groupName}</h3>
-          <p>
-            {open.status === "pending"
-              ? t("建群申请审核中，有结果会发邮件告诉你。")
-              : t("建群申请已通过，现在就可以建群。")}
-          </p>
-          <Said a={open} />
-          {open.status === "approved" && (
-            <a class="rl-big" href="/groups/create">
-              {t("去建群")}
-            </a>
-          )}
-        </div>
-      )}
-      {a?.status === "rejected" && (
-        <div class="rl-note">
-          <p>{t("「{name}」的建群申请没有通过，可以修改以后再申请。", { name: a.groupName })}</p>
-          <Said a={a} />
-        </div>
-      )}
-      <div class="rl-tiles">
-        {me.groups.map((g) => (
-          <a
-            key={g.slug}
-            class={g.stopped ? "rl-tile off" : "rl-tile"}
-            style={{ "--acc": g.stopped ? "#77777d" : g.color }}
-            href={`/g/${g.slug}/`}
-          >
-            <b>{g.name}</b>
-            {g.stopped ? (
-              <small>{t("已停用@groups")}</small>
-            ) : g.pending ? (
-              <small>{t("待审核")}</small>
-            ) : (
-              g.next && (
-                <>
-                  <strong>{shortDay(g.next)}</strong>
-                  <small>{t("下次活动")}</small>
-                </>
-              )
-            )}
-          </a>
-        ))}
-        <a class="rl-tile add" href="/groups/join">
-          <i aria-hidden="true">+</i>
-          {t("加群")}
-        </a>
-      </div>
-      {/* Most come to play, not to start a group (Ke Li 2026-12-24): beside Rally this is under 我的. */}
-      {!open && (
-        <div class="rl-list">
-          <Row label={t("创建自己的群")} href="/groups/apply" />
-        </div>
-      )}
-    </Screen>
-  );
 }
 
 /**
@@ -226,7 +150,7 @@ function Join(props: { me: Home }) {
     );
   }
   return (
-    <Screen title={t("加群")} back={[props.me.rally ? "/" : "/groups", t("我的群")]} tabs={tabsOf(props.me, "groups")}>
+    <Screen title={t("加群")} back={["/groups", t("我的群")]} tabs={tabsOf(props.me, "groups")}>
       <form onSubmit={find}>
         <div class="rl-card">
           <Field
@@ -329,7 +253,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
     </Screen>
   );
 }
-const backFrom = (me: Home): [string, string] => (me.rally ? ["/me", t("我的")] : ["/groups", t("我的群")]);
+const backFrom = (_me: Home): [string, string] => ["/groups/me", t("我的")];
 
 /** What an address could be, from the group's name: "Sunnyvale 周末羽毛球" → "sunnyvale". */
 const addressFrom = (name: string) =>
@@ -548,14 +472,9 @@ function Created(props: { slug: string; name: string; tabs: TabsAt }) {
  */
 function PushPage(props: { me: Home }) {
   const push = useSitePush();
-  const rally = props.me.rally;
   const on = push.state === "on";
   return (
-    <Screen
-      title={t("推送通知")}
-      back={[rally ? `${location.origin}/me` : "/groups", rally ? t("我的") : t("我的群")]}
-      tabs={tabsOf(props.me, rally ? "me" : "groups")}
-    >
+    <Screen title={t("推送通知")} back={["/groups/me", t("我的")]} tabs={tabsOf(props.me, "me")}>
       {push.state === "loading" ? (
         <p class="rl-note">{t("加载中…")}</p>
       ) : (
