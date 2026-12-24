@@ -35,9 +35,10 @@ import type { LinkResponse, RevokeImpact } from "../../shared/types";
 import { STYLES, type ThemeId } from "../../shared/themes";
 import { api } from "../api";
 import { Card, Field, LinkCard, Load, SettingRow, useAction } from "../components";
+import { OwnerSecret, SetPin, useOwnerSecret } from "./AdminPin";
 import { signOutGoogle } from "../GoogleAccount";
 import { revokeSummary } from "../organizers";
-import { type Loaded, useApi, useWide } from "../hooks";
+import { type Loaded, refreshAll, useApi, useWide } from "../hooks";
 import { setAppNames, setSiteGlass, setSiteTheme, setSiteTitle, useAppearance } from "../site";
 import { BoardsPage } from "./AdminBoards";
 import { ExportCard, SheetsCard } from "./AdminExport";
@@ -53,6 +54,7 @@ import { VersionRow, VersionsPage } from "./AdminVersions";
 import { GiftIcon, LotteryPage } from "./AdminLottery";
 import { GroupLogPage, GroupLogRow } from "./AdminGroupLog";
 import { ask } from "../ask";
+import { groupNo } from "../../shared/groupNumber";
 
 const SUBS = [
   "figures",
@@ -411,13 +413,59 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
  */
 function SecurityPage(props: { base: string; viaGoogle: boolean; back: () => void }) {
   const [newPath, setNewPath] = useState("");
+  const secret = useOwnerSecret();
   return (
     <SubPage title={t("账号与安全")} back={newPath ? () => go(`${newPath}?tab=settings`) : props.back}>
       <GoogleAdminCard base={props.base} viaGoogle={props.viaGoogle} />
-      <PasswordCard base={props.base} />
+      {secret.inGroup ? <PinCard base={props.base} /> : <PasswordCard base={props.base} />}
       <AdminLinkCard base={props.base} onRotated={setNewPath} />
       <ResetAll base={props.base} />
     </SubPage>
+  );
+}
+
+/**
+ * 安全 PIN, in a group on the website of all groups: whether there is one, and setting it, the first time
+ * or anew, with a code sent to the Owner's email. No box for the old one: the code is what proves who asks.
+ */
+function PinCard(props: { base: string }) {
+  const secret = useOwnerSecret();
+  const [setting, setSetting] = useState(false);
+  const [done, setDone] = useState(false);
+  const pin = done ? "set" : secret.pin;
+  return (
+    <Card title={t("安全 PIN")}>
+      <p class="muted">
+        {t("6 位数字，只在改收款账户、永久删除这类危险操作时用来确认是你本人。它不是登录密码：进这个群用你的账号。")}
+      </p>
+      {setting ? (
+        <SetPin
+          base={props.base}
+          first={pin === "none"}
+          back={() => setSetting(false)}
+          onDone={() => {
+            setDone(true);
+            setSetting(false);
+            refreshAll();
+          }}
+        />
+      ) : (
+        <>
+          <p>
+            {done
+              ? t("PIN 设好了。")
+              : pin === "set"
+                ? t("已经设置。")
+                : pin === "none"
+                  ? t("还没有设置。")
+                  : t("这个群还在用搬来之前的群主密码做确认。设了 PIN 之后，就只用 PIN。")}
+          </p>
+          <button type="button" class="button secondary block" onClick={() => setSetting(true)}>
+            {pin === "set" ? t("重设 PIN") : t("设置 PIN")}
+          </button>
+        </>
+      )}
+    </Card>
   );
 }
 
@@ -970,6 +1018,7 @@ const RESET_PHRASE = tk("清空所有数据");
 
 /** Wipes the site back to first-time setup; asks twice, then for the phrase and the password. */
 function ResetAll(props: { base: string }) {
+  const secret = useOwnerSecret();
   const [open, setOpen] = useState(false);
   const [phrase, setPhrase] = useState("");
   const [password, setPassword] = useState("");
@@ -989,7 +1038,11 @@ function ResetAll(props: { base: string }) {
     <Card title={t("危险操作")}>
       {!open ? (
         <>
-          <p class="muted small">{t("把网站重置成全新状态。只保留群主密码，清空后用它在 /admin 重新做初次设置。")}</p>
+          <p class="muted small">
+            {secret.pin
+              ? t("把这个群清空成刚建好的样子：只留下你这位群主、群名、颜色和安全 PIN。")
+              : t("把网站重置成全新状态。只保留群主密码，清空后用它在 /admin 重新做初次设置。")}
+          </p>
           <button type="button" class="button danger block" onClick={start}>
             {t("清空所有数据")}
           </button>
@@ -998,13 +1051,7 @@ function ResetAll(props: { base: string }) {
         <form onSubmit={submit}>
           <p class="error">{t("所有成员、活动、报名、付款记录、设置都会被删除，管理链接和所有成员链接都会失效。")}</p>
           <Field label={t("请输入「{phrase}」", { phrase: RESET_PHRASE })} value={phrase} onInput={setPhrase} />
-          <Field
-            label={t("群主密码")}
-            type="password"
-            value={password}
-            onInput={setPassword}
-            autocomplete="current-password"
-          />
+          <OwnerSecret base={props.base} value={password} onInput={setPassword} />
           {error && <p class="error">{error}</p>}
           <button type="submit" class="button danger block" disabled={busy || phrase !== RESET_PHRASE || !password}>
             {t("确认清空")}
@@ -1020,6 +1067,11 @@ function ResetAll(props: { base: string }) {
 
 interface GeneralSettings {
   siteTitle: string;
+  /** In a group on the website of all groups a new name is reviewed; the one that waits, if any. */
+  titleReviewed?: boolean;
+  titleWaiting?: string | null;
+  /** There: its 群号 and its number, which never change. */
+  group?: { slug: string; number: number | null } | null;
   glass: Glass;
   greeting: Greeting;
   appNames: AppNames;
@@ -1072,8 +1124,15 @@ function NamesPage(props: { base: string; initial: GeneralSettings }) {
   // What the site holds as far as this page knows: the last load or save.
   const [stored, setStored] = useState({ title: props.initial.siteTitle, names: props.initial.appNames });
   const [saved, setSaved] = useState(false);
+  const [waiting, setWaiting] = useState(props.initial.titleWaiting ?? null);
   const { busy, error, run, setError } = useAction();
   const fallback = names["zh-CN"].trim() || title.trim();
+  /** Takes the new name back: asking for the name the group has is how (src/worker/renames.ts). */
+  async function keep() {
+    if (!(await run(() => api(`${props.base}/settings`, { siteTitle: stored.title })))) return;
+    setWaiting(null);
+    setTitle(stored.title);
+  }
   async function save() {
     const tt = title.trim();
     if (!tt) return setError(t("请填写网站标题"));
@@ -1085,10 +1144,19 @@ function NamesPage(props: { base: string; initial: GeneralSettings }) {
     const body: Record<string, unknown> = {};
     if (tt !== stored.title) body.siteTitle = tt;
     if (Object.keys(changed).length) body.appNames = changed;
-    if (Object.keys(body).length && !(await run(() => api(`${props.base}/settings`, body)))) return;
-    const now = { title: tt, names: { ...stored.names, ...changed } };
+    const done = Object.keys(body).length
+      ? await run(() => api<{ titleWaiting?: string }>(`${props.base}/settings`, body))
+      : {};
+    if (!done) return;
+    // A new name that went to review: the group keeps the one it has until someone says yes.
+    const kept = props.initial.titleReviewed && tt !== stored.title;
+    if (kept) {
+      setWaiting(done.titleWaiting ?? null);
+      setTitle(stored.title);
+    }
+    const now = { title: kept ? stored.title : tt, names: { ...stored.names, ...changed } };
     setStored(now);
-    setSiteTitle(tt);
+    setSiteTitle(now.title);
     setAppNames(now.names);
     setSaved(true);
   }
@@ -1110,6 +1178,30 @@ function NamesPage(props: { base: string; initial: GeneralSettings }) {
           />
         </div>
       </section>
+      {props.initial.titleReviewed && (
+        <>
+          <p class="set-foot">
+            {waiting
+              ? t("新名字「{name}」正在审核，通过之前还用现在的名字。", { name: waiting })
+              : t("改群名要审核，通过之前还用现在的名字。群号和编号不会变。")}
+          </p>
+          {props.initial.group && (
+            <p class="set-foot">
+              {props.initial.group.number === null
+                ? t("群号 {slug}", { slug: props.initial.group.slug })
+                : t("编号 {no} · 群号 {slug}", {
+                    no: groupNo(props.initial.group.number),
+                    slug: props.initial.group.slug,
+                  })}
+            </p>
+          )}
+          {waiting && (
+            <button type="button" class="link-button" disabled={busy} onClick={keep}>
+              {t("撤回这次改名")}
+            </button>
+          )}
+        </>
+      )}
       <h3 class="set-head">{t("桌面图标名称")}</h3>
       <section class="card set-list bare">
         {SITE_LANGS.map((l) => (
@@ -1663,6 +1755,7 @@ function AiCapCard(props: { base: string; initial: AiDaily }) {
  * and every change is reported to the Owner's Telegram.
  */
 function PaymentCard(props: { base: string }) {
+  const secret = useOwnerSecret();
   const [s, reload] = useApi<GeneralSettings>(`${props.base}/settings`);
   const [editing, setEditing] = useState(false);
   return (
@@ -1694,7 +1787,7 @@ function PaymentCard(props: { base: string }) {
               <dd>{v.zelleAccount || t("（未填）")}</dd>
             </dl>
             <button type="button" class="link-button" onClick={() => setEditing(true)}>
-              {t("🔒 修改收款账户（需要群主密码）")}
+              {secret.pin ? t("🔒 修改收款账户（需要安全 PIN）") : t("🔒 修改收款账户（需要群主密码）")}
             </button>
           </Card>
         );
@@ -1710,6 +1803,7 @@ function PaymentForm(props: {
   onDone: () => void;
   onCancel?: () => void;
 }) {
+  const secret = useOwnerSecret();
   const [venmo, setVenmo] = useState(props.initial.venmoUsername);
   const [venmoEmail, setVenmoEmail] = useState(props.initial.venmoEmail);
   const [zelle, setZelle] = useState(props.initial.zelleAccount);
@@ -1739,13 +1833,13 @@ function PaymentForm(props: {
           onInput={setZelle}
           hint={t("手机号或邮箱，显示在付款页作为备选")}
         />
-        <Field
-          label={t("群主密码")}
-          type="password"
+        <OwnerSecret
+          base={props.base}
           value={password}
           onInput={setPassword}
-          autocomplete="current-password"
-          hint={t("为防止误改，保存收款设置需要输入群主密码")}
+          hint={
+            secret.pin ? t("为防止误改，保存收款设置需要输入安全 PIN") : t("为防止误改，保存收款设置需要输入群主密码")
+          }
         />
         {error && <p class="error">{error}</p>}
         <button type="submit" class="button block" disabled={busy || !password}>

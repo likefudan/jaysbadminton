@@ -4,6 +4,7 @@ import { toPacific } from "../../shared/time";
 import type { InboundResponse, InboundRow, OpenPayment, Receipt, RefundRow } from "../../shared/types";
 import { api } from "../api";
 import { Card, Empty, Field, Load, useAction } from "../components";
+import { OwnerSecret } from "./AdminPin";
 import { useApi } from "../hooks";
 import { PaymentDiagnostics } from "./AdminPaymentDiagnostics";
 import { t, tx, fmtInstant } from "../i18n";
@@ -266,13 +267,7 @@ function Trash(props: { base: string; list: InboundRow[]; owner: boolean; onDone
         </button>
       ) : (
         <form onSubmit={clear}>
-          <Field
-            label={t("群主密码")}
-            type="password"
-            value={password}
-            onInput={setPassword}
-            autocomplete="current-password"
-          />
+          <OwnerSecret base={props.base} value={password} onInput={setPassword} />
           <button type="submit" class="button danger block" disabled={busy || !password}>
             {tx("永久删除全部 {x} 笔", { x: props.list.length })}
           </button>

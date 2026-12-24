@@ -10,6 +10,7 @@ import d0008 from "../../migrations-directory/0008_manage.sql";
 import d0009 from "../../migrations-directory/0009_figures.sql";
 import d0010 from "../../migrations-directory/0010_site_settings.sql";
 import d0011 from "../../migrations-directory/0011_site_admins.sql";
+import d0012 from "../../migrations-directory/0012_one_step.sql";
 import d0013 from "../../migrations-directory/0013_account_look.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
@@ -149,5 +150,6 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0009_figures.sql", d0009],
   ["0010_site_settings.sql", d0010],
   ["0011_site_admins.sql", d0011],
+  ["0012_one_step.sql", d0012],
   ["0013_account_look.sql", d0013],
 ];

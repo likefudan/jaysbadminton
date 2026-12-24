@@ -76,7 +76,7 @@ describe("making a group", () => {
   it("makes one that is the applicant's own at once, once", async () => {
     expect(await kevin("/api/groups/create", FORM)).toEqual({
       status: 200,
-      data: { slug: "sv-weekend", name: FORM.name },
+      data: { slug: "sv-weekend", name: FORM.name, number: expect.any(Number) },
     });
     expect((await kevin("/api/groups/create", { ...FORM, slug: "another" })).status).toBe(400);
     expect((await kevin("/api/groups/address?slug=sv-weekend")).data.problem).toContain("已经有人用了");
@@ -88,6 +88,7 @@ describe("making a group", () => {
     for (const typed of ["sv-weekend", " SV-Weekend ", `${ORIGIN}/g/sv-weekend/e/26-1105`])
       expect((await kevin(`/api/groups/find?name=${encodeURIComponent(typed)}`)).data, typed).toEqual({
         slug: "sv-weekend",
+        number: expect.any(Number),
         name: FORM.name,
         color: expect.stringMatching(/^#/),
       });
@@ -107,12 +108,16 @@ describe("making a group", () => {
       isOwner: true,
     });
     expect((await lily(`${G}/api/admin/google/members`)).status).toBe(401);
-    // Their own password works, and goes on working once it has been asked for.
+    // Their own password works, and goes on working once it has been asked for. What replaces it in a
+    // group here is a 安全 PIN (Ke Li 2026-12-24): six digits, which confirm and sign nobody in.
     const change = (current: string, next: string) =>
       kevin(`${G}/api/admin/google/settings/password`, { current, next });
-    expect((await change("wrong-password", "x".repeat(12))).status).toBe(401);
-    expect((await change(FORM.password, "another-password")).status).toBe(200);
-    expect((await change("another-password", FORM.password)).status).toBe(200);
+    expect((await change("wrong-password", "135790")).status).toBe(401);
+    expect((await kevin(`${G}/api/auth/session`)).data.pin).toBeUndefined();
+    expect((await change(FORM.password, "another-password")).status).toBe(400);
+    expect((await change(FORM.password, "135790")).status).toBe(200);
+    expect((await kevin(`${G}/api/auth/session`)).data.pin).toBe("set");
+    expect((await change("135790", "246810")).status).toBe(200);
   });
 
   it("keeps 「我的群」 in step with who is in it", async () => {

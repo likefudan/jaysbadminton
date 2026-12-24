@@ -61,6 +61,15 @@ export function checkPassword(raw: string): string | null {
   return null;
 }
 
+/**
+ * The 安全 PIN of a group on the website of all groups (Ke Li 2026-12-24): six digits, asked only to
+ * confirm what is dangerous. Guessing stops after five wrong ones (src/worker/auth.ts).
+ */
+export const PIN_DIGITS = 6;
+export function checkPin(raw: string): string | null {
+  return new RegExp(`^\\d{${PIN_DIGITS}}$`).test(raw) ? null : ek("安全 PIN 是 6 位数字");
+}
+
 /** The languages the site speaks (the page's switch, and 桌面图标名称). */
 export const SITE_LANGS = ["zh-CN", "zh-TW", "en"] as const;
 export type SiteLang = (typeof SITE_LANGS)[number];

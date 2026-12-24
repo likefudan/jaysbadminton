@@ -2,6 +2,7 @@ import { type Context, Hono } from "hono";
 import { sendEmail, site } from "../approvalEmail";
 import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
+import { groupNo } from "../../shared/groupNumber";
 import { spentOn } from "../../shared/figures";
 import { isTheme, type ThemeId } from "../../shared/themes";
 import { aiChoicesIn, aiMenu } from "../ai";
@@ -12,7 +13,6 @@ import {
   allGroups,
   type Application,
   applications,
-  apply,
   decide,
   directory,
   groupsOf,
@@ -58,7 +58,8 @@ import {
   waitingFor,
   wholeSite,
 } from "../manage";
-import { makeGroup } from "../newGroup";
+import { applyForGroup, approveGroup, makeGroup } from "../newGroup";
+import { decideRename, tellAsker, waitingRenames } from "../renames";
 import {
   allSiteSettings,
   BUDGET_MAX,
@@ -137,7 +138,7 @@ const later = (c: C, work: Promise<unknown>) => c.executionCtx.waitUntil(work.ca
 async function tellReviewers(env: Env, db: D1Database, a: Application, from: Account) {
   const all = new Set([superAdmin(env), ...(await reviewers(db))]);
   all.delete(from.email);
-  const text = `${from.name}（${from.email}）申请创建群：\n\n群名称：${a.group_name}\n在哪里打球：${a.place}\n大概人数：${a.size}\n介绍：${a.intro}\n\n去审核：\n${site(env, `/groups/manage/applications/${a.id}`)}`;
+  const text = `${from.name}（${from.email}）申请创建群：\n\n群名称：${a.group_name}${a.slug ? `\n群号：${a.slug}` : ""}\n在哪里打球：${a.place}\n大概人数：${a.size}\n介绍：${a.intro}\n\n去审核：\n${site(env, `/groups/manage/applications/${a.id}`)}`;
   await Promise.all(
     [...all].map(
       (to, i) =>
@@ -146,7 +147,8 @@ async function tellReviewers(env: Env, db: D1Database, a: Application, from: Acc
   );
 }
 
-async function tellApplicant(env: Env, db: D1Database, a: Application) {
+/** `group`: the group the approval made, where it made one (an application from before leaves that to its applicant). */
+async function tellApplicant(env: Env, db: D1Database, a: Application, group?: Group) {
   const to = await db.prepare("SELECT email FROM accounts WHERE id = ?").bind(a.account_id).first<string>("email");
   if (!to) return;
   const yes = a.status === "approved";
@@ -154,9 +156,11 @@ async function tellApplicant(env: Env, db: D1Database, a: Application) {
   await sendEmail(env, {
     to,
     subject: yes ? "你的建群申请通过了" : "你的建群申请没有通过",
-    text: yes
-      ? `你申请创建的「${a.group_name}」通过了，现在可以去建群：\n${site(env, "/groups/create")}${said}`
-      : `你申请创建的「${a.group_name}」没有通过。可以修改以后再申请一次。\n${site(env, "/groups")}${said}`,
+    text: group
+      ? `你申请创建的「${a.group_name}」通过了，群已经建好：编号 ${groupNo(group.number)}，群号 ${group.slug}。\n\n邀请大家加入、填收款方式、建第一场活动，都从这里开始：\n${site(env, "/groups/create")}\n\n群的网址：\n${site(env, `/g/${group.slug}`)}${said}`
+      : yes
+        ? `你申请创建的「${a.group_name}」通过了，现在可以去建群：\n${site(env, "/groups/create")}${said}`
+        : `你申请创建的「${a.group_name}」没有通过。可以修改以后再申请一次。\n${site(env, "/groups")}${said}`,
     key: `group-decision/${a.id}`,
   });
 }
@@ -195,10 +199,24 @@ const shown = (a: Application) => ({
   status: a.status,
   appliedAt: a.applied_at,
   used: !!a.used_at,
+  // What the group will be, where the application says (those since 2026-12-24): never the password.
+  ...(a.slug && { groupSlug: a.slug, theme: a.theme, approval: a.approval !== 0, username: a.username }),
 });
 
 /** Their own, to the applicant: with what whoever decided it wrote to them, as in the email. */
-const own = (a: Application) => ({ ...shown(a), note: a.decision_note });
+const own = (a: Application) => ({ ...shown(a), note: a.decision_note, decidedAt: a.decided_at });
+/** And with the group the approval made, to welcome its Owner there (the 建群 page). */
+async function ownWithGroup(db: D1Database, a: Application | null) {
+  if (!a) return null;
+  const made =
+    a.group_id && a.slug
+      ? await db
+          .prepare("SELECT slug, number, name FROM groups WHERE id = ?")
+          .bind(a.group_id)
+          .first<Pick<Group, "slug" | "number" | "name">>()
+      : null;
+  return { ...own(a), ...(made && { made }) };
+}
 
 export const groupRoutes = new Hono<{ Bindings: Env }>();
 groupRoutes.use("*", async (c, next) => {
@@ -229,7 +247,7 @@ groupRoutes.get("/find", async (c) => {
   const slug = typedSlug(c.req.query("name") ?? "");
   const group = slug ? await groupBySlug(directory(c.env), slug) : null;
   if (!group || group.suspended_at) throw new HttpError(404, "not_found", "没有找到这个群，请检查群号");
-  return c.json({ slug: group.slug, name: group.name, color: groupColor(group) }, 200, {
+  return c.json({ slug: group.slug, number: group.number, name: group.name, color: groupColor(group) }, 200, {
     "Access-Control-Allow-Origin": "*",
     "Cache-Control": "no-store",
   });
@@ -334,6 +352,7 @@ groupRoutes.get("/", async (c) => {
     manages: groups.some(runs),
     groups: groups.map((g) => ({
       slug: g.slug,
+      number: g.number,
       name: g.name,
       color: groupColor(g),
       next: inShort(g).next,
@@ -341,7 +360,7 @@ groupRoutes.get("/", async (c) => {
       pending: !!g.pending,
       stopped: !!g.suspended_at,
     })),
-    application: application && own(application),
+    application: await ownWithGroup(db, application),
     waiting,
   });
 });
@@ -350,7 +369,7 @@ groupRoutes.post("/apply", async (c) => {
   const { db, account } = await who(c);
   const body = await readJson(c.req.raw);
   if (body.agreed !== true) throw badRequest("请先同意《群主须知》");
-  const made = await apply(db, account.id, body);
+  const made = await applyForGroup(c.env, account, body);
   later(c, tellReviewers(c.env, db, made, account));
   return c.json(own(made));
 });
@@ -366,7 +385,7 @@ groupRoutes.get("/address", async (c) => {
 groupRoutes.post("/create", async (c) => {
   const { account } = await who(c);
   const group = await makeGroup(c.env, account, await readJson(c.req.raw));
-  return c.json({ slug: group.slug, name: group.name });
+  return c.json({ slug: group.slug, name: group.name, number: group.number });
 });
 
 /** 管理's first page. The figures of the whole site are for who runs it. */
@@ -379,13 +398,14 @@ groupRoutes.get("/manage", async (c) => {
   ]);
   const spent = all && set && spentOn(all.months.find((m) => m.month === thisMonth())?.used ?? [], sitePrices(set));
   const budget = set && siteBudget(set);
-  const { pending, oldest, decided, groups, stopped, members, reviewers: n, admins, flags } = seen;
+  const { pending, oldest, renames, decided, groups, stopped, members, reviewers: n, admins, flags } = seen;
   return c.json({
     role,
     // Rally's other tabs are at this address too; the test site has only its own pages.
     rally: besideHub(c.env),
     pending,
     oldest,
+    renames,
     decided,
     groups,
     ...(all && {
@@ -489,6 +509,7 @@ groupRoutes.get("/all", async (c) => {
   return c.json(
     list.map((g) => ({
       slug: g.slug,
+      number: g.number,
       name: g.name,
       color: groupColor(g),
       place: g.place,
@@ -507,6 +528,7 @@ groupRoutes.get("/all/:slug", async (c) => {
   return c.json({
     role,
     slug: g.slug,
+    number: g.number,
     name: g.name,
     color: groupColor(g),
     createdAt: g.created_at,
@@ -597,7 +619,8 @@ groupRoutes.get("/applications/:id{[0-9]+}", async (c) => {
     decidedAt: a.decided_at,
     decidedBy: a.decider,
     note: a.decision_note,
-    slug: a.slug,
+    slug: a.made_slug,
+    number: a.made_number,
     mine: role !== "super" && a.account_id === account.id,
     nearby: a.status === "pending" ? await groupsNear(db, a.place) : [],
     applicant: { since: a.since, joined: a.joined, owns: a.owns, before: a.before, refused: a.refused },
@@ -616,10 +639,56 @@ groupRoutes.post("/applications/:id/:decision{approve|reject}", async (c) => {
   }
   const yes = c.req.param("decision") === "approve";
   const note = noteText((await readJson(c.req.raw)).note);
-  const done = await decide(db, id, yes, account.email, note);
+  // One that says all the group needs has its group made by the approval itself.
+  const whole = yes && !!(await db.prepare("SELECT slug FROM applications WHERE id = ?").bind(id).first("slug"));
+  const made = whole ? await approveGroup(c.env, id, account.email, note) : null;
+  const done = made?.application ?? (await decide(db, id, yes, account.email, note));
   await log(db, account.email, yes ? "approve" : "reject", done.group_name, note);
-  later(c, tellApplicant(c.env, db, done));
-  return c.json(shown(done));
+  later(c, tellApplicant(c.env, db, done, made?.group));
+  return c.json({ ...shown(done), ...(made && { slug: made.group.slug, number: made.group.number }) });
+});
+
+/**
+ * 改群名 (renames.ts): the new names that wait. As with an application, nobody but the 超级管理员 decides
+ * for a group they run themselves.
+ */
+const runsIt = async (db: D1Database, accountId: string, groupId: string) =>
+  !!(await db
+    .prepare("SELECT 1 FROM memberships WHERE account_id = ? AND group_id = ? AND role IN ('owner', 'admin')")
+    .bind(accountId, groupId)
+    .first());
+groupRoutes.get("/renames", async (c) => {
+  const { db, account, role } = await reviewer(c);
+  const list = await waitingRenames(db);
+  return c.json(
+    await Promise.all(
+      list.map(async (r) => ({
+        id: r.id,
+        slug: r.slug,
+        number: r.number,
+        oldName: r.old_name,
+        newName: r.new_name,
+        askedBy: r.asked_by,
+        askedAt: r.asked_at,
+        mine: role !== "super" && (await runsIt(db, account.id, r.group_id)),
+      })),
+    ),
+  );
+});
+groupRoutes.post("/renames/:id{[0-9]+}/:decision{approve|reject}", async (c) => {
+  const { db, account, role } = await reviewer(c);
+  const id = Number(c.req.param("id"));
+  if (role !== "super") {
+    const of = await db.prepare("SELECT group_id FROM renames WHERE id = ?").bind(id).first<string>("group_id");
+    if (of && (await runsIt(db, account.id, of)))
+      throw new HttpError(403, "own_group", "不能审核自己群的改名申请，请等其他人处理");
+  }
+  const yes = c.req.param("decision") === "approve";
+  const note = noteText((await readJson(c.req.raw)).note);
+  const done = await decideRename(c.env, id, yes, account.email, note);
+  await log(db, account.email, yes ? "rename" : "keep_name", `${done.old_name} → ${done.new_name}`, note);
+  later(c, tellAsker(c.env, done));
+  return c.json({ ok: true });
 });
 
 groupRoutes.get("/reviewers", async (c) => c.json(await reviewerList((await boss(c)).db)));

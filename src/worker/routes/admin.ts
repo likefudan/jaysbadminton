@@ -2,7 +2,7 @@ import { eraseMember, erasedName } from "../erase";
 import { endDeveloperSession } from "../developer";
 import { sendApprovalEmail } from "../approvalEmail";
 import { type Context, Hono } from "hono";
-import { checkPassword as checkPasswordRule } from "../../shared/rules";
+import { checkPassword as checkPasswordRule, checkPin } from "../../shared/rules";
 import type { ApproveResponse, LinkResponse, MemberProfile, MembersResponse } from "../../shared/types";
 import { type AdminEnv, adminAccess, assertMayActOn } from "../access";
 import { ROLE_CAPABILITIES, ROLE_TITLE, STAFF_SQL, can, isStaff, memberRole, ownerId } from "../organizers";
@@ -16,7 +16,16 @@ import {
   revokeImpact,
   revokeOrganizer,
 } from "../appointments";
-import { checkPassword, endSession, issueAdminToken, setPassword, startSession } from "../auth";
+import {
+  checkPassword,
+  endSession,
+  issueAdminToken,
+  noPasswordSignIn,
+  OWNER_PIN,
+  pinState,
+  setPassword,
+  startSession,
+} from "../auth";
 import { now } from "../db";
 import { closeExpired } from "../events";
 import { actorId, audit, groupAudit, groupAuditRows } from "../audit";
@@ -37,7 +46,7 @@ import {
 import { memberProfile, setAdminNote } from "../profile";
 import { memberAttendance, membersAttendance, parseWindow } from "../attendance";
 import { googleSession, memberByGoogle, requireSameOrigin } from "../googleAuth";
-import { resetPassword, sendResetCode } from "../passwordReset";
+import { ownerConfirms, resetPassword, sendResetCode } from "../passwordReset";
 import { saveBotToken } from "../telegram";
 
 export const adminRoutes = new Hono<AdminEnv>();
@@ -46,6 +55,7 @@ export const adminRoutes = new Hono<AdminEnv>();
 adminRoutes.use("/:token/*", adminAccess);
 
 adminRoutes.post("/:token/login", async (c) => {
+  await noPasswordSignIn(c.env);
   const body = await readJson(c.req.raw);
   if (!(await checkPassword(c.env, str(body.password)))) throw new HttpError(401, "wrong_password", "密码不正确");
   await startSession(c);
@@ -342,22 +352,28 @@ adminRoutes.post("/:token/members/:id/deactivate", async (c) => {
   throw badRequest("这个成员不是正常状态");
 });
 
+/** What a new one must be: a group under /g/ has a 安全 PIN, a website of its own a password. */
+const secretRule = (env: Env, next: string) => (env.GROUP ? checkPin(next) : checkPasswordRule(next));
+
 adminRoutes.post("/:token/settings/password", async (c) => {
   const body = await readJson(c.req.raw);
-  if (!(await checkPassword(c.env, str(body.current)))) throw new HttpError(401, "wrong_password", "当前密码不正确");
+  const pin = await pinState(c.env);
+  if (pin === "none") throw new HttpError(400, "pin_needed", "还没有设置安全 PIN，请先设置");
+  if (!(await checkPassword(c.env, str(body.current))))
+    throw new HttpError(401, "wrong_password", pin ? "当前的安全 PIN 不对" : "当前密码不正确");
   const next = str(body.next);
-  const err = checkPasswordRule(next);
+  const err = secretRule(c.env, next);
   if (err) throw badRequest(err);
-  await setPassword(c.env, next);
+  await setPassword(c.env, next, !!c.env.GROUP);
   return c.json({ ok: true });
 });
 
-/** 忘记密码, in a group under /g/ (passwordReset.ts): a code by email, then a new password with it. */
+/** The 安全 PIN of a group under /g/, set the first time or anew (passwordReset.ts): a code by email, then the PIN with it. */
 adminRoutes.post("/:token/settings/password/code", async (c) => c.json({ sentTo: await sendResetCode(c.env) }));
 adminRoutes.post("/:token/settings/password/reset", async (c) => {
   const body = await readJson(c.req.raw);
   const next = str(body.next);
-  const err = checkPasswordRule(next);
+  const err = secretRule(c.env, next);
   if (err) throw badRequest(err);
   await resetPassword(c.env, str(body.code), next);
   return c.json({ ok: true });
@@ -520,17 +536,29 @@ adminRoutes.route("/:token", adminEventRoutes);
  * 清空所有数据: back to a brand-new site. Only the admin password survives, so the Owner can run
  * first-time setup again at /admin with it (and becomes the Owner member). Needs the password and
  * the typed confirmation; D1 Time Travel can still restore the last 7 days if it was a mistake.
+ *
+ * A group with a 安全 PIN has no password to set up again with (auth.ts): it keeps its Owner, with the
+ * account they sign in with, and what makes it this group (its name, which was reviewed, its colour and
+ * the PIN), and is otherwise as empty as on the day it was made.
  */
 adminRoutes.post("/:token/settings/reset", async (c) => {
   const body = await readJson(c.req.raw);
   if (str(body.confirm) !== RESET_PHRASE) throw badRequest(`请输入「${RESET_PHRASE}」确认`);
-  if (!(await checkPassword(c.env, str(body.password)))) throw new HttpError(401, "wrong_password", "密码不正确");
+  await ownerConfirms(c.env, str(body.password));
+  const owner = (await pinState(c.env))
+    ? await c.env.DB.prepare("SELECT id FROM members WHERE is_owner = 1").first<{ id: string }>()
+    : null;
+  const kept = ["admin_password_hash", "admin_password_key_enc", "admin_password_env_fp"];
+  if (owner) kept.push(OWNER_PIN, "admin_token_hash", "admin_token_enc", "site_title", "theme");
   await c.env.DB.batch([
-    ...RESET_TABLES.map((t) => c.env.DB.prepare(`DELETE FROM ${t}`)),
-    c.env.DB.prepare(
-      `DELETE FROM settings WHERE key NOT IN ('admin_password_hash', 'admin_password_key_enc', 'admin_password_env_fp')`,
+    ...RESET_TABLES.map((t) =>
+      c.env.DB.prepare(owner && t === "members" ? "DELETE FROM members WHERE is_owner = 0" : `DELETE FROM ${t}`),
     ),
-    c.env.DB.prepare("INSERT INTO settings (key, value) VALUES ('next_member_seq', '0')"),
+    c.env.DB.prepare(`DELETE FROM settings WHERE key NOT IN (${kept.map(() => "?").join(", ")})`).bind(...kept),
+    // The Owner who stays keeps their number (M001), and the next member gets the one after.
+    c.env.DB.prepare("INSERT INTO settings (key, value) VALUES ('next_member_seq', ?)").bind(
+      String(owner ? Number(owner.id.replace(/\D/g, "")) || 1 : 0),
+    ),
   ]);
   return c.json({ ok: true });
 });

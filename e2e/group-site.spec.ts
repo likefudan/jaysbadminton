@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
  */
 const G = "/g/sv-weekend";
 
-async function serve(page: Page, signedIn: boolean) {
+async function serve(page: Page, signedIn: boolean, more: Record<string, unknown> = {}) {
   const outside: string[] = [];
   await page.route(/\/api\//, (r) => {
     const { pathname } = new URL(r.request().url());
@@ -18,7 +18,13 @@ async function serve(page: Page, signedIn: boolean) {
     }
     const answers: Record<string, unknown> = {
       "/api/public/site": { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest" },
-      "/api/auth/session": { enabled: true, signedIn, email: signedIn ? "ming@example.com" : null, hasMember: false },
+      "/api/auth/session": {
+        enabled: true,
+        signedIn,
+        email: signedIn ? "ming@example.com" : null,
+        hasMember: false,
+        ...more,
+      },
       "/api/public/home": { currentEvents: [], pastEvents: [], leaderboard: null },
     };
     const json = answers[pathname.slice(G.length)];
@@ -71,8 +77,9 @@ test("what a browser remembers of a group is not the next group's", async ({ pag
   for (const key of kept) expect(key).toMatch(/^\/g\/sv-weekend:/);
 });
 
-test("the Owner who forgot the password sets a new one with an emailed code", async ({ page }) => {
-  await serve(page, true);
+test("the Owner sets the 安全 PIN with an emailed code, right where it is first asked for", async ({ page }) => {
+  // A group made in one step has no PIN yet, and no password at all (Ke Li 2026-12-24).
+  await serve(page, true, { role: "owner", pin: "none" });
   const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
   const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
   await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
@@ -84,14 +91,54 @@ test("the Owner who forgot the password sets a new one with an emailed code", as
     sent = r.request().postDataJSON();
     return r.fulfill({ json: { ok: true } });
   });
+  let reset: unknown;
+  await page.route(`**${G}/api/admin/google/settings/reset`, (r) => {
+    reset = r.request().postDataJSON();
+    return r.fulfill({ json: { ok: true } });
+  });
+  // These pages ask "are you sure" with the browser's own box.
+  page.on("dialog", (d) => void d.accept());
   await page.goto(`${G}/admin/google?tab=settings&sub=security`);
-  await page.getByRole("button", { name: "忘记当前密码" }).click();
+  await expect(page.getByRole("heading", { name: "安全 PIN" })).toBeVisible();
+  await expect(page.getByText("它不是登录密码：进这个群用你的账号。")).toBeVisible();
+  await expect(page.getByText("还没有设置。")).toBeVisible();
+  await expect(page.getByText("群主密码")).toHaveCount(0);
+
+  // 清空所有数据 is confirmed with it: with none yet, the form has the Owner set one first.
+  await page.getByRole("button", { name: "清空所有数据" }).click();
+  await page.getByLabel("请输入「清空所有数据」").fill("清空所有数据");
+  await expect(page.getByText("这类操作要用安全 PIN 确认，你还没有设过。")).toBeVisible();
+  await expect(page.getByRole("button", { name: "确认清空" })).toBeDisabled();
   await page.getByRole("button", { name: "发送验证码" }).click();
   await expect(page.getByText("验证码已发到 o***@x.co")).toBeVisible();
   await page.getByLabel("验证码", { exact: true }).fill("12345678");
-  await page.getByLabel("新密码").fill("a-new-password-1");
-  await page.getByRole("button", { name: "保存新密码" }).click();
-  await expect.poll(() => sent).toEqual({ code: "12345678", next: "a-new-password-1" });
+  // Digits only, and six of them.
+  await page.getByLabel("新的安全 PIN").fill("24x68");
+  await expect(page.getByLabel("新的安全 PIN")).toHaveValue("2468");
+  await page.getByRole("button", { name: "设好 PIN" }).click();
+  await expect(page.getByText("安全 PIN 是 6 位数字")).toBeVisible();
+  expect(sent).toBeUndefined();
+  await page.getByLabel("新的安全 PIN").fill("246810");
+  await page.getByRole("button", { name: "设好 PIN" }).click();
+  await expect.poll(() => sent).toEqual({ code: "12345678", next: "246810" });
+  // Set, and filled in for what was being confirmed.
+  await expect(page.getByText("PIN 设好了，已经替你填上。")).toBeVisible();
+  await expect(page.getByLabel("安全 PIN", { exact: true })).toHaveValue("246810");
+  await page.getByRole("button", { name: "确认清空" }).click();
+  await expect.poll(() => reset).toEqual({ confirm: "清空所有数据", password: "246810" });
+});
+
+test("a group that moved here goes on with its 群主密码 until its Owner sets a PIN", async ({ page }) => {
+  await serve(page, true, { role: "owner" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  page.on("dialog", (d) => void d.accept());
+  await page.goto(`${G}/admin/google?tab=settings&sub=security`);
+  await expect(page.getByText("这个群还在用搬来之前的群主密码做确认。")).toBeVisible();
+  await expect(page.getByRole("button", { name: "设置 PIN" })).toBeVisible();
+  await page.getByRole("button", { name: "清空所有数据" }).click();
+  await expect(page.getByLabel("群主密码")).toBeVisible();
 });
 
 test("the service worker looks after the groups' pages only, not the 总入口's beside them", async ({ page }) => {

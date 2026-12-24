@@ -2,6 +2,7 @@ import { syncGooglePicture } from "./avatars";
 import { developerMember, endDeveloperSession } from "./developer";
 import { APPLE_PREFIX, keepAppleToken } from "./appleTokens";
 import { applyToJoin } from "./joining";
+import { pinState } from "./auth";
 import { basePath, besideHub, servedAt } from "./groupEnv";
 import { hubSigned } from "./hub";
 import { Hono, type Context } from "hono";
@@ -194,6 +195,9 @@ export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
     // Why a stopped group was stopped, for its Owner and admins: it was written for the Owner, and may be
     // about someone. Everyone else reads on its page only that it is stopped, and since when.
     ...(stop?.reason && (role === "owner" || role === "admin") && { stopReason: stop.reason }),
+    // To the Owner of a group under /g/, whether it has a 安全 PIN: what asks for one has them set it
+    // first, and a group still on the password of its old website asks for that (auth.ts).
+    ...(role === "owner" && { pin: (await pinState(c.env)) ?? undefined }),
   };
 }
 googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));

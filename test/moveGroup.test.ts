@@ -169,6 +169,8 @@ describe("the website of all groups", () => {
     expect(site_).toMatchObject({ title: "南湾" });
     const ann = await db.prepare("SELECT id FROM accounts WHERE sub = 'g-ann'").first<{ id: string }>();
     expect(await groupsOf(db, ann!.id)).toMatchObject([{ slug: "sbbc", role: "owner" }]);
+    // The four groups that had websites of their own have their numbers kept: SBBC is 1 (Ke Li 2026-12-24).
+    expect((await groupBySlug(db, "sbbc"))!.number).toBe(1);
     expect((await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name })).data.error).toContain("taken");
     expect((await ops({ action: "finish" })).data).toEqual({ bot: false, password: false });
 

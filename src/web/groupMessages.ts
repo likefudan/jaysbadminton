@@ -23,6 +23,29 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: 'Your application for "{name}" was not approved. You can change it and apply again.',
   },
   "审核的人说：{note}": { tw: "審核的人說：{note}", en: "The reviewer wrote: {note}" },
+  "填一次就好：通过以后群自动建好，你就是群主。": {
+    tw: "填一次就好：通過以後群自動建好，你就是群主。",
+    en: "Fill this in once: when it is approved the group is made, with you as its Owner.",
+  },
+  "上次申请的「{name}」没有通过，改好以后可以再提交。": {
+    tw: "上次申請的「{name}」沒有通過，改好以後可以再提交。",
+    en: 'Your last application, for "{name}", was not approved. Change it and send it again.',
+  },
+  "以后可以改，改了要再审核。": {
+    tw: "以後可以改，改了要再審核。",
+    en: "It can be changed later, after another review.",
+  },
+  "可以用，审核期间为你留着。群的网址是 {address}，大家也用这个群号加群。建好后不能再改。": {
+    tw: "可以用，審核期間為你留著。群的網址是 {address}，大家也用這個群號加群。建好後不能再改。",
+    en: "Available, and held for you during the review. The group's address is {address}, and people join with this group ID. It can't be changed afterwards.",
+  },
+  给审核的人看: { tw: "給審核的人看", en: "For the reviewer" },
+  "群号 {slug} 为你留着，通过以后群自动建好。": {
+    tw: "群號 {slug} 為你留著，通過以後群自動建好。",
+    en: "The group ID {slug} is held for you. Once approved, the group is made by itself.",
+  },
+  "编号 {no} · 群号 {slug}": { tw: "編號 {no} · 群號 {slug}", en: "{no} · group ID {slug}" },
+  邀请大家加入: { tw: "邀請大家加入", en: "Invite people" },
   "上次申请的「{name}」没有通过。": {
     tw: "上次申請的「{name}」沒有通過。",
     en: 'Your last application, for "{name}", was not approved.',
@@ -265,6 +288,15 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   看详情: { tw: "看詳情", en: "Details" },
   "「{name}」通过了": { tw: "「{name}」通過了", en: "{name} is approved" },
   "通过「{name}」的建群申请？": { tw: "通過「{name}」的建群申請？", en: 'Approve the application for "{name}"?' },
+  "通过「{name}」的建群申请？通过后群马上建好。": {
+    tw: "通過「{name}」的建群申請？通過後群馬上建好。",
+    en: 'Approve the application for "{name}"? The group is made at once.',
+  },
+  新成员: { tw: "新成員", en: "New members" },
+  直接加入: { tw: "直接加入", en: "Join at once" },
+  要群主审核: { tw: "要群主審核", en: "Wait for the Owner" },
+  群主在群里的名字: { tw: "群主在群裡的名字", en: "Owner's name in the group" },
+  入群方式: { tw: "入群方式", en: "How people join" },
   "拒绝「{name}」的建群申请？": { tw: "拒絕「{name}」的建群申請？", en: 'Reject the application for "{name}"?' },
   "已通过@manage": { tw: "已通過", en: "Approved" },
   "已拒绝@manage": { tw: "已拒絕", en: "Rejected" },
@@ -565,4 +597,21 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   按公开价算的模型: { tw: "按公開價算的模型", en: "Models at list prices" },
   "输入 {input} · 输出 {output}": { tw: "輸入 {input} · 輸出 {output}", en: "Input {input} · output {output}" },
   改: { tw: "改", en: "Change" },
+  改群名申请: { tw: "改群名申請", en: "Rename requests" },
+  改群名: { tw: "改群名", en: "Rename" },
+  "把「{old}」改名为「{name}」？通过后各处马上显示新名字。": {
+    tw: "把「{old}」改名為「{name}」？通過後各處馬上顯示新名字。",
+    en: "Rename “{old}” to “{name}”? The new name shows everywhere right away.",
+  },
+  "不让「{old}」改名为「{name}」？这个群继续用现在的名字。": {
+    tw: "不讓「{old}」改名為「{name}」？這個群繼續用現在的名字。",
+    en: "Turn down renaming “{old}” to “{name}”? The group keeps its current name.",
+  },
+  "这是你自己群的改名申请，要由别人审核。": {
+    tw: "這是你自己群的改名申請，要由別人審核。",
+    en: "This is your own group's request, so someone else has to review it.",
+  },
+  不通过: { tw: "不通過", en: "Reject" },
+  "{who} 通过了改群名「{name}」": { tw: "{who} 通過了改群名「{name}」", en: "{who} approved the rename {name}" },
+  "{who} 没通过改群名「{name}」": { tw: "{who} 沒通過改群名「{name}」", en: "{who} rejected the rename {name}" },
 };

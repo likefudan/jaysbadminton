@@ -44,10 +44,23 @@ export interface Application {
   used_at: string | null;
   /** What whoever decided it wrote to the applicant. */
   decision_note: string | null;
+  /**
+   * All that making the group takes, said when applying (Ke Li 2026-12-24): its 群号, colours, whether
+   * new members wait for the Owner, and the Owner's name in it. Null on an application from before,
+   * whose applicant makes the group after the approval.
+   */
+  slug: string | null;
+  theme: string | null;
+  approval: number | null;
+  username: string | null;
+  /** Since when an approval is making its group (claim). */
+  making_at: string | null;
 }
 export interface Group {
   id: string;
   slug: string;
+  /** Its number, counted from 0: its own for good, also once it is stopped or gone (group_numbers). */
+  number: number;
   name: string;
   theme: string;
   owner_id: string | null;
@@ -98,28 +111,59 @@ const text = (v: unknown, max: number, missing: string, long: string): string =>
 };
 const groupName = (v: unknown) => text(v, GROUP_NAME_MAX, "请填写群名称", `群名称最多 ${GROUP_NAME_MAX} 个字`);
 
-export async function apply(db: D1Database, accountId: string, body: Record<string, unknown>): Promise<Application> {
+/**
+ * An application with all that making the group takes; `username` is the Owner's name in the group, which
+ * the caller has checked (newGroup.ts applyForGroup). Without it: an application as they were before, saying only what the reviewer reads, whose group its
+ * applicant makes after the approval (createGroup). The pages send none of those any more.
+ */
+export async function apply(
+  db: D1Database,
+  accountId: string,
+  body: Record<string, unknown>,
+  username?: string,
+): Promise<Application> {
   const name = groupName(body.groupName);
+  const slug = username ? str(body.slug).trim() : null;
+  if (slug !== null) {
+    const problem = slugProblem(slug);
+    if (problem) throw badRequest(problem);
+    if (!isTheme(body.theme)) throw badRequest("请选择群的颜色");
+    if (!(await slugFree(db, slug))) throw badRequest(SLUG_TAKEN);
+  }
   const place = text(body.place, PLACE_MAX, "请填写在哪里打球", `打球的地方最多 ${PLACE_MAX} 个字`);
   const intro = text(body.intro, INTRO_MAX, "请介绍一下你的群", `介绍最多 ${INTRO_MAX} 个字`);
   const size = GROUP_SIZES.find((s) => s === body.size);
   if (!size) throw badRequest("请选择大概多少人");
-  let made: Application | null;
+  let sent: Application | null;
   try {
-    made = await db
+    sent = await db
       .prepare(
-        `INSERT INTO applications (account_id, group_name, place, size, intro, applied_at)
-         SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM applications WHERE status = 'pending') < ?
+        `INSERT INTO applications (account_id, group_name, place, size, intro, applied_at, slug, theme, approval, username)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM applications WHERE status = 'pending') < ?
          RETURNING *`,
       )
-      .bind(accountId, name, place, size, intro, now(), MAX_WAITING)
+      .bind(
+        accountId,
+        name,
+        place,
+        size,
+        intro,
+        now(),
+        slug,
+        username ? str(body.theme) : null,
+        username ? (body.approval === false ? 0 : 1) : null,
+        username ?? null,
+        MAX_WAITING,
+      )
       .first<Application>();
   } catch (err) {
+    // Two indexes: one open application an account, and a 群号 held by one that waits.
+    if (String(err).includes("applications.slug")) throw badRequest(SLUG_TAKEN);
     if (String(err).includes("UNIQUE")) throw badRequest("你已经有一个建群申请了");
     throw err;
   }
-  if (!made) throw badRequest("现在等待审核的申请太多了，请过几天再试");
-  return made;
+  if (!sent) throw badRequest("现在等待审核的申请太多了，请过几天再试");
+  return sent;
 }
 
 /** The applications in one state, the longest waiting first; decided ones, the latest first. */
@@ -147,6 +191,7 @@ export async function decide(
 ): Promise<Application> {
   const done = await db
     .prepare(
+      // A 群号 refused is free again: only an application that waits holds one.
       `UPDATE applications SET status = ?, decided_at = ?, decided_by = ?, decision_note = ?
        WHERE id = ? AND status = 'pending' RETURNING *`,
     )
@@ -204,11 +249,22 @@ const RESERVED = new Set(
 export function slugProblem(slug: string): string | null {
   if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(slug)) return "群号只能用小写字母、数字和中间的 -，并以字母开头";
   if (slug.length < 4 || slug.length > 30) return "群号要 4 到 30 个字符";
-  return RESERVED.has(slug) ? "这个群号已经有人用了，请换一个" : null;
+  return RESERVED.has(slug) ? SLUG_TAKEN : null;
 }
+const SLUG_TAKEN = "这个群号已经有人用了，请换一个";
 
-export async function slugFree(db: D1Database, slug: string): Promise<boolean> {
-  return !slugProblem(slug) && !(await db.prepare("SELECT 1 FROM groups WHERE slug = ?").bind(slug).first());
+/** Free: no group has it, and no application that waits holds it (but `mine`, the asker's own). */
+export async function slugFree(db: D1Database, slug: string, mine: number | null = null): Promise<boolean> {
+  return (
+    !slugProblem(slug) &&
+    !(await db
+      .prepare(
+        `SELECT 1 FROM groups WHERE slug = ?1
+         UNION ALL SELECT 1 FROM applications WHERE slug = ?1 AND status = 'pending' AND id IS NOT ?2`,
+      )
+      .bind(slug, mine)
+      .first())
+  );
 }
 
 /** Throws unless this account may make this group now. createGroup() has the last word. */
@@ -218,12 +274,45 @@ export async function mayCreate(db: D1Database, accountId: string, body: Record<
   const slug = str(body.slug).trim();
   const problem = slugProblem(slug);
   if (problem) throw badRequest(problem);
-  if (!(await slugFree(db, slug))) throw badRequest("这个群号已经有人用了，请换一个");
+  if (!(await slugFree(db, slug))) throw badRequest(SLUG_TAKEN);
   const last = await lastApplication(db, accountId);
   if (last?.status !== "approved" || last.used_at) throw badRequest("要先申请并通过审核才能建群");
 }
 
-/** Makes the group an approval allows, its applicant as Owner. All or nothing, and once per approval. */
+/**
+ * What gives a group its number and its place here, with its Owner, for the one application `open`
+ * picks; nothing where it picks none. The number is the next one never given (group_numbers).
+ */
+function placing(
+  db: D1Database,
+  is: { id: string; slug: string; name: string; theme: string; at: string },
+  open: string,
+  ...picked: (string | number)[]
+) {
+  return [
+    db
+      .prepare(`INSERT INTO group_numbers (group_id, given_at) SELECT ?, ? FROM applications WHERE ${open}`)
+      .bind(is.id, is.at, ...picked),
+    db
+      .prepare(
+        `INSERT INTO groups (id, slug, number, name, theme, owner_id, created_at)
+         SELECT ?, ?, (SELECT number FROM group_numbers WHERE group_id = ?), ?, ?, account_id, ?
+         FROM applications WHERE ${open} RETURNING *`,
+      )
+      .bind(is.id, is.slug, is.id, is.name, is.theme, is.at, ...picked),
+    db
+      .prepare(
+        `INSERT INTO memberships (account_id, group_id, role, joined_at)
+         SELECT owner_id, id, 'owner', created_at FROM groups WHERE id = ?`,
+      )
+      .bind(is.id),
+  ];
+}
+
+/**
+ * Makes the group an approval from before allows (an application that said only what was asked then),
+ * its applicant as Owner. All or nothing, and once per approval.
+ */
 export async function createGroup(
   db: D1Database,
   accountId: string,
@@ -238,19 +327,8 @@ export async function createGroup(
   const at = now();
   const OPEN = "account_id = ? AND status = 'approved' AND used_at IS NULL";
   try {
-    const [made] = await db.batch<Group>([
-      db
-        .prepare(
-          `INSERT INTO groups (id, slug, name, theme, owner_id, created_at)
-           SELECT ?, ?, ?, ?, account_id, ? FROM applications WHERE ${OPEN} RETURNING *`,
-        )
-        .bind(id, slug, name, body.theme, at, accountId),
-      db
-        .prepare(
-          `INSERT INTO memberships (account_id, group_id, role, joined_at)
-           SELECT owner_id, id, 'owner', created_at FROM groups WHERE id = ?`,
-        )
-        .bind(id),
+    const [, made] = await db.batch<Group>([
+      ...placing(db, { id, slug, name, theme: body.theme, at }, OPEN, accountId),
       db
         .prepare(
           `UPDATE applications SET used_at = ?, group_id = ? WHERE ${OPEN} AND EXISTS (SELECT 1 FROM groups WHERE id = ?)`,
@@ -261,7 +339,63 @@ export async function createGroup(
     if (!group) throw badRequest("要先申请并通过审核才能建群");
     return group;
   } catch (err) {
-    if (String(err).includes("UNIQUE")) throw badRequest("这个群号已经有人用了，请换一个");
+    if (String(err).includes("UNIQUE")) throw badRequest(SLUG_TAKEN);
+    throw err;
+  }
+}
+
+/** How long an approval may take to make the group's database before another may try. */
+const MAKING_MS = 120_000;
+
+/**
+ * Takes a waiting application for one approval to make its group: null when it is decided already, or
+ * someone else's approval is at it right now.
+ */
+export async function claim(db: D1Database, id: number): Promise<Application | null> {
+  const at = Date.now();
+  return db
+    .prepare(
+      `UPDATE applications SET making_at = ? WHERE id = ? AND status = 'pending' AND (making_at IS NULL OR making_at < ?)
+       RETURNING *`,
+    )
+    .bind(new Date(at).toISOString(), id, new Date(at - MAKING_MS).toISOString())
+    .first<Application>();
+}
+/** Lets go of it again, when the group could not be made. */
+export const unclaim = (db: D1Database, id: number) =>
+  db.prepare("UPDATE applications SET making_at = NULL WHERE id = ? AND status = 'pending'").bind(id).run();
+
+/**
+ * Approves an application that says all the group needs, and gives the group its place in the same step:
+ * its number, its Owner, the application marked as decided and used. One decision each: null when another
+ * tab or another 审核员 was first. The group's own database is the caller's to make (newGroup.ts).
+ */
+export async function approveAndPlace(
+  db: D1Database,
+  a: Application,
+  id: string,
+  by: string,
+  note: string | null,
+): Promise<{ application: Application; group: Group } | null> {
+  const at = now();
+  const OPEN = "id = ? AND status = 'pending'";
+  try {
+    const [, made, , done] = await db.batch<Group | Application>([
+      ...placing(db, { id, slug: a.slug!, name: a.group_name, theme: a.theme!, at }, OPEN, a.id),
+      db
+        .prepare(
+          `UPDATE applications SET status = 'approved', decided_at = ?, decided_by = ?, decision_note = ?,
+             used_at = ?, group_id = ?
+           WHERE id = ? AND status = 'pending' AND EXISTS (SELECT 1 FROM groups WHERE id = ?) RETURNING *`,
+        )
+        .bind(at, by, note, at, id, a.id, id),
+    ]);
+    const group = made!.results[0] as Group | undefined;
+    const application = done!.results[0] as Application | undefined;
+    return group && application ? { application, group } : null;
+  } catch (err) {
+    // A group that moved here in the meantime took the 群号 (adoptGroup asks nobody).
+    if (String(err).includes("UNIQUE")) throw badRequest("这个群号刚刚被别的群用了，请拒绝这个申请并请申请人换一个");
     throw err;
   }
 }
@@ -355,13 +489,14 @@ export async function noteMembers(
 export async function allGroups(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT g.slug, g.name, g.theme, g.icon, g.created_at, g.suspended_at, g.figures, a.name AS owner, a.email AS owner_email,
+      `SELECT g.slug, g.number, g.name, g.theme, g.icon, g.created_at, g.suspended_at, g.figures, a.name AS owner, a.email AS owner_email,
          (SELECT place FROM applications p WHERE p.group_id = g.id LIMIT 1) AS place,
          (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.pending = 0) AS members
        FROM groups g LEFT JOIN accounts a ON a.id = g.owner_id ORDER BY g.created_at DESC, g.id`,
     )
     .all<{
       slug: string;
+      number: number;
       name: string;
       theme: string;
       icon: string | null;

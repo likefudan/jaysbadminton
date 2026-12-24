@@ -16,6 +16,24 @@ import { basePath } from "./groupEnv";
 import { HttpError, invalidLink } from "./http";
 
 export const SESSION_COOKIE = "jb_admin";
+/**
+ * The 安全 PIN of a group under /g/ (Ke Li 2026-12-24): "none" in a group made in one step (newGroup.ts)
+ * until its Owner sets one with a code sent to their email (passwordReset.ts), "set" from then on. A
+ * group that moved here has neither until it sets a PIN: it goes on with the 群主密码 of its old website.
+ * The PIN confirms what is dangerous and never signs anyone in (`noPasswordSignIn`): six digits would
+ * be a poor key to the door, and the Owner of such a group comes in with their account.
+ */
+export const OWNER_PIN = "admin_pin";
+export type PinState = "none" | "set" | null;
+export async function pinState(env: Env): Promise<PinState> {
+  if (!env.GROUP) return null;
+  const is = (await getSettings(env.DB, [OWNER_PIN]))[OWNER_PIN];
+  return is === "none" || is === "set" ? is : null;
+}
+/** Stops a sign-in by password where what the group has is a PIN, or nothing yet. */
+export async function noPasswordSignIn(env: Env): Promise<void> {
+  if (await pinState(env)) throw new HttpError(403, "account_only", "这个群用账号登录，不用密码");
+}
 const SESSION_DAYS = 30;
 
 /**
@@ -105,10 +123,12 @@ async function lock(env: Env, onConflict: string): Promise<void> {
     .run();
 }
 
-export async function setPassword(env: Env, password: string): Promise<void> {
+/** `pin`: what is set is a group's 安全 PIN, not a password. */
+export async function setPassword(env: Env, password: string, pin = false): Promise<void> {
   await env.DB.batch([
     setSetting(env.DB, "admin_password_hash", await hashPassword(password, env.TOKEN_KEY)),
     env.DB.prepare("DELETE FROM settings WHERE key = 'admin_password_key_enc'"),
+    pin ? setSetting(env.DB, OWNER_PIN, "set") : env.DB.prepare(`DELETE FROM settings WHERE key = '${OWNER_PIN}'`),
     env.DB.prepare("DELETE FROM admin_sessions"),
   ]);
 }

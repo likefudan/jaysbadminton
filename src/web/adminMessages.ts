@@ -2021,4 +2021,58 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "AI 每天上限請填 1–{n}",
     en: "Enter 1–{n} for the AI daily limit",
   },
+  "安全 PIN": { tw: "安全 PIN", en: "Security PIN" },
+  "安全 PIN 是 6 位数字": { tw: "安全 PIN 是 6 位數字", en: "The security PIN is 6 digits" },
+  "PIN 设好了，已经替你填上。": { tw: "PIN 設好了，已經替你填上。", en: "Your PIN is set and filled in for you." },
+  "PIN 设好了。": { tw: "PIN 設好了。", en: "Your PIN is set." },
+  "忘了 PIN？": { tw: "忘了 PIN？", en: "Forgot your PIN?" },
+  "这类操作要用安全 PIN 确认，你还没有设过。我们把验证码发到你登录用的邮箱，用它设一个 6 位数字的 PIN。": {
+    tw: "這類操作要用安全 PIN 確認，你還沒有設過。我們把驗證碼寄到你登入用的信箱，用它設一個 6 位數字的 PIN。",
+    en: "Actions like this are confirmed with a security PIN, and you haven't set one yet. We'll email a code to the address you sign in with. Use it to set a 6-digit PIN.",
+  },
+  "我们把验证码发到你登录用的邮箱，用它设一个新的 6 位数字的 PIN。": {
+    tw: "我們把驗證碼寄到你登入用的信箱，用它設一個新的 6 位數字的 PIN。",
+    en: "We'll email a code to the address you sign in with. Use it to set a new 6-digit PIN.",
+  },
+  "新的安全 PIN": { tw: "新的安全 PIN", en: "New security PIN" },
+  "6 位数字，只用来确认危险操作": {
+    tw: "6 位數字，只用來確認危險操作",
+    en: "6 digits, used only to confirm risky actions",
+  },
+  "设好 PIN": { tw: "設好 PIN", en: "Set PIN" },
+  "设置 PIN": { tw: "設定 PIN", en: "Set a PIN" },
+  "重设 PIN": { tw: "重設 PIN", en: "Reset PIN" },
+  "已经设置。": { tw: "已經設定。", en: "A PIN is set." },
+  "还没有设置。": { tw: "還沒有設定。", en: "No PIN set yet." },
+  "6 位数字，只在改收款账户、永久删除这类危险操作时用来确认是你本人。它不是登录密码：进这个群用你的账号。": {
+    tw: "6 位數字，只在改收款帳戶、永久刪除這類危險操作時用來確認是你本人。它不是登入密碼：進這個群用你的帳號。",
+    en: "6 digits that confirm it's you for risky actions such as changing the payment account or deleting for good. It isn't a sign-in password: you get into this group with your account.",
+  },
+  "这个群还在用搬来之前的群主密码做确认。设了 PIN 之后，就只用 PIN。": {
+    tw: "這個群還在用搬來之前的群主密碼做確認。設了 PIN 之後，就只用 PIN。",
+    en: "This group still confirms with the Owner password it had before it moved here. Once you set a PIN, only the PIN is used.",
+  },
+  "为防止误改，保存收款设置需要输入安全 PIN": {
+    tw: "為防止誤改，儲存收款設定需要輸入安全 PIN",
+    en: "To prevent accidental changes, saving payment settings needs your security PIN",
+  },
+  "🔒 修改收款账户（需要安全 PIN）": {
+    tw: "🔒 修改收款帳戶（需要安全 PIN）",
+    en: "🔒 Change payment accounts (security PIN needed)",
+  },
+  "把这个群清空成刚建好的样子：只留下你这位群主、群名、颜色和安全 PIN。": {
+    tw: "把這個群清空成剛建好的樣子：只留下你這位群主、群名、顏色和安全 PIN。",
+    en: "Empties this group back to how it was when it was made. Only you as the Owner, its name, its colour and the security PIN stay.",
+  },
+  撤回这次改名: { tw: "撤回這次改名", en: "Withdraw this rename" },
+  "改群名要审核，通过之前还用现在的名字。群号和编号不会变。": {
+    tw: "改群名要審核，通過之前還用現在的名字。群號和編號不會變。",
+    en: "A new name is reviewed first, and until it's approved the group keeps its current name. The group ID and number never change.",
+  },
+  "新名字「{name}」正在审核，通过之前还用现在的名字。": {
+    tw: "新名字「{name}」正在審核，通過之前還用現在的名字。",
+    en: "The new name “{name}” is under review. Until it's approved the group keeps its current name.",
+  },
+  "编号 {no} · 群号 {slug}": { tw: "編號 {no} · 群號 {slug}", en: "{no} · group ID {slug}" },
+  "群号 {slug}": { tw: "群號 {slug}", en: "Group ID {slug}" },
 };

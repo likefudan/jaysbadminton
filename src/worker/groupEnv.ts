@@ -3,6 +3,7 @@ import type { Env } from "./env";
 import { groupDb, withStore } from "./groupDb";
 import { hmac } from "./lib/crypto";
 import { movedTo } from "./moved";
+import { renamesOf } from "./renames";
 import { siteSettingsOf } from "./siteSettings";
 
 /*
@@ -40,7 +41,8 @@ export const servedAt = (env: Env) =>
 /** `env` is the website's own (withStore), not a group's. */
 export async function groupEnv(
   env: Env,
-  group: Pick<Group, "id" | "slug" | "name"> & Partial<Pick<Group, "suspended_at" | "suspended_reason" | "icon">>,
+  group: Pick<Group, "id" | "slug" | "name"> &
+    Partial<Pick<Group, "suspended_at" | "suspended_reason" | "icon" | "number">>,
 ): Promise<Env> {
   const key = await hmac(`group:${group.id}`, env.TOKEN_KEY);
   return {
@@ -48,9 +50,11 @@ export async function groupEnv(
     DB: groupDb(env.GROUPS!, group.id),
     SESSIONS: env.DB,
     SITE_SETTINGS: siteSettingsOf(directory(env), group.id),
+    RENAMES: renamesOf(env, group),
     GROUP: {
       id: group.id,
       slug: group.slug,
+      ...(group.number != null && { number: group.number }),
       ...(group.suspended_at && { suspended: { at: group.suspended_at, reason: group.suspended_reason ?? null } }),
     },
     SITE_ORIGIN: `${new URL(env.SITE_ORIGIN).origin}/g/${group.slug}`,
