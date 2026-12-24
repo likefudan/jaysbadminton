@@ -1,7 +1,11 @@
 import { aiEnabled, askAi } from "./ai";
 import { type BotLang, bt } from "./botLang";
-import { now } from "./db";
+import { getSettings, now, setSetting } from "./db";
+import { groupJobs } from "./deadlines";
+import { directory } from "./directory";
 import type { Env } from "./env";
+import { groupDb } from "./groupDb";
+import { siteSettingsOf } from "./siteSettings";
 import { escapeHtml, sendToOwnerAndAdmins } from "./telegram";
 
 /**
@@ -11,6 +15,10 @@ import { escapeHtml, sendToOwnerAndAdmins } from "./telegram";
  * previous release in release_notices, then calls POST /api/release-notice; the cron also looks, in
  * case that call didn't get through. The model picked for 发版说明 in 设置 (ai.ts) rewrites the
  * titles as plain lines in 简/繁/EN; without one the titles go out as they are.
+ *
+ * On the website of all groups the release is the website's, and every group under /g/ hears of it
+ * (handToGroups below): the lines are written once, each group keeps a copy for 版本和更新记录, and
+ * its own jobs send it to its Owner and admins.
  */
 /** A notice CI recorded this long ago and never sent is old news: dropped, not announced late. */
 const STALE_MS = 2 * 24 * 3600_000;
@@ -117,13 +125,68 @@ const parseList = (json: string | null): string[] => {
   }
 };
 
+/** Groups handed a notice at a time, and in one run: two requests each, of the 10,000 a Worker may make. */
+const HAND_AT_ONCE = 50;
+const HAND_AT_MOST = 3000;
+/** In the website's settings: "<tag> <the last group handed it>", or "<tag> done". */
+const HANDED = "release_handed";
+
+/**
+ * Gives every group of the website its copy of a notice, lines and all, and starts the group's jobs,
+ * which send it (jobs.ts). A group that was told of this version before it moved here keeps what it
+ * has. A stopped group gets the copy and no message. More groups than one run takes are continued at
+ * the next cron, from where this one ended. Whether every group has it now, and how many got it here.
+ */
+async function handToGroups(
+  env: Env,
+  r: Pick<Row, "tag" | "changes" | "created_at">,
+  lines: Lines | null,
+  atMost = HAND_AT_MOST,
+): Promise<{ done: boolean; groups: number }> {
+  const said = (await getSettings(env.DB, [HANDED]))[HANDED] ?? "";
+  let after = said.startsWith(`${r.tag} `) ? said.slice(r.tag.length + 1) : "";
+  if (after === "done") return { done: true, groups: 0 };
+  const { results } = await directory(env)
+    .prepare("SELECT id, suspended_at FROM groups WHERE id > ? ORDER BY id LIMIT ?")
+    .bind(after, atMost + 1)
+    .all<{ id: string; suspended_at: string | null }>();
+  const todo = results.slice(0, atMost);
+  let groups = 0;
+  for (let i = 0; i < todo.length; i += HAND_AT_ONCE) {
+    const handed = await Promise.allSettled(
+      todo.slice(i, i + HAND_AT_ONCE).map(async (g) => {
+        await groupDb(env.GROUPS!, g.id)
+          .prepare("INSERT OR IGNORE INTO release_notices (tag, changes, created_at, lines) VALUES (?, ?, ?, ?)")
+          .bind(r.tag, r.changes, r.created_at, JSON.stringify(lines))
+          .run();
+        if (!g.suspended_at) await groupJobs(env, g.id).startJobs(g.id);
+      }),
+    );
+    // A group that can't be opened is the all-groups check's to tell (groupCheck.ts); the others still hear.
+    for (const h of handed)
+      if (h.status === "rejected") console.error(`release notice for ${r.tag}: a group did not take it:`, h.reason);
+    groups += handed.filter((h) => h.status === "fulfilled").length;
+  }
+  const done = results.length <= atMost;
+  after = done ? "done" : todo.at(-1)!.id;
+  await setSetting(env.DB, HANDED, `${r.tag} ${after}`).run();
+  return { done, groups };
+}
+
+/** Marks, among the chats a notice reached, that the website's groups have it. */
+const GROUPS_MARK = "groups";
+
 /**
  * Sends every release notice CI recorded that hasn't reached everyone yet. A run takes a notice for
  * LEASE_MS, so CI's call and the cron never both send it; the lines are written once and kept, so
  * Claude is asked once per release. Chats that got it are remembered, so a retry only goes to the
  * ones Telegram refused; after MAX_ATTEMPTS runs it is given up. How many notices reached someone.
+ * `atMost`: groups handed a notice in one run, on the website of all groups.
  */
-export async function sendReleaseNotices(env: Env, at = new Date()): Promise<number> {
+export async function sendReleaseNotices(env: Env, at = new Date(), atMost = HAND_AT_MOST): Promise<number> {
+  // The website's pick of model writes the lines for all its groups (全站设置 › AI 模型).
+  const shared = !!env.DIRECTORY && !!env.GROUPS;
+  const writer = shared ? { ...env, SITE_SETTINGS: siteSettingsOf(directory(env), "") } : env;
   const ts = at.toISOString();
   const { results } = await env.DB.prepare(
     `SELECT tag FROM release_notices WHERE sent_at IS NULL AND (claimed_until IS NULL OR claimed_until < ?)
@@ -154,18 +217,21 @@ export async function sendReleaseNotices(env: Env, at = new Date()): Promise<num
     try {
       let lines = r.lines ? (JSON.parse(r.lines) as Lines | null) : undefined;
       if (lines === undefined) {
-        lines = await describeChanges(env, parseList(r.changes));
+        lines = await describeChanges(writer, parseList(r.changes));
         await env.DB.prepare("UPDATE release_notices SET lines = ? WHERE tag = ?")
           .bind(JSON.stringify(lines), tag)
           .run();
       }
+      const handed = shared ? await handToGroups(env, r, lines, atMost) : { done: true, groups: 0 };
       const { chats, delivered } = await sendToOwnerAndAdmins(env, releaseText(env, tag, lines), new Set(before));
       const all = [...before, ...delivered];
+      if (handed.groups && !all.includes(GROUPS_MARK)) all.push(GROUPS_MARK);
       const missing = chats.filter((c) => !all.includes(c));
       if (missing.length)
         console.error(`release notice for ${tag}: ${missing.length} chat(s) refused (run ${r.attempts})`);
-      await finish(missing.length === 0 || r.attempts >= MAX_ATTEMPTS, all);
-      if (delivered.length) n++;
+      // Groups still waiting are the next run's, however many runs that takes.
+      await finish(handed.done && (missing.length === 0 || r.attempts >= MAX_ATTEMPTS), all);
+      if (delivered.length || handed.groups) n++;
     } catch (err) {
       console.error(`release notice for ${tag} failed:`, err);
       await finish(r.attempts >= MAX_ATTEMPTS, before);

@@ -4,6 +4,8 @@
 // about a release newer than any it was told about before: sites can be released one by one, so a
 // site catching up to an older release still hears of it, but rolling back says nothing, and each
 // version is announced once, so redeploying it says nothing either.
+// The website of all groups is told the same way: its Worker hands the notice to every group under
+// /g/, and each group tells its own Owner and admins.
 // Usage: GITHUB_REF_NAME=v2026.10.21 node scripts/release-notice.mjs
 // For an extra site from sites.json, also SITE_ORIGIN and WRANGLER_CONFIG=wrangler.<id>.json.
 import { execFileSync } from "node:child_process";

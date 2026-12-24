@@ -665,8 +665,8 @@ jobs:
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
           TELEGRAM_DEV_BOT_TOKEN: ${{ secrets.TELEGRAM_DEV_BOT_TOKEN }}
           TELEGRAM_DEV_CHAT_ID: ${{ secrets.TELEGRAM_DEV_CHAT_ID }}
+      # On the website of all groups: each group's Owner and admins (src/worker/releaseNotice.ts).
       - name: Tell the site's Owner and admins
-        if: env.GROUPS_SITE != 'true' # nobody's group is on it itself
         continue-on-error: true
         run: node scripts/release-notice.mjs
         env:
