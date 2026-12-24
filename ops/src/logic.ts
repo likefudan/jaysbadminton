@@ -13,6 +13,8 @@ export interface Env {
   RELEASE_MOVED?: string;
   GITHUB_REPO: string;
   MAIN_SITE_DOMAIN: string;
+  /** "1": Jay's group moved to the website of all groups, and its old site is neither released nor asked. */
+  MAIN_SITE_MOVED?: string;
   /** The test site: the 总入口 lists it too, but only for the developer and those she approved. */
   STAGING_DOMAIN?: string;
   /** Fine-grained GitHub token for this repository only: Actions read/write, Contents read. */
@@ -53,9 +55,11 @@ export const MAIN_SITE = "jays";
  * Every production site in release order: Jay's first, then sites.json (same ids as the Release workflow).
  * Not one that moved to the website of all groups, which has its group now.
  */
-export function sites(env: Pick<Env, "MAIN_SITE_DOMAIN">): Site[] {
+export function sites(env: Pick<Env, "MAIN_SITE_DOMAIN" | "MAIN_SITE_MOVED">): Site[] {
   return [
-    { id: MAIN_SITE, name: "Jay's 羽毛球", domain: env.MAIN_SITE_DOMAIN, color: "#e8664f" },
+    ...(env.MAIN_SITE_MOVED === "1"
+      ? []
+      : [{ id: MAIN_SITE, name: "Jay's 羽毛球", domain: env.MAIN_SITE_DOMAIN, color: "#e8664f" }]),
     ...(sitesJson as { id: string; name: string; domain: string; icon?: string; groups?: boolean; moved?: boolean }[])
       .filter((s) => !s.moved)
       .map((s) => ({

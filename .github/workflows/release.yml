@@ -5,8 +5,8 @@ name: Release
 # merged PRs as notes, then starts CI on that tag, which backs up the database and deploys the
 # chosen production sites (see ci.yml). Only a commit whose CI on main is green can be released.
 #
-# 站点: "all" (the default) for every production site, or some of them, e.g. "jays, sbbc" (jays is
-# Jay's site, the others are the ids in sites.json). The sites left out stay on their release.
+# 站点: "all" (the default) for every production site, or some of them, e.g. "sbbc, groups" (the ids
+# in sites.json; not a site whose group moved to the website of all groups, "groups"). The sites left out stay on their release.
 # 版本: empty makes a new release from main; an existing tag, e.g. v2026.11.12, makes no release and
 # only deploys that one to the chosen sites (bring a site up to it, or roll a site back to it).
 # Its tests are not run again when that commit passed them on main (a new version's commit always has). Releases from before per-site
@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       sites:
-        description: "发布到哪些站点：all = 全部；或者用逗号分开写站点代号：jays（Jay's 正式站）, sbbc, bewithyou, coco"
+        description: "发布到哪些站点：all = 全部；或者用逗号分开写站点代号：sbbc, groups（Rally，装着所有已经搬过来的群）"
         type: string
         default: all
       tag:

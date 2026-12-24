@@ -9,8 +9,18 @@
   const C = window.APP_CONFIG;
   const P = () => window.Capacitor?.Plugins || {};
   const Prefs = P().Preferences;
-  const get = (key) =>
+  const kept = (key) =>
     Prefs ? Prefs.get({ key: key }).then((r) => r.value) : Promise.resolve(localStorage.getItem(key));
+  const MOVED = C.moved || {};
+  // What names groups by address: one that moved is read at its new address. Not "app-entered": the phone
+  // has not been signed in there yet.
+  const NAMES_GROUPS = ["groups", "current", "last-group", "app-looks"];
+  const get = (key) =>
+    kept(key).then((v) => {
+      if (!v || !NAMES_GROUPS.includes(key)) return v;
+      if (MOVED[v]) return MOVED[v];
+      return Object.keys(MOVED).reduce((s, old) => s.split(`"${old}"`).join(`"${MOVED[old]}"`), v);
+    });
   const set = (key, value) =>
     Prefs ? Prefs.set({ key: key, value: value }) : Promise.resolve(localStorage.setItem(key, value));
   const del = (key) => (Prefs ? Prefs.remove({ key: key }) : Promise.resolve(localStorage.removeItem(key)));
@@ -18,7 +28,9 @@
     get(key).then((raw) => {
       try {
         const v = JSON.parse(raw || "null");
-        return v === null || Array.isArray(v) !== Array.isArray(empty) ? empty : v;
+        if (v === null || Array.isArray(v) !== Array.isArray(empty)) return empty;
+        // Known by its old address and by its new one: once.
+        return key === "groups" ? v.filter((g, i) => v.findIndex((o) => o.origin === g.origin) === i) : v;
       } catch (_e) {
         return empty;
       }
@@ -195,7 +207,7 @@
       const at = /^\/g\/([a-z0-9-]{1,40})(?=\/|$)/.exec(u.pathname);
       if (at) return { origin: u.origin + at[0], path: u.pathname.slice(at[0].length) || "/", name: at[1] };
       if (u.hostname === new URL(C.hub).hostname) return null; // the 总入口, not a group
-      return { origin: u.origin, path: u.pathname, name: u.hostname.split(".")[0] };
+      return { origin: MOVED[u.origin] || u.origin, path: u.pathname, name: u.hostname.split(".")[0] };
     } catch (_e) {
       return null;
     }

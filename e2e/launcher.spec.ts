@@ -67,3 +67,23 @@ test("the 总入口 itself is no group", async ({ page }) => {
   await expect(page.getByRole("button", { name: /SBBC/ })).toBeVisible();
   expect(entered).toEqual([]);
 });
+
+test("a group that moved is known by its new address: listed once, and signed in there", async ({ page }) => {
+  const old = "https://jaysbadminton.llmat.dev";
+  const entered = await open(page, "?groups=1", {
+    "app-pass": "p",
+    current: old,
+    "last-group": old,
+    "app-entered": JSON.stringify([old]),
+    groups: JSON.stringify([
+      { origin: old, name: "Jay's", color: "#d38a6c" },
+      { origin: `${HUB}/g/jays`, name: "Jay's", color: "#d38a6c" },
+    ]),
+  });
+  const tile = page.getByRole("button", { name: /Jay's/ });
+  await expect(page.getByRole("button", { name: /SV 周末/ })).toBeVisible();
+  await expect(tile).toHaveCount(1);
+  await tile.click();
+  await expect(page).toHaveURL(/\/g\/jays\/me#sso=/);
+  expect(entered).toEqual([{ origin: `${HUB}/g/jays` }]);
+});

@@ -73,6 +73,14 @@ describe("release site logic", () => {
     expect(all.map((s) => s.id)).toContain("sbbc");
     // Its group moved to the website of all groups: the old Worker only leads there.
     expect(all.map((s) => s.id)).not.toContain("bewithyou");
+    expect(all.map((s) => s.id)).not.toContain("coco");
+  });
+
+  it("leaves Jay's site out of releases and of 我的群 once its group moved", () => {
+    const moved = { ...ENV, MAIN_SITE_MOVED: "1" };
+    expect(sites(moved).map((s) => s.id)).toEqual(["sbbc", "groups"]);
+    expect(hubSites(moved, false).map((s) => s.id)).toEqual(["sbbc"]);
+    expect(pickSites(["jays"], sites(moved))).toBeNull();
   });
 
   it("releases the website of all groups like a site, and never asks it as a group", () => {
@@ -237,7 +245,9 @@ describe("release site", () => {
       const ok = (body: unknown) => Response.json(body);
       if (p === "/api/health") {
         const v = { "jaysbadminton.llmat.dev": "v2026.11.12", "sbbc.llmat.dev": "v2026.11.11" }[url.host];
-        return url.host === "coco.llmat.dev" ? new Response("down", { status: 502 }) : ok({ ok: true, version: v });
+        return url.host === "badminton.llmat.dev"
+          ? new Response("down", { status: 502 })
+          : ok({ ok: true, version: v });
       }
       if (p === "/releases")
         return ok(
@@ -268,7 +278,7 @@ describe("release site", () => {
     // Jay's has run 0045: v2026.11.11 lacks it; v2026.11.09 predates per-site releases.
     expect(jays?.movable).toEqual(["v2026.11.12"]);
     expect(sbbc).toMatchObject({ behind: 1, movable: ["v2026.11.12", "v2026.11.11"] });
-    expect(s.sites.find((x) => x.id === "coco")).toMatchObject({ ok: false, version: null });
+    expect(s.sites.find((x) => x.id === "groups")).toMatchObject({ ok: false, version: null });
     expect(s.versions.find((v) => v.tag === "v2026.11.09")?.perSite).toBe(false);
   });
 
@@ -283,14 +293,14 @@ describe("release site", () => {
       {
         method: "POST",
         headers: { Cookie: await signedIn(), Origin: ENV.OPS_ORIGIN, "Content-Type": "application/json" },
-        body: JSON.stringify({ sites: ["sbbc", "coco"], tag: "v2026.11.10" }),
+        body: JSON.stringify({ sites: ["sbbc", "jays"], tag: "v2026.11.10" }),
       },
       { ...ENV, TELEGRAM_DEV_BOT_TOKEN: "dev-bot", TELEGRAM_DEV_CHAT_ID: "-100" },
     );
     expect(res.status).toBe(200);
     const notice = sent.find((m) => m.url === "https://api.telegram.org/botdev-bot/sendMessage");
     expect(notice?.body.chat_id).toBe("-100");
-    expect(notice?.body.text).toContain("把 v2026.11.10 发到 SBBC 羽毛球、Coco 羽毛球");
+    expect(notice?.body.text).toContain("把 v2026.11.10 发到 Jay's 羽毛球、SBBC 羽毛球");
   });
 });
 

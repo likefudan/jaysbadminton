@@ -10,10 +10,17 @@ window.APP_CONFIG = {
   googleWebClientId: "",
   // The groups offered before any is added (development); members join theirs by its QR code.
   groups: [
-    { origin: "https://jaysbadminton.llmat.dev", name: "Jay's 羽毛球", color: "#d38a6c" },
+    { origin: "https://badminton.llmat.dev/g/jays", name: "Jay's 羽毛球", color: "#d38a6c" },
     { origin: "https://sbbc.llmat.dev", name: "SBBC 羽毛球", color: "#7393b3" },
-    { origin: "https://coco.llmat.dev", name: "Coco 羽毛球", color: "#9b86c4" },
-    { origin: "https://bewithyou.llmat.dev", name: "Be With You 羽毛球", color: "#7fae8c" },
+    { origin: "https://badminton.llmat.dev/g/coco", name: "Coco 羽毛球", color: "#9b86c4" },
+    { origin: "https://badminton.llmat.dev/g/bewithyou", name: "Be With You 羽毛球", color: "#7fae8c" },
     { origin: "https://staging.jaysbadminton.llmat.dev", name: "测试网站", color: "#8b6fc0", test: true },
   ],
+  // Groups that moved to the website of all groups (scripts/move-group.mjs): a phone that knows one by its old
+  // address, or scans its old QR code, goes to the new one.
+  moved: {
+    "https://jaysbadminton.llmat.dev": "https://badminton.llmat.dev/g/jays",
+    "https://coco.llmat.dev": "https://badminton.llmat.dev/g/coco",
+    "https://bewithyou.llmat.dev": "https://badminton.llmat.dev/g/bewithyou",
+  },
 };

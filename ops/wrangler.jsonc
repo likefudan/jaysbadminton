@@ -24,6 +24,9 @@
     "GITHUB_REPO": "likefudan/jaysbadminton",
     // Jay's site: the production Worker from wrangler.jsonc; the others come from sites.json.
     "MAIN_SITE_DOMAIN": "jaysbadminton.llmat.dev",
+    // Its group moved to badminton.llmat.dev/g/jays on 2026-12-24 (the same switch: MAIN_MOVED in
+    // scripts/release-plan.mjs). "0" brings the old site back into releases and 我的群.
+    "MAIN_SITE_MOVED": "1",
     "STAGING_DOMAIN": "staging.jaysbadminton.llmat.dev",
     "OWNER_NAME": "Ke Li",
     // The phone app (ios-app/) signs in here once for every group (src/app.ts). Neither is a secret:

@@ -8,6 +8,6 @@
     "hub": true,
     "moved": true
   },
-  { "id": "coco", "domain": "coco.llmat.dev", "name": "Coco 羽毛球", "icon": "purple", "hub": true },
+  { "id": "coco", "domain": "coco.llmat.dev", "name": "Coco 羽毛球", "icon": "purple", "hub": true, "moved": true },
   { "id": "groups", "domain": "badminton.llmat.dev", "name": "Rally 羽毛球", "groups": true, "hub": true }
 ]

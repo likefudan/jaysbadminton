@@ -1,13 +1,19 @@
-// CI helper for a production release: which sites this run deploys. Jay's site is "jays", the others are
-// the ids in sites.json. SITES is what was asked for when the run was started (Release → 站点, or CI →
+// CI helper for a production release: which sites this run deploys: the ids in sites.json, and "jays", Jay's
+// own site, until it moved (MAIN_MOVED). SITES is what was asked for when the run was started (Release → 站点, or CI →
 // Run workflow on a tag): "all" or empty for every site, otherwise ids separated by commas or spaces,
-// e.g. "jays, sbbc". An unknown id stops the release, so a typo never deploys nothing quietly.
+// e.g. "sbbc, groups". An unknown id stops the release, so a typo never deploys nothing quietly.
 // Writes to $GITHUB_OUTPUT: main=true|false (Jay's site), sites=[ids from sites.json to deploy],
 // chosen=[every chosen id, "jays" included] for the release summary.
 // Usage: SITES="jays sbbc" READY=true node scripts/release-plan.mjs
 import { appendFileSync, readFileSync } from "node:fs";
 
 export const MAIN_SITE = "jays";
+/**
+ * Jay's group moved to /g/jays on the website of all groups on 2026-12-24 (scripts/move-group.mjs): its old Worker
+ * is not released any more, which would also point its Telegram bot back there. The release website has the same
+ * switch, MAIN_SITE_MOVED in ops/wrangler.jsonc. After an undo of the move, turn both back.
+ */
+export const MAIN_MOVED = true;
 
 /**
  * The sites in sites.json that are released. Not those that moved to /g/<id> on the website of all groups
@@ -18,10 +24,13 @@ export const extraSites = () =>
     .filter((s) => !s.moved)
     .map((s) => s.id);
 
+/** Every site that is released, in deploy order. */
+export const releasedSites = () => [...(MAIN_MOVED ? [] : [MAIN_SITE]), ...extraSites()];
+
 /**
  * The ids `asked` names, in deploy order (Jay's site first, then sites.json order).
  * @param {string | undefined} asked
- * @param {string[]} ids every site id, MAIN_SITE first
+ * @param {string[]} ids every released site id, in order
  */
 export function plan(asked, ids) {
   const words = (asked ?? "")
@@ -35,10 +44,9 @@ export function plan(asked, ids) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const extra = extraSites();
   let chosen;
   try {
-    chosen = plan(process.env.SITES, [MAIN_SITE, ...extra]);
+    chosen = plan(process.env.SITES, releasedSites());
   } catch (err) {
     console.log(`::error::${err.message}`);
     process.exit(1);
