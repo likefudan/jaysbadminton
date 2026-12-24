@@ -328,4 +328,36 @@ describe("making a group", () => {
     expect((await boss("/api/groups/settings", { cap: 30 })).status).toBe(200);
     expect((await boss("/api/groups/all/sv-weekend/ai-cap", { cap: null })).status).toBe(200);
   });
+
+  it("works the AI's cost out with the website's own prices where it has them", async () => {
+    const listed = (await boss("/api/groups/settings")).data.prices as { model: string; own: boolean }[];
+    expect(listed.find((p) => p.model === "claude-haiku-5-5")).toMatchObject({ own: false, input: 0.1, output: 0.5 });
+    // A model the list has no price for gets one, and one of the list's another.
+    const prices = [
+      { model: "gpt-5", input: 1.25, output: 10 },
+      { model: "claude-haiku-5-5", input: 0.2, output: 1 },
+    ];
+    expect((await boss("/api/groups/settings", { prices })).status).toBe(200);
+    const now = (await boss("/api/groups/settings")).data.prices as Record<string, unknown>[];
+    expect(now.find((p) => p.model === "gpt-5")).toEqual({
+      model: "gpt-5",
+      input: 1.25,
+      output: 10,
+      own: true,
+      list: null,
+    });
+    expect(now.find((p) => p.model === "claude-haiku-5-5")).toMatchObject({
+      input: 0.2,
+      own: true,
+      list: { input: 0.1, output: 0.5 },
+    });
+    // The pages that show money get the prices it was worked out with.
+    expect((await boss("/api/groups/ai")).data.prices["gpt-5"]).toEqual({ name: "gpt-5", input: 1.25, output: 10 });
+    expect((await boss("/api/groups/log")).data.some((l: { what: string }) => l.what === "ai_prices")).toBe(true);
+    for (const bad of [[{ model: "", input: 1, output: 1 }], [{ model: "gpt-5", input: -1, output: 1 }], "x"])
+      expect((await boss("/api/groups/settings", { prices: bad })).status).toBe(400);
+    // None of its own: the list's again.
+    expect((await boss("/api/groups/settings", { prices: [] })).status).toBe(200);
+    expect(((await boss("/api/groups/settings")).data.prices as { own: boolean }[]).some((p) => p.own)).toBe(false);
+  });
 });

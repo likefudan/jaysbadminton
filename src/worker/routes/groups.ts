@@ -64,11 +64,15 @@ import {
   BUDGET_MAX,
   budgetLevel,
   forgetSiteSettings,
+  priceList,
+  pricesOf,
   readAiPicks,
   readCap,
+  readPrices,
   setSiteSettings,
   siteAiCap,
   siteBudget,
+  sitePrices,
   thisMonth,
 } from "../siteSettings";
 import { readShortcut, shortcutIn } from "../calories";
@@ -373,7 +377,7 @@ groupRoutes.get("/manage", async (c) => {
     runsSite(role) ? wholeSite(db) : null,
     runsSite(role) ? allSiteSettings(db) : null,
   ]);
-  const spent = all && spentOn(all.months.find((m) => m.month === thisMonth())?.used ?? []);
+  const spent = all && set && spentOn(all.months.find((m) => m.month === thisMonth())?.used ?? [], sitePrices(set));
   const budget = set && siteBudget(set);
   const { pending, oldest, decided, groups, stopped, members, reviewers: n, admins, flags } = seen;
   return c.json({
@@ -402,8 +406,9 @@ groupRoutes.get("/manage", async (c) => {
 
 /** AI 用量 of the whole site. */
 groupRoutes.get("/ai", async (c) => {
-  const { months, groups } = await wholeSite((await runner(c)).db);
-  return c.json({ months, groups });
+  const { db } = await runner(c);
+  const { months, groups } = await wholeSite(db);
+  return c.json({ months, groups, prices: await pricesOf(db) });
 });
 
 /** 全站设置: what every group goes by (siteSettings.ts). */
@@ -419,6 +424,7 @@ groupRoutes.get("/settings", async (c) => {
     cap: siteAiCap(set),
     budget: siteBudget(set),
     shortcut: shortcutIn(set),
+    prices: priceList(set),
     groups: groups ?? 0,
     own: own ?? 0,
   });
@@ -445,6 +451,11 @@ groupRoutes.post("/settings", async (c) => {
     const was = siteBudget(before);
     if (n !== (was ?? 0)) did.push(["ai_budget", `每月 ${was ? `$${was}` : "不设"} → ${n ? `$${n}` : "不设"}`]);
     values.ai_budget = String(n);
+  }
+  if (b.prices !== undefined) {
+    const { value, said: now } = readPrices(b.prices);
+    if (value !== (before.ai_prices || "{}")) did.push(["ai_prices", now]);
+    values.ai_prices = value;
   }
   if (b.shortcut !== undefined) {
     const { url, version } = readShortcut(b.shortcut);
@@ -474,7 +485,7 @@ groupRoutes.post("/all/:slug/ai-cap", async (c) => {
 
 groupRoutes.get("/all", async (c) => {
   const { db, role } = await reviewer(c);
-  const list = await allGroups(db);
+  const [list, prices] = await Promise.all([allGroups(db), pricesOf(db)]);
   return c.json(
     list.map((g) => ({
       slug: g.slug,
@@ -486,7 +497,7 @@ groupRoutes.get("/all", async (c) => {
       members: g.members,
       createdAt: g.created_at,
       stopped: !!g.suspended_at,
-      ...inShort(g),
+      ...inShort(g, prices),
     })),
   );
 });

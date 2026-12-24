@@ -1,4 +1,4 @@
-import { aiCost } from "./ai";
+import { type AiPrices, aiCost } from "./ai";
 
 /**
  * 群概况 (Ke Li 2026-12-24): what a group is like, in numbers about the group as a whole. Its Owner and
@@ -37,6 +37,8 @@ export interface Figures {
   ai: AiMonth[];
   /** Photos a day at most. */
   cap: number;
+  /** What the money is worked out with, where the website sets its own prices; added as it is sent, never kept. */
+  prices?: AiPrices;
 }
 
 export type Activity = "active" | "quiet" | "idle";
@@ -55,13 +57,13 @@ export interface Spent {
   /** Of those, the ones on models without a price. */
   unpriced: number;
 }
-export function spentOn(used: AiMonth["used"]): Spent {
+export function spentOn(used: AiMonth["used"], prices?: AiPrices): Spent {
   let cost: number | null = null;
   let tokens = 0;
   let unpriced = 0;
   for (const u of used) {
     const n = u.input + u.output;
-    const c = aiCost(u.model, u.input, u.output);
+    const c = aiCost(u.model, u.input, u.output, prices);
     tokens += n;
     if (c === null) unpriced += n;
     else cost = (cost ?? 0) + c;

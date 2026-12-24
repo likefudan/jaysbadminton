@@ -943,7 +943,9 @@ const dollars = (n: number) => (n > 0 && n < 0.01 ? "< $0.01" : `$${n.toFixed(2)
 function PhotoUsageCard(props: { u: PhotoUsage }) {
   const u = props.u;
   const models = (cost: boolean) => [...new Set(u.rows.filter((r) => (r.cost !== null) === cost).map((r) => r.model))];
-  const priced = models(true).filter((m) => AI_PRICES[m]);
+  // The website's own prices where it sets them (Rally's 全站设置), else the list's.
+  const prices = u.prices ?? AI_PRICES;
+  const priced = models(true).filter((m) => prices[m]);
   const unpriced = models(false);
   return (
     <Card title={t("拍照登记用量")}>
@@ -974,10 +976,10 @@ function PhotoUsageCard(props: { u: PhotoUsage }) {
       <p class="muted small">
         {u.failed > 0 && t("其中 {failed} 张识别失败（也计入用量）。", { failed: u.failed })}
         {priced.length > 0 &&
-          t("按 Anthropic 公开价估算：{prices}。", {
+          t(u.prices ? tk("按网站设置的单价估算：{prices}。") : tk("按 Anthropic 公开价估算：{prices}。"), {
             prices: priced
               .map((m) => {
-                const p = AI_PRICES[m]!;
+                const p = prices[m]!;
                 return t("{name} 每百万 token 输入 {input}、输出 {output}", {
                   name: p.name,
                   input: `$${p.input}`,

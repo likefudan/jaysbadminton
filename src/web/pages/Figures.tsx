@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import type { AiPrices } from "../../shared/ai";
 import {
   type Activity,
   type AiMonth,
@@ -91,8 +92,8 @@ export const Share = (props: { name: string; value: string; part: number }) => (
 );
 
 /** Money by month; tokens where no model used has a price. */
-export function MonthBars({ ai }: { ai: AiMonth[] }) {
-  const spent = ai.map((m) => spentOn(m.used));
+export function MonthBars({ ai, prices }: { ai: AiMonth[]; prices?: AiPrices }) {
+  const spent = ai.map((m) => spentOn(m.used, prices));
   const priced = spent.some((s) => s.cost);
   return (
     <Bars
@@ -124,7 +125,7 @@ function firstWeek(): string {
 export function GroupFigures({ f }: { f: Figures }) {
   const held = f.weeks.reduce((a, b) => a + b, 0);
   const now = f.ai.find((m) => m.month === today().slice(0, 7));
-  const spent = spentOn(now?.used ?? []);
+  const spent = spentOn(now?.used ?? [], f.prices);
   return (
     <div class="fg">
       <Title>{t("活跃度")}</Title>
@@ -174,7 +175,7 @@ export function GroupFigures({ f }: { f: Figures }) {
         </p>
         {f.ai.some((m) => m.used.length > 0) && (
           <>
-            <MonthBars ai={f.ai} />
+            <MonthBars ai={f.ai} prices={f.prices} />
             <Estimate spent={spent} />
           </>
         )}

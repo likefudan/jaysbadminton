@@ -44,7 +44,8 @@ export type AiPicks = Record<AiSlot, AiChoice>;
  * Azure (Microsoft Foundry) is billed at these rates; what the sponsor actually pays may differ, so
  * the page calls it an estimate. Deployments not listed here (GPT, Grok…) show tokens only.
  */
-export const AI_PRICES: Record<string, { name: string; input: number; output: number }> = {
+export type AiPrices = Record<string, { name: string; input: number; output: number }>;
+export const AI_PRICES: AiPrices = {
   "claude-fable-5-2": { name: "Fable 5.2", input: 8, output: 40 },
   "claude-fable-5-1": { name: "Fable 5.1", input: 10, output: 50 },
   "claude-fable-5": { name: "Fable 5", input: 10, output: 50 },
@@ -56,8 +57,8 @@ export const AI_PRICES: Record<string, { name: string; input: number; output: nu
 };
 
 /** The estimated price of some tokens on a model, in US$; null when the model has no price. */
-export function aiCost(model: string, input: number, output: number): number | null {
-  const p = AI_PRICES[model];
+export function aiCost(model: string, input: number, output: number, prices: AiPrices = AI_PRICES): number | null {
+  const p = prices[model];
   return p ? (input * p.input + output * p.output) / 1e6 : null;
 }
 
@@ -82,4 +83,6 @@ export interface PhotoUsage {
   /** US$, summed over the models that have a price; null when none has one. */
   cost: number | null;
   rows: AiUsageRow[];
+  /** The prices it was worked out with, where the website sets its own (全站设置 › 模型单价). */
+  prices?: AiPrices;
 }

@@ -321,6 +321,10 @@ test("the super admin sets the AI's models and limit for every group, and one gr
     cap: 30,
     budget: null as number | null,
     shortcut: { url: `https://www.icloud.com/shortcuts/${"0".repeat(32)}`, version: 7 },
+    prices: [
+      { model: "claude-sonnet-5-5", input: 2, output: 10, own: false, list: { input: 2, output: 10 } },
+      { model: "gpt-5", input: 1.25, output: 10, own: true, list: null },
+    ],
     groups: 12,
     own: 0,
   };
@@ -358,6 +362,21 @@ test("the super admin sets the AI's models and limit for every group, and one gr
     ai: { photo: { primary: { provider: "claude", model: "claude-fable-5-2", effort: "low" } } },
   });
 
+  // 模型单价: the site's own prices, and the list's for the rest, which one tap takes over to change.
+  await page.getByRole("link", { name: "全站设置" }).click();
+  await page.getByRole("link", { name: "模型单价 1 个模型用自己填的单价" }).click();
+  await expect(page.getByLabel("模型", { exact: true })).toHaveValue("gpt-5");
+  await page.getByRole("button", { name: /claude-sonnet-5-5.*改/ }).click();
+  await page.getByLabel("输出").last().fill("12.5");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
+  expect(sent[2]).toEqual({
+    prices: [
+      { model: "gpt-5", input: 1.25, output: 10 },
+      { model: "claude-sonnet-5-5", input: 2, output: 12.5 },
+    ],
+  });
+
   // The 卡路里 Shortcut is one for every group: a new link comes with its version.
   await page.getByRole("link", { name: "全站设置" }).click();
   await page.getByRole("link", { name: "卡路里快捷指令 版本 7" }).click();
@@ -369,7 +388,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   await page.getByLabel("iCloud 链接").fill(link);
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
-  expect(sent[2]).toEqual({ shortcut: { url: link, version: 8 } });
+  expect(sent[3]).toEqual({ shortcut: { url: link, version: 8 } });
 
   const group = { slug: "sv-weekend", name: "Sunnyvale 周末羽毛球", aiCap: null as number | null, siteCap: 50 };
   await page.route("**/api/groups/all/sv-weekend", (r) =>

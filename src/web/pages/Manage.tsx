@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
+import type { AiPrices } from "../../shared/ai";
 import { type Activity, type AiMonth, type Figures, type FigureUse, spentOn, type Spent } from "../../shared/figures";
 import { toPacific } from "../../shared/time";
 import { api } from "../api";
@@ -11,7 +12,7 @@ import { addMessages, fmtDay, t, tk } from "../lang";
 import { signInError } from "./Account";
 import { ACTIVITY, Estimate, GroupFigures, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "./Figures";
 import { type Application, sizeText } from "./Groups";
-import { GroupLimit, SiteAi, SiteLimits, SiteSettings, SiteShortcut } from "./ManageSettings";
+import { GroupLimit, SiteAi, SiteLimits, SitePrices, SiteSettings, SiteShortcut } from "./ManageSettings";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 
 /**
@@ -207,6 +208,8 @@ function SiteManage(props: { section?: string; id?: string }) {
       <SiteAi {...page} />
     ) : id === "limits" ? (
       <SiteLimits {...page} />
+    ) : id === "prices" ? (
+      <SitePrices {...page} />
     ) : id === "shortcut" ? (
       <SiteShortcut {...page} />
     ) : (
@@ -774,18 +777,26 @@ function GroupRow({ g, sort }: { g: OneOfAll; sort?: Sort }) {
 const USE: Record<FigureUse, string> = { photo: tk("拍照登记"), map: tk("球场图"), notes: tk("发版说明") };
 /** AI 用量 of all groups together, for the 超级管理员. */
 function AiUse({ home }: At) {
-  const [result] = useApi<{ months: AiMonth[]; groups: ({ slug: string; name: string; color: string } & Spent)[] }>(
-    "/api/groups/ai",
-  );
+  const [result] = useApi<{
+    months: AiMonth[];
+    groups: ({ slug: string; name: string; color: string } & Spent)[];
+    prices?: AiPrices;
+  }>("/api/groups/ai");
   return (
     <Screen title={t("AI 用量")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       <Wait result={result}>
-        {({ months, groups }) => {
+        {({ months, groups, prices }) => {
           const now = months.find((m) => m.month === toPacific(new Date()).date.slice(0, 7));
-          const spent = spentOn(now?.used ?? []);
+          const spent = spentOn(now?.used ?? [], prices);
           if (!months.some((m) => m.used.length)) return <Nothing title={t("还没有用过 AI")} />;
           const uses = (Object.keys(USE) as FigureUse[])
-            .map((use) => ({ use, ...spentOn((now?.used ?? []).filter((u) => u.use === use)) }))
+            .map((use) => ({
+              use,
+              ...spentOn(
+                (now?.used ?? []).filter((u) => u.use === use),
+                prices,
+              ),
+            }))
             .filter((u) => u.tokens > 0);
           // Shown as money, but as tokens where a model has no price.
           const worth = (s: Spent) => (s.cost === null ? t("{n} token", { n: short(s.tokens) }) : usd(s.cost));
@@ -801,7 +812,7 @@ function AiUse({ home }: At) {
                       t("{n} token", { n: short(spent.tokens) }),
                     ].join(" · ")}
                   </p>
-                  <MonthBars ai={months} />
+                  <MonthBars ai={months} prices={prices} />
                 </div>
               </div>
               {uses.length > 0 && (
@@ -1188,6 +1199,7 @@ const DID: Record<string, string> = {
   remove_admin: tk("{who} 不再让 {name} 当网站管理员"),
   ai_models: tk("{who} 改了 AI 模型"),
   ai_cap: tk("{who} 改了 AI 上限"),
+  ai_prices: tk("{who} 改了模型单价"),
   ai_budget: tk("{who} 改了 AI 预算"),
   group_cap: tk("{who} 改了「{name}」的 AI 上限"),
   shortcut: tk("{who} 换了卡路里快捷指令"),

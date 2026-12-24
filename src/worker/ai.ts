@@ -14,13 +14,14 @@ import {
   AI_SLOTS,
   type AiUse,
   aiCost,
+  type AiPrices,
   type PhotoUsage,
 } from "../shared/ai";
 import { pacificToUtc, toPacific } from "../shared/time";
 import { getSettings } from "./db";
 import type { Env } from "./env";
 import { badRequest, HttpError } from "./http";
-import { aiSettingKey, siteAiCap } from "./siteSettings";
+import { aiSettingKey, siteAiCap, sitePrices } from "./siteSettings";
 
 /**
  * AI 模型 (Ke Li, 2026-10-27): 拍照登记 and the release notice's 发版说明 each use a model the Owner
@@ -487,14 +488,20 @@ export async function askAi(env: Env, use: AiUse, req: AiRequest, opts: AiOption
   return undefined;
 }
 
+/** The prices the money is worked out with: the website's own where it sets them (全站设置 › 模型单价). */
+export async function aiPrices(env: Env): Promise<AiPrices | undefined> {
+  return env.SITE_SETTINGS ? sitePrices((await env.SITE_SETTINGS()).values) : undefined;
+}
+
 /** What one askAi call is estimated to have cost in US$, the fallback's part too; null when a model has no price. */
 export async function aiRequestCost(env: Env, request: string): Promise<number | null> {
   const { results } = await env.DB.prepare("SELECT model, input_tokens, output_tokens FROM ai_usage WHERE request = ?")
     .bind(request)
     .all<{ model: string; input_tokens: number; output_tokens: number }>();
+  const prices = await aiPrices(env);
   let total = 0;
   for (const r of results) {
-    const cost = aiCost(r.model, r.input_tokens, r.output_tokens);
+    const cost = aiCost(r.model, r.input_tokens, r.output_tokens, prices);
     if (cost === null) return null;
     total += cost;
   }
@@ -552,6 +559,7 @@ export async function photoUsage(env: Env, eventId: number): Promise<PhotoUsage 
   ]);
   const totals = totalsRes!.results[0] as { photos: number; failed: number } | undefined;
   if (!totals?.photos) return null;
+  const prices = await aiPrices(env);
   const results = byModel!.results as {
     model: string;
     effort: string;
@@ -567,7 +575,7 @@ export async function photoUsage(env: Env, eventId: number): Promise<PhotoUsage 
     calls: r.calls,
     input: r.input,
     output: r.output,
-    cost: aiCost(r.model, r.input, r.output),
+    cost: aiCost(r.model, r.input, r.output, prices),
   }));
   return {
     photos: totals.photos,
@@ -575,5 +583,8 @@ export async function photoUsage(env: Env, eventId: number): Promise<PhotoUsage 
     tokens: rows.reduce((n, r) => n + r.input + r.output, 0),
     cost: rows.some((r) => r.cost !== null) ? rows.reduce((n, r) => n + (r.cost ?? 0), 0) : null,
     rows,
+    ...(prices && {
+      prices: Object.fromEntries(rows.flatMap((r) => (prices[r.model] ? [[r.model, prices[r.model]!]] : []))),
+    }),
   };
 }

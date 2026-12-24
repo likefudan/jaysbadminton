@@ -1,7 +1,7 @@
 import { type AiMonth, cityOf, FIGURE_MONTHS, FIGURE_WEEKS, type Figures, type FigureUse } from "../shared/figures";
 import { weekOf } from "../shared/streak";
 import { pacificToUtc, toPacific } from "../shared/time";
-import { aiDailyCap } from "./ai";
+import { aiDailyCap, aiPrices } from "./ai";
 import { daysBefore } from "./attendance";
 import { now } from "./db";
 import { directory } from "./directory";
@@ -96,7 +96,8 @@ export async function ownFigures(env: Env) {
     groupFigures(env),
     env.DB.prepare("SELECT MIN(COALESCE(approved_at, requested_at)) AS at FROM members").first<string>("at"),
   ]);
-  return { figures, since: toPacific(since ?? now()).date };
+  const prices = await aiPrices(env);
+  return { figures: prices ? { ...figures, prices } : figures, since: toPacific(since ?? now()).date };
 }
 
 /** "2026-07" … "2026-12", this month last. */
