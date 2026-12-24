@@ -14,6 +14,15 @@ const MODES: { id: Mode; label: string }[] = [
  * containing block of this position: fixed overlay. Choices stay on this phone only.
  */
 export function AppearanceSheet(props: { onClose: () => void }) {
+  return (
+    <Panel title={t("外观")} label={t("外观")} onClose={props.onClose}>
+      <AppearanceChoices />
+    </Panel>
+  );
+}
+
+/** The choices themselves: also Rally's 我的 › 外观 (pages/Groups.tsx), one look for Rally and every group. */
+export function AppearanceChoices() {
   const a = useAppearance();
   const now = themeById(a.mine ?? a.site);
   const style = STYLES.find((s) => s.id === now.style)!;
@@ -29,7 +38,7 @@ export function AppearanceSheet(props: { onClose: () => void }) {
   }
 
   return (
-    <Panel title={t("外观")} label={t("外观")} onClose={props.onClose}>
+    <>
       <p class="sheet-label">{t("风格")}</p>
       <div class="seg">
         {STYLES.map((s) => (
@@ -68,6 +77,6 @@ export function AppearanceSheet(props: { onClose: () => void }) {
           </button>
         )}
       </p>
-    </Panel>
+    </>
   );
 }

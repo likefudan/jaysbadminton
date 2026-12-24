@@ -276,9 +276,18 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   "Google 账号": { tw: "Google 帳號", en: "Google account" },
   语言: { tw: "語言", en: "Language" },
   外观: { tw: "外觀", en: "Appearance" },
-  跟随系统: { tw: "跟隨系統", en: "Automatic" },
-  浅色: { tw: "淺色", en: "Light" },
-  深色: { tw: "深色", en: "Dark" },
+  "风格、强调色、深浅色，Rally 和每个群都一样": {
+    tw: "風格、強調色、深淺色，Rally 和每個群都一樣",
+    en: "Style, accent and light or dark: the same in Rally and every group",
+  },
+  "扫群的二维码，或者填群号。": {
+    tw: "掃群的 QR code，或者填群號。",
+    en: "Scan a group's QR code, or type its group ID.",
+  },
+  "测试环境 · 数据和正式网站分开，请不要转发这里的链接": {
+    tw: "測試環境 · 資料和正式網站分開，請不要轉發這裡的連結",
+    en: "Test site · data is separate from the real site, please don't share links from here",
+  },
   设置: { tw: "設定", en: "Settings" },
   账号: { tw: "帳號", en: "Account" },
   退出登录: { tw: "登出", en: "Sign out" },

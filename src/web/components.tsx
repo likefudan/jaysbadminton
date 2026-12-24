@@ -145,7 +145,7 @@ function keptTime(at: number): string {
 }
 
 /** The app icon's Golden Gate towers, main cable, deck and shuttlecock, simplified, in the current accent colour. */
-function BridgeMark() {
+export function BridgeMark() {
   return (
     <svg viewBox="0 0 512 512" width="22" height="22" aria-hidden="true" fill="currentColor">
       <path

@@ -12,7 +12,8 @@ const TITLE_KEY = ownKey("site-title");
 const APP_NAME_KEY = ownKey("app-name");
 const SITE_THEME_KEY = ownKey("site-theme");
 const SITE_GLASS_KEY = ownKey("site-glass");
-const MY_THEME_KEY = ownKey("my-theme");
+// One's own look is the same in Rally and in every group (Ke Li 2026-12-24): not kept per group.
+const MY_THEME_KEY = "my-theme";
 const MY_MODE_KEY = "my-mode";
 const DEFAULT = "Jay's 羽毛球";
 

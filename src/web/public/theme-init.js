@@ -14,7 +14,8 @@
     // Each group's own on the website of all groups (base.ts).
     var g = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(location.pathname);
     g = g ? g[0] + ":" : "";
-    var t = localStorage.getItem(g + "my-theme") || localStorage.getItem(g + "site-theme") || "minimal-coral";
+    // One's own pick is the same in every group and in Rally; without one, the group's.
+    var t = localStorage.getItem("my-theme") || localStorage.getItem(g + "site-theme") || "minimal-coral";
     t = old[t] || t;
     var p = t.split("-");
     if (p.length === 2) {

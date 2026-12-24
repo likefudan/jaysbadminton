@@ -450,3 +450,23 @@ test("someone who only runs a group has 管理 too, with their groups and nothin
   await expect(page.getByRole("link", { name: /SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/admin/google");
   await expect(page.getByText("全站管理")).toHaveCount(0);
 });
+
+test("外观 chosen on Rally's page is the look of 管理 and of every group", async ({ page }) => {
+  await serve(page, null, true);
+  await page.goto("/groups/looks");
+  await expect(page.getByRole("link", { name: "‹ 我的" })).toHaveAttribute("href", /\/me$/);
+  await page.getByRole("button", { name: "海蓝" }).click();
+  await page.getByRole("button", { name: "深色" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "ocean");
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+  // Kept once for the whole website, not per group.
+  expect(await page.evaluate(() => [localStorage.getItem("my-theme"), localStorage.getItem("my-mode")])).toEqual([
+    "minimal-ocean",
+    "dark",
+  ]);
+  // The groups' own top bar and tab bar, on every page that is Rally's.
+  await page.goto("/groups/join");
+  await expect(page.locator("header.topbar .brand-name")).toHaveText("Rally约球");
+  await expect(page.locator("nav.app-tabs a")).toHaveText(["我的群", "活动", "我的", "管理"]);
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "ocean");
+});

@@ -195,6 +195,20 @@ groupRoutes.use("*", async (c, next) => {
 });
 
 /**
+ * The groups' own stylesheet at an address that stays (Vite names the file after its content): Rally's
+ * pages (ops/src/home.ts) are drawn with it, so that Rally and a group look the same (Ke Li 2026-12-24).
+ */
+groupRoutes.get("/look.css", async (c) => {
+  const page = await c.env.ASSETS.fetch(new Request(new URL("/", c.req.url)));
+  const href = /<link rel="stylesheet"[^>]*href="(\/assets\/[\w.-]+\.css)"/.exec(await page.text())?.[1];
+  const css = href ? await c.env.ASSETS.fetch(new Request(new URL(href, c.req.url))) : null;
+  if (!css?.ok) throw new HttpError(404, "not_found", "找不到这个地址");
+  return new Response(css.body, {
+    headers: { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=300" },
+  });
+});
+
+/**
  * 加群: the group with this 群号, for anyone, signed in or not (the app asks before it signs in there).
  * No more than the group's own first page tells. Groups can't be listed or searched: only the whole 群号 finds one.
  */

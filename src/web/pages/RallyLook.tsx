@@ -1,13 +1,15 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect } from "preact/hooks";
+import { BridgeMark } from "../components";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tm } from "../lang";
 import { useStaging } from "../site";
 import "../rally.css";
 
 /**
- * Rally's look (ops/src/hubCss.ts, here rally.css) for the pages of this website that to people are
- * Rally's: 我的群 and 建群 (Groups.tsx) and 管理 (Manage.tsx).
+ * The pages of this website that to people are Rally's: 我的群 and 建群 (Groups.tsx) and 管理
+ * (Manage.tsx). They look as a group's pages do (Ke Li 2026-12-24): the same top bar, cards, colours
+ * and tab bar, in the look chosen under 外观; rally.css has only what the groups' pages lack.
  */
 
 const cookie = (name: string) =>
@@ -15,19 +17,6 @@ const cookie = (name: string) =>
     .split(/;\s*/)
     .find((c) => c.startsWith(`${name}=`))
     ?.slice(name.length + 1);
-
-/** As Rally's 我的 › 外观 says, else as the phone is. */
-function useDark(): boolean {
-  const query = matchMedia("(prefers-color-scheme: dark)");
-  const [phone, setPhone] = useState(query.matches);
-  useEffect(() => {
-    const on = () => setPhone(query.matches);
-    query.addEventListener?.("change", on);
-    return () => query.removeEventListener?.("change", on);
-  }, []);
-  const mode = cookie("ops-mode");
-  return mode === "dark" || (mode !== "light" && phone);
-}
 
 const ICONS = {
   groups:
@@ -46,7 +35,7 @@ export interface TabsAt {
   /** How much waits for them in 管理; null without that tab. */
   waiting: number | null;
 }
-/** Rally's tab bar (ops/src/home.ts). */
+/** Rally's tabs (ops/src/home.ts), in the groups' tab bar. */
 function Tabs({ on, rally, waiting }: TabsAt) {
   const tab = (at: TabsAt["on"] | "events", href: string, label: string, n = 0) => (
     <a href={href} class={at === on ? "on" : undefined} aria-current={at === on ? "page" : undefined}>
@@ -55,10 +44,8 @@ function Tabs({ on, rally, waiting }: TabsAt) {
       {n > 0 && <i class="rl-dot">{Math.min(n, 99)}</i>}
     </a>
   );
-  // One tab alone leads nowhere.
-  if (!rally && waiting === null) return null;
   return (
-    <nav class="rl-tabs" aria-label={t("主导航")}>
+    <nav class="app-tabs" aria-label={t("主导航")}>
       {tab("groups", rally ? "/" : "/groups", t("我的群"))}
       {rally && tab("events", "/events", t("活动"))}
       {rally && tab("me", "/me", t("我的"))}
@@ -92,7 +79,6 @@ export function Screen(props: {
   wide?: boolean;
   children: ComponentChildren;
 }) {
-  const dark = useDark();
   const test = useStaging();
   // The language chosen in Rally, without changing what this browser keeps for the groups' pages.
   useEffect(() => {
@@ -102,11 +88,19 @@ export function Screen(props: {
   useEffect(() => {
     document.title = `${props.title} · ${t("Rally约球")}`;
   }, [props.title]);
+  const tabs = props.tabs && (props.tabs.rally || props.tabs.waiting !== null) ? props.tabs : null;
   return (
-    <div class={`rl${dark ? " rl-night" : ""}`}>
-      {/* As on Rally's own pages there (ops/src/home.ts). */}
-      {test && <i class="rl-test">{t("测试站")}</i>}
-      <main class={props.wide ? "rl-wrap rl-wide" : "rl-wrap"}>
+    <div class={`page rl${tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}>
+      {test && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}
+      <header class="topbar">
+        <a href={props.tabs?.rally === false ? "/groups" : `${location.origin}/`} class="brand">
+          <span class={test ? "logo logo-staging" : "logo"}>
+            <BridgeMark />
+          </span>
+          <span class="brand-name">{t("Rally约球")}</span>
+        </a>
+      </header>
+      <main class="rl-wrap">
         {props.back && (
           <a class="rl-back" href={props.back[0]}>
             ‹ {props.back[1]}
@@ -116,7 +110,7 @@ export function Screen(props: {
         {props.sub && <p class="rl-sub">{props.sub}</p>}
         {props.children}
       </main>
-      {props.tabs && <Tabs {...props.tabs} />}
+      {tabs && <Tabs {...tabs} />}
     </div>
   );
 }

@@ -7,7 +7,7 @@
 // the chosen sites exactly as when it is run by hand in GitHub.
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { forget, MainMoved, release, releaseList, restore, state } from "./github";
-import { homePage, isMode, MODE_COOKIE, modeOf, TAB_OF } from "./home";
+import { homePage, TAB_OF } from "./home";
 import { HUB_CSS } from "./hubCss";
 import { AppError, appCors, appGroups, appPass, entryNote, newSignIn, PASS_MS, readPass, verifyNative } from "./app";
 import { groupsOf, type HubKey } from "./hub";
@@ -46,7 +46,7 @@ const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2
 
 const SECURITY = {
   "Content-Security-Policy":
-    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   // same-origin, not no-referrer: with no-referrer browsers send "Origin: null" on form posts (/apply,
@@ -311,13 +311,6 @@ export default {
         isLang(to) ? [`${LANG_COOKIE}=${to}; Path=/; Max-Age=${365 * DAY}; Secure; SameSite=Lax`] : [],
       );
     }
-    // 我的 › 外观: light, dark or as the phone is, remembered for a year; back to 我的.
-    const mode = path.match(/^\/mode\/([\w-]+)$/)?.[1];
-    if (mode && req.method === "GET" && !here.release)
-      return redirect(
-        "/me",
-        isMode(mode) ? [`${MODE_COOKIE}=${mode}; Path=/; Max-Age=${365 * DAY}; Secure; SameSite=Lax`] : [],
-      );
     // The public half of the key the 总入口 signs its questions to the groups' sites with.
     if (!here.release && path === "/.well-known/jwks.json" && req.method === "GET") {
       try {
@@ -352,7 +345,7 @@ export default {
     // From the home page into a group at this same address, signed in there as the same account.
     if (path === "/enter" && !here.release) {
       const to =
-        /^(\/g\/[a-z0-9-]{1,40})?(\/(?:me|groups(?:\/(?:apply|create|manage|join))?|admin\/google|e\/[\w-]+))$/.exec(
+        /^(\/g\/[a-z0-9-]{1,40})?(\/(?:me|groups(?:\/(?:apply|create|manage|join|looks))?|admin\/google|e\/[\w-]+))$/.exec(
           url.searchParams.get("to") ?? "",
         );
       if (!to) return redirect("/");
@@ -397,7 +390,6 @@ export default {
       return html(
         homePage({
           lang,
-          mode: modeOf(req),
           tab,
           email: me?.email ?? null,
           ...found,
