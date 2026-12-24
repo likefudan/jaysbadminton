@@ -309,7 +309,8 @@ async function finishLogin(req: Request, env: Env, ctx: ExecutionContext, here: 
         ),
       );
     const session = (here.release ? FOR_RELEASE : "") + email;
-    return redirect(next === "d" ? here.page : "/", [
+    // Signed in to Rally: on into the groups' pages as this account, whoever was signed in there before.
+    return redirect(next === "d" ? here.page : here.release ? "/" : `/enter?to=${encodeURIComponent(TAB_OF["/"]!)}`, [
       clear,
       cookie(SESSION, await sign(env.OPS_SESSION_KEY!, session, SESSION_DAYS * DAY), SESSION_DAYS * DAY),
       ...(!here.release && typeof payload.sub === "string" && payload.sub
@@ -395,6 +396,13 @@ export default {
       return respond(JSON.stringify({ ok: true }), { headers, type: "application/json; charset=utf-8" });
     }
 
+    // Rally's tabs are the groups' pages at this address, which go by their own sign-in (jb_member, 30
+    // days). A browser that has one goes straight there: no question here, no note, no new sign-in on
+    // every opening of the app. If it has run out, that page comes back through /enter once.
+    const tab = Object.hasOwn(TAB_OF, path) ? TAB_OF[path] : undefined;
+    if (tab && !here.release && !problem && req.method === "GET" && !url.searchParams.has("error"))
+      if (readCookie(req, "jb_member")) return redirect(tab);
+
     const me = problem ? null : await who(req, env, here);
     const html = (body: string) => respond(body, { type: "text/html; charset=utf-8" });
     // From the home page into a group at this same address, signed in there as the same account.
@@ -445,7 +453,6 @@ export default {
         ...(found.more && { more: found.more }),
       });
     }
-    const tab = Object.hasOwn(TAB_OF, path) ? TAB_OF[path] : undefined;
     if (tab && me && !problem && !here.release) return redirect(`/enter?to=${encodeURIComponent(tab)}`);
     // Before signing in: what Rally is, and one way in.
     if (tab && !here.release)

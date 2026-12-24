@@ -292,7 +292,7 @@ test("beside the 总入口, the group's name opens the way to one's other groups
   );
   const group = (name: string, home: string, events: object[] = []) => ({ name, color: "#6d8fb0", home, events });
   let asked = 0;
-  await page.route("**/home.json", (r) => {
+  await page.route("**/api/groups/home", (r) => {
     asked++;
     return r.fulfill({
       json: {
@@ -341,9 +341,11 @@ test("beside the 总入口, the group's name opens the way to one's other groups
 
   // The new look (Ke Li 2026-12-24): the name is a pill with the same menu. A few groups only, the one
   // on screen first and then the ones opened most lately; 「所有的群」 says how many more there are.
-  await page.unroute("**/home.json");
+  await page.unroute("**/api/groups/home");
   const many = ["a", "b", "c", "d", "e", "f"].map((x) => group(`群 ${x}`, `/g/group-${x}`));
-  await page.route("**/home.json", (r) => r.fulfill({ json: { groups: [...many, group("Sunnyvale 周末羽毛球", G)] } }));
+  await page.route("**/api/groups/home", (r) =>
+    r.fulfill({ json: { groups: [...many, group("Sunnyvale 周末羽毛球", G)] } }),
+  );
   await page.evaluate(() => {
     localStorage.setItem("ui-sport", "1");
     localStorage.setItem("groups-recent", JSON.stringify([`${location.origin}/g/group-e`]));

@@ -41,7 +41,7 @@ import { KEPT_DAYS } from "../../shared/groupEnd";
 import { deleteGroup, endOf, readyToDelete, tellDeleted } from "../groupEnd";
 import { candidates, changeOwner } from "../ownerChange";
 import { besideHub, groupEnv } from "../groupEnv";
-import { accountMember, hubGroups, hubGroupsLeftOut } from "../hub";
+import { accountMember, hubGroupsWhole } from "../hub";
 import {
   drainPushes,
   endpointOf,
@@ -448,19 +448,18 @@ groupRoutes.post("/look", async (c) => {
 
 /**
  * 我的群 and 活动 (src/web/pages/RallyHome.tsx): each group of theirs on this website, as the group
- * itself knows them. Beside Rally the page asks Rally instead, which knows the sites of their own too.
+ * itself knows them. Every group is on this website, so the page asks here, beside Rally too.
  */
 groupRoutes.get("/home", async (c) => {
-  const { known } = await who(c);
-  const [groups, more] = await Promise.all([
-    hubGroups(c.env, known.email, known.sub, known.apple),
-    hubGroupsLeftOut(c.env, known.email, known.sub, known.apple),
-  ]);
+  const { known, account } = await who(c);
+  const { groups, partial, more } = await hubGroupsWhole(c.env, known.email, known.sub, known.apple, account.id);
   return c.json({
     ...(more > 0 && { more }),
     groups: groups
       .filter((g) => g.member)
       .map((g) => ({ name: g.site.name, color: g.color, home: `/g/${g.slug}`, member: g.member, events: g.events })),
+    // A group that didn't answer: the page says the list may not be whole.
+    ...(partial && { partial: true }),
   });
 });
 

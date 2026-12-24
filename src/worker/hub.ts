@@ -225,22 +225,24 @@ export async function hubAccount(env: Env, email: string, sub: string | null, ap
   };
 }
 
-const theirGroups = async (db: D1Database, accountId: string) =>
-  (await groupsOf(db, accountId)).filter((g) => !g.suspended_at);
-
-/** How many of their groups are left out of one answer: the page says so, not nothing (the review of 2026-12-24, F10). */
-export async function hubGroupsLeftOut(env: Env, email: string, sub: string | null, apple: string | null) {
+/**
+ * The same for every group the account is in on the website of all groups, each with its address and colour.
+ * `partial`: a group didn't answer, so the list may not be whole. `more`: how many of their groups are
+ * left out of one answer. The page says either, not nothing (the review of 2026-12-24, F10).
+ */
+export async function hubGroupsWhole(
+  env: Env,
+  email: string,
+  sub: string | null,
+  apple: string | null,
+  /** Their account in the directory, where the caller has it already. */
+  accountId?: string,
+) {
   const db = directory(env);
-  const account = await accountOf(db, email, sub, apple);
-  return account ? Math.max(0, (await theirGroups(db, account.id)).length - MAX_GROUPS) : 0;
-}
-
-/** The same for every group the account is in on the website of all groups, each with its address and colour. */
-export async function hubGroups(env: Env, email: string, sub: string | null, apple: string | null) {
-  const db = directory(env);
-  const account = await accountOf(db, email, sub, apple);
-  if (!account) return [];
-  const groups = (await theirGroups(db, account.id)).slice(0, MAX_GROUPS);
+  const id = accountId ?? (await accountOf(db, email, sub, apple))?.id;
+  if (!id) return { groups: [], partial: false, more: 0 };
+  const theirs = (await groupsOf(db, id)).filter((g) => !g.suspended_at);
+  const groups = theirs.slice(0, MAX_GROUPS);
   const answers = await Promise.all(
     groups.map(async (g) => {
       try {
@@ -252,7 +254,8 @@ export async function hubGroups(env: Env, email: string, sub: string | null, app
       }
     }),
   );
-  return answers.filter((a) => a !== null);
+  const whole = answers.filter((a) => a !== null);
+  return { groups: whole, partial: whole.length < answers.length, more: theirs.length - groups.length };
 }
 hubRoutes.get("/groups", async (c) => {
   if (!c.env.HUB_ORIGIN || !c.env.DIRECTORY) throw new HttpError(404, "not_found", "找不到这个地址");
@@ -261,10 +264,9 @@ hubRoutes.get("/groups", async (c) => {
   const enter = besideHub(c.env) && { enter: true };
   // ?brief=1: 我的 in Rally shows no groups, so none is looked into.
   const brief = !!c.req.query("brief");
-  const [groups, account, more] = await Promise.all([
-    brief ? [] : hubGroups(c.env, email, sub, apple),
+  const [{ groups, more }, account] = await Promise.all([
+    brief ? { groups: [], more: 0 } : hubGroupsWhole(c.env, email, sub, apple),
     hubAccount(c.env, email, sub, apple),
-    brief ? 0 : hubGroupsLeftOut(c.env, email, sub, apple),
   ]);
   return c.json({ groups, ...account, ...enter, ...(more > 0 && { more }) }, 200, { "Cache-Control": "no-store" });
 });
