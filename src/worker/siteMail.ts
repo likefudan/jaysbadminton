@@ -4,6 +4,7 @@
 // not known gets Simplified Chinese, as everyone did before. A group's own emails (sign-up approved,
 // the 安全 PIN's code, appointments) are not here.
 import type { SiteLang } from "../shared/rules";
+import { KEPT_DAYS as KEPT } from "../shared/groupEnd";
 import { isSiteLang } from "../shared/rules";
 
 export interface Mail {
@@ -112,25 +113,60 @@ export const stoppedMail: In<{
   stopped: boolean;
   reason: string | null;
   contact: string;
+  /** The group's address: where its Owner exports while it is stopped, and where it is once open again. */
   link: string;
+  /** A stopped group is deleted after this many days. */
+  keptDays: number;
 }> = {
   "zh-CN": (p) => ({
     subject: p.stopped ? `「${p.group}」已停用` : `「${p.group}」已恢复`,
     text: p.stopped
-      ? `网站停用了「${p.group}」${p.reason ? `，原因：${p.reason}` : "。"}\n\n群里的人暂时打不开它，资料都留着，可以恢复。有疑问或想恢复，请联系网站维护者：${p.contact}`
+      ? `网站停用了「${p.group}」${p.reason ? `，原因：${p.reason}` : "。"}\n\n群里的人暂时打不开它，资料都留着，可以恢复。有疑问或想恢复，请联系网站维护者：${p.contact}\n\n如果一直没有恢复，停用满 ${p.keptDays} 天后这个群的资料会被永久删除，到期前我们会再发邮件提醒你。这期间你可以在这里导出群的资料：\n${p.link}`
       : `「${p.group}」已经恢复，可以照常使用：\n${p.link}`,
   }),
   "zh-TW": (p) => ({
     subject: p.stopped ? `「${p.group}」已停用` : `「${p.group}」已恢復`,
     text: p.stopped
-      ? `網站停用了「${p.group}」${p.reason ? `，原因：${p.reason}` : "。"}\n\n群裡的人暫時打不開它，資料都留著，可以恢復。有疑問或想恢復，請聯絡網站維護者：${p.contact}`
+      ? `網站停用了「${p.group}」${p.reason ? `，原因：${p.reason}` : "。"}\n\n群裡的人暫時打不開它，資料都留著，可以恢復。有疑問或想恢復，請聯絡網站維護者：${p.contact}\n\n如果一直沒有恢復，停用滿 ${p.keptDays} 天後這個群的資料會被永久刪除，到期前我們會再寄信提醒你。這期間你可以在這裡匯出群的資料：\n${p.link}`
       : `「${p.group}」已經恢復，可以照常使用：\n${p.link}`,
   }),
   en: (p) => ({
     subject: p.stopped ? `"${p.group}" has been stopped` : `"${p.group}" is open again`,
     text: p.stopped
-      ? `The website has stopped "${p.group}"${p.reason ? `. The reason given: ${p.reason}` : "."}\n\nIts members can't open it for now. All of its data is kept, and the group can be opened again. To ask about this or to have it opened again, write to the site maintainer: ${p.contact}`
+      ? `The website has stopped "${p.group}"${p.reason ? `. The reason given: ${p.reason}` : "."}\n\nIts members can't open it for now. All of its data is kept, and the group can be opened again. To ask about this or to have it opened again, write to the site maintainer: ${p.contact}\n\nIf it is not opened again, the group's data is deleted for good once it has been stopped for ${p.keptDays} days. We will email you again before that. Until then you can export the group's data here:\n${p.link}`
       : `"${p.group}" is open again and works as before:\n${p.link}`,
+  }),
+};
+
+/** To the Owner of a stopped group, 30 and 7 days before it can be deleted (groupEnd.ts). */
+export const endingMail: In<{ group: string; days: number; on: string; contact: string; link: string }> = {
+  "zh-CN": (p) => ({
+    subject: `「${p.group}」的资料 ${p.days} 天后会被删除`,
+    text: `「${p.group}」一直停用着。${p.on} 之后（还有 ${p.days} 天），这个群的资料会被永久删除，删了就找不回来。\n\n在这之前你可以导出群的资料：\n${p.link}\n\n想恢复这个群或有疑问，请联系网站维护者：${p.contact}`,
+  }),
+  "zh-TW": (p) => ({
+    subject: `「${p.group}」的資料 ${p.days} 天後會被刪除`,
+    text: `「${p.group}」一直停用著。${p.on} 之後（還有 ${p.days} 天），這個群的資料會被永久刪除，刪了就找不回來。\n\n在這之前你可以匯出群的資料：\n${p.link}\n\n想恢復這個群或有疑問，請聯絡網站維護者：${p.contact}`,
+  }),
+  en: (p) => ({
+    subject: `"${p.group}" will be deleted in ${p.days} days`,
+    text: `"${p.group}" is still stopped. After ${p.on} (${p.days} days from now) the group's data is deleted for good and can't be brought back.\n\nUntil then you can export the group's data here:\n${p.link}\n\nTo have the group opened again, or to ask about this, write to the site maintainer: ${p.contact}`,
+  }),
+};
+
+/** To its Owner, once it is gone. */
+export const deletedMail: In<{ group: string; contact: string }> = {
+  "zh-CN": (p) => ({
+    subject: `「${p.group}」已删除`,
+    text: `「${p.group}」停用已满 ${KEPT} 天，网站已经把这个群的资料永久删除，包括备份。群号不会再给别的群使用。\n\n有疑问请联系网站维护者：${p.contact}`,
+  }),
+  "zh-TW": (p) => ({
+    subject: `「${p.group}」已刪除`,
+    text: `「${p.group}」停用已滿 ${KEPT} 天，網站已經把這個群的資料永久刪除，包括備份。群號不會再給別的群使用。\n\n有疑問請聯絡網站維護者：${p.contact}`,
+  }),
+  en: (p) => ({
+    subject: `"${p.group}" has been deleted`,
+    text: `"${p.group}" was stopped for ${KEPT} days, and the website has now deleted the group's data for good, backups included. Its group ID will not be given to another group.\n\nTo ask about this, write to the site maintainer: ${p.contact}`,
   }),
 };
 

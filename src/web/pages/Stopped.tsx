@@ -1,11 +1,12 @@
 import { MAINTAINER_CONTACT } from "../../shared/contact";
+import { keptUntil } from "../../shared/groupEnd";
 import { toLocal } from "../../shared/time";
 import { BASE } from "../base";
 import { Card, Page } from "../components";
 import { EXPORT_FILES } from "../exportFiles";
 import { monthDay } from "../events";
 import { useApi } from "../hooks";
-import { t } from "../i18n";
+import { fmtDay, t } from "../lang";
 import { stoppedSince, useManyGroups, useRally, useSiteTitle } from "../site";
 import { siteZone } from "../zone";
 
@@ -31,6 +32,13 @@ export function Stopped() {
               })
             : t("网站停用了这个群，暂时打不开。资料都留着，恢复以后可以照常使用。")}
         </p>
+        {since && (
+          <p>
+            {t("如果一直没有恢复，{date} 之后这个群的资料会被永久删除。", {
+              date: fmtDay(toLocal(keptUntil(since), siteZone()).date),
+            })}
+          </p>
+        )}
         {reason ? (
           <>
             <p>{t("原因：{reason}", { reason })}</p>

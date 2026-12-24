@@ -1096,3 +1096,77 @@ test("groups in other time zones: each event keeps its group's clock, says whose
   await expect(rows.nth(2)).toContainText("Vancouver · 5 人来");
   await expect(page.getByText("时间", { exact: false })).toHaveCount(1);
 });
+
+test("a group stopped for 90 days waits for the super admin, who deletes it with its 群号 typed again", async ({
+  page,
+}) => {
+  await serve(page, "super");
+  let gone = false;
+  const waiting = { slug: "sv-weekend", name: application.groupName, stoppedAt: "2026-09-01T18:00:00.000Z" };
+  await page.route("**/api/groups/manage", (r) =>
+    r.fulfill({
+      json: {
+        role: "super",
+        rally: true,
+        pending: 0,
+        oldest: null,
+        renames: 0,
+        decided: 0,
+        groups: 1,
+        ...{ stopped: 1, members: 12, reviewers: 0, flags: [] },
+        deletable: gone ? [] : [waiting],
+      },
+    }),
+  );
+  const end = { on: "2026-11-30T18:00:00.000Z", daysLeft: 0, ready: true };
+  const group = {
+    slug: "sv-weekend",
+    name: application.groupName,
+    color: "#6f9a7e",
+    owner: "Kevin",
+    members: 12,
+    createdAt: application.appliedAt,
+    activity: "idle",
+    ...{ role: "super", helpers: 2, application: null, figures: null, notes: [], aiCap: null, siteCap: 30 },
+    stopped: { at: waiting.stoppedAt, by: "Ke", reason: "一年没有活动", end },
+  };
+  await page.route("**/api/groups/all/sv-weekend", (r) =>
+    gone
+      ? r.fulfill({ status: 404, json: { error: { code: "not_found", message: "找不到这个群" } } })
+      : r.fulfill({ json: group }),
+  );
+  await page.route("**/api/groups/all", (r) => r.fulfill({ json: [] }));
+  let sent: unknown;
+  await page.route("**/api/groups/all/sv-weekend/delete", (r) => {
+    sent = r.request().postDataJSON();
+    gone = true;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/groups/manage/site");
+  // It is among what waits, and leads to the group.
+  await expect(page.getByText("1 件")).toBeVisible();
+  await page.getByRole("link", { name: /停用满 90 天，可以删除/ }).click();
+  await expect(page.getByText("停用已满 90 天，群主已收到提醒，可以删除了")).toBeVisible();
+  await page.getByRole("link", { name: "永久删除这个群" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: `永久删除「${application.groupName}」？` })).toBeVisible();
+  await expect(page.getByText("它的备份也一起删除")).toBeVisible();
+  // Nothing happens until the 群号 is typed, exactly.
+  const button = page.getByRole("button", { name: "永久删除这个群" });
+  await expect(button).toBeDisabled();
+  await page.getByLabel("输入群号 sv-weekend 确认").fill("sv-week");
+  await expect(button).toBeDisabled();
+  await page.getByLabel("输入群号 sv-weekend 确认").fill("sv-weekend");
+  await button.click();
+  await expect.poll(() => sent).toEqual({ confirm: "sv-weekend" });
+  await expect(page).toHaveURL(/\/groups\/manage\/groups$/);
+
+  // Before the 90 days are up the page says the day, and has no way to delete.
+  gone = false;
+  group.stopped.end = { on: "2027-03-24T18:00:00.000Z", daysLeft: 41, ready: false };
+  await page.goto("/groups/manage/groups/sv-weekend");
+  await expect(page.getByText(/资料保留到 .*（还有 41 天），之后可以删除/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "恢复这个群" }).or(page.getByRole("button", { name: "恢复这个群" })),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "永久删除这个群" })).toHaveCount(0);
+});

@@ -676,6 +676,9 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "不能審核自己群的改名申請，請等其他人處理",
     en: "You can't review your own group's rename. Please wait for someone else.",
   },
+  这个群还不能删除: { tw: "這個群還不能刪除", en: "This group can't be deleted yet" },
+  请输入这个群的群号来确认: { tw: "請輸入這個群的群號來確認", en: "Type the group's ID to confirm" },
+  这个网站不能删除群: { tw: "這個網站不能刪除群", en: "Groups can't be deleted on this site" },
   请选择时区: { tw: "請選擇時區", en: "Please choose a time zone" },
   这个网站的时区不能改: { tw: "這個網站的時區不能改", en: "This site's time zone can't be changed" },
 };

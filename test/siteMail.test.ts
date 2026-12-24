@@ -7,6 +7,8 @@ import { sha256 } from "../src/worker/lib/crypto";
 import {
   applicationMail,
   decisionMail,
+  deletedMail,
+  endingMail,
   langOf,
   pinCodeMail,
   renamedMail,
@@ -146,8 +148,10 @@ describe("the website's emails follow their reader's language", () => {
       ],
       [decisionMail, { group: "G", approved: true, made: null, note: null, start: link, again: link }],
       [decisionMail, { group: "G", approved: false, made: null, note: "NOTE-9", start: link, again: link }],
-      [stoppedMail, { group: "G", stopped: true, reason: "REASON-7", contact: "c@x.co", link }],
-      [stoppedMail, { group: "G", stopped: false, reason: null, contact: "c@x.co", link }],
+      [stoppedMail, { group: "G", stopped: true, reason: "REASON-7", contact: "c@x.co", link, keptDays: 90 }],
+      [stoppedMail, { group: "G", stopped: false, reason: null, contact: "c@x.co", link, keptDays: 90 }],
+      [endingMail, { group: "G", days: 30, on: "2027-03-24", contact: "c@x.co", link }],
+      [deletedMail, { group: "G", contact: "c@x.co" }],
       [stoppedByMail, { group: "G", stopped: true, reason: null, name: "Ann", email: "a@x.co", link }],
       [stoppedByMail, { group: "G", stopped: false, reason: null, name: "Ann", email: "a@x.co", link }],
       [renameMail, { old: "G", next: "H", slug: "g-id", by: "Ann", link }],
@@ -164,9 +168,19 @@ describe("the website's emails follow their reader's language", () => {
       }
       // The same links, names, ids, codes and notes in each.
       const kept = (m: { subject: string; text: string }) =>
-        [link, "g-id", "#004", "12345678", "c@x.co", "a@x.co", "e@x.co", "REASON-7", "NOTE-9"].filter((k) =>
-          `${m.subject}\n${m.text}`.includes(k),
-        );
+        [
+          link,
+          "g-id",
+          "#004",
+          "12345678",
+          "c@x.co",
+          "a@x.co",
+          "e@x.co",
+          "REASON-7",
+          "NOTE-9",
+          "2027-03-24",
+          "90",
+        ].filter((k) => `${m.subject}\n${m.text}`.includes(k));
       expect(kept(tw)).toEqual(kept(cn));
       expect(kept(en)).toEqual(kept(cn));
       // English has no Chinese of its own; 繁體 is not 简体.
