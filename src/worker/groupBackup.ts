@@ -171,10 +171,34 @@ opsRoutes.post("/groups", async (c) => {
   try {
     // Every group at once (groupCheck.ts). Loaded here, as the directory's code needs this file.
     if (ask.action === "check") {
+      // Kept for 管理 › 健康 as well as answered (siteHealth.ts); what is kept is cut, the answer is whole.
       const { checkGroups } = await import("./groupCheck");
-      return c.json(await checkGroups(env));
+      const found = await checkGroups(env);
+      const { keepCheck } = await import("./siteHealth");
+      await keepCheck(env, found).catch((err) => console.error("keeping the check failed:", err));
+      return c.json(found);
     }
-    if (ask.action === "drill") return c.json(await drill(env, group));
+    // Whose turn the weekly rehearsal is: the script then asks for each one's drill, one request each.
+    if (ask.action === "drill-list") {
+      const { drillList } = await import("./groupCheck");
+      return c.json({ groups: await drillList(env) });
+    }
+    if (ask.action === "drill") {
+      // How it went is kept for 管理 › 健康, for the groups' website (a test site has no directory).
+      const keep = async (ok: boolean) => {
+        if (!env.DIRECTORY) return;
+        const { keepDrill } = await import("./siteHealth");
+        await keepDrill(env, group, ok).catch((err) => console.error("keeping the drill failed:", err));
+      };
+      try {
+        const done = await drill(env, group);
+        await keep(true);
+        return c.json(done);
+      } catch (err) {
+        await keep(false);
+        throw err;
+      }
+    }
     if (ask.action === "backup") return c.json({ name: await stub.backup(group) });
     if (ask.action === "restore" && ask.name) {
       // Opened before anything else, so a wrong name changes nothing.

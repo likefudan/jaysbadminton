@@ -1,14 +1,26 @@
 import { runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 // @ts-expect-error a plain script, without types
 import { countsOf, fails, message } from "../scripts/check-groups.mjs";
 // @ts-expect-error a plain script, without types
 import { signed } from "../scripts/group-ops.mjs";
-import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
+import { accountFor, apply, createGroup, decide, directory, groupBySlug, suspendGroup } from "../src/worker/directory";
 import type { BackupEnv } from "../src/worker/groupBackup";
-import { BACKUP_LATE_MS, backupTrouble, checkGroups, FIRST_BACKUP_MS, type Problem } from "../src/worker/groupCheck";
-import { groupDb } from "../src/worker/groupDb";
+import {
+  BACKUP_LATE_MS,
+  backupTrouble,
+  checkGroups,
+  drillList,
+  FIRST_BACKUP_MS,
+  mailTrouble,
+  type Problem,
+} from "../src/worker/groupCheck";
+import { sendEmail } from "../src/worker/approvalEmail";
+import type { Env } from "../src/worker/env";
+import { groupDb, withStore } from "../src/worker/groupDb";
+import { groupEnv } from "../src/worker/groupEnv";
+import { checkAndKeep, checkNow, healthOf, keepDrill, troubleCount } from "../src/worker/siteHealth";
 
 /** The check of all groups after a release and every day (src/worker/groupCheck.ts). */
 const site = env as unknown as BackupEnv;
@@ -78,6 +90,72 @@ describe("the check of all groups", () => {
     expect(of((await checkGroups(site)).problems, "well")).toEqual([]);
   });
 
+  it("names a group, or the website itself, whose emails keep failing to go out", async () => {
+    const mail = { ...site, RESEND_API_KEY: "re_test", EMAIL_FROM: "x@x.co" };
+    const group = await groupEnv(withStore(mail), (await groupBySlug(db, "well"))!);
+    const send = (env: Env) => sendEmail(env, { to: "a@x.co", subject: "s", text: "t", key: "k" });
+    const answer = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("", { status: 500 }));
+    // One that fails may be one address; three in a row is the sending itself.
+    expect([await send(group), await send(group)]).toEqual(["failed", "failed"]);
+    expect(of((await checkGroups(site)).problems, "well")).toEqual([]);
+    expect(await send(group)).toBe("failed");
+    for (let i = 0; i < 3; i++) await send(mail);
+    const { problems } = await checkGroups(site);
+    expect(of(problems, "well")).toEqual(["email"]);
+    expect(of(problems, "website")).toEqual(["email"]);
+    expect(problems.find((p) => p.group === "well")!.detail).toContain("3 emails in a row");
+    // Nothing of whom it was for is kept, or told.
+    expect(JSON.stringify(problems)).not.toContain("a@x.co");
+    // One that goes out ends it; and an old failure has been told.
+    answer.mockImplementation(async () => Response.json({ id: "1" }));
+    expect(await send(group)).toBe("sent");
+    expect(of((await checkGroups(site)).problems, "well")).toEqual([]);
+    expect(
+      mailTrouble({ mail_failures: "5", mail_failed_at: new Date(Date.now() - 2 * DAY).toISOString() }, Date.now()),
+    ).toBeNull();
+    await send(mail);
+    answer.mockRestore();
+  });
+
+  it("rehearses getting data back for the directory every week and for the groups in turn", async () => {
+    const all = Object.values(ids).sort();
+    expect(await drillList(site)).toEqual(["directory", ...all]);
+    const WEEK = 7 * DAY;
+    // Two a week: every group has its turn, and none twice before the others.
+    const turns = await Promise.all([0, 1, 2].map((w) => drillList(site, w * WEEK, 2)));
+    expect(turns.every((t) => t[0] === "directory" && t.length === 3)).toBe(true);
+    expect([...new Set(turns.flatMap((t) => t.slice(1)))].sort()).toEqual(all);
+  });
+
+  it("keeps what it found, and how the rehearsals went, for 管理 › 健康", async () => {
+    expect((await healthOf(site)).check).toBeNull();
+    await checkAndKeep(site);
+    const { on, check } = await healthOf(site);
+    expect(on).toBe(true);
+    expect(check).toMatchObject({ checked: 6, more: false });
+    expect(check!.total).toBe(check!.problems.length);
+    // A group is named, with its address; the page links to it.
+    expect(check!.problems.find((p) => p.slug === "broken")).toMatchObject({
+      what: "upgrade",
+      where: "group",
+      name: "broken",
+    });
+    expect(await troubleCount(site)).toBe(check!.total);
+    // 现在检查 wakes every group: once a minute.
+    await expect(checkNow(site)).rejects.toThrow("刚检查过");
+    await keepDrill(site, "directory", true);
+    await keepDrill(site, ids.well!, true);
+    await keepDrill(site, ids.stale!, false);
+    expect((await healthOf(site)).drills).toMatchObject({
+      done: 2,
+      groups: 6,
+      failed: [{ where: "group", slug: "stale", name: "stale" }],
+    });
+    // One that works the next time is no longer listed.
+    await keepDrill(site, ids.stale!, true);
+    expect((await healthOf(site)).drills).toMatchObject({ done: 3, failed: [] });
+  });
+
   it("knows a first backup that never came from one that is still to come", () => {
     const at = Date.now();
     const planned = { backupAt: null, alarm: at + 1000 };
@@ -111,7 +189,7 @@ describe("what CI does with the check", () => {
     expect(fails(problems.slice(1), "upgrade")).toBe(0);
     expect(fails(problems.slice(1), undefined)).toBe(1);
     expect(fails([], undefined)).toBe(0);
-    expect(countsOf(problems)).toEqual({ upgrade: 1, backup: 1, jobs: 0 });
+    expect(countsOf(problems)).toEqual({ upgrade: 1, backup: 1, jobs: 0, email: 0 });
   });
 
   it("tells the developers which groups, in words", () => {

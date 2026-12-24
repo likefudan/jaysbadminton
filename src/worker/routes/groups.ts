@@ -92,6 +92,7 @@ import {
   sendPinCode,
   setPin,
 } from "../managePin";
+import { checkNow, healthOf, troubleCount } from "../siteHealth";
 import { getCookie } from "hono/cookie";
 import { sha256 } from "../lib/crypto";
 
@@ -458,6 +459,8 @@ groupRoutes.get("/manage", async (c) => {
       events: all.events,
       ai: spent,
       rising: all.rising,
+      // How many problems the last check of all groups found (管理 › 健康).
+      trouble: await troubleCount(c.env),
       // Only a warning, at 80% and at all of it: nothing stops by itself (Ke Li 2026-12-24).
       budget: budget ? { limit: budget, level: budgetLevel(budget, spent?.cost ?? null) } : null,
     }),
@@ -623,6 +626,18 @@ groupRoutes.get("/all/:slug", async (c) => {
     })),
   });
 });
+// 管理 › 健康, for who runs the website: what the check of all groups last found (it runs every day and
+// after each release), how the rehearsals of getting data back went, and the check itself, now.
+groupRoutes.get("/health", async (c) => {
+  await runner(c);
+  return c.json(await healthOf(c.env));
+});
+groupRoutes.post("/health/check", async (c) => {
+  await runner(c);
+  await checkNow(c.env);
+  return c.json(await healthOf(c.env));
+});
+
 // 知道了 on 「AI 花销突然变多」: it leaves what waits until another month's rise.
 groupRoutes.post("/all/:slug/rising-seen", async (c) => {
   const { db } = await runner(c);

@@ -1,0 +1,128 @@
+import { toLocal } from "../../shared/time";
+import { api } from "../api";
+import { useAction } from "../components";
+import { useApi } from "../hooks";
+import { t, tk } from "../lang";
+import { WEBSITE_TZ } from "../zone";
+import { shortDay } from "./Figures";
+import { Head, Nothing, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
+
+/**
+ * 管理 › 健康, for who runs the website: what the check of all groups last found, and how the weekly
+ * rehearsals of getting data back went. The check runs every day and after each release; until now what
+ * it found went to the developers' Telegram group alone. Server: src/worker/siteHealth.ts, groupCheck.ts.
+ */
+interface Health {
+  /** False on a website with no backups: nothing is checked there. */
+  on: boolean;
+  check: {
+    at: string;
+    checked: number;
+    more: boolean;
+    total: number;
+    problems: {
+      what: string;
+      detail: string;
+      where: "group" | "directory" | "website";
+      slug: string | null;
+      name: string | null;
+    }[];
+  } | null;
+  drills: {
+    last: string | null;
+    done: number;
+    groups: number;
+    failed: { at: string; where: "group" | "directory"; slug: string | null; name: string | null }[];
+  };
+}
+
+/** What each kind of trouble means for the people in the group. */
+const TROUBLE: Record<string, string> = {
+  upgrade: tk("升级没有成功，这个群现在打不开"),
+  backup: tk("每周备份没有按时做"),
+  jobs: tk("定时任务有问题：催款、截止、提醒可能没发"),
+  email: tk("邮件连续发不出去"),
+};
+const WHERE = { directory: tk("群目录"), website: tk("网站自己") };
+const when = (iso: string) => {
+  const at = toLocal(iso, WEBSITE_TZ);
+  return `${shortDay(at.date)} ${at.time}`;
+};
+
+export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; groupAt: (slug: string) => string }) {
+  const [result, reload] = useApi<Health>("/api/groups/health");
+  const { busy, error, run } = useAction();
+  const again = async () => {
+    if (await run(() => api("/api/groups/health/check", {}))) reload();
+  };
+  return (
+    <Screen title={t("健康")} back={props.back} tabs={props.tabs}>
+      <Wait result={result}>
+        {(h) =>
+          !h.on ? (
+            <Nothing title={t("这个网站没有打开备份和检查")} />
+          ) : (
+            <>
+              <Head title={t("所有群的检查")} />
+              {h.check ? (
+                <>
+                  <p class="muted small rl-note">
+                    {t("{time} 检查了 {n} 个群和群目录。每天自动检查一次，每次发布后也会检查。", {
+                      time: when(h.check.at),
+                      n: h.check.checked - 1,
+                    })}
+                    {h.check.more && ` ${t("群太多，这次没有全部检查到。")}`}
+                  </p>
+                  {h.check.total === 0 ? (
+                    <Nothing title={t("都正常")}>{t("升级、每周备份、定时任务、发邮件都没有问题。")}</Nothing>
+                  ) : (
+                    <div class="card set-list bare">
+                      {h.check.problems.map((p, i) => (
+                        <Row
+                          // biome-ignore lint/suspicious/noArrayIndexKey: a list that is only replaced as a whole
+                          key={i}
+                          bad
+                          label={p.where === "group" ? (p.name ?? t("一个已经不在的群")) : t(WHERE[p.where])}
+                          sub={`${t(TROUBLE[p.what] ?? p.what)} · ${p.detail}`}
+                          href={p.slug ? props.groupAt(p.slug) : undefined}
+                        />
+                      ))}
+                      {h.check.total > h.check.problems.length && (
+                        <Row label={t("还有 {n} 条没有列出", { n: h.check.total - h.check.problems.length })} />
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <Nothing title={t("还没有检查过")}>{t("发布以后会自动检查，也可以现在检查。")}</Nothing>
+              )}
+              <Oops error={error} />
+              <button type="button" class="button secondary block" disabled={busy} onClick={again}>
+                {busy ? t("检查中…") : t("现在检查")}
+              </button>
+              <Head title={t("恢复演练")} />
+              <p class="muted small rl-note">
+                {t(
+                  "每周一自动演练：把群目录和轮到的群的备份恢复到一个临时的副本上，核对和原来一样。不会动任何群的资料。",
+                )}
+              </p>
+              <div class="card set-list bare">
+                <Row label={t("最近一次")} end={h.drills.last ? when(h.drills.last) : t("还没有做过")} />
+                <Row label={t("近五周演练成功的")} end={t("{n} / {all}", { n: h.drills.done, all: h.drills.groups })} />
+                {h.drills.failed.map((d) => (
+                  <Row
+                    key={`${d.slug}${d.at}`}
+                    bad
+                    label={d.where === "group" ? (d.name ?? t("一个已经不在的群")) : t(WHERE.directory)}
+                    sub={t("{time} 的演练没有成功，备份可能恢复不了，请尽快让开发者看一下", { time: when(d.at) })}
+                    href={d.slug ? props.groupAt(d.slug) : undefined}
+                  />
+                ))}
+              </div>
+            </>
+          )
+        }
+      </Wait>
+    </Screen>
+  );
+}

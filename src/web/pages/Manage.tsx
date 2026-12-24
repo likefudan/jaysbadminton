@@ -24,6 +24,7 @@ import {
 } from "./ManageSettings";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 import { WEBSITE_TZ } from "../zone";
+import { ManageHealth } from "./ManageHealth";
 import { managePinOn } from "./ManagePin";
 
 /**
@@ -60,6 +61,8 @@ interface Home {
   ai?: Spent;
   /** Groups whose AI cost shot up. */
   rising?: { slug: string; name: string }[];
+  /** How many problems the last check of all groups found (管理 › 健康). */
+  trouble?: number;
   /** The month's AI budget, and whether spending is near it (80%) or over. */
   budget?: { limit: number; level: "near" | "over" | null } | null;
 }
@@ -216,6 +219,14 @@ function SiteManage(props: { section?: string; id?: string }) {
   if (section === "ai" && boss) return <AiUse {...at} />;
   if (section === "reviewers" && top) return <Reviewers {...at} />;
   if (section === "log" && top) return <Log {...at} />;
+  if (section === "health" && boss)
+    return (
+      <ManageHealth
+        tabs={tabsOf(home.data)}
+        back={[SITE, t("全站管理")]}
+        groupAt={(slug) => `${ROOT}/groups/${slug}`}
+      />
+    );
   if (section === "settings" && boss) {
     const page = { tabs: tabsOf(home.data), reload };
     return id === "ai" ? (
@@ -327,6 +338,12 @@ function BossHome({ home }: At) {
           </>
         )}
         <Row label={t("全站设置")} href={`${ROOT}/settings`} />
+        <Row
+          label={t("健康")}
+          bad={!!home.trouble}
+          end={home.trouble ? t("{n} 个问题", { n: home.trouble }) : undefined}
+          href={`${ROOT}/health`}
+        />
       </div>
     </Screen>
   );
