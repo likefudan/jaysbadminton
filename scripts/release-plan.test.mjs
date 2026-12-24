@@ -6,9 +6,11 @@ import { MAIN_MOVED, plan, releasedSites } from "./release-plan.mjs";
 
 test("a site whose group moved is never released, not even by name", () => {
   const ids = releasedSites();
-  assert.deepEqual(ids, ["sbbc", "groups"]);
+  // All four have moved: what is released is the website of all groups.
+  assert.deepEqual(ids, ["groups"]);
   assert.deepEqual(plan("all", ids), ids);
-  assert.throws(() => plan("jays, sbbc", ids));
+  assert.throws(() => plan("jays", ids));
+  assert.throws(() => plan("sbbc, groups", ids));
   assert.throws(() => plan("coco", ids));
 });
 
