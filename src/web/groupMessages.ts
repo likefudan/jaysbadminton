@@ -552,6 +552,11 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Some groups can't be reached right now, so this list may be incomplete.",
   },
   再试一次: { tw: "再試一次", en: "Try again" },
+  退出所有设备: { tw: "退出所有裝置", en: "Sign out on all devices" },
+  "在所有设备上退出登录？每台手机和电脑都要重新登录。": {
+    tw: "在所有裝置上退出登入？每支手機和電腦都要重新登入。",
+    en: "Sign out on all devices? You'll need to sign in again on every phone and computer.",
+  },
   "扫群的二维码，或者填群号。": {
     tw: "掃群的 QR code，或者填群號。",
     en: "Scan a group's QR code, or type its group ID.",

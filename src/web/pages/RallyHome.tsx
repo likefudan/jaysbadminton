@@ -7,6 +7,7 @@ import { GROUP_MESSAGES } from "../groupMessages";
 import { addMessages, chosenLang, LANGS, type Lang, setLang, t, tk } from "../lang";
 import { signOutGoogle } from "../GoogleAccount";
 import { Oops, Screen, type TabsAt, Wait } from "./RallyLook";
+import { ask } from "../ask";
 
 /**
  * Rally's own three tabs, 我的群 · 活动 · 我的: /groups, /groups/events, /groups/me. They were pages
@@ -326,15 +327,15 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
     setChosen(id);
     setPicking(false);
   }
-  async function leave() {
+  async function leave(everywhere = false) {
+    if (everywhere && !(await ask(t("在所有设备上退出登录？每台手机和电脑都要重新登录。")))) return;
     setBusy(true);
     setError(undefined);
     try {
-      await signOutGoogle();
+      // Rally keeps a sign-in of its own, ended with this one: one sign-in, one sign-out.
+      await signOutGoogle(everywhere);
       // The app signs out as a whole: every group, and its pass is refused from then on.
       if (capApp()) return await appSignOut();
-      // Rally keeps a sign-in of its own, ended with this one: one sign-in, one sign-out.
-      if (me.rally) await fetch("/logout", { method: "POST" }).catch(() => {});
       location.replace(me.rally ? "/" : "/groups");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -473,8 +474,11 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
       <section class="card">
         <h2>{t("账号")}</h2>
         <Oops error={error} />
-        <button type="button" class="button secondary block" disabled={busy} onClick={leave}>
+        <button type="button" class="button secondary block" disabled={busy} onClick={() => leave()}>
           {t("退出登录")}
+        </button>
+        <button type="button" class="link-button" disabled={busy} onClick={() => leave(true)}>
+          {t("退出所有设备")}
         </button>
       </section>
     </Screen>

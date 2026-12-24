@@ -396,6 +396,24 @@ describe("Google member access", () => {
     expect((await request("/api/auth/logout", cookie, {})).status).toBe(200);
     expect(((await (await request("/api/auth/session", cookie)).json()) as any).signedIn).toBe(false);
   });
+  it("signs out on every device when asked, and nobody else", async () => {
+    const signedIn = async (cookie: string) =>
+      ((await (await request("/api/auth/session", cookie)).json()) as any).signedIn as boolean;
+    const [phone, laptop, tablet] = [await session(), await session(), await session()];
+    const bob = await session("google-bob", undefined, "bob@gmail.com");
+    // An ordinary sign-out ends this browser's only.
+    expect((await request("/api/auth/logout", tablet, {})).status).toBe(200);
+    expect(await signedIn(laptop)).toBe(true);
+    // 退出所有设备: every sign-in of the account.
+    expect((await request("/api/auth/logout", phone, { everywhere: true })).status).toBe(200);
+    expect(await signedIn(phone)).toBe(false);
+    expect(await signedIn(laptop)).toBe(false);
+    expect(await signedIn(bob)).toBe(true);
+    // With no sign-in, or one already ended, it ends nothing.
+    expect((await request("/api/auth/logout", phone, { everywhere: true })).status).toBe(200);
+    expect((await request("/api/auth/logout", "", { everywhere: true })).status).toBe(200);
+    expect(await signedIn(bob)).toBe(true);
+  });
 });
 
 describe("Google login for the admin", () => {

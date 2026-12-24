@@ -566,9 +566,16 @@ googleRoutes.post("/link", async (c) => {
 googleRoutes.post("/logout", async (c) => {
   await endDeveloperSession(c);
   const raw = getCookie(c, MEMBER_COOKIE);
+  // 退出所有设备: every sign-in of the same account, on whichever browser or phone it was made.
+  const { everywhere } = (await c.req.json().catch(() => ({}))) as { everywhere?: unknown };
   if (raw)
     await sessionsDb(c.env)
-      .prepare("DELETE FROM member_sessions WHERE id_hash = ?")
+      .prepare(
+        everywhere === true
+          ? `DELETE FROM member_sessions WHERE google_sub =
+               (SELECT google_sub FROM member_sessions WHERE id_hash = ?1) OR id_hash = ?1`
+          : "DELETE FROM member_sessions WHERE id_hash = ?1",
+      )
       .bind(await sha256(raw))
       .run();
   deleteCookie(c, MEMBER_COOKIE, cookieOptions(c));

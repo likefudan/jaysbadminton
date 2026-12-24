@@ -7,6 +7,7 @@ import { MyBoardsCard } from "./MyBoards";
 import { forgetOfflineData } from "./offline";
 import { Panel } from "./Panel";
 import { ask } from "./ask";
+import { endSignIn } from "./GoogleAccount";
 
 /**
  * 设置 › 隐私 (Ke Li 2026-11-21): a page of its own for what decides what others see of them and
@@ -57,7 +58,7 @@ function DeleteAccountForm(props: { base: string; close: () => void }) {
     if (!(await ask(t("确定删除账号？删除后不能恢复。")))) return;
     if (!(await run(() => api(`${props.base}/account/delete`, { confirm: true })))) return;
     try {
-      await api("/api/auth/logout", {});
+      await endSignIn();
     } catch {
       /* the account is gone either way */
     }
