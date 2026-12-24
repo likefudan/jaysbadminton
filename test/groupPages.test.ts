@@ -83,7 +83,8 @@ describe("applying to start a group, and deciding it", () => {
     expect((await boss("/applications/decided")).data).toMatchObject([
       { status: "approved", decidedBy: "boss", note: "欢迎", slug: null },
     ]);
-    expect((await kevin("")).data.application).toMatchObject({ status: "approved", used: false });
+    // What the reviewer wrote is on the applicant's own page too, not in the email alone.
+    expect((await kevin("")).data.application).toMatchObject({ status: "approved", used: false, note: "欢迎" });
   });
 
   it("lets a 审核员 decide others' applications, not their own, and nothing more", async () => {
@@ -105,8 +106,10 @@ describe("applying to start a group, and deciding it", () => {
     expect(mails.map((m) => m.to[0]).sort()).toEqual(["boss@example.com", "boss@example.com", "lily@example.com"]);
     expect((await lily(`/applications/${own.id}/approve`, {})).status).toBe(403);
     expect((await lily("/applications")).data.map((x: { mine: boolean }) => x.mine)).toEqual([true, false]);
-    expect((await lily(`/applications/${other.id}/reject`, {})).status).toBe(200);
+    expect((await kevin("")).data.application).toMatchObject({ status: "pending", note: null });
+    expect((await lily(`/applications/${other.id}/reject`, { note: "请写清楚在哪里打球" })).status).toBe(200);
     expect(mails.at(-1)).toMatchObject({ to: ["kevin@example.com"], subject: "你的建群申请没有通过" });
+    expect((await kevin("")).data.application).toMatchObject({ status: "rejected", note: "请写清楚在哪里打球" });
     // The first decision counts.
     expect((await boss(`/applications/${other.id}/approve`, {})).status).toBe(400);
     expect((await boss(`/applications/${own.id}/approve`, {})).status).toBe(200);
@@ -197,7 +200,11 @@ describe("applying to start a group, and deciding it", () => {
 
     const list = (await lily("/all")).data as { slug: string }[];
     expect(list.find((g) => g.slug === "calm")).toMatchObject({ activity: "quiet", members: 9, events: 4, ai: 1 });
-    expect((await lily("/all/busy")).data).toMatchObject({ activity: "active", figures: { came: 5, unpaid: 2 } });
+    // A 审核员 is told nothing of payments; who can stop a group, how many bills that would leave open.
+    const busy = (await lily("/all/busy")).data;
+    expect(busy).toMatchObject({ activity: "active", figures: { came: 5 } });
+    expect(busy.figures).not.toHaveProperty("unpaid");
+    expect((await boss("/all/busy")).data.figures).toMatchObject({ came: 5, unpaid: 2 });
 
     const { id } = (await kevin("/apply", { ...FORM, place: "milpitas 附近" })).data;
     const near = (await lily(`/applications/${id}`)).data.nearby;

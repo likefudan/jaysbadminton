@@ -50,10 +50,25 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你之前關掉了 App 的通知。請在 iPhone 設定 › 通知 › Badminton Rally 裡允許通知。",
     en: "You turned off notifications for the app. Allow them in iPhone Settings › Notifications › Badminton Rally.",
   },
-  "这个群已经停用，有问题请联系网站维护者。": {
-    tw: "這個群已經停用，有問題請聯絡網站維護者。",
-    en: "This group has been stopped. Contact the site's maintainer with any questions.",
+  这个群已经停用: { tw: "這個群已經停用", en: "This group has been stopped" },
+  "网站在 {date} 停用了这个群，暂时打不开。资料都留着，恢复以后可以照常使用。": {
+    tw: "網站在 {date} 停用了這個群，暫時打不開。資料都留著，恢復以後可以照常使用。",
+    en: "The website stopped this group on {date}, so it can't be opened for now. Nothing was deleted: once it is opened again, everything works as before.",
   },
+  "网站停用了这个群，暂时打不开。资料都留着，恢复以后可以照常使用。": {
+    tw: "網站停用了這個群，暫時打不開。資料都留著，恢復以後可以照常使用。",
+    en: "The website stopped this group, so it can't be opened for now. Nothing was deleted: once it is opened again, everything works as before.",
+  },
+  "原因：{reason}": { tw: "原因：{reason}", en: "Reason: {reason}" },
+  "有疑问或想恢复，请联系网站维护者：": {
+    tw: "有疑問或想恢復，請聯絡網站維護者：",
+    en: "To ask about it or have it opened again, write to the site's maintainer: ",
+  },
+  "想知道原因，请问群主。其他问题可以联系网站维护者：": {
+    tw: "想知道原因，請問群主。其他問題可以聯絡網站維護者：",
+    en: "The group's Owner knows why. For anything else, write to the site's maintainer: ",
+  },
+  回到我的群: { tw: "回到我的群", en: "Back to my groups" },
   我的群: { tw: "我的群", en: "My groups" },
   我已经在这个群里: { tw: "我已經在這個群裡", en: "I'm already in this group" },
   "你在这个群登记的可能是另一个 Google 账号。用它登录一次，以后在 App 里打开这个群就是它。": {

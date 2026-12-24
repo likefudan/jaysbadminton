@@ -175,6 +175,9 @@ export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
       developer: true,
     };
   const { session, member } = await googleSessionMember(c);
+  // What the admin pages let them do: owner, organizer (only while the flag is on) or member.
+  const role = member && member.status === "active" ? memberRole(c.env, member) : "member";
+  const stop = c.env.GROUP?.suspended;
   return {
     enabled: googleEnabled(c.env),
     signedIn: !!session,
@@ -183,12 +186,14 @@ export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
     hasMember: !!member && member.status !== "pending",
     pending: member?.status === "pending",
     emailNotificationsEnabled: !!(c.env.RESEND_API_KEY && c.env.EMAIL_FROM),
-    // What the admin pages let them do: owner, organizer (only while the flag is on) or member.
-    role: member && member.status === "active" ? memberRole(c.env, member) : "member",
+    role,
     // Whether the 组织者 feature is on, so pages keep their old wording while it is off.
     organizers: organizersEnabled(c.env),
     // Signed in with an Apple ID alone (the iPhone app): 申请加入 then offers binding it to a member.
     apple: !!session?.google_sub.startsWith(APPLE_PREFIX),
+    // Why a stopped group was stopped, for its Owner and admins: it was written for the Owner, and may be
+    // about someone. Everyone else reads on its page only that it is stopped, and since when.
+    ...(stop?.reason && (role === "owner" || role === "admin") && { stopReason: stop.reason }),
   };
 }
 googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));

@@ -6,6 +6,7 @@ import { Home } from "./pages/Home";
 import { Member, MemberProfilePage } from "./pages/Member";
 import { Account, AccountBoards, AccountProfile } from "./pages/Account";
 import { NotFound } from "./pages/NotFound";
+import { Stopped } from "./pages/Stopped";
 import { Card, Page } from "./components";
 import { useSiteTitle, useStopped } from "./site";
 import { PullToRefresh } from "./PullToRefresh";
@@ -116,15 +117,7 @@ function RouterHandle() {
 }
 
 function Pages() {
-  const title = useSiteTitle();
-  if (useStopped())
-    return (
-      <Page title={title}>
-        <Card>
-          <p>{t("这个群已经停用，有问题请联系网站维护者。")}</p>
-        </Card>
-      </Page>
-    );
+  if (useStopped()) return <Stopped />;
   return (
     <Router>
       <Route path="/" component={Home} />

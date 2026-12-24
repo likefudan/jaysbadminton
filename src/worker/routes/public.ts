@@ -35,7 +35,8 @@ export async function siteInfo(env: Env) {
     ...((env.GROUP ? !env.GROUP.oldHost : env.DIRECTORY) && { groups: true }),
     // The 总入口 is at this address too: a group's pages have the way back to it.
     ...(besideHub(env) && { rally: true }),
-    ...(env.GROUP?.suspended && { stopped: true }),
+    // Since when: why is for those who run it (googleAuth.ts).
+    ...(env.GROUP?.suspended && { stopped: true, stoppedAt: env.GROUP.suspended.at }),
     // The site's own icon colour (sites.json "icon"), for the logo in the top bar.
     icon: env.SITE_ICON || null,
     // 入群不需要审核: the join pages leave out 「审核通过后」.

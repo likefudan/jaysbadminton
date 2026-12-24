@@ -53,6 +53,8 @@ export interface Group {
   owner_id: string | null;
   created_at: string;
   suspended_at: string | null;
+  /** Why, as whoever stopped it wrote for its Owner. */
+  suspended_reason: string | null;
   /** Its own icon colour (public/site-icons/), or null for the usual icon. */
   icon: string | null;
   /** The host it had as a website of its own, where it is still open too, or null. */

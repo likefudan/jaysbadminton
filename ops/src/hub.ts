@@ -141,20 +141,28 @@ export interface Found {
   /** For the 超级管理员 and the 审核员: the 管理 tab, with how much waits for them. */
   manage?: { waiting: number } | null;
   /** Their application for a group of their own, until the group is made. */
-  application?: { name: string; status: "pending" | "approved" | "rejected" } | null;
+  application?: { name: string; status: "pending" | "approved" | "rejected"; note?: string } | null;
 }
 
 /** What the website of all groups said about the account itself, taken apart with the same care. */
 export function readAccount(data: unknown): Pick<Found, "manage" | "application"> {
   const { manage, application } = (data ?? {}) as {
     manage?: { waiting?: unknown } | null;
-    application?: { name?: unknown; status?: unknown } | null;
+    application?: { name?: unknown; status?: unknown; note?: unknown } | null;
   };
   const waiting = manage?.waiting;
   const status = (["pending", "approved", "rejected"] as const).find((s) => s === application?.status);
   return {
     manage: manage ? { waiting: Number.isInteger(waiting) && (waiting as number) > 0 ? (waiting as number) : 0 } : null,
-    application: status && str(application?.name) ? { name: str(application?.name, 60), status } : null,
+    application:
+      status && str(application?.name)
+        ? {
+            name: str(application?.name, 60),
+            status,
+            // What whoever decided it wrote to them.
+            ...(str(application?.note) && { note: str(application?.note, 500) }),
+          }
+        : null,
   };
 }
 

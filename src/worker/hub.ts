@@ -186,7 +186,7 @@ export async function hubAccount(env: Env, email: string, sub: string | null, ap
   const manages = !role && !!account && (await groupsOf(db, account.id)).some(runs);
   return {
     ...((role || manages) && { manage: { role, waiting: await waitingFor(db, role) } }),
-    ...(a && !a.used_at && { application: { name: a.group_name, status: a.status } }),
+    ...(a && !a.used_at && { application: { name: a.group_name, status: a.status, note: a.decision_note } }),
   };
 }
 

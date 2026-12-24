@@ -289,6 +289,23 @@ html:has(.rl-night) body {
   font-size: 13px;
   line-height: 1.5;
 }
+.rl-note p {
+  margin: 0;
+}
+/* What the reviewer wrote to the applicant: their words, so in the text's own colour. */
+.rl-said {
+  margin: 6px 0 0;
+  color: var(--rl-text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.rl-note .rl-said {
+  margin-top: 4px;
+}
+.rl-note + .rl-card {
+  margin-top: 12px;
+}
 .rl-lock {
   margin: 16px 0 0;
   padding: 14px 16px;

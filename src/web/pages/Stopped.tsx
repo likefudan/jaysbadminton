@@ -1,0 +1,56 @@
+import { MAINTAINER_CONTACT } from "../../shared/contact";
+import { toPacific } from "../../shared/time";
+import { BASE } from "../base";
+import { Card, Page } from "../components";
+import { monthDay } from "../events";
+import { useApi } from "../hooks";
+import { t } from "../i18n";
+import { stoppedSince, useManyGroups, useRally, useSiteTitle } from "../site";
+
+/**
+ * All a stopped group shows: since when, whom to ask, and the way back to one's other groups. Why it was
+ * stopped is told to its Owner and admins only (the session says it to them alone).
+ */
+export function Stopped() {
+  const title = useSiteTitle();
+  const [session] = useApi<{ stopReason?: string }>("/api/auth/session");
+  const rally = useRally();
+  const many = useManyGroups();
+  const since = stoppedSince();
+  const reason = session.state === "ok" ? session.data.stopReason : undefined;
+  const contact = <a href={`mailto:${MAINTAINER_CONTACT}`}>{MAINTAINER_CONTACT}</a>;
+  return (
+    <Page title={title}>
+      <Card title={t("这个群已经停用")}>
+        <p>
+          {since
+            ? t("网站在 {date} 停用了这个群，暂时打不开。资料都留着，恢复以后可以照常使用。", {
+                date: monthDay(toPacific(since).date),
+              })
+            : t("网站停用了这个群，暂时打不开。资料都留着，恢复以后可以照常使用。")}
+        </p>
+        {reason ? (
+          <>
+            <p>{t("原因：{reason}", { reason })}</p>
+            <p class="muted">
+              {t("有疑问或想恢复，请联系网站维护者：")}
+              {contact}
+            </p>
+          </>
+        ) : (
+          <p class="muted">
+            {t("想知道原因，请问群主。其他问题可以联系网站维护者：")}
+            {contact}
+          </p>
+        )}
+        {BASE && (rally || many) && (
+          <p>
+            <a class="button block" href={rally ? `${location.origin}/` : `${location.origin}/groups`}>
+              {t("回到我的群")}
+            </a>
+          </p>
+        )}
+      </Card>
+    </Page>
+  );
+}

@@ -17,7 +17,7 @@ export interface Env {
   DIRECTORY?: DurableObjectNamespace<DirectoryStore>;
   /** Set while the code runs for one group of many on this website (groupEnv.ts). */
   /** `oldHost`: this request came to the address it had as a website of its own, where it is open too. */
-  GROUP?: { id: string; slug: string; suspended?: boolean; oldHost?: string };
+  GROUP?: { id: string; slug: string; suspended?: { at: string; reason: string | null }; oldHost?: string };
   /** There: what the 超级管理员 set for every group, and this group's own AI limit (siteSettings.ts). */
   SITE_SETTINGS?: () => Promise<import("./siteSettings").SiteSettings>;
   /** There: the website's database, which knows who is signed in on a browser. */
