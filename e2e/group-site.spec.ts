@@ -237,6 +237,59 @@ test("beside the 总入口, the group's name opens the way to one's other groups
   expect((await bar.boundingBox())!.height).toBe(56);
 });
 
+/** In the app the same menu, asked with the app's pass; another group and Rally open through the app's first page. */
+test("in the app the group's name opens the same menu, and a group opens through the app's first page", async ({
+  page,
+}) => {
+  await serve(page, true, { hasMember: true, pending: false, role: "member" });
+  await page.route(`**${G}/api/public/site`, (r) =>
+    r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest", rally: true } }),
+  );
+  await page.route(`**${G}/api/m/session/me`, (r) =>
+    r.fulfill({ json: { id: "M007", username: "小明", wechatNickname: "xm", active: true, isOwner: false } }),
+  );
+  await page.route(`**${G}/api/m/session/events`, (r) =>
+    r.fulfill({ json: { events: [], history: [], friendCap: 2 } }),
+  );
+  await page.addInitScript(() => {
+    const kept: Record<string, string> = { "app-pass": "p" };
+    Object.assign(window, {
+      Capacitor: {
+        isNativePlatform: () => true,
+        getPlatform: () => "android",
+        Plugins: {
+          Preferences: {
+            get: async ({ key }: { key: string }) => ({ value: kept[key] ?? null }),
+            set: async ({ key, value }: { key: string; value: string }) => {
+              kept[key] = value;
+            },
+            remove: async ({ key }: { key: string }) => void delete kept[key],
+          },
+        },
+      },
+    });
+  });
+  const group = (name: string, home: string) => ({ name, color: "#6d8fb0", home, events: [] });
+  await page.route("**/api/app/home", (r) =>
+    r.fulfill({ json: { pass: "p", groups: [group("Sunnyvale 周末羽毛球", G), group("早鸟", "/g/early-birds")] } }),
+  );
+  await page.route("https://localhost/**", (r) =>
+    r.fulfill({ contentType: "text/html", body: "the app's first page" }),
+  );
+  await page.goto(`${G}/me`);
+  const name = page.getByRole("banner").getByRole("button", { name: "Sunnyvale 周末羽毛球" });
+  await name.click();
+  const rows = page.getByRole("menu", { name: "切换群" }).getByRole("menuitem");
+  await expect(rows).toHaveText([/Sunnyvale 周末羽毛球/, /早鸟/, /Rally 首页/]);
+  await rows.nth(2).click();
+  await expect(page).toHaveURL("https://localhost/?groups=1");
+  await page.goto(`${G}/me`);
+  await name.click();
+  await rows.nth(1).click();
+  const other = encodeURIComponent(new URL("/g/early-birds", "http://x").pathname);
+  await expect(page).toHaveURL(new RegExp(`^https://localhost/\\?enter=.*${other}&path=%2Fme$`));
+});
+
 test("a group's 管理 ends with the other groups its admin runs and, with a role, the whole site's", async ({
   page,
 }) => {

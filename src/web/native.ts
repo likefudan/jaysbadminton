@@ -106,6 +106,8 @@ export async function rememberAppGroupName(groups: AppGroup[], name: string): Pr
 /** The app's own first page: 「我的群」 (ios-app/www/launcher.js). */
 const launcher = () => (onIos() ? "capacitor://localhost/" : "https://localhost/");
 export const openAppGroups = () => location.assign(`${launcher()}?groups=1`);
+/** The app's own page for adding a group: its 群号 form and the phone's QR scanner. */
+export const openAppJoin = () => location.assign(`${launcher()}?add=1`);
 /** Straight to another of the app's groups, signed in there as the same account (the launcher's `enter`). */
 export const enterAppGroup = (origin: string) =>
   location.assign(`${launcher()}?enter=${encodeURIComponent(origin)}&path=${encodeURIComponent("/me")}`);
@@ -277,6 +279,41 @@ export async function appSignOut(): Promise<void> {
     ?.clear?.()
     .catch(() => {});
   location.assign(launcher());
+}
+
+/**
+ * Rally's own pages in the app (我的群, 活动) and the menu under a group's name: the account's groups as
+ * Rally knows them, asked with the app's pass, which is renewed with each answer. Only on Rally's own
+ * address (the question is refused from any other website). A pass that is refused signs the app out.
+ */
+export async function appHome<T>(): Promise<T> {
+  const pass = await pref("app-pass");
+  if (!pass) throw new Error("signed_out");
+  const res = await fetch("/api/app/home", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${pass}`, "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (res.status === 401) {
+    await appSignOut();
+    throw new Error("signed_out");
+  }
+  if (!res.ok) throw new Error("failed");
+  const data = (await res.json()) as T & { pass?: unknown };
+  if (typeof data.pass === "string" && data.pass) await setPref("app-pass", data.pass).catch(() => {});
+  return data;
+}
+
+/**
+ * Rally's pages signed out in the app: once through the app's first page, which comes back with a note
+ * that signs them in (as appSsoBounce does for a group). False when there is nothing to try.
+ */
+export async function appRallyBounce(): Promise<boolean> {
+  if (!capApp() || sessionStorage.getItem(SSO_TRIED)) return false;
+  if (!(await appAccount())) return false;
+  sessionStorage.setItem(SSO_TRIED, "1");
+  openAppGroups();
+  return true;
 }
 
 /** What the last application to a group said, to fill in the next one: the same person, another group. */

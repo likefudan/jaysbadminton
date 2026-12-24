@@ -735,3 +735,84 @@ test("外观 goes with the account: the newer pick holds, here or on another pho
   await expect.poll(() => kept).toMatchObject({ theme: "aurora-mint", mode: "light", at: mine });
   await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
 });
+
+/**
+ * Ke Li 2026-12-24: in the app 「我的群」 is these same pages, in place of the tiles the app drew. No
+ * browser is signed in to Rally there, so the groups are asked for with the app's pass; a group is
+ * entered, and one added, through the app's first page.
+ */
+test("in the app Rally's pages ask with the app's pass, and a group opens through the app's first page", async ({
+  page,
+}) => {
+  await serve(page, null, true);
+  await page.addInitScript(() => {
+    const kept: Record<string, string> = { "app-pass": "p", "app-account": '{"provider":"google","email":"k@x.co"}' };
+    Object.assign(window, {
+      prefs: kept,
+      Capacitor: {
+        isNativePlatform: () => true,
+        getPlatform: () => "android",
+        Plugins: {
+          Preferences: {
+            get: async ({ key }: { key: string }) => ({ value: kept[key] ?? null }),
+            set: async ({ key, value }: { key: string; value: string }) => {
+              kept[key] = value;
+            },
+            remove: async ({ key }: { key: string }) => void delete kept[key],
+          },
+        },
+      },
+    });
+  });
+  const asked: (string | null)[] = [];
+  let rally = 0;
+  await page.route("**/home.json", (r) => {
+    rally++;
+    return r.fulfill({ status: 401, json: {} });
+  });
+  await page.route("**/api/app/home", async (r) => {
+    asked.push(await r.request().headerValue("authorization"));
+    return r.fulfill({
+      json: {
+        pass: "p2",
+        groups: [
+          {
+            name: "早鸟",
+            color: "#6d8fb0",
+            home: "https://sbbc.example.com",
+            member: { name: "Kevin", pending: false, role: "member", unpaidCents: 0 },
+            events: [],
+          },
+        ],
+      },
+    });
+  });
+  const left: string[] = [];
+  await page.route("https://localhost/**", (r) => {
+    left.push(r.request().url());
+    return r.fulfill({ contentType: "text/html", body: "the app's first page" });
+  });
+  await page.goto("/groups");
+  const row = page.locator(".hub-g");
+  await expect(row.getByRole("link", { name: "早鸟" })).toBeVisible();
+  expect(asked).toEqual(["Bearer p"]);
+  expect(rally).toBe(0);
+  // The pass is renewed with the answer.
+  expect(await page.evaluate(() => (window as unknown as { prefs: Record<string, string> }).prefs["app-pass"])).toBe(
+    "p2",
+  );
+  // 我的 has no 推送通知 of the browser's: the app's notifications are the phone's own.
+  await page.locator("nav.app-tabs").getByRole("link", { name: "我的", exact: true }).click();
+  await expect(page.getByRole("link", { name: /外观/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /推送通知/ })).toHaveCount(0);
+  await page.locator("nav.app-tabs").getByRole("link", { name: "我的群" }).click();
+  // 加群 is the app's own page, with the phone's scanner.
+  await page.getByRole("link", { name: "加群" }).click();
+  await expect(page).toHaveURL("https://localhost/?add=1");
+  await page.goto("/groups");
+  await row.getByRole("link", { name: "早鸟" }).click();
+  await expect(page).toHaveURL(
+    `https://localhost/?enter=${encodeURIComponent("https://sbbc.example.com")}&path=${encodeURIComponent("/me")}`,
+  );
+  expect(left).toHaveLength(2);
+});

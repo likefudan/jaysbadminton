@@ -9,6 +9,7 @@ import { Field, LinkCard, useAction } from "../components";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
 import { addMessages, t, tk } from "../lang";
+import { appRallyBounce, capApp } from "../native";
 import { signInError } from "./Account";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 import { RallyHome } from "./RallyHome";
@@ -87,8 +88,15 @@ export function Groups(props: { page?: string }) {
   useEffect(() => {
     if (moved) route(moved, true);
   }, [moved]);
+  // In the app nobody signs in here by hand: the app's first page signs these pages in.
+  const out = home.state === "error" && home.code === "login_required";
+  const [leaving, setLeaving] = useState(capApp());
+  useEffect(() => {
+    if (out) void appRallyBounce().then(setLeaving);
+  }, [out]);
   if (moved) return null;
-  if (home.state === "error" && home.code === "login_required")
+  if (out && leaving) return null;
+  if (out)
     return (
       <Screen title={t("我的群")}>
         <div class="card">

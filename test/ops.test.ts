@@ -999,6 +999,24 @@ describe("the phone app's account: one sign-in for every group", () => {
       },
     ]);
     expect((await app("/api/app/groups", {}, data.pass)).status).toBe(200);
+    // Rally's own pages in the app ask as the same account: the groups as /home.json gives them, from the
+    // page's own address (no Origin of the app's), and a renewed pass.
+    const home = await call(
+      "/api/app/home",
+      { method: "POST", headers: { Authorization: `Bearer ${pass}`, "Content-Type": "application/json" }, body: "{}" },
+      env,
+    );
+    const drawn = (await home.json()) as { pass: string; groups: Record<string, unknown>[] };
+    expect(drawn.groups).toEqual([
+      expect.objectContaining({
+        name: "SBBC 羽毛球",
+        home: "https://sbbc.llmat.dev",
+        member: expect.objectContaining({ name: "小明", unpaidCents: 2392 }),
+        events: [expect.objectContaining({ date: "2026-12-11", signedUp: true })],
+      }),
+    ]);
+    expect((await app("/api/app/groups", {}, drawn.pass)).status).toBe(200);
+    expect((await app("/api/app/home", {})).status).toBe(401);
     // The sites were asked about the Google account by its number; an Apple ID by itself.
     const { keys } = (await (await call("/.well-known/jwks.json")).json()) as { keys: JWK[] };
     const claims = async (t: string) => (await jwtVerify(t, await importJWK(keys[0]!, "ES256"))).payload;

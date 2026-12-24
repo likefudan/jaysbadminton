@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { BASE } from "./base";
 import { BridgeMark } from "./components";
 import { chosenLang, t } from "./i18n";
-import { capApp, openAppGroups } from "./native";
+import { appHome, capApp, enterAppGroup, openAppGroups } from "./native";
+import { useRally } from "./site";
 
 /** A group as Rally lists it (ops /home.json, or this website's /api/groups/home). */
 interface Listed {
@@ -30,6 +31,12 @@ function next(g: Listed): string {
 
 /** Rally knows the sites of their own too; without it this website answers for its groups. */
 async function myGroups(): Promise<Listed[]> {
+  // The app is signed in to Rally with its pass, not as a browser is.
+  if (capApp())
+    return appHome<{ groups: Listed[] }>().then(
+      (r) => r.groups,
+      () => [],
+    );
   for (const path of ["/home.json", "/api/groups/home"]) {
     try {
       const res = await fetch(path, { headers: { Accept: "application/json" } });
@@ -44,14 +51,17 @@ async function myGroups(): Promise<Listed[]> {
 /**
  * The group's name at the top left as a menu (Ke Li 2026-12-24: 「点左上角群的名字，有个下拉菜单，
  * 可以快速切换到另外一个群，或者回到主页」): one's other groups and Rally's first page. It takes the
- * place of the 我的群 button the bar had at its end. In the iPhone app the name opens the app's own
- * list of groups.
+ * place of the 我的群 button the bar had at its end. In the app a group is entered through the app's
+ * first page, which signs it in and remembers it as the one open last; a group with a website of its
+ * own cannot ask Rally from there, so its name leads straight to Rally's 我的群.
  */
 export function GroupSwitch(props: { name: string; logo: string }) {
   const [open, setOpen] = useState(false);
   const [groups, setGroups] = useState<Listed[] | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const asked = useRef(false);
+  const rally = useRally();
+  const app = capApp();
   useLayoutEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
@@ -64,7 +74,7 @@ export function GroupSwitch(props: { name: string; logo: string }) {
     };
   }, [open]);
   function toggle() {
-    if (capApp()) return void openAppGroups();
+    if (app && !rally) return void openAppGroups();
     setOpen(!open);
     // Asked for once, when the menu first opens: a page of a group asks the website nothing before.
     if (!asked.current) {
@@ -91,15 +101,21 @@ export function GroupSwitch(props: { name: string; logo: string }) {
           ) : (
             groups.map((g) => {
               const here = isHere(g);
+              const home = new URL(g.home, location.origin).href.replace(/\/$/, "");
               return (
                 <a
                   key={g.home}
                   role="menuitem"
                   class={here ? "group-menu-row on" : "group-menu-row"}
                   aria-current={here ? "true" : undefined}
-                  href={`${new URL(g.home, location.origin).href.replace(/\/$/, "")}/me`}
+                  href={`${home}/me`}
                   rel="external"
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => {
+                    setOpen(false);
+                    if (!app || here) return;
+                    e.preventDefault();
+                    enterAppGroup(home);
+                  }}
                 >
                   <span class="group-menu-face" style={{ background: g.color }}>
                     {initial(g.name)}
@@ -118,7 +134,18 @@ export function GroupSwitch(props: { name: string; logo: string }) {
             })
           )}
           <hr />
-          <a role="menuitem" class="group-menu-row" href={`${location.origin}/`} rel="external">
+          <a
+            role="menuitem"
+            class="group-menu-row"
+            href={`${location.origin}/`}
+            rel="external"
+            onClick={(e) => {
+              if (!app) return;
+              // Rally's pages in the app, signed in by the app's first page.
+              e.preventDefault();
+              openAppGroups();
+            }}
+          >
             <span class="group-menu-face plain">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                 <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2" />
