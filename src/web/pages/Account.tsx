@@ -17,6 +17,7 @@ import { SportEvents } from "./SportEvents";
 import { t, tk, tm } from "../i18n";
 import { AppleNoMatchCard, AppSignInCard, OtherGoogleCard } from "../AppShell";
 import { appAccount, appProfile, appSignOut, capApp, rememberAppProfile } from "../native";
+import { endSignIn } from "../GoogleAccount";
 
 type Session = {
   enabled: boolean;
@@ -49,7 +50,7 @@ export function Logout() {
     void appAccount().then((a) => setEverywhere(!!a));
   }, []);
   async function logout() {
-    if (await run(() => api("/api/auth/logout", {}))) {
+    if (await run(() => endSignIn())) {
       sessionStorage.removeItem(ownKey("google-link-member"));
       await forgetOfflineData();
       if (everywhere) await appSignOut();

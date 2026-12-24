@@ -173,7 +173,8 @@ export type Did =
   | "ai_prices"
   | "new_groups"
   | "group_cap"
-  | "shortcut";
+  | "shortcut"
+  | "pin";
 
 export const log = (db: D1Database, by: string, what: Did, subject: string, detail: string | null = null) =>
   db

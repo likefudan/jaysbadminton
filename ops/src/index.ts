@@ -42,6 +42,8 @@ const SESSION = "__Host-ops";
 const ACCOUNT = "__Host-ops-sub";
 const OAUTH = "__Host-ops-oauth";
 const DAY = 86400;
+/** How long a sign-in on the web lasts. */
+const SESSION_DAYS = 7;
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 
 const SECURITY = {
@@ -129,11 +131,22 @@ interface Me {
 /** Who is signed in and what they may do now (read afresh every time, so a change is immediate). */
 async function who(req: Request, env: Env, here: Here): Promise<Me | null> {
   if (!env.OPS_SESSION_KEY || !env.OPS_EMAIL) return null;
-  let email = await unsign(env.OPS_SESSION_KEY, readCookie(req, SESSION));
+  const raw = readCookie(req, SESSION);
+  let email = await unsign(env.OPS_SESSION_KEY, raw);
   if (here.release) email = email?.startsWith(FOR_RELEASE) ? email.slice(FOR_RELEASE.length) : null;
   if (!email || !EMAIL.test(email)) return null;
-  const user = email === owner(env) ? null : await book(env).get(email);
+  // Signed out since (here, or on every device): the cookie is still whole, and no longer taken.
+  const { mark, until } = await cookieMark(raw!);
+  const seen = await book(env).visitor(email, mark, until - SESSION_DAYS * DAY * 1000);
+  if (seen.out) return null;
+  const user = email === owner(env) ? null : seen.user;
   return { email, role: roleOf(email, env.OPS_EMAIL, user), user };
+}
+
+/** What names one sign-in's cookie in the list of those signed out, and when it runs out by itself. */
+async function cookieMark(raw: string): Promise<{ mark: string; until: number }> {
+  const [, exp, mac] = raw.split("~") as [string, string, string];
+  return { mark: await sha256(mac), until: Number(exp) * 1000 };
 }
 
 /** How a signed-in person is named in notices and logs. */
@@ -211,6 +224,7 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
       return answer({
         account: { provider: account.provider, email: account.email },
         groups: homeGroups(found.groups),
+        ...(found.partial && { partial: true }),
         pass: await appPass(env, key, account),
       });
     }
@@ -300,7 +314,7 @@ async function finishLogin(req: Request, env: Env, ctx: ExecutionContext, here: 
     const session = (here.release ? FOR_RELEASE : "") + email;
     return redirect(next === "d" ? here.page : "/", [
       clear,
-      cookie(SESSION, await sign(env.OPS_SESSION_KEY!, session, 7 * DAY), 7 * DAY),
+      cookie(SESSION, await sign(env.OPS_SESSION_KEY!, session, SESSION_DAYS * DAY), SESSION_DAYS * DAY),
       ...(!here.release && typeof payload.sub === "string" && payload.sub
         ? [cookie(ACCOUNT, await sign(env.OPS_SESSION_KEY!, `${payload.sub} ${email}`, 7 * DAY), 7 * DAY)]
         : []),
@@ -361,12 +375,25 @@ export default {
     if (path === "/login")
       return problem ? redirect("/") : startLogin(env, here, url.searchParams.get("next") === "dev");
     if (path === "/auth/callback") return problem ? redirect("/") : finishLogin(req, env, ctx, here);
-    if (path === "/logout" && req.method === "POST")
-      // With it the groups at this address (src/worker/googleAuth.ts): one sign-in, one sign-out.
-      return redirect(
-        "/",
-        [SESSION, ACCOUNT, ...(here.release ? [] : ["jb_member"])].map((name) => cookie(name, "", 0)),
-      );
+    if (path === "/logout" && req.method === "POST") {
+      // The sign-in itself ends: the cookie is not taken any more, wherever it is; with ?all,
+      // every sign-in of this address so far: 退出所有设备.
+      const raw = readCookie(req, SESSION);
+      const session = env.OPS_SESSION_KEY ? await unsign(env.OPS_SESSION_KEY, raw) : null;
+      if (session) {
+        const { mark, until } = await cookieMark(raw!);
+        const email = session.startsWith(FOR_RELEASE) ? session.slice(FOR_RELEASE.length) : session;
+        await book(env).signOutWeb(mark, until, url.searchParams.has("all") ? email : null);
+      }
+      // The groups' pages at this address end their own sign-in after this one (?own, src/web): then
+      // the cookie they go by stays for them to end. Otherwise it goes with ours: one sign-in, one sign-out.
+      const own = url.searchParams.has("own");
+      const gone = [SESSION, ACCOUNT, ...(here.release || own ? [] : ["jb_member"])].map((name) => cookie(name, "", 0));
+      if (!own) return redirect("/", gone);
+      const headers = new Headers();
+      for (const c of gone) headers.append("Set-Cookie", c);
+      return respond(JSON.stringify({ ok: true }), { headers, type: "application/json; charset=utf-8" });
+    }
 
     const me = problem ? null : await who(req, env, here);
     const html = (body: string) => respond(body, { type: "text/html; charset=utf-8" });
@@ -411,7 +438,11 @@ export default {
         false,
         sub && mail === me.email ? sub : null,
       );
-      return json({ groups: homeGroups(found.groups) });
+      return json({
+        groups: homeGroups(found.groups),
+        // A site that didn't answer: the page says the list may not be whole.
+        ...(found.partial && { partial: true }),
+      });
     }
     const tab = Object.hasOwn(TAB_OF, path) ? TAB_OF[path] : undefined;
     if (tab && me && !problem && !here.release) return redirect(`/enter?to=${encodeURIComponent(tab)}`);
@@ -598,7 +629,13 @@ export class OpsUsers extends DurableObject {
   revokeApp(sid: string, until: number) {
     return this.book.revokeApp(sid, until);
   }
-  appRevoked(sid: string) {
-    return this.book.appRevoked(sid);
+  appRevoked(sid: string, email?: string, at?: number) {
+    return this.book.appRevoked(sid, email, at);
+  }
+  signOutWeb(mark: string, until: number, everywhere: string | null) {
+    return this.book.signOutWeb(mark, until, everywhere);
+  }
+  visitor(email: string, mark: string, since: number) {
+    return this.book.visitor(email, mark, since);
   }
 }

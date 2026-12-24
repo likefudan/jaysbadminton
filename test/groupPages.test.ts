@@ -5,6 +5,7 @@ import { daysBefore } from "../src/worker/attendance";
 import { directory } from "../src/worker/directory";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
+import { pinGiven } from "./helpers";
 
 const ORIGIN = "https://jaysbadminton.test";
 const site = () => ({
@@ -39,6 +40,7 @@ async function signIn(email: string, sub = `sub-${email}`) {
   )
     .bind(await sha256(raw), sub, email)
     .run();
+  await pinGiven(db, raw, email);
   return (path: string, body?: unknown, origin = ORIGIN) => call(path, body, `jb_member=${raw}`, origin);
 }
 async function call(path: string, body?: unknown, cookie = "", origin = ORIGIN, bindings: unknown = site()) {

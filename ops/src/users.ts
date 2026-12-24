@@ -64,8 +64,33 @@ export class UserBook {
       if (end < now) await this.store.delete(k);
     await this.store.put(`appout:${sid}`, until);
   }
-  async appRevoked(sid: string): Promise<boolean> {
-    return (await this.store.get<number>(`appout:${sid}`)) !== undefined;
+  /** `email`, `at`: whose pass it is and when they signed in, for 退出所有设备 (signOutWeb). */
+  async appRevoked(sid: string, email?: string, at?: number): Promise<boolean> {
+    if ((await this.store.get<number>(`appout:${sid}`)) !== undefined) return true;
+    const all = email === undefined || at === undefined ? undefined : await this.store.get<number>(`outall:${email}`);
+    return all !== undefined && at! <= all;
+  }
+
+  /**
+   * Signing out on the web ends the sign-in itself, not only the browser's cookie: a copy of the cookie
+   * is refused from then on. `mark` names the cookie (a hash of its signature), kept until the cookie
+   * would have run out. With `everywhere` (退出所有设备) every sign-in of that address made up to now
+   * is refused too, on the web and in the app.
+   */
+  async signOutWeb(mark: string, until: number, everywhere: string | null, now = Date.now()): Promise<void> {
+    for (const [k, end] of await this.store.list<number>({ prefix: "webout:" }))
+      if (end < now) await this.store.delete(k);
+    await this.store.put(`webout:${mark}`, until);
+    if (everywhere) await this.store.put(`outall:${everywhere}`, now);
+  }
+  /** For each request of someone signed in: their entry in the list, and whether this sign-in was signed out. */
+  async visitor(email: string, mark: string, since: number): Promise<{ user: User | null; out: boolean }> {
+    const [one, all, user] = await Promise.all([
+      this.store.get<number>(`webout:${mark}`),
+      this.store.get<number>(`outall:${email}`),
+      this.get(email),
+    ]);
+    return { user, out: one !== undefined || (all !== undefined && since <= all) };
   }
 
   async get(email: string): Promise<User | null> {

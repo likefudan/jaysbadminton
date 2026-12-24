@@ -770,7 +770,12 @@ describe("总入口: the groups and events of whoever signs in", () => {
     }
     expect((await call("/enter?to=/groups/events")).headers.get("Location")).toBe("/groups/events");
     // What those pages show: each group with its events, what is owed and the role, and where it is.
-    const home = (await (await as("member@x.com", "/home.json")).json()) as { groups: Record<string, unknown>[] };
+    const home = (await (await as("member@x.com", "/home.json")).json()) as {
+      groups: Record<string, unknown>[];
+      partial?: boolean;
+    };
+    // Every site answered, some with "not here" (404): nothing is missing.
+    expect(home).not.toHaveProperty("partial");
     expect(home.groups).toEqual([
       {
         name: "SBBC 羽毛球",
@@ -783,6 +788,16 @@ describe("总入口: the groups and events of whoever signs in", () => {
     ]);
     // Only for whoever is signed in to Rally.
     expect((await call("/home.json")).status).toBe(401);
+  });
+
+  it("says so when a site didn't answer, instead of showing fewer groups as if that were all", async () => {
+    for (const fail of [() => Promise.reject(new Error("timed out")), async () => new Response("x", { status: 503 })]) {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+        String(input) === "https://sbbc.llmat.dev/api/hub/me" ? fail() : Response.json({ error: "x" }, { status: 404 }),
+      );
+      expect(await (await as("member@x.com", "/home.json")).json()).toEqual({ groups: [], partial: true });
+      vi.restoreAllMocks();
+    }
   });
 
   it("keeps the way in, the language and the health check its own", async () => {
@@ -845,6 +860,8 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(home.groups).toEqual([
       expect.objectContaining({ name: "SV 周末", color: "#6d8fb0", home: "https://badminton.llmat.dev/g/sv-weekend" }),
     ]);
+    // Every other site said no (404), which is an answer: nothing is missing.
+    expect(home).not.toHaveProperty("partial");
     // In no group: nothing, and the page says how to get one listed.
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 404 }));
     expect(await (await as("nobody@x.com", "/home.json")).json()).toEqual({ groups: [] });
@@ -1130,6 +1147,12 @@ describe("the phone app's account: one sign-in for every group", () => {
     expect(await book.appRevoked("old")).toBe(false);
     expect(await book.appRevoked("new")).toBe(true);
     expect([...store.map.keys()]).toEqual(["appout:new"]);
+    // The same for the web's: gone once the cookie would have run out by itself.
+    await book.signOutWeb("old", 1000, null, 0);
+    await book.signOutWeb("new", 9000, null, 2000);
+    expect((await book.visitor("a@x.com", "old", 0)).out).toBe(false);
+    expect((await book.visitor("a@x.com", "new", 0)).out).toBe(true);
+    expect([...store.map.keys()]).toEqual(["appout:new", "webout:new"]);
   });
 
   it("gives a note that signs one group's site in, for that site only", async () => {
@@ -1215,5 +1238,45 @@ describe("from the 总入口 into a group at the same address", () => {
   it("signs out of those groups as well", async () => {
     const res = await call("/logout", { method: "POST", headers: { Origin: ENV.OPS_ORIGIN }, redirect: "manual" });
     expect(res.headers.get("set-cookie")).toMatch(/__Host-ops=;.*__Host-ops-sub=;.*jb_member=;/);
+  });
+
+  it("ends the sign-in itself at sign-out, so a copy of the cookie is refused", async () => {
+    const cookie = await signedIn("member@x.com");
+    const other = `__Host-ops=${await sign(ENV.OPS_SESSION_KEY!, "member@x.com", 7200)}`;
+    const home = (c: string) => call("/home.json", { headers: { Cookie: c } }).then((r) => r.status);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 404 }));
+    expect(await home(cookie)).toBe(200);
+    // The groups' pages sign out here first and end their own sign-in after it: their cookie stays for that.
+    const out = await call("/logout?own=1", { method: "POST", headers: { Cookie: cookie, Origin: ENV.OPS_ORIGIN } });
+    expect(out.status).toBe(200);
+    expect(out.headers.get("set-cookie")).toMatch(/__Host-ops=;.*__Host-ops-sub=;/);
+    expect(out.headers.get("set-cookie")).not.toContain("jb_member");
+    expect(await home(cookie)).toBe(401);
+    // Another sign-in of the same account (another browser) is not signed out.
+    expect(await home(other)).toBe(200);
+    // Signing out with no sign-in, or a made-up one, is fine and ends nobody's.
+    await call("/logout", { method: "POST", headers: { Cookie: "__Host-ops=a~1~b", Origin: ENV.OPS_ORIGIN } });
+    expect(await home(other)).toBe(200);
+  });
+
+  it("signs out on every device when asked: each sign-in so far, on the web and in the app", async () => {
+    const mine = await signedIn("member@x.com");
+    const elsewhere = `__Host-ops=${await sign(ENV.OPS_SESSION_KEY!, "member@x.com", 7200)}`;
+    const someone = await signedIn("other@x.com");
+    const home = (c: string) => call("/home.json", { headers: { Cookie: c } }).then((r) => r.status);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 404 }));
+    const now = Date.now();
+    expect(await users.appRevoked("phone", "member@x.com", now - 5000)).toBe(false);
+    await call("/logout?own=1&all=1", { method: "POST", headers: { Cookie: mine, Origin: ENV.OPS_ORIGIN } });
+    expect(await home(mine)).toBe(401);
+    expect(await home(elsewhere)).toBe(401);
+    expect(await home(someone)).toBe(200);
+    // The app's passes from before, too; one signed in after it is taken.
+    expect(await users.appRevoked("phone", "member@x.com", now - 5000)).toBe(true);
+    expect(await users.appRevoked("phone", "member@x.com", Date.now() + 5000)).toBe(false);
+    expect(await users.appRevoked("phone", "other@x.com", now - 5000)).toBe(false);
+    // Signing in again works: a cookie made after it, good for the usual week.
+    const again = `__Host-ops=${await sign(ENV.OPS_SESSION_KEY!, "member@x.com", 7 * 86400, Date.now() + 2000)}`;
+    expect(await home(again)).toBe(200);
   });
 });

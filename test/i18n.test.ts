@@ -62,7 +62,7 @@ describe("translations", () => {
     for (const [file, src] of Object.entries(sources)) {
       if (
         ADMIN_ONLY.test(file) ||
-        /\/pages\/(Groups|Manage|ManageSettings|Figures|RallyLook|RallyHome|ScanGroup)\.tsx$/.test(file)
+        /\/pages\/(Groups|Manage|ManagePin|ManageSettings|Figures|RallyLook|RallyHome|ScanGroup)\.tsx$/.test(file)
       )
         continue;
       for (const m of src.matchAll(CALL)) {
@@ -76,7 +76,7 @@ describe("translations", () => {
   it("brings every text of 我的群 and 管理 along with those pages", () => {
     const missing = new Set<string>();
     for (const [file, src] of Object.entries(sources))
-      if (/\/pages\/(Groups|Manage|ManageSettings|Figures|RallyLook|RallyHome|ScanGroup)\.tsx$/.test(file))
+      if (/\/pages\/(Groups|Manage|ManagePin|ManageSettings|Figures|RallyLook|RallyHome|ScanGroup)\.tsx$/.test(file))
         for (const m of src.matchAll(CALL)) {
           const key = JSON.parse(`"${m[1]}"`) as string;
           if (!MEMBER_MESSAGES[key] && !GROUP_MESSAGES[key] && !FIGURE_MESSAGES[key]) missing.add(key);

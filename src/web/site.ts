@@ -187,6 +187,9 @@ export function useManyGroups(): boolean {
   return on;
 }
 
+/** As useRally, for what is not drawn: as far as the site has said so far. */
+export const besideRally = (): boolean => rally;
+
 /** Whether the 总入口, with all of one's groups, is at this website's own address ("/"). */
 export function useRally(): boolean {
   const [on, setOn] = useState(rally);

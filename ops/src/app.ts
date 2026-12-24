@@ -155,7 +155,7 @@ export async function readPass(
   env: Env,
   key: HubKey,
   authorization: string | null,
-  revoked: { appRevoked(sid: string): Promise<boolean> },
+  revoked: { appRevoked(sid: string, email?: string, at?: number): Promise<boolean> },
 ): Promise<SignIn> {
   const token = authorization?.match(/^Bearer (.+)$/)?.[1];
   const out = new AppError(401, "signed_out");
@@ -178,7 +178,7 @@ export async function readPass(
       Date.now() / 1000 - at > SIGN_IN_DAYS * 86400
     )
       throw out;
-    if (await revoked.appRevoked(sid)) throw out;
+    if (await revoked.appRevoked(sid, email, at * 1000)) throw out;
     const pic = picture(payload.picture);
     return { provider: p, sub, email, sid, at, ...(pic ? { picture: pic } : {}) };
   } catch {

@@ -1,12 +1,13 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { groupNo } from "../../shared/groupNumber";
-import { type Loaded, useApi } from "../hooks";
+import { type Loaded, onRefresh, refreshAll, useApi } from "../hooks";
 import { appHome, appSignOut, capApp, enterAppGroup, openAppJoin } from "../native";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { addMessages, chosenLang, LANGS, type Lang, setLang, t, tk } from "../lang";
 import { signOutGoogle } from "../GoogleAccount";
 import { Oops, Screen, type TabsAt, Wait } from "./RallyLook";
+import { ask } from "../ask";
 
 /**
  * Rally's own three tabs, 我的群 · 活动 · 我的: /groups, /groups/events, /groups/me. They were pages
@@ -78,23 +79,41 @@ const at = (g: HomeGroup, page: string) =>
 function useGroups(rally: boolean) {
   // In the app Rally is asked with the app's pass (native.ts appHome): no browser is signed in to it there.
   const app = capApp();
-  const [mine, setMine] = useState<Loaded<{ groups: HomeGroup[] }>>({ state: "loading" });
+  const [mine, setMine] = useState<Loaded<Groups>>({ state: "loading" });
+  // Asked again at each refreshAll(), as what useApi loads is: 下拉刷新, and 再试一次 below.
+  const [turn, setTurn] = useState(0);
+  useEffect(() => (app ? onRefresh(() => setTurn((n) => n + 1)) : undefined), [app]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `turn` is what asks again
   useEffect(() => {
     if (!app) return;
     let alive = true;
-    appHome<{ groups: HomeGroup[] }>().then(
+    appHome<Groups>().then(
       (data) => alive && setMine({ state: "ok", data, path: "app" }),
       (e: Error) => alive && setMine({ state: "error", message: e.message, code: "", path: "app" }),
     );
     return () => {
       alive = false;
     };
-  }, [app]);
-  const [asked] = useApi<{ groups: HomeGroup[] }>(rally && !app ? "/home.json" : "");
+  }, [app, turn]);
+  const [asked] = useApi<Groups>(rally && !app ? "/home.json" : "");
   const first = app ? mine : asked;
   const own = (!rally && !app) || first.state === "error";
-  const [second] = useApi<{ groups: HomeGroup[] }>(own ? "/api/groups/home" : "");
+  const [second] = useApi<Groups>(own ? "/api/groups/home" : "");
   return own ? second : first;
+}
+/** `partial`: a site didn't answer in time, so some groups may be missing. */
+type Groups = { groups: HomeGroup[]; partial?: boolean };
+
+/** Said instead of leaving groups out silently: without it, a slow moment reads as "you have no groups". */
+function Partial() {
+  return (
+    <section class="card" role="status">
+      <p class="muted">{t("有的群暂时读不到，下面可能不全。")}</p>
+      <button type="button" class="button secondary block" onClick={() => refreshAll()}>
+        {t("再试一次")}
+      </button>
+    </section>
+  );
 }
 
 /** In the app a group is entered through the app's first page, which signs it in and remembers it as the one open last. */
@@ -132,10 +151,11 @@ function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
   return (
     <Screen title={t("我的群")} tabs={props.tabs} bare>
       <Wait result={found}>
-        {({ groups }) => {
+        {({ groups, partial }) => {
           const bills = groups.filter((g) => g.member.unpaidCents > 0);
           return (
             <>
+              {partial && <Partial />}
               {groups.length ? (
                 <section class="card">
                   <h2>{t("我的群")}</h2>
@@ -178,7 +198,7 @@ function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
                     })}
                   </div>
                 </section>
-              ) : (
+              ) : partial ? null : (
                 <section class="card">
                   <h2>{t("还没有找到你加入的群")}</h2>
                   <p class="muted">
@@ -237,13 +257,14 @@ function Events(props: { me: HomeMe; tabs: TabsAt }) {
   return (
     <Screen title={t("活动")} tabs={props.tabs} bare>
       <Wait result={found}>
-        {({ groups }) => {
+        {({ groups, partial }) => {
           const events = groups
             .filter((g) => !g.member.pending)
             .flatMap((g) => g.events.map((e) => ({ g, e })))
             .sort((a, b) => byTime(a.e, b.e));
           return (
             <>
+              {partial && <Partial />}
               <h2 class="section-title">{t("近期活动")}</h2>
               {events.length ? (
                 events.map(({ g, e }) => (
@@ -275,7 +296,7 @@ function Events(props: { me: HomeMe; tabs: TabsAt }) {
                     </span>
                   </a>
                 ))
-              ) : (
+              ) : partial ? null : (
                 <section class="card">
                   <p class="muted">{t("最近没有活动。")}</p>
                 </section>
@@ -306,15 +327,15 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
     setChosen(id);
     setPicking(false);
   }
-  async function leave() {
+  async function leave(everywhere = false) {
+    if (everywhere && !(await ask(t("在所有设备上退出登录？每台手机和电脑都要重新登录。")))) return;
     setBusy(true);
     setError(undefined);
     try {
-      await signOutGoogle();
+      // Rally keeps a sign-in of its own, ended with this one: one sign-in, one sign-out.
+      await signOutGoogle(everywhere, me.rally);
       // The app signs out as a whole: every group, and its pass is refused from then on.
       if (capApp()) return await appSignOut();
-      // Rally keeps a sign-in of its own, ended with this one: one sign-in, one sign-out.
-      if (me.rally) await fetch("/logout", { method: "POST" }).catch(() => {});
       location.replace(me.rally ? "/" : "/groups");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -453,8 +474,11 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
       <section class="card">
         <h2>{t("账号")}</h2>
         <Oops error={error} />
-        <button type="button" class="button secondary block" disabled={busy} onClick={leave}>
+        <button type="button" class="button secondary block" disabled={busy} onClick={() => leave()}>
           {t("退出登录")}
+        </button>
+        <button type="button" class="link-button" disabled={busy} onClick={() => leave(true)}>
+          {t("退出所有设备")}
         </button>
       </section>
     </Screen>

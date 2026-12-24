@@ -322,13 +322,34 @@ test("the super admin finds a group, stops it with a reason, and opens it again"
       json: { ...group, role: "super", helpers: 2, application: null, figures: FIGURES, stopped, notes: [] },
     }),
   );
+  // 管理 PIN: the server refuses what is dangerous until this browser has given it (none is set at first).
+  let pin: "none" | "wanted" | "given" = "none";
+  const refused = () =>
+    pin === "none"
+      ? { status: 400, json: { error: { code: "pin_needed", message: "还没有设置管理 PIN，请先设置" } } }
+      : { status: 401, json: { error: { code: "pin_required", message: "请输入管理 PIN" } } };
+  const set: object[] = [];
+  await page.route("**/api/groups/pin/code", (r) => r.fulfill({ json: { sentTo: "k***@example.com" } }));
+  await page.route("**/api/groups/pin/set", (r) => {
+    set.push(r.request().postDataJSON());
+    pin = "given";
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/groups/pin/confirm", (r) => {
+    if (r.request().postDataJSON().pin !== "135790")
+      return r.fulfill({ status: 401, json: { error: { code: "wrong_pin", message: "管理 PIN 不对" } } });
+    pin = "given";
+    return r.fulfill({ json: { ok: true } });
+  });
   let reason = "";
   await page.route("**/api/groups/all/sv-weekend/stop", (r) => {
+    if (pin !== "given") return r.fulfill(refused());
     reason = r.request().postDataJSON().reason;
     stopped = { at: application.appliedAt, by: "Ke", reason };
     return r.fulfill({ json: { ok: true } });
   });
   await page.route("**/api/groups/all/sv-weekend/resume", (r) => {
+    if (pin !== "given") return r.fulfill(refused());
     stopped = null;
     return r.fulfill({ json: { ok: true } });
   });
@@ -344,11 +365,38 @@ test("the super admin finds a group, stops it with a reason, and opens it again"
   await expect(page.getByRole("button", { name: "停用这个群" })).toBeDisabled();
   await page.getByLabel("原因（会告诉群主）").fill("三个月没有活动");
   await page.getByRole("button", { name: "停用这个群" }).click();
+  // No 管理 PIN yet: one is set right here with a code sent by email, and the group is stopped then.
+  const dialog = page.getByRole("dialog", { name: "管理 PIN" });
+  await expect(dialog).toContainText("你还没有设过");
+  expect(reason).toBe("");
+  await dialog.getByRole("button", { name: "发送验证码" }).click();
+  await expect(dialog).toContainText("验证码已发到 k***@example.com");
+  await dialog.getByLabel("验证码").fill("12345678");
+  await dialog.getByLabel("新的管理 PIN").fill("135790");
+  await dialog.getByRole("button", { name: "设好 PIN" }).click();
+  expect(set).toEqual([{ code: "12345678", pin: "135790" }]);
+  await expect(dialog).toHaveCount(0);
   await expect(page.getByText(/由 Ke 停用 · 三个月没有活动/)).toBeVisible();
   expect(reason).toBe("三个月没有活动");
+  // A quarter of an hour on it is asked for again: a wrong one says so, the right one opens the group.
+  pin = "wanted";
   await page.getByRole("button", { name: "恢复这个群" }).click();
   await page.getByRole("button", { name: "确定" }).click();
+  await expect(dialog).toContainText("这个操作要用你的管理 PIN 确认");
+  await dialog.getByLabel("管理 PIN", { exact: true }).fill("000000");
+  await dialog.getByRole("button", { name: "确定" }).click();
+  await expect(dialog.getByText("管理 PIN 不对")).toBeVisible();
+  await dialog.getByLabel("管理 PIN", { exact: true }).fill("135790");
+  await dialog.getByRole("button", { name: "确定" }).click();
   await expect(page.getByRole("link", { name: "停用这个群" })).toBeVisible();
+  // Leaving the dialog does nothing, and says so.
+  pin = "wanted";
+  await page.getByRole("link", { name: "停用这个群" }).click();
+  await page.getByLabel("原因（会告诉群主）").fill("再停一次");
+  await page.getByRole("button", { name: "停用这个群" }).click();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(page.getByText("没有输入管理 PIN，这个操作没有做。")).toBeVisible();
+  expect(reason).toBe("三个月没有活动");
 });
 
 test("signing in that failed comes back to 我的群 and says why", async ({ page }) => {
@@ -815,4 +863,46 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
     `https://localhost/?enter=${encodeURIComponent("https://sbbc.example.com")}&path=${encodeURIComponent("/me")}`,
   );
   expect(left).toHaveLength(2);
+});
+
+test("a site that didn't answer is said so, not shown as having no groups; trying again brings them", async ({
+  page,
+}) => {
+  await serve(page, null, true);
+  let down = true;
+  await page.route("**/home.json", async (r) => {
+    if (down) return r.fulfill({ json: { groups: [], partial: true } });
+    return r.fallback();
+  });
+  await page.goto("/groups");
+  await expect(page.getByText("有的群暂时读不到，下面可能不全。")).toBeVisible();
+  await expect(page.getByText("还没有找到你加入的群")).toHaveCount(0);
+  await page.locator("nav.app-tabs").getByRole("link", { name: "活动" }).click();
+  await expect(page.getByText("有的群暂时读不到，下面可能不全。")).toBeVisible();
+  await expect(page.getByText("最近没有活动。")).toHaveCount(0);
+  down = false;
+  await page.getByRole("button", { name: "再试一次" }).click();
+  await expect(page.getByRole("link", { name: /SBBC 羽毛球.*12\/28/ })).toBeVisible();
+  await expect(page.getByText("有的群暂时读不到，下面可能不全。")).toHaveCount(0);
+});
+
+test("我的 › 退出所有设备 asks first, then ends Rally's sign-in and this website's, everywhere", async ({ page }) => {
+  await serve(page, null, true);
+  const asked: string[] = [];
+  await page.route("**/logout?**", (r) => {
+    asked.push(`${r.request().method()} ${new URL(r.request().url()).pathname}${new URL(r.request().url()).search}`);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/auth/logout", (r) => {
+    asked.push(`${r.request().method()} /api/auth/logout ${r.request().postData()}`);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/groups/me");
+  await page.getByRole("button", { name: "退出所有设备" }).click();
+  const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  await expect(dialog).toContainText("在所有设备上退出登录？");
+  // Not yet: nothing was asked of the server.
+  expect(asked).toEqual([]);
+  await dialog.getByRole("button", { name: "确定" }).click();
+  await expect.poll(() => asked).toEqual(["POST /logout?own=1&all=1", 'POST /api/auth/logout {"everywhere":true}']);
 });

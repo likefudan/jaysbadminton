@@ -47,13 +47,28 @@ export function keepAnswer(path: string, data: unknown, since: number) {
 }
 export const savesSoFar = () => saves;
 
+/**
+ * What a page does when the server wants more before it does what was asked (管理's PIN,
+ * pages/ManagePin.tsx): given the error's code, true once that is settled, and the call is made again.
+ */
+let confirmer: ((code: string) => Promise<boolean>) | null = null;
+export const setConfirmer = (f: typeof confirmer) => {
+  confirmer = f;
+};
+
 export function api<T>(path: string, body?: unknown): Promise<T> {
   if (body !== undefined) {
     primed.clear();
     loading.clear();
     kept.clear();
     saves++;
-    return request<T>(path, body).finally(() => loading.clear());
+    return request<T>(path, body)
+      .catch(async (e) => {
+        // Once: what is still refused after that is told as it is.
+        if (!confirmer || !(e instanceof ApiError) || !(await confirmer(e.code))) throw e;
+        return request<T>(path, body);
+      })
+      .finally(() => loading.clear());
   }
   if (primed.has(path)) return Promise.resolve(primed.get(path) as T);
   let p = loading.get(path) as Promise<T> | undefined;
