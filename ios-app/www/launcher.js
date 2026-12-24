@@ -265,6 +265,22 @@
       .catch(plain);
   }
 
+  /**
+   * Rally's own pages (我的群, 活动, 我的, 管理) on the website of all groups, signed in as the app's
+   * account with a note as a group is (Ke Li 2026-12-24: the same pages as on the web, in place of the
+   * tiles this page drew). Rejects when the 总入口 can't be reached or refuses the pass.
+   */
+  function rally(pass) {
+    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(
+      "",
+    );
+    return hub("/api/app/enter", { origin: `${C.hub}/g/any` }, pass).then((r) =>
+      Promise.all([appleCode(), set("sso-nonce", nonce), del("current")]).then(([code]) => {
+        location.href = `${C.hub}/groups#sso=${r.note}&n=${nonce}${code ? `&code=${encodeURIComponent(code)}` : ""}`;
+      }),
+    );
+  }
+
   /** Apple's one-time code from the sign-in just now (the first group opened trades it for the token
    * that deleting the account revokes): good for five minutes, used once. */
   function appleCode() {
@@ -577,7 +593,7 @@
    * afresh), then the groups only this phone knows (scanned and not joined yet, or signed in with
    * another account). `auto`: with a single group, go straight in.
    */
-  function home(auto, skipped) {
+  function home(auto, skipped, tiles) {
     return Promise.all([
       get("app-pass"),
       json("app-account", {}),
@@ -596,6 +612,10 @@
       if (last(cache.concat(mine))) return enter(last(cache.concat(mine)));
       const only = (list) => (auto && pass && list.length === 1 && !list[0].member?.pending ? list[0] : null);
       if (only(cache) && !mine.some((g) => g.own)) return enter(only(cache));
+      // Signed in: 我的群 is Rally's own page. The tiles below are what is left when it can't be reached,
+      // and for a phone that is not signed in.
+      if (pass && !tiles)
+        return rally(pass).catch((e) => (e?.status === 401 ? signOut().then(loginPage) : home(auto, skipped, true)));
       draw(pass, account, cache, mine, !!pass);
       if (!pass) return null;
       return hub("/api/app/groups", {}, pass)
@@ -719,7 +739,9 @@
   }
   // Never a blank page: whatever goes wrong, the groups this phone knows or the sign-in page.
   const show = (auto) => langReady.then(() => home(auto)).catch(() => home(false, true).catch(loginPage));
-  if (query.has("groups") || query.has("add")) return show(false);
+  // 加群 on Rally's page (src/web/pages/RallyHome.tsx): the 群号 form here, with the phone's scanner.
+  if (query.has("add")) return langReady.then(joinPage).catch(() => show(false));
+  if (query.has("groups")) return show(false);
   // Opened by tapping a notification: its page (any group's), else the group open last time
   // (「我的群」 when there is none).
   let tapped = null;

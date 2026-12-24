@@ -147,6 +147,16 @@ async function signingKey(env: Env): Promise<HubKey> {
   return hubKey;
 }
 
+/** The groups of 我的群 and 活动 as Rally's pages draw them. */
+const homeGroups = (groups: Awaited<ReturnType<typeof groupsOf>>["groups"]) =>
+  groups.map((g) => ({
+    name: g.name,
+    color: g.site.color,
+    home: `https://${g.site.domain}`,
+    member: g.member,
+    events: g.events,
+  }));
+
 async function appApi(req: Request, env: Env, path: string): Promise<Response> {
   const cors = appCors(req);
   const answer = (data: unknown, status = 200) => {
@@ -186,6 +196,23 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
         // Renewed each time, so an app that is opened now and then stays signed in.
         pass: await appPass(env, key, account),
       });
+    // Rally's own pages in the app (src/web/pages/RallyHome.tsx): what /home.json answers a browser signed
+    // in here, for the app's account, with its pass renewed as above.
+    if (path === "/api/app/home") {
+      const found = await groupsOf(
+        env,
+        key,
+        account.email,
+        staff,
+        account.provider === "google" ? account.sub : null,
+        account.provider === "apple" ? account.sub : null,
+      );
+      return answer({
+        account: { provider: account.provider, email: account.email },
+        groups: homeGroups(found.groups),
+        pass: await appPass(env, key, account),
+      });
+    }
     if (path === "/api/app/enter") {
       const note = await entryNote(env, key, account, body.origin, staff);
       return note ? answer({ note }) : answer({ error: "unknown_group" }, 404);
@@ -380,15 +407,7 @@ export default {
         me.role !== null,
         sub && mail === me.email ? sub : null,
       );
-      return json({
-        groups: found.groups.map((g) => ({
-          name: g.name,
-          color: g.site.color,
-          home: `https://${g.site.domain}`,
-          member: g.member,
-          events: g.events,
-        })),
-      });
+      return json({ groups: homeGroups(found.groups) });
     }
     const tab = Object.hasOwn(TAB_OF, path) ? TAB_OF[path] : undefined;
     if (tab && me && !problem && !here.release) return redirect(`/enter?to=${encodeURIComponent(tab)}`);

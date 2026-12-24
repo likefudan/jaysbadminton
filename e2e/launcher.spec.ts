@@ -8,7 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
 const HUB = "https://badminton.llmat.dev";
 const GROUP = `${HUB}/g/sv-weekend`;
 
-async function open(page: Page, query: string, prefs: Record<string, string>) {
+/** `rally`: whether Rally's own pages can be reached; without them the app draws its own list of groups. */
+async function open(page: Page, query: string, prefs: Record<string, string>, rally = false) {
   const entered: { origin: string }[] = [];
   await page.route("https://localhost/**", (r) => {
     const file = new URL(r.request().url()).pathname.slice(1) || "index.html";
@@ -44,6 +45,8 @@ async function open(page: Page, query: string, prefs: Record<string, string>) {
       });
     }
     if (pathname === "/api/app/enter") {
+      if (!rally && r.request().postDataJSON().origin === `${HUB}/g/any`)
+        return r.fulfill({ status: 503, headers: cors, json: { error: "failed" } });
       entered.push(r.request().postDataJSON());
       return r.fulfill({ headers: cors, json: { note: "a.b.c" } });
     }
@@ -56,6 +59,44 @@ async function open(page: Page, query: string, prefs: Record<string, string>) {
   return entered;
 }
 
+/**
+ * Ke Li 2026-12-24: signed in, 「我的群」 is Rally's own page on the website (我的群, 活动, 我的, 管理), the
+ * same as in a browser, in place of the tiles the app drew.
+ */
+test("signed in, 我的群 is Rally's own page, opened signed in", async ({ page }) => {
+  const entered = await open(
+    page,
+    "?groups=1",
+    { "app-pass": "p", "last-group": GROUP, groups: JSON.stringify([{ origin: GROUP, name: "SV 周末" }]) },
+    true,
+  );
+  await expect(page).toHaveURL(/^https:\/\/badminton\.llmat\.dev\/groups#sso=a\.b\.c&n=\w+$/);
+  expect(entered).toEqual([{ origin: `${HUB}/g/any` }]);
+  // Opening the app again still goes to the group open last (Ke Li 2026-12-16).
+  await page.goto("https://localhost/");
+  await expect(page).toHaveURL(/\/g\/sv-weekend\/me/);
+});
+
+test("加群 on Rally's page opens the app's own form, and its way back is Rally's page", async ({ page }) => {
+  await open(page, "?add=1", { "app-pass": "p" }, true);
+  await expect(page.getByLabel("群号")).toBeVisible();
+  await expect(page.getByRole("button", { name: "扫二维码" })).toBeVisible();
+  await page.getByRole("button", { name: "‹ 我的群" }).click();
+  await expect(page).toHaveURL(/\/groups#sso=/);
+});
+
+test("not signed in, the app still lists the groups this phone knows", async ({ page }) => {
+  await open(
+    page,
+    "?groups=1",
+    { groups: JSON.stringify([{ origin: GROUP, name: "SV 周末", color: "#6d8fb0" }]) },
+    true,
+  );
+  await expect(page.getByRole("button", { name: /SV 周末/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "登录" })).toBeVisible();
+});
+
+// From here on Rally's pages can't be reached: the app's own list of groups is what is left.
 test("opens a group of the website of all groups at its own address, signed in", async ({ page }) => {
   const entered = await open(page, "?groups=1", { "app-pass": "p" });
   await page.getByRole("button", { name: /SV 周末/ }).click();

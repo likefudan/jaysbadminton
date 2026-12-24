@@ -1,7 +1,8 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { groupNo } from "../../shared/groupNumber";
-import { useApi } from "../hooks";
+import { type Loaded, useApi } from "../hooks";
+import { appHome, appSignOut, capApp, enterAppGroup, openAppJoin } from "../native";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { addMessages, chosenLang, LANGS, type Lang, setLang, t, tk } from "../lang";
 import { signOutGoogle } from "../GoogleAccount";
@@ -75,11 +76,33 @@ const at = (g: HomeGroup, page: string) =>
  * too (SBBC until it moves); signed in only here, or with no Rally, this website answers for its own.
  */
 function useGroups(rally: boolean) {
-  const [first] = useApi<{ groups: HomeGroup[] }>(rally ? "/home.json" : "");
-  const own = !rally || first.state === "error";
+  // In the app Rally is asked with the app's pass (native.ts appHome): no browser is signed in to it there.
+  const app = capApp();
+  const [mine, setMine] = useState<Loaded<{ groups: HomeGroup[] }>>({ state: "loading" });
+  useEffect(() => {
+    if (!app) return;
+    let alive = true;
+    appHome<{ groups: HomeGroup[] }>().then(
+      (data) => alive && setMine({ state: "ok", data, path: "app" }),
+      (e: Error) => alive && setMine({ state: "error", message: e.message, code: "", path: "app" }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [app]);
+  const [asked] = useApi<{ groups: HomeGroup[] }>(rally && !app ? "/home.json" : "");
+  const first = app ? mine : asked;
+  const own = (!rally && !app) || first.state === "error";
   const [second] = useApi<{ groups: HomeGroup[] }>(own ? "/api/groups/home" : "");
   return own ? second : first;
 }
+
+/** In the app a group is entered through the app's first page, which signs it in and remembers it as the one open last. */
+const enter = (g: HomeGroup) => (e: Event) => {
+  if (!capApp()) return;
+  e.preventDefault();
+  enterAppGroup(g.home.replace(/\/$/, ""));
+};
 
 function Status({ e }: { e: HomeEvent }) {
   return e.signedUp ? (
@@ -125,7 +148,7 @@ function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
                         <div key={g.home} class="hub-g" style={{ "--g": g.color }}>
                           <span class="hub-face">{initial(named(g.name))}</span>
                           <span class="hub-x">
-                            <a class="hub-go" href={at(g, "/me")} rel="external">
+                            <a class="hub-go" href={at(g, "/me")} rel="external" onClick={enter(g)}>
                               <strong>{named(g.name)}</strong>
                             </a>
                             {next ? (
@@ -170,7 +193,7 @@ function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
                   <h2>{t("待付款")}</h2>
                   <div class="hub-rows">
                     {bills.map((g) => (
-                      <a key={g.home} class="menu-row" href={at(g, "/me")} rel="external">
+                      <a key={g.home} class="menu-row" href={at(g, "/me")} rel="external" onClick={enter(g)}>
                         <span>
                           <strong>${money(g.member.unpaidCents)}</strong>
                           <small>
@@ -187,7 +210,16 @@ function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
               <section class="card">
                 <h2>{t("加群")}</h2>
                 <p class="muted">{t("扫群的二维码，或者填群号。")}</p>
-                <a class="button block hub-add" href="/groups/join">
+                <a
+                  class="button block hub-add"
+                  href="/groups/join"
+                  onClick={(e) => {
+                    // The app has its own page for it, with the phone's scanner.
+                    if (!capApp()) return;
+                    e.preventDefault();
+                    openAppJoin();
+                  }}
+                >
                   {t("加群")}
                 </a>
               </section>
@@ -279,6 +311,8 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
     setError(undefined);
     try {
       await signOutGoogle();
+      // The app signs out as a whole: every group, and its pass is refused from then on.
+      if (capApp()) return await appSignOut();
       // Rally keeps a sign-in of its own, ended with this one: one sign-in, one sign-out.
       if (me.rally) await fetch("/logout", { method: "POST" }).catch(() => {});
       location.replace(me.rally ? "/" : "/groups");
@@ -357,13 +391,16 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
       <section class="card">
         <h2>{t("设置")}</h2>
         <div class="hub-rows">
-          <a class="menu-row" href="/groups/push">
-            <span>
-              <strong>{t("推送通知")}</strong>
-              <small>{t("新活动、账单出来时通知你，可以选接收哪些群的")}</small>
-            </span>
-            <Chevron />
-          </a>
+          {/* The app's notifications are the phone's own, turned on in each group's 我的. */}
+          {!capApp() && (
+            <a class="menu-row" href="/groups/push">
+              <span>
+                <strong>{t("推送通知")}</strong>
+                <small>{t("新活动、账单出来时通知你，可以选接收哪些群的")}</small>
+              </span>
+              <Chevron />
+            </a>
+          )}
           <a class="menu-row" href="/groups/looks">
             <span>
               <strong>{t("外观")}</strong>
