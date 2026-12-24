@@ -24,6 +24,13 @@ function settle(delta: number) {
 export function refreshAll() {
   for (const f of refreshers) f();
 }
+/** For data a page loads by itself, not through useApi: `f` is called at each refreshAll(). Returns how to stop. */
+export function onRefresh(f: () => void) {
+  refreshers.add(f);
+  return () => {
+    refreshers.delete(f);
+  };
+}
 /** Whether a refreshAll() is still loading, for the 下拉刷新 indicator. */
 export function onRefreshing(f: (busy: boolean) => void) {
   watchers.add(f);

@@ -547,6 +547,11 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "最近没有活动。": { tw: "最近沒有活動。", en: "No events coming up." },
   等待审核: { tw: "等待審核", en: "Awaiting approval" },
   还没有找到你加入的群: { tw: "還沒有找到你加入的群", en: "No groups found for you yet" },
+  "有的群暂时读不到，下面可能不全。": {
+    tw: "有的群暫時讀不到，下面可能不全。",
+    en: "Some groups can't be reached right now, so this list may be incomplete.",
+  },
+  再试一次: { tw: "再試一次", en: "Try again" },
   "扫群的二维码，或者填群号。": {
     tw: "掃群的 QR code，或者填群號。",
     en: "Scan a group's QR code, or type its group ID.",

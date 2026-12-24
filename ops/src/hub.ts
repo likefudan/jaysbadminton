@@ -142,7 +142,12 @@ export interface Found {
   manage?: { waiting: number } | null;
   /** Their application for a group of their own, until the group is made. */
   application?: { name: string; status: "pending" | "approved" | "rejected"; note?: string } | null;
+  /** A site did not answer (slow, down): its groups are missing from the list, which is not all there is. */
+  partial?: true;
 }
+
+/** A site that was asked and gave no answer, as opposed to one that said no. */
+const DOWN = Symbol("down");
 
 /** What the website of all groups said about the account itself, taken apart with the same care. */
 export function readAccount(data: unknown): Pick<Found, "manage" | "application"> {
@@ -169,7 +174,8 @@ export function readAccount(data: unknown): Pick<Found, "manage" | "application"
 /**
  * The groups this Google account belongs to, in the sites' order, then those on the website of all
  * groups; `start` is where one can apply for a group of one's own, once that website is there. Each
- * site is asked at once and given a few seconds; one that is slow, down or not taking part yet is left out.
+ * site is asked at once and given a few seconds; one that is slow, down or not taking part yet is left out,
+ * and `partial` says when one was slow or down, so the page doesn't show "no groups" as if it knew.
  */
 export async function groupsOf(
   env: Env,
@@ -200,18 +206,27 @@ export async function groupsOf(
       });
       if (!res.ok) {
         await res.body?.cancel();
-        return null;
+        // A site not taking part, or one that doesn't know the account, says so (4xx): that is an answer.
+        return res.status >= 500 ? DOWN : null;
       }
       return await res.json();
     } catch {
-      return null;
+      return DOWN;
     }
   };
+  let down = false;
+  const heard = (answer: unknown) => {
+    if (answer !== DOWN) return answer;
+    down = true;
+    return null;
+  };
   const [own, many] = await Promise.all([
-    Promise.all((brief ? [] : hubSites(env, staff)).map(async (s) => readAnswer(s, await ask(s, "/api/hub/me")))),
+    Promise.all(
+      (brief ? [] : hubSites(env, staff)).map(async (s) => readAnswer(s, heard(await ask(s, "/api/hub/me")))),
+    ),
     Promise.all(
       groupSites(env, staff && !brief).map(async (s) => {
-        const answer = (await ask(s, `/api/hub/groups${brief ? "?brief=1" : ""}`)) as {
+        const answer = heard(await ask(s, `/api/hub/groups${brief ? "?brief=1" : ""}`)) as {
           groups?: unknown;
           enter?: unknown;
         } | null;
@@ -231,5 +246,6 @@ export async function groupsOf(
     start: open ? `https://${open.site.domain}/groups` : null,
     enter: !!open?.enter,
     ...open?.account,
+    ...(down ? { partial: true as const } : {}),
   };
 }

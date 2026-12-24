@@ -210,6 +210,7 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
       return answer({
         account: { provider: account.provider, email: account.email },
         groups: homeGroups(found.groups),
+        ...(found.partial && { partial: true }),
         pass: await appPass(env, key, account),
       });
     }
@@ -407,7 +408,11 @@ export default {
         me.role !== null,
         sub && mail === me.email ? sub : null,
       );
-      return json({ groups: homeGroups(found.groups) });
+      return json({
+        groups: homeGroups(found.groups),
+        // A site that didn't answer: the page says the list may not be whole.
+        ...(found.partial && { partial: true }),
+      });
     }
     const tab = Object.hasOwn(TAB_OF, path) ? TAB_OF[path] : undefined;
     if (tab && me && !problem && !here.release) return redirect(`/enter?to=${encodeURIComponent(tab)}`);

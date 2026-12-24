@@ -732,7 +732,12 @@ describe("总入口: the groups and events of whoever signs in", () => {
     }
     expect((await call("/enter?to=/groups/events")).headers.get("Location")).toBe("/groups/events");
     // What those pages show: each group with its events, what is owed and the role, and where it is.
-    const home = (await (await as("member@x.com", "/home.json")).json()) as { groups: Record<string, unknown>[] };
+    const home = (await (await as("member@x.com", "/home.json")).json()) as {
+      groups: Record<string, unknown>[];
+      partial?: boolean;
+    };
+    // Every site answered, some with "not here" (404): nothing is missing.
+    expect(home).not.toHaveProperty("partial");
     expect(home.groups).toEqual([
       {
         name: "SBBC 羽毛球",
@@ -745,6 +750,16 @@ describe("总入口: the groups and events of whoever signs in", () => {
     ]);
     // Only for whoever is signed in to Rally.
     expect((await call("/home.json")).status).toBe(401);
+  });
+
+  it("says so when a site didn't answer, instead of showing fewer groups as if that were all", async () => {
+    for (const fail of [() => Promise.reject(new Error("timed out")), async () => new Response("x", { status: 503 })]) {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+        String(input) === "https://sbbc.llmat.dev/api/hub/me" ? fail() : Response.json({ error: "x" }, { status: 404 }),
+      );
+      expect(await (await as("member@x.com", "/home.json")).json()).toEqual({ groups: [], partial: true });
+      vi.restoreAllMocks();
+    }
   });
 
   it("keeps the way in, the language and the health check its own", async () => {
@@ -805,6 +820,8 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(home.groups).toEqual([
       expect.objectContaining({ name: "SV 周末", color: "#6d8fb0", home: "https://badminton.llmat.dev/g/sv-weekend" }),
     ]);
+    // Every other site said no (404), which is an answer: nothing is missing.
+    expect(home).not.toHaveProperty("partial");
     // In no group: nothing, and the page says how to get one listed.
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 404 }));
     expect(await (await as("nobody@x.com", "/home.json")).json()).toEqual({ groups: [] });
