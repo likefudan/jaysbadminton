@@ -12,10 +12,11 @@
 // Usage: node scripts/sync-secrets.mjs [production|staging|site <id>] — each Worker has its own secrets.
 import { execFileSync } from "node:child_process";
 import { createHash, createHmac, randomBytes, webcrypto } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { groupBackupKey } from "./open-group-backup.mjs";
+import { siteNamed } from "./sites.mjs";
 
 const target = process.argv[2] ?? "production";
 const siteId = target === "site" ? process.argv[3] : null;
@@ -98,9 +99,7 @@ if (process.env.ANTHROPIC_API_KEY) secrets.ANTHROPIC_API_KEY = process.env.ANTHR
 // The test site's data, and that of the website of all groups, is in Durable Objects, which back themselves
 // up (src/worker/groupBackup.ts). They get a key of their own, not BACKUP_KEY, which opens every
 // production backup.
-const allGroups = siteId
-  ? JSON.parse(readFileSync("sites.json", "utf8")).some((s) => s.id === siteId && s.groups === true)
-  : target === "staging";
+const allGroups = siteId ? siteNamed(siteId)?.groups === true : target === "staging";
 if (allGroups && process.env.BACKUP_KEY)
   secrets.GROUP_BACKUP_KEY = groupBackupKey(process.env.BACKUP_KEY, siteId ?? target);
 

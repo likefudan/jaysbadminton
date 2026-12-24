@@ -2,15 +2,17 @@
 // ops/wrangler.rally.json, badminton.llmat.dev) deploys, push its secrets from the GitHub secrets that are
 // set. OPS_SESSION_KEY signs its login cookies; each Worker makes its own here once and never replaces it
 // (a new one only signs people out, so it needs no backup). Rally starts no releases: no GitHub token.
-// Usage: node scripts/sync-ops-secrets.mjs [--rally]
+// --rally-test is Rally's test site (ops/wrangler.rally-test.json, rally-config.mjs --test).
+// Usage: node scripts/sync-ops-secrets.mjs [--rally | --rally-test]
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const rally = process.argv.includes("--rally");
-const config = rally ? "ops/wrangler.rally.json" : "ops/wrangler.jsonc";
+const test = process.argv.includes("--rally-test");
+const rally = test || process.argv.includes("--rally");
+const config = test ? "ops/wrangler.rally-test.json" : rally ? "ops/wrangler.rally.json" : "ops/wrangler.jsonc";
 const wrangler = (...args) => execFileSync("npx", ["wrangler", ...args, "--config", config], { encoding: "utf8" });
 
 const existing = new Set(JSON.parse(wrangler("secret", "list", "--format", "json")).map((s) => s.name));

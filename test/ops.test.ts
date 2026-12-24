@@ -92,6 +92,19 @@ describe("release site logic", () => {
     expect(hubSites(ENV, true).map((s) => s.id)).toContain("sbbc");
   });
 
+  it("on Rally's test site knows only the test website of all groups, at its own address", () => {
+    const test = { ...ENV, STAGING_DOMAIN: undefined, TEST_GROUPS_DOMAIN: "badminton-staging.llmat.dev" };
+    expect(sites(test)).toEqual([
+      expect.objectContaining({ id: "groups", domain: test.TEST_GROUPS_DOMAIN, groups: true }),
+    ]);
+    expect(hubSites(test, true)).toEqual([]);
+    expect(siteOf(test, "https://badminton-staging.llmat.dev/g/south", false)?.id).toBe("groups");
+    // No production group is signed in from there, moved or not.
+    expect(siteOf(test, "https://badminton.llmat.dev/g/south", true)).toBeUndefined();
+    expect(siteOf(test, "https://jaysbadminton.llmat.dev", true)).toBeUndefined();
+    expect(siteOf(test, "https://sbbc.llmat.dev", true)).toBeUndefined();
+  });
+
   it("orders release tags, same-day ones after the first", () => {
     const tags = ["v2026.11.09.2", "v2026.11.10", "v2026.11.09", "v2026.10.30"];
     expect(tags.sort(compareTags)).toEqual(["v2026.10.30", "v2026.11.09", "v2026.11.09.2", "v2026.11.10"]);

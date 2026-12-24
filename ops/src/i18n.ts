@@ -167,6 +167,7 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Everything on main is already in {tag}",
   },
   最新版本: { tw: "最新版本", en: "the latest version" },
+  测试站: { tw: "測試站", en: "Test site" },
   测试站已通过: { tw: "測試站已通過", en: "passed on staging" },
   测试站还在测试: { tw: "測試站還在測試", en: "still testing on staging" },
   "测试没通过，先别发布": { tw: "測試沒通過，先別發布", en: "tests failed, don't release yet" },

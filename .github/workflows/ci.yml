@@ -350,6 +350,97 @@ jobs:
           scripts/notify-dev.sh "$(printf '⚠️ 发布管理网站 badminton.llmat.dev 部署失败（不影响正式站发布）：\n%s/%s/actions/runs/%s' \
             "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
 
+  # Rally's test site badminton-staging.llmat.dev (Ke Li 2026-12-24: 「我希望测试站能够完整测试rally正式站的功能」):
+  # built as badminton.llmat.dev is, Rally (ops/) with the website of all groups on routes in front of it,
+  # with Workers, a database and sign-ins of its own (scripts/sites.mjs). It follows main like the test
+  # site above. Its failure does not turn CI on main red (a release needs that green); the developers hear of it.
+  deploy-test-rally:
+    needs: [tested-on-pr, check, e2e]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      (needs.tested-on-pr.outputs.tested == 'true' || (needs.check.result == 'success' && needs.e2e.result == 'success'))
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    concurrency: deploy-test-rally
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CONFIG: wrangler.groups-test.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: deps
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+      - if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci
+      - run: npm run build
+      # Rally first: its custom domain is the address's DNS record, which the other's routes need.
+      - name: Deploy the test Rally
+        run: |
+          node scripts/rally-config.mjs --test
+          npx wrangler deploy --config ops/wrangler.rally-test.json --var "APP_VERSION:main-${GITHUB_SHA:0:7}"
+      - name: The test Rally's secrets
+        run: node scripts/sync-ops-secrets.mjs --rally-test
+        env:
+          OPS_EMAIL: ${{ secrets.OPS_EMAIL }}
+          # Same OAuth client; its redirect URIs must also list https://badminton-staging.llmat.dev/auth/callback
+          # and https://badminton-staging.llmat.dev/api/auth/google/callback.
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      - run: node scripts/site-config.mjs groups-test
+      - run: npx wrangler d1 migrations apply DB --remote --config "$CONFIG"
+      - name: The bucket for the groups' backups
+        run: |
+          bucket=jaysbadminton-groups-test
+          if ! npx wrangler r2 bucket info "$bucket" > /dev/null 2>&1; then
+            npx wrangler r2 bucket create "$bucket"
+            npx wrangler r2 bucket lifecycle add "$bucket" expire-after-90-days --expire-days 90 --force
+          fi
+      - run: npx wrangler deploy --config "$CONFIG" --var "APP_VERSION:main-${GITHUB_SHA:0:7}" --var "GOOGLE_NATIVE_CLIENT_IDS:${GOOGLE_OAUTH_IOS_CLIENT_ID}"
+        env:
+          GOOGLE_OAUTH_IOS_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_IOS_CLIENT_ID }}
+      # As the test site's, with the key of an extra site (from SITES_KEY and its id). No Telegram bot: a
+      # bot answers at one website only, and production's groups have theirs.
+      - run: node scripts/sync-secrets.mjs site groups-test
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD_STAGING || secrets.ADMIN_PASSWORD }}
+          SITES_KEY: ${{ secrets.SITES_KEY }}
+          OPS_EMAIL: ${{ secrets.OPS_EMAIL }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          AZURE_FOUNDRY_API_KEY: ${{ secrets.AZURE_FOUNDRY_API_KEY }}
+          APPLE_SIGNIN_KEY: ${{ secrets.APPLE_SIGNIN_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Wait for the address
+        run: |
+          # Up to 5 minutes: a new domain's certificate takes a while.
+          for i in $(seq 30); do
+            curl -fsS "${SITE_ORIGIN}/health" | grep -F "\"version\":\"main-${GITHUB_SHA:0:7}\"" && exit 0
+            sleep 10
+          done
+          exit 1
+      # site-config.mjs set SITE_ORIGIN and GROUPS_SITE: the groups' pages, and that Rally has the rest.
+      - name: Smoke test Rally's test site
+        run: node scripts/smoke.mjs
+      - name: Tell the developers when it failed
+        if: failure()
+        env:
+          TELEGRAM_DEV_BOT_TOKEN: ${{ secrets.TELEGRAM_DEV_BOT_TOKEN }}
+          TELEGRAM_DEV_CHAT_ID: ${{ secrets.TELEGRAM_DEV_CHAT_ID }}
+        run: |
+          scripts/notify-dev.sh "$(printf '⚠️ Rally 测试站 badminton-staging.llmat.dev 部署失败（不影响正式站发布）：\n%s/%s/actions/runs/%s' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
+
   # Which production sites this release goes to (the `sites` input; every site on a tag push).
   plan:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name != 'pull_request'
