@@ -170,6 +170,7 @@ export type Did =
   | "ai_cap"
   | "ai_budget"
   | "ai_prices"
+  | "new_groups"
   | "group_cap"
   | "shortcut";
 

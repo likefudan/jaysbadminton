@@ -24,6 +24,7 @@ import { groupEnv } from "./groupEnv";
 import { badRequest, str } from "./http";
 import { decryptToken, sha256 } from "./lib/crypto";
 import { createMember, validateNames } from "./members";
+import { allSiteSettings, newGroupSettings } from "./siteSettings";
 import { moveWebhook } from "./telegram";
 
 /*
@@ -51,7 +52,10 @@ async function stock(
 ): Promise<void> {
   const store = site.GROUPS!.get(site.GROUPS!.idFromName(id), { locationHint: "wnam" });
   const env = await groupEnv(site, { id, slug: is.slug, name: "" });
+  // What the website gives every new group to start with (全站设置 › 新群默认设置).
+  const start = newGroupSettings(await allSiteSettings(directory(site)));
   await env.DB.batch([
+    ...Object.entries(start).map(([key, value]) => setSetting(env.DB, key, value)),
     setSetting(env.DB, "site_title", is.name.replace(/\s+/g, " ").trim()),
     setSetting(env.DB, "theme", isTheme(is.theme) ? is.theme : ""),
     setSetting(env.DB, "auto_join", is.approval ? "0" : "1"),

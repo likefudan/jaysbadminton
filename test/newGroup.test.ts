@@ -5,6 +5,7 @@ import type { Env } from "../src/worker/env";
 import { objectEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
+import { newGroupSettings } from "../src/worker/siteSettings";
 
 /** 建群 from an approval to a group that works, who is in it, and stopping it (src/worker/newGroup.ts). */
 const ORIGIN = "https://jaysbadminton.test";
@@ -332,6 +333,26 @@ describe("making a group", () => {
     expect((await ann("/api/groups/manage")).status).toBe(403);
     expect((await boss("/api/groups/settings", { cap: 30 })).status).toBe(200);
     expect((await boss("/api/groups/all/sv-weekend/ai-cap", { cap: null })).status).toBe(200);
+  });
+
+  it("starts a new group with what the website gives new groups, and leaves the others alone", async () => {
+    const usual = { pastEventDays: 183, friendCap: 3, scoresOn: false, likeHours: 24, likePct: 15 };
+    expect((await boss("/api/groups/settings")).data.newGroups).toEqual(usual);
+    for (const bad of [{ ...usual, pastEventDays: 0 }, { ...usual, friendCap: 11 }, { ...usual, likePct: 0 }, null])
+      expect((await boss("/api/groups/settings", { newGroups: bad })).status).toBe(400);
+    const newGroups = { pastEventDays: 30, friendCap: 1, scoresOn: true, likeHours: 48, likePct: 20 };
+    expect((await boss("/api/groups/settings", { newGroups })).status).toBe(200);
+    expect((await boss("/api/groups/settings")).data.newGroups).toEqual(newGroups);
+    expect((await boss("/api/groups/log")).data.some((l: { what: string }) => l.what === "new_groups")).toBe(true);
+    // What a group is given as it is made (test/oneStep.test.ts makes one).
+    expect(newGroupSettings({ new_past_event_days: "30", new_friend_cap: "1", new_scores_on: "1" })).toEqual({
+      past_event_days: "30",
+      friend_cap: "1",
+      scores_on: "1",
+      like_hours: "24",
+      like_pct: "15",
+    });
+    expect((await boss("/api/groups/settings", { newGroups: usual })).status).toBe(200);
   });
 
   it("works the AI's cost out with the website's own prices where it has them", async () => {

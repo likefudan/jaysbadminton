@@ -413,6 +413,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
       { model: "claude-sonnet-5-5", input: 2, output: 10, own: false, list: { input: 2, output: 10 } },
       { model: "gpt-5", input: 1.25, output: 10, own: true, list: null },
     ],
+    newGroups: { pastEventDays: 183, friendCap: 3, scoresOn: false, likeHours: 24, likePct: 15 },
     groups: 12,
     own: 0,
   };
@@ -465,6 +466,17 @@ test("the super admin sets the AI's models and limit for every group, and one gr
     ],
   });
 
+  // 新群默认设置: what a group made from now on starts with.
+  await page.getByRole("link", { name: "全站设置" }).click();
+  await page.getByRole("link", { name: /新群默认设置/ }).click();
+  await page.getByLabel("每人每场最多带几位朋友").fill("1");
+  await page.getByRole("switch", { name: /比分记录/ }).check();
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
+  expect(sent[3]).toEqual({
+    newGroups: { pastEventDays: 183, friendCap: 1, scoresOn: true, likeHours: 24, likePct: 15 },
+  });
+
   // The 卡路里 Shortcut is one for every group: a new link comes with its version.
   await page.getByRole("link", { name: "全站设置" }).click();
   await page.getByRole("link", { name: "卡路里快捷指令 版本 7" }).click();
@@ -476,7 +488,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   await page.getByLabel("iCloud 链接").fill(link);
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
-  expect(sent[3]).toEqual({ shortcut: { url: link, version: 8 } });
+  expect(sent[4]).toEqual({ shortcut: { url: link, version: 8 } });
 
   const group = { slug: "sv-weekend", name: "Sunnyvale 周末羽毛球", aiCap: null as number | null, siteCap: 50 };
   await page.route("**/api/groups/all/sv-weekend", (r) =>

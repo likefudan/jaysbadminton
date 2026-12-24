@@ -97,8 +97,17 @@ describe("a group from one application", () => {
   it("makes the group the moment it is approved, with a number that is its own for good", async () => {
     const [a] = (await boss("/api/groups/applications")).data;
     expect(a).toMatchObject({ groupSlug: "one-step", username: "Kevin" });
+    // What the website gives new groups to start with (全站设置 › 新群默认设置).
+    const newGroups = { pastEventDays: 30, friendCap: 1, scoresOn: true, likeHours: 48, likePct: 20 };
+    expect((await boss("/api/groups/settings", { newGroups })).status).toBe(200);
     const done = (await boss(`/api/groups/applications/${a.id}/approve`, {})).data;
     expect(done).toMatchObject({ status: "approved", used: true, slug: "one-step" });
+    expect((await kevin(`${A}/settings`)).data).toMatchObject({
+      pastEventDays: 30,
+      friendCap: 1,
+      scoresOn: true,
+      likes: { hours: 48, pct: 20 },
+    });
     // 0 to 3 are kept for the four groups that had websites of their own.
     expect(done.number).toBeGreaterThanOrEqual(4);
     expect(mails.at(-1)).toMatchObject({ to: ["kevin@example.com"], subject: "你的建群申请通过了" });
