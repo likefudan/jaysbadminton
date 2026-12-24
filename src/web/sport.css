@@ -692,17 +692,42 @@ html.sport .sp-row:active {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* One status tag (12/24 component standard): a dot and words on a quiet ground; the colour only
+   says the state: green signed up, orange to pay, grey closed. Rally's rows use the same (.rs-chip). */
+.sp-tag.ok,
+.sp-tag.due,
+.rs-chip.ok,
+.rs-chip.due {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:is(.sp-tag, .rs-chip):is(.ok, .due)::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
 .sp-tag.ok {
-  background: var(--acc-soft);
-  color: var(--acc-ink);
+  background: color-mix(in srgb, #2e9e5b 16%, transparent);
+  color: #1f7a47;
+}
+[data-mode="dark"] .sp-tag.ok {
+  color: #7fd6a2;
 }
 .sp-tag.go {
   background: var(--sp-inv);
   color: var(--sp-inv-text);
 }
-.sp-tag.due {
-  background: var(--sp-colour);
-  color: #ffffff;
+.sp-tag.due,
+.rs-chip.due {
+  background: color-mix(in srgb, #e08a1e 18%, transparent);
+  color: #a35c00;
+}
+[data-mode="dark"] :is(.sp-tag, .rs-chip).due {
+  color: #f0b45c;
 }
 .sp-tag.none {
   padding-right: 0;
@@ -2156,4 +2181,11 @@ html.sport .jp-kicker {
 }
 html.sport .jp-card .kcal-row {
   border-radius: 18px;
+}
+
+/* Filter chips on the admin pages: the chosen one is the dark chip, as on 排行榜. */
+.sp .att-chips .chip.on {
+  border-color: transparent;
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
 }
