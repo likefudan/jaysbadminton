@@ -858,6 +858,30 @@ html.sport .sp-row:active {
   font-size: 14px;
   font-weight: 600;
 }
+/* The sheet's ✕, top right; 取消报名 is red words under the one main button. */
+.sp-sheet-x {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sp-seg, rgba(120, 120, 128, 0.14));
+  color: var(--text-2);
+}
+.sp .ev-edit .button.danger.block {
+  min-height: 44px;
+  margin-bottom: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--danger);
+  font-weight: 700;
+}
 .sp .ev-edit > .sp-sheet-title + * {
   margin-top: 0;
   padding-top: 0;
@@ -1556,34 +1580,36 @@ html.sport .sp-times button:active {
 }
 
 /* ---- 管理页 ---- */
-/* The four parts as words with a line under the one that is open, as in the mockup. */
+/* The four parts as one segmented control, like 即将开始 / 历史 (12/24 component standard). */
 .sp .tabs.admin-tabs {
-  gap: 22px;
+  gap: 4px;
   margin: 2px 0 16px;
-  padding: 0 2px;
+  padding: 4px;
   border: 0;
-  border-radius: 0;
-  background: none;
+  border-radius: 16px;
+  background: var(--sp-seg, rgba(120, 120, 128, 0.14));
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  box-shadow: inset 0 -1px 0 var(--line);
+  box-shadow: none;
 }
 .sp .tabs.admin-tabs button {
-  flex: none;
-  min-height: 42px;
+  flex: 1;
+  min-height: 36px;
   padding: 0;
-  border-radius: 0;
+  border-radius: 12px;
   background: none;
   box-shadow: none;
-  color: var(--text-2);
-  font-size: 17px;
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
 }
 .sp .tabs.admin-tabs button.active {
-  background: none;
-  box-shadow: inset 0 -3px 0 var(--acc);
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
   color: var(--text);
-  font-weight: 800;
+}
+[data-mode="dark"] .sp .tabs.admin-tabs button.active {
+  background: rgba(255, 255, 255, 0.16);
 }
 /* 新建活动 is the dark button, the one thing to press on this page. */
 .sp .md-list > .button.block:first-child,
