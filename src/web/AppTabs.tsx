@@ -47,24 +47,47 @@ export function AppTabs(props: { tabs: Tab[] }) {
     return () => clearTimeout(id);
   }, [member]);
   return (
+    <TabBar
+      items={props.tabs.map((k) => ({ key: k, href: HREF[k], label: t(LABEL[k]), icon: ICONS[k], on: k === current }))}
+    />
+  );
+}
+
+/** One tab of the bar: where it leads, its name and drawing, and what waits there. */
+export interface TabItem {
+  key: string;
+  href: string;
+  label: string;
+  icon: ComponentChildren;
+  on: boolean;
+  /** A red count on the tab (Rally's 管理). */
+  count?: number;
+}
+/**
+ * The bar itself: a group's tabs and Rally's (pages/RallyLook.tsx) are this one component, so that the
+ * two can't drift apart (Ke Li 2026-12-24: 「尽量复用代码保证一致」).
+ */
+export function TabBar(props: { items: TabItem[] }) {
+  return (
     <nav class="app-tabs" aria-label={t("主导航")}>
-      {props.tabs.map((k) => (
+      {props.items.map((i) => (
         <a
-          key={k}
-          href={HREF[k]}
-          class={k === current ? "on" : ""}
-          aria-current={k === current ? "page" : undefined}
-          onClick={() => k === current && window.scrollTo({ top: 0, behavior: "smooth" })}
+          key={i.key}
+          href={i.href}
+          class={i.on ? "on" : ""}
+          aria-current={i.on ? "page" : undefined}
+          onClick={() => i.on && window.scrollTo({ top: 0, behavior: "smooth" })}
         >
-          <TabIcon tab={k} />
-          <span>{t(LABEL[k])}</span>
+          <TabIcon>{i.icon}</TabIcon>
+          <span>{i.label}</span>
+          {!!i.count && <i class="tab-dot">{Math.min(i.count, 99)}</i>}
         </a>
       ))}
     </nav>
   );
 }
 
-function TabIcon(props: { tab: Tab }) {
+function TabIcon(props: { children: ComponentChildren }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -77,12 +100,21 @@ function TabIcon(props: { tab: Tab }) {
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      {ICONS[props.tab]}
+      {props.children}
     </svg>
   );
 }
 
-const ICONS: Record<Tab, ComponentChildren> = {
+/** Rally's 我的群, which a group has no tab for. */
+export const GROUPS_ICON = (
+  <>
+    <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2" />
+    <rect x="13" y="3.5" width="7.5" height="7.5" rx="2" />
+    <rect x="3.5" y="13" width="7.5" height="7.5" rx="2" />
+    <rect x="13" y="13" width="7.5" height="7.5" rx="2" />
+  </>
+);
+export const ICONS: Record<Tab, ComponentChildren> = {
   events: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="3" />

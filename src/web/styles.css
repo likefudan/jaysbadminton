@@ -7239,6 +7239,27 @@ html.bars-away .app-tabs {
   text-shadow: 0 0 6px var(--tabs-halo);
   transition: background 0.2s ease;
 }
+/* What waits there, on the tab (Rally's 管理). */
+.app-tabs a {
+  position: relative;
+}
+.app-tabs .tab-dot {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 8px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 18px;
+  text-align: center;
+  text-shadow: none;
+}
 .app-tabs a svg {
   filter: drop-shadow(0 0 4px var(--tabs-halo));
 }

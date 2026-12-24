@@ -718,52 +718,44 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(asked).toEqual([]);
   });
 
-  it("shows anyone signed in their groups and events, with links to the group's own site", async () => {
+  it("sends anyone signed in to the tabs in the groups' web app, and tells it their groups", async () => {
     sites();
-    // 我的群: a tile per group with its next event, what is owed, and 管理 for those who run it.
-    const page = await (await as("member@x.com", "/")).text();
-    expect(page).toContain("SBBC 羽毛球");
-    expect(page).toContain('href="https://sbbc.llmat.dev/me"');
-    expect(page).toContain("11/20");
-    expect(page).toContain("我已报名");
-    expect(page).toContain("小明 · 组织者");
-    expect(page).toContain("$23.92");
-    expect(page).toContain("去付款");
-    expect(page).toContain('href="https://sbbc.llmat.dev/admin/google"');
-    // The tab bar, and no way into the Release Service any more (Ke Li 2026-12-24).
-    expect(page).toContain('href="/events"');
-    expect(page).toContain('href="/me"');
-    expect(page).not.toContain("/dev");
-    expect(page).not.toContain("开发者设置");
-    // Groups the account isn't in are not listed.
-    expect(page).not.toContain("Jay's");
-    // The only script is the one that puts the chosen look on the page before it is drawn.
-    expect(page.match(/<script/g)).toHaveLength(1);
-    // 活动: every coming event, on its group's colour.
-    const events = await (await as("member@x.com", "/events")).text();
-    expect(events).toContain('href="https://sbbc.llmat.dev/e/26-1120"');
-    expect(events).toContain("19:00–21:00");
-    expect(events).toContain('aria-current="page"><svg');
-    // What a site says is text, never markup; an event it describes badly is left out.
-    expect(events).toContain("&lt;b&gt;Bay&lt;/b&gt; Badminton");
-    expect(events).not.toContain("bad code");
+    // 我的群, 活动 and 我的 are pages there (Ke Li 2026-12-24): opened signed in, whichever was asked for.
+    for (const [path, to] of [
+      ["/", "%2Fgroups"],
+      ["/events", "%2Fgroups%2Fevents"],
+      ["/me", "%2Fgroups%2Fme"],
+    ]) {
+      const res = await as("member@x.com", path!);
+      expect(res.status).toBe(302);
+      expect(res.headers.get("Location")).toBe(`/enter?to=${to}`);
+    }
+    expect((await call("/enter?to=/groups/events")).headers.get("Location")).toBe("/groups/events");
+    // What those pages show: each group with its events, what is owed and the role, and where it is.
+    const home = (await (await as("member@x.com", "/home.json")).json()) as { groups: Record<string, unknown>[] };
+    expect(home.groups).toEqual([
+      {
+        name: "SBBC 羽毛球",
+        color: expect.stringMatching(/^#[0-9a-f]{6}$/),
+        home: "https://sbbc.llmat.dev",
+        member: { name: "小明", pending: false, role: "organizer", unpaidCents: 2392 },
+        // An event a site describes badly is left out.
+        events: [expect.objectContaining({ code: "26-1120", signedUp: true, headcount: 7 })],
+      },
+    ]);
+    // Only for whoever is signed in to Rally.
+    expect((await call("/home.json")).status).toBe(401);
   });
 
-  it("has 我的: language and signing out, in the groups' look", async () => {
-    const asked = sites();
-    const page = await (await as("member@x.com", "/me")).text();
-    expect(page).toContain("member@x.com");
-    expect(page).toContain('href="/lang/en"');
-    expect(page).toContain('action="/logout"');
-    // It asks no group anything, only the website of all groups about the account.
-    expect(asked.map((a) => a.url)).toEqual(["https://badminton.llmat.dev/api/hub/groups?brief=1"]);
-    // Drawn with the groups' own stylesheet, in the look chosen there (Ke Li 2026-12-24); the old
-    // light-or-dark choice of Rally's own is gone.
+  it("keeps the way in, the language and the health check its own", async () => {
+    sites();
+    const page = await (await call("/")).text();
+    // Drawn with the groups' own stylesheet, in the look chosen there (Ke Li 2026-12-24).
     expect(page).toContain('<link rel="stylesheet" href="/api/groups/look.css">');
     expect(page).toContain('<script src="/theme-init.js"></script>');
-    expect(page).toContain('class="app-tabs"');
+    expect(page).toContain('href="/lang/en"');
+    expect(page.match(/<script/g)).toHaveLength(1);
     expect((await call("/mode/dark")).headers.get("Set-Cookie")).toBeNull();
-    // The language menu comes back to the tab it was on.
     const back = await call("/lang/en", { headers: { Referer: "https://badminton.llmat.dev/me" } });
     expect(back.headers.get("Location")).toBe("/me");
     expect((await call("/hub.css")).headers.get("Content-Type")).toContain("text/css");
@@ -777,7 +769,7 @@ describe("总入口: the groups and events of whoever signs in", () => {
 
   it("signs each question for one site only, with a key the sites can check", async () => {
     const asked = sites();
-    await as("member@x.com", "/");
+    await as("member@x.com", "/home.json");
     const { keys } = (await (await call("/.well-known/jwks.json")).json()) as { keys: JWK[] };
     expect(keys).toHaveLength(1);
     expect(keys[0]).not.toHaveProperty("d");
@@ -792,85 +784,30 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(((await (await call("/.well-known/jwks.json")).json()) as { keys: JWK[] }).keys[0]!.kid).toBe(keys[0]!.kid);
     const env = { ...ENV, STAGING_DOMAIN: "staging.jaysbadminton.llmat.dev" };
     asked.length = 0;
-    await as("member@x.com", "/", {}, env);
+    await as("member@x.com", "/home.json", {}, env);
     expect(asked.some((a) => a.url.includes("staging."))).toBe(false);
-    await as("owner@example.com", "/", {}, env);
+    await as("owner@example.com", "/home.json", {}, env);
     expect(asked.some((a) => a.url === "https://staging.jaysbadminton.llmat.dev/api/hub/me")).toBe(true);
   });
 
-  it("lists the groups on the website of all groups, and the way to start one", async () => {
-    let enter: true | undefined = true;
+  it("lists the groups on the website of all groups below its address", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       if (String(input) !== "https://badminton.llmat.dev/api/hub/groups") return Response.json({}, { status: 404 });
       return Response.json({
-        enter,
+        enter: true,
         groups: [
           { ...answer, slug: "sv-weekend", color: "#6d8fb0", site: { name: "SV 周末" } },
           { ...answer, slug: "../evil", site: { name: "Evil" } },
         ],
       });
     });
-    const page = await (await as("member@x.com", "/")).text();
-    expect(page).toContain("SV 周末");
-    expect(await (await as("member@x.com", "/events")).text()).toContain(
-      'href="/enter?to=%2Fg%2Fsv-weekend%2Fe%2F26-1120"',
-    );
-    expect(page).toContain('href="/enter?to=%2Fg%2Fsv-weekend%2Fme"');
-    expect(page).toContain("t-ocean");
-    expect(page).not.toContain("Evil");
-    expect(page).toContain('href="/enter?to=%2Fgroups%2Fjoin"');
-    // An older release of that website can't open them signed in: plain links.
-    enter = undefined;
-    const older = await (await as("member@x.com", "/")).text();
-    expect(older).toContain('href="https://badminton.llmat.dev/g/sv-weekend/me"');
-    expect(older).not.toContain("/enter");
-    // Until that website is released, nothing leads to it.
-    sites();
-    expect(await (await as("member@x.com", "/")).text()).not.toContain('groups"');
-  });
-
-  it("tells someone in no group how to get one listed", async () => {
+    const home = (await (await as("member@x.com", "/home.json")).json()) as { groups: Record<string, unknown>[] };
+    expect(home.groups).toEqual([
+      expect.objectContaining({ name: "SV 周末", color: "#6d8fb0", home: "https://badminton.llmat.dev/g/sv-weekend" }),
+    ]);
+    // In no group: nothing, and the page says how to get one listed.
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 404 }));
-    const page = await (await as("nobody@x.com", "/")).text();
-    expect(page).toContain("还没有找到你加入的群");
-    expect(page).toContain("nobody@x.com");
-  });
-
-  it("has 管理 only for the super admin and the reviewers, and one's own application in 我的", async () => {
-    let said: object = {};
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
-      String(input).startsWith("https://badminton.llmat.dev/api/hub/groups")
-        ? Response.json({ groups: [], enter: true, ...said })
-        : Response.json({}, { status: 404 }),
-    );
-    const manage = 'href="/enter?to=%2Fgroups%2Fmanage"';
-    for (const path of ["/", "/events", "/me"])
-      expect(await (await as("member@x.com", path)).text()).not.toContain(manage);
-    expect(await (await as("member@x.com", "/me")).text()).toContain('href="/enter?to=%2Fgroups%2Fapply"');
-    // 外观 is the groups' own, chosen on their website's page.
-    expect(await (await as("member@x.com", "/me")).text()).toContain('href="/enter?to=%2Fgroups%2Flooks"');
-    // 推送通知 too: one switch for the website and one per group, on their website's page.
-    expect(await (await as("member@x.com", "/me")).text()).toContain('href="/enter?to=%2Fgroups%2Fpush"');
-
-    said = { manage: { role: "reviewer", waiting: 3 }, application: { name: "<b>周末</b>", status: "approved" } };
-    for (const path of ["/", "/events", "/me"]) {
-      const page = await (await as("member@x.com", path)).text();
-      expect(page).toContain(manage);
-      expect(page).toContain('<i class="dotn">3</i>');
-    }
-    const me = await (await as("member@x.com", "/me")).text();
-    expect(me).toContain("&lt;b&gt;周末&lt;/b&gt;");
-    expect(me).toContain('href="/enter?to=%2Fgroups%2Fcreate"');
-    // 我的群 offers joining a group, whatever became of an application: starting one is under 我的.
-    expect(await (await as("member@x.com", "/")).text()).toContain(
-      'class="button block hub-add" href="/enter?to=%2Fgroups%2Fjoin"',
-    );
-    said = { manage: { waiting: "many" }, application: { name: "周末", status: "pending" } };
-    const waiting = await (await as("member@x.com", "/me")).text();
-    expect(waiting).toContain("申请审核中");
-    expect(await (await as("member@x.com", "/")).text()).toContain('href="/enter?to=%2Fgroups%2Fjoin"');
-    expect(waiting).toContain(manage);
-    expect(waiting).not.toContain("dotn");
+    expect(await (await as("nobody@x.com", "/home.json")).json()).toEqual({ groups: [] });
   });
 
   it("leads no one from Rally to 站点管理, not even the developer", async () => {

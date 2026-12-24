@@ -345,7 +345,7 @@ export default {
     // From the home page into a group at this same address, signed in there as the same account.
     if (path === "/enter" && !here.release) {
       const to =
-        /^(\/g\/[a-z0-9-]{1,40})?(\/(?:me|groups(?:\/(?:apply|create|manage|join|looks|push))?|admin\/google|e\/[\w-]+))$/.exec(
+        /^(\/g\/[a-z0-9-]{1,40})?(\/(?:me|groups(?:\/(?:apply|create|manage|join|looks|push|events|me))?|admin\/google|e\/[\w-]+))$/.exec(
           url.searchParams.get("to") ?? "",
         );
       if (!to) return redirect("/");
@@ -367,40 +367,43 @@ export default {
       }
       return redirect(group + next);
     }
-    // Rally: the groups this Google account belongs to (/), their coming events (/events), and 我的 (/me).
+    // Rally's tabs are pages of the groups' web app (src/web/pages/RallyHome.tsx), which a tap switches
+    // without loading a page (Ke Li 2026-12-24); it asks here for the groups, as the sites of their own
+    // (SBBC until it moves) are known only here.
+    if (path === "/home.json" && !here.release) {
+      if (!me) return json({ error: "login_required" }, 401);
+      const [sub, mail] = ((await unsign(env.OPS_SESSION_KEY!, readCookie(req, ACCOUNT))) ?? "").split(" ");
+      const found = await groupsOf(
+        env,
+        await signingKey(env),
+        me.email,
+        me.role !== null,
+        sub && mail === me.email ? sub : null,
+      );
+      return json({
+        groups: found.groups.map((g) => ({
+          name: g.name,
+          color: g.site.color,
+          home: `https://${g.site.domain}`,
+          member: g.member,
+          events: g.events,
+        })),
+      });
+    }
     const tab = Object.hasOwn(TAB_OF, path) ? TAB_OF[path] : undefined;
-    if (tab && !here.release) {
-      let found: Awaited<ReturnType<typeof groupsOf>> = { groups: [], start: null, enter: false };
-      if (me)
-        try {
-          // Signed in before this cookie existed: by email until the next sign-in.
-          const [sub, mail] = ((await unsign(env.OPS_SESSION_KEY!, readCookie(req, ACCOUNT))) ?? "").split(" ");
-          found = await groupsOf(
-            env,
-            await signingKey(env),
-            me.email,
-            me.role !== null,
-            sub && mail === me.email ? sub : null,
-            null,
-            tab === "me",
-          );
-        } catch (err) {
-          console.error("ops: groups failed:", err);
-        }
+    if (tab && me && !problem && !here.release) return redirect(`/enter?to=${encodeURIComponent(tab)}`);
+    // Before signing in: what Rally is, and one way in.
+    if (tab && !here.release)
       return html(
         homePage({
           lang,
-          tab,
           email: me?.email ?? null,
-          ...found,
           problem,
           error: url.searchParams.get("error"),
           legal: env.MAIN_SITE_DOMAIN,
-          origin: found.enter ? here.origin : null,
           test: !!env.TEST_GROUPS_DOMAIN,
         }),
       );
-    }
     // 开发者设置 is gone from Rally (Ke Li 2026-12-24): the Release Service is a site of its own.
     if (path === "/dev") return redirect(env.RELEASE_ORIGIN ? `${env.RELEASE_ORIGIN}/` : RELEASE);
     if (path === here.page)
