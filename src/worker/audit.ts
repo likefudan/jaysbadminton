@@ -170,7 +170,8 @@ export type GroupAction =
   | "retire"
   | "settings"
   | "export"
-  | "transfer";
+  | "transfer"
+  | "owner_change";
 
 /** Records one group action after it has happened; like record(), a failure is logged, never thrown. */
 export async function groupAudit(

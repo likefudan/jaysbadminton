@@ -1,3 +1,4 @@
+import { offerTo } from "../ownerChange";
 import { aiEnabled } from "../ai";
 import {
   courtMapHistory,
@@ -1014,6 +1015,8 @@ adminEventRoutes.get("/settings", async (c) => {
     timeZone: zoneOf(c.env),
     timeZoneChanges: !!c.env.ZONE,
     timeZoneMine: can(c.get("actor").role, "owner"),
+    // The Owner has asked this admin to take the group over (ownerChange.ts).
+    ownerOffer: await offerTo(c.env, c.get("actor").memberId),
     // The new name that waits for review, in a group on the website of all groups.
     titleReviewed: !!c.env.RENAMES,
     // What never changes about it there: its 群号 and its number.

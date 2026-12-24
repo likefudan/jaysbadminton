@@ -224,6 +224,7 @@ function SiteManage(props: { section?: string; id?: string }) {
   if (section === "groups") return id ? <OneGroup key={id} {...at} slug={id} /> : <AllGroups {...at} />;
   if (section === "stop" && id && boss) return <Stop key={id} {...at} slug={id} />;
   if (section === "delete" && id && top) return <Delete key={id} {...at} slug={id} />;
+  if (section === "owner" && id && top) return <NewOwner key={id} {...at} slug={id} />;
   if (section === "ai" && boss) return <AiUse {...at} />;
   if (section === "reviewers" && top) return <Reviewers {...at} />;
   if (section === "log" && top) return <Log {...at} />;
@@ -1169,6 +1170,7 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
                   ) : (
                     <Row bad label={t("停用这个群")} href={`${ROOT}/stop/${g.slug}`} />
                   )}
+                  {home.role === "super" && <Row label={t("指定新群主")} href={`${ROOT}/owner/${g.slug}`} />}
                   {home.role === "super" && g.stopped?.end?.ready && (
                     <Row bad label={t("永久删除这个群")} href={`${ROOT}/delete/${g.slug}`} />
                   )}
@@ -1355,6 +1357,78 @@ function Delete({ home, reload, slug }: At & { slug: string }) {
   );
 }
 
+/**
+ * 指定新群主 (only the 超级管理员): for a group whose Owner cannot be reached. The new Owner is named by the
+ * email of their account and has to be one of the group's admins, so no list of members is shown here.
+ */
+function NewOwner({ home, reload, slug }: At & { slug: string }) {
+  const [result] = useApi<GroupDetail>(groupApi(slug));
+  const [email, setEmail] = useState("");
+  const [done, setDone] = useState("");
+  const { busy, error, run } = useAction();
+  const back = `${ROOT}/groups/${slug}`;
+  async function name(e: Event) {
+    e.preventDefault();
+    const changed = await run(() => api<{ owner: string }>(`${groupApi(slug)}/owner`, { email: email.trim() }));
+    if (!changed) return;
+    setDone(changed.owner);
+    reload();
+  }
+  const group = result.state === "ok" ? result.data.name : slug;
+  return (
+    <Screen title={t("指定新群主")} back={[back, group]} tabs={tabsOf(home)}>
+      <Wait result={result}>
+        {(g) =>
+          done ? (
+            <>
+              <div class="card">
+                <p>{t("「{group}」的群主现在是 {name}。", { group: g.name, name: done })}</p>
+                <p class="muted">{t("新旧两位群主都收到了邮件。")}</p>
+              </div>
+              <a class="button secondary block" href={back}>
+                {t("回到这个群")}
+              </a>
+            </>
+          ) : (
+            <form onSubmit={name}>
+              <div class="card">
+                <p>
+                  {t(
+                    "群主自己可以在群的「设置 › 账号与安全」里把群交给一位管理员。这里是群主联系不上时用的：你指定后马上生效，不用对方接受。",
+                  )}
+                </p>
+                <ul>
+                  <li>{t("新群主得是这个群现在的管理员")}</li>
+                  <li>{t("原来的群主变成管理员，负责的活动和收的钱不变")}</li>
+                  <li>{t("这个群的安全 PIN 作废，由新群主重新设置")}</li>
+                </ul>
+                {g.owner && <p class="muted">{t("现在的群主：{name}", { name: g.owner })}</p>}
+                <label class="field">
+                  <span>{t("新群主账号的邮箱")}</span>
+                  <input
+                    type="email"
+                    value={email}
+                    autocomplete="off"
+                    autocapitalize="off"
+                    onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+              </div>
+              <Oops error={error} />
+              <button type="submit" class="button block" disabled={busy || !email.trim()}>
+                {t("指定为群主")}
+              </button>
+              <a class="button secondary block" href={back}>
+                {t("取消")}
+              </a>
+            </form>
+          )
+        }
+      </Wait>
+    </Screen>
+  );
+}
+
 interface Reviewer {
   email: string;
   role: "reviewer" | "admin";
@@ -1460,6 +1534,7 @@ const DID: Record<string, string> = {
   stop: tk("{who} 停用了「{name}」"),
   resume: tk("{who} 恢复了「{name}」"),
   delete: tk("{who} 永久删除了「{name}」"),
+  owner: tk("{who} 给「{name}」指定了新群主"),
   flag: tk("{who} 标记了「{name}」"),
   note: tk("{who} 给「{name}」写了备注"),
   handled: tk("{who} 处理了「{name}」的标记"),

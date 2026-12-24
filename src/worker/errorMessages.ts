@@ -681,4 +681,23 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   这个网站不能删除群: { tw: "這個網站不能刪除群", en: "Groups can't be deleted on this site" },
   请选择时区: { tw: "請選擇時區", en: "Please choose a time zone" },
   这个网站的时区不能改: { tw: "這個網站的時區不能改", en: "This site's time zone can't be changed" },
+  这个群还没有群主: { tw: "這個群還沒有群主", en: "This group has no Owner yet" },
+  只能交给这个群现在的管理员: {
+    tw: "只能交給這個群現在的管理員",
+    en: "The group can only go to one of its current admins",
+  },
+  没有等你接受的邀请: { tw: "沒有等你接受的邀請", en: "There is no invitation waiting for you" },
+  "这个邀请已经失效，请让群主再发一次": {
+    tw: "這個邀請已經失效，請讓群主再發一次",
+    en: "This invitation is no longer valid. Ask the Owner to send it again.",
+  },
+  "刚才有别的操作改了群主或管理员，请刷新页面后再试": {
+    tw: "剛才有別的操作改了群主或管理員，請重新整理頁面後再試",
+    en: "The Owner or an admin was just changed by something else. Refresh the page and try again.",
+  },
+  请填写新群主账号的邮箱: { tw: "請填寫新群主帳號的電子郵件", en: "Enter the email of the new Owner's account" },
+  这个邮箱不是这个群现在的管理员: {
+    tw: "這個電子郵件不是這個群現在的管理員",
+    en: "This email is not one of the group's current admins",
+  },
 };
