@@ -84,6 +84,21 @@ describe("signing a group's page in with the app's account", () => {
     expect(await session(res)).toMatchObject({ signedIn: true, email: "alice@gmail.com", hasMember: true });
   });
 
+  it("takes a note once: shown again within its two minutes it signs nobody in", async () => {
+    const once = await note(alice);
+    expect((await enter({ note: once })).status).toBe(200);
+    const again = await enter({ note: once });
+    expect(again.status).toBe(401);
+    expect(again.headers.get("Set-Cookie") ?? "").not.toContain("jb_member=");
+    // Another note for the same account is another sign-in; and the numbers go when the notes have run out.
+    expect((await enter({ note: await note(alice) })).status).toBe(200);
+    const kept = () => env.DB.prepare("SELECT COUNT(*) AS n FROM oauth_states WHERE id_hash LIKE 'note:%'").first("n");
+    expect(await kept()).toBe(2);
+    await env.DB.prepare("UPDATE oauth_states SET expires_at = '2020-01-01T00:00:00.000Z'").run();
+    expect((await enter({ note: await note(alice) })).status).toBe(200);
+    expect(await kept()).toBe(1);
+  });
+
   it("signs in a Google account nobody here holds, to apply to join", async () => {
     const res = await enter({
       note: await note({ use: "signin", google: { sub: "google-new", email: "new@gmail.com" } }),
@@ -204,6 +219,14 @@ describe("coming from the 总入口 at the same address", () => {
     expect(res.headers.get("location")).toBe("/e/26-1105");
     expect(res.headers.get("set-cookie")).toMatch(/__Host-enter=;/);
     expect(await session(res)).toMatchObject({ signedIn: true, email: "alice@gmail.com", hasMember: true });
+  });
+
+  it("signs in once by a note: the same link again, even with its cookie, only opens the page", async () => {
+    const once = await mine();
+    expect(await session(await come(once))).toMatchObject({ signedIn: true });
+    const again = await come(once);
+    expect(again.status).toBe(302);
+    expect(again.headers.get("set-cookie") ?? "").not.toContain("jb_member=");
   });
 
   it("signs nobody in by a link from someone else, but still opens the page", async () => {
