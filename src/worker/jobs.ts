@@ -14,6 +14,7 @@ import { lotteryCron } from "./lottery";
 import { endDueNoFeeEvents } from "./noFee";
 import { runScheduled } from "./notify";
 import { purgePaymentDiagnostics } from "./paymentDiagnostics";
+import { sendReleaseNotices } from "./releaseNotice";
 import { archiveUnsettled } from "./settleDeadline";
 import { upgradeCommands, upgradeWebhookSecret } from "./telegram";
 
@@ -114,6 +115,11 @@ export async function runGroupJobs(site: Env, env: Env): Promise<void> {
     await noteFigures(site, env); // 群概况 for 管理
   } catch (err) {
     console.error("noting a group's figures failed:", err);
+  }
+  try {
+    await sendReleaseNotices(env); // what the website handed this group after a release (releaseNotice.ts)
+  } catch (err) {
+    console.error("release notice failed:", err);
   }
   const going = await env.DB.prepare(
     "SELECT 1 FROM events WHERE status IN ('open', 'closed', 'finalized') LIMIT 1",
