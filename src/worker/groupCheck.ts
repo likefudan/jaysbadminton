@@ -1,3 +1,4 @@
+import { MAIL_KEYS } from "./approvalEmail";
 import { directory } from "./directory";
 import type { BackupEnv } from "./groupBackup";
 import { DIRECTORY_NAME, groupDb } from "./groupDb";
@@ -12,7 +13,7 @@ import { DIRECTORY_NAME, groupDb } from "./groupDb";
  * to the release then, not at its next visitor.
  */
 
-export type Trouble = "upgrade" | "backup" | "jobs";
+export type Trouble = "upgrade" | "backup" | "jobs" | "email";
 export interface Problem {
   /** The group's address under /g/, or "directory". */
   group: string;
@@ -84,18 +85,34 @@ async function checkGroup(env: BackupEnv, g: Row, at: number): Promise<Problem[]
   if (at - due > JOBS_LATE_MS) found.push(problem("jobs", `its jobs were due at ${g.jobs_at || g.created_at}`));
   try {
     const { results } = await groupDb(env.GROUPS, g.id)
-      .prepare("SELECT key, value FROM settings WHERE key IN ('cron_last_error_at', 'cron_last_error')")
+      .prepare(`SELECT key, value FROM settings WHERE key IN ('cron_last_error_at', 'cron_last_error', ${MAIL})`)
       .all<{ key: string; value: string }>();
     const last = Object.fromEntries(results.map((r) => [r.key, r.value]));
     if (last.cron_last_error_at && at - Date.parse(last.cron_last_error_at) < JOB_ERROR_MS)
       found.push(
         problem("jobs", `a job failed at ${last.cron_last_error_at}: ${(last.cron_last_error ?? "").slice(0, 200)}`),
       );
+    const mail = mailTrouble(last, at);
+    if (mail) found.push(problem("email", mail));
   } catch (err) {
     found.push(problem("upgrade", said(err)));
   }
   return found;
 }
+
+const MAIL = MAIL_KEYS.map((k) => `'${k}'`).join(", ");
+/** One email that fails may be one address; several in a row, the latest lately, is the sending itself. */
+export const MAIL_FAILURES = 3;
+/** What is wrong with the emails a group, or the website itself, sends (approvalEmail.ts noteMail), if anything. */
+export function mailTrouble(last: Record<string, string | undefined>, at: number): string | null {
+  const failures = Number(last.mail_failures ?? 0);
+  if (failures < MAIL_FAILURES || !last.mail_failed_at || at - Date.parse(last.mail_failed_at) > JOB_ERROR_MS)
+    return null;
+  return `${failures} emails in a row could not be sent, the last at ${last.mail_failed_at}; one last went out at ${last.mail_ok_at ?? "no time"}`;
+}
+
+/** The website's own address in a problem: its emails are Rally's (applications, stopped groups, codes). */
+export const WEBSITE = "website";
 
 /** Every group and the directory. `more`: there are more groups than one request can ask. */
 export async function checkGroups(
@@ -126,7 +143,35 @@ export async function checkGroups(
   } catch (err) {
     problems.push({ group: DIRECTORY_NAME, what: "upgrade", detail: said(err) });
   }
+  try {
+    const { results } = await env.DB.prepare(`SELECT key, value FROM settings WHERE key IN (${MAIL})`).all<{
+      key: string;
+      value: string;
+    }>();
+    const mail = mailTrouble(Object.fromEntries(results.map((r) => [r.key, r.value])), at);
+    if (mail) problems.push({ group: WEBSITE, what: "email", detail: mail });
+  } catch (err) {
+    problems.push({ group: WEBSITE, what: "email", detail: said(err) });
+  }
   for (let i = 0; i < rows.length; i += AT_ONCE)
     problems.push(...(await Promise.all(rows.slice(i, i + AT_ONCE).map((g) => checkGroup(env, g, at)))).flat());
   return { checked: rows.length + 1, problems, more };
+}
+
+/** How many groups a week's rehearsal of getting data back takes on, besides the directory. */
+export const DRILL_GROUPS = 10;
+const WEEK = 7 * 24 * HOUR;
+
+/**
+ * Whose backup the weekly rehearsal brings back (groupBackup.ts drill): the directory every week, and
+ * the groups in turn, so many a week, so that each one's own backup is proven to open and to hold its
+ * data. With ten groups or fewer that is every group every week.
+ */
+export async function drillList(env: BackupEnv, at = Date.now(), atMost = DRILL_GROUPS): Promise<string[]> {
+  if (!env.DIRECTORY) return [];
+  const { results } = await directory(env).prepare("SELECT id FROM groups ORDER BY id").all<{ id: string }>();
+  const ids = results.map((g) => g.id);
+  if (ids.length <= atMost) return [DIRECTORY_NAME, ...ids];
+  const from = (Math.floor(at / WEEK) * atMost) % ids.length;
+  return [DIRECTORY_NAME, ...Array.from({ length: atMost }, (_, i) => ids[(from + i) % ids.length]!)];
 }

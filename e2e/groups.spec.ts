@@ -925,3 +925,49 @@ test("我的 › 退出所有设备 asks first, then ends Rally's sign-in and th
   await dialog.getByRole("button", { name: "确定" }).click();
   await expect.poll(() => asked).toEqual(["POST /logout?own=1&all=1", 'POST /api/auth/logout {"everywhere":true}']);
 });
+
+test("管理 › 健康 says what the check of all groups found, names the group, and checks again", async ({ page }) => {
+  await serve(page, "super");
+  const health = {
+    on: true,
+    check: {
+      at: "2026-12-24T13:23:00Z",
+      checked: 5,
+      more: false,
+      total: 1,
+      problems: [
+        {
+          what: "backup",
+          detail: "the last weekly backup is from 2026-12-10",
+          where: "group",
+          slug: "sv-weekend",
+          name: application.groupName,
+        },
+      ],
+    },
+    drills: {
+      last: "2026-12-21T11:41:00Z",
+      done: 4,
+      groups: 5,
+      failed: [{ at: "2026-12-21T11:41:00Z", where: "directory", slug: null, name: null }],
+    },
+  };
+  let checks = 0;
+  await page.route("**/api/groups/health", (r) => r.fulfill({ json: health }));
+  await page.route("**/api/groups/health/check", (r) => {
+    checks++;
+    health.check = { ...health.check, total: 0, problems: [] };
+    return r.fulfill({ json: health });
+  });
+  await page.goto("/groups/manage/site");
+  await page.getByRole("link", { name: "健康" }).click();
+  await expect(page.getByText("12/24 05:23 检查了 4 个群和群目录。")).toBeVisible();
+  const row = page.getByRole("link", { name: new RegExp(application.groupName) });
+  await expect(row).toContainText("每周备份没有按时做");
+  await expect(row).toHaveAttribute("href", "/groups/manage/groups/sv-weekend");
+  await expect(page.getByText("4 / 5")).toBeVisible();
+  await expect(page.locator(".set-label", { hasText: "的演练没有成功" })).toContainText("群目录");
+  await page.getByRole("button", { name: "现在检查" }).click();
+  await expect(page.getByText("都正常")).toBeVisible();
+  expect(checks).toBe(1);
+});

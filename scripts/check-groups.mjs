@@ -8,11 +8,12 @@ import { fileURLToPath } from "node:url";
 import { signed } from "./group-ops.mjs";
 import { groupBackupKey } from "./open-group-backup.mjs";
 
-export const KINDS = ["upgrade", "backup", "jobs"];
+export const KINDS = ["upgrade", "backup", "jobs", "email"];
 const SAYS = {
   upgrade: "数据库升级失败，这个群现在打不开",
   backup: "每周备份没有按时做",
   jobs: "定时任务（催款、截止、提醒）有问题",
+  email: "邮件连续发不出去",
 };
 /** Lines in one message: Telegram takes 4096 characters. */
 const LINES = 20;
@@ -25,7 +26,10 @@ export function message({ origin, when, checked, problems, more, link }) {
   const host = new URL(origin).host;
   const lines = problems
     .slice(0, LINES)
-    .map((p) => `· ${p.group === "directory" ? "群目录" : `/g/${p.group}`}：${SAYS[p.what] ?? p.what}（${p.detail}）`);
+    .map(
+      (p) =>
+        `· ${p.group === "directory" ? "群目录" : p.group === "website" ? "网站自己" : `/g/${p.group}`}：${SAYS[p.what] ?? p.what}（${p.detail}）`,
+    );
   if (problems.length > LINES) lines.push(`…还有 ${problems.length - LINES} 条`);
   if (more) lines.push("群太多，这次没有全部检查到。");
   return [`⚠️ ${host} ${when}检查了 ${checked - 1} 个群和群目录，有 ${problems.length} 个问题：`, ...lines, link]

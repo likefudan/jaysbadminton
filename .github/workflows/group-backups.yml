@@ -22,7 +22,7 @@ on:
         options: [drill, backup, restore, rewind]
         default: drill
       group:
-        description: "main (the test site's own), a group's id, or directory (the list of all groups). Empty: main on the test site, directory on the other"
+        description: "main (the test site's own), a group's id, directory (the list of all groups), or all (drill on groups: the directory and this week's groups). Empty: main on the test site, directory on the other"
         type: string
       name:
         description: "restore: the file's name in the bucket, <group>/<time>.json.gz.enc"
@@ -65,14 +65,15 @@ jobs:
           AT: ${{ inputs.at }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
 
-  # The website of all groups: every week the directory, the one thing all groups depend on.
+  # The website of all groups: every week the directory, the one thing all groups depend on, and the
+  # groups in turn, ten a week (drillList in src/worker/groupCheck.ts). By hand: one group, or "all".
   groups:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.site == 'groups')
     concurrency: release
     runs-on: ubuntu-latest
     env:
       ACTION: ${{ inputs.action || 'drill' }}
-      GROUP: ${{ inputs.group || 'directory' }}
+      GROUP: ${{ inputs.group || (github.event_name == 'schedule' && 'all') || 'directory' }}
     steps:
       - if: inputs.action == 'restore' || inputs.action == 'rewind'
         env:

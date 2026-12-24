@@ -1,6 +1,6 @@
 import type { ApprovalEmailStatus } from "../shared/types";
 import type { Env } from "./env";
-import { now } from "./db";
+import { now, setSetting } from "./db";
 import { memberLink, requireMember, revealMemberToken, type MemberRow } from "./members";
 import { type BotLang, bt } from "./botLang";
 import { escapeHtml, sendToAdmins, sendToOwner } from "./telegram";
@@ -37,6 +37,26 @@ export async function sendEmail(
   mail: { to: string; subject: string; text: string; key: string },
 ): Promise<SendResult> {
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return "not_configured";
+  const result = await post(env, mail);
+  // For the check of all groups (groupCheck.ts): emails that stop going out show nowhere else.
+  await noteMail(env.DB, result === "sent").catch((err) => console.error("noting an email failed:", err));
+  return result;
+}
+
+/** When the last email went out, when one last failed, and how many failed in a row since one went. */
+export const MAIL_KEYS = ["mail_ok_at", "mail_failed_at", "mail_failures"] as const;
+const noteMail = (db: D1Database, ok: boolean) =>
+  ok
+    ? db.batch([setSetting(db, "mail_ok_at", now()), setSetting(db, "mail_failures", "0")])
+    : db.batch([
+        setSetting(db, "mail_failed_at", now()),
+        db.prepare(
+          `INSERT INTO settings (key, value) VALUES ('mail_failures', '1')
+           ON CONFLICT (key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)`,
+        ),
+      ]);
+
+async function post(env: Env, mail: { to: string; subject: string; text: string; key: string }): Promise<SendResult> {
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",

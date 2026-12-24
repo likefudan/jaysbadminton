@@ -431,6 +431,14 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你的帳號沒有信箱，請聯絡網站維護者",
     en: "Your account has no email address. Please contact the site's maintainer",
   },
+  "刚检查过，请等一分钟再试": {
+    tw: "剛檢查過，請等一分鐘再試",
+    en: "It was just checked. Please wait a minute and try again",
+  },
+  "这个网站没有打开备份，不能检查": {
+    tw: "這個網站沒有開啟備份，不能檢查",
+    en: "This website has no backups turned on, so there is nothing to check",
+  },
   "刚发过验证码，请等一分钟再试": {
     tw: "剛發過驗證碼，請等一分鐘再試",
     en: "A code was just sent. Please wait a minute and try again",

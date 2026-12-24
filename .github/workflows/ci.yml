@@ -394,6 +394,13 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       - run: node scripts/site-config.mjs groups-test
+      # As before a release of the website of all groups (scripts/rehearse-upgrade.mjs), with the test site's
+      # own backups: every push to main tries the step that a release depends on.
+      - name: Rehearse the upgrade on the groups' backups
+        run: node scripts/rehearse-upgrade.mjs
+        env:
+          SITE: groups-test
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
       - run: npx wrangler d1 migrations apply DB --remote --config "$CONFIG"
       - name: The bucket for the groups' backups
         run: |
@@ -591,6 +598,15 @@ jobs:
       - name: Back up the site's database
         run: scripts/backup-db.sh "jaysbadminton-${{ matrix.site }}-${GITHUB_REF_NAME}-$(date -u +%Y%m%dT%H%M%SZ)" --config "$CONFIG"
         env:
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+      # The code about to go live, on a local server, with the newest backup of the directory and of each
+      # group: a migration that fails on their real rows stops the release here, before anything changes
+      # (scripts/rehearse-upgrade.mjs). Nothing of the rows is printed, and the copies are deleted.
+      - name: Rehearse the upgrade on the groups' backups
+        if: env.GROUPS_SITE == 'true'
+        run: node scripts/rehearse-upgrade.mjs
+        env:
+          SITE: ${{ matrix.site }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
       - run: npx wrangler d1 migrations apply DB --remote --config "$CONFIG"
       # Its groups are in Durable Objects, not D1 (src/worker/groupBackup.ts).

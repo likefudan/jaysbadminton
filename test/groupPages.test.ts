@@ -222,6 +222,11 @@ describe("applying to start a group, and deciding it", () => {
     expect(busy).toMatchObject({ activity: "active", figures: { came: 5 } });
     expect(busy.figures).not.toHaveProperty("unpaid");
     expect((await boss("/all/busy")).data.figures).toMatchObject({ came: 5, unpaid: 2 });
+    // 管理 › 健康 is for who runs the website. Where the tests run nothing has been checked yet.
+    expect((await lily("/health")).status).toBe(403);
+    expect((await lily("/health/check", {})).status).toBe(403);
+    expect((await boss("/health")).data).toMatchObject({ check: null, drills: { last: null, failed: [] } });
+    expect((await boss("/manage")).data.trouble).toBe(0);
     // The rise is said on the group's page to who runs the website; 知道了 takes it off what waits, for the month.
     expect(busy).not.toHaveProperty("rising");
     expect((await boss("/all/busy")).data.rising).toBe(true);
