@@ -11,6 +11,7 @@ import { addMessages, fmtDay, t, tk } from "../lang";
 import { signInError } from "./Account";
 import { ACTIVITY, Estimate, GroupFigures, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "./Figures";
 import { type Application, sizeText } from "./Groups";
+import { GroupLimit, SiteAi, SiteLimits, SiteSettings } from "./ManageSettings";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 
 /**
@@ -40,6 +41,8 @@ interface Home {
   ai?: Spent;
   /** Groups whose AI cost shot up. */
   rising?: { slug: string; name: string }[];
+  /** The month's AI budget, and whether spending is near it (80%) or over. */
+  budget?: { limit: number; level: "near" | "over" | null } | null;
 }
 const waitingIn = (h: Home) => h.pending + (h.flags?.length ?? 0) + (h.rising?.length ?? 0);
 const tabsOf = (h: Home): TabsAt => ({ on: "manage", rally: h.rally, waiting: waitingIn(h) });
@@ -121,6 +124,12 @@ export function Manage(props: { section?: string; id?: string }) {
   if (section === "ai" && boss) return <AiUse {...at} />;
   if (section === "reviewers" && boss) return <Reviewers {...at} />;
   if (section === "log" && boss) return <Log {...at} />;
+  if (section === "settings" && boss) {
+    const page = { tabs: tabsOf(home.data), reload };
+    return id === "ai" ? <SiteAi {...page} /> : id === "limits" ? <SiteLimits {...page} /> : <SiteSettings {...page} />;
+  }
+  if (section === "limit" && id && boss)
+    return <GroupLimit key={id} tabs={tabsOf(home.data)} reload={reload} slug={id} />;
   return boss ? <BossHome {...at} /> : <ReviewerHome {...at} />;
 }
 interface At {
@@ -167,6 +176,16 @@ function BossHome({ home }: At) {
           </div>
         </>
       )}
+      {home.budget?.level && (
+        <div class="rl-list">
+          <Row
+            bad={home.budget.level === "over"}
+            label={home.budget.level === "over" ? t("本月 AI 花销超过预算了") : t("本月 AI 花销快到预算了")}
+            sub={t("已花 {spent}，预算 {limit}", { spent: usd(home.ai?.cost ?? null), limit: usd(home.budget.limit) })}
+            href={`${ROOT}/ai`}
+          />
+        </div>
+      )}
       <Head title={t("总览")} />
       <div class="rl-nums">
         <div>
@@ -192,6 +211,7 @@ function BossHome({ home }: At) {
         <Row label={t("建群申请")} href={`${ROOT}/applications`} />
         <Row label={t("审核员")} end={t("{n} 位", { n: home.reviewers ?? 0 })} href={`${ROOT}/reviewers`} />
         <Row label={t("操作记录")} href={`${ROOT}/log`} />
+        <Row label={t("全站设置")} href={`${ROOT}/settings`} />
       </div>
     </Screen>
   );
@@ -750,6 +770,9 @@ interface GroupDetail {
   application: { id: number; at: string; by: string | null } | null;
   stopped: { at: string; by: string | null; reason: string | null } | null;
   notes: Note[];
+  /** Its own AI limit a day (0: off), or null as every group's, which is `siteCap`. */
+  aiCap: number | null;
+  siteCap: number;
 }
 const groupApi = (slug: string) => `/api/groups/all/${encodeURIComponent(slug)}`;
 
@@ -815,6 +838,17 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
               <>
                 <Head title={t("管理")} />
                 <div class="rl-list">
+                  <Row
+                    label={t("AI 上限")}
+                    end={
+                      g.aiCap === 0
+                        ? t("已关掉 AI")
+                        : g.aiCap
+                          ? t("每天 {n} 张，单独设的", { n: g.aiCap })
+                          : t("每天 {n} 张", { n: g.siteCap })
+                    }
+                    href={`${ROOT}/limit/${g.slug}`}
+                  />
                   {g.stopped ? (
                     <Row
                       label={t("恢复这个群")}
@@ -1033,6 +1067,10 @@ const DID: Record<string, string> = {
   handled: tk("{who} 处理了「{name}」的标记"),
   add_reviewer: tk("{who} 请 {name} 当审核员"),
   remove_reviewer: tk("{who} 不再让 {name} 当审核员"),
+  ai_models: tk("{who} 改了 AI 模型"),
+  ai_cap: tk("{who} 改了 AI 上限"),
+  ai_budget: tk("{who} 改了 AI 预算"),
+  group_cap: tk("{who} 改了「{name}」的 AI 上限"),
 };
 function Log({ home }: At) {
   const [list] =

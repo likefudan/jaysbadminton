@@ -167,7 +167,7 @@ export function GroupFigures({ f }: { f: Figures }) {
           {[
             t("识别了 {n} 张照片", { n: many(now?.photos ?? 0) }),
             spent.tokens > 0 && t("{n} token", { n: short(spent.tokens) }),
-            t("每天上限 {n} 张", { n: many(f.cap) }),
+            f.cap === 0 ? t("AI 已关闭") : t("每天上限 {n} 张", { n: many(f.cap) }),
           ]
             .filter(Boolean)
             .join(" · ")}

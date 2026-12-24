@@ -828,3 +828,29 @@ html:has(.rl-night) body {
 .rl-card > * + h3 {
   margin-top: 18px;
 }
+/* 全站设置: a pick of three (platform, effort, model) */
+.rl-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+.rl-selects select {
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--rl-soft);
+  color: var(--rl-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+.rl-selects .whole {
+  grid-column: 1 / -1;
+}
+.rl-card > .rl-pick + .muted,
+.rl-card > .rl-pick + .field {
+  margin-top: 12px;
+}

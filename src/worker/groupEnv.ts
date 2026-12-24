@@ -3,6 +3,7 @@ import type { Env } from "./env";
 import { groupDb, withStore } from "./groupDb";
 import { hmac } from "./lib/crypto";
 import { movedTo } from "./moved";
+import { siteSettingsOf } from "./siteSettings";
 
 /*
  * One website, every group (Ke Li 2026-12-23): a group's pages and API are the usual ones under
@@ -46,6 +47,7 @@ export async function groupEnv(
     ...env,
     DB: groupDb(env.GROUPS!, group.id),
     SESSIONS: env.DB,
+    SITE_SETTINGS: siteSettingsOf(directory(env), group.id),
     GROUP: { id: group.id, slug: group.slug, ...(group.suspended_at && { suspended: true }) },
     SITE_ORIGIN: `${new URL(env.SITE_ORIGIN).origin}/g/${group.slug}`,
     SITE_NAME: group.name,

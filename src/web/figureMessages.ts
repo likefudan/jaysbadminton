@@ -36,4 +36,5 @@ export const FIGURE_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "超級管理員和審核員在 Rally 看到的，就是這一頁的數字。",
     en: "The super admin and the reviewers of Rally see these same figures.",
   },
+  "AI 已关闭": { tw: "AI 已關閉", en: "AI is off" },
 };

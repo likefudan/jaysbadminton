@@ -149,7 +149,11 @@ export type Did =
   | "note"
   | "handled"
   | "add_reviewer"
-  | "remove_reviewer";
+  | "remove_reviewer"
+  | "ai_models"
+  | "ai_cap"
+  | "ai_budget"
+  | "group_cap";
 
 export const log = (db: D1Database, by: string, what: Did, subject: string, detail: string | null = null) =>
   db

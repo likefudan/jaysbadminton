@@ -262,8 +262,9 @@ function AdvancedCards(props: { base: string; readOnlySheets?: boolean; openShee
             <IdleAlertCard base={props.base} initial={v} />
             <QueueViewCard base={props.base} initial={v} />
             <QueueDayCard base={props.base} initial={v} />
-            <AiCard base={props.base} initial={v.ai} />
-            <AiCapCard base={props.base} initial={v.aiDaily} />
+            {/* On the website of all groups both are set for every group, in Rally's 管理. */}
+            {!v.aiCentral && <AiCard base={props.base} initial={v.ai} />}
+            {!v.aiCentral && <AiCapCard base={props.base} initial={v.aiDaily} />}
             <ShortcutCard base={props.base} initial={v} />
             <DaysCard base={props.base} initial={v} />
             <LikesCard base={props.base} initial={v} />
@@ -1036,6 +1037,7 @@ interface GeneralSettings {
   calorieShortcut: { url: string; version: number };
   ai: Record<AiUse, AiPicks>;
   aiDaily: AiDaily;
+  aiCentral?: boolean;
   venmoUsername: string;
   venmoEmail: string;
   zelleAccount: string;
