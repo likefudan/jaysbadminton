@@ -1,11 +1,17 @@
 import { Card, Page } from "../components";
+import { BASE } from "../base";
 import { currentLang, t } from "../i18n";
 import { useSiteTitle } from "../site";
 import { type LegalDoc, PRIVACY, TERMS } from "./legalText";
 
 function LegalPage(props: { title: string; doc: LegalDoc }) {
   const site = useSiteTitle();
-  const fill = (s: string) => s.split("{site}").join(site).split("{host}").join(location.host);
+  const fill = (s: string) =>
+    s
+      .split("{site}")
+      .join(site)
+      .split("{host}")
+      .join(location.host + BASE);
   return (
     <Page title={props.title} subtitle={props.doc.updated}>
       <Card>
