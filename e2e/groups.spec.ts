@@ -1332,3 +1332,35 @@ test("someone in more groups than Rally is given is told how many are not shown"
   await page.getByRole("navigation").getByRole("link", { name: "活动", exact: true }).click();
   await expect(page.getByText(/还有 3 个没有显示/)).toBeVisible();
 });
+
+test("the super admin writes an announcement to every Owner, after being asked once more", async ({ page }) => {
+  await serve(page, "super");
+  const past: unknown[] = [];
+  const sent: unknown[] = [];
+  await page.route("**/api/groups/announce", (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: { owners: 4, past } });
+    const said = r.request().postDataJSON();
+    sent.push(said);
+    past.unshift({ id: 1, at: "2026-12-24T10:00:00.000Z", ...said });
+    return r.fulfill({ json: { to: 4, sent: 4 } });
+  });
+  await page.goto("/groups/manage/site");
+  await page.getByRole("link", { name: "给群主发公告" }).click();
+  await expect(page.getByText(/一共 4 位/)).toBeVisible();
+  const send = page.getByRole("button", { name: "发送", exact: true });
+  await expect(send).toBeDisabled();
+  await page.getByLabel("标题").fill("条款更新");
+  await page.getByLabel("内容").fill("1 月 1 日起条款有变化。\n请看使用条款。");
+  await send.click();
+  const sure = page.getByRole("alertdialog");
+  await expect(sure).toContainText("发给 4 位群主？发出去就收不回来。");
+  await sure.getByRole("button", { name: "取消" }).click();
+  expect(sent).toEqual([]);
+  await send.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "确定" }).click();
+  await expect(page.getByRole("status")).toHaveText("已发给 4 位群主。");
+  expect(sent).toEqual([{ subject: "条款更新", text: "1 月 1 日起条款有变化。\n请看使用条款。" }]);
+  // The form is empty again, and what was sent shows below.
+  await expect(page.getByLabel("标题")).toHaveValue("");
+  await expect(page.getByRole("heading", { name: "条款更新" })).toBeVisible();
+});
