@@ -681,6 +681,10 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   这个网站不能删除群: { tw: "這個網站不能刪除群", en: "Groups can't be deleted on this site" },
   请选择时区: { tw: "請選擇時區", en: "Please choose a time zone" },
   这个网站的时区不能改: { tw: "這個網站的時區不能改", en: "This site's time zone can't be changed" },
+  "最近两次申请都没有通过，请过几天再申请": {
+    tw: "最近兩次申請都沒有通過，請過幾天再申請",
+    en: "Your last two applications were not approved. Please apply again in a few days.",
+  },
   这个群还没有群主: { tw: "這個群還沒有群主", en: "This group has no Owner yet" },
   只能交给这个群现在的管理员: {
     tw: "只能交給這個群現在的管理員",

@@ -9,7 +9,7 @@ import { Field, LinkCard, useAction } from "../components";
 import { ask } from "../ask";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
-import { addMessages, t, tk } from "../lang";
+import { addMessages, fmtInstant, t, tk } from "../lang";
 import { appRallyBounce, capApp } from "../native";
 import { signInError } from "./Account";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
@@ -58,6 +58,8 @@ interface Home {
   manages?: boolean;
   groups: { slug: string; name: string; color: string; next: string | null; pending: boolean; stopped: boolean }[];
   application: Application | null;
+  /** Refused twice of late: from when they may apply again. */
+  applyAfter?: string | null;
   waiting: number;
 }
 const tabsOf = (me: Home, on: "groups" | "events" | "me"): TabsAt => ({
@@ -248,6 +250,8 @@ function Apply(props: { me: Home; onDone: () => void }) {
     if (!(await ask(t("撤回「{name}」的建群申请？群号不再为你留着。", { name: waits!.groupName })))) return;
     if (await run(() => api("/api/groups/apply/withdraw", {}))) props.onDone();
   }
+  // Refused twice of late: not before this moment (what waits can still be changed).
+  const later = !waits && props.me.applyAfter ? props.me.applyAfter : null;
   const swatch = THEMES.find((x) => x.id === theme)!.swatch;
   return (
     <Screen
@@ -378,7 +382,14 @@ function Apply(props: { me: Home; onDone: () => void }) {
           </label>
         </div>
         <Oops error={error} />
-        <button type="submit" class="button block" disabled={busy || !groupName.trim() || !slug || !!problem}>
+        {later && (
+          <p class="error">{t("最近两次申请都没有通过。{date} 之后可以再申请。", { date: fmtInstant(later) })}</p>
+        )}
+        <button
+          type="submit"
+          class="button block"
+          disabled={busy || !groupName.trim() || !slug || !!problem || !!later}
+        >
           {busy ? t("提交中…") : waits ? t("重新提交") : t("提交申请")}
         </button>
         {waits && (

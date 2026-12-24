@@ -96,12 +96,14 @@ describe("a group from one application", () => {
     // While it waits it is theirs to change: the 群号 stays theirs, and one waits, not two.
     expect((await kevin("/api/groups/address?slug=one-step")).data.problem).toBeNull();
     expect((await kevin("/api/groups/apply", { ...FORM, intro: "改过的" })).status).toBe(400);
+    const told = mails.length;
     const changed = (await kevin("/api/groups/apply", { ...FORM, intro: "改过的", replace: true })).data;
     expect(changed).toMatchObject({ status: "pending", groupSlug: "one-step", intro: "改过的" });
     expect(changed.id).not.toBe(sent.id);
     const waiting = async () => (await boss("/api/groups/applications")).data.map((a: { id: number }) => a.id);
     expect(await waiting()).toEqual([changed.id]);
-    expect(mails.at(-1)!.text).toContain("改过的");
+    // The reviewers were emailed a moment ago: no second email within the hour, 管理 shows what waits now.
+    expect(mails.length).toBe(told);
     // A change that can't be taken leaves the one that waits.
     expect((await kevin("/api/groups/apply", { ...FORM, slug: "x", replace: true })).status).toBe(400);
     expect(await waiting()).toEqual([changed.id]);

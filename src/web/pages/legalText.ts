@@ -85,7 +85,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         body: [
           [
             "成员资料和活动记录：在你是成员期间一直保存。",
-            "Rally约球 的账号记录：只要你还是某个群的成员，或者提交过建群申请，就一直保存；你不再属于任何一个群、也没有申请记录时，账号记录随之删除。",
+            "Rally约球 的账号记录：只要你还是某个群的成员，或者提交过建群申请，就一直保存；你不再属于任何一个群、也没有申请记录时，账号记录随之删除；登录后一直没有加入任何群、也没有申请过建群的，90 天后删除。",
             "建群申请、改名申请、对群的备注和「管理」里的操作记录（Rally约球）：一直保存，用来说明一个群是怎么建的、谁批准的、为什么被停用。被停用的群，资料原样保留，可以恢复；停用满 90 天仍没有恢复的，超级管理员确认后永久删除，包括它的备份。停用时、到期前 30 天和前 7 天会发邮件提醒群主导出资料。删除后只留下群号和编号，不再给别的群使用。",
             "卡路里：保存到你自己删除为止，删除后立即从网站移除。",
             "球场排队：球馆账号（用户名和密码）、登记的球场和照片识别结果只在这场活动期间保存，活动结束 3 小时后（排队卡片消失时）全部删除。",
@@ -183,7 +183,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         body: [
           [
             "成員資料和活動記錄：在你是成員期間一直保存。",
-            "Rally約球 的帳號記錄：只要你還是某個群的成員，或者提交過建群申請，就一直保存；你不再屬於任何一個群、也沒有申請記錄時，帳號記錄隨之刪除。",
+            "Rally約球 的帳號記錄：只要你還是某個群的成員，或者提交過建群申請，就一直保存；你不再屬於任何一個群、也沒有申請記錄時，帳號記錄隨之刪除；登入後一直沒有加入任何群、也沒有申請過建群的，90 天後刪除。",
             "建群申請、改名申請、對群的備註和「管理」裡的操作記錄（Rally約球）：一直保存，用來說明一個群是怎麼建的、誰核准的、為什麼被停用。被停用的群，資料原樣保留，可以恢復；停用滿 90 天仍沒有恢復的，超級管理員確認後永久刪除，包括它的備份。停用時、到期前 30 天和前 7 天會寄信提醒群主匯出資料。刪除後只留下群號和編號，不再給別的群使用。",
             "卡路里：保存到你自己刪除為止，刪除後立即從網站移除。",
             "球場排隊：球館帳號（使用者名稱和密碼）、登記的球場和照片辨識結果只在這場活動期間保存，活動結束 3 小時後（排隊卡片消失時）全部刪除。",
@@ -281,7 +281,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         body: [
           [
             "Member details and event records: for as long as you are a member.",
-            "Your Badminton Rally account record: for as long as you are a member of any group or have applied to start one; once you are in no group and have no application on record, it is deleted.",
+            "Your Badminton Rally account record: for as long as you are a member of any group or have applied to start one; once you are in no group and have no application on record, it is deleted, and one that never joined a group or applied for one is deleted after 90 days.",
             'Applications to start or rename a group, memos on groups and the record of what was done under "Manage" (Badminton Rally): kept, to show how a group came to be, who approved it and why it was stopped. A stopped group\'s data stays as it is and the group can be opened again; one that has been stopped for 90 days is deleted for good, backups included, once the super admin confirms it. The owner is emailed to export the data when the group is stopped and again 30 and 7 days before the 90 days are up. After that only its group ID and number remain, and they are never given to another group.',
             "Calories: until you delete them; deleting removes them from the site at once.",
             "Court queue: gym accounts (usernames and passwords), recorded courts and what photos showed are kept only for the event, and all deleted 3 hours after it ends (when the queue card goes away).",

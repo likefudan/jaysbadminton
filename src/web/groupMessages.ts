@@ -872,4 +872,8 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "{who} 給「{name}」指定了新群主",
     en: "{who} named a new Owner for “{name}”",
   },
+  "最近两次申请都没有通过。{date} 之后可以再申请。": {
+    tw: "最近兩次申請都沒有通過。{date} 之後可以再申請。",
+    en: "Your last two applications were not approved. You can apply again after {date}.",
+  },
 };
