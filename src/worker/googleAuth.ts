@@ -468,7 +468,9 @@ googleRoutes.post("/app", async (c) => {
 const ENTER_COOKIE = "__Host-enter";
 googleRoutes.get("/hub", async (c) => {
   const to = c.req.query("next") ?? "";
-  const next = /^\/(me|groups(\/(apply|create|manage|join|looks))?|admin\/google|e\/[\w-]+)$/.test(to) ? to : "/me";
+  const next = /^\/(me|groups(\/(apply|create|manage|join|looks|push))?|admin\/google|e\/[\w-]+)$/.test(to)
+    ? to
+    : "/me";
   const open = () => c.redirect(basePath(c.env) + next);
   const number = getCookie(c, ENTER_COOKIE);
   deleteCookie(c, ENTER_COOKIE, { path: "/", secure: true });

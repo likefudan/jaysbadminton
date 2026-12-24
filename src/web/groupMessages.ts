@@ -486,4 +486,27 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "{who} 改了 AI 预算": { tw: "{who} 改了 AI 預算", en: "{who} changed the AI budget" },
   "{who} 改了「{name}」的 AI 上限": { tw: "{who} 改了「{name}」的 AI 上限", en: "{who} changed {name}'s AI limit" },
   测试站: { tw: "測試站", en: "Test site" },
+  // Rally's 我的 › 推送通知
+  打开推送通知: { tw: "開啟推播通知", en: "Turn on notifications" },
+  "新活动开始报名、别人帮你改了报名、账单出来时，第一时间知道。": {
+    tw: "新活動開始報名、別人幫你改了報名、帳單出來時，第一時間知道。",
+    en: "Know right away when a new event opens, someone changes your sign-up, or your bill is ready.",
+  },
+  "iPhone / iPad 需要先把网站添加到主屏幕，然后从主屏幕的图标打开，再回到这里开启。": {
+    tw: "iPhone / iPad 需要先把網站加入主畫面，然後從主畫面的圖示開啟，再回到這裡開啟。",
+    en: "On iPhone and iPad, first add the site to your Home Screen, open it from that icon, then turn this on here.",
+  },
+  "你之前拒绝了通知。请在手机或浏览器的设置里允许通知，然后刷新页面。": {
+    tw: "你之前拒絕了通知。請在手機或瀏覽器的設定裡允許通知，然後重新整理頁面。",
+    en: "You turned notifications down before. Allow them in your phone's or browser's settings, then reload this page.",
+  },
+  "每台手机或电脑要各自打开一次。": {
+    tw: "每台手機或電腦要各自開啟一次。",
+    en: "Each phone or computer is turned on by itself.",
+  },
+  接收哪些群的: { tw: "接收哪些群的", en: "From which groups" },
+  "加入一个群以后，就可以在这里打开它的推送。": {
+    tw: "加入一個群以後，就可以在這裡開啟它的推播。",
+    en: "Once you are in a group, you can turn its notifications on here.",
+  },
 };

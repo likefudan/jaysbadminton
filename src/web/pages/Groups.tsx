@@ -12,6 +12,7 @@ import { signInError } from "./Account";
 import { shortDay } from "./Figures";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 import { ScanGroup } from "./ScanGroup";
+import { useSitePush } from "../Push";
 
 /**
  * 我的群, 申请创建群 and 建群申请 (Ke Li 2026-12-23, mockups new-group/apply-board): /groups,
@@ -113,6 +114,7 @@ export function Groups(props: { page?: string }) {
     );
   if (props.page === "create") return <Create me={me} />;
   if (props.page === "join") return <Join me={me} />;
+  if (props.page === "push") return <PushPage me={me} />;
   // Rally's 我的 › 外观 (ops/src/home.ts): the groups' own choice, one for Rally and every group.
   if (props.page === "looks")
     return (
@@ -536,6 +538,84 @@ function Created(props: { slug: string; name: string; tabs: TabsAt }) {
       <a class="rl-big" href={`${at}/me`}>
         {t("进入我的群")}
       </a>
+    </Screen>
+  );
+}
+
+/**
+ * Rally's 我的 › 推送通知 (Ke Li 2026-12-24): one switch for the whole website on this phone or
+ * computer, and under it which groups' pushes are wanted.
+ */
+function PushPage(props: { me: Home }) {
+  const push = useSitePush();
+  const rally = props.me.rally;
+  const on = push.state === "on";
+  return (
+    <Screen
+      title={t("推送通知")}
+      back={[rally ? `${location.origin}/me` : "/groups", rally ? t("我的") : t("我的群")]}
+      tabs={tabsOf(props.me, rally ? "me" : "groups")}
+    >
+      {push.state === "loading" ? (
+        <p class="rl-note">{t("加载中…")}</p>
+      ) : (
+        <>
+          <div class="rl-switches">
+            <label class="switch-card">
+              <span>
+                <strong>{t("打开推送通知")}</strong>
+                <small>{t("新活动开始报名、别人帮你改了报名、账单出来时，第一时间知道。")}</small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-checked={on}
+                checked={on}
+                disabled={push.busy || (push.state !== "on" && push.state !== "off")}
+                onChange={() => push.setAll(!on)}
+              />
+            </label>
+            {push.state === "ios-install" && (
+              <p class="hint">
+                {t("iPhone / iPad 需要先把网站添加到主屏幕，然后从主屏幕的图标打开，再回到这里开启。")}
+              </p>
+            )}
+            {push.state === "unsupported" && (
+              <p class="hint">
+                {t("这个浏览器不支持推送通知（比如微信里打开的网页）。请用 Chrome、Safari 或 Edge 打开。")}
+              </p>
+            )}
+            {push.state === "denied" && (
+              <p class="hint">{t("你之前拒绝了通知。请在手机或浏览器的设置里允许通知，然后刷新页面。")}</p>
+            )}
+            <p class="muted small">{t("每台手机或电脑要各自打开一次。")}</p>
+            <Oops error={push.error ?? undefined} />
+          </div>
+          {on && push.groups.length > 0 && (
+            <>
+              <Head title={t("接收哪些群的")} />
+              <div class="rl-switches">
+                {push.groups.map((g) => (
+                  <label class="switch-card" key={g.slug}>
+                    <span>
+                      <strong>{g.name}</strong>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      aria-checked={g.on}
+                      checked={g.on}
+                      disabled={push.busy}
+                      onChange={() => push.setOne(g.slug, !g.on)}
+                    />
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+          {push.groups.length === 0 && <p class="rl-note">{t("加入一个群以后，就可以在这里打开它的推送。")}</p>}
+        </>
+      )}
     </Screen>
   );
 }

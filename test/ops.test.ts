@@ -849,6 +849,8 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(await (await as("member@x.com", "/me")).text()).toContain('href="/enter?to=%2Fgroups%2Fapply"');
     // 外观 is the groups' own, chosen on their website's page.
     expect(await (await as("member@x.com", "/me")).text()).toContain('href="/enter?to=%2Fgroups%2Flooks"');
+    // 推送通知 too: one switch for the website and one per group, on their website's page.
+    expect(await (await as("member@x.com", "/me")).text()).toContain('href="/enter?to=%2Fgroups%2Fpush"');
 
     said = { manage: { role: "reviewer", waiting: 3 }, application: { name: "<b>周末</b>", status: "approved" } };
     for (const path of ["/", "/events", "/me"]) {

@@ -345,7 +345,7 @@ export default {
     // From the home page into a group at this same address, signed in there as the same account.
     if (path === "/enter" && !here.release) {
       const to =
-        /^(\/g\/[a-z0-9-]{1,40})?(\/(?:me|groups(?:\/(?:apply|create|manage|join|looks))?|admin\/google|e\/[\w-]+))$/.exec(
+        /^(\/g\/[a-z0-9-]{1,40})?(\/(?:me|groups(?:\/(?:apply|create|manage|join|looks|push))?|admin\/google|e\/[\w-]+))$/.exec(
           url.searchParams.get("to") ?? "",
         );
       if (!to) return redirect("/");

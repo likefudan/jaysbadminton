@@ -280,6 +280,11 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "風格、強調色、深淺色，Rally 和每個群都一樣",
     en: "Style, accent and light or dark: the same in Rally and every group",
   },
+  推送通知: { tw: "推播通知", en: "Notifications" },
+  "新活动、账单出来时通知你，可以选接收哪些群的": {
+    tw: "新活動、帳單出來時通知你，可以選接收哪些群的",
+    en: "New events and your bills, from the groups you choose",
+  },
   "扫群的二维码，或者填群号。": {
     tw: "掃群的 QR code，或者填群號。",
     en: "Scan a group's QR code, or type its group ID.",
