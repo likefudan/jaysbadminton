@@ -16,6 +16,7 @@ import {
   type AiSlot,
   type AiUse,
 } from "../../shared/ai";
+import { SHORTCUT_URL_RE } from "../../shared/calories";
 import { api } from "../api";
 import { useAction } from "../components";
 import { useApi } from "../hooks";
@@ -37,6 +38,8 @@ interface Site {
   cap: number;
   /** US$ a month, or null with none. */
   budget: number | null;
+  /** The 卡路里 Shortcut every group's members install. */
+  shortcut: { url: string; version: number };
   /** Groups that are open, and how many have a limit of their own. */
   groups: number;
   own: number;
@@ -67,6 +70,13 @@ export function SiteSettings({ tabs }: Page) {
                   s.budget ? t("每月 {money}", { money: usd(s.budget) }) : t("没有设预算"),
                 ].join(" · ")}
                 href={`${HERE}/limits`}
+              />
+            </div>
+            <div class="rl-list">
+              <Row
+                label={t("卡路里快捷指令")}
+                end={t("版本 {n}", { n: s.shortcut.version })}
+                href={`${HERE}/shortcut`}
               />
             </div>
             <p class="rl-note">{t("这里改了，所有的群一起变。各群自己的设置还在各群的管理页里。")}</p>
@@ -272,6 +282,57 @@ function LimitsForm({ site, reload }: { site: Site; reload: () => void }) {
         {site.own > 0
           ? t("{n} 个群有单独设的上限，不跟着这里变。在那个群的页面里改。", { n: site.own })
           : t("某个群要多一点、少一点或者关掉 AI，在那个群的页面里单独设。")}
+      </p>
+    </form>
+  );
+}
+
+/** 卡路里快捷指令: the iCloud link members install and the version it sends, one for every group. */
+export function SiteShortcut({ tabs }: Page) {
+  const [site] = useApi<Site>("/api/groups/settings");
+  return (
+    <Screen title={t("卡路里快捷指令")} back={[HERE, t("全站设置")]} tabs={tabs}>
+      <Wait result={site}>{(s) => <ShortcutForm site={s} />}</Wait>
+    </Screen>
+  );
+}
+function ShortcutForm({ site }: { site: Site }) {
+  const [url, setUrl] = useState(site.shortcut.url);
+  const [version, setVersion] = useState(String(site.shortcut.version));
+  const [saved, setSaved] = useState(false);
+  const { busy, error, run, setError } = useAction();
+  const typed = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setSaved(false);
+  };
+  async function save(e: Event) {
+    e.preventDefault();
+    const n = wholeNumber(version, 1, 999);
+    if (n === null) return setError(t("版本号请填 1–999"));
+    if (!SHORTCUT_URL_RE.test(url.trim()))
+      return setError(t("请填 iCloud 快捷指令链接（https://www.icloud.com/shortcuts/…）"));
+    if (await run(() => api("/api/groups/settings", { shortcut: { url: url.trim(), version: n } }))) setSaved(true);
+  }
+  return (
+    <form onSubmit={save}>
+      <div class="rl-card">
+        <label class="rl-field">
+          {t("iCloud 链接")}
+          <input
+            type="url"
+            value={url}
+            autocapitalize="none"
+            onInput={(e) => typed(setUrl)((e.target as HTMLInputElement).value)}
+          />
+        </label>
+        <Number_ label={t("版本号")} value={version} onInput={typed(setVersion)} />
+      </div>
+      <Oops error={error} />
+      <button type="submit" class="rl-big" disabled={busy}>
+        {saved ? t("已保存") : t("保存")}
+      </button>
+      <p class="rl-note">
+        {t("快捷指令更新后，把新的 iCloud 链接和版本号一起填在这里。所有群的成员下次读取卡路里时，会提示安装新版。")}
       </p>
     </form>
   );

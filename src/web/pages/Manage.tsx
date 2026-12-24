@@ -11,7 +11,7 @@ import { addMessages, fmtDay, t, tk } from "../lang";
 import { signInError } from "./Account";
 import { ACTIVITY, Estimate, GroupFigures, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "./Figures";
 import { type Application, sizeText } from "./Groups";
-import { GroupLimit, SiteAi, SiteLimits, SiteSettings } from "./ManageSettings";
+import { GroupLimit, SiteAi, SiteLimits, SiteSettings, SiteShortcut } from "./ManageSettings";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 
 /**
@@ -129,7 +129,15 @@ export function Manage(props: { section?: string; id?: string }) {
   if (section === "log" && top) return <Log {...at} />;
   if (section === "settings" && boss) {
     const page = { tabs: tabsOf(home.data), reload };
-    return id === "ai" ? <SiteAi {...page} /> : id === "limits" ? <SiteLimits {...page} /> : <SiteSettings {...page} />;
+    return id === "ai" ? (
+      <SiteAi {...page} />
+    ) : id === "limits" ? (
+      <SiteLimits {...page} />
+    ) : id === "shortcut" ? (
+      <SiteShortcut {...page} />
+    ) : (
+      <SiteSettings {...page} />
+    );
   }
   if (section === "limit" && id && boss)
     return <GroupLimit key={id} tabs={tabsOf(home.data)} reload={reload} slug={id} />;
@@ -1108,6 +1116,7 @@ const DID: Record<string, string> = {
   ai_cap: tk("{who} 改了 AI 上限"),
   ai_budget: tk("{who} 改了 AI 预算"),
   group_cap: tk("{who} 改了「{name}」的 AI 上限"),
+  shortcut: tk("{who} 换了卡路里快捷指令"),
 };
 function Log({ home }: At) {
   const [list] =

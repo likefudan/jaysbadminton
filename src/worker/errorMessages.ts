@@ -583,6 +583,10 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   "请先用 Google 登录": { tw: "請先用 Google 登入", en: "Please sign in with Google first" },
   请填写正确的邮箱: { tw: "請填寫正確的信箱", en: "Enter a valid email address" },
   你没有审核的权限: { tw: "你沒有審核的權限", en: "You can't review applications" },
+  卡路里快捷指令由网站统一设置: {
+    tw: "卡路里捷徑由網站統一設定",
+    en: "The calories Shortcut is set once for the whole website",
+  },
   只有超级管理员和网站管理员能做这个操作: {
     tw: "只有超級管理員和網站管理員能做這個操作",
     en: "Only the super admin and the site admins can do this",

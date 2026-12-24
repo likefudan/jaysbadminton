@@ -48,7 +48,7 @@ import {
 } from "../billing";
 import { formatInstantZh, isDate, isTime, pacificToUtc, toPacific } from "../../shared/time";
 import { getSettings, now, setSetting } from "../db";
-import { calorieReadDays, shortcutSetting } from "../calories";
+import { calorieReadDays, readShortcut, shortcutSetting } from "../calories";
 import { likeSettings } from "../likes";
 import { scoresEnabled } from "../scores";
 import { SHORTCUT_URL_RE } from "../../shared/calories";
@@ -1021,7 +1021,7 @@ adminEventRoutes.get("/settings", async (c) => {
     settleDeadlineHours: (await settleDeadline(c.env)).hours,
     ai: await aiChoices(c.env),
     aiDaily: await aiDaily(c.env),
-    // Both are set for every group at once, in 管理: shown here, not changed.
+    // The AI and the Shortcut are set for every group at once, in 管理: not changed here.
     aiCentral: !!c.env.SITE_SETTINGS,
   });
 });
@@ -1097,11 +1097,8 @@ adminEventRoutes.post("/settings", async (c) => {
   }
   // 卡路里快捷指令: a new version is a new iCloud link, so both come together (Ke Li: no deploy for it).
   if (b.calorieShortcut !== undefined) {
-    const o = (b.calorieShortcut ?? {}) as { url?: unknown; version?: unknown };
-    const url = str(o.url).trim();
-    const v = num(o.version);
-    if (!SHORTCUT_URL_RE.test(url)) throw badRequest("请填 iCloud 快捷指令链接（https://www.icloud.com/shortcuts/…）");
-    if (!Number.isInteger(v) || v < 1 || v > 999) throw badRequest("版本号请填 1–999");
+    if (c.env.SITE_SETTINGS) throw badRequest("卡路里快捷指令由网站统一设置");
+    const { url, version: v } = readShortcut(b.calorieShortcut);
     writes.push(setSetting(c.env.DB, "calorie_shortcut_url", url));
     writes.push(setSetting(c.env.DB, "calorie_shortcut_version", String(v)));
     said.push(`卡路里快捷指令 v${v}`);

@@ -1,4 +1,4 @@
-import { SHORTCUT_INSTALL_URL, SHORTCUT_VERSION } from "../shared/calories";
+import { SHORTCUT_INSTALL_URL, SHORTCUT_URL_RE, SHORTCUT_VERSION } from "../shared/calories";
 import type { CalorieStart, MyCalories } from "../shared/types";
 import { toPacific } from "../shared/time";
 import { getSettings, now } from "./db";
@@ -20,14 +20,32 @@ export async function calorieReadDays(env: Env): Promise<number> {
   return Number.isInteger(n) && n >= 1 ? n : DEFAULT_READ_DAYS;
 }
 
-/** The Shortcut to install and its version, as set in 设置 (the built-in ones until then). */
-export async function shortcutSetting(env: Env): Promise<{ url: string; version: number }> {
-  const s = await getSettings(env.DB, ["calorie_shortcut_url", "calorie_shortcut_version"]);
+/** The Shortcut as these settings have it: the built-in one until a link and a version are set. */
+export function shortcutIn(s: Record<string, string | undefined>): { url: string; version: number } {
   const v = Number(s.calorie_shortcut_version);
   return {
     url: s.calorie_shortcut_url || SHORTCUT_INSTALL_URL,
     version: Number.isInteger(v) && v >= 1 ? v : SHORTCUT_VERSION,
   };
+}
+
+/**
+ * The Shortcut to install and its version. On the website of all groups it is one for every group,
+ * set in 管理 › 全站设置 (Ke Li 2026-12-24); a website with one group has it in its own 设置.
+ */
+export async function shortcutSetting(env: Env): Promise<{ url: string; version: number }> {
+  if (env.SITE_SETTINGS) return shortcutIn((await env.SITE_SETTINGS()).values);
+  return shortcutIn(await getSettings(env.DB, ["calorie_shortcut_url", "calorie_shortcut_version"]));
+}
+
+/** A new version is a new iCloud link, so both come together. Throws on what is neither. */
+export function readShortcut(typed: unknown): { url: string; version: number } {
+  const o = (typed ?? {}) as { url?: unknown; version?: unknown };
+  const url = typeof o.url === "string" ? o.url.trim() : "";
+  const version = typeof o.version === "number" ? o.version : Number.NaN;
+  if (!SHORTCUT_URL_RE.test(url)) throw badRequest("请填 iCloud 快捷指令链接（https://www.icloud.com/shortcuts/…）");
+  if (!Number.isInteger(version) || version < 1 || version > 999) throw badRequest("版本号请填 1–999");
+  return { url, version };
 }
 
 /** The member may read their 卡路里 for this event now: they played (signed up themselves) and it has started, up to `days` days. */

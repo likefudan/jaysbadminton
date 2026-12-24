@@ -66,6 +66,7 @@ import {
   siteBudget,
   thisMonth,
 } from "../siteSettings";
+import { readShortcut, shortcutIn } from "../calories";
 
 /*
  * 我的群, 申请创建群 and its 审批 (Ke Li 2026-12-23), on the website that will hold every group: the
@@ -303,6 +304,7 @@ groupRoutes.get("/settings", async (c) => {
     ai: aiChoicesIn(set),
     cap: siteAiCap(set),
     budget: siteBudget(set),
+    shortcut: shortcutIn(set),
     groups: groups ?? 0,
     own: own ?? 0,
   });
@@ -329,6 +331,13 @@ groupRoutes.post("/settings", async (c) => {
     const was = siteBudget(before);
     if (n !== (was ?? 0)) did.push(["ai_budget", `每月 ${was ? `$${was}` : "不设"} → ${n ? `$${n}` : "不设"}`]);
     values.ai_budget = String(n);
+  }
+  if (b.shortcut !== undefined) {
+    const { url, version } = readShortcut(b.shortcut);
+    const was = shortcutIn(before);
+    if (url !== was.url || version !== was.version) did.push(["shortcut", `v${was.version} → v${version}`]);
+    values.calorie_shortcut_url = url;
+    values.calorie_shortcut_version = String(version);
   }
   if (Object.keys(values).length) await setSiteSettings(db, values);
   for (const [what, detail] of did) await log(db, account.email, what, "", detail);

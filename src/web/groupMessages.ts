@@ -117,6 +117,19 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "4 to 30 characters: lowercase letters, numbers and - in between, a letter first. People join with it, and it can't be changed later.",
   },
   加群: { tw: "加群", en: "Join a group" },
+  "版本 {n}": { tw: "版本 {n}", en: "Version {n}" },
+  版本号: { tw: "版本號", en: "Version" },
+  "iCloud 链接": { tw: "iCloud 連結", en: "iCloud link" },
+  "版本号请填 1–999": { tw: "版本號請填 1–999", en: "The version must be 1–999" },
+  "请填 iCloud 快捷指令链接（https://www.icloud.com/shortcuts/…）": {
+    tw: "請填 iCloud 捷徑連結（https://www.icloud.com/shortcuts/…）",
+    en: "Enter an iCloud Shortcut link (https://www.icloud.com/shortcuts/…)",
+  },
+  "快捷指令更新后，把新的 iCloud 链接和版本号一起填在这里。所有群的成员下次读取卡路里时，会提示安装新版。": {
+    tw: "捷徑更新後，把新的 iCloud 連結和版本號一起填在這裡。所有群的成員下次讀取卡路里時，會提示安裝新版。",
+    en: "After the Shortcut changes, enter its new iCloud link and version here together. Members of every group are asked to install it the next time they read their calories.",
+  },
+  "{who} 换了卡路里快捷指令": { tw: "{who} 換了卡路里捷徑", en: "{who} changed the calories Shortcut" },
   "填群主或群友告诉你的群号。": {
     tw: "填群主或群友告訴你的群號。",
     en: "Enter the group ID someone in the group gave you.",
