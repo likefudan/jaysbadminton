@@ -116,3 +116,35 @@ test("beside the 总入口, a signed-in member has the way back to all groups", 
   await page.goto(`${G}/me`);
   await expect(page.locator("a.sp-group")).toHaveAttribute("href", new URL("/", page.url()).href);
 });
+
+test("a group's 管理 ends with the other groups its admin runs and, with a role, the whole site's", async ({
+  page,
+}) => {
+  await serve(page, true);
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  const mine = {
+    role: "admin" as string | null,
+    waiting: 3,
+    groups: [
+      { slug: "sv-weekend", name: "Sunnyvale 周末羽毛球", role: "owner", pending: false, stopped: false },
+      { slug: "early-birds", name: "早鸟", role: "admin", pending: false, stopped: false },
+      { slug: "friends", name: "只是成员", role: "member", pending: false, stopped: false },
+    ],
+  };
+  // The website's own answer, asked beside the group and not of it.
+  await page.route(/^[^?]*:\d+\/api\/groups$/, (r) => r.fulfill({ json: mine }));
+  await page.goto(`${G}/admin/google?tab=settings`);
+  await expect(page.getByRole("link", { name: "早鸟" })).toHaveAttribute("href", /\/g\/early-birds\/admin\/google$/);
+  await expect(page.getByRole("link", { name: /全站管理.*3/ })).toHaveAttribute("href", /\/groups\/manage\/site$/);
+  await expect(page.getByText("只是成员")).toHaveCount(0);
+
+  // Without a role above the groups and with no other group: nothing more.
+  mine.role = null;
+  mine.groups.splice(1, 1);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "设置" }).first()).toBeVisible();
+  await expect(page.getByText("全站管理")).toHaveCount(0);
+  await expect(page.getByText("我管理的其他群")).toHaveCount(0);
+});

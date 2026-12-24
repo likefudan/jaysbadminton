@@ -1598,6 +1598,31 @@ dl.kv dd {
   text-align: left;
   cursor: pointer;
 }
+a.menu-row {
+  text-decoration: none;
+}
+/* Under a group's 设置: the other groups this person runs, and 全站管理 (AdminBeyond.tsx). */
+.beyond-title {
+  margin: 22px 4px 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.menu-row .tab-count {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
 .menu-row small {
   display: block;
   color: var(--muted);

@@ -126,6 +126,9 @@ describe("making a group", () => {
     const id = members.find((m) => m.username === "Lily")!.id;
     expect((await kevin(`${G}/api/admin/google/members/${id}/approve`, {})).status).toBe(200);
     expect(await mine(lily)).toMatchObject([{ pending: false }]);
+    // 管理 is theirs who run a group, not a member's.
+    expect((await kevin("/api/groups")).data.manages).toBe(true);
+    expect((await lily("/api/groups")).data.manages).toBe(false);
   });
 
   it("is looked after in 管理: figures, notes and flags, and nobody's names", async () => {

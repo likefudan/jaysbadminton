@@ -30,6 +30,8 @@ import { Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
  * Server: src/worker/siteSettings.ts, routes/groups.ts.
  */
 const ROOT = "/groups/manage";
+/** 全站管理, one row down from 管理 (Ke Li 2026-12-24). */
+const SITE = `${ROOT}/site`;
 const HERE = `${ROOT}/settings`;
 
 interface Site {
@@ -57,7 +59,7 @@ const choiceText = (c: AiChoice) => `${AI_PROVIDER_NAME[c.provider]} · ${c.mode
 export function SiteSettings({ tabs }: Page) {
   const [site] = useApi<Site>("/api/groups/settings");
   return (
-    <Screen title={t("全站设置")} back={[ROOT, t("管理")]} tabs={tabs}>
+    <Screen title={t("全站设置")} back={[SITE, t("全站管理")]} tabs={tabs}>
       <Wait result={site}>
         {(s) => (
           <>

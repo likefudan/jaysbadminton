@@ -35,6 +35,8 @@ interface Home {
   role: "super" | "reviewer" | null;
   /** Whether Rally is at this address. */
   rally: boolean;
+  /** Whether they run a group: with that, or a role, they have 管理. */
+  manages?: boolean;
   groups: { slug: string; name: string; color: string; next: string | null; pending: boolean; stopped: boolean }[];
   application: Application | null;
   waiting: number;
@@ -43,7 +45,7 @@ interface Home {
 const tabsOf = (me: Home, on: "groups" | "me"): TabsAt => ({
   on: me.rally ? on : "groups",
   rally: me.rally,
-  waiting: me.role ? me.waiting : null,
+  waiting: me.role || me.manages ? me.waiting : null,
 });
 const SIZES: [string, string][] = [
   ["1-10", tk("10 以下")],

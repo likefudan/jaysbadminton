@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { toPacific } from "../shared/time";
 import { APPLE_PREFIX } from "./appleTokens";
-import { directory, groupsOf, lastApplication } from "./directory";
+import { directory, groupsOf, lastApplication, runs } from "./directory";
 import type { Env } from "./env";
 import { besideHub, groupEnv, servedAt } from "./groupEnv";
 import { HttpError } from "./http";
@@ -182,8 +182,10 @@ export async function hubAccount(env: Env, email: string, sub: string | null, ap
   const role = apple ? null : await manageRole(env, db, email);
   const account = await accountOf(db, email, sub, apple);
   const a = account && (await lastApplication(db, account.id));
+  // 管理 is one place for the groups someone runs and for the website (Ke Li 2026-12-24).
+  const manages = !role && !!account && (await groupsOf(db, account.id)).some(runs);
   return {
-    ...(role && { manage: { role, waiting: await waitingFor(db, role) } }),
+    ...((role || manages) && { manage: { role, waiting: await waitingFor(db, role) } }),
     ...(a && !a.used_at && { application: { name: a.group_name, status: a.status } }),
   };
 }

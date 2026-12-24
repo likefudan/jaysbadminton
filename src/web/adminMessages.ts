@@ -258,6 +258,12 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "备注：{note}": { tw: "備註：{note}", en: "Note: {note}" },
   群主: { tw: "群主", en: "Owner" },
+  我管理的其他群: { tw: "我管理的其他群", en: "Other groups I run" },
+  全站管理: { tw: "全站管理", en: "The whole site" },
+  "建群申请、所有的群、全站设置": {
+    tw: "建群申請、所有的群、全站設定",
+    en: "Applications, all groups, site settings",
+  },
   管理员: { tw: "管理員", en: "Admin" },
   组织者: { tw: "組織者", en: "Organizer" },
   "微信：{name}": { tw: "微信：{name}", en: "WeChat: {name}" },

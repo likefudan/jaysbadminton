@@ -21,6 +21,7 @@ import {
   namedAs,
   reviewers,
   slugFree,
+  runs,
   slugProblem,
   groupBySlug,
   typedSlug,
@@ -214,6 +215,8 @@ groupRoutes.get("/", async (c) => {
     email: account.email,
     role,
     rally: besideHub(c.env),
+    // 管理 is theirs with a role above the groups, or with a group to run (Ke Li 2026-12-24).
+    manages: groups.some(runs),
     groups: groups.map((g) => ({
       slug: g.slug,
       name: g.name,
