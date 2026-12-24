@@ -131,6 +131,51 @@ describe("making a group", () => {
     expect((await lily("/api/groups")).data.manages).toBe(false);
   });
 
+  it("turns this browser's pushes on for every group of the account at once, and off group by group", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 201 }));
+    const pair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+      "deriveBits",
+    ])) as CryptoKeyPair;
+    const point = Buffer.from((await crypto.subtle.exportKey("raw", pair.publicKey)) as ArrayBuffer);
+    const browser = {
+      endpoint: "https://fcm.googleapis.com/fcm/send/lily-phone",
+      keys: { p256dh: point.toString("base64url"), auth: Buffer.alloc(16).toString("base64url") },
+    };
+    // Nothing yet: the groups she is a member of, none with this browser.
+    const before = (await lily("/api/groups/push", {})).data;
+    expect(before.publicKey).toMatch(/^[\w-]{80,}$/);
+    expect(before.groups).toMatchObject([{ slug: "sv-weekend", name: "Sunnyvale 周末羽毛球", on: false }]);
+    // On at once, with one push to say so.
+    const on = (await lily("/api/groups/push", { ...browser, set: { on: true }, welcome: true })).data;
+    expect(on.groups).toMatchObject([{ slug: "sv-weekend", on: true }]);
+    const g = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
+    const rows = () =>
+      g.DB.prepare("SELECT member_id FROM push_subscriptions WHERE endpoint = ?").bind(browser.endpoint).all();
+    expect((await rows()).results).toEqual([{ member_id: on.groups[0].memberId }]);
+    // Another browser of hers is another question; someone else's account gets nothing of hers.
+    expect(
+      (await lily("/api/groups/push", { endpoint: "https://fcm.googleapis.com/fcm/send/other" })).data.groups,
+    ).toMatchObject([{ on: false }]);
+    expect((await boss("/api/groups/push", { ...browser, set: { on: false } })).data.groups).toEqual([]);
+    expect((await rows()).results).toHaveLength(1);
+    // One group off, by name; a group that isn't hers changes nothing.
+    await lily("/api/groups/push", { ...browser, set: { slug: "nope", on: false } });
+    expect((await rows()).results).toHaveLength(1);
+    const off = (await lily("/api/groups/push", { ...browser, set: { slug: "sv-weekend", on: false } })).data;
+    expect(off.groups).toMatchObject([{ slug: "sv-weekend", on: false }]);
+    expect((await rows()).results).toEqual([]);
+    // What isn't a browser's subscription is refused, and signing in comes first.
+    expect((await lily("/api/groups/push", { endpoint: "https://evil.example/x", set: { on: true } })).status).toBe(
+      400,
+    );
+    const res = await worker.fetch(
+      new Request(`${ORIGIN}/api/groups/push`, { method: "POST", headers: { Origin: ORIGIN }, body: "{}" }),
+      site,
+      { waitUntil: () => {} } as unknown as ExecutionContext,
+    );
+    expect(res.status).toBe(401);
+  });
+
   it("is looked after in 管理: figures, notes and flags, and nobody's names", async () => {
     await db
       .prepare("INSERT OR IGNORE INTO reviewers (email, added_at) VALUES ('mei@example.com', '2026-12-01')")

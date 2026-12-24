@@ -470,3 +470,79 @@ test("外观 chosen on Rally's page is the look of 管理 and of every group", a
   await expect(page.locator("nav.app-tabs a")).toHaveText(["我的群", "活动", "我的", "管理"]);
   await expect(page.locator("html")).toHaveAttribute("data-accent", "ocean");
 });
+
+test("推送通知 under Rally's 我的: on for every group at once, then off for one of them", async ({ page }) => {
+  await serve(page, null, true);
+  // A browser that gives notifications, with one subscription for the website.
+  await page.addInitScript(() => {
+    const sub = {
+      endpoint: "https://fcm.googleapis.com/fcm/send/this-browser",
+      options: { applicationServerKey: null },
+      toJSON: () => ({
+        endpoint: "https://fcm.googleapis.com/fcm/send/this-browser",
+        keys: { p256dh: "p", auth: "a" },
+      }),
+      unsubscribe: async () => {
+        has = false;
+        return true;
+      },
+    };
+    let has = false;
+    const reg = {
+      active: { state: "activated" },
+      pushManager: {
+        getSubscription: async () => (has ? sub : null),
+        subscribe: async () => {
+          has = true;
+          return sub;
+        },
+      },
+    };
+    Object.defineProperty(window, "Notification", {
+      value: { permission: "default", requestPermission: async () => "granted" },
+    });
+    Object.defineProperty(navigator, "serviceWorker", {
+      value: { register: async () => reg, getRegistration: async () => reg },
+    });
+    if (!("PushManager" in window)) Object.defineProperty(window, "PushManager", { value: {} });
+  });
+  const on: Record<string, boolean> = { "bay-smash": false, "wed-night": false };
+  const asked: unknown[] = [];
+  await page.route("**/api/groups/push", (r) => {
+    const body = r.request().postDataJSON() as { endpoint?: string; set?: { slug?: string; on: boolean } };
+    asked.push(body);
+    if (body.set)
+      for (const slug of Object.keys(on)) if (!body.set.slug || body.set.slug === slug) on[slug] = body.set.on;
+    return r.fulfill({
+      json: {
+        publicKey: "BK",
+        groups: [
+          { slug: "bay-smash", name: "湾区扣杀", memberId: "m1", on: !!body.endpoint && on["bay-smash"] },
+          { slug: "wed-night", name: "周三夜场", memberId: "m2", on: !!body.endpoint && on["wed-night"] },
+        ],
+      },
+    });
+  });
+  await page.goto("/groups/push");
+  const all = page.getByRole("switch", { name: /打开推送通知/ });
+  await expect(all).not.toBeChecked();
+  await expect(page.getByRole("switch", { name: "湾区扣杀" })).toHaveCount(0);
+  await all.click();
+  await expect(all).toBeChecked();
+  await expect(page.getByRole("switch", { name: "湾区扣杀" })).toBeChecked();
+  expect(asked.at(-1)).toMatchObject({ endpoint: /this-browser/, set: { on: true }, welcome: true });
+  // Each group's own page then knows it is on here, and for whom.
+  expect(
+    await page.evaluate(async () => (await (await caches.open("push")).match("/g/wed-night/push-member"))?.text()),
+  ).toBe("m2");
+  // One group off: the others stay, and that group's page won't turn it on again by itself.
+  await page.getByRole("switch", { name: "周三夜场" }).click();
+  await expect(page.getByRole("switch", { name: "周三夜场" })).not.toBeChecked();
+  await expect(page.getByRole("switch", { name: "湾区扣杀" })).toBeChecked();
+  expect(asked.at(-1)).toMatchObject({ set: { slug: "wed-night", on: false } });
+  expect(await page.evaluate(() => localStorage.getItem("/g/wed-night:push-off"))).toBe("1");
+  // All off.
+  await all.click();
+  await expect(all).not.toBeChecked();
+  expect(asked.at(-1)).toMatchObject({ set: { on: false } });
+});

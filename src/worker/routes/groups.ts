@@ -29,7 +29,9 @@ import {
   suspendGroup,
 } from "../directory";
 import type { Env } from "../env";
-import { besideHub } from "../groupEnv";
+import { besideHub, groupEnv } from "../groupEnv";
+import { accountMember } from "../hub";
+import { drainPushes, endpointOf, pushWelcome, subscribe, unsubscribe, vapidKeys } from "../push";
 import { googleSessionMember, requireSameOrigin } from "../googleAuth";
 import { badRequest, HttpError, readJson, str } from "../http";
 import {
@@ -95,7 +97,13 @@ async function who(c: C) {
     name: member?.username ?? session.email.split("@")[0]!,
   });
   const role: ManageRole = apple ? null : await manageRole(c.env, db, account.email);
-  return { db, account, role };
+  // As a group knows them (hub.ts): for what is done in each group of theirs from here.
+  const known = {
+    email: apple ? "" : session.email,
+    sub: apple ? null : session.google_sub,
+    apple: apple ? session.google_sub.slice(APPLE_PREFIX.length) : null,
+  };
+  return { db, account, role, known };
 }
 
 async function reviewer(c: C) {
@@ -220,6 +228,45 @@ groupRoutes.get("/find", async (c) => {
     "Access-Control-Allow-Origin": "*",
     "Cache-Control": "no-store",
   });
+});
+
+/**
+ * 我的 › 推送通知 (Ke Li 2026-12-24: 「这个也应该是全局的，但可以控制每个群的推送是否接」): this
+ * browser's or app's one subscription for the website, taken or dropped in every group the account is a
+ * member of, or in one (`set`). Each group keeps its own row as before, so nothing else changes in how
+ * pushes go out. Answers which groups have it now, with the member there, which the page keeps (Push.tsx).
+ */
+groupRoutes.post("/push", async (c) => {
+  const { db, account, known } = await who(c);
+  const body = await readJson(c.req.raw);
+  const set = body.set && typeof body.set === "object" ? (body.set as Record<string, unknown>) : null;
+  const endpoint = endpointOf(body);
+  const mine = (await groupsOf(db, account.id)).filter((g) => !g.suspended_at && !g.pending).slice(0, 30);
+  let welcome = body.welcome === true;
+  const groups = [];
+  for (const g of mine) {
+    const env = await groupEnv(c.env, g);
+    const m = await accountMember(env, known.email, known.sub, known.apple);
+    if (!m || m.status === "pending") continue;
+    if (set && (set.slug === undefined || set.slug === g.slug)) {
+      if (set.on === true) {
+        await subscribe(env, m.id, body);
+        // Turned on just now: one push, from the first group, so they see it works.
+        if (welcome) {
+          await pushWelcome(env, m.id, endpoint, "/me");
+          c.executionCtx.waitUntil(drainPushes(env, endpoint).catch((err) => console.error("push failed:", err)));
+          welcome = false;
+        }
+      } else if (endpoint) await unsubscribe(env, m.id, endpoint);
+    }
+    const on =
+      !!endpoint &&
+      !!(await env.DB.prepare("SELECT 1 FROM push_subscriptions WHERE endpoint = ? AND member_id = ?")
+        .bind(endpoint, m.id)
+        .first());
+    groups.push({ slug: g.slug, name: g.name, memberId: m.id, on });
+  }
+  return c.json({ publicKey: (await vapidKeys(c.env)).publicKey, groups });
 });
 
 groupRoutes.get("/", async (c) => {

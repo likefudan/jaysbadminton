@@ -33,6 +33,22 @@ async function current(): Promise<PushSubscription | null> {
 }
 
 const MEMBER = `${BASE}/push-member`;
+/** Turned off by hand for this group (also under Rally's 我的 › 推送通知): not joined again quietly. */
+const OFF_KEY = `${BASE}:push-off`;
+const turnedOff = () => {
+  try {
+    return localStorage.getItem(OFF_KEY) === "1";
+  } catch {
+    return true;
+  }
+};
+const setTurnedOff = (off: boolean) => {
+  if (!BASE) return;
+  try {
+    if (off) localStorage.setItem(OFF_KEY, "1");
+    else localStorage.removeItem(OFF_KEY);
+  } catch {}
+};
 
 /**
  * Who turned push on in this browser, and their page: the link page, or /me with Google. sw.js
@@ -188,6 +204,20 @@ export function usePush(base: string, home: string, memberId: string) {
       if (Notification.permission === "denied") return "denied";
       const sub = await current();
       if (!sub) return "off";
+      // The website's push is on in this browser (Rally's 我的 › 推送通知) and this group, joined
+      // since, was not turned off there: it gets them too.
+      if (BASE && base === "/api/m/session" && (await savedMember()) === null && !turnedOff()) {
+        try {
+          const { publicKey } = await api<{ publicKey: string }>(`${base}/push`);
+          if (sameKey(sub, publicKey)) {
+            await api(`${base}/push/subscribe`, sub.toJSON());
+            await saveOwner(home, memberId);
+            return "on";
+          }
+        } catch {
+          /* offline or a hiccup: the page offers it as before */
+        }
+      }
       // Turned on by another member in this browser (or we can't tell: storage is blocked).
       if ((await savedMember()) !== memberId) return "other";
       // At most hourly: made for the site's current key (a reset makes a new one), the server still
@@ -258,6 +288,7 @@ export function usePush(base: string, home: string, memberId: string) {
         throw e;
       }
       await saveOwner(home, memberId);
+      setTurnedOff(false);
       setState("on");
     });
 
@@ -276,6 +307,7 @@ export function usePush(base: string, home: string, memberId: string) {
         // The browser has one subscription for the website, which its other groups may be using.
         if (!(await dropOwner())) await sub.unsubscribe();
       }
+      setTurnedOff(true);
       setState("off");
     });
 
@@ -386,4 +418,155 @@ export function PushPrompt(props: { base: string; home: string; memberId: string
       {push.error && <p class="error">{push.error}</p>}
     </Card>
   );
+}
+
+// ---- Rally's 我的 › 推送通知: one switch for the website, and one per group (Ke Li 2026-12-24) ----
+
+/** A group this account is a member of, and whether this browser or app gets its pushes. */
+export interface PushGroup {
+  slug: string;
+  name: string;
+  memberId: string;
+  on: boolean;
+}
+type SiteAnswer = { publicKey: string; groups: PushGroup[] };
+/** All groups share one address for pushes (base.ts). */
+const SITE_SCOPE = "/g/";
+/** A group whose pushes were turned off here by hand stays off when the others are joined (usePush). */
+const offKey = (slug: string) => `/g/${slug}:push-off`;
+const flag = (key: string, on: boolean) => {
+  try {
+    if (on) localStorage.setItem(key, "1");
+    else localStorage.removeItem(key);
+  } catch {}
+};
+
+/** What each group's own page reads (usePush): who has push on here, or the app's token. */
+async function remember(groups: PushGroup[], fcmToken: string | null) {
+  for (const g of groups) {
+    flag(offKey(g.slug), !g.on);
+    if (fcmToken !== null) {
+      flag(`/g/${g.slug}:app-push:${g.memberId}`, false);
+      if (g.on)
+        try {
+          localStorage.setItem(`/g/${g.slug}:app-push:${g.memberId}`, fcmToken);
+        } catch {}
+      continue;
+    }
+    try {
+      const cache = await caches.open("push");
+      if (g.on) await cache.put(`/g/${g.slug}/push-member`, new Response(g.memberId));
+      else await cache.delete(`/g/${g.slug}/push-member`);
+    } catch {
+      /* private mode: the group's page asks again */
+    }
+  }
+}
+
+/**
+ * This browser's or app's pushes for the whole website: on or off at once, and group by group. The
+ * browser has one subscription for all groups; each group keeps who gets its pushes, as before.
+ */
+export function useSitePush() {
+  const [state, setState] = useState<Exclude<PushState, "other">>("loading");
+  const [groups, setGroups] = useState<PushGroup[]>([]);
+  const action = useAction();
+  const subscription = async () =>
+    (await (await navigator.serviceWorker.getRegistration(SITE_SCOPE))?.pushManager.getSubscription()) ?? null;
+  /** What the server is told of this browser or app: its subscription, or the app's token. */
+  const mine = async (): Promise<Record<string, unknown> | null> => {
+    if (appPush()) return (await appPushPermission(false)) === "granted" ? { fcmToken: await appPushToken() } : null;
+    return (await subscription())?.toJSON() ?? null;
+  };
+  const ask = async (body: Record<string, unknown>) => {
+    const answer = await api<SiteAnswer>("/api/groups/push", body);
+    await remember(answer.groups, typeof body.fcmToken === "string" ? body.fcmToken : null);
+    setGroups(answer.groups);
+    return answer;
+  };
+
+  useEffect(() => {
+    let alive = true;
+    (async (): Promise<Exclude<PushState, "other">> => {
+      if (appPush()) {
+        if ((await appPushPermission(false)) === "denied") return "denied";
+      } else {
+        if (isIos() && !standalone()) return "ios-install";
+        if (!supported()) return "unsupported";
+        if (Notification.permission === "denied") return "denied";
+      }
+      const body = await mine();
+      const answer = await api<SiteAnswer>("/api/groups/push", body ?? {});
+      if (alive) setGroups(answer.groups);
+      // On while any group has it: a subscription no group uses gets nothing.
+      return body && answer.groups.some((g) => g.on) ? "on" : "off";
+    })()
+      .catch((): Exclude<PushState, "other"> => "unsupported")
+      .then((s) => alive && setState(s));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  /** Asks for permission and the subscription if there is none yet. Null when the person said no. */
+  const obtain = async (): Promise<Record<string, unknown> | null> => {
+    if (appPush()) {
+      const permission = await appPushPermission(true);
+      if (permission !== "granted") {
+        setState(permission === "denied" ? "denied" : "off");
+        return null;
+      }
+      return { fcmToken: await appPushToken() };
+    }
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      setState(permission === "denied" ? "denied" : "off");
+      return null;
+    }
+    const reg = await navigator.serviceWorker.register("/sw.js", { scope: SITE_SCOPE });
+    // Not navigator.serviceWorker.ready: this page is not one the groups' service worker looks after.
+    await new Promise<void>((done) => {
+      const worker = reg.active ?? reg.installing ?? reg.waiting;
+      if (!worker || worker.state === "activated") return done();
+      worker.addEventListener("statechange", () => worker.state === "activated" && done());
+    });
+    const { publicKey } = await api<SiteAnswer>("/api/groups/push", {});
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && !sameKey(sub, publicKey)) {
+      await sub.unsubscribe();
+      sub = null;
+    }
+    sub ??= await reg.pushManager
+      .subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) })
+      .catch(() => {
+        throw new Error(t("这个浏览器没能开启推送，请换个浏览器再试"));
+      });
+    return sub.toJSON() as Record<string, unknown>;
+  };
+
+  /** Every group at once. */
+  const setAll = (on: boolean) =>
+    action.run(async () => {
+      if (on) {
+        const body = await obtain();
+        if (!body) return;
+        await ask({ ...body, set: { on: true }, welcome: true });
+        setState("on");
+        return;
+      }
+      const body = await mine();
+      if (body) await ask({ ...body, set: { on: false } });
+      if (!appPush()) await (await subscription())?.unsubscribe();
+      setState("off");
+    });
+
+  /** One group, while the website's is on. */
+  const setOne = (slug: string, on: boolean) =>
+    action.run(async () => {
+      const body = await mine();
+      if (!body) return;
+      await ask({ ...body, set: { slug, on } });
+    });
+
+  return { state, groups, setAll, setOne, busy: action.busy, error: action.error };
 }

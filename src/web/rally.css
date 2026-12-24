@@ -809,3 +809,12 @@
     max-width: 1100px;
   }
 }
+
+/* 推送通知: the switches, one under the other. */
+.rl-switches {
+  display: grid;
+  gap: 10px;
+}
+.rl-switches > .muted {
+  margin: 0 4px;
+}

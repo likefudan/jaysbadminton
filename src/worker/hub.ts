@@ -84,6 +84,25 @@ async function asker(
   return { email, sub: !apple && typeof payload.sub === "string" && payload.sub ? payload.sub : null, apple };
 }
 
+/**
+ * The member of this group an account is: by the Google account's own number, by its address only where
+ * that is all there is, and an Apple ID (the app) as the member it is bound to or who joined with it alone.
+ */
+export const accountMember = (env: Env, email: string, sub: string | null, apple: string | null) =>
+  apple
+    ? env.DB.prepare(
+        `SELECT * FROM members WHERE (apple_sub = ?1 OR google_sub = ?2)
+           AND deleted_at IS NULL AND status != 'inactive' LIMIT 1`,
+      )
+        .bind(apple, APPLE_PREFIX + apple)
+        .first<MemberRow>()
+    : env.DB.prepare(
+        `SELECT * FROM members WHERE ${sub ? "google_sub = ?" : "lower(google_email) = ? AND google_sub IS NOT NULL"}
+           AND deleted_at IS NULL AND status != 'inactive'`,
+      )
+        .bind(sub ?? email)
+        .first<MemberRow>();
+
 export async function hubAnswer(
   env: Env,
   email: string,
@@ -93,20 +112,7 @@ export async function hubAnswer(
   const site = { name: await siteTitle(env) };
   // By the Google account's own number when the 总入口 sends it: an email address can change hands,
   // the number can't. By email only for a 总入口 from before it did.
-  // An Apple ID (the app): the member it is bound to, or who joined with it alone; never by email.
-  const m = apple
-    ? await env.DB.prepare(
-        `SELECT * FROM members WHERE (apple_sub = ?1 OR google_sub = ?2)
-           AND deleted_at IS NULL AND status != 'inactive' LIMIT 1`,
-      )
-        .bind(apple, APPLE_PREFIX + apple)
-        .first<MemberRow>()
-    : await env.DB.prepare(
-        `SELECT * FROM members WHERE ${sub ? "google_sub = ?" : "lower(google_email) = ? AND google_sub IS NOT NULL"}
-           AND deleted_at IS NULL AND status != 'inactive'`,
-      )
-        .bind(sub ?? email)
-        .first<MemberRow>();
+  const m = await accountMember(env, email, sub, apple);
   if (!m) return { site, member: null, events: [] };
   const pending = m.status === "pending";
   // Someone still waiting to be let in sees the group, not what it is doing.

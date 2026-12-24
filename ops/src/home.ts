@@ -198,6 +198,12 @@ export function homePage(o: {
           "风格、强调色、深浅色，Rally 和每个群都一样",
         )}</small></span>${chev}</a>`
       : "";
+    // 推送通知 is one for the website on this phone, with a switch per group: on the groups' website too.
+    const pushes = o.start
+      ? `<a class="menu-row" href="${at(`${o.start}/push`)}"><span><strong>${t("推送通知")}</strong><small>${t(
+          "新活动、账单出来时通知你，可以选接收哪些群的",
+        )}</small></span>${chev}</a>`
+      : "";
     return page(
       t("我的"),
       "me",
@@ -205,7 +211,7 @@ export function homePage(o: {
         "",
         `<div class="hub-me"><span class="hub-face">${initial(o.email)}</span><span><strong>${esc(o.email)}</strong><small>${t("Google 账号")}</small></span></div>`,
       )}
-${start}${card(t("设置"), `<div class="hub-rows">${looks}${language}</div>`)}
+${start}${card(t("设置"), `<div class="hub-rows">${pushes}${looks}${language}</div>`)}
 ${card(t("账号"), `<form method="post" action="/logout"><button class="button secondary block">${t("退出登录")}</button></form>`)}</main>`,
     );
   }
