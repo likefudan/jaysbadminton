@@ -192,7 +192,8 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
     if (path === "/api/app/groups")
       return answer({
         account: { provider: account.provider, email: account.email },
-        groups: await appGroups(env, key, account, staff),
+        // Never the test site's groups (Ke Li 2026-12-24): see /home.json below.
+        groups: await appGroups(env, key, account, false),
         // Renewed each time, so an app that is opened now and then stays signed in.
         pass: await appPass(env, key, account),
       });
@@ -203,7 +204,7 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
         env,
         key,
         account.email,
-        staff,
+        false,
         account.provider === "google" ? account.sub : null,
         account.provider === "apple" ? account.sub : null,
       );
@@ -404,7 +405,10 @@ export default {
         env,
         await signingKey(env),
         me.email,
-        me.role !== null,
+        // Never the test site's groups, not for those who work on the sites either (Ke Li 2026-12-24:
+        // they stood in 我的群 and 活动 beside the real ones, a rehearsed copy of a group under the
+        // group's own name). The test site is reached at its own address.
+        false,
         sub && mail === me.email ? sub : null,
       );
       return json({ groups: homeGroups(found.groups) });

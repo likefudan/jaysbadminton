@@ -780,14 +780,16 @@ describe("总入口: the groups and events of whoever signs in", () => {
       maxTokenAge: 120,
     });
     expect(payload.email).toBe("member@x.com");
-    // The same key every time, and the test site is asked only for those who work on the sites.
+    // The same key every time, and the test site's groups are never listed beside the real ones, not for
+    // those who work on the sites either (Ke Li 2026-12-24).
     expect(((await (await call("/.well-known/jwks.json")).json()) as { keys: JWK[] }).keys[0]!.kid).toBe(keys[0]!.kid);
     const env = { ...ENV, STAGING_DOMAIN: "staging.jaysbadminton.llmat.dev" };
     asked.length = 0;
     await as("member@x.com", "/home.json", {}, env);
     expect(asked.some((a) => a.url.includes("staging."))).toBe(false);
     await as("owner@example.com", "/home.json", {}, env);
-    expect(asked.some((a) => a.url === "https://staging.jaysbadminton.llmat.dev/api/hub/me")).toBe(true);
+    expect(asked.some((a) => a.url.includes("staging."))).toBe(false);
+    expect(asked.some((a) => a.url.includes("sbbc."))).toBe(true);
   });
 
   it("lists the groups on the website of all groups below its address", async () => {
