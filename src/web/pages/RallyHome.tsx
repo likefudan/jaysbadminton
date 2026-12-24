@@ -893,7 +893,7 @@ function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
     </a>
   );
   return (
-    <Screen title={t("活动")} eyebrow={t("所有群组")} tabs={props.tabs} bare>
+    <Screen title={t("活动")} tabs={props.tabs} bare>
       <Wait result={found}>
         {({ groups }) => {
           const coming = comingOf(groups);

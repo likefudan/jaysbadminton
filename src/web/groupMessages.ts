@@ -453,7 +453,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "排行榜、我的数据、付款": { tw: "排行榜、我的資料、付款", en: "Leaderboards, your stats, payments" },
   "这一天还有 {n} 场 · 全部活动": { tw: "這一天還有 {n} 場 · 全部活動", en: "{n} more that day · All events" },
   加入别的群: { tw: "加入別的群", en: "Join another group" },
-  所有群组: { tw: "所有群組", en: "All groups" },
   这一周: { tw: "這一週", en: "This week" },
   之后: { tw: "之後", en: "Later" },
   关于: { tw: "關於", en: "About" },

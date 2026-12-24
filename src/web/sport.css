@@ -72,6 +72,10 @@ html.sport :is(.sp-poster, .sp-owing, .sp-mini, .sp-num, .sp-pill, .sp-cir) {
 .sp-top.after-banner {
   --sp-top-pad: 10px;
 }
+/* Clear of the soft blur iOS lays under the clock (sport.ts underClock): about 30px below the safe area. */
+html.under-clock .sp-top:not(.after-banner) {
+  --sp-top-pad: calc(env(safe-area-inset-top) + 30px);
+}
 .sp-gap {
   flex: 1;
 }
