@@ -92,6 +92,9 @@ describe("what the website of all groups tells the 总入口", () => {
       site: { name: "hub-north" },
       member: { name: "Alice", pending: false },
     });
+    // One that moved here from its own website keeps the colour of its icon.
+    await directory(withHub).prepare("UPDATE groups SET icon = 'green' WHERE slug = 'hub-north'").run();
+    expect((await groups(await question("alice@x.co"))).data.groups[0].color).toBe("#3aa564");
     const apple = await new SignJWT({ apple: "a.alice" })
       .setProtectedHeader({ alg: "ES256", kid: "hub-test" })
       .setIssuer(HUB)

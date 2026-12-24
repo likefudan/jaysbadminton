@@ -71,6 +71,9 @@ export function normalizeTheme(v: unknown): ThemeId {
 
 export const themeById = (id: ThemeId): Theme => THEMES.find((t) => t.id === id)!;
 
+/** A site's own icon colour (sites.json "icon") as the 总入口 shows it, also for a group that moved from such a site. */
+export const ICON_COLORS: Record<string, string> = { blue: "#3d7bd9", green: "#3aa564", purple: "#9b7fa8" };
+
 /**
  * Colours of the share images, by accent. 活动/网站 cards follow the Owner's default look so the
  * group's images all match; the personal 年度回顾 image follows the member's own look (Ke Li 2026-11-11).
