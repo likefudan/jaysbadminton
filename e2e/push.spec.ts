@@ -4,6 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
  * 推送通知 on a member's pages. The browser's push service is stubbed (a test browser has none);
  * what's checked is the page: the offer on 我的活动, the card on 个人信息, and what they send.
  */
+/** What 发送测试通知 is answered, in order; then "sent". */
+const tested: { result: string; status?: number }[] = [];
+
 async function member(page: Page) {
   const sent: { path: string; body: any }[] = [];
   await page.route("**/api/auth/session", (route) =>
@@ -31,6 +34,7 @@ async function member(page: Page) {
     sent.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
     await route.fulfill({ json: { ok: true } });
   });
+  await page.route("**/api/m/tok/push/test", (route) => route.fulfill({ json: tested.shift() ?? { result: "sent" } }));
   await page.addInitScript(() => {
     // Kept across reloads, as a real subscription is.
     const fake = () => ({
@@ -92,6 +96,13 @@ test("个人信息 turns push on and off for this browser", async ({ page }) => 
   expect(await page.evaluate(async () => (await (await caches.open("push")).match("/push-home"))?.text())).toBe(
     "/m/tok",
   );
+
+  // 发送测试通知 says what became of it; a refusal names the push service's code.
+  tested.push({ result: "sent" }, { result: "refused", status: 403 });
+  await card.getByRole("button", { name: "发送测试通知" }).click();
+  await expect(card.getByRole("status")).toContainText("已发出，几秒内会收到");
+  await card.getByRole("button", { name: "发送测试通知" }).click();
+  await expect(card.getByRole("status")).toContainText("代码 403");
 
   // Someone else's page in this browser (another member turned it on here) doesn't take it over.
   await page.evaluate(async () => (await caches.open("push")).put("/push-member", new Response("M999")));

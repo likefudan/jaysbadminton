@@ -403,6 +403,33 @@ describe("what gets pushed", () => {
     expect(pushes).toEqual([]);
   });
 
+  it("发送测试通知: one push to this browser at once, and what the push service said of it", async () => {
+    const ctx = await setUpAdmin();
+    const alice = await approveMember(ctx, "Alice");
+    const bob = await approveMember(ctx, "Bob");
+    const phone = await browser("alice-phone");
+    const test = (base: string, b = phone) => call(`${base}/push/test`, { endpoint: b.endpoint });
+    // Not turned on, or someone else's: nothing is sent.
+    expect((await test(alice.base)).data).toEqual({ result: "none" });
+    await subscribe(alice.base, phone);
+    expect((await test(bob.base)).data).toEqual({ result: "none" });
+    expect(pushes).toHaveLength(0);
+    expect((await test(alice.base)).data).toEqual({ result: "sent" });
+    const [msg] = await received(phone);
+    expect(msg).toMatchObject({ title: "测试通知", tag: "test" });
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM push_outbox").first())?.n).toBe(0);
+    // Refused or failing: the code is told, and the browser stays subscribed.
+    status = 403;
+    expect((await test(alice.base)).data).toEqual({ result: "refused", status: 403 });
+    status = 500;
+    expect((await test(alice.base)).data).toEqual({ result: "failed", status: 500 });
+    expect(await subscriptions()).toHaveLength(1);
+    // Gone: dropped here too, so the page can turn it on anew.
+    status = 410;
+    expect((await test(alice.base)).data).toEqual({ result: "gone", status: 410 });
+    expect(await subscriptions()).toEqual([]);
+  });
+
   it("drops gone browsers, retries the rest later and gives up after three tries", async () => {
     const ctx = await setUpAdmin();
     const alice = await approveMember(ctx, "Alice");

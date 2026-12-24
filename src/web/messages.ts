@@ -437,6 +437,23 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   关联原有成员: { tw: "關聯原有成員", en: "Link existing member" },
   关闭: { tw: "關閉", en: "Close" },
   关闭推送: { tw: "關閉推播", en: "Turn off notifications" },
+  发送测试通知: { tw: "傳送測試通知", en: "Send a test notification" },
+  "已发出，几秒内会收到。没收到的话，请看看手机的通知设置：有没有允许通知，是不是开着专注模式。": {
+    tw: "已送出，幾秒內會收到。沒收到的話，請看看手機的通知設定：有沒有允許通知，是不是開著專注模式。",
+    en: "Sent. It should arrive within seconds. If it doesn't, check the phone's notification settings: whether notifications are allowed, and whether a Focus is on.",
+  },
+  "这台设备的推送已经失效，请重新开启。": {
+    tw: "這台裝置的推播已經失效，請重新開啟。",
+    en: "Notifications on this device have stopped working. Please turn them on again.",
+  },
+  "推送服务没有接受这条通知（代码 {code}）。请关闭推送再重新开启；还不行的话，把这个代码告诉管理员。": {
+    tw: "推播服務沒有接受這則通知（代碼 {code}）。請關閉推播再重新開啟；還不行的話，把這個代碼告訴管理員。",
+    en: "The push service did not accept this notification (code {code}). Turn notifications off and on again; if that doesn't help, tell an admin this code.",
+  },
+  "没能读到推送的状态，请稍后再试": {
+    tw: "沒能讀到推播的狀態，請稍後再試",
+    en: "Couldn't read the notification status. Please try again later.",
+  },
   再输一次邮箱: { tw: "再輸入一次電子郵件", en: "Email again" },
   分享: { tw: "分享", en: "Share" },
   切换为普通成员: { tw: "切換為普通成員", en: "Switch to member view" },

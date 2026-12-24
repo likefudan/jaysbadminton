@@ -49,6 +49,7 @@ import {
   endpointOf,
   pushBrought,
   pushGuestLeft,
+  pushTest,
   pushWelcome,
   sendSoon,
   subscribe,
@@ -732,6 +733,13 @@ memberRoutes.post("/:token/push/subscribe", async (c) => {
     sendSoon(c, endpoint);
   }
   return c.json({ ok: true });
+});
+
+// 发送测试通知: to this browser or app only, and the answer says whether the push service took it.
+memberRoutes.post("/:token/push/test", async (c) => {
+  const endpoint = endpointOf(await readJson(c.req.raw));
+  const home = c.req.param("token") === "session" ? "/me" : "/";
+  return c.json(await pushTest(c.env, c.get("member").id, endpoint, home));
 });
 
 memberRoutes.post("/:token/push/unsubscribe", async (c) => {

@@ -323,6 +323,48 @@ export async function pushWelcome(env: Env, memberId: string, endpoint: string, 
     .run();
 }
 
+/**
+ * 发送测试通知 (Ke Li 2026-12-24: 「推送那个能否有一个测试按钮？貌似推送不成功。」): one push to this
+ * browser or app, sent before the answer, which says what became of it. `none`: the server has no
+ * subscription of this member's for it (the page then turns push on again). `gone`: the push service says
+ * the browser dropped it, and so it is dropped here. `refused` and `failed` carry the service's status.
+ */
+export type PushTest = { result: "sent" | "none" | "gone" | "refused" | "failed"; status?: number };
+
+export async function pushTest(env: Env, memberId: string, endpoint: string, home: string): Promise<PushTest> {
+  const sub = endpoint
+    ? await env.DB.prepare(
+        `SELECT s.endpoint, s.p256dh, s.auth, a.endpoint IS NOT NULL AS old FROM push_subscriptions s
+         LEFT JOIN push_old_address a ON a.endpoint = s.endpoint WHERE s.endpoint = ? AND s.member_id = ?`,
+      )
+        .bind(endpoint, memberId)
+        .first<{ endpoint: string; p256dh: string; auth: string; old: number }>()
+    : null;
+  if (!sub) return { result: "none" };
+  const old = !!sub.old;
+  const payload = JSON.stringify({
+    title: "测试通知",
+    body: `收到这条，说明这台设备的推送是好的。（${toLocal(now(), zoneOf(env)).time}）`,
+    url: home,
+    tag: "test",
+  } satisfies PushMessage);
+  const told: { status?: number } = {};
+  const outcome = await deliver(
+    env,
+    async (to) => vapidAuth(env, await vapidKeys(env, old), new URL(to).origin),
+    sub,
+    ofGroup(env, payload, old),
+    told,
+  );
+  if (outcome === "gone")
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(endpoint),
+      env.DB.prepare("DELETE FROM push_old_address WHERE endpoint = ?").bind(endpoint),
+    ]);
+  const result = outcome === "sent" || outcome === "gone" ? outcome : outcome === "drop" ? "refused" : "failed";
+  return { result, ...(told.status !== undefined && result !== "sent" && { status: told.status }) };
+}
+
 /** On the website of all groups: the page a tap opens is that group's, and only its own pushes replace each other. */
 function ofGroup(env: Env, payload: string, old: boolean): string {
   if (!env.GROUP || old) return payload; // urls are paths on this site ("/e/26-1105")
@@ -340,6 +382,8 @@ async function deliver(
   authFor: (endpoint: string) => Promise<string>,
   sub: { endpoint: string; p256dh: string; auth: string },
   payload: string,
+  /** 发送测试通知: at once, and what the push service answered is told (its status). */
+  test?: { status?: number },
 ): Promise<Outcome> {
   try {
     // A phone app: through Firebase (fcm.ts), which needs no encryption of ours.
@@ -352,10 +396,12 @@ async function deliver(
         "Content-Encoding": "aes128gcm",
         "Content-Type": "application/octet-stream",
         TTL: String(EXPIRE_MS / 1000),
-        Urgency: "normal",
+        // A phone that is asleep is woken for the one its owner is waiting for.
+        Urgency: test ? "high" : "normal",
       },
       body: await encryptPayload(payload, sub.p256dh, sub.auth),
     });
+    if (test) test.status = res.status;
     // Read or cancelled every time, so the connection is free for the rest of the batch.
     if (res.ok || res.status === 404 || res.status === 410) await res.body?.cancel();
     if (res.ok) return "sent";
