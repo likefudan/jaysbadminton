@@ -33,7 +33,7 @@ import type { Env } from "../env";
 import { besideHub, groupEnv } from "../groupEnv";
 import { accountMember, hubGroups } from "../hub";
 import { drainPushes, endpointOf, pushWelcome, subscribe, unsubscribe, vapidKeys } from "../push";
-import { googleSessionMember, requireSameOrigin } from "../googleAuth";
+import { googleSessionMember, MEMBER_COOKIE, requireSameOrigin } from "../googleAuth";
 import { badRequest, HttpError, readJson, str } from "../http";
 import {
   addNote,
@@ -79,6 +79,18 @@ import {
   thisMonth,
 } from "../siteSettings";
 import { readShortcut, shortcutIn } from "../calories";
+import {
+  type Asker,
+  CONFIRMED_MINUTES,
+  forgetPin,
+  givePin,
+  pinConfirmed,
+  pinStatus,
+  sendPinCode,
+  setPin,
+} from "../managePin";
+import { getCookie } from "hono/cookie";
+import { sha256 } from "../lib/crypto";
 
 /*
  * 我的群, 申请创建群 and its 审批 (Ke Li 2026-12-23), on the website that will hold every group: the
@@ -130,6 +142,18 @@ async function runner(c: C) {
 async function boss(c: C) {
   const me = await who(c);
   if (me.role !== "super") throw new HttpError(403, "forbidden", "只有超级管理员能做这个操作");
+  return me;
+}
+
+/** As the 管理 PIN knows whoever asks (managePin.ts): their address and this browser's sign-in. */
+const asker = async (c: C, me: { account: Account }): Promise<Asker> => ({
+  email: me.account.email,
+  session: await sha256(getCookie(c, MEMBER_COOKIE) ?? ""),
+});
+
+/** For what is dangerous in 管理: their role is not enough, the 管理 PIN was given on this browser lately. */
+async function confirmed<T extends { db: D1Database; account: Account }>(c: C, me: T): Promise<T> {
+  await pinConfirmed(me.db, await asker(c, me));
   return me;
 }
 
@@ -456,8 +480,27 @@ groupRoutes.get("/settings/ai-models", async (c) => {
   await runner(c);
   return c.json(await aiMenu(c.env));
 });
+// 管理 PIN: whether they have one and gave it lately, giving it, and setting it with a code by email.
+groupRoutes.get("/pin", async (c) => {
+  const me = await runner(c);
+  return c.json({ ...(await pinStatus(me.db, await asker(c, me))), minutes: CONFIRMED_MINUTES });
+});
+groupRoutes.post("/pin/:what{confirm|code|set}", async (c) => {
+  const me = await runner(c);
+  const by = await asker(c, me);
+  const what = c.req.param("what");
+  if (what === "code") return c.json({ sentTo: await sendPinCode(c.env, me.db, by) });
+  const body = await readJson(c.req.raw);
+  if (what === "confirm") await givePin(c.env, me.db, by, str(body.pin));
+  else {
+    await setPin(c.env, me.db, by, str(body.code), str(body.pin));
+    await log(me.db, me.account.email, "pin", "", null);
+  }
+  return c.json({ ok: true });
+});
+
 groupRoutes.post("/settings", async (c) => {
-  const { db, account } = await runner(c);
+  const { db, account } = await confirmed(c, await runner(c));
   const b = await readJson(c.req.raw);
   const before = await allSiteSettings(db);
   const { values, said } = readAiPicks(b.ai);
@@ -499,7 +542,7 @@ groupRoutes.post("/settings", async (c) => {
 });
 /** One group's own AI limit: as the site's (null), its own number, or the AI off (0). */
 groupRoutes.post("/all/:slug/ai-cap", async (c) => {
-  const { db, account } = await runner(c);
+  const { db, account } = await confirmed(c, await runner(c));
   const g = await groupNamed(db, c.req.param("slug"));
   const { cap } = await readJson(c.req.raw);
   const own = cap === null ? null : readCap(cap, 0);
@@ -565,7 +608,7 @@ groupRoutes.get("/all/:slug", async (c) => {
   });
 });
 groupRoutes.post("/all/:slug/:what{stop|resume}", async (c) => {
-  const { db, account, role } = await runner(c);
+  const { db, account, role } = await confirmed(c, await runner(c));
   const g = await groupNamed(db, c.req.param("slug"));
   const stop = c.req.param("what") === "stop";
   if (stop === !!g.suspended_at) return c.json({ ok: true }); // in another tab already
@@ -701,7 +744,7 @@ groupRoutes.post("/renames/:id{[0-9]+}/:decision{approve|reject}", async (c) => 
 
 groupRoutes.get("/reviewers", async (c) => c.json(await reviewerList((await boss(c)).db)));
 groupRoutes.post("/reviewers/:what{add|remove}", async (c) => {
-  const { db, account } = await boss(c);
+  const { db, account } = await confirmed(c, await boss(c));
   const body = await readJson(c.req.raw);
   const email = str(body.email).trim().toLowerCase();
   const add = c.req.param("what") === "add";
@@ -711,6 +754,8 @@ groupRoutes.post("/reviewers/:what{add|remove}", async (c) => {
   // The 超级管理员 is that by the configuration, and nothing less.
   if (add && email === superAdmin(c.env)) throw badRequest("超级管理员不用再任命");
   await (add ? addReviewer(db, email, role) : removeReviewer(db, email));
+  // Whoever no longer runs the website keeps no 管理 PIN: named again, they set a new one.
+  if (was === "admin" && (!add || role !== "admin")) await forgetPin(db, email);
   const what = (add ? role : was) === "admin" ? "admin" : "reviewer";
   await log(db, account.email, `${add ? "add" : "remove"}_${what}`, email);
   return c.json(await reviewerList(db));

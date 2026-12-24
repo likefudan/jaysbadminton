@@ -171,6 +171,40 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "After the Shortcut changes, enter its new iCloud link and version here together. Members of every group are asked to install it the next time they read their calories.",
   },
   "{who} 换了卡路里快捷指令": { tw: "{who} 換了卡路里捷徑", en: "{who} changed the calories Shortcut" },
+  "{who} 设了新的管理 PIN": { tw: "{who} 設了新的管理 PIN", en: "{who} set a new admin PIN" },
+  "管理 PIN": { tw: "管理 PIN", en: "Admin PIN" },
+  "新的管理 PIN": { tw: "新的管理 PIN", en: "New admin PIN" },
+  "管理 PIN 是 6 位数字": { tw: "管理 PIN 是 6 位數字", en: "The admin PIN is 6 digits" },
+  "这个操作要用你的管理 PIN 确认，之后 15 分钟内不用再输。": {
+    tw: "這個操作要用你的管理 PIN 確認，之後 15 分鐘內不用再輸入。",
+    en: "Confirm this with your admin PIN. You won't be asked again for 15 minutes.",
+  },
+  "忘了 PIN？": { tw: "忘了 PIN？", en: "Forgot your PIN?" },
+  "停用群、任命审核员、改全站设置这类操作要用管理 PIN 确认，你还没有设过。我们把验证码发到你登录用的邮箱，用它设一个 6 位数字的 PIN。":
+    {
+      tw: "停用群、任命審核員、改全站設定這類操作要用管理 PIN 確認，你還沒有設過。我們把驗證碼寄到你登入用的信箱，用它設一個 6 位數字的 PIN。",
+      en: "Stopping a group, naming a reviewer or changing site settings is confirmed with an admin PIN, and you don't have one yet. We'll email a code to the address you sign in with; use it to set a 6-digit PIN.",
+    },
+  "我们把验证码发到你登录用的邮箱，用它设一个新的 6 位数字的管理 PIN。": {
+    tw: "我們把驗證碼寄到你登入用的信箱，用它設一個新的 6 位數字的管理 PIN。",
+    en: "We'll email a code to the address you sign in with; use it to set a new 6-digit admin PIN.",
+  },
+  "验证码已发到 {email}，15 分钟内有效。没收到的话看一下垃圾邮件。": {
+    tw: "驗證碼已寄到 {email}，15 分鐘內有效。沒收到的話看一下垃圾郵件。",
+    en: "A code was sent to {email}. It's good for 15 minutes. If you don't see it, check your spam folder.",
+  },
+  验证码: { tw: "驗證碼", en: "Code" },
+  发送验证码: { tw: "發送驗證碼", en: "Send code" },
+  重新发送验证码: { tw: "重新發送驗證碼", en: "Send a new code" },
+  "6 位数字，只用来确认「管理」里的危险操作": {
+    tw: "6 位數字，只用來確認「管理」裡的危險操作",
+    en: "6 digits, used only to confirm risky actions in Manage",
+  },
+  "设好 PIN": { tw: "設好 PIN", en: "Set PIN" },
+  "没有输入管理 PIN，这个操作没有做。": {
+    tw: "沒有輸入管理 PIN，這個操作沒有做。",
+    en: "No admin PIN was entered, so nothing was done.",
+  },
   "填群主或群友告诉你的群号。": {
     tw: "填群主或群友告訴你的群號。",
     en: "Enter the group ID someone in the group gave you.",

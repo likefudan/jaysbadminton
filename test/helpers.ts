@@ -160,3 +160,14 @@ export async function appoint(memberId: string, name: string, role: "organizer" 
     .run();
   return googleCookie(`google-${name}`, `${name}@gmail.com`);
 }
+
+/**
+ * As if this sign-in had just given its 管理 PIN (src/worker/managePin.ts), so that tests of what 管理
+ * does need not set one first; test/managePin.test.ts tests the PIN itself. `db`: the directory.
+ */
+export async function pinGiven(db: D1Database, raw: string, email: string): Promise<void> {
+  await db
+    .prepare("INSERT OR REPLACE INTO manage_confirmed (session, email, until) VALUES (?, ?, '2099-01-01')")
+    .bind(await sha256(raw), email)
+    .run();
+}

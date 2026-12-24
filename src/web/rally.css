@@ -706,3 +706,23 @@ button.hub-choice {
   font-size: 14px;
   font-weight: 700;
 }
+
+/* 管理 PIN (pages/ManagePin.tsx): the dialog of ask(), holding a short form. */
+.sp-ask.pin-ask {
+  width: min(100%, 360px);
+  max-height: calc(100dvh - 48px);
+  padding: 20px;
+  overflow-y: auto;
+  text-align: left;
+}
+.pin-ask h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.pin-ask form {
+  display: grid;
+  gap: 12px;
+}
+.pin-ask .link-button {
+  margin: 0;
+}

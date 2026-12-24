@@ -444,6 +444,17 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "This code is no longer valid. Please send a new one",
   },
   验证码不对: { tw: "驗證碼不對", en: "Wrong code" },
+  "还没有设置管理 PIN，请先设置": {
+    tw: "還沒有設定管理 PIN，請先設定",
+    en: "No admin PIN is set yet. Please set one first",
+  },
+  "请输入管理 PIN": { tw: "請輸入管理 PIN", en: "Please enter your admin PIN" },
+  "管理 PIN 不对": { tw: "管理 PIN 不對", en: "Wrong admin PIN" },
+  "管理 PIN 是 6 位数字": { tw: "管理 PIN 是 6 位數字", en: "The admin PIN is 6 digits" },
+  "PIN 输错次数太多，请 15 分钟后再试，或者用邮箱验证码重新设置": {
+    tw: "PIN 輸錯次數太多，請 15 分鐘後再試，或者用信箱驗證碼重新設定",
+    en: "Too many wrong PINs. Try again in 15 minutes, or set a new one with a code sent by email",
+  },
   密码不正确: { tw: "密碼不正確", en: "Incorrect password" },
   当前密码不正确: { tw: "目前密碼不正確", en: "The current password is incorrect" },
   "密码错误次数过多，请 {n} 分钟后再试": {

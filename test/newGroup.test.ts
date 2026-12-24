@@ -6,6 +6,7 @@ import { objectEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
 import { newGroupSettings } from "../src/worker/siteSettings";
+import { pinGiven } from "./helpers";
 
 /** 建群 from an approval to a group that works, who is in it, and stopping it (src/worker/newGroup.ts). */
 const ORIGIN = "https://jaysbadminton.test";
@@ -19,6 +20,7 @@ async function signIn(name: string) {
   )
     .bind(await sha256(raw), `sub-${name}`, `${name}@example.com`)
     .run();
+  await pinGiven(db, raw, `${name}@example.com`);
   return async (path: string, body?: unknown) => {
     const work: Promise<unknown>[] = [];
     const res = await worker.fetch(

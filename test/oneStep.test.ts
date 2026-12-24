@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { directory } from "../src/worker/directory";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
+import { pinGiven } from "./helpers";
 
 /**
  * 建群 in one step (Ke Li 2026-12-24): an application that says everything, a group made by the approval,
@@ -26,6 +27,7 @@ async function signIn(name: string) {
   )
     .bind(await sha256(raw), `sub-${name}`, `${name}@example.com`)
     .run();
+  await pinGiven(db, raw, `${name}@example.com`);
   return async (path: string, body?: unknown) => {
     const work: Promise<unknown>[] = [];
     const res = await worker.fetch(

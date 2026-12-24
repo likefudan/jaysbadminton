@@ -10,6 +10,7 @@ import { groupEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
 import { budgetLevel, forgetSiteSettings, GROUP_AI_CAP_DEFAULT } from "../src/worker/siteSettings";
+import { pinGiven } from "./helpers";
 
 /** 全站设置: the AI's models and limit, set once in 管理 for every group (src/worker/siteSettings.ts). */
 const ORIGIN = "https://jaysbadminton.test";
@@ -25,6 +26,7 @@ async function signIn(email: string) {
   )
     .bind(await sha256(raw), `sub-${email}`, email)
     .run();
+  await pinGiven(db, raw, email);
   return async (path: string, body?: unknown) => {
     const res = await worker.fetch(
       new Request(`${ORIGIN}/api/groups${path}`, {

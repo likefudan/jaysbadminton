@@ -24,6 +24,7 @@ import {
 } from "./ManageSettings";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 import { WEBSITE_TZ } from "../zone";
+import { managePinOn } from "./ManagePin";
 
 /**
  * 管理 in Rally (Ke Li 2026-12-24), for the 超级管理员 and the 审核员: /groups/manage, and under it
@@ -31,6 +32,7 @@ import { WEBSITE_TZ } from "../zone";
  * look (RallyLook.tsx), since to people it is one of Rally's tabs. Server: src/worker/manage.ts, routes/groups.ts.
  */
 addMessages(GROUP_MESSAGES);
+managePinOn();
 
 const ROOT = "/groups/manage";
 /** 全站管理, one row down from 管理 (Ke Li 2026-12-24). */
@@ -1337,6 +1339,7 @@ const DID: Record<string, string> = {
   ai_budget: tk("{who} 改了 AI 预算"),
   group_cap: tk("{who} 改了「{name}」的 AI 上限"),
   shortcut: tk("{who} 换了卡路里快捷指令"),
+  pin: tk("{who} 设了新的管理 PIN"),
 };
 function Log({ home }: At) {
   const [list] =
