@@ -16,6 +16,9 @@ import {
   groupsOf,
   lastApplication,
   removeReviewer,
+  type Group,
+  type Named,
+  namedAs,
   reviewers,
   slugFree,
   slugProblem,
@@ -45,6 +48,7 @@ import {
   noteText,
   overview,
   reviewerList,
+  runsSite,
   superAdmin,
   waitingFor,
   wholeSite,
@@ -66,10 +70,11 @@ import {
 /*
  * 我的群, 申请创建群 and its 审批 (Ke Li 2026-12-23), on the website that will hold every group: the
  * test site and badminton.llmat.dev, as nothing else has the directory (404 there). Signed in as on the rest of the site.
- * Two roles above the groups, both by Google email, who work in 管理 (manage.ts): the 超级管理员
- * decides applications, stops groups and names the 审核员. A 审核员 decides applications (not their
- * own), sees each group's figures (Ke Li 2026-12-24) and flags one for the 超级管理员. Neither sees
- * the members or the money of a group here.
+ * Three roles above the groups, all by Google email, who work in 管理 (manage.ts): the 超级管理员
+ * decides applications, stops groups, changes 全站设置 and names the others. A 网站管理员 (Ke Li
+ * 2026-12-24) does the same but names nobody and doesn't read the record. A 审核员 decides
+ * applications (not their own), sees each group's figures and flags one for those two. None sees
+ * the members or the money of a group here, and none deletes anything.
  */
 
 type C = Context<{ Bindings: Env }>;
@@ -93,6 +98,13 @@ async function who(c: C) {
 async function reviewer(c: C) {
   const me = await who(c);
   if (!me.role) throw new HttpError(403, "forbidden", "你没有审核的权限");
+  return me;
+}
+
+/** The 超级管理员 or a 网站管理员 (Ke Li 2026-12-24): every guard for what both may do is this one. */
+async function runner(c: C) {
+  const me = await who(c);
+  if (!runsSite(me.role)) throw new HttpError(403, "forbidden", "只有超级管理员和网站管理员能做这个操作");
   return me;
 }
 
@@ -144,6 +156,17 @@ async function tellOwner(env: Env, db: D1Database, slug: string, stopped: boolea
       ? `网站停用了「${group.name}」${reason ? `，原因：${reason}` : "。"}\n\n群里的人暂时打不开它，资料都留着，可以恢复。有疑问请联系网站维护者。`
       : `「${group.name}」已经恢复，可以照常使用：\n${site(env, `/g/${group.slug}/me`)}`,
     key: `group-stop/${group.id}/${stopped ? "stop" : "resume"}/${Date.now()}`,
+  });
+}
+
+async function tellSuper(env: Env, by: Account, g: Group, stopped: boolean, reason: string | null) {
+  const to = superAdmin(env);
+  if (!to) return;
+  await sendEmail(env, {
+    to,
+    subject: stopped ? `「${g.name}」被停用了` : `「${g.name}」恢复了`,
+    text: `网站管理员 ${by.name}（${by.email}）${stopped ? "停用" : "恢复"}了「${g.name}」${reason ? `，原因：${reason}` : "。"}\n\n资料都留着。去看：\n${site(env, `/groups/manage/groups/${g.slug}`)}`,
+    key: `group-stop-super/${g.id}/${stopped ? "stop" : "resume"}/${Date.now()}`,
   });
 }
 
@@ -227,17 +250,17 @@ groupRoutes.post("/create", async (c) => {
   return c.json({ slug: group.slug, name: group.name });
 });
 
-/** 管理's first page. The figures of the whole site are the 超级管理员's. */
+/** 管理's first page. The figures of the whole site are for who runs it. */
 groupRoutes.get("/manage", async (c) => {
   const { db, account, role } = await reviewer(c);
   const [seen, all, set] = await Promise.all([
     overview(db, account.email),
-    role === "super" ? wholeSite(db) : null,
-    role === "super" ? allSiteSettings(db) : null,
+    runsSite(role) ? wholeSite(db) : null,
+    runsSite(role) ? allSiteSettings(db) : null,
   ]);
   const spent = all && spentOn(all.months.find((m) => m.month === thisMonth())?.used ?? []);
   const budget = set && siteBudget(set);
-  const { pending, oldest, decided, groups, stopped, members, reviewers: n, flags } = seen;
+  const { pending, oldest, decided, groups, stopped, members, reviewers: n, admins, flags } = seen;
   return c.json({
     role,
     // Rally's other tabs are at this address too; the test site has only its own pages.
@@ -250,6 +273,7 @@ groupRoutes.get("/manage", async (c) => {
       stopped,
       members,
       reviewers: n,
+      admins,
       flags,
       active: all.active,
       events: all.events,
@@ -263,13 +287,13 @@ groupRoutes.get("/manage", async (c) => {
 
 /** AI 用量 of the whole site. */
 groupRoutes.get("/ai", async (c) => {
-  const { months, groups } = await wholeSite((await boss(c)).db);
+  const { months, groups } = await wholeSite((await runner(c)).db);
   return c.json({ months, groups });
 });
 
 /** 全站设置: what every group goes by (siteSettings.ts). */
 groupRoutes.get("/settings", async (c) => {
-  const { db } = await boss(c);
+  const { db } = await runner(c);
   const [set, groups, own] = await Promise.all([
     allSiteSettings(db),
     db.prepare("SELECT COUNT(*) AS n FROM groups WHERE suspended_at IS NULL").first<number>("n"),
@@ -284,11 +308,11 @@ groupRoutes.get("/settings", async (c) => {
   });
 });
 groupRoutes.get("/settings/ai-models", async (c) => {
-  await boss(c);
+  await runner(c);
   return c.json(await aiMenu(c.env));
 });
 groupRoutes.post("/settings", async (c) => {
-  const { db, account } = await boss(c);
+  const { db, account } = await runner(c);
   const b = await readJson(c.req.raw);
   const before = await allSiteSettings(db);
   const { values, said } = readAiPicks(b.ai);
@@ -313,7 +337,7 @@ groupRoutes.post("/settings", async (c) => {
 });
 /** One group's own AI limit: as the site's (null), its own number, or the AI off (0). */
 groupRoutes.post("/all/:slug/ai-cap", async (c) => {
-  const { db, account } = await boss(c);
+  const { db, account } = await runner(c);
   const g = await groupNamed(db, c.req.param("slug"));
   const { cap } = await readJson(c.req.raw);
   const own = cap === null ? null : readCap(cap, 0);
@@ -335,7 +359,7 @@ groupRoutes.get("/all", async (c) => {
       color: groupColor(g),
       place: g.place,
       owner: g.owner,
-      ...(role === "super" && { ownerEmail: g.owner_email }),
+      ...(runsSite(role) && { ownerEmail: g.owner_email }),
       members: g.members,
       createdAt: g.created_at,
       stopped: !!g.suspended_at,
@@ -353,7 +377,7 @@ groupRoutes.get("/all/:slug", async (c) => {
     color: groupColor(g),
     createdAt: g.created_at,
     owner: f.owner,
-    ...(role === "super" && { ownerEmail: f.owner_email }),
+    ...(runsSite(role) && { ownerEmail: f.owner_email }),
     members: figures?.members ?? f.members,
     helpers: f.helpers,
     activity: short.activity,
@@ -375,7 +399,7 @@ groupRoutes.get("/all/:slug", async (c) => {
   });
 });
 groupRoutes.post("/all/:slug/:what{stop|resume}", async (c) => {
-  const { db, account } = await boss(c);
+  const { db, account, role } = await runner(c);
   const g = await groupNamed(db, c.req.param("slug"));
   const stop = c.req.param("what") === "stop";
   if (stop === !!g.suspended_at) return c.json({ ok: true }); // in another tab already
@@ -384,6 +408,8 @@ groupRoutes.post("/all/:slug/:what{stop|resume}", async (c) => {
   await suspendGroup(db, g.slug, stop, account.email, reason);
   await log(db, account.email, stop ? "stop" : "resume", g.name, reason);
   later(c, tellOwner(c.env, db, g.slug, stop, reason));
+  // What a 网站管理员 stopped or opened again, the 超级管理员 hears of.
+  if (role !== "super") later(c, tellSuper(c.env, account, g, stop, reason));
   return c.json({ ok: true });
 });
 groupRoutes.post("/all/:slug/note", async (c) => {
@@ -393,7 +419,7 @@ groupRoutes.post("/all/:slug/note", async (c) => {
   return c.json({ ok: true });
 });
 groupRoutes.post("/notes/:id/handled", async (c) => {
-  const { db, account } = await boss(c);
+  const { db, account } = await runner(c);
   await handleNote(db, Number(c.req.param("id")), account.email);
   return c.json({ ok: true });
 });
@@ -463,12 +489,16 @@ groupRoutes.post("/applications/:id/:decision{approve|reject}", async (c) => {
 groupRoutes.get("/reviewers", async (c) => c.json(await reviewerList((await boss(c)).db)));
 groupRoutes.post("/reviewers/:what{add|remove}", async (c) => {
   const { db, account } = await boss(c);
-  const email = str((await readJson(c.req.raw)).email)
-    .trim()
-    .toLowerCase();
+  const body = await readJson(c.req.raw);
+  const email = str(body.email).trim().toLowerCase();
   const add = c.req.param("what") === "add";
-  if (add === (await reviewers(db)).includes(email)) return c.json(await reviewerList(db)); // so already
-  await (add ? addReviewer(db, email) : removeReviewer(db, email));
-  await log(db, account.email, add ? "add_reviewer" : "remove_reviewer", email);
+  const role: Named = body.role === "admin" ? "admin" : "reviewer";
+  const was = await namedAs(db, email);
+  if (add ? was === role : !was) return c.json(await reviewerList(db)); // so already
+  // The 超级管理员 is that by the configuration, and nothing less.
+  if (add && email === superAdmin(c.env)) throw badRequest("超级管理员不用再任命");
+  await (add ? addReviewer(db, email, role) : removeReviewer(db, email));
+  const what = (add ? role : was) === "admin" ? "admin" : "reviewer";
+  await log(db, account.email, `${add ? "add" : "remove"}_${what}`, email);
   return c.json(await reviewerList(db));
 });
