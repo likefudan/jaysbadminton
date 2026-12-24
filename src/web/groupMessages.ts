@@ -679,10 +679,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "iPhone / iPad 需要先把網站加入主畫面，然後從主畫面的圖示開啟，再回到這裡開啟。",
     en: "On iPhone and iPad, first add the site to your Home Screen, open it from that icon, then turn this on here.",
   },
-  "你之前拒绝了通知。请在手机或浏览器的设置里允许通知，然后刷新页面。": {
-    tw: "你之前拒絕了通知。請在手機或瀏覽器的設定裡允許通知，然後重新整理頁面。",
-    en: "You turned notifications down before. Allow them in your phone's or browser's settings, then reload this page.",
-  },
   "每台手机或电脑要各自打开一次。": {
     tw: "每台手機或電腦要各自開啟一次。",
     en: "Each phone or computer is turned on by itself.",

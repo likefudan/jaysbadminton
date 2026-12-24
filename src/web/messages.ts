@@ -404,9 +404,9 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "We only use your Google identity, email and photo. We never read your Gmail.",
   },
   今年: { tw: "今年", en: "this year" },
-  "你之前拒绝了这个网站的通知。请在浏览器的网站设置里允许通知，然后刷新页面。": {
-    tw: "你之前拒絕了這個網站的通知。請在瀏覽器的網站設定裡允許通知，然後重新整理頁面。",
-    en: "You blocked notifications for this site earlier. Allow them in your browser's site settings, then reload the page.",
+  "请在浏览器设置里允许通知，然后刷新页面。": {
+    tw: "請在瀏覽器設定裡允許通知，然後重新整理頁面。",
+    en: "Allow notifications in your browser settings, then reload the page.",
   },
   "你取消了 Google 登录，可以再试一次。": {
     tw: "你取消了 Google 登入，可以再試一次。",

@@ -451,6 +451,11 @@ html.under-clock .sp-top:not(.after-banner) {
   color: var(--sp-inv-text);
   text-decoration: none;
 }
+/* On a dark page the bar is a raised dark card, not the page's one white block. */
+[data-mode="dark"] .sp-owing {
+  background: #2a2a2d;
+  color: #ffffff;
+}
 .sp-owing-what {
   flex: 1;
   min-width: 0;
@@ -1808,11 +1813,11 @@ html.sport.sub-open .sp .sub-bar .panel-back {
 .sp-adm-addr {
   display: block;
   margin-top: 4px;
-  opacity: 0.85;
   color: inherit;
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  font-size: 14.5px;
+  font-weight: 700;
+  /* As on the member's event page: bold with ↗, no underline. */
+  text-decoration: none;
 }
 .sp-adm-notes {
   margin: 8px 0 0;
