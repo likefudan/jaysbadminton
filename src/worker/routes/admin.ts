@@ -50,6 +50,7 @@ import { memberProfile, setAdminNote } from "../profile";
 import { memberAttendance, membersAttendance, parseWindow } from "../attendance";
 import { googleSession, memberByGoogle, requireSameOrigin } from "../googleAuth";
 import { ownerConfirms, resetPassword, sendResetCode } from "../passwordReset";
+import { acceptOwner, dropOffer, offerOwner, ownerChangeView } from "../ownerChange";
 import { saveBotToken } from "../telegram";
 
 export const adminRoutes = new Hono<AdminEnv>();
@@ -392,6 +393,40 @@ adminRoutes.post("/:token/settings/time-zone", async (c) => {
       `时区从 ${from} 改成 ${to}，${events} 场活动的日期和钟点不变`,
     );
   return c.json({ timeZone: to, events });
+});
+
+/**
+ * 更换群主 (ownerChange.ts): the Owner asks an admin with the 安全 PIN, and the admin accepts or not on
+ * their own pages. Nothing changes until they accept.
+ */
+adminRoutes.get("/:token/owner-change", async (c) => c.json(await ownerChangeView(c.env)));
+adminRoutes.post("/:token/owner-change/offer", async (c) => {
+  const body = await readJson(c.req.raw);
+  await ownerConfirms(c.env, str(body.password));
+  const view = await offerOwner(c.env, str(body.to));
+  await groupAudit(
+    c.env,
+    c.get("actor"),
+    "owner_change",
+    view.offer?.to.id ?? null,
+    `请 ${view.offer?.to.name} 来当群主`,
+  );
+  return c.json(view);
+});
+adminRoutes.post("/:token/owner-change/withdraw", async (c) => {
+  await dropOffer(c.env);
+  await groupAudit(c.env, c.get("actor"), "owner_change", null, "撤回了请别人当群主的邀请");
+  return c.json(await ownerChangeView(c.env));
+});
+adminRoutes.post("/:token/owner-change/accept", async (c) => {
+  const { to } = await acceptOwner(c.env, c.get("actor").memberId);
+  return c.json({ ok: true, owner: to.username });
+});
+adminRoutes.post("/:token/owner-change/decline", async (c) => {
+  const actor = c.get("actor");
+  await dropOffer(c.env, { declinedBy: actor.memberId ?? "" });
+  await groupAudit(c.env, actor, "owner_change", actor.memberId, "没有接受当群主");
+  return c.json({ ok: true });
 });
 
 /** The 安全 PIN of a group under /g/, set the first time or anew (passwordReset.ts): a code by email, then the PIN with it. */

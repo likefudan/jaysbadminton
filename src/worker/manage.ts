@@ -196,6 +196,7 @@ export type Did =
   | "stop"
   | "resume"
   | "delete"
+  | "owner"
   | "flag"
   | "note"
   | "handled"

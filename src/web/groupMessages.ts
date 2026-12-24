@@ -823,4 +823,53 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "頭像在所有群通用，換了以後每個群一起變。",
     en: "Your picture is the same in every group: a change here shows in all of them.",
   },
+  指定新群主: {
+    tw: "指定新群主",
+    en: "Name a new Owner",
+  },
+  "「{group}」的群主现在是 {name}。": {
+    tw: "「{group}」的群主現在是 {name}。",
+    en: "{name} is now the Owner of “{group}”.",
+  },
+  "新旧两位群主都收到了邮件。": {
+    tw: "新舊兩位群主都收到了電子郵件。",
+    en: "Both the new and the former Owner have been emailed.",
+  },
+  回到这个群: {
+    tw: "回到這個群",
+    en: "Back to this group",
+  },
+  "群主自己可以在群的「设置 › 账号与安全」里把群交给一位管理员。这里是群主联系不上时用的：你指定后马上生效，不用对方接受。":
+    {
+      tw: "群主自己可以在群的「設定 › 帳號與安全」裡把群交給一位管理員。這裡是群主聯絡不上時用的：你指定後馬上生效，不用對方接受。",
+      en: "An Owner can hand their group to an admin themselves, under Settings › Account & security. This page is for when the Owner can't be reached: it takes effect at once, without the new Owner accepting.",
+    },
+  新群主得是这个群现在的管理员: {
+    tw: "新群主得是這個群現在的管理員",
+    en: "The new Owner has to be one of the group's current admins",
+  },
+  "原来的群主变成管理员，负责的活动和收的钱不变": {
+    tw: "原來的群主變成管理員，負責的活動和收的錢不變",
+    en: "The former Owner becomes an admin and keeps their events and the money they collect",
+  },
+  "这个群的安全 PIN 作废，由新群主重新设置": {
+    tw: "這個群的安全 PIN 作廢，由新群主重新設定",
+    en: "The group's security PIN stops working, and the new Owner sets a new one",
+  },
+  "现在的群主：{name}": {
+    tw: "現在的群主：{name}",
+    en: "Current Owner: {name}",
+  },
+  新群主账号的邮箱: {
+    tw: "新群主帳號的電子郵件",
+    en: "Email of the new Owner's account",
+  },
+  指定为群主: {
+    tw: "指定為群主",
+    en: "Make them the Owner",
+  },
+  "{who} 给「{name}」指定了新群主": {
+    tw: "{who} 給「{name}」指定了新群主",
+    en: "{who} named a new Owner for “{name}”",
+  },
 };

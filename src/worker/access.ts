@@ -195,6 +195,12 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   "POST /settings/google/unbind": cap("owner"),
   "POST /settings/reset": cap("owner"),
   "POST /settings/time-zone": cap("owner"),
+  "GET /owner-change": cap("owner"),
+  "POST /owner-change/offer": cap("owner"),
+  "POST /owner-change/withdraw": cap("owner"),
+  // The admin who was asked; ownerChange.ts checks that it is them.
+  "POST /owner-change/accept": cap("group"),
+  "POST /owner-change/decline": cap("group"),
   "POST /settings/payment": cap("owner"),
   "POST /events/:id/delete": cap("owner"),
   "POST /inbound/:iid/purge": cap("owner"),

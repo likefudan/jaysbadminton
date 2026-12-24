@@ -1183,3 +1183,59 @@ test("a group stopped for 90 days waits for the super admin, who deletes it with
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "永久删除这个群" })).toHaveCount(0);
 });
+
+test("the super admin names a new Owner for a group by an admin's email; a 网站管理员 has no such row", async ({
+  page,
+}) => {
+  await serve(page, "super");
+  const group = {
+    slug: "sv-weekend",
+    name: application.groupName,
+    color: "#6f9a7e",
+    owner: "Kevin",
+    members: 12,
+    createdAt: application.appliedAt,
+    activity: "idle",
+    ...{ role: "super", helpers: 2, application: null, figures: null, notes: [], aiCap: null, siteCap: 30 },
+    stopped: null,
+  };
+  await page.route("**/api/groups/all/sv-weekend", (r) => r.fulfill({ json: group }));
+  let sent: unknown;
+  await page.route("**/api/groups/all/sv-weekend/owner", (r) => {
+    sent = r.request().postDataJSON();
+    if ((sent as { email: string }).email !== "finn@example.com")
+      return r.fulfill({
+        status: 400,
+        json: { error: { code: "bad_request", message: "这个邮箱不是这个群现在的管理员" } },
+      });
+    group.owner = "Finn";
+    return r.fulfill({ json: { ok: true, owner: "Finn" } });
+  });
+  await page.goto("/groups/manage/groups/sv-weekend");
+  await page.getByRole("link", { name: "指定新群主" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "指定新群主" })).toBeVisible();
+  await expect(page.getByText("现在的群主：Kevin")).toBeVisible();
+  await expect(page.getByText("新群主得是这个群现在的管理员")).toBeVisible();
+  const button = page.getByRole("button", { name: "指定为群主" });
+  await expect(button).toBeDisabled();
+  // Someone who is not an admin of the group is refused, and the page says why.
+  await page.getByLabel("新群主账号的邮箱").fill("hal@example.com");
+  await button.click();
+  await expect(page.getByText("这个邮箱不是这个群现在的管理员")).toBeVisible();
+  await page.getByLabel("新群主账号的邮箱").fill(" finn@example.com ");
+  await button.click();
+  await expect.poll(() => sent).toEqual({ email: "finn@example.com" });
+  await expect(page.getByText(`「${application.groupName}」的群主现在是 Finn。`)).toBeVisible();
+  await page.getByRole("link", { name: "回到这个群" }).click();
+  await expect(page).toHaveURL(/\/groups\/manage\/groups\/sv-weekend$/);
+
+  // Only the super admin: a 网站管理员 stops and resumes groups and names nobody.
+  await page.unrouteAll();
+  await serve(page, "admin");
+  await page.route("**/api/groups/all/sv-weekend", (r) => r.fulfill({ json: { ...group, role: "admin" } }));
+  await page.goto("/groups/manage/groups/sv-weekend");
+  await expect(page.getByRole("link", { name: "停用这个群" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "指定新群主" })).toHaveCount(0);
+  await page.goto("/groups/manage/owner/sv-weekend");
+  await expect(page.getByRole("button", { name: "指定为群主" })).toHaveCount(0);
+});

@@ -174,6 +174,82 @@ test("the Owner gives the group another time zone with the PIN; an admin only re
   await expect(page.getByRole("button", { name: "修改", exact: true })).toHaveCount(0);
 });
 
+test("the Owner asks an admin to take the group over with the PIN; the admin accepts on their 设置 page", async ({
+  page,
+}) => {
+  await serve(page, true, { role: "owner", pin: "set" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  const settings: Record<string, unknown> = { theme: "minimal-forest", glass: {}, siteTitle: "Sunnyvale 周末羽毛球" };
+  await page.route(`**${G}/api/admin/google/settings`, (r) => r.fulfill({ json: settings }));
+  const until = "2027-01-07T18:00:00.000Z";
+  const view: { admins: unknown[]; offer: unknown } = { admins: [], offer: null };
+  await page.route(`**${G}/api/admin/google/owner-change`, (r) => r.fulfill({ json: view }));
+  let sent: unknown;
+  await page.route(`**${G}/api/admin/google/owner-change/offer`, (r) => {
+    sent = r.request().postDataJSON();
+    view.offer = { to: { id: "M007", name: "Finn" }, at: "2026-12-24T18:00:00.000Z", until };
+    return r.fulfill({ json: view });
+  });
+  await page.route(`**${G}/api/admin/google/owner-change/withdraw`, (r) => {
+    view.offer = null;
+    return r.fulfill({ json: view });
+  });
+
+  // With no admin there is nobody to hand it to, and the card says what to do first.
+  await page.goto(`${G}/admin/google?tab=settings&sub=security`);
+  await expect(page.getByRole("heading", { name: "把群交给别人" })).toBeVisible();
+  await expect(page.getByText("请先在「成员」里把接手的人设为管理员")).toBeVisible();
+  await expect(page.getByRole("button", { name: "选一位管理员" })).toHaveCount(0);
+
+  view.admins = [
+    { id: "M007", name: "Finn" },
+    { id: "M009", name: "Gus" },
+  ];
+  await page.reload();
+  await page.getByRole("button", { name: "选一位管理员" }).click();
+  await expect(page.getByText("Finn 接受以后才生效，在那之前你可以撤回。")).toBeVisible();
+  // Nothing to send until the PIN is typed.
+  await expect(page.getByRole("button", { name: "请 Finn 来当群主" })).toBeDisabled();
+  await page.getByLabel("交给谁").selectOption("M009");
+  await page.getByLabel("交给谁").selectOption("M007");
+  await page.getByLabel("安全 PIN", { exact: true }).fill("246810");
+  await page.getByRole("button", { name: "请 Finn 来当群主" }).click();
+  await expect.poll(() => sent).toEqual({ to: "M007", password: "246810" });
+  await expect(page.getByText("已经请 Finn 来当群主，等对方接受。")).toBeVisible();
+  // Taken back, it can be offered again.
+  await page.getByRole("button", { name: "撤回邀请" }).click();
+  await expect(page.getByRole("button", { name: "选一位管理员" })).toBeVisible();
+
+  // Finn, an admin, finds the question at the top of 设置 and says yes: the page starts over as the Owner's.
+  await page.unrouteAll();
+  await serve(page, true, { role: "admin" });
+  await page.route(`**${G}/api/admin/google/members`, (r) =>
+    r.fulfill({ json: { ...members, viewer: { id: "M007", role: "admin", caps: ["group"] } } }),
+  );
+  settings.ownerOffer = { from: "Kevin", until };
+  await page.route(`**${G}/api/admin/google/settings`, (r) => r.fulfill({ json: settings }));
+  let accepted = 0;
+  await page.route(`**${G}/api/admin/google/owner-change/accept`, (r) => {
+    accepted++;
+    settings.ownerOffer = null;
+    return r.fulfill({ json: { ok: true, owner: "Finn" } });
+  });
+  await page.goto(`${G}/admin/google?tab=settings`);
+  await expect(page.getByRole("heading", { name: "Kevin 想请你来当群主" })).toBeVisible();
+  await expect(page.getByText("Kevin 会变成管理员，Kevin 负责的活动和收的钱不变。")).toBeVisible();
+  let asked = "";
+  page.once("dialog", (d) => {
+    asked = d.message();
+    void d.accept();
+  });
+  await page.getByRole("button", { name: "接受，当群主" }).click();
+  expect(asked).toContain("你就是这个群的群主，Kevin 变成管理员");
+  await expect.poll(() => accepted).toBe(1);
+  await expect(page.getByRole("heading", { name: "Kevin 想请你来当群主" })).toHaveCount(0);
+});
+
 test("a group that moved here goes on with its 群主密码 until its Owner sets a PIN", async ({ page }) => {
   await serve(page, true, { role: "owner" });
   const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };

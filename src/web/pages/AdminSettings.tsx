@@ -36,6 +36,7 @@ import { STYLES, type ThemeId } from "../../shared/themes";
 import { api } from "../api";
 import { Card, Field, LinkCard, Load, SettingRow, useAction } from "../components";
 import { OwnerSecret, SetPin, useOwnerSecret } from "./AdminPin";
+import { OwnerHandCard, OwnerOfferCard } from "./AdminOwner";
 import { zoneLabel } from "../zones";
 import { ZoneSelect } from "../ZoneSelect";
 import { signOutGoogle } from "../GoogleAccount";
@@ -423,6 +424,7 @@ function SecurityPage(props: { base: string; viaGoogle: boolean; back: () => voi
     <SubPage title={t("账号与安全")} back={newPath ? () => go(`${newPath}?tab=settings`) : props.back}>
       <GoogleAdminCard base={props.base} viaGoogle={props.viaGoogle} />
       {secret.inGroup ? <PinCard base={props.base} /> : <PasswordCard base={props.base} />}
+      {secret.inGroup && <OwnerHandCard base={props.base} />}
       <AdminLinkCard base={props.base} onRotated={setNewPath} />
       <ResetAll base={props.base} />
     </SubPage>
@@ -757,6 +759,7 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
   const g = general.state === "ok" ? general.data : null;
   return (
     <MasterDetail detail={detail} empty={t("在左边选一项设置")}>
+      {g?.ownerOffer && <OwnerOfferCard base={props.base} offer={g.ownerOffer} />}
       <section class="card set-list">
         <SettingRow
           icon={<FiguresIcon />}
@@ -1081,6 +1084,8 @@ interface GeneralSettings {
   timeZone?: string;
   timeZoneChanges?: boolean;
   timeZoneMine?: boolean;
+  /** For the admin the Owner has asked to take the group over: who asks, and until when. */
+  ownerOffer?: { from: string; until: string } | null;
   glass: Glass;
   greeting: Greeting;
   appNames: AppNames;

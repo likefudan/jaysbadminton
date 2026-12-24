@@ -36,6 +36,7 @@ import {
 import type { Env } from "../env";
 import { KEPT_DAYS } from "../../shared/groupEnd";
 import { deleteGroup, endOf, readyToDelete, tellDeleted } from "../groupEnd";
+import { candidates, changeOwner } from "../ownerChange";
 import { besideHub, groupEnv } from "../groupEnv";
 import { accountMember, hubGroups } from "../hub";
 import {
@@ -75,7 +76,7 @@ import {
   waitingFor,
   wholeSite,
 } from "../manage";
-import { applyForGroup, approveGroup, makeGroup } from "../newGroup";
+import { applyForGroup, approveGroup, makeGroup, noteGroup } from "../newGroup";
 import { decideRename, tellAsker, waitingRenames } from "../renames";
 import { applicationMail, decisionMail, langOf, stoppedByMail, stoppedMail, toEach } from "../siteMail";
 import {
@@ -752,6 +753,24 @@ groupRoutes.post("/all/:slug/delete", async (c) => {
   await log(db, account.email, "delete", g.name, `群号 ${g.slug}`);
   later(c, tellDeleted(c.env, gone));
   return c.json({ ok: true });
+});
+// 指定新群主: only the 超级管理员, with the 管理 PIN, when a group's Owner cannot be reached. The new Owner
+// is named by the email of their account and has to be one of the group's admins already, so nobody
+// who does not run the group is put in charge of it, and 管理 still shows no list of members.
+groupRoutes.post("/all/:slug/owner", async (c) => {
+  const { db, account } = await confirmed(c, await boss(c));
+  const g = await groupNamed(db, c.req.param("slug"));
+  const email = str((await readJson(c.req.raw)).email)
+    .trim()
+    .toLowerCase();
+  if (!email) throw badRequest("请填写新群主账号的邮箱");
+  const env = await groupEnv(c.env, g);
+  const to = (await candidates(env)).find((m) => (m.email ?? "").toLowerCase() === email);
+  if (!to) throw badRequest("这个邮箱不是这个群现在的管理员");
+  const { from } = await changeOwner(env, to.id, "site");
+  await noteGroup(c.env, env);
+  await log(db, account.email, "owner", g.name, `从 ${from.username} 换成 ${to.username}`);
+  return c.json({ ok: true, owner: to.username });
 });
 groupRoutes.post("/all/:slug/note", async (c) => {
   const { db, account } = await reviewer(c);

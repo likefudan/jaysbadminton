@@ -2080,4 +2080,92 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Every event keeps its date and clock time (7 pm stays 7 pm), now read in the new time zone.",
   },
   保存时区: { tw: "儲存時區", en: "Save time zone" },
+  把群交给别人: {
+    tw: "把群交給別人",
+    en: "Hand the group over",
+  },
+  "已经请 {name} 来当群主，等对方接受。": {
+    tw: "已經請 {name} 來當群主，等對方接受。",
+    en: "{name} has been asked to become the Owner and hasn't answered yet.",
+  },
+  "对方接受之前什么都不会变。邀请到 {until} 为止。": {
+    tw: "對方接受之前什麼都不會變。邀請到 {until} 為止。",
+    en: "Nothing changes until they accept. The invitation is good until {until}.",
+  },
+  撤回邀请: {
+    tw: "撤回邀請",
+    en: "Withdraw the invitation",
+  },
+  "不再管这个群的时候，可以请一位管理员来当群主。对方接受以后才生效，你会变成管理员。": {
+    tw: "不再管這個群的時候，可以請一位管理員來當群主。對方接受以後才生效，你會變成管理員。",
+    en: "When you no longer run this group, you can ask an admin to become its Owner. It takes effect once they accept, and you become an admin.",
+  },
+  "群只能交给一位管理员。请先在「成员」里把接手的人设为管理员。": {
+    tw: "群只能交給一位管理員。請先在「成員」裡把接手的人設為管理員。",
+    en: "The group can only go to an admin. First make the person an admin under Members.",
+  },
+  选一位管理员: {
+    tw: "選一位管理員",
+    en: "Choose an admin",
+  },
+  交给谁: {
+    tw: "交給誰",
+    en: "Hand over to",
+  },
+  "{name} 接受以后才生效，在那之前你可以撤回。": {
+    tw: "{name} 接受以後才生效，在那之前你可以撤回。",
+    en: "It takes effect once {name} accepts. Until then you can withdraw it.",
+  },
+  "你会变成管理员：你负责的活动、你收的钱、你的收款设置和 Telegram 都不变。": {
+    tw: "你會變成管理員：你負責的活動、你收的錢、你的收款設定和 Telegram 都不變。",
+    en: "You become an admin: your events, the money you collect, your payment settings and your Telegram stay as they are.",
+  },
+  "任命管理员、改时区、清空数据、永久删除这些只有群主能做的事，以后由 {name} 来做。": {
+    tw: "任命管理員、改時區、清空資料、永久刪除這些只有群主能做的事，以後由 {name} 來做。",
+    en: "What only the Owner can do (appointing admins, changing the time zone, clearing data, deleting for good) is up to {name} from then on.",
+  },
+  "现在的安全 PIN 会作废，{name} 要设一个新的。": {
+    tw: "現在的安全 PIN 會作廢，{name} 要設一個新的。",
+    en: "The current security PIN stops working, and {name} sets a new one.",
+  },
+  "请 {name} 来当群主": {
+    tw: "請 {name} 來當群主",
+    en: "Ask {name} to become the Owner",
+  },
+  "接受以后，你就是这个群的群主，{from} 变成管理员。确定接受？": {
+    tw: "接受以後，你就是這個群的群主，{from} 變成管理員。確定接受？",
+    en: "Once you accept, you are this group's Owner and {from} becomes an admin. Accept?",
+  },
+  "{from} 想请你来当群主": {
+    tw: "{from} 想請你來當群主",
+    en: "{from} asks you to become the Owner",
+  },
+  "接受以后你就是群主：任命管理员、改时区、清空数据、永久删除这些只有群主能做的事由你来做。": {
+    tw: "接受以後你就是群主：任命管理員、改時區、清空資料、永久刪除這些只有群主能做的事由你來做。",
+    en: "Once you accept, you are the Owner: appointing admins, changing the time zone, clearing data and deleting for good are up to you.",
+  },
+  "{from} 会变成管理员，{from} 负责的活动和收的钱不变。": {
+    tw: "{from} 會變成管理員，{from} 負責的活動和收的錢不變。",
+    en: "{from} becomes an admin, and the events and money {from} is in charge of stay as they are.",
+  },
+  "你的活动、收款设置和 Telegram 都不变。": {
+    tw: "你的活動、收款設定和 Telegram 都不變。",
+    en: "Your events, payment settings and Telegram stay as they are.",
+  },
+  "原来的安全 PIN 会作废，接受后请在「账号与安全」里设一个新的。": {
+    tw: "原來的安全 PIN 會作廢，接受後請在「帳號與安全」裡設一個新的。",
+    en: "The old security PIN stops working. After accepting, set a new one under Account & security.",
+  },
+  "你不接受，什么都不会变。邀请到 {until} 为止。": {
+    tw: "你不接受，什麼都不會變。邀請到 {until} 為止。",
+    en: "If you don't accept, nothing changes. The invitation is good until {until}.",
+  },
+  "接受，当群主": {
+    tw: "接受，當群主",
+    en: "Accept and become the Owner",
+  },
+  不接受: {
+    tw: "不接受",
+    en: "Decline",
+  },
 };
