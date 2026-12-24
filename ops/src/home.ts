@@ -1,10 +1,11 @@
-// The 总入口's own pages (hub.ts): the home page with the groups and coming events of whoever is
-// signed in, and 开发者设置, where 站点管理 (the Release Service) now lives. Drawn by the server, no
-// script: everything a site said is escaped, and links go only to the known sites' own addresses.
+// Rally, the 总入口's own pages (hub.ts), in the app's look (运动风, as the app's 「我的群」 tiles; Ke Li
+// 2026-12-24): a tab bar at the bottom with 我的群 (the groups as tiles), 活动 (coming events of all of
+// them) and 我的 (language, light/dark, the account and signing out). The Release Service is not
+// reached from here: it has its own address. Drawn by the server, no script: everything a site said
+// is escaped, and links go only to the known sites' own addresses.
 import type { Group, HubEvent } from "./hub";
-import { type Lang, tr } from "./i18n";
-import { esc, shell } from "./page";
-import type { Role } from "./users";
+import { LANGS, type Lang, tr } from "./i18n";
+import { esc, MARK } from "./page";
 
 // Each group in the colour of its site's icon: a class, since the content policy allows no inline styles.
 const TONES: Record<string, string> = {
@@ -21,7 +22,31 @@ const TONES: Record<string, string> = {
   "#9680d6": "t-violet",
 };
 const tone = (color: string) => TONES[color] ?? "t-coral";
-const dot = `<i class="gdot"></i>`;
+
+/** 浅色 / 深色, or as the phone is: a cookie, like the language. */
+export type Mode = "auto" | "light" | "dark";
+export const MODES: Mode[] = ["auto", "light", "dark"];
+export const MODE_COOKIE = "ops-mode";
+export const isMode = (s: unknown): s is Mode => MODES.includes(s as Mode);
+export function modeOf(req: Request): Mode {
+  for (const part of (req.headers.get("Cookie") ?? "").split(/;\s*/)) {
+    const [k, v] = part.split("=");
+    if (k === MODE_COOKIE && isMode(v)) return v;
+  }
+  return "auto";
+}
+const MODE_NAME: Record<Mode, string> = { auto: "跟随系统", light: "浅色", dark: "深色" };
+
+/** The three tabs and their addresses. */
+export type Tab = "groups" | "events" | "me";
+export const TAB_PATH: Record<Tab, string> = { groups: "/", events: "/events", me: "/me" };
+export const TAB_OF: Record<string, Tab> = { "/": "groups", "/events": "events", "/me": "me" };
+const TAB_NAME: Record<Tab, string> = { groups: "我的群", events: "活动", me: "我的" };
+const ICONS: Record<Tab, string> = {
+  groups: `<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/>`,
+  events: `<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>`,
+  me: `<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.3-3.7 4.2-5.5 7.5-5.5s6.2 1.8 7.5 5.5"/>`,
+};
 
 /** 周三, Wed: the event's own day, whatever the reader's time zone. */
 function weekday(lang: Lang, date: string): string {
@@ -33,11 +58,34 @@ const named = (lang: Lang, name: string) => (lang === "en" ? name.replace(/\s*�
 export const HUB_NAME = "Rally";
 
 const ROLES: Record<string, string> = { owner: "群主", admin: "管理员", organizer: "组织者" };
+const money = (cents: number) => (cents / 100).toFixed(2);
+/** The first letter of a name, for the round face of a group or an account. */
+const initial = (s: string) => esc(Array.from(s.trim())[0]?.toUpperCase() ?? "?");
+
+/** Every Rally page: the big title, the page, and the tab bar (none before signing in). */
+function frame(o: { lang: Lang; mode: Mode; title: string; tab: Tab | null; body: string }): string {
+  const t = (key: string) => tr(o.lang, key);
+  const tabs = o.tab
+    ? `<nav class="tabs" aria-label="${esc(t("主导航"))}">${(Object.keys(TAB_PATH) as Tab[])
+        .map(
+          (k) =>
+            `<a href="${TAB_PATH[k]}"${k === o.tab ? ' class="on" aria-current="page"' : ""}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg><span>${t(TAB_NAME[k])}</span></a>`,
+        )
+        .join("")}</nav>`
+    : "";
+  return `<!doctype html><html lang="${o.lang}"${o.mode === "auto" ? "" : ` data-mode="${o.mode}"`}><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex"><title>${esc(o.title)}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23d38a6c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/hub.css"></head><body${o.tab ? ' class="has-tabs"' : ""}>
+<div class="scrim"></div>${o.body}${tabs}</body></html>`;
+}
 
 export function homePage(o: {
   lang: Lang;
+  mode: Mode;
+  tab: Tab;
   email: string | null;
-  role: Role | null;
   groups: Group[];
   /** Where one can apply for a group of one's own; null until that website is there. */
   start: string | null;
@@ -53,86 +101,120 @@ export function homePage(o: {
       ? `/enter?to=${encodeURIComponent(address.slice(o.origin.length))}`
       : address;
   const t = (key: string, vars?: Record<string, string | number>) => tr(o.lang, key, vars);
-  const title = HUB_NAME;
-  const legal = `<p class="legal muted"><a href="https://${o.legal}/privacy">${t("隐私政策")}</a> · <a href="https://${o.legal}/terms">${t("使用条款")}</a></p>`;
-  if (o.problem)
-    return shell({
-      lang: o.lang,
-      title,
-      email: null,
-      body: `<div class="card"><b>${t("还不能用")}</b><p class="muted">${esc(o.problem)}</p></div>`,
-    });
+  const legal = `<p class="legal"><a href="https://${o.legal}/privacy">${t("隐私政策")}</a> · <a href="https://${o.legal}/terms">${t("使用条款")}</a></p>`;
+  const page = (title: string, tab: Tab | null, body: string) =>
+    frame({ lang: o.lang, mode: o.mode, title, tab, body });
+
+  // Before signing in, as the app's login: Rally on its colour, and one way in.
+  const welcome = (inner: string) =>
+    page(
+      HUB_NAME,
+      null,
+      `<main class="login"><div class="hero"><span class="mark">${MARK}</span><h1>${HUB_NAME}</h1><p>${t(
+        "用 Google 登录，查看你加入的羽毛球群和近期活动。",
+      )}</p></div><div class="actions">${inner}<p class="langs">${LANGS.map((l) =>
+        l.id === o.lang ? `<b>${l.name}</b>` : `<a href="/lang/${l.id}" lang="${l.id}">${l.name}</a>`,
+      ).join(" · ")}</p>${legal}</div></main>`,
+    );
+  if (o.problem) return welcome(`<p class="msg"><b>${t("还不能用")}</b><br>${esc(o.problem)}</p>`);
   if (!o.email)
-    return shell({
-      lang: o.lang,
-      title,
-      email: null,
-      body: `<div class="card login"><p>${t("用 Google 登录，查看你加入的羽毛球群和近期活动。")}</p>${
-        o.error ? `<p class="warn">${t("登录没有完成，请再试一次。")}</p>` : ""
-      }<a class="btn p" href="/login">${t("用 Google 登录")}</a></div>${legal}`,
-    });
+    return welcome(
+      `${o.error ? `<p class="msg">${t("登录没有完成，请再试一次。")}</p>` : ""}<a class="big" href="/login">${t("用 Google 登录")}</a>`,
+    );
+
+  const home = (g: Group) => `https://${g.site.domain}`;
+  const head = (title: string) => `<header class="head"><h1>${esc(title)}</h1></header>`;
+
+  if (o.tab === "me") {
+    const check = `<svg class="tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+    const choice = (href: string, label: string, on: boolean, lang?: string) =>
+      `<a class="row" href="${href}"${lang ? ` lang="${lang}"` : ""}${on ? ' aria-current="true"' : ""}><span>${label}</span>${on ? check : ""}</a>`;
+    const start = o.start
+      ? `<p class="sect">${t("组织打球")}</p><div class="list"><a class="row" href="${at(o.start)}"><span><b>${t(
+          "申请创建群",
+        )}</b><small>${t("想自己组织打球？申请通过后就可以建自己的群。")}</small></span><i class="chev">›</i></a></div>`
+      : "";
+    return page(
+      t("我的"),
+      "me",
+      `<main class="wrap">${head(t("我的"))}
+<div class="me"><span class="face">${initial(o.email)}</span><span class="who"><b>${esc(o.email)}</b><small>${t("Google 账号")}</small></span></div>
+<p class="sect">${t("语言")}</p><div class="list">${LANGS.map((l) => choice(`/lang/${l.id}`, l.name, l.id === o.lang, l.id)).join("")}</div>
+<p class="sect">${t("外观")}</p><div class="list">${MODES.map((m) => choice(`/mode/${m}`, t(MODE_NAME[m]), m === o.mode)).join("")}</div>
+${start}<p class="sect">${t("账号")}</p><div class="list"><form method="post" action="/logout"><button class="row out">${t("退出登录")}</button></form></div>
+${legal}</main>`,
+    );
+  }
 
   const events = o.groups
     .flatMap((g) => g.events.map((e) => ({ g, e })))
     .sort((a, b) => (a.e.date + a.e.startTime).localeCompare(b.e.date + b.e.startTime));
-  // The groups' sites' event card: the date large on the group's colour, 报名 / 查看 in the corner.
-  const card = ({ g, e }: { g: Group; e: HubEvent }) => {
-    const [, month, date] = e.date.split("-").map(Number);
-    const status = e.signedUp
-      ? `<span class="status mine"><i></i>${t("我已报名")}</span>`
+  const status = (e: HubEvent) =>
+    e.signedUp
+      ? `<span class="chip"><i class="ok"></i>${t("我已报名")}</span>`
       : e.status === "open"
-        ? `<span class="status"><i></i>${t("报名中")}</span>`
-        : `<span class="status shut"><i></i>${t("报名已截止")}</span>`;
-    return `<a class="card ev ${tone(g.site.color)}" href="${at(`https://${g.site.domain}/e/${e.code}`)}">
-<div class="evhead"><div class="evtop">${status}</div>
-<span class="evdate">${month}/${date}<small>${esc(weekday(o.lang, e.date))} ${e.startTime}–${e.endTime}</small></span>
-<span class="evwhat">${esc(e.title || e.location)}${e.title && e.location ? `<small> · ${esc(e.location)}</small>` : ""}</span>
-<span class="evcta">${e.signedUp || e.status !== "open" ? t("查看") : t("报名")}</span></div>
-<div class="evfoot"><span class="grp">${dot}${esc(named(o.lang, g.name))}</span><span>${t("{n} 人", { n: e.headcount })}</span></div></a>`;
+        ? `<span class="chip"><i class="open"></i>${t("报名中")}</span>`
+        : `<span class="chip">${t("报名已截止")}</span>`;
+  const md = (date: string) => {
+    const [, month, day] = date.split("-").map(Number);
+    return `${month}/${day}`;
   };
-  const group = (g: Group) => {
-    const home = `https://${g.site.domain}`;
-    const m = g.member;
-    const bits = [esc(m.name), ROLES[m.role] ? t(ROLES[m.role]!) : ""].filter(Boolean).join(" · ");
-    const pills = m.pending
-      ? `<span class="pill wait">${t("等待审核")}</span>`
-      : m.unpaidCents
-        ? `<span class="pill old">${t("待付 ${amount}", { amount: (m.unpaidCents / 100).toFixed(2) })}</span>`
-        : "";
-    const manage = ROLES[m.role] ? `<a class="btn" href="${at(`${home}/admin/google`)}">${t("管理")}</a>` : "";
-    return `<div class="group ${tone(g.site.color)}">${dot}<a class="who" href="${at(`${home}/me`)}"><b>${esc(named(o.lang, g.name))}</b><span class="muted">${bits}</span></a>${pills}${manage}</div>`;
-  };
-  const body = o.groups.length
-    ? `<h3>${t("近期活动")}</h3>${
-        events.length ? events.map(card).join("") : `<div class="card muted center">${t("最近没有活动。")}</div>`
-      }<h3>${t("我的群")}</h3><div class="card rows">${o.groups.map(group).join("")}</div>`
-    : `<div class="card login"><b>${t("还没有找到你加入的群")}</b><p class="muted">${esc(
-        t("用这个 Google 账号（{email}）在群自己的网站上加入后，群和活动就会出现在这里。", { email: o.email }),
-      )}</p></div>`;
-  const start = o.start
-    ? `<a class="card menu" href="${at(o.start)}"><span><b>${t("申请创建群")}</b><span class="muted">${t(
-        "想自己组织打球？申请通过后就可以建自己的群。",
-      )}</span></span><span class="muted">›</span></a>`
-    : "";
-  return shell({
-    lang: o.lang,
-    title,
-    email: o.email,
-    body: body + start + legal,
-    extra: o.role ? `<a class="devlink" href="/dev">${t("开发者设置")}</a>` : "",
-  });
-}
 
-/** 开发者设置: the advanced tools. Today only 站点管理; whoever isn't approved can apply from there. */
-export function devPage(o: { lang: Lang; email: string }): string {
-  const t = (key: string) => tr(o.lang, key);
-  return shell({
-    lang: o.lang,
-    title: t("开发者设置"),
-    email: o.email,
-    back: { href: "/", label: t("首页") },
-    body: `<a class="card menu" href="/dev/release"><span><b>${t("站点管理")}</b><span class="muted">${t(
-      "各站点的版本、发布、回滚和恢复（Release Service）",
-    )}</span></span><span class="muted">›</span></a>`,
-  });
+  if (o.tab === "events") {
+    // The groups' sites' event card: the date large on the group's colour, 报名 / 查看 in the corner.
+    const card = ({ g, e }: { g: Group; e: HubEvent }) =>
+      `<a class="ev ${tone(g.site.color)}" href="${at(`${home(g)}/e/${e.code}`)}"><span class="evgrp">${esc(named(o.lang, g.name))}</span>
+<span class="evdate">${md(e.date)}<small>${esc(weekday(o.lang, e.date))} ${e.startTime}–${e.endTime}</small></span>
+<span class="evwhat">${esc(e.title || e.location)}${e.title && e.location ? `<small> · ${esc(e.location)}</small>` : ""}</span>
+<span class="evfoot">${status(e)}<span class="chip">${t("{n} 人", { n: e.headcount })}</span><span class="cta">${
+        e.signedUp || e.status !== "open" ? t("查看") : t("报名")
+      }</span></span></a>`;
+    return page(
+      t("活动"),
+      "events",
+      `<main class="wrap">${head(t("近期活动"))}${
+        events.length ? events.map(card).join("") : `<div class="empty">${t("最近没有活动。")}</div>`
+      }</main>`,
+    );
+  }
+
+  // 我的群: each group a tile, the next event large on its colour, as in the app.
+  const tile = (g: Group) => {
+    const m = g.member;
+    const next = [...(m.pending ? [] : g.events)].sort((a, b) =>
+      (a.date + a.startTime).localeCompare(b.date + b.startTime),
+    )[0];
+    const role = ROLES[m.role] ? t(ROLES[m.role]!) : "";
+    const owe = m.unpaidCents ? `<span class="chip owe">$${money(m.unpaidCents)}</span>` : "";
+    const manage = role && !m.pending ? `<a class="mng" href="${at(`${home(g)}/admin/google`)}">${t("管理")}</a>` : "";
+    const go = `<a class="go" href="${at(`${home(g)}/me`)}"><b class="name">${esc(named(o.lang, g.name))}</b></a>`;
+    const who = `<small class="who">${[esc(m.name), role].filter(Boolean).join(" · ")}</small>`;
+    if (next)
+      return `<div class="tile ${tone(g.site.color)}">${go}<span class="date">${md(next.date)}</span><small>${esc(
+        weekday(o.lang, next.date),
+      )} ${next.startTime}</small>${who}<span class="chips">${status(next)}${owe}${manage}</span></div>`;
+    return `<div class="tile quiet ${tone(g.site.color)}"><span class="face">${initial(named(o.lang, g.name))}</span>${go}${
+      m.pending
+        ? `<small class="later">${t("已申请，等群主审核")}</small>`
+        : `<small class="later">${t("最近没有活动。")}</small>`
+    }${who}<span class="chips">${m.pending ? `<span class="pill">${t("等待审核")}</span>` : ""}${owe}${manage}</span></div>`;
+  };
+  const add = o.start
+    ? `<a class="tile add" href="${at(o.start)}"><span class="plus">+</span>${t("申请创建群")}</a>`
+    : "";
+  const bills = o.groups
+    .filter((g) => g.member.unpaidCents > 0)
+    .map(
+      (g) =>
+        `<a class="bill" href="${at(`${home(g)}/me`)}"><span class="text"><b>$${money(g.member.unpaidCents)}</b><small>${esc(
+          named(o.lang, g.name),
+        )} · ${t("待付款")}</small></span><span class="pay">${t("去付款")}</span></a>`,
+    )
+    .join("");
+  const body = o.groups.length
+    ? `<div class="tiles">${o.groups.map(tile).join("")}${add}</div>${bills}`
+    : `<div class="empty"><b>${t("还没有找到你加入的群")}</b><p>${esc(
+        t("用这个 Google 账号（{email}）在群自己的网站上加入后，群和活动就会出现在这里。", { email: o.email }),
+      )}</p></div>${add ? `<div class="tiles">${add}</div>` : ""}`;
+  return page(HUB_NAME, "groups", `<main class="wrap">${head(t("我的群"))}${body}</main>`);
 }

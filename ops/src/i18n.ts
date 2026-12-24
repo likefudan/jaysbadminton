@@ -266,14 +266,23 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   下拉刷新: { tw: "下拉重新整理", en: "Pull to refresh" },
   "刷新中…": { tw: "重新整理中…", en: "Refreshing…" },
 
-  // 总入口: the home page and 开发者设置 (home.ts).
+  // Rally (home.ts): 我的群, 活动, 我的.
   首页: { tw: "首頁", en: "Home" },
-  开发者设置: { tw: "開發者設定", en: "Developer settings" },
-  站点管理: { tw: "站點管理", en: "Site management" },
-  "各站点的版本、发布、回滚和恢复（Release Service）": {
-    tw: "各站點的版本、發布、回滾和恢復（Release Service）",
-    en: "Each site's version, releases, rollbacks and restores (Release Service)",
-  },
+  主导航: { tw: "主導覽", en: "Main navigation" },
+  活动: { tw: "活動", en: "Events" },
+  我的: { tw: "我的", en: "Me" },
+  "Google 账号": { tw: "Google 帳號", en: "Google account" },
+  语言: { tw: "語言", en: "Language" },
+  外观: { tw: "外觀", en: "Appearance" },
+  跟随系统: { tw: "跟隨系統", en: "Automatic" },
+  浅色: { tw: "淺色", en: "Light" },
+  深色: { tw: "深色", en: "Dark" },
+  组织打球: { tw: "組織打球", en: "Organize" },
+  账号: { tw: "帳號", en: "Account" },
+  退出登录: { tw: "登出", en: "Sign out" },
+  "已申请，等群主审核": { tw: "已申請，等群主審核", en: "Applied, waiting for the Owner" },
+  待付款: { tw: "待付款", en: "to pay" },
+  去付款: { tw: "去付款", en: "Pay" },
   "用 Google 登录，查看你加入的羽毛球群和近期活动。": {
     tw: "用 Google 登入，查看你加入的羽毛球群和近期活動。",
     en: "Sign in with Google to see your badminton groups and their coming events.",
@@ -298,7 +307,6 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   查看: { tw: "查看", en: "View" },
   "{n} 人": { tw: "{n} 人", en: "{n} going" },
   等待审核: { tw: "等待審核", en: "Awaiting approval" },
-  "待付 ${amount}": { tw: "待付 ${amount}", en: "${amount} due" },
   管理: { tw: "管理", en: "Manage" },
   群主: { tw: "群主", en: "Owner" },
   管理员: { tw: "管理員", en: "Admin" },
