@@ -2,6 +2,7 @@ import { MAINTAINER_CONTACT } from "../../shared/contact";
 import { toLocal } from "../../shared/time";
 import { BASE } from "../base";
 import { Card, Page } from "../components";
+import { EXPORT_FILES } from "../exportFiles";
 import { monthDay } from "../events";
 import { useApi } from "../hooks";
 import { t } from "../i18n";
@@ -14,7 +15,7 @@ import { siteZone } from "../zone";
  */
 export function Stopped() {
   const title = useSiteTitle();
-  const [session] = useApi<{ stopReason?: string }>("/api/auth/session");
+  const [session] = useApi<{ stopReason?: string; role?: string }>("/api/auth/session");
   const rally = useRally();
   const many = useManyGroups();
   const since = stoppedSince();
@@ -43,6 +44,19 @@ export function Stopped() {
             {t("想知道原因，请问群主。其他问题可以联系网站维护者：")}
             {contact}
           </p>
+        )}
+        {/* The Owner can still take the group's data along. */}
+        {session.state === "ok" && session.data.role === "owner" && (
+          <>
+            <p>{t("你是群主，停用期间仍然可以导出这个群的资料：")}</p>
+            <div class="downloads">
+              {EXPORT_FILES.map(([name, label]) => (
+                <a key={name} class="button secondary" href={`${BASE}/api/admin/google/export/${name}.csv`} download>
+                  {t(label)}
+                </a>
+              ))}
+            </div>
+          </>
         )}
         {BASE && (rally || many) && (
           <p>

@@ -36,6 +36,11 @@ async function signIn(name: string) {
     return { status: res.status, data: (await res.json().catch(() => null)) as any };
   };
 }
+/** A file, not JSON: the answer as it came. */
+const rawGet = (path: string, raw: string) =>
+  worker.fetch(new Request(ORIGIN + path, { headers: { Cookie: `jb_member=${raw}` } }), site, {
+    waitUntil: () => {},
+  } as unknown as ExecutionContext);
 async function approve(name: string) {
   const a = await accountFor(db, { provider: "google", sub: `sub-${name}`, email: `${name}@example.com`, name });
   const form = { groupName: "周末羽毛球", place: "Sunnyvale", size: "10-30", intro: "每周六" };
@@ -291,6 +296,14 @@ describe("making a group", () => {
     expect((await lily(`${G}/api/auth/session`)).data).toMatchObject({ signedIn: true, hasMember: true });
     expect((await lily(`${G}/api/auth/session`)).data).not.toHaveProperty("stopReason");
     expect(JSON.stringify(site)).not.toContain("三个月");
+    // The Owner can still take the group's data along; nobody else, and nothing but the export.
+    const csv = await rawGet(`${G}/api/admin/google/export/members.csv`, "raw-kevin");
+    expect(csv.status).toBe(200);
+    expect(csv.headers.get("Content-Type")).toContain("text/csv");
+    expect(await csv.text()).toContain("Kevin");
+    expect((await rawGet(`${G}/api/admin/google/export/members.csv`, "raw-lily")).status).toBe(401);
+    expect((await rawGet(`${G}/api/admin/google/export/members.csv`, "")).status).toBe(401);
+    expect((await kevin(`${G}/api/admin/google/sheets`)).status).toBe(403);
     clock.mockRestore();
 
     expect((await boss("/api/groups/all/sv-weekend/resume", {})).status).toBe(200);

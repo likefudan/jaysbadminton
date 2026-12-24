@@ -70,11 +70,14 @@ app.use("*", async (c, next) => {
   if (isStaging(c.env)) c.header("X-Robots-Tag", "noindex, nofollow");
 });
 
-// A group the 超级管理员 has stopped answers only what a page needs to say so, and signing out.
+// A group the 超级管理员 has stopped answers only what a page needs to say so, and signing out. Its
+// Owner can still take the group's data along: the export itself lets nobody else (adminEvents.ts).
 const STOPPED_TOO = ["/api/public/site", "/api/auth/session", "/api/auth/logout"];
+const STOPPED_EXPORT = /^\/api\/admin\/google\/export\/[a-z]+\.csv$/;
 for (const path of ["/api/*", "/export/*"])
   app.use(path, async (c, next) => {
-    if (c.env.GROUP?.suspended && !STOPPED_TOO.includes(c.req.path))
+    const open = STOPPED_TOO.includes(c.req.path) || (c.req.method === "GET" && STOPPED_EXPORT.test(c.req.path));
+    if (c.env.GROUP?.suspended && !open)
       throw new HttpError(403, "group_stopped", "这个群已经停用，有问题请联系网站维护者");
     await next();
   });
