@@ -156,6 +156,64 @@ export const withdraw = (db: D1Database, accountId: string): Promise<Application
     .bind(accountId, makingSince())
     .first<Application>();
 
+/*
+ * Applying again and again (Ke Li's review 2026-12-24, S7). Someone refused may send a better application
+ * at once; refused twice within REFUSED_DAYS, the next one waits AGAIN_DAYS from the last refusal. And
+ * the reviewers are emailed about one account's applications at most once in TOLD_MS, whatever it sends:
+ * what waits shows in 管理 at once either way.
+ */
+export const REFUSALS = 2;
+export const REFUSED_DAYS = 30;
+export const AGAIN_DAYS = 3;
+const TOLD_MS = 3_600_000;
+const DAY = 86_400_000;
+
+/** From when this account may apply again; null when it may now. */
+export async function applyAfter(db: D1Database, accountId: string, at = now()): Promise<string | null> {
+  const { results } = await db
+    .prepare(
+      `SELECT decided_at FROM applications WHERE account_id = ? AND status = 'rejected' AND decided_at > ?
+       ORDER BY decided_at DESC LIMIT ?`,
+    )
+    .bind(accountId, new Date(Date.parse(at) - REFUSED_DAYS * DAY).toISOString(), REFUSALS)
+    .all<{ decided_at: string }>();
+  if (results.length < REFUSALS) return null;
+  const again = new Date(Date.parse(results[0]!.decided_at) + AGAIN_DAYS * DAY).toISOString();
+  return again > at ? again : null;
+}
+
+/** Whether the reviewers are to be emailed about this account's application now; noted as done when so. */
+export async function tellsReviewers(db: D1Database, accountId: string, at = now()): Promise<boolean> {
+  const mine = await db
+    .prepare("UPDATE accounts SET told_at = ?1 WHERE id = ?2 AND (told_at IS NULL OR told_at < ?3) RETURNING id")
+    .bind(at, accountId, new Date(Date.parse(at) - TOLD_MS).toISOString())
+    .first();
+  return !!mine;
+}
+
+/** Signed in once and never in a group nor applying for one: forgotten after this long. */
+export const IDLE_DAYS = 90;
+
+/**
+ * From the cron: forgets the accounts of people who signed in, joined no group and applied for none
+ * in IDLE_DAYS. Whoever comes back gets a new record as they sign in. `keep`: the 超级管理员's email.
+ */
+export async function forgetIdleAccounts(db: D1Database, keep: string | null, at = now()): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `DELETE FROM accounts WHERE id IN (
+         SELECT a.id FROM accounts a WHERE a.created_at < ?1 AND lower(a.email) != ?2
+           AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.account_id = a.id)
+           AND NOT EXISTS (SELECT 1 FROM applications p WHERE p.account_id = a.id)
+           AND NOT EXISTS (SELECT 1 FROM groups g WHERE g.owner_id = a.id)
+           AND NOT EXISTS (SELECT 1 FROM reviewers r WHERE r.email = lower(a.email))
+         LIMIT 500) RETURNING id`,
+    )
+    .bind(new Date(Date.parse(at) - IDLE_DAYS * DAY).toISOString(), (keep ?? "").toLowerCase())
+    .all();
+  return results.length;
+}
+
 /** `replace`: in place of the one of theirs that waits, which goes as this one is taken, or stays. */
 export async function apply(
   db: D1Database,
@@ -166,6 +224,7 @@ export async function apply(
 ): Promise<Application> {
   const name = groupName(body.groupName);
   const slug = username ? str(body.slug).trim() : null;
+  if (await applyAfter(db, accountId)) throw badRequest("最近两次申请都没有通过，请过几天再申请");
   const old = replace
     ? await db
         .prepare(`SELECT id FROM applications WHERE ${WAITING}`)

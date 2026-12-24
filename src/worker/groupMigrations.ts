@@ -16,6 +16,7 @@ import d0014 from "../../migrations-directory/0014_manage_pins.sql";
 import d0015 from "../../migrations-directory/0015_account_lang.sql";
 import d0016 from "../../migrations-directory/0016_time_zone.sql";
 import d0017 from "../../migrations-directory/0017_group_end.sql";
+import d0018 from "../../migrations-directory/0018_account_told.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -160,4 +161,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0015_account_lang.sql", d0015],
   ["0016_time_zone.sql", d0016],
   ["0017_group_end.sql", d0017],
+  ["0018_account_told.sql", d0018],
 ];

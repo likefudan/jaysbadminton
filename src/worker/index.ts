@@ -31,6 +31,7 @@ import { withStore } from "./groupDb";
 import { basePath, besideHub, groupRequest, groupsOnly, mailEnv } from "./groupEnv";
 import { runJobs, startGroupJobs } from "./jobs";
 import { remindOwners } from "./groupEnd";
+import { directory, forgetIdleAccounts } from "./directory";
 import { getSettings } from "./db";
 import { timingSafeEqual } from "./lib/crypto";
 import { mailMovedTo, movedAnswer, movedTo, relayEmail } from "./moved";
@@ -331,6 +332,12 @@ export default {
         await remindOwners(env); // of groups stopped for so long that they will be deleted
       } catch (err) {
         console.error("reminding the Owners of stopped groups failed:", err);
+      }
+      try {
+        // Signed in once, never in a group, never applied: gone after 90 days.
+        await forgetIdleAccounts(directory(env), env.SUPER_ADMIN_EMAIL ?? null);
+      } catch (err) {
+        console.error("forgetting idle accounts failed:", err);
       }
     }
     // Last: it may wait on Claude, and the jobs above are on the clock.

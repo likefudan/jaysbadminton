@@ -19,6 +19,7 @@ async function serve(page: Page, role: string | null, rally = false) {
     reviewers: [] as string[],
     renames: [] as object[],
     renamed: null as string | null,
+    applyAfter: null as string | null,
   };
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: true, email: "kevin@example.com" } }));
   // 我的群 and 活动: beside Rally it answers, which knows the sites of their own too.
@@ -58,6 +59,7 @@ async function serve(page: Page, role: string | null, rally = false) {
         ],
         manages: true,
         application: role ? null : state.application,
+        applyAfter: state.applyAfter,
         waiting: state.application?.status === "pending" ? 1 : 0,
       },
     }),
@@ -1238,4 +1240,32 @@ test("the super admin names a new Owner for a group by an admin's email; a 网�
   await expect(page.getByRole("link", { name: "指定新群主" })).toHaveCount(0);
   await page.goto("/groups/manage/owner/sv-weekend");
   await expect(page.getByRole("button", { name: "指定为群主" })).toHaveCount(0);
+});
+
+test("refused twice of late, the form says from when one may apply again and sends nothing before", async ({
+  page,
+}) => {
+  const state = await serve(page, null);
+  state.application = {
+    ...application,
+    status: "rejected",
+    groupSlug: "sv-weekend",
+    theme: "minimal-forest",
+    approval: true,
+    username: "Kevin",
+  };
+  state.applyAfter = "2026-12-27T18:00:00.000Z";
+  await page.goto("/groups/apply");
+  // What was sent last is where the next one starts, as after any refusal.
+  await expect(page.getByLabel("群名称")).toHaveValue(application.groupName);
+  await expect(page.getByText(/最近两次申请都没有通过。12月27日.* 之后可以再申请。/)).toBeVisible();
+  await page.getByLabel("我已读过并同意《群主须知》").check();
+  await expect(page.getByRole("button", { name: "提交申请" })).toBeDisabled();
+
+  // The days over, the same form goes out.
+  state.applyAfter = null;
+  await page.reload();
+  await expect(page.getByText(/最近两次申请都没有通过。/)).toHaveCount(0);
+  await page.getByLabel("我已读过并同意《群主须知》").check();
+  await expect(page.getByRole("button", { name: "提交申请" })).toBeEnabled();
 });

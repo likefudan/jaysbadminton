@@ -15,6 +15,8 @@ import {
   addReviewer,
   allGroups,
   type Application,
+  applyAfter,
+  tellsReviewers,
   applications,
   decide,
   directory,
@@ -467,6 +469,8 @@ groupRoutes.get("/", async (c) => {
       stopped: !!g.suspended_at,
     })),
     application: await ownWithGroup(db, application),
+    // Refused twice of late: from when they may apply again.
+    applyAfter: await applyAfter(db, account.id),
     waiting,
   });
 });
@@ -475,9 +479,10 @@ groupRoutes.post("/apply", async (c) => {
   const { db, account } = await who(c);
   const body = await readJson(c.req.raw);
   if (body.agreed !== true) throw badRequest("请先同意《群主须知》");
-  // `replace`: they changed the one that waits; the reviewers are told of it as of a new one.
+  // `replace`: they changed the one that waits, which takes its place in 管理.
   const made = await applyForGroup(c.env, account, body, body.replace === true);
-  later(c, tellReviewers(c.env, db, made, account));
+  // At most once an hour for one account: it shows in 管理 at once either way.
+  if (await tellsReviewers(db, account.id)) later(c, tellReviewers(c.env, db, made, account));
   return c.json(own(made));
 });
 // Taking one's own application back while it waits: its 群号 is free again, and one may apply anew.
