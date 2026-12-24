@@ -1576,4 +1576,11 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   历史: { tw: "歷史", en: "Past" },
   我报名的: { tw: "我報名的", en: "I'm going" },
   刚打完: { tw: "剛打完", en: "Just played" },
+  最近没有活动: { tw: "最近沒有活動", en: "No events coming up" },
+  "{day} {time} 有活动": { tw: "{day} {time} 有活動", en: "Event on {day} at {time}" },
+  切换群: { tw: "切換群", en: "Switch groups" },
+  "Rally 首页": { tw: "Rally 首頁", en: "Rally home" },
+  "所有的群、加群": { tw: "所有的群、加群", en: "All your groups, join a group" },
+  账号: { tw: "帳號", en: "Account" },
+  "用 Google 账号登录：{email}": { tw: "用 Google 帳號登入：{email}", en: "Signed in with Google: {email}" },
 };

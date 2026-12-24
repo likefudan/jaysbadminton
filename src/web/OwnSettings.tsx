@@ -1,0 +1,48 @@
+import { useState } from "preact/hooks";
+import { AppearanceSheet } from "./Appearance";
+import { SettingRow } from "./components";
+import { LANGS, setLang, t, useLang } from "./i18n";
+
+/**
+ * 外观 and 语言 as rows of a list under 我的 (Ke Li 2026-12-24: the top bar keeps neither for someone
+ * signed in; 「我的」 is where one's own settings and account are, in a group as in Rally).
+ */
+export function LooksRow() {
+  const [looks, setLooks] = useState(false);
+  return (
+    <>
+      <SettingRow label={t("外观")} onClick={() => setLooks(true)} />
+      {looks && <AppearanceSheet onClose={() => setLooks(false)} />}
+    </>
+  );
+}
+
+export function LanguageRow() {
+  const lang = useLang();
+  return (
+    <SettingRow
+      label={t("语言")}
+      value={LANGS.find((l) => l.id === lang)?.name}
+      panel={(close) => (
+        <div class="lang-picks" role="radiogroup" aria-label={t("语言")}>
+          {LANGS.map((l) => (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={l.id === lang}
+              key={l.id}
+              class={l.id === lang ? "button" : "button secondary"}
+              lang={l.id}
+              onClick={() => {
+                close();
+                setLang(l.id);
+              }}
+            >
+              {l.name}
+            </button>
+          ))}
+        </div>
+      )}
+    />
+  );
+}

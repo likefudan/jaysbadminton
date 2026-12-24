@@ -155,17 +155,86 @@ test("the service worker looks after the groups' pages only, not the 总入口's
   await expect.poll(scopes).toEqual(["/g/"]);
 });
 
-test("beside the 总入口, a signed-in member has the way back to all groups", async ({ page }) => {
-  await serve(page, true);
+/**
+ * Ke Li 2026-12-24: the group's name at the top left opens a menu to one's other groups and back to
+ * Rally's first page, in place of the 我的群 button; the Google picture is gone from the bar.
+ */
+test("beside the 总入口, the group's name opens the way to one's other groups and to Rally", async ({ page }) => {
+  await serve(page, true, { hasMember: true, pending: false, role: "member" });
   await page.route(`**${G}/api/public/site`, (r) =>
     r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest", rally: true } }),
   );
+  await page.route(`**${G}/api/m/session/me`, (r) =>
+    r.fulfill({ json: { id: "M007", username: "小明", wechatNickname: "xm", active: true, isOwner: false } }),
+  );
+  await page.route(`**${G}/api/m/session/events`, (r) =>
+    r.fulfill({ json: { events: [], history: [], friendCap: 2 } }),
+  );
+  const group = (name: string, home: string, events: object[] = []) => ({ name, color: "#6d8fb0", home, events });
+  let asked = 0;
+  await page.route("**/home.json", (r) => {
+    asked++;
+    return r.fulfill({
+      json: {
+        groups: [
+          group("Sunnyvale 周末羽毛球", G, [{ date: "2026-12-28", startTime: "19:00" }]),
+          group("早鸟", "/g/early-birds"),
+          group("SBBC", "https://sbbc.example.com"),
+        ],
+      },
+    });
+  });
   await page.goto(`${G}/me`);
-  const back = page.getByRole("link", { name: "我的群" }).first();
-  await expect(back).toHaveAttribute("href", new URL("/", page.url()).href);
+  const bar = page.getByRole("banner");
+  const name = bar.getByRole("button", { name: "Sunnyvale 周末羽毛球" });
+  await expect(name).toBeVisible();
+  // Nothing else in the bar: no 我的群, no picture, no 文A (they are under 我的), and it is as tall as Rally's.
+  await expect(bar.getByRole("button")).toHaveCount(1);
+  await expect(bar.getByRole("link")).toHaveCount(0);
+  expect((await bar.boundingBox())!.height).toBe(56);
+  // The tabs are at the bottom in a browser too, as on Rally's own pages.
+  await expect(page.getByRole("navigation", { name: "主导航" }).getByRole("link")).toHaveText([
+    "活动",
+    "排行榜",
+    "我的",
+  ]);
+  // The website is asked for the groups only once the menu opens.
+  expect(asked).toBe(0);
+  await name.click();
+  const menu = page.getByRole("menu", { name: "切换群" });
+  const rows = menu.getByRole("menuitem");
+  await expect(rows).toHaveText([
+    /Sunnyvale 周末羽毛球.*12\/28.*19:00 有活动/,
+    /早鸟.*最近没有活动/,
+    /SBBC/,
+    /Rally 首页/,
+  ]);
+  await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
+  await expect(rows.nth(1)).toHaveAttribute("href", new URL("/g/early-birds/me", page.url()).href);
+  await expect(rows.nth(2)).toHaveAttribute("href", "https://sbbc.example.com/me");
+  await expect(rows.nth(3)).toHaveAttribute("href", new URL("/", page.url()).href);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await name.click();
+  await name.click();
+  expect(asked).toBe(1);
+
   await page.evaluate(() => localStorage.setItem("ui-sport", "1"));
   await page.goto(`${G}/me`);
   await expect(page.locator("a.sp-group")).toHaveAttribute("href", new URL("/", page.url()).href);
+  await page.evaluate(() => localStorage.removeItem("ui-sport"));
+
+  // Signed out there is no menu: the name leads home, and 登录 and 文A are at the bar's end.
+  await page.unroute(/\/api\//);
+  await serve(page, false);
+  await page.route(`**${G}/api/public/site`, (r) =>
+    r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest", rally: true } }),
+  );
+  await page.goto(`${G}/`);
+  await expect(bar.getByRole("link", { name: "Sunnyvale 周末羽毛球" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "登录 / 注册" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: /语言/ })).toBeVisible();
+  expect((await bar.boundingBox())!.height).toBe(56);
 });
 
 test("a group's 管理 ends with the other groups its admin runs and, with a role, the whole site's", async ({

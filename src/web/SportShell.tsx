@@ -3,12 +3,12 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { toPacific } from "../shared/time";
-import { AppearanceSheet } from "./Appearance";
+import { LanguageRow, LooksRow } from "./OwnSettings";
 import { Avatar } from "./Avatar";
 import { DeveloperSwitch } from "./DeveloperTools";
 import { SettingRow } from "./components";
 import { TAB_DATA, useApi, warm } from "./hooks";
-import { LANGS, fmtDate, isAdminPath, setLang, t, tk, tx, useLang } from "./i18n";
+import { fmtDate, isAdminPath, t, tk, tx } from "./i18n";
 import { type AppGroup, appGroups, buzz, capApp, enterAppGroup, openAppGroups, rememberAppGroupName } from "./native";
 import { SportSheet } from "./SportSheet";
 import { useStaleAt } from "./offline";
@@ -343,37 +343,12 @@ const ICONS: Record<Tab, ComponentChildren> = {
  * the bottom of the pages someone not yet in the group sees.
  */
 function About(props: { signedIn: boolean }) {
-  const [looks, setLooks] = useState(false);
-  const lang = useLang();
   const sponsor = useSponsor();
   return (
     <>
       <section class="card set-list sp-about">
-        <SettingRow label={t("外观")} onClick={() => setLooks(true)} />
-        <SettingRow
-          label={t("语言")}
-          value={LANGS.find((l) => l.id === lang)?.name}
-          panel={(close) => (
-            <div class="sp-langs" role="radiogroup" aria-label={t("语言")}>
-              {LANGS.map((l) => (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={l.id === lang}
-                  key={l.id}
-                  class={l.id === lang ? "button" : "button secondary"}
-                  lang={l.id}
-                  onClick={() => {
-                    close();
-                    setLang(l.id);
-                  }}
-                >
-                  {l.name}
-                </button>
-              ))}
-            </div>
-          )}
-        />
+        <LooksRow />
+        <LanguageRow />
         <SettingRow label={t("隐私政策")} href="/privacy" />
         <SettingRow label={t("使用条款")} href="/terms" />
       </section>
@@ -392,7 +367,6 @@ function About(props: { signedIn: boolean }) {
           })}
         </p>
       )}
-      {looks && <AppearanceSheet onClose={() => setLooks(false)} />}
     </>
   );
 }

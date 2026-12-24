@@ -9006,20 +9006,6 @@ html[data-nav="out"]::view-transition-new(root) {
   color: #000;
   border-color: #fff;
 }
-.app-groups-pill {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  font: 600 14px var(--font);
-  white-space: nowrap;
-}
-
 /* Opened as an app: a double tap never zooms (noZoom.ts). */
 html.no-zoom,
 html.no-zoom body {
@@ -9099,4 +9085,132 @@ html.no-zoom body {
   background: rgba(255, 255, 255, 0.25);
   font-style: normal;
   font-weight: 700;
+}
+
+/* The group's name as the way to one's other groups and to Rally (GroupSwitch.tsx, Ke Li 2026-12-24). */
+.group-switch {
+  position: relative;
+  min-width: 0;
+}
+.brand-switch {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.brand-caret {
+  flex: none;
+  margin-left: -3px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.brand-switch[aria-expanded="true"] .brand-caret {
+  transform: rotate(180deg);
+}
+.group-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: -4px;
+  z-index: 20;
+  width: min(300px, calc(100vw - 24px));
+  max-height: min(70vh, 480px);
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--account-menu-bg);
+  color: var(--text);
+  box-shadow: 0 12px 32px #0003;
+}
+.group-menu-head {
+  margin: 6px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.group-menu-wait {
+  margin: 8px 10px;
+}
+.group-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+.group-menu-row.on {
+  background: var(--acc-soft);
+}
+.group-menu-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--acc);
+  color: #fff;
+  font-weight: 700;
+}
+.group-menu-face.plain {
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+}
+.group-menu-face svg,
+.group-menu-tick {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.group-menu-tick {
+  flex: none;
+  color: var(--acc-ink);
+  stroke-width: 2;
+}
+.group-menu-what {
+  flex: 1;
+  min-width: 0;
+}
+.group-menu-what strong,
+.group-menu-what small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-menu-what strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.group-menu-what small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.group-menu hr {
+  margin: 6px 8px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+/* 语言 under 我的 (OwnSettings.tsx): the three to pick from, side by side. */
+.lang-picks {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+.lang-picks .button {
+  flex: 1;
+}
+.own-account > .muted {
+  margin-bottom: 2px;
+  overflow-wrap: anywhere;
 }

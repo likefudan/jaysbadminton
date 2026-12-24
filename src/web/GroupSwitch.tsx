@@ -1,0 +1,139 @@
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { BASE } from "./base";
+import { BridgeMark } from "./components";
+import { chosenLang, t } from "./i18n";
+import { capApp, openAppGroups } from "./native";
+
+/** A group as Rally lists it (ops /home.json, or this website's /api/groups/home). */
+interface Listed {
+  name: string;
+  color: string;
+  /** Where the group is: below this website (/g/…), or a site of its own. */
+  home: string;
+  events: { date: string; startTime: string }[];
+}
+
+const initial = (s: string) => Array.from(s.trim())[0]?.toUpperCase() ?? "?";
+/** A group of this website, by its path: how BASE names the one that is open. */
+const local = (home: string) =>
+  home.startsWith(`${location.origin}/`) ? home.slice(location.origin.length) : home.replace(/\/$/, "");
+const isHere = (g: Listed) => (BASE ? local(g.home) === BASE : g.home.replace(/\/$/, "") === location.origin);
+function next(g: Listed): string {
+  const e = [...g.events].sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))[0];
+  if (!e) return t("最近没有活动");
+  const [, month, day] = e.date.split("-").map(Number);
+  const weekday = new Intl.DateTimeFormat(chosenLang(), { weekday: "short", timeZone: "UTC" }).format(
+    new Date(`${e.date}T12:00:00Z`),
+  );
+  return t("{day} {time} 有活动", { day: `${month}/${day} ${weekday}`, time: e.startTime });
+}
+
+/** Rally knows the sites of their own too; without it this website answers for its groups. */
+async function myGroups(): Promise<Listed[]> {
+  for (const path of ["/home.json", "/api/groups/home"]) {
+    try {
+      const res = await fetch(path, { headers: { Accept: "application/json" } });
+      if (res.ok) return ((await res.json()) as { groups: Listed[] }).groups;
+    } catch {
+      /* the other one, or only the way home */
+    }
+  }
+  return [];
+}
+
+/**
+ * The group's name at the top left as a menu (Ke Li 2026-12-24: 「点左上角群的名字，有个下拉菜单，
+ * 可以快速切换到另外一个群，或者回到主页」): one's other groups and Rally's first page. It takes the
+ * place of the 我的群 button the bar had at its end. In the iPhone app the name opens the app's own
+ * list of groups.
+ */
+export function GroupSwitch(props: { name: string; logo: string }) {
+  const [open, setOpen] = useState(false);
+  const [groups, setGroups] = useState<Listed[] | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const asked = useRef(false);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  function toggle() {
+    if (capApp()) return void openAppGroups();
+    setOpen(!open);
+    // Asked for once, when the menu first opens: a page of a group asks the website nothing before.
+    if (!asked.current) {
+      asked.current = true;
+      void myGroups().then(setGroups);
+    }
+  }
+  return (
+    <div class="group-switch" ref={box}>
+      <button type="button" class="brand brand-switch" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+        <span class={props.logo}>
+          <BridgeMark />
+        </span>
+        <span class="brand-name">{props.name}</span>
+        <svg class="brand-caret" viewBox="0 0 12 8" width="11" height="8" aria-hidden="true">
+          <path d="M1.5 1.5L6 6l4.5-4.5" />
+        </svg>
+      </button>
+      {open && (
+        <div class="group-menu" role="menu" aria-label={t("切换群")}>
+          <p class="group-menu-head">{t("我的群")}</p>
+          {groups === null ? (
+            <p class="group-menu-wait muted small">{t("加载中…")}</p>
+          ) : (
+            groups.map((g) => {
+              const here = isHere(g);
+              return (
+                <a
+                  key={g.home}
+                  role="menuitem"
+                  class={here ? "group-menu-row on" : "group-menu-row"}
+                  aria-current={here ? "true" : undefined}
+                  href={`${new URL(g.home, location.origin).href.replace(/\/$/, "")}/me`}
+                  rel="external"
+                  onClick={() => setOpen(false)}
+                >
+                  <span class="group-menu-face" style={{ background: g.color }}>
+                    {initial(g.name)}
+                  </span>
+                  <span class="group-menu-what">
+                    <strong>{g.name}</strong>
+                    <small>{next(g)}</small>
+                  </span>
+                  {here && (
+                    <svg class="group-menu-tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                      <path d="M3 8.5l3.2 3.2L13 4.8" />
+                    </svg>
+                  )}
+                </a>
+              );
+            })
+          )}
+          <hr />
+          <a role="menuitem" class="group-menu-row" href={`${location.origin}/`} rel="external">
+            <span class="group-menu-face plain">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2" />
+                <rect x="13" y="3.5" width="7.5" height="7.5" rx="2" />
+                <rect x="3.5" y="13" width="7.5" height="7.5" rx="2" />
+                <rect x="13" y="13" width="7.5" height="7.5" rx="2" />
+              </svg>
+            </span>
+            <span class="group-menu-what">
+              <strong>{t("Rally 首页")}</strong>
+              <small>{t("所有的群、加群")}</small>
+            </span>
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
