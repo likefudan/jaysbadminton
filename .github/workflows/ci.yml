@@ -405,10 +405,12 @@ jobs:
       - run: npx wrangler deploy --config "$CONFIG" --var "APP_VERSION:main-${GITHUB_SHA:0:7}" --var "GOOGLE_NATIVE_CLIENT_IDS:${GOOGLE_OAUTH_IOS_CLIENT_ID}"
         env:
           GOOGLE_OAUTH_IOS_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_IOS_CLIENT_ID }}
-      # As the test site's, with the key of an extra site (from SITES_KEY and its id). No Telegram bot: a
-      # bot answers at one website only, and production's groups have theirs.
+      # As the test site's, with the key of an extra site (from SITES_KEY and its id). The bot its groups share
+      # is one of its own (GROUPS_TELEGRAM_BOT_TOKEN_STAGING, optional): a bot answers at one website only,
+      # and production's groups have theirs.
       - run: node scripts/sync-secrets.mjs site groups-test
         env:
+          GROUPS_TELEGRAM_BOT_TOKEN: ${{ secrets.GROUPS_TELEGRAM_BOT_TOKEN_STAGING }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD_STAGING || secrets.ADMIN_PASSWORD }}
           SITES_KEY: ${{ secrets.SITES_KEY }}
           OPS_EMAIL: ${{ secrets.OPS_EMAIL }}
