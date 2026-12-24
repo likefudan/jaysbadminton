@@ -432,6 +432,17 @@ jobs:
       # site-config.mjs set SITE_ORIGIN and GROUPS_SITE: the groups' pages, and that Rally has the rest.
       - name: Smoke test Rally's test site
         run: node scripts/smoke.mjs
+      # Wakes every group of the test site on this build (src/worker/groupCheck.ts): a step of a migration
+      # that a group's data can't take shows here, before any release. Which group goes to Telegram.
+      - name: Every group came through
+        run: node scripts/check-groups.mjs
+        env:
+          SITE: groups-test
+          FAIL_ON: upgrade
+          WHEN: "测试站更新到 main 之后"
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          TELEGRAM_DEV_BOT_TOKEN: ${{ secrets.TELEGRAM_DEV_BOT_TOKEN }}
+          TELEGRAM_DEV_CHAT_ID: ${{ secrets.TELEGRAM_DEV_CHAT_ID }}
       - name: Tell the developers when it failed
         if: failure()
         env:
@@ -639,6 +650,19 @@ jobs:
             sleep 10
           done
           exit 1
+      # Each group's tables are brought up to the release when it is next opened: this opens them all now
+      # (src/worker/groupCheck.ts). A group that can't be opened fails the release; a late backup or
+      # stopped jobs are only told. Which group goes to the developers' Telegram, not to this log.
+      - name: Every group came through the release
+        if: env.GROUPS_SITE == 'true'
+        run: node scripts/check-groups.mjs
+        env:
+          SITE: ${{ matrix.site }}
+          FAIL_ON: upgrade
+          WHEN: "发布 ${{ github.ref_name }} 之后"
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          TELEGRAM_DEV_BOT_TOKEN: ${{ secrets.TELEGRAM_DEV_BOT_TOKEN }}
+          TELEGRAM_DEV_CHAT_ID: ${{ secrets.TELEGRAM_DEV_CHAT_ID }}
       - name: Tell the site's Owner and admins
         if: env.GROUPS_SITE != 'true' # nobody's group is on it itself
         continue-on-error: true

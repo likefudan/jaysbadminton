@@ -204,6 +204,14 @@ abstract class BackedUpStore extends SqlStore {
     return { at: this.ctx.storage.kv.get<{ at: string }>("backup")?.at ?? null };
   }
 
+  /**
+   * For the check of all groups (groupCheck.ts). That it answers at all says its tables are at this
+   * release: an object whose migrations fail doesn't start.
+   */
+  async health(): Promise<{ backupAt: string | null; alarm: number | null }> {
+    return { backupAt: this.backupStatus().at, alarm: await this.ctx.storage.getAlarm() };
+  }
+
   digest(): Promise<string> {
     return digest(this.dump());
   }

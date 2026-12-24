@@ -1,0 +1,39 @@
+name: Group check
+
+# Every day: is every group on badminton.llmat.dev well (src/worker/groupCheck.ts)? Its tables brought up
+# to the release, its weekly backup made, its regular jobs (reminders, deadlines) running. A release asks
+# the same right after it (ci.yml). Which group and what goes to the developers' Telegram group; this
+# log, which anyone can read, only gets the numbers. Also by hand, on main.
+on:
+  workflow_dispatch:
+  schedule:
+    # 13:23 UTC, early morning in California.
+    - cron: "23 13 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  groups:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Before its first release its address answers 404 (the 总入口's): nothing to check yet.
+      - id: live
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 https://badminton.llmat.dev/api/health)
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          [ "$status" != 404 ] || echo "::notice::badminton.llmat.dev/g/ is not released yet"
+      - if: steps.live.outputs.status != '404'
+        run: node scripts/check-groups.mjs
+        env:
+          SITE_ORIGIN: https://badminton.llmat.dev
+          SITE: groups
+          WHEN: "每天的"
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          TELEGRAM_DEV_BOT_TOKEN: ${{ secrets.TELEGRAM_DEV_BOT_TOKEN }}
+          TELEGRAM_DEV_CHAT_ID: ${{ secrets.TELEGRAM_DEV_CHAT_ID }}
