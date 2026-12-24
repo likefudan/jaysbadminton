@@ -1,7 +1,7 @@
 import type { AvatarMode } from "../shared/types";
 import { now } from "./db";
 import type { Env } from "./env";
-import { badRequest } from "./http";
+import { badRequest, jpegBytes } from "./http";
 import { randomToken } from "./lib/crypto";
 import type { MemberRow } from "./members";
 
@@ -37,22 +37,9 @@ export async function avatarsById(env: Env): Promise<Map<string, string | null>>
   return new Map(results.map((m) => [m.id, avatarUrl(m)]));
 }
 
-function jpeg(v: unknown): Uint8Array {
-  if (typeof v !== "string" || !v) throw badRequest("请选择一张照片");
-  let bytes: Uint8Array;
-  try {
-    bytes = Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
-  } catch {
-    throw badRequest("照片格式不对，请换一张");
-  }
-  if (bytes.length > AVATAR_MAX_BYTES) throw badRequest("照片太大了，请换一张");
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw badRequest("照片格式不对，请换一张");
-  return bytes;
-}
-
 /** A new photo replaces the old one (whose URL stops working). */
 export async function uploadAvatar(env: Env, m: MemberRow, image: unknown): Promise<string> {
-  return keepAvatar(env, m, jpeg(image));
+  return keepAvatar(env, m, jpegBytes(image, AVATAR_MAX_BYTES, false));
 }
 
 /** The photo's bytes as they are, already checked: an upload, or the account's photo from another group. */

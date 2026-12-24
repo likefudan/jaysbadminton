@@ -18,7 +18,7 @@ import { now } from "./db";
 import type { Env } from "./env";
 import { checkVenue } from "./events";
 import { objectName } from "./groupEnv";
-import { badRequest } from "./http";
+import { badRequest, jpegBytes } from "./http";
 import { zoneOf } from "./zone";
 
 /**
@@ -106,16 +106,9 @@ export async function getCourtMap(env: Env, e: Venue): Promise<CourtMapLayout | 
 }
 
 function checkJpeg(v: unknown) {
-  if (typeof v !== "string" || !v) throw badRequest("请选择一张照片");
-  let bytes: Uint8Array;
-  try {
-    bytes = Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
-  } catch {
-    throw badRequest("照片格式不对，请重新拍一张");
-  }
+  jpegBytes(v, MAX_BYTES, true);
   // It waits for the reader in a database row, as text: 2 MB at most for the whole row.
-  if (bytes.length > MAX_BYTES || v.length > 1_900_000) throw badRequest("照片太大了，请重新拍一张");
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw badRequest("照片格式不对，请重新拍一张");
+  if ((v as string).length > 1_900_000) throw badRequest("照片太大了，请重新拍一张");
 }
 
 /** A photo the model has had this long without an answer is given up (the model gets two minutes). */

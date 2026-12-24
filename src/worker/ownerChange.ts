@@ -4,7 +4,7 @@ import { OWNER } from "./audit";
 import { OWNER_PIN } from "./auth";
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
-import { HttpError, badRequest } from "./http";
+import { HttpError, badRequest, groupsOnly } from "./http";
 import { organizersEnabled } from "./organizers";
 
 /*
@@ -40,10 +40,6 @@ const OWNERS = ["venmo_username", "venmo_email", "zelle_account", "email_last_at
 const CHAT = ["telegram_chat_id", "telegram_chat_name"] as const;
 
 const ADMIN = "is_owner = 0 AND role = 'admin' AND status = 'active' AND deleted_at IS NULL AND google_sub IS NOT NULL";
-
-function groupsOnly(env: Env): void {
-  if (!env.GROUP) throw new HttpError(404, "not_found", "找不到这个地址");
-}
 
 async function owner(db: D1Database): Promise<Person> {
   const o = await db

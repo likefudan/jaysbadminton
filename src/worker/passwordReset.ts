@@ -2,8 +2,8 @@ import { sendEmail, site } from "./approvalEmail";
 import { checkPassword, pinState, setPassword } from "./auth";
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
-import { HttpError, badRequest } from "./http";
-import { sha256, timingSafeEqual } from "./lib/crypto";
+import { HttpError, badRequest, groupsOnly } from "./http";
+import { emailCode, maskEmail, sha256, timingSafeEqual } from "./lib/crypto";
 
 /*
  * 忘记群主密码 in a group under /g/, which has no website maintainer to ask: the Owner, signed in with
@@ -23,21 +23,6 @@ const TRIES = 5;
 /** A new code at most this often. */
 const AGAIN_MS = 60_000;
 
-function newCode(): string {
-  // 8 digits, every one as likely: values past the last whole block are drawn again.
-  const one = new Uint32Array(1);
-  do crypto.getRandomValues(one);
-  while (one[0]! >= 4_200_000_000);
-  return String(one[0]! % 100_000_000).padStart(8, "0");
-}
-
-/** The address with most of it hidden, to say where to look. */
-const masked = (email: string) => email.replace(/^(.)[^@]*/, "$1***");
-
-function groupsOnly(env: Env): void {
-  if (!env.GROUP) throw new HttpError(404, "not_found", "找不到这个地址");
-}
-
 /** Emails a code to the Owner. Resolves to where it went, partly hidden. */
 export async function sendResetCode(env: Env): Promise<string> {
   groupsOnly(env);
@@ -53,7 +38,7 @@ export async function sendResetCode(env: Env): Promise<string> {
     .bind(now(), new Date(Date.now() - AGAIN_MS).toISOString())
     .first();
   if (!sent) throw new HttpError(429, "too_soon", "刚发过验证码，请等一分钟再试");
-  const code = newCode();
+  const code = emailCode();
   const hash = await sha256(code);
   await env.DB.batch([
     setSetting(env.DB, "admin_reset_hash", hash),
@@ -67,7 +52,7 @@ export async function sendResetCode(env: Env): Promise<string> {
     key: `password-reset/${env.GROUP!.id}/${hash.slice(0, 32)}`,
   });
   if (status !== "sent") throw new HttpError(502, "email", "验证码没能发出，请稍后再试");
-  return masked(owner.google_email);
+  return maskEmail(owner.google_email);
 }
 
 /** Takes the code, which is good once. Each try is counted before the code is looked at. */

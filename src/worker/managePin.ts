@@ -4,7 +4,7 @@ import { now } from "./db";
 import type { Env } from "./env";
 import { langOf, pinCodeMail } from "./siteMail";
 import { badRequest, HttpError } from "./http";
-import { hashPassword, sha256, timingSafeEqual, verifyPassword } from "./lib/crypto";
+import { emailCode, hashPassword, maskEmail, sha256, timingSafeEqual, verifyPassword } from "./lib/crypto";
 
 /*
  * 管理 PIN (Ke Li 2026-12-24): what is dangerous in 管理 (stopping or opening a group, naming or removing
@@ -39,15 +39,6 @@ export interface Asker {
 }
 
 const later = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
-
-function newCode(): string {
-  // 8 digits, every one as likely: values past the last whole block are drawn again.
-  const one = new Uint32Array(1);
-  do crypto.getRandomValues(one);
-  while (one[0]! >= 4_200_000_000);
-  return String(one[0]! % 100_000_000).padStart(8, "0");
-}
-const masked = (email: string) => email.replace(/^(.)[^@]*/, "$1***");
 
 const rowOf = (db: D1Database, email: string) =>
   db
@@ -124,7 +115,7 @@ export async function sendPinCode(env: Env, db: D1Database, who: Asker): Promise
     .bind(who.email, now(), new Date(Date.now() - AGAIN_MS).toISOString())
     .first();
   if (!sent) throw new HttpError(429, "too_soon", "刚发过验证码，请等一分钟再试");
-  const code = newCode();
+  const code = emailCode();
   const hash = await sha256(code);
   await db
     .prepare("UPDATE manage_pins SET code_hash = ?, code_until = ?, code_tries = 0 WHERE email = ?")
@@ -137,7 +128,7 @@ export async function sendPinCode(env: Env, db: D1Database, who: Asker): Promise
   });
   const status = await sendEmail(env, { to: who.email, ...mail, key: `manage-pin/${hash.slice(0, 32)}` });
   if (status !== "sent") throw new HttpError(502, "email", "验证码没能发出，请稍后再试");
-  return masked(who.email);
+  return maskEmail(who.email);
 }
 
 /** Sets the PIN with the code, which is good once; this sign-in then counts as having given it. */

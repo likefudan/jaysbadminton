@@ -20,6 +20,18 @@ export function randomToken(): string {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
+/** The 8 digits emailed to prove who asks, every one as likely. */
+export function emailCode(): string {
+  // Values past the last whole block are drawn again.
+  const one = new Uint32Array(1);
+  do crypto.getRandomValues(one);
+  while (one[0]! >= 4_200_000_000);
+  return String(one[0]! % 100_000_000).padStart(8, "0");
+}
+
+/** The address with most of it hidden, to say where to look. */
+export const maskEmail = (email: string) => email.replace(/^(.)[^@]*/, "$1***");
+
 export async function sha256(text: string): Promise<string> {
   return toHex(await crypto.subtle.digest("SHA-256", enc.encode(text)));
 }
