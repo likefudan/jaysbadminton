@@ -114,14 +114,48 @@ describe("making a group", () => {
     expect(await mine(lily)).toMatchObject([{ pending: false }]);
   });
 
+  it("is looked after in 管理: figures, notes and flags, and nobody's names", async () => {
+    await db
+      .prepare("INSERT OR IGNORE INTO reviewers (email, added_at) VALUES ('mei@example.com', '2026-12-01')")
+      .run();
+    const mei = await signIn("mei@example.com".split("@")[0]!);
+    expect((await kevin("/api/groups/all/sv-weekend")).status).toBe(403);
+    const seen = (await mei("/api/groups/all/sv-weekend")).data;
+    expect(seen).toMatchObject({ role: "reviewer", owner: "kevin", members: 2, helpers: 0, stopped: null, notes: [] });
+    expect(seen.application.by).toBe("boss");
+    expect(JSON.stringify(seen)).not.toMatch(/lily|@/i);
+    expect(JSON.stringify((await mei("/api/groups/all")).data)).not.toContain("@");
+    expect((await boss("/api/groups/all/sv-weekend")).data.ownerEmail).toBe("kevin@example.com");
+
+    expect((await mei("/api/groups/all/sv-weekend/note", { text: " ", flagged: true })).status).toBe(400);
+    expect((await mei("/api/groups/all/sv-weekend/note", { text: "AI 用得太多", flagged: true })).status).toBe(200);
+    // Waits for the super admin alone: the number on the tab.
+    expect((await mei("/api/groups")).data.waiting).toBe(0);
+    expect((await boss("/api/groups")).data.waiting).toBe(1);
+    const [flag] = (await boss("/api/groups/manage")).data.flags;
+    expect(flag).toMatchObject({ slug: "sv-weekend", by: "mei", text: "AI 用得太多" });
+    expect((await mei(`/api/groups/notes/${flag.id}/handled`, {})).status).toBe(403);
+    expect((await boss(`/api/groups/notes/${flag.id}/handled`, {})).status).toBe(200);
+    expect((await boss(`/api/groups/notes/${flag.id}/handled`, {})).status).toBe(400);
+    expect((await boss("/api/groups")).data.waiting).toBe(0);
+    expect((await mei("/api/groups/all/sv-weekend/stop", { reason: "x" })).status).toBe(403);
+    // The group itself hears nothing of it.
+    expect(JSON.stringify((await kevin("/api/groups")).data)).not.toContain("AI 用得太多");
+  });
+
   it("stops answering while the super admin has it stopped", async () => {
     expect((await kevin("/api/groups/all")).status).toBe(403);
     expect((await boss("/api/groups/all")).data).toMatchObject([
       { slug: "sv-weekend", owner: "kevin", ownerEmail: "kevin@example.com", members: 2, stopped: false },
     ]);
     expect((await kevin("/api/groups/all/sv-weekend/stop", {})).status).toBe(403);
-    expect((await boss("/api/groups/all/nobody/stop", {})).status).toBe(404);
-    expect((await boss("/api/groups/all/sv-weekend/stop", {})).status).toBe(200);
+    expect((await boss("/api/groups/all/nobody/stop", { reason: "x" })).status).toBe(404);
+    expect((await boss("/api/groups/all/sv-weekend/stop", {})).data.error.message).toBe("请写一下原因");
+    expect((await boss("/api/groups/all/sv-weekend/stop", { reason: "三个月没有活动" })).status).toBe(200);
+    expect((await boss("/api/groups/all/sv-weekend")).data.stopped).toMatchObject({
+      by: "boss",
+      reason: "三个月没有活动",
+    });
     expect((await kevin("/api/groups")).data.groups).toMatchObject([{ stopped: true }]);
 
     const group = (await groupBySlug(db, "sv-weekend"))!;

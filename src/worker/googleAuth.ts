@@ -20,7 +20,7 @@ const STATE_COOKIE = "jb_google_state";
 const NEXT_COOKIE = "jb_google_next";
 /** Where to land after Google: only this site's own pages, never another host. */
 const safeNext = (v: string | undefined) =>
-  v && /^(\/g\/[a-z0-9-]+)?\/(me|groups(\/[a-z]+)?|admin\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
+  v && /^(\/g\/[a-z0-9-]+)?\/(me|groups(\/[\w-]+){0,3}|admin\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
 const keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 export const googleEnabled = (env: Env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 const cookieOptions = (c: Ctx) => ({
@@ -463,7 +463,7 @@ googleRoutes.post("/app", async (c) => {
 const ENTER_COOKIE = "__Host-enter";
 googleRoutes.get("/hub", async (c) => {
   const to = c.req.query("next") ?? "";
-  const next = /^\/(me|groups|admin\/google|e\/[\w-]+)$/.test(to) ? to : "/me";
+  const next = /^\/(me|groups(\/(apply|create|manage))?|admin\/google|e\/[\w-]+)$/.test(to) ? to : "/me";
   const open = () => c.redirect(basePath(c.env) + next);
   const number = getCookie(c, ENTER_COOKIE);
   deleteCookie(c, ENTER_COOKIE, { path: "/", secure: true });

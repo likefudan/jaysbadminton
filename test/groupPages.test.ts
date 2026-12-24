@@ -17,7 +17,9 @@ let mails: { to: string[]; subject: string; text: string }[];
 
 beforeEach(async () => {
   await db.batch(
-    ["applications", "memberships", "groups", "accounts", "reviewers"].map((t) => db.prepare(`DELETE FROM ${t}`)),
+    ["manage_log", "group_notes", "applications", "memberships", "groups", "accounts", "reviewers"].map((t) =>
+      db.prepare(`DELETE FROM ${t}`),
+    ),
   );
   mails = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
@@ -66,10 +68,19 @@ describe("applying to start a group, and deciding it", () => {
 
     expect((await boss("")).data).toMatchObject({ role: "super", waiting: 1 });
     const [a] = (await boss("/applications")).data;
-    expect(a).toMatchObject({ email: "kevin@example.com", size: "10-30", mine: false });
-    expect((await boss(`/applications/${a.id}/approve`, {})).data.status).toBe("approved");
+    expect(a).toMatchObject({ name: "kevin", size: "10-30", mine: false });
+    expect(mails[0]!.text).toContain(`/groups/manage/applications/${a.id}`);
+    expect((await boss(`/applications/${a.id}`)).data).toMatchObject({
+      email: "kevin@example.com",
+      applicant: { joined: 0, owns: 0, before: 0, refused: 0 },
+    });
+    expect((await boss(`/applications/${a.id}/approve`, { note: " 欢迎 " })).data.status).toBe("approved");
     expect(mails[1]).toMatchObject({ to: ["kevin@example.com"], subject: "你的建群申请通过了" });
-    expect((await boss("/applications?status=approved")).data[0]).toMatchObject({ decidedBy: "boss@example.com" });
+    expect(mails[1]!.text).toContain("审核的人说：欢迎");
+    expect((await boss("/applications")).data).toEqual([]);
+    expect((await boss("/applications/decided")).data).toMatchObject([
+      { status: "approved", decidedBy: "boss", note: "欢迎", slug: null },
+    ]);
     expect((await kevin("")).data.application).toMatchObject({ status: "approved", used: false });
   });
 
@@ -79,7 +90,9 @@ describe("applying to start a group, and deciding it", () => {
     const kevin = await signIn("kevin@example.com");
     expect((await lily("/applications")).status).toBe(403);
     expect((await boss("/reviewers/add", { email: "nobody" })).status).toBe(400);
-    expect((await boss("/reviewers/add", { email: " Lily@Example.com " })).data).toEqual(["lily@example.com"]);
+    expect((await boss("/reviewers/add", { email: " Lily@Example.com " })).data).toMatchObject([
+      { email: "lily@example.com", decided: 0 },
+    ]);
     expect((await lily("")).data.role).toBe("reviewer");
     expect((await lily("/reviewers")).status).toBe(403);
     expect((await lily("/reviewers/add", { email: "kevin@example.com" })).status).toBe(403);
@@ -96,8 +109,37 @@ describe("applying to start a group, and deciding it", () => {
     expect((await boss(`/applications/${other.id}/approve`, {})).status).toBe(400);
     expect((await boss(`/applications/${own.id}/approve`, {})).status).toBe(200);
 
+    // What each decided; the emails and names of others only where they are needed.
+    expect((await lily("/applications/decided?by=me")).data.map((x: { id: number }) => x.id)).toEqual([other.id]);
+    expect((await lily("/manage")).data).toEqual({
+      role: "reviewer",
+      rally: false,
+      pending: 0,
+      oldest: null,
+      decided: 1,
+      groups: 0,
+    });
+    expect((await boss("/reviewers")).data).toMatchObject([{ name: "lily", decided: 1 }]);
+    expect((await lily("/log")).status).toBe(403);
+    expect((await boss("/log")).data.map((x: { what: string }) => x.what)).toEqual([
+      "approve",
+      "reject",
+      "add_reviewer",
+    ]);
+
     expect((await boss("/reviewers/remove", { email: "lily@example.com" })).data).toEqual([]);
     expect((await lily("/applications")).status).toBe(403);
+    expect((await lily("/manage")).status).toBe(403);
+  });
+
+  it("says no to what isn't there or can't be read", async () => {
+    const boss = await signIn("boss@example.com");
+    const kevin = await signIn("kevin@example.com");
+    expect((await boss("/applications/999")).status).toBe(404);
+    const { id } = (await kevin("/apply", FORM)).data;
+    expect((await kevin(`/applications/${id}`)).status).toBe(403);
+    expect((await boss(`/applications/${id}/reject`, { note: "长".repeat(301) })).status).toBe(400);
+    expect((await boss("/applications")).data).toHaveLength(1);
   });
 
   it("gives a role to Google accounts only, and to nobody signed out or on another site", async () => {

@@ -277,7 +277,7 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   跟随系统: { tw: "跟隨系統", en: "Automatic" },
   浅色: { tw: "淺色", en: "Light" },
   深色: { tw: "深色", en: "Dark" },
-  组织打球: { tw: "組織打球", en: "Organize" },
+  设置: { tw: "設定", en: "Settings" },
   账号: { tw: "帳號", en: "Account" },
   退出登录: { tw: "登出", en: "Sign out" },
   "已申请，等群主审核": { tw: "已申請，等群主審核", en: "Applied, waiting for the Owner" },
@@ -291,6 +291,17 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   "最近没有活动。": { tw: "最近沒有活動。", en: "No events coming up." },
   我的群: { tw: "我的群", en: "My groups" },
   申请创建群: { tw: "申請創建群", en: "Start your own group" },
+  我要建群: { tw: "我要建群", en: "Your own group" },
+  去建群: { tw: "去建群", en: "Start it" },
+  "申请已通过，现在可以建群": { tw: "申請已通過，現在可以建群", en: "Approved. You can start the group now." },
+  "申请审核中，有结果会发邮件告诉你": {
+    tw: "申請審核中，有結果會寄電子郵件告訴你",
+    en: "Being reviewed. We'll email you the result.",
+  },
+  "「{name}」没有通过，可以修改以后再申请": {
+    tw: "「{name}」沒有通過，可以修改以後再申請",
+    en: "“{name}” was not approved. You can change it and apply again.",
+  },
   "想自己组织打球？申请通过后就可以建自己的群。": {
     tw: "想自己組織打球？申請通過後就可以建自己的群。",
     en: "Want to run your own games? Apply, and once approved you can create a group.",

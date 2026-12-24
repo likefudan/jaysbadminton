@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { ICON_COLORS, normalizeTheme, themeById } from "../shared/themes";
 import { toPacific } from "../shared/time";
 import { APPLE_PREFIX } from "./appleTokens";
-import { directory, groupsOf } from "./directory";
+import { directory, groupsOf, lastApplication } from "./directory";
 import type { Env } from "./env";
 import { besideHub, groupEnv, servedAt } from "./groupEnv";
 import { HttpError } from "./http";
+import { groupColor, manageRole, waitingFor } from "./manage";
 import type { MemberRow } from "./members";
 import { memberRole } from "./organizers";
 import { siteTitle } from "./site";
@@ -169,22 +169,36 @@ hubRoutes.get("/me", async (c) => {
 /** At most this many groups are looked into for one question. */
 const MAX_GROUPS = 30;
 
-/** The same for every group the account is in on the website of all groups, each with its address and colour. */
-export async function hubGroups(env: Env, email: string, sub: string | null, apple: string | null) {
-  const db = directory(env);
-  const account = await db
+const accountOf = (db: D1Database, email: string, sub: string | null, apple: string | null) =>
+  db
     .prepare(`SELECT id FROM accounts WHERE provider = ? AND ${apple || sub ? "sub" : "email"} = ?`)
     .bind(apple ? "apple" : "google", apple ?? sub ?? email)
     .first<{ id: string }>();
+
+/** What Rally shows of the website itself: 管理 for the two roles, with what waits, and their own application. */
+export async function hubAccount(env: Env, email: string, sub: string | null, apple: string | null) {
+  const db = directory(env);
+  // As in routes/groups.ts, a role goes by the Google account's address.
+  const role = apple ? null : await manageRole(env, db, email);
+  const account = await accountOf(db, email, sub, apple);
+  const a = account && (await lastApplication(db, account.id));
+  return {
+    ...(role && { manage: { role, waiting: await waitingFor(db, role) } }),
+    ...(a && !a.used_at && { application: { name: a.group_name, status: a.status } }),
+  };
+}
+
+/** The same for every group the account is in on the website of all groups, each with its address and colour. */
+export async function hubGroups(env: Env, email: string, sub: string | null, apple: string | null) {
+  const db = directory(env);
+  const account = await accountOf(db, email, sub, apple);
   if (!account) return [];
   const groups = (await groupsOf(db, account.id)).filter((g) => !g.suspended_at).slice(0, MAX_GROUPS);
   const answers = await Promise.all(
     groups.map(async (g) => {
       try {
         const answer = await hubAnswer(await groupEnv(env, g), email, sub, apple);
-        // One that moved from a website of its own keeps the colour of its icon, as it had it there.
-        const color = ICON_COLORS[g.icon ?? ""] ?? themeById(normalizeTheme(g.theme)).swatch[0];
-        return { slug: g.slug, color, ...answer };
+        return { slug: g.slug, color: groupColor(g), ...answer };
       } catch (err) {
         console.error("a group's answer to the 总入口 failed:", err);
         return null;
@@ -198,5 +212,10 @@ hubRoutes.get("/groups", async (c) => {
   const { email, sub, apple } = await asker(c.env, c.req.header("Authorization"));
   // `enter`: at this same address, and its groups can be opened signed in (/api/auth/hub in googleAuth.ts).
   const enter = besideHub(c.env) && { enter: true };
-  return c.json({ groups: await hubGroups(c.env, email, sub, apple), ...enter }, 200, { "Cache-Control": "no-store" });
+  // ?brief=1: 我的 in Rally shows no groups, so none is looked into.
+  const [groups, account] = await Promise.all([
+    c.req.query("brief") ? [] : hubGroups(c.env, email, sub, apple),
+    hubAccount(c.env, email, sub, apple),
+  ]);
+  return c.json({ groups, ...account, ...enter }, 200, { "Cache-Control": "no-store" });
 });

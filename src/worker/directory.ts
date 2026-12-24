@@ -42,6 +42,8 @@ export interface Application {
   decided_by: string | null;
   group_id: string | null;
   used_at: string | null;
+  /** What whoever decided it wrote to the applicant. */
+  decision_note: string | null;
 }
 export interface Group {
   id: string;
@@ -130,13 +132,19 @@ export async function applications(
 }
 
 /** One decision each: the second one (another tab, another 审核员) finds nothing waiting. */
-export async function decide(db: D1Database, id: number, approve: boolean, by: string): Promise<Application> {
+export async function decide(
+  db: D1Database,
+  id: number,
+  approve: boolean,
+  by: string,
+  note: string | null = null,
+): Promise<Application> {
   const done = await db
     .prepare(
-      `UPDATE applications SET status = ?, decided_at = ?, decided_by = ?
+      `UPDATE applications SET status = ?, decided_at = ?, decided_by = ?, decision_note = ?
        WHERE id = ? AND status = 'pending' RETURNING *`,
     )
-    .bind(approve ? "approved" : "rejected", now(), by, id)
+    .bind(approve ? "approved" : "rejected", now(), by, note, id)
     .first<Application>();
   if (!done) throw badRequest("这个申请已经处理过了，请刷新页面");
   return done;
@@ -313,19 +321,23 @@ export async function noteMembers(
     .run();
 }
 
-/** Every group, for the 超级管理员: who runs it and how many are in it, and nothing from inside. */
+/** Every group, for 管理: who runs it and how many are in it, and nothing from inside. */
 export async function allGroups(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT g.slug, g.name, g.created_at, g.suspended_at, a.name AS owner, a.email AS owner_email,
+      `SELECT g.slug, g.name, g.theme, g.icon, g.created_at, g.suspended_at, a.name AS owner, a.email AS owner_email,
+         (SELECT place FROM applications p WHERE p.group_id = g.id LIMIT 1) AS place,
          (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.pending = 0) AS members
        FROM groups g LEFT JOIN accounts a ON a.id = g.owner_id ORDER BY g.created_at DESC, g.id`,
     )
     .all<{
       slug: string;
       name: string;
+      theme: string;
+      icon: string | null;
       created_at: string;
       suspended_at: string | null;
+      place: string | null;
       owner: string | null;
       owner_email: string | null;
       members: number;
@@ -334,10 +346,16 @@ export async function allGroups(db: D1Database) {
 }
 
 /** 停用 and 恢复. The Worker goes by it within a minute (groupEnv.ts). */
-export async function suspendGroup(db: D1Database, slug: string, stop: boolean): Promise<void> {
+export async function suspendGroup(
+  db: D1Database,
+  slug: string,
+  stop: boolean,
+  by: string | null = null,
+  reason: string | null = null,
+): Promise<void> {
   const done = await db
-    .prepare("UPDATE groups SET suspended_at = ? WHERE slug = ? RETURNING id")
-    .bind(stop ? now() : null, slug)
+    .prepare("UPDATE groups SET suspended_at = ?, suspended_by = ?, suspended_reason = ? WHERE slug = ? RETURNING id")
+    .bind(stop ? now() : null, stop ? by : null, stop ? reason : null, slug)
     .first();
   if (!done) throw new HttpError(404, "not_found", "找不到这个群");
 }

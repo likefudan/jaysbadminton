@@ -71,6 +71,11 @@ a:active,button:active{opacity:.7}
 .row b{display:block;font-weight:600}.row small{display:block;margin-top:2px;color:var(--muted);font-size:13px;line-height:1.4}
 .row .tick{flex:none;color:var(--acc)}
 .row .chev{flex:none;color:var(--muted);font-size:22px;font-style:normal}
+.row .now{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.row .do{flex:none;padding:8px 14px;border-radius:16px;background:var(--inv);color:var(--inv-text);font-size:13px;font-weight:800}
+summary.row{list-style:none}summary.row::-webkit-details-marker{display:none}
+details+details>summary{border-top:1px solid var(--edge)}details:first-child>summary{border-top:0}
+details[open]>summary .chev{transform:rotate(90deg)}details>a.row{padding-left:34px;background:color-mix(in srgb,var(--fill-2) 45%,transparent)}
 .row.out{justify-content:center;color:var(--bad);font-weight:700}
 
 /* ---- The tab bar: a frosted capsule at the bottom, the open tab on Rally's colour ---- */
@@ -78,6 +83,8 @@ a:active,button:active{opacity:.7}
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:82px;height:54px;border-radius:999px;color:color-mix(in srgb,var(--text) 64%,transparent);font-size:10.5px;font-weight:700;-webkit-touch-callout:none;user-select:none}
 .tabs a.on{background:var(--fill);color:#fff}
 html[lang="en"] .tabs a{width:88px}
+.tabs.four a,html[lang="en"] .tabs.four a{position:relative;width:min(74px,23vw)}
+.dotn{position:absolute;top:4px;left:50%;min-width:18px;height:18px;margin-left:8px;padding:0 5px;border-radius:9px;background:#d1453b;color:#fff;font-size:11px;font-style:normal;line-height:18px;text-align:center}
 
 /* ---- Before signing in: Rally on its colour, as the app's login ---- */
 main.login{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}

@@ -24,7 +24,7 @@ const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1
 
 // As on the 管理页, whose code brings its texts along (pages/adminPages.ts).
 addMessages(ADMIN_MESSAGES);
-addMessages(GROUP_MESSAGES); // pages/Groups.tsx brings its own
+addMessages(GROUP_MESSAGES); // pages/Groups.tsx and Manage.tsx bring their own
 // Only these download with the 管理页; every other file's texts must be in messages.ts.
 const ADMIN_ONLY = /\/pages\/Admin[A-Za-z]*\.tsx$|\/pages\/adminPages\.ts$/;
 
@@ -57,12 +57,23 @@ describe("translations", () => {
   it("keeps every text a member's page shows out of the admin pages' file", () => {
     const missing = new Set<string>();
     for (const [file, src] of Object.entries(sources)) {
-      if (ADMIN_ONLY.test(file) || file.endsWith("/pages/Groups.tsx")) continue;
+      if (ADMIN_ONLY.test(file) || /\/pages\/(Groups|Manage)\.tsx$/.test(file)) continue;
       for (const m of src.matchAll(CALL)) {
         const key = JSON.parse(`"${m[1]}"`) as string;
         if (!MEMBER_MESSAGES[key]) missing.add(key);
       }
     }
+    expect([...missing]).toEqual([]);
+  });
+
+  it("brings every text of 我的群 and 管理 along with those pages", () => {
+    const missing = new Set<string>();
+    for (const [file, src] of Object.entries(sources))
+      if (/\/pages\/(Groups|Manage)\.tsx$/.test(file))
+        for (const m of src.matchAll(CALL)) {
+          const key = JSON.parse(`"${m[1]}"`) as string;
+          if (!MEMBER_MESSAGES[key] && !GROUP_MESSAGES[key]) missing.add(key);
+        }
     expect([...missing]).toEqual([]);
   });
 

@@ -742,8 +742,8 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(page).toContain('href="/lang/en"');
     expect(page).toContain('href="/mode/dark"');
     expect(page).toContain('action="/logout"');
-    // It asks the groups nothing.
-    expect(asked).toEqual([]);
+    // It asks no group anything, only the website of all groups about the account.
+    expect(asked.map((a) => a.url)).toEqual(["https://badminton.llmat.dev/api/hub/groups?brief=1"]);
     // Light or dark is remembered, and the page is drawn in it.
     const set = await call("/mode/dark");
     expect(set.headers.get("Location")).toBe("/me");
@@ -824,6 +824,34 @@ describe("总入口: the groups and events of whoever signs in", () => {
     const page = await (await as("nobody@x.com", "/")).text();
     expect(page).toContain("还没有找到你加入的群");
     expect(page).toContain("nobody@x.com");
+  });
+
+  it("has 管理 only for the super admin and the reviewers, and one's own application in 我的", async () => {
+    let said: object = {};
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      String(input).startsWith("https://badminton.llmat.dev/api/hub/groups")
+        ? Response.json({ groups: [], enter: true, ...said })
+        : Response.json({}, { status: 404 }),
+    );
+    const manage = 'href="/enter?to=%2Fgroups%2Fmanage"';
+    for (const path of ["/", "/events", "/me"])
+      expect(await (await as("member@x.com", path)).text()).not.toContain(manage);
+    expect(await (await as("member@x.com", "/me")).text()).toContain('href="/enter?to=%2Fgroups%2Fapply"');
+
+    said = { manage: { role: "reviewer", waiting: 3 }, application: { name: "<b>周末</b>", status: "approved" } };
+    for (const path of ["/", "/events", "/me"]) {
+      const page = await (await as("member@x.com", path)).text();
+      expect(page).toContain(manage);
+      expect(page).toContain('<i class="dotn">3</i>');
+    }
+    const me = await (await as("member@x.com", "/me")).text();
+    expect(me).toContain("&lt;b&gt;周末&lt;/b&gt;");
+    expect(me).toContain('href="/enter?to=%2Fgroups%2Fcreate"');
+    said = { manage: { waiting: "many" }, application: { name: "周末", status: "pending" } };
+    const waiting = await (await as("member@x.com", "/me")).text();
+    expect(waiting).toContain("申请审核中");
+    expect(waiting).toContain(manage);
+    expect(waiting).not.toContain("dotn");
   });
 
   it("leads no one from Rally to 站点管理, not even the developer", async () => {
@@ -1154,6 +1182,8 @@ describe("from the 总入口 into a group at the same address", () => {
     const number = cookie.match(/__Host-enter=([^;]+)/)![1]!;
     const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(number));
     expect(payload.browser).toBe([...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join(""));
+    const manage = await go("/groups/manage", await account("member@x.com"));
+    expect(manage.headers.get("location")).toContain("next=%2Fgroups%2Fmanage");
     const groups = await go("/groups", await account("member@x.com"));
     expect(groups.headers.get("location")).toMatch(/^\/api\/auth\/hub\?/);
   });

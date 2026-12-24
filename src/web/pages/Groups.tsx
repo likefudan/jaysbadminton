@@ -1,25 +1,24 @@
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { api } from "../api";
-import { ask } from "../ask";
 import { checkPassword } from "../../shared/rules";
 import { DEFAULT_THEME, THEMES, type ThemeId } from "../../shared/themes";
 import { Card, Empty, Field, LinkCard, Load, Page, SettingRow, useAction } from "../components";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
-import { addMessages, fmtInstant, t, tk } from "../lang";
+import { addMessages, t, tk } from "../lang";
 
 import { signInError } from "./Account";
 
 /**
  * 我的群, 申请创建群 and 建群申请 (Ke Li 2026-12-23, mockups new-group/apply-board): /groups,
- * /groups/apply, /groups/review, /groups/reviewers; 建群 (create-board): /groups/create; every group,
- * for the 超级管理员 to stop one: /groups/all. Only where there is a directory (src/worker/routes/groups.ts).
+ * /groups/apply; 建群 (create-board): /groups/create. Deciding the applications and looking after the
+ * groups is 管理 (Manage.tsx). Only where there is a directory (src/worker/routes/groups.ts).
  */
 addMessages(GROUP_MESSAGES);
 
 type Status = "pending" | "approved" | "rejected";
-interface Application {
+export interface Application {
   id: number;
   groupName: string;
   place: string;
@@ -36,21 +35,13 @@ interface Home {
   application: Application | null;
   waiting: number;
 }
-interface Review extends Application {
-  name: string;
-  email: string;
-  decidedAt: string | null;
-  decidedBy: string | null;
-  mine: boolean;
-}
-
 const SIZES: [string, string][] = [
   ["1-10", tk("10 以下")],
   ["10-30", "10–30"],
   ["30-100", "30–100"],
   ["100+", "100+"],
 ];
-const sizeText = (size: string) => t(SIZES.find(([s]) => s === size)?.[1] ?? size);
+export const sizeText = (size: string) => t(SIZES.find(([s]) => s === size)?.[1] ?? size);
 
 const RULES = [
   tk("群里的事由你负责：活动、收款和成员审核。"),
@@ -59,9 +50,21 @@ const RULES = [
   tk("发现违规的群，网站可以停用。"),
 ];
 
+const MOVED: Record<string, string> = {
+  review: "/groups/manage/applications",
+  reviewers: "/groups/manage/reviewers",
+  all: "/groups/manage/groups",
+};
+
 export function Groups(props: { page?: string }) {
   const [home, reload] = useApi<Home>("/api/groups");
   const { route } = useLocation();
+  // Where the emails and people's bookmarks from before 管理 lead.
+  const moved = MOVED[props.page ?? ""];
+  useEffect(() => {
+    if (moved) route(moved, true);
+  }, [moved]);
+  if (moved) return null;
   if (home.state === "error" && home.code === "login_required")
     return (
       <Page title={t("我的群")}>
@@ -100,9 +103,6 @@ export function Groups(props: { page?: string }) {
       />
     );
   if (props.page === "create") return <Create me={me} />;
-  if (props.page === "all" && me.role === "super") return <AllGroups />;
-  if (props.page === "review" && me.role) return <Reviews onDecided={reload} />;
-  if (props.page === "reviewers" && me.role === "super") return <Reviewers />;
   return <MyGroups me={me} />;
 }
 
@@ -149,14 +149,12 @@ function MyGroups({ me }: { me: Home }) {
         )}
       </Card>
       {me.role && (
-        <Card title={me.role === "super" ? t("超级管理员") : t("审核员")}>
+        <Card>
           <SettingRow
-            label={t("建群申请")}
-            href="/groups/review"
-            value={me.waiting ? t("{n} 个待审核", { n: me.waiting }) : ""}
+            label={t("管理")}
+            href="/groups/manage"
+            value={me.waiting ? t("{n} 件要处理", { n: me.waiting }) : ""}
           />
-          {me.role === "super" && <SettingRow label={t("审核员")} href="/groups/reviewers" />}
-          {me.role === "super" && <SettingRow label={t("所有的群")} href="/groups/all" />}
         </Card>
       )}
     </Page>
@@ -227,148 +225,6 @@ function Apply(props: { email: string; onDone: () => void }) {
           )}
           <button type="submit" class="button block" disabled={busy}>
             {busy ? t("提交中…") : t("提交申请")}
-          </button>
-        </form>
-      </Card>
-    </Page>
-  );
-}
-
-const TABS: [Status, string][] = [
-  ["pending", tk("待审核")],
-  ["approved", tk("已通过")],
-  ["rejected", tk("已拒绝@groups")],
-];
-
-function Reviews(props: { onDecided: () => void }) {
-  const [tab, setTab] = useState<Status>("pending");
-  const [list, reload] = useApi<Review[]>(`/api/groups/applications?status=${tab}`);
-  const { busy, error, run } = useAction();
-  async function decide(a: Review, decision: "approve" | "reject") {
-    if (decision === "reject" && !(await ask(t("拒绝「{name}」的建群申请？", { name: a.groupName })))) return;
-    await run(() => api(`/api/groups/applications/${a.id}/${decision}`, {}));
-    // Also after an error: someone else may have decided it meanwhile.
-    reload();
-    props.onDecided();
-  }
-  return (
-    <Page title={t("建群申请")} oneColumn>
-      <div class="seg" role="group" aria-label={t("建群申请")}>
-        {TABS.map(([s, label]) => (
-          <button
-            type="button"
-            key={s}
-            class={tab === s ? "on" : ""}
-            aria-pressed={tab === s}
-            onClick={() => setTab(s)}
-          >
-            {t(label)}
-          </button>
-        ))}
-      </div>
-      {error && (
-        <p class="error" role="alert">
-          {error}
-        </p>
-      )}
-      <Load result={list}>
-        {(all) =>
-          all.length === 0 ? (
-            <Empty>{t("没有申请")}</Empty>
-          ) : (
-            <>
-              {all.map((a) => (
-                <Card key={a.id} title={a.groupName}>
-                  <p>
-                    {a.name} <span class="muted small">{a.email}</span>
-                  </p>
-                  <p class="muted small">
-                    {a.place} · {t("{size} 人", { size: sizeText(a.size) })} · {fmtInstant(a.appliedAt)}
-                  </p>
-                  <p>{a.intro}</p>
-                  {a.status !== "pending" ? (
-                    <p class="muted small">
-                      {t("{who} 在 {time} 处理", { who: a.decidedBy ?? "", time: fmtInstant(a.decidedAt!) })}
-                    </p>
-                  ) : a.mine ? (
-                    <p class="muted small">{t("这是你自己的申请，要由别人审核。")}</p>
-                  ) : (
-                    <div class="actions">
-                      <button
-                        type="button"
-                        class="button secondary"
-                        disabled={busy}
-                        onClick={() => void decide(a, "reject")}
-                      >
-                        {t("拒绝")}
-                      </button>
-                      <button type="button" class="button" disabled={busy} onClick={() => void decide(a, "approve")}>
-                        {t("通过")}
-                      </button>
-                    </div>
-                  )}
-                </Card>
-              ))}
-            </>
-          )
-        }
-      </Load>
-    </Page>
-  );
-}
-
-function Reviewers() {
-  const [list, reload] = useApi<string[]>("/api/groups/reviewers");
-  const [email, setEmail] = useState("");
-  const { busy, error, run } = useAction();
-  async function add(e: Event) {
-    e.preventDefault();
-    if (await run(() => api("/api/groups/reviewers/add", { email }))) {
-      setEmail("");
-      reload();
-    }
-  }
-  async function remove(who: string) {
-    if (!(await ask(t("不再让 {email} 当审核员？", { email: who })))) return;
-    if (await run(() => api("/api/groups/reviewers/remove", { email: who }))) reload();
-  }
-  return (
-    <Page title={t("审核员")} subtitle={t("只能通过或拒绝建群申请，看不到任何群里的内容。")}>
-      <Card>
-        <Load result={list}>
-          {(all) =>
-            all.length === 0 ? (
-              <Empty>{t("还没有审核员，申请由你自己处理")}</Empty>
-            ) : (
-              <>
-                {all.map((who) => (
-                  <div class="row" key={who}>
-                    <span>{who}</span>
-                    <button type="button" class="button secondary" disabled={busy} onClick={() => void remove(who)}>
-                      {t("移除")}
-                    </button>
-                  </div>
-                ))}
-              </>
-            )
-          }
-        </Load>
-        <form onSubmit={add}>
-          <Field
-            label={t("加一位审核员")}
-            type="email"
-            value={email}
-            onInput={setEmail}
-            hint={t("填写对方的 Google 邮箱，对方用它登录就能审核")}
-            verbatim
-          />
-          {error && (
-            <p class="error" role="alert">
-              {error}
-            </p>
-          )}
-          <button type="submit" class="button block" disabled={busy || !email.trim()}>
-            {t("添加")}
           </button>
         </form>
       </Card>
@@ -576,69 +432,6 @@ function Created(props: { slug: string; name: string }) {
       <a class="button block" href={`${at}/me`}>
         {t("进入我的群")}
       </a>
-    </Page>
-  );
-}
-
-interface OneOfAll {
-  slug: string;
-  name: string;
-  owner: string | null;
-  ownerEmail: string | null;
-  members: number;
-  createdAt: string;
-  stopped: boolean;
-}
-
-function AllGroups() {
-  const [list, reload] = useApi<OneOfAll[]>("/api/groups/all");
-  const { busy, error, run } = useAction();
-  async function set(g: OneOfAll, what: "stop" | "resume") {
-    const sure = t("停用「{name}」？群里的人会打不开它，资料都留着，随时可以恢复。", { name: g.name });
-    if (what === "stop" && !(await ask(sure))) return;
-    await run(() => api(`/api/groups/all/${g.slug}/${what}`, {}));
-    reload();
-  }
-  return (
-    <Page title={t("所有的群")} subtitle={t("停用或恢复一分钟内生效。")} oneColumn>
-      {error && (
-        <p class="error" role="alert">
-          {error}
-        </p>
-      )}
-      <Load result={list}>
-        {(all) =>
-          all.length === 0 ? (
-            <Empty>{t("还没有群")}</Empty>
-          ) : (
-            <Card>
-              {all.map((g) => (
-                <div class="row" key={g.slug}>
-                  <div>
-                    <strong>{g.name}</strong> {g.stopped && <span class="badge">{t("已停用@groups")}</span>}
-                    <p class="muted small">
-                      /g/{g.slug} · {t("{n} 位成员", { n: g.members })} · {fmtInstant(g.createdAt)}
-                    </p>
-                    <p class="muted small">
-                      {g.owner
-                        ? t("群主 {name}（{email}）", { name: g.owner, email: g.ownerEmail ?? "" })
-                        : t("没有群主")}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    class="button secondary"
-                    disabled={busy}
-                    onClick={() => void set(g, g.stopped ? "resume" : "stop")}
-                  >
-                    {g.stopped ? t("恢复@groups") : t("停用@groups")}
-                  </button>
-                </div>
-              ))}
-            </Card>
-          )
-        }
-      </Load>
     </Page>
   );
 }
