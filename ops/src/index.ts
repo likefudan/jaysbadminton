@@ -225,6 +225,7 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
         account: { provider: account.provider, email: account.email },
         groups: homeGroups(found.groups),
         ...(found.partial && { partial: true }),
+        ...(found.more && { more: found.more }),
         pass: await appPass(env, key, account),
       });
     }
@@ -442,6 +443,7 @@ export default {
         groups: homeGroups(found.groups),
         // A site that didn't answer: the page says the list may not be whole.
         ...(found.partial && { partial: true }),
+        ...(found.more && { more: found.more }),
       });
     }
     const tab = Object.hasOwn(TAB_OF, path) ? TAB_OF[path] : undefined;

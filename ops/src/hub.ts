@@ -159,6 +159,8 @@ export interface Found {
   application?: { name: string; status: "pending" | "approved" | "rejected"; note?: string } | null;
   /** A site did not answer (slow, down): its groups are missing from the list, which is not all there is. */
   partial?: true;
+  /** Someone in more groups than one answer holds: how many are not in the list. */
+  more?: number;
 }
 
 /** A site that was asked and gave no answer, as opposed to one that said no. */
@@ -244,6 +246,7 @@ export async function groupsOf(
         const answer = heard(await ask(s, `/api/hub/groups${brief ? "?brief=1" : ""}`)) as {
           groups?: unknown;
           enter?: unknown;
+          more?: unknown;
         } | null;
         const list = answer?.groups;
         return {
@@ -251,16 +254,20 @@ export async function groupsOf(
           enter: answer?.enter === true,
           account: readAccount(answer),
           groups: Array.isArray(list) ? list.slice(0, 30).map((g) => readGroup(s, g)) : null,
+          more:
+            Number.isInteger(answer?.more) && (answer?.more as number) > 0 ? Math.min(answer?.more as number, 9999) : 0,
         };
       }),
     ),
   ]);
   const open = many.find((m) => m.site.groups && m.groups);
+  const left = many.reduce((n, m) => n + m.more, 0);
   return {
     groups: [...own, ...many.flatMap((m) => m.groups ?? [])].filter((g): g is Group => g !== null),
     start: open ? `https://${open.site.domain}/groups` : null,
     enter: !!open?.enter,
     ...open?.account,
     ...(down ? { partial: true as const } : {}),
+    ...(left ? { more: left } : {}),
   };
 }

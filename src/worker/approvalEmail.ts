@@ -37,14 +37,39 @@ export async function sendEmail(
   mail: { to: string; subject: string; text: string; key: string },
 ): Promise<SendResult> {
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return "not_configured";
+  if (!(await underCap(env))) return "failed";
   const result = await post(env, mail);
   // For the check of all groups (groupCheck.ts): emails that stop going out show nowhere else.
   await noteMail(env.DB, result === "sent").catch((err) => console.error("noting an email failed:", err));
   return result;
 }
 
-/** When the last email went out, when one last failed, and how many failed in a row since one went. */
-export const MAIL_KEYS = ["mail_ok_at", "mail_failed_at", "mail_failures"] as const;
+/**
+ * What one group may email in a day (UTC). Every group sends through the one account the website has,
+ * so one that asks for codes over and over would use up what the others need (the review of
+ * 2026-12-24, R5). A group's own days are a handful of emails: approvals, codes, appointments.
+ */
+export const GROUP_MAIL_A_DAY = 50;
+/** Counts this email in the group's day; false once the day is full, which the check of all groups reports. */
+async function underCap(env: Env): Promise<boolean> {
+  if (!env.GROUP) return true; // the website's own emails
+  const day = now().slice(0, 10);
+  const counted = await env.DB.prepare(
+    `INSERT INTO settings (key, value) VALUES ('mail_day', ?1 || ':1')
+     ON CONFLICT (key) DO UPDATE SET value = ?1 || ':' ||
+       (CASE WHEN substr(value, 1, 10) = ?1 THEN CAST(substr(value, 12) AS INTEGER) + 1 ELSE 1 END)
+     RETURNING value`,
+  )
+    .bind(day)
+    .first<string>("value");
+  if (Number((counted ?? "").slice(11)) <= GROUP_MAIL_A_DAY) return true;
+  console.warn("a group reached its emails for the day");
+  await setSetting(env.DB, "mail_capped_at", now()).run();
+  return false;
+}
+
+/** When the last email went out, when one last failed, how many failed in a row since one went, and when a day was full. */
+export const MAIL_KEYS = ["mail_ok_at", "mail_failed_at", "mail_failures", "mail_capped_at"] as const;
 const noteMail = (db: D1Database, ok: boolean) =>
   ok
     ? db.batch([setSetting(db, "mail_ok_at", now()), setSetting(db, "mail_failures", "0")])

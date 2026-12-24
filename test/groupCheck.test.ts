@@ -16,7 +16,8 @@ import {
   mailTrouble,
   type Problem,
 } from "../src/worker/groupCheck";
-import { sendEmail } from "../src/worker/approvalEmail";
+import { GROUP_MAIL_A_DAY, sendEmail } from "../src/worker/approvalEmail";
+import { setSetting } from "../src/worker/db";
 import type { Env } from "../src/worker/env";
 import { groupDb, withStore } from "../src/worker/groupDb";
 import { groupEnv } from "../src/worker/groupEnv";
@@ -113,6 +114,24 @@ describe("the check of all groups", () => {
     expect(
       mailTrouble({ mail_failures: "5", mail_failed_at: new Date(Date.now() - 2 * DAY).toISOString() }, Date.now()),
     ).toBeNull();
+    // A group's day holds so many emails (they all go through the website's one account): the ones
+    // after that are not sent, and the check names the group.
+    const day = (n: number, date = new Date().toISOString().slice(0, 10)) =>
+      setSetting(group.DB, "mail_day", `${date}:${n}`).run();
+    await day(GROUP_MAIL_A_DAY - 1);
+    expect(await send(group)).toBe("sent");
+    const posted = answer.mock.calls.length;
+    expect([await send(group), await send(group)]).toEqual(["failed", "failed"]);
+    expect(answer.mock.calls.length).toBe(posted);
+    expect((await checkGroups(site)).problems.find((p) => p.group === "well")!.detail).toContain(
+      `limit of ${GROUP_MAIL_A_DAY} emails a day`,
+    );
+    // The website's own emails are not a group's; and another day starts from one.
+    for (let i = 0; i < 3; i++) expect(await send(mail)).toBe("sent");
+    await day(GROUP_MAIL_A_DAY + 5, "2020-01-01");
+    expect(await send(group)).toBe("sent");
+    expect(mailTrouble({ mail_capped_at: new Date(Date.now() - 2 * DAY).toISOString() }, Date.now())).toBeNull();
+    await group.DB.prepare("DELETE FROM settings WHERE key = 'mail_capped_at'").run();
     await send(mail);
     answer.mockRestore();
   });

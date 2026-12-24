@@ -32,6 +32,7 @@ import { basePath, besideHub, groupRequest, groupsOnly, mailEnv } from "./groupE
 import { runJobs, startGroupJobs } from "./jobs";
 import { remindOwners } from "./groupEnd";
 import { directory, forgetIdleAccounts } from "./directory";
+import { tellRunners } from "./siteAlerts";
 import { getSettings } from "./db";
 import { timingSafeEqual } from "./lib/crypto";
 import { mailMovedTo, movedAnswer, movedTo, relayEmail } from "./moved";
@@ -332,6 +333,11 @@ export default {
         await remindOwners(env); // of groups stopped for so long that they will be deleted
       } catch (err) {
         console.error("reminding the Owners of stopped groups failed:", err);
+      }
+      try {
+        await tellRunners(env); // a group's AI cost shot up, or the month's budget is nearly spent
+      } catch (err) {
+        console.error("telling those who run the website failed:", err);
       }
       try {
         // Signed in once, never in a group, never applied: gone after 90 days.

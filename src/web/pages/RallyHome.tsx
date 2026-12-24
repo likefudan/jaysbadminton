@@ -136,7 +136,7 @@ function useGroups(rally: boolean) {
   return own ? second : first;
 }
 /** `partial`: a site didn't answer in time, so some groups may be missing. */
-type Groups = { groups: HomeGroup[]; partial?: boolean };
+type Groups = { groups: HomeGroup[]; partial?: boolean; more?: number };
 
 /** Said instead of leaving groups out silently: without it, a slow moment reads as "you have no groups". */
 function Partial() {
@@ -147,6 +147,15 @@ function Partial() {
         {t("再试一次")}
       </button>
     </section>
+  );
+}
+
+/** Someone in more groups than the page is given: said, with the way to the others. */
+function More({ n }: { n: number }) {
+  return (
+    <p class="muted" role="status">
+      {t("你的群很多，这里只显示其中一部分，还有 {n} 个没有显示。别的群请从它自己的链接打开。", { n })}
+    </p>
   );
 }
 
@@ -187,11 +196,12 @@ function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
       {/* Rally is the app to add to a home screen, with every group in it (Ke Li 2026-12-24). */}
       <InstallPrompt rally />
       <Wait result={found}>
-        {({ groups, partial }) => {
+        {({ groups, partial, more }) => {
           const bills = groups.filter((g) => g.member.unpaidCents > 0);
           return (
             <>
               {partial && <Partial />}
+              {!!more && <More n={more} />}
               {groups.length ? (
                 <section class="card">
                   <h2>{t("群组")}</h2>
@@ -294,7 +304,7 @@ function Events(props: { me: HomeMe; tabs: TabsAt }) {
   return (
     <Screen title={t("活动")} tabs={props.tabs} bare>
       <Wait result={found}>
-        {({ groups, partial }) => {
+        {({ groups, partial, more }) => {
           const events = groups
             .filter((g) => !g.member.pending)
             .flatMap((g) => g.events.map((e) => ({ g, e })))
@@ -302,6 +312,7 @@ function Events(props: { me: HomeMe; tabs: TabsAt }) {
           return (
             <>
               {partial && <Partial />}
+              {!!more && <More n={more} />}
               <h2 class="section-title">{t("近期活动")}</h2>
               {events.length ? (
                 events.map(({ g, e }) => (
