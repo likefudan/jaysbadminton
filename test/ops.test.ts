@@ -61,6 +61,44 @@ async function call(path: string, init: RequestInit = {}, env = ENV) {
 }
 const signedIn = async (email = "owner@example.com") => `__Host-ops=${await sign(ENV.OPS_SESSION_KEY!, email, 3600)}`;
 
+// The sites these tests are about, not the ones of today: SBBC still with a website of its own, as an
+// extra site is released and asked, and two whose groups moved (all four have moved since, sites.json).
+vi.mock("../sites.json", () => ({
+  default: [
+    {
+      id: "sbbc",
+      domain: "sbbc.llmat.dev",
+      name: "SBBC 羽毛球",
+      icon: "blue",
+      hub: true,
+      keepsAddress: true,
+    },
+    {
+      id: "bewithyou",
+      domain: "bewithyou.llmat.dev",
+      name: "Be With You 羽毛球",
+      icon: "green",
+      hub: true,
+      moved: true,
+    },
+    {
+      id: "coco",
+      domain: "coco.llmat.dev",
+      name: "Coco 羽毛球",
+      icon: "purple",
+      hub: true,
+      moved: true,
+    },
+    {
+      id: "groups",
+      domain: "badminton.llmat.dev",
+      name: "Rally约球",
+      groups: true,
+      hub: true,
+    },
+  ],
+}));
+
 afterEach(() => {
   vi.restoreAllMocks();
   users = new UserBook(memory());
