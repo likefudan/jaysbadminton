@@ -21,7 +21,7 @@ export const basePath = (env: Env) => (env.GROUP ? `/g/${env.GROUP.slug}` : "");
 /** `env` is the website's own (withStore), not a group's. */
 export async function groupEnv(
   env: Env,
-  group: Pick<Group, "id" | "slug" | "name"> & { suspended_at?: string | null },
+  group: Pick<Group, "id" | "slug" | "name"> & { suspended_at?: string | null; icon?: string | null },
 ): Promise<Env> {
   const key = await hmac(`group:${group.id}`, env.TOKEN_KEY);
   return {
@@ -31,6 +31,7 @@ export async function groupEnv(
     GROUP: { id: group.id, slug: group.slug, ...(group.suspended_at && { suspended: true }) },
     SITE_ORIGIN: `${new URL(env.SITE_ORIGIN).origin}/g/${group.slug}`,
     SITE_NAME: group.name,
+    SITE_ICON: group.icon ?? undefined,
     TOKEN_KEY: key,
     // Known to nobody: the Owner gets in with their account, and sets a password of their own.
     ADMIN_PASSWORD: await hmac("first-password", key),

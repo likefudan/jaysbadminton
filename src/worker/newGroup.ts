@@ -1,6 +1,6 @@
 import { checkPassword as checkPasswordRule } from "../shared/rules";
 import { isTheme, normalizeTheme } from "../shared/themes";
-import { setPassword, syncEnvPassword, issueAdminToken } from "./auth";
+import { issueAdminToken, setPassword, syncEnvPassword, takePassword } from "./auth";
 import { APPLE_PREFIX } from "./appleTokens";
 import { getSettings, now, setSetting } from "./db";
 import {
@@ -172,9 +172,23 @@ async function adopted(site: BackupEnv, id: string): Promise<Group> {
   return group;
 }
 
-/** Once the old website leads here: what calls the group from outside calls it here. */
-export async function connectAdopted(site: BackupEnv, id: string): Promise<{ bot: boolean }> {
-  return { bot: await moveWebhook(await groupEnv(site, await adopted(site, id))) };
+/**
+ * Once the old website leads here: the group's own bot answers here, its icon keeps its colour, and the
+ * Owner's password works here. Can be done again: a password set here since stays.
+ */
+export async function finishAdopted(
+  site: BackupEnv,
+  id: string,
+  is: { icon?: string; hash?: string; key?: string },
+): Promise<{ bot: boolean; password: boolean }> {
+  const group = await adopted(site, id);
+  const env = await groupEnv(site, group);
+  await directory(site)
+    .prepare("UPDATE groups SET icon = ? WHERE id = ?")
+    .bind(is.icon ?? null, id)
+    .run();
+  const password = !!(is.hash && is.key) && (await takePassword(env, is.hash, is.key));
+  return { password, bot: await moveWebhook(env) };
 }
 
 /** Takes it out again, after a last backup. The old website still has its data as it was. */
