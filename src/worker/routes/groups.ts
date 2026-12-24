@@ -1,4 +1,5 @@
 import { type Context, Hono } from "hono";
+import { isSiteLang } from "../../shared/rules";
 import { sendEmail, site } from "../approvalEmail";
 import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
@@ -63,6 +64,7 @@ import {
 } from "../manage";
 import { applyForGroup, approveGroup, makeGroup } from "../newGroup";
 import { decideRename, tellAsker, waitingRenames } from "../renames";
+import { applicationMail, decisionMail, langOf, stoppedByMail, stoppedMail, toEach } from "../siteMail";
 import {
   allSiteSettings,
   BUDGET_MAX,
@@ -114,12 +116,18 @@ async function who(c: C) {
   const { session, member } = await googleSessionMember(c);
   if (!session) throw new HttpError(401, "login_required", "请先用 Google 登录");
   const apple = session.google_sub.startsWith(APPLE_PREFIX);
-  const account = await accountFor(db, {
-    provider: apple ? "apple" : "google",
-    sub: apple ? session.google_sub.slice(APPLE_PREFIX.length) : session.google_sub,
-    email: session.email,
-    name: member?.username ?? session.email.split("@")[0]!,
-  });
+  // The pages say which language they are read in (X-Lang): the website's emails to them follow it.
+  const lang = c.req.header("X-Lang");
+  const account = await accountFor(
+    db,
+    {
+      provider: apple ? "apple" : "google",
+      sub: apple ? session.google_sub.slice(APPLE_PREFIX.length) : session.google_sub,
+      email: session.email,
+      name: member?.username ?? session.email.split("@")[0]!,
+    },
+    isSiteLang(lang) ? lang : null,
+  );
   const role: ManageRole = apple ? null : await manageRole(c.env, db, account.email);
   // As a group knows them (hub.ts): for what is done in each group of theirs from here.
   const known = {
@@ -168,12 +176,18 @@ const later = (c: C, work: Promise<unknown>) => c.executionCtx.waitUntil(work.ca
 async function tellReviewers(env: Env, db: D1Database, a: Application, from: Account) {
   const all = new Set([superAdmin(env), ...(await reviewers(db))]);
   all.delete(from.email);
-  const text = `${from.name}（${from.email}）申请创建群：\n\n群名称：${a.group_name}${a.slug ? `\n群号：${a.slug}` : ""}\n在哪里打球：${a.place}\n大概人数：${a.size}\n介绍：${a.intro}\n\n去审核：\n${site(env, `/groups/manage/applications/${a.id}`)}`;
-  await Promise.all(
-    [...all].map(
-      (to, i) =>
-        to && sendEmail(env, { to, subject: `建群申请：${a.group_name}`, text, key: `group-application/${a.id}/${i}` }),
-    ),
+  const said = {
+    name: from.name,
+    email: from.email,
+    group: a.group_name,
+    slug: a.slug,
+    place: a.place,
+    size: a.size,
+    intro: a.intro,
+    link: site(env, `/groups/manage/applications/${a.id}`),
+  };
+  await toEach(db, all, applicationMail, said, (to, mail, i) =>
+    sendEmail(env, { to, ...mail, key: `group-application/${a.id}/${i}` }),
   );
 }
 
@@ -181,43 +195,47 @@ async function tellReviewers(env: Env, db: D1Database, a: Application, from: Acc
 async function tellApplicant(env: Env, db: D1Database, a: Application, group?: Group) {
   const to = await db.prepare("SELECT email FROM accounts WHERE id = ?").bind(a.account_id).first<string>("email");
   if (!to) return;
-  const yes = a.status === "approved";
-  const said = a.decision_note ? `\n\n审核的人说：${a.decision_note}` : "";
-  await sendEmail(env, {
-    to,
-    subject: yes ? "你的建群申请通过了" : "你的建群申请没有通过",
-    text: group
-      ? `你申请创建的「${a.group_name}」通过了，群已经建好：编号 ${groupNo(group.number)}，群号 ${group.slug}。\n\n邀请大家加入、填收款方式、建第一场活动，都从这里开始：\n${site(env, "/groups/create")}\n\n群的网址：\n${site(env, `/g/${group.slug}`)}${said}`
-      : yes
-        ? `你申请创建的「${a.group_name}」通过了，现在可以去建群：\n${site(env, "/groups/create")}${said}`
-        : `你申请创建的「${a.group_name}」没有通过。可以修改以后再申请一次。\n${site(env, "/groups")}${said}`,
-    key: `group-decision/${a.id}`,
+  const mail = decisionMail[await langOf(db, to)]({
+    group: a.group_name,
+    approved: a.status === "approved",
+    made: group ? { no: groupNo(group.number), slug: group.slug, link: site(env, `/g/${group.slug}`) } : null,
+    note: a.decision_note,
+    start: site(env, "/groups/create"),
+    again: site(env, "/groups"),
   });
+  await sendEmail(env, { to, ...mail, key: `group-decision/${a.id}` });
 }
 
 /** To the Owner of a group that was stopped or opened again. */
 async function tellOwner(env: Env, db: D1Database, slug: string, stopped: boolean, reason: string | null) {
   const { group, facts } = await groupDetail(db, slug);
   if (!facts.owner_email) return;
+  const mail = stoppedMail[await langOf(db, facts.owner_email)]({
+    group: group.name,
+    stopped,
+    reason,
+    contact: MAINTAINER_CONTACT,
+    link: site(env, `/g/${group.slug}/me`),
+  });
   await sendEmail(env, {
     to: facts.owner_email,
-    subject: stopped ? `「${group.name}」已停用` : `「${group.name}」已恢复`,
-    text: stopped
-      ? `网站停用了「${group.name}」${reason ? `，原因：${reason}` : "。"}\n\n群里的人暂时打不开它，资料都留着，可以恢复。有疑问或想恢复，请联系网站维护者：${MAINTAINER_CONTACT}`
-      : `「${group.name}」已经恢复，可以照常使用：\n${site(env, `/g/${group.slug}/me`)}`,
+    ...mail,
     key: `group-stop/${group.id}/${stopped ? "stop" : "resume"}/${Date.now()}`,
   });
 }
 
-async function tellSuper(env: Env, by: Account, g: Group, stopped: boolean, reason: string | null) {
+async function tellSuper(env: Env, db: D1Database, by: Account, g: Group, stopped: boolean, reason: string | null) {
   const to = superAdmin(env);
   if (!to) return;
-  await sendEmail(env, {
-    to,
-    subject: stopped ? `「${g.name}」被停用了` : `「${g.name}」恢复了`,
-    text: `网站管理员 ${by.name}（${by.email}）${stopped ? "停用" : "恢复"}了「${g.name}」${reason ? `，原因：${reason}` : "。"}\n\n资料都留着。去看：\n${site(env, `/groups/manage/groups/${g.slug}`)}`,
-    key: `group-stop-super/${g.id}/${stopped ? "stop" : "resume"}/${Date.now()}`,
+  const mail = stoppedByMail[await langOf(db, to)]({
+    group: g.name,
+    stopped,
+    reason,
+    name: by.name,
+    email: by.email,
+    link: site(env, `/groups/manage/groups/${g.slug}`),
   });
+  await sendEmail(env, { to, ...mail, key: `group-stop-super/${g.id}/${stopped ? "stop" : "resume"}/${Date.now()}` });
 }
 
 const shown = (a: Application) => ({
@@ -655,7 +673,7 @@ groupRoutes.post("/all/:slug/:what{stop|resume}", async (c) => {
   await log(db, account.email, stop ? "stop" : "resume", g.name, reason);
   later(c, tellOwner(c.env, db, g.slug, stop, reason));
   // What a 网站管理员 stopped or opened again, the 超级管理员 hears of.
-  if (role !== "super") later(c, tellSuper(c.env, account, g, stop, reason));
+  if (role !== "super") later(c, tellSuper(c.env, db, account, g, stop, reason));
   return c.json({ ok: true });
 });
 groupRoutes.post("/all/:slug/note", async (c) => {

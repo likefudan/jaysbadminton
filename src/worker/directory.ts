@@ -1,3 +1,4 @@
+import type { SiteLang } from "../shared/rules";
 import { isTheme } from "../shared/themes";
 import { now } from "./db";
 import type { Env } from "./env";
@@ -89,14 +90,16 @@ export function directory(env: Env): D1Database {
 }
 
 /** The account behind a sign-in, made the first time; email and name follow what the provider says now. */
-export async function accountFor(db: D1Database, who: SignedIn): Promise<Account> {
+/** `lang`: the language the request was made in, where it says one; kept for the emails to them (siteMail.ts). */
+export async function accountFor(db: D1Database, who: SignedIn, lang: SiteLang | null = null): Promise<Account> {
   return (await db
     .prepare(
-      `INSERT INTO accounts (id, provider, sub, email, name, created_at) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (provider, sub) DO UPDATE SET email = excluded.email, name = excluded.name
+      `INSERT INTO accounts (id, provider, sub, email, name, created_at, lang) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (provider, sub) DO UPDATE SET email = excluded.email, name = excluded.name,
+         lang = COALESCE(excluded.lang, accounts.lang)
        RETURNING id, provider, sub, email, name`,
     )
-    .bind(crypto.randomUUID(), who.provider, who.sub, who.email.toLowerCase(), who.name, now())
+    .bind(crypto.randomUUID(), who.provider, who.sub, who.email.toLowerCase(), who.name, now(), lang)
     .first<Account>())!;
 }
 

@@ -2,6 +2,7 @@ import { checkPin } from "../shared/rules";
 import { sendEmail, site } from "./approvalEmail";
 import { now } from "./db";
 import type { Env } from "./env";
+import { langOf, pinCodeMail } from "./siteMail";
 import { badRequest, HttpError } from "./http";
 import { hashPassword, sha256, timingSafeEqual, verifyPassword } from "./lib/crypto";
 
@@ -129,12 +130,12 @@ export async function sendPinCode(env: Env, db: D1Database, who: Asker): Promise
     .prepare("UPDATE manage_pins SET code_hash = ?, code_until = ?, code_tries = 0 WHERE email = ?")
     .bind(hash, later(CODE_MINUTES), who.email)
     .run();
-  const status = await sendEmail(env, {
-    to: who.email,
-    subject: "设置管理 PIN 的验证码",
-    text: `你的验证码是 ${code}，${CODE_MINUTES} 分钟内有效。\n\n在「管理」（${site(env, "/groups/manage")}）里填上它，设一个新的管理 PIN：6 位数字，停用群、任命审核员、改全站设置这些操作要用它确认。不要把验证码告诉任何人。\n\n不是你本人操作的话，不用理会，PIN 不会改变。`,
-    key: `manage-pin/${hash.slice(0, 32)}`,
+  const mail = pinCodeMail[await langOf(db, who.email)]({
+    code,
+    minutes: CODE_MINUTES,
+    link: site(env, "/groups/manage"),
   });
+  const status = await sendEmail(env, { to: who.email, ...mail, key: `manage-pin/${hash.slice(0, 32)}` });
   if (status !== "sent") throw new HttpError(502, "email", "验证码没能发出，请稍后再试");
   return masked(who.email);
 }

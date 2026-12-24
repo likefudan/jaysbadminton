@@ -1,4 +1,5 @@
 import { sendEmail, site } from "./approvalEmail";
+import { langOf, renamedMail, renameMail, toEach } from "./siteMail";
 import { directory, type Group, reviewers } from "./directory";
 import { now, setSetting } from "./db";
 import type { Env } from "./env";
@@ -67,18 +68,15 @@ export function renamesOf(env: Env, group: Pick<Group, "id" | "slug">): NonNulla
       return async () => {
         const all = new Set([superAdmin(env), ...(await reviewers(db))]);
         if (by.email) all.delete(by.email.toLowerCase());
-        const text = `「${oldName}」（群号 ${group.slug}）的 ${by.name} 申请改群名：\n\n现在的名字：${oldName}\n新名字：${newName}\n\n通过之前，这个群还用现在的名字。去审核：\n${site(env, "/groups/manage/applications")}`;
-        await Promise.all(
-          [...all].map(
-            (to, i) =>
-              to &&
-              sendEmail(env, {
-                to,
-                subject: `改群名申请：${oldName} → ${newName}`,
-                text,
-                key: `group-rename/${id}/${i}`,
-              }),
-          ),
+        const said = {
+          old: oldName,
+          next: newName,
+          slug: group.slug,
+          by: by.name,
+          link: site(env, "/groups/manage/applications"),
+        };
+        await toEach(db, all, renameMail, said, (to, mail, i) =>
+          sendEmail(env, { to, ...mail, key: `group-rename/${id}/${i}` }),
         );
       };
     },
@@ -121,14 +119,13 @@ export async function decideRename(
 /** Tells who asked, where they have an address. */
 export async function tellAsker(env: Env, r: WaitingRename): Promise<void> {
   if (!r.asked_email) return;
-  const yes = r.status === "approved";
-  const text = yes
-    ? `你们群的新名字「${r.new_name}」审核通过了，现在起各处都显示新名字。群号（${r.slug}）和编号不变。\n\n${site(env, `/g/${r.slug}`)}`
-    : `你们群申请的新名字「${r.new_name}」没有通过，群名还是「${r.old_name}」。${r.decision_note ? `\n\n审核的人说：${r.decision_note}` : ""}\n\n可以在群的「设置 › 外观和公共页面 › 名称」里换一个名字再申请。`;
-  await sendEmail(env, {
-    to: r.asked_email,
-    subject: yes ? `群名改好了：${r.new_name}` : `改群名没有通过：${r.new_name}`,
-    text,
-    key: `group-rename-decided/${r.id}`,
+  const mail = renamedMail[await langOf(directory(env), r.asked_email)]({
+    old: r.old_name,
+    next: r.new_name,
+    slug: r.slug,
+    approved: r.status === "approved",
+    note: r.decision_note,
+    link: site(env, `/g/${r.slug}`),
   });
+  await sendEmail(env, { to: r.asked_email, ...mail, key: `group-rename-decided/${r.id}` });
 }
