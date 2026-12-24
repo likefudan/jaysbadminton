@@ -45,6 +45,8 @@ export async function applyToJoin(
   const approved = await autoJoinNow(env);
   if (!approved) await assertPendingRoom(env);
   const member = await createMember(env, { ...input, status: approved ? "active" : "pending" });
+  // 头像 is the account's, one for every group (accountAvatar.ts).
+  await env.ACCOUNT_AVATAR?.bring(env, member);
   let emailStatus: ApprovalEmailStatus | undefined;
   if (approved) {
     await groupAudit(env, { memberId: member.id }, "auto_join", member.id, `${member.username} 入群（入群不需要审核）`);

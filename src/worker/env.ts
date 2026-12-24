@@ -27,6 +27,11 @@ export interface Env {
     suspended?: { at: string; reason: string | null };
     oldHost?: string;
   };
+  /** There: 头像 is the account's, one for every group, which only the website can reach (accountAvatar.ts). */
+  ACCOUNT_AVATAR?: {
+    also: (m: import("./members").MemberRow, change: { image: unknown } | { mode: unknown }) => Promise<void>;
+    bring: (here: Env, m: import("./members").MemberRow) => Promise<void>;
+  };
   /** There: what the 超级管理员 set for every group, and this group's own AI limit (siteSettings.ts). */
   SITE_SETTINGS?: () => Promise<import("./siteSettings").SiteSettings>;
   /**

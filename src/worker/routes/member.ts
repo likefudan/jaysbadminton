@@ -58,7 +58,6 @@ import {
 } from "../push";
 import { googleMember, requireSameOrigin } from "../googleAuth";
 import { readCourtPhoto } from "../courtPhoto";
-import { alsoElsewhere } from "../accountAvatar";
 import { avatarMode, avatarUrl, setAvatarMode, uploadAvatar } from "../avatars";
 import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
@@ -136,13 +135,13 @@ memberRoutes.post("/:token/avatar", async (c) => {
   const body = await readJson(c.req.raw);
   const avatar = await uploadAvatar(c.env, c.get("member"), body.image);
   // One 头像 for every group of the account (accountAvatar.ts).
-  await alsoElsewhere(c.env, c.get("member"), (env, m) => uploadAvatar(env, m, body.image));
+  await c.env.ACCOUNT_AVATAR?.also(c.get("member"), { image: body.image });
   return c.json({ avatar });
 });
 memberRoutes.post("/:token/avatar/mode", async (c) => {
   const body = await readJson(c.req.raw);
   await setAvatarMode(c.env, c.get("member"), body.mode);
-  await alsoElsewhere(c.env, c.get("member"), (env, m) => setAvatarMode(env, m, body.mode));
+  await c.env.ACCOUNT_AVATAR?.also(c.get("member"), { mode: body.mode });
   return c.json({ ok: true });
 });
 
