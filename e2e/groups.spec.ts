@@ -159,6 +159,25 @@ test("someone applies once, with all the group needs, and sees it waiting with i
     agreed: true,
   });
   expect(state.sent).not.toHaveProperty("password");
+  // While it waits it can be changed, which sends it again in place of the first, or taken back.
+  await page.route("**/api/groups/apply/withdraw", (r) => {
+    state.application = null;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.getByRole("link", { name: /修改或撤回/ }).click();
+  await expect(
+    page.getByText(`「${application.groupName}」的申请正在审核。可以改好重新提交，也可以撤回。`),
+  ).toBeVisible();
+  await expect(page.getByLabel("群号")).toHaveValue("sv-weekend");
+  await page.getByLabel("介绍一下你的群").fill("每周六下午，四片场");
+  await page.getByLabel("我已读过并同意《群主须知》").check();
+  await page.getByRole("button", { name: "重新提交" }).click();
+  await expect(page).toHaveURL(/\/groups\/me$/);
+  expect(state.sent).toMatchObject({ slug: "sv-weekend", intro: "每周六下午，四片场", replace: true });
+  await page.getByRole("link", { name: /修改或撤回/ }).click();
+  await page.getByRole("button", { name: "撤回申请" }).click();
+  await page.getByRole("button", { name: "确定" }).click();
+  await expect(page.getByRole("link", { name: /申请创建群/ })).toBeVisible();
 });
 
 test("once approved the group is there, with its number, and its Owner is led to invite people", async ({ page }) => {
