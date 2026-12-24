@@ -91,7 +91,7 @@ function frame(o: {
 <link rel="stylesheet" href="/api/groups/look.css"><link rel="stylesheet" href="/hub.css"><script src="/theme-init.js"></script></head><body>
 <div class="${page}">${o.test ? `<div class="env-banner">${t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>` : ""}
 <header class="topbar"><a href="/" class="brand"><span class="logo${o.test ? " logo-staging" : ""}">${MARK}</span><span class="brand-name">${t(HUB_NAME)}</span></a></header>
-${o.body}${o.foot}</div>${tabs}</body></html>`;
+${o.body}${o.foot}${tabs}</div></body></html>`;
 }
 
 export function homePage(o: {

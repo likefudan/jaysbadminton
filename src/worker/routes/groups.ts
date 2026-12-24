@@ -3,6 +3,7 @@ import { sendEmail, site } from "../approvalEmail";
 import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
 import { spentOn } from "../../shared/figures";
+import { isTheme, type ThemeId } from "../../shared/themes";
 import { aiChoicesIn, aiMenu } from "../ai";
 import {
   type Account,
@@ -267,6 +268,37 @@ groupRoutes.post("/push", async (c) => {
     groups.push({ slug: g.slug, name: g.name, memberId: m.id, on });
   }
   return c.json({ publicKey: (await vapidKeys(c.env)).publicKey, groups });
+});
+
+/**
+ * 外观 goes with the account (Ke Li 2026-12-24: one look for Rally and every group): what was picked
+ * last on any phone or computer, with when. The page keeps its own copy and the newer of the two holds
+ * (site.ts), so a pick made offline is not lost to an older one from here.
+ */
+type Look = { theme: ThemeId | null; mode: "auto" | "light" | "dark"; at: number };
+const lookOf = async (db: D1Database, accountId: string): Promise<Look | null> => {
+  const row = await db
+    .prepare("SELECT look FROM accounts WHERE id = ?")
+    .bind(accountId)
+    .first<{ look: string | null }>();
+  return row?.look ? (JSON.parse(row.look) as Look) : null;
+};
+groupRoutes.get("/look", async (c) => {
+  const { db, account } = await who(c);
+  return c.json({ look: await lookOf(db, account.id) });
+});
+groupRoutes.post("/look", async (c) => {
+  const { db, account } = await who(c);
+  const body = await readJson(c.req.raw);
+  const mode = body.mode === "light" || body.mode === "dark" ? body.mode : "auto";
+  if (body.theme !== null && !isTheme(body.theme)) throw badRequest("没有这个外观");
+  const at = typeof body.at === "number" && Number.isFinite(body.at) ? Math.min(body.at, Date.now()) : Date.now();
+  const kept = await lookOf(db, account.id);
+  // An older pick, sent late by another phone, changes nothing.
+  if (kept && kept.at > at) return c.json({ look: kept });
+  const look: Look = { theme: body.theme, mode, at };
+  await db.prepare("UPDATE accounts SET look = ? WHERE id = ?").bind(JSON.stringify(look), account.id).run();
+  return c.json({ look });
 });
 
 groupRoutes.get("/", async (c) => {

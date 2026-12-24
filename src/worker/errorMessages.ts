@@ -15,6 +15,7 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "This group has moved to a new address. Please open the page again.",
   },
   找不到这个地址: { tw: "找不到這個網址", en: "Page not found" },
+  没有这个外观: { tw: "沒有這個外觀", en: "No such look" },
   "服务器出错了，请稍后再试": {
     tw: "伺服器出錯了，請稍後再試",
     en: "Something went wrong on the server. Please try again later.",

@@ -546,3 +546,26 @@ test("推送通知 under Rally's 我的: on for every group at once, then off fo
   await expect(all).not.toBeChecked();
   expect(asked.at(-1)).toMatchObject({ set: { on: false } });
 });
+
+test("外观 goes with the account: the newer pick holds, here or on another phone", async ({ page }) => {
+  await serve(page, null, true);
+  let kept: { theme: string | null; mode: string; at: number } | null = { theme: "aurora-mint", mode: "dark", at: 5 };
+  await page.route("**/api/groups/look", (r) => {
+    if (r.request().method() === "POST") kept = r.request().postDataJSON();
+    return r.fulfill({ json: { look: kept } });
+  });
+  // A new phone: the look picked elsewhere arrives by itself.
+  await page.goto("/groups/looks");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "mint");
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+  // A pick here goes to the account, with its time.
+  await page.getByRole("button", { name: "浅色" }).click();
+  await expect.poll(() => kept).toMatchObject({ theme: "aurora-mint", mode: "light" });
+  expect(kept!.at).toBeGreaterThan(5);
+  // An older one on the account doesn't take it back; this phone's is sent again instead.
+  const mine = kept!.at;
+  kept = { theme: "minimal-coral", mode: "dark", at: 6 };
+  await page.reload();
+  await expect.poll(() => kept).toMatchObject({ theme: "aurora-mint", mode: "light", at: mine });
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+});
