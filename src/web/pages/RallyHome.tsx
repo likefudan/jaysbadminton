@@ -170,7 +170,7 @@ function Status({ e }: { e: HomeEvent }) {
   return e.signedUp ? (
     <span class="hub-chip">
       <i class="ok" />
-      {t("我已报名")}
+      {t("已报名")}
     </span>
   ) : e.status === "open" ? (
     <span class="hub-chip">
@@ -675,7 +675,7 @@ function Hero({ g, e, today }: Coming & { today: string }) {
         {e.title && e.location && ` · ${e.location}`}
       </span>
       <span class="sp-poster-foot">
-        <span>{t("共 {n} 人", { n: e.headcount })}</span>
+        <span>{t("{n} 人", { n: e.headcount })}</span>
         <span class="sp-go">
           {e.signedUp || e.status !== "open" ? t("查看") : t("报名")}
           <Arrow />
@@ -695,7 +695,7 @@ function EventLine({ g, e, when }: Coming & { when: string }) {
         <small>
           <i class="rs-dot" />
           {named(g.name)}
-          {elsewhere(e) && ` ·${elsewhere(e)}`} · {t("{n} 人来", { n: e.headcount })}
+          {elsewhere(e) && ` ·${elsewhere(e)}`} · {t("{n} 人", { n: e.headcount })}
         </small>
       </span>
       <Act e={e} />
@@ -943,7 +943,7 @@ function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
         <small>
           <i class="rs-dot" />
           {named(c.g.name)}
-          {elsewhere(c.e) && ` ·${elsewhere(c.e)}`} · {t("{n} 人来", { n: c.e.headcount })}
+          {elsewhere(c.e) && ` ·${elsewhere(c.e)}`} · {t("{n} 人", { n: c.e.headcount })}
         </small>
       </span>
       <Act e={c.e} />

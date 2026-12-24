@@ -244,8 +244,8 @@ test("the member signs up with a friend and can add it to a calendar", async ({ 
   await card.locator(".stepper button").last().click();
   await field(page, "朋友 1").fill("阿强");
   await card.getByRole("button", { name: "确认报名" }).click();
-  // Signed up: the corner reads 我已报名 with a tick, and there's no 已报名 line underneath.
-  await expect(card.locator(".hero-top .status-mine")).toHaveText("我已报名");
+  // Signed up: the corner reads 已报名 with a tick, and there's no 已报名 line underneath.
+  await expect(card.locator(".hero-top .status-mine")).toHaveText("已报名");
   await expect(card.locator(".ok")).toHaveCount(0);
 
   // Signed up, so they see who else is coming, friends included.
@@ -439,11 +439,11 @@ test("signed in with Google: the member sees the roster on shared pages; the Own
   );
   await context.addCookies([{ name: "jb_member", value: ming, url: baseURL! }]);
   await page.goto(`/e/${eventCode}`);
-  await expect(page.locator(".hero-top .status-mine")).toHaveText("我已报名");
+  await expect(page.locator(".hero-top .status-mine")).toHaveText("已报名");
   await expect(page.locator(".roster-fold summary")).toHaveText("名单（3 人）");
   await page.goto("/");
   // Signed in, the home page is 我的活动: the same card, with 分享 at the bottom.
-  await expect(page.locator(".hero-top .status-mine")).toHaveText("我已报名");
+  await expect(page.locator(".hero-top .status-mine")).toHaveText("已报名");
   await expect(page.locator(".share-site")).toBeVisible();
   await expect(page.getByRole("link", { name: "登录 / 注册" })).toHaveCount(0);
 
@@ -512,7 +512,7 @@ test("the Owner closes sign-up and settles; the member sees the bill and a Venmo
   await page.goto(memberPath);
   const bill = page.locator(".card", { hasText: "本次应付" });
   await expect(bill.locator(".amount")).toHaveText("$48.00"); // 小明 + 阿强
-  await expect(bill.locator(".status")).toHaveText("我已报名（请付款）");
+  await expect(bill.locator(".status")).toHaveText("已报名（待付款）");
   await expect(bill.getByRole("button", { name: "分享", exact: true })).toHaveCount(0); // only 报名中 events are shared
   const code = await bill.locator(".memo code").innerText();
   expect(code).toMatch(/^xiaoming-jbm\d{8}-m002$/);
@@ -656,7 +656,6 @@ test("an organizer signs in with Google and runs their own event", async ({ page
   await add.getByRole("button", { name: "添加", exact: true }).click();
   await expect(page.locator(".panel")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "名单（2）" })).toBeVisible();
-  await expect(page.locator(".badge", { hasText: "代为添加" })).toBeVisible();
 
   // Finalize waits for his own Venmo.
   await page.getByRole("button", { name: /^立即截止报名/ }).click();

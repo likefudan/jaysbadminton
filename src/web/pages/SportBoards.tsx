@@ -62,7 +62,7 @@ function Race(props: { board: Leaderboard; me: string | null }) {
         ))}
       </div>
       {!first ? (
-        <Empty>{key === "calories" ? t("还没有人加入能量榜") : t("这段时间还没有人上榜")}</Empty>
+        <Empty>{t("这段时间还没有人上榜")}</Empty>
       ) : (
         <>
           <div class={first.name === props.me ? "sp-first mine" : "sp-first"}>

@@ -3,6 +3,10 @@
 // and then read over by hand. Kept apart from messages.ts only to keep each file a readable size.
 
 export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
+  "超过期限没结算的活动自动归档，不出账单。": {
+    tw: "超過期限沒結算的活動自動歸檔，不出帳單。",
+    en: "Events not settled by the deadline are archived, with no bills.",
+  },
   "出勤率 = 来的场数 ÷ 入群后办的场数": {
     tw: "出勤率 = 來的場數 ÷ 入群後辦的場數",
     en: "Attendance rate = events attended ÷ events held since joining",
@@ -495,14 +499,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   没有进行中的活动: { tw: "沒有進行中的活動", en: "No current events" },
   已结束: { tw: "已結束", en: "Ended" },
   结算期限: { tw: "結算期限", en: "Settlement deadline" },
-  "活动结束后，每半小时提醒负责人填写费用并点「结算费用」。": {
-    tw: "活動結束後，每半小時提醒負責人填寫費用並點「結算費用」。",
-    en: "After an event ends, whoever runs it is reminded every half hour to enter the fees and Finalize.",
-  },
-  "超过期限还没有结算，活动会自动归档：不出账单，不收费，以后也不能再结算。": {
-    tw: "超過期限還沒有結算，活動會自動歸檔：不出帳單，不收費，以後也不能再結算。",
-    en: "If it isn't finalized by the deadline, the event is archived by itself: no bills, no charge, and it can't be settled later.",
-  },
   超过期限自动归档: { tw: "超過期限自動歸檔", en: "Archive when the deadline passes" },
   活动结束后几小时内必须结算: { tw: "活動結束後幾小時內必須結算", en: "Hours after the end to settle by" },
   "超过结算期限没有结算，已自动归档：没有出账单，不收费，不能再结算。": {
@@ -628,9 +624,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你在「成員」最上面的待審核申請裡點「通過」，對方用 Google 登入就能報名。",
     en: 'Tap "Approve" on the application at the top of "Members"; they can then sign in with Google and sign up.',
   },
-  "不想每个都审：在「设置 › 入群和报名」打开「入群不需要审核」。": {
-    tw: "不想每個都審：在「設定 › 入群和報名」打開「入群不需要審核」。",
-    en: 'To skip approving each one: turn on "Join without approval" under "Settings › Joining & sign-ups".',
+  "不想每个都审：在「设置 › 入群和报名」关掉「入群要审核」。": {
+    tw: "不想每個都審：在「設定 › 入群和報名」關掉「入群要審核」。",
+    en: 'To skip approving each one: turn off "Joining needs approval" under "Settings › Joining & sign-ups".',
   },
   "，在「设置 › 收款设置」里改": { tw: "，在「設定 › 收款設定」裡改", en: ', set under "Settings › Payment settings"' },
   "Venmo 自动记账（邮件转发）": { tw: "Venmo 自動記帳（郵件轉發）", en: "Automatic Venmo matching (email forwarding)" },
@@ -749,9 +745,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你和群主一樣能審核申請、管理成員、任命組織者、管理和轉交所有活動、確認所有收款、改群設定、匯出資料。",
     en: "Like the owner, you can approve applications, manage members, appoint organizers, manage and hand over every event, confirm every payment, change group settings and export data.",
   },
-  "不想每个申请都审：在「设置 › 入群和报名」打开「入群不需要审核」，每天有人数上限。": {
-    tw: "不想每個申請都審：在「設定 › 入群和報名」打開「入群不需要審核」，每天有人數上限。",
-    en: 'To skip approving each application: turn on "Join without approval" under "Settings › Joining & sign-ups"; there is a daily cap.',
+  "不想每个申请都审：在「设置 › 入群和报名」关掉「入群要审核」，每天有人数上限。": {
+    tw: "不想每個申請都審：在「設定 › 入群和報名」關掉「入群要審核」，每天有人數上限。",
+    en: 'To skip approving each application: turn off "Joining needs approval" under "Settings › Joining & sign-ups"; there is a daily cap.',
   },
   "球场排队里你还能批量删除球场、清空账号。": {
     tw: "球場排隊裡你還能批次刪除球場、清空帳號。",
@@ -783,8 +779,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   标题和备注: { tw: "標題和備註", en: "Title and notes" },
   选填: { tw: "選填", en: "Optional" },
-  代为添加: { tw: "代為新增", en: "Added for them" },
-  群主添加: { tw: "群主新增", en: "Added by owner" },
   "取消后这次活动不产生费用，也不计入统计。确定取消吗？": {
     tw: "取消後這次活動不產生費用，也不計入統計。確定取消嗎？",
     en: "Cancelling means this event costs nothing and isn't counted in stats. Cancel it?",
@@ -1840,7 +1834,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   应收: { tw: "應收", en: "Due" },
   已收: { tw: "已收", en: "Received" },
   未付: { tw: "未付", en: "Unpaid" },
-  "{n} 人": { tw: "{n} 人", en: "{n}" },
   没有应付款: { tw: "沒有應付款", en: "Nothing owed" },
   我: { tw: "我", en: "Me" },
   收款人: { tw: "收款人", en: "Payee" },

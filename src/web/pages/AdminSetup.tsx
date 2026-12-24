@@ -18,7 +18,7 @@ export function AdminSetup() {
         s.needed ? (
           <SetupForm />
         ) : (
-          <Page title={t("管理页")}>
+          <Page title={t("管理")}>
             <GoogleEntry />
             <Card>
               <p>{t("也可以使用你的专属管理链接进入管理页。")}</p>

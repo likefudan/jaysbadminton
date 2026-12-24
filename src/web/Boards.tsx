@@ -134,8 +134,7 @@ export function BoardCard(props: { boardKey: BoardKey; list: RankEntry[] }) {
   const [all, setAll] = useState(false);
   const { boardKey: key, list } = props;
   const b = BOARDS[key];
-  if (list.length === 0)
-    return <Empty>{key === "calories" ? t("还没有人加入能量榜") : t("这段时间还没有人上榜")}</Empty>;
+  if (list.length === 0) return <Empty>{t("这段时间还没有人上榜")}</Empty>;
   const hearts = key === "likes";
   const tones = QUIET[key];
   // 点赞榜 (Ke Li 2026-11-20): the podium shows the bare number, the rows the number and a heart.

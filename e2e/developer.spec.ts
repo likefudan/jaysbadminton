@@ -56,7 +56,7 @@ test("staging offers developer login, a recolored logo and a floating role switc
   await switcher.click();
   await page.getByRole("link", { name: "群主界面", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/developer$/);
-  await expect(page.getByRole("heading", { name: "管理页", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "管理", level: 1 })).toBeVisible();
   await switcher.click();
   await page.getByRole("link", { name: "普通用户界面", exact: true }).click();
   await expect(page).toHaveURL(/\/me$/);

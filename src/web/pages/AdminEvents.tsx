@@ -628,9 +628,6 @@ function EventAdminBody(props: {
   const e = props.e;
   const isOwner = has(props.viewer, "owner");
   const owner = props.members.find((m) => m.isOwner);
-  // Rows added from the admin page. With organizers, events change hands and either may have added
-  // them, so the badge doesn't say who.
-  const addedBy = props.organizers ? t("代为添加") : t("群主添加");
   const eb = `${props.base}/events/${e.id}`;
   const editable = e.status === "open" || e.status === "closed" || e.status === "finalized";
   const publicLink = `${shareSite()}/e/${e.code}`;
@@ -835,7 +832,6 @@ function EventAdminBody(props: {
               )}
               {r.name}
               {r.friendIndex === 0 && r.arrive && <span class="stay-tag">{stayText(r)}</span>}
-              {r.addedByOwner && <span class="badge">{addedBy}</span>}
               {r.friendIndex > 0 && <small>　{t("{name} 带的朋友", { name: r.memberName })}</small>}
               {r.paidBy && <small>　{t("{name} 带的群友，{name} 付钱", { name: r.paidByName ?? "" })}</small>}
             </div>

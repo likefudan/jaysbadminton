@@ -130,7 +130,7 @@ test("the visit begins on 今天, with four tabs and no website header", async (
   await expect(tabs.getByRole("link", { name: "今天" })).toHaveAttribute("aria-current", "page");
   // The next event they are on, this month's count and week run, what they owe, what else is open.
   const poster = page.locator(".sp-poster");
-  await expect(poster).toContainText("我已报名");
+  await expect(poster).toContainText("已报名");
   await expect(poster).toContainText("快乐星期二 · Synergy Badminton Academy");
   await expect(page.locator(".sp-num").nth(0)).toContainText("1次本月出勤");
   await expect(page.locator(".sp-num").nth(1)).toContainText("1周连续出勤");
@@ -176,7 +176,7 @@ test("活动 lists the events as rows in two halves", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "活动" }).click();
   const rows = page.locator(".sp-row");
-  await expect(page.locator(".sp-sec")).toHaveText(["我报名的", "可以报名", "待结清"]);
+  await expect(page.locator(".sp-sec")).toHaveText(["我报名的", "可以报名", "待付款"]);
   await expect(rows.nth(0)).toContainText("快乐星期二");
   await expect(rows.nth(0).locator(".sp-tag")).toHaveText("已报名");
   await expect(rows.nth(1).locator(".sp-tag")).toHaveText("报名");

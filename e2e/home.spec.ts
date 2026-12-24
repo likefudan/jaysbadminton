@@ -63,7 +63,7 @@ test("the home page leads with the next event and scrolls the small cards sidewa
   // Only the public boards, as tabs.
   await expect(tabs).toHaveText(["能量", "出勤", "时长", "连续"]);
   await expect(tabs.first()).toHaveClass(/\bon\b/);
-  await expect(page.locator("main")).toContainText("还没有人加入能量榜");
+  await expect(page.locator("main")).toContainText("这段时间还没有人上榜");
   await page.getByRole("tab", { name: "时长" }).click();
   await expect(page.locator(".board-desc")).toHaveText("按报名时填的到/走时间算，没填按整场");
   await expect(page.locator(".podium .p1 .value")).toHaveText("12.5小时");

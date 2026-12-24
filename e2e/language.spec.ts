@@ -60,7 +60,7 @@ test("admin pages follow the chosen language too", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("lang", "en"));
   await page.goto("/admin");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { level: 1, name: /^(First-time setup|Admin)$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^(First-time setup|Manage)$/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
 
   await pick(page, "繁體中文");
