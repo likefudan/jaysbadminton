@@ -118,12 +118,15 @@ describe("making a group", () => {
     await db
       .prepare("INSERT OR IGNORE INTO reviewers (email, added_at) VALUES ('mei@example.com', '2026-12-01')")
       .run();
-    const mei = await signIn("mei@example.com".split("@")[0]!);
+    const mei = await signIn("mei");
     expect((await kevin("/api/groups/all/sv-weekend")).status).toBe(403);
     const seen = (await mei("/api/groups/all/sv-weekend")).data;
     expect(seen).toMatchObject({ role: "reviewer", owner: "kevin", members: 2, helpers: 0, stopped: null, notes: [] });
     expect(seen.application.by).toBe("boss");
     expect(JSON.stringify(seen)).not.toMatch(/lily|@/i);
+    const applied = `/api/groups/applications/${seen.application.id}`;
+    expect((await mei(applied)).data).not.toHaveProperty("email");
+    expect((await boss(applied)).data.email).toBe("kevin@example.com");
     expect(JSON.stringify((await mei("/api/groups/all")).data)).not.toContain("@");
     expect((await boss("/api/groups/all/sv-weekend")).data.ownerEmail).toBe("kevin@example.com");
 
@@ -139,7 +142,11 @@ describe("making a group", () => {
     expect((await boss(`/api/groups/notes/${flag.id}/handled`, {})).status).toBe(400);
     expect((await boss("/api/groups")).data.waiting).toBe(0);
     expect((await mei("/api/groups/all/sv-weekend/stop", { reason: "x" })).status).toBe(403);
-    // The group itself hears nothing of it.
+    // The group itself hears nothing of it, its Owner a reviewer or not.
+    await db.prepare("INSERT INTO reviewers (email, added_at) VALUES ('kevin@example.com', '2026-12-01')").run();
+    expect((await kevin("/api/groups/all/sv-weekend")).data.notes).toEqual([]);
+    await db.prepare("DELETE FROM reviewers WHERE email = 'kevin@example.com'").run();
+    expect((await mei("/api/groups/all/sv-weekend")).data.notes).toHaveLength(1);
     expect(JSON.stringify((await kevin("/api/groups")).data)).not.toContain("AI 用得太多");
   });
 

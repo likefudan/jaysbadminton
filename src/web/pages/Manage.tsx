@@ -496,7 +496,7 @@ function Decided({ home }: At) {
 }
 
 interface Detail extends Waiting {
-  email: string;
+  email?: string;
   decidedAt: string | null;
   decidedBy: string | null;
   note: string | null;

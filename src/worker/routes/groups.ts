@@ -225,7 +225,7 @@ groupRoutes.get("/all", async (c) => {
   );
 });
 groupRoutes.get("/all/:slug", async (c) => {
-  const { db, role } = await reviewer(c);
+  const { db, account, role } = await reviewer(c);
   const { group: g, facts: f, notes } = await groupDetail(db, c.req.param("slug"));
   return c.json({
     role,
@@ -239,7 +239,8 @@ groupRoutes.get("/all/:slug", async (c) => {
     helpers: f.helpers,
     application: f.application && { id: f.application, at: f.decided_at, by: f.decided_by },
     stopped: g.suspended_at && { at: g.suspended_at, by: f.stopped_by, reason: f.suspended_reason },
-    notes: notes.map((n) => ({
+    // What is said about a group is not for its own Owner, a 审核员 or not.
+    notes: (role === "super" || g.owner_id !== account.id ? notes : []).map((n) => ({
       id: n.id,
       by: n.by,
       text: n.text,
@@ -305,7 +306,8 @@ groupRoutes.get("/applications/:id{[0-9]+}", async (c) => {
   return c.json({
     ...shown(a),
     name: a.name,
-    email: a.email,
+    // Once decided it is an Owner's address, which is the 超级管理员's to see.
+    ...((role === "super" || a.status === "pending") && { email: a.email }),
     decidedAt: a.decided_at,
     decidedBy: a.decider,
     note: a.decision_note,
