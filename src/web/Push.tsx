@@ -399,7 +399,7 @@ export function PushRow(props: { base: string; home: string; memberId: string })
             <p class="hint">
               {appPush()
                 ? t("你之前关掉了 App 的通知。请在 iPhone 设置 › 通知 › Badminton Rally 里允许通知。")
-                : t("你之前拒绝了这个网站的通知。请在浏览器的网站设置里允许通知，然后刷新页面。")}
+                : t("请在浏览器设置里允许通知，然后刷新页面。")}
             </p>
           )}
           {push.state === "other" && (

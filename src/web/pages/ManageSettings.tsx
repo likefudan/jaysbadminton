@@ -593,18 +593,8 @@ function NewGroupsForm({ site, reload }: { site: Site; reload: () => void }) {
   return (
     <form onSubmit={save}>
       <div class="card">
-        <Number_
-          label={t("可以补建几天内已经开始的活动")}
-          value={days}
-          onInput={typed(setDays)}
-          hint={t("群主和管理员补建以前打过的活动时，最早能补到多少天以前。")}
-        />
-        <Number_
-          label={t("每人每场最多带几位朋友")}
-          value={cap}
-          onInput={typed(setCap)}
-          hint={t("填 0 就是不能带朋友。")}
-        />
+        <Number_ label={t("可以补建几天内已经开始的活动")} value={days} onInput={typed(setDays)} />
+        <Number_ label={t("每人每场最多带几位朋友")} value={cap} onInput={typed(setCap)} />
         <Number_ label={t("活动结束后几小时内可以点赞")} value={hours} onInput={typed(setHours)} />
         <Number_ label={t("每人最多给百分之几的球友点赞")} value={pct} onInput={typed(setPct)} />
       </div>
@@ -612,7 +602,6 @@ function NewGroupsForm({ site, reload }: { site: Site; reload: () => void }) {
         <label class="switch-card">
           <span>
             <strong>{t("比分记录")}</strong>
-            <small>{t("新群一建好就打开比分记录。")}</small>
           </span>
           <input
             type="checkbox"

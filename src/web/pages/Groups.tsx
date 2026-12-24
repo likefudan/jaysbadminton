@@ -637,9 +637,7 @@ function PushPage(props: { me: Home }) {
                 {t("这个浏览器不支持推送通知（比如微信里打开的网页）。请用 Chrome、Safari 或 Edge 打开。")}
               </p>
             )}
-            {push.state === "denied" && (
-              <p class="hint">{t("你之前拒绝了通知。请在手机或浏览器的设置里允许通知，然后刷新页面。")}</p>
-            )}
+            {push.state === "denied" && <p class="hint">{t("请在浏览器设置里允许通知，然后刷新页面。")}</p>}
             <p class="muted small">{t("每台手机或电脑要各自打开一次。")}</p>
             {on && (
               <button type="button" class="button secondary block" disabled={push.busy} onClick={push.test}>
