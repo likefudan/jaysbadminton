@@ -704,21 +704,56 @@ describe("总入口: the groups and events of whoever signs in", () => {
 
   it("shows anyone signed in their groups and events, with links to the group's own site", async () => {
     sites();
+    // 我的群: a tile per group with its next event, what is owed, and 管理 for those who run it.
     const page = await (await as("member@x.com", "/")).text();
     expect(page).toContain("SBBC 羽毛球");
-    expect(page).toContain('href="https://sbbc.llmat.dev/e/26-1120"');
-    expect(page).toContain("19:00–21:00");
-    expect(page).toContain("已报名");
+    expect(page).toContain('href="https://sbbc.llmat.dev/me"');
+    expect(page).toContain("11/20");
+    expect(page).toContain("我已报名");
     expect(page).toContain("小明 · 组织者");
-    expect(page).toContain("待付 $23.92");
+    expect(page).toContain("$23.92");
+    expect(page).toContain("去付款");
     expect(page).toContain('href="https://sbbc.llmat.dev/admin/google"');
-    // What a site says is text, never markup; an event it describes badly is left out.
-    expect(page).toContain("&lt;b&gt;Bay&lt;/b&gt; Badminton");
-    expect(page).not.toContain("bad code");
-    // Groups the account isn't in are not listed, and neither is the way into 开发者设置.
+    // The tab bar, and no way into the Release Service any more (Ke Li 2026-12-24).
+    expect(page).toContain('href="/events"');
+    expect(page).toContain('href="/me"');
+    expect(page).not.toContain("/dev");
+    expect(page).not.toContain("开发者设置");
+    // Groups the account isn't in are not listed.
     expect(page).not.toContain("Jay's");
-    expect(page).not.toContain('href="/dev"');
-    expect(page).not.toContain("/app.js");
+    expect(page).not.toContain("<script");
+    // 活动: every coming event, on its group's colour.
+    const events = await (await as("member@x.com", "/events")).text();
+    expect(events).toContain('href="https://sbbc.llmat.dev/e/26-1120"');
+    expect(events).toContain("19:00–21:00");
+    expect(events).toContain('aria-current="page"><svg');
+    // What a site says is text, never markup; an event it describes badly is left out.
+    expect(events).toContain("&lt;b&gt;Bay&lt;/b&gt; Badminton");
+    expect(events).not.toContain("bad code");
+  });
+
+  it("has 我的: language, light or dark, and signing out", async () => {
+    const asked = sites();
+    const page = await (await as("member@x.com", "/me")).text();
+    expect(page).toContain("member@x.com");
+    expect(page).toContain('href="/lang/en"');
+    expect(page).toContain('href="/mode/dark"');
+    expect(page).toContain('action="/logout"');
+    // It asks the groups nothing.
+    expect(asked).toEqual([]);
+    // Light or dark is remembered, and the page is drawn in it.
+    const set = await call("/mode/dark");
+    expect(set.headers.get("Location")).toBe("/me");
+    expect(set.headers.get("Set-Cookie")).toContain("ops-mode=dark");
+    const dark = await (
+      await call("/me", { headers: { Cookie: `${await signedIn("member@x.com")}; ops-mode=dark` } })
+    ).text();
+    expect(dark).toContain('data-mode="dark"');
+    expect((await call("/mode/nope")).headers.get("Set-Cookie")).toBeNull();
+    // The language menu comes back to the tab it was on.
+    const back = await call("/lang/en", { headers: { Referer: "https://badminton.llmat.dev/me" } });
+    expect(back.headers.get("Location")).toBe("/me");
+    expect((await call("/hub.css")).headers.get("Content-Type")).toContain("text/css");
   });
 
   it("signs each question for one site only, with a key the sites can check", async () => {
@@ -758,7 +793,9 @@ describe("总入口: the groups and events of whoever signs in", () => {
     });
     const page = await (await as("member@x.com", "/")).text();
     expect(page).toContain("SV 周末");
-    expect(page).toContain('href="/enter?to=%2Fg%2Fsv-weekend%2Fe%2F26-1120"');
+    expect(await (await as("member@x.com", "/events")).text()).toContain(
+      'href="/enter?to=%2Fg%2Fsv-weekend%2Fe%2F26-1120"',
+    );
     expect(page).toContain('href="/enter?to=%2Fg%2Fsv-weekend%2Fme"');
     expect(page).toContain("t-ocean");
     expect(page).not.toContain("Evil");
@@ -780,16 +817,15 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(page).toContain("nobody@x.com");
   });
 
-  it("keeps 站点管理 under 开发者设置, for the developer and those she approved", async () => {
+  it("leads no one from Rally to 站点管理, not even the developer", async () => {
     sites();
     const home = await (await as("owner@example.com", "/")).text();
-    expect(home).toContain('href="/dev"');
-    const dev = await (await as("owner@example.com", "/dev")).text();
-    expect(dev).toContain('href="/dev/release"');
-    expect(dev).toContain("Release Service");
+    expect(home).not.toContain('href="/dev');
+    expect(home).not.toContain("开发者设置");
+    // An old link to 开发者设置 goes to 站点管理 itself.
+    expect((await as("owner@example.com", "/dev")).headers.get("Location")).toBe("/dev/release");
     const release = await (await as("owner@example.com", "/dev/release")).text();
     expect(release).toContain("/app.js");
-    expect(release).toContain('href="/dev"');
     // Signed out: the Release Service's own sign-in, which comes back to it.
     expect((await call("/dev")).headers.get("Location")).toBe("/dev/release");
     expect(await (await call("/dev/release")).text()).toContain('href="/login?next=dev"');
@@ -811,7 +847,8 @@ describe("站点管理 at an address of its own", () => {
   it("signs in there, with its own callback and session", async () => {
     const page = await (await at("/")).text();
     expect(page).toContain('href="/login"');
-    expect(page).toContain('href="https://badminton.llmat.dev/"');
+    // It stands alone: no way into Rally (Ke Li 2026-12-24).
+    expect(page).not.toContain('href="https://badminton.llmat.dev/"');
     const google = new URL((await at("/login")).headers.get("Location")!);
     expect(google.searchParams.get("redirect_uri")).toBe(`${NEW}/auth/callback`);
     expect(await (await at("/", { headers: { Cookie: await session() } })).text()).toContain("/app.js");

@@ -50,7 +50,7 @@ function langSwitch(lang: Lang): string {
 }
 
 /** The groups' sites' mark (src/web/components.tsx BridgeMark): the bridge and a shuttlecock. */
-const MARK = `<svg viewBox="0 0 512 512" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M0 300 Q70 210 132 120 Q256 420 380 120 Q442 210 512 300" fill="none" stroke="currentColor" stroke-width="30" stroke-linejoin="round"/><path d="M99 92L119 92L110 470L90 470ZM165 92L145 92L154 470L174 470Z"/><path d="M347 92L367 92L358 470L338 470ZM413 92L393 92L402 470L422 470Z"/><rect x="99" y="92" width="66" height="20"/><rect x="98" y="141" width="68" height="14"/><rect x="97" y="194" width="71" height="14"/><rect x="95" y="255" width="73" height="14"/><rect x="103" y="74" width="12" height="20"/><rect x="149" y="74" width="12" height="20"/><rect x="347" y="92" width="66" height="20"/><rect x="346" y="141" width="68" height="14"/><rect x="345" y="194" width="71" height="14"/><rect x="343" y="255" width="73" height="14"/><rect x="351" y="74" width="12" height="20"/><rect x="397" y="74" width="12" height="20"/><rect x="0" y="356" width="512" height="34"/><g transform="translate(256 140) scale(.82)"><path d="M-26 22 L-66 -78 Q-50 -94 -33 -80 Q-16 -96 0 -82 Q16 -96 33 -80 Q50 -94 66 -78 L26 22 Z"/><path d="M-30 30 H30 V40 A30 30 0 0 1 -30 40 Z"/></g></svg>`;
+export const MARK = `<svg viewBox="0 0 512 512" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M0 300 Q70 210 132 120 Q256 420 380 120 Q442 210 512 300" fill="none" stroke="currentColor" stroke-width="30" stroke-linejoin="round"/><path d="M99 92L119 92L110 470L90 470ZM165 92L145 92L154 470L174 470Z"/><path d="M347 92L367 92L358 470L338 470ZM413 92L393 92L402 470L422 470Z"/><rect x="99" y="92" width="66" height="20"/><rect x="98" y="141" width="68" height="14"/><rect x="97" y="194" width="71" height="14"/><rect x="95" y="255" width="73" height="14"/><rect x="103" y="74" width="12" height="20"/><rect x="149" y="74" width="12" height="20"/><rect x="347" y="92" width="66" height="20"/><rect x="346" y="141" width="68" height="14"/><rect x="345" y="194" width="71" height="14"/><rect x="343" y="255" width="73" height="14"/><rect x="351" y="74" width="12" height="20"/><rect x="397" y="74" width="12" height="20"/><rect x="0" y="356" width="512" height="34"/><g transform="translate(256 140) scale(.82)"><path d="M-26 22 L-66 -78 Q-50 -94 -33 -80 Q-16 -96 0 -82 Q16 -96 33 -80 Q50 -94 66 -78 L26 22 Z"/><path d="M-30 30 H30 V40 A30 30 0 0 1 -30 40 Z"/></g></svg>`;
 
 /**
  * Every page's frame: the top bar (a way back, the title, 文A, 退出) around `body`. `title` and
@@ -62,8 +62,6 @@ export function shell(o: {
   email: string | null;
   body: string;
   back?: { href: string; label: string };
-  /** Shown beside 退出, e.g. the way into 开发者设置. */
-  extra?: string;
 }): string {
   const t = (key: string, vars?: Record<string, string>) => tr(o.lang, key, vars);
   const out = o.email
@@ -78,7 +76,7 @@ export function shell(o: {
 <meta name="robots" content="noindex"><title>${esc(o.title)}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23d38a6c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/app.css"></head><body>
-<header class="top"><span class="lead">${back}<b>${esc(o.title)}</b></span><span class="acts">${o.extra ?? ""}${langSwitch(o.lang)}${out}</span></header><main class="wrap">${o.body}</main></body></html>`;
+<header class="top"><span class="lead">${back}<b>${esc(o.title)}</b></span><span class="acts">${langSwitch(o.lang)}${out}</span></header><main class="wrap">${o.body}</main></body></html>`;
 }
 
 /** 站点管理 (the Release Service): at its own address (`hub` is then the 总入口's), or /dev/release. */
@@ -115,11 +113,8 @@ export function page({
     title: t("站点发布管理"),
     email,
     body,
-    back: hub
-      ? { href: `${hub}/`, label: t("首页") }
-      : email
-        ? { href: "/dev", label: t("开发者设置") }
-        : { href: "/", label: t("首页") },
+    // At its own address it stands alone, with no way into Rally (Ke Li 2026-12-24).
+    back: hub ? undefined : { href: "/", label: t("首页") },
   });
 }
 

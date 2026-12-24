@@ -1,13 +1,14 @@
-// 总入口 and, under 开发者设置, the 发布管理网站 (badminton.llmat.dev). The home page (/) is for everyone: it
+// 总入口 Rally (badminton.llmat.dev) and the 发布管理网站. Rally (/, /events, /me) is for everyone: it
 // lists the groups a Google account belongs to and their coming events (hub.ts, home.ts). 站点管理
-// (/dev/release) is as before: anyone may sign in with Google and apply; Ke Li (the owner,
+// (its own address, else /dev/release) is as before: anyone may sign in with Google and apply; Ke Li (the owner,
 // OPS_EMAIL) approves them as viewers or release engineers (users.ts). Viewers see the page; only the
 // owner and release engineers may release, roll back or restore. The page (page.ts, app.js) reads
 // /api/state and asks /api/release to start the Release workflow, which backs up, migrates and deploys
 // the chosen sites exactly as when it is run by hand in GitHub.
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { forget, MainMoved, release, releaseList, restore, state } from "./github";
-import { devPage, homePage } from "./home";
+import { homePage, isMode, MODE_COOKIE, modeOf, TAB_OF } from "./home";
+import { HUB_CSS } from "./hubCss";
 import { AppError, appCors, appGroups, appPass, entryNote, newSignIn, PASS_MS, readPass, verifyNative } from "./app";
 import { groupsOf, type HubKey } from "./hub";
 import { type Env, pickSites, randomToken, sha256, sha256Hex, sign, sites, TAG, unsign } from "./logic";
@@ -289,6 +290,7 @@ export default {
     const here = whereIs(url, env);
     if (path === "/app.js") return respond(APP_JS, { type: "text/javascript; charset=utf-8" });
     if (path === "/app.css") return respond(APP_CSS, { type: "text/css; charset=utf-8" });
+    if (path === "/hub.css") return respond(HUB_CSS, { type: "text/css; charset=utf-8" });
     if (path === "/health") return json({ ok: true });
     const lang = langOf(req);
     if (here.release) {
@@ -305,10 +307,17 @@ export default {
       const ref = req.headers.get("Referer");
       const back = ref?.startsWith(`${here.origin}/`) ? new URL(ref).pathname : "/";
       return redirect(
-        !here.release && [RELEASE, "/dev"].includes(back) ? back : "/",
+        !here.release && [RELEASE, ...Object.keys(TAB_OF)].includes(back) ? back : "/",
         isLang(to) ? [`${LANG_COOKIE}=${to}; Path=/; Max-Age=${365 * DAY}; Secure; SameSite=Lax`] : [],
       );
     }
+    // 我的 › 外观: light, dark or as the phone is, remembered for a year; back to 我的.
+    const mode = path.match(/^\/mode\/([\w-]+)$/)?.[1];
+    if (mode && req.method === "GET" && !here.release)
+      return redirect(
+        "/me",
+        isMode(mode) ? [`${MODE_COOKIE}=${mode}; Path=/; Max-Age=${365 * DAY}; Secure; SameSite=Lax`] : [],
+      );
     // The public half of the key the 总入口 signs its questions to the groups' sites with.
     if (!here.release && path === "/.well-known/jwks.json" && req.method === "GET") {
       try {
@@ -364,10 +373,15 @@ export default {
       }
       return redirect(group + next);
     }
-    // The home page: the groups this Google account belongs to and their coming events.
-    if (path === "/" && !here.release) {
+    // Rally: the groups this Google account belongs to (/), their coming events (/events), and 我的 (/me).
+    const tab = Object.hasOwn(TAB_OF, path) ? TAB_OF[path] : undefined;
+    if (tab && !here.release) {
       let found: Awaited<ReturnType<typeof groupsOf>> = { groups: [], start: null, enter: false };
-      if (me)
+      // 我的 asks no group anything: only where one applies for a group of one's own.
+      const all = sites(env).find((s) => s.groups);
+      if (me && tab === "me" && all)
+        found = { groups: [], start: `https://${all.domain}/groups`, enter: `https://${all.domain}` === here.origin };
+      else if (me)
         try {
           // Signed in before this cookie existed: by email until the next sign-in.
           const [sub, mail] = ((await unsign(env.OPS_SESSION_KEY!, readCookie(req, ACCOUNT))) ?? "").split(" ");
@@ -384,8 +398,9 @@ export default {
       return html(
         homePage({
           lang,
+          mode: modeOf(req),
+          tab,
           email: me?.email ?? null,
-          role: me?.role ?? null,
           ...found,
           problem,
           error: url.searchParams.get("error"),
@@ -394,7 +409,8 @@ export default {
         }),
       );
     }
-    if (path === "/dev") return me ? html(devPage({ lang, email: me.email })) : redirect(RELEASE);
+    // 开发者设置 is gone from Rally (Ke Li 2026-12-24): the Release Service is a site of its own.
+    if (path === "/dev") return redirect(env.RELEASE_ORIGIN ? `${env.RELEASE_ORIGIN}/` : RELEASE);
     if (path === here.page)
       return html(
         page({
