@@ -1,4 +1,5 @@
-import { directory, type Group, groupByOldHost, groupBySlug } from "./directory";
+import { isZone } from "../shared/time";
+import { directory, type Group, groupByOldHost, groupBySlug, groupZoneNow, setGroupZone } from "./directory";
 import type { Env } from "./env";
 import { groupDb, withStore } from "./groupDb";
 import { knownGroup } from "./knownGroups";
@@ -32,7 +33,7 @@ export const servedAt = (env: Env) =>
 export async function groupEnv(
   env: Env,
   group: Pick<Group, "id" | "slug" | "name"> &
-    Partial<Pick<Group, "suspended_at" | "suspended_reason" | "icon" | "number">>,
+    Partial<Pick<Group, "suspended_at" | "suspended_reason" | "icon" | "number" | "time_zone" | "old_host">>,
 ): Promise<Env> {
   const key = await hmac(`group:${group.id}`, env.TOKEN_KEY);
   return {
@@ -41,10 +42,15 @@ export async function groupEnv(
     SESSIONS: env.DB,
     SITE_SETTINGS: siteSettingsOf(directory(env), group.id),
     RENAMES: renamesOf(env, group),
+    ZONE: {
+      now: () => groupZoneNow(directory(env), group.id),
+      set: (timeZone) => setGroupZone(directory(env), group, timeZone),
+    },
     GROUP: {
       id: group.id,
       slug: group.slug,
       ...(group.number != null && { number: group.number }),
+      ...(group.time_zone && isZone(group.time_zone) && { timeZone: group.time_zone }),
       ...(group.suspended_at && { suspended: { at: group.suspended_at, reason: group.suspended_reason ?? null } }),
     },
     SITE_ORIGIN: `${new URL(env.SITE_ORIGIN).origin}/g/${group.slug}`,

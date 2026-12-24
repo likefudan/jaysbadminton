@@ -32,6 +32,9 @@ import { actorId, audit, groupAudit, groupAuditRows } from "../audit";
 import type { Env } from "../env";
 import { linkBase } from "../site";
 import { HttpError, badRequest, readJson, str } from "../http";
+import { isZone } from "../../shared/time";
+import { zoneNow } from "../zone";
+import { changeZone } from "../zoneChange";
 import { adminEventRoutes } from "./adminEvents";
 import {
   type MemberRow,
@@ -366,6 +369,29 @@ adminRoutes.post("/:token/settings/password", async (c) => {
   if (err) throw badRequest(err);
   await setPassword(c.env, next, !!c.env.GROUP);
   return c.json({ ok: true });
+});
+
+/**
+ * Another time zone for a group on the website of all groups (Ke Li 2026-12-24: 群主可改), confirmed with
+ * the 安全 PIN. Every event keeps its date and clock times (zoneChange.ts).
+ */
+adminRoutes.post("/:token/settings/time-zone", async (c) => {
+  const body = await readJson(c.req.raw);
+  const to = str(body.timeZone);
+  if (!c.env.ZONE) throw badRequest("这个网站的时区不能改");
+  if (!isZone(to)) throw badRequest("请选择时区");
+  await ownerConfirms(c.env, str(body.password));
+  const from = await zoneNow(c.env);
+  const events = await changeZone(c.env, from, to);
+  if (to !== from)
+    await groupAudit(
+      c.env,
+      c.get("actor"),
+      "settings",
+      null,
+      `时区从 ${from} 改成 ${to}，${events} 场活动的日期和钟点不变`,
+    );
+  return c.json({ timeZone: to, events });
 });
 
 /** The 安全 PIN of a group under /g/, set the first time or anew (passwordReset.ts): a code by email, then the PIN with it. */

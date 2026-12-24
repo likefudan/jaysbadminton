@@ -1612,4 +1612,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "还有 {n} 个群、加群": { tw: "還有 {n} 個群、加群", en: "{n} more groups, join a group" },
   账号: { tw: "帳號", en: "Account" },
   "用 Google 账号登录：{email}": { tw: "用 Google 帳號登入：{email}", en: "Signed in with Google: {email}" },
+  时区: { tw: "時區", en: "Time zone" },
+  常用时区: { tw: "常用時區", en: "Common" },
+  其他时区: { tw: "其他時區", en: "All others" },
 };

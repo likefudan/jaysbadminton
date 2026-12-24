@@ -21,7 +21,7 @@ import { eventManager, eventPayee, lastKey, ownerId } from "./organizers";
 import { payeeName } from "./payees";
 import { deleteQueue } from "./courtQueue";
 import { restorable } from "./settleDeadline";
-import { zoneOf } from "./zone";
+import { zoneNow, zoneOf } from "./zone";
 
 export interface EventRow {
   id: number;
@@ -401,7 +401,7 @@ export function saveVenue(
 
 /** started: it had already started (pastDays), so it was made closed and is to be kept quiet. */
 export async function createEvent(env: Env, input: CreateEventInput): Promise<{ event: EventRow; started: boolean }> {
-  const v = validateEventInput(input, zoneOf(env));
+  const v = validateEventInput(input, await zoneNow(env));
   const location = input.location.trim();
   const address = input.address.trim();
   const title = cleanTitle(input.title);

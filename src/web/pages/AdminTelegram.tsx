@@ -4,6 +4,8 @@ import { Card, Field, Load, useAction } from "../components";
 import { type Loaded, useApi } from "../hooks";
 import { t, tx } from "../i18n";
 import { ask } from "../ask";
+import { siteZone } from "../zone";
+import { zoneName } from "../zones";
 
 export interface TelegramStatus {
   botReady: boolean;
@@ -257,7 +259,7 @@ function DunningForm(props: { base: string; initial: number }) {
   return (
     <Card title={t("账单提醒")}>
       <label class="field">
-        <span>{t("账单提醒时间（太平洋时间）")}</span>
+        <span>{t("账单提醒时间（{zone}）", { zone: zoneName(siteZone()) })}</span>
         <select value={hour} disabled={busy} onChange={(e) => choose(Number((e.target as HTMLSelectElement).value))}>
           {Array.from({ length: 24 }, (_, h) => (
             <option key={h} value={h}>

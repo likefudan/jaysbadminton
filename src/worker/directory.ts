@@ -1,4 +1,5 @@
 import type { SiteLang } from "../shared/rules";
+import { isZone } from "../shared/time";
 import { isTheme } from "../shared/themes";
 import { now } from "./db";
 import type { Env } from "./env";
@@ -55,6 +56,8 @@ export interface Application {
   theme: string | null;
   approval: number | null;
   username: string | null;
+  /** The zone they play in, an IANA name; null (none said) is Pacific time. */
+  time_zone: string | null;
   /** Since when an approval is making its group (claim). */
   making_at: string | null;
 }
@@ -78,7 +81,26 @@ export interface Group {
   figures: string | null;
   /** Its own AI limit, photos a day: null as the site's, 0 with the AI off (siteSettings.ts). */
   ai_cap: number | null;
+  /** The zone its dates and clock times are in, an IANA name; null is Pacific time (zone.ts). */
+  time_zone: string | null;
 }
+
+/** Another time zone for a group: its Owner's to change (zoneChange.ts, which moves its events with it). */
+export async function setGroupZone(
+  db: D1Database,
+  group: Pick<Group, "id" | "slug"> & { old_host?: string | null },
+  timeZone: string,
+) {
+  if (!isZone(timeZone)) throw badRequest("请选择时区");
+  await db.prepare("UPDATE groups SET time_zone = ? WHERE id = ?").bind(timeZone, group.id).run();
+  // The Worker remembers a group for a minute: here it reads the new zone at once.
+  forgetGroup(group);
+}
+
+/** A group's zone as the directory has it this moment, not as the Worker remembers the group. */
+export const groupZoneNow = async (db: D1Database, groupId: string): Promise<string | null> =>
+  (await db.prepare("SELECT time_zone FROM groups WHERE id = ?").bind(groupId).first<string | null>("time_zone")) ??
+  null;
 
 /** The group that had this host as a website of its own. */
 export const groupByOldHost = (db: D1Database, host: string) =>
@@ -157,12 +179,15 @@ export async function apply(
   const intro = text(body.intro, INTRO_MAX, "请介绍一下你的群", `介绍最多 ${INTRO_MAX} 个字`);
   const size = GROUP_SIZES.find((s) => s === body.size);
   if (!size) throw badRequest("请选择大概多少人");
+  // Where they play: a page from before this was asked says none, which is Pacific time as it was then.
+  const zone = body.timeZone === undefined || body.timeZone === null ? null : str(body.timeZone);
+  if (zone !== null && !isZone(zone)) throw badRequest("请选择时区");
   let sent: Application | null;
   try {
     const insert = db
       .prepare(
-        `INSERT INTO applications (account_id, group_name, place, size, intro, applied_at, slug, theme, approval, username)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM applications WHERE status = 'pending') < ?
+        `INSERT INTO applications (account_id, group_name, place, size, intro, applied_at, slug, theme, approval, username, time_zone)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM applications WHERE status = 'pending') < ?
          RETURNING *`,
       )
       .bind(
@@ -176,6 +201,7 @@ export async function apply(
         username ? str(body.theme) : null,
         username ? (body.approval === false ? 0 : 1) : null,
         username ?? null,
+        zone,
         MAX_WAITING,
       );
     if (old === null) sent = await insert.first<Application>();
@@ -330,8 +356,8 @@ function placing(
       .bind(is.id, is.at, ...picked),
     db
       .prepare(
-        `INSERT INTO groups (id, slug, number, name, theme, owner_id, created_at)
-         SELECT ?, ?, (SELECT number FROM group_numbers WHERE group_id = ?), ?, ?, account_id, ?
+        `INSERT INTO groups (id, slug, number, name, theme, owner_id, created_at, time_zone)
+         SELECT ?, ?, (SELECT number FROM group_numbers WHERE group_id = ?), ?, ?, account_id, ?, time_zone
          FROM applications WHERE ${open} RETURNING *`,
       )
       .bind(is.id, is.slug, is.id, is.name, is.theme, is.at, ...picked),

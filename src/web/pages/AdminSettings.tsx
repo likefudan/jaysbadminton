@@ -36,10 +36,12 @@ import { STYLES, type ThemeId } from "../../shared/themes";
 import { api } from "../api";
 import { Card, Field, LinkCard, Load, SettingRow, useAction } from "../components";
 import { OwnerSecret, SetPin, useOwnerSecret } from "./AdminPin";
+import { zoneLabel } from "../zones";
+import { ZoneSelect } from "../ZoneSelect";
 import { signOutGoogle } from "../GoogleAccount";
 import { revokeSummary } from "../organizers";
 import { type Loaded, refreshAll, useApi, useWide } from "../hooks";
-import { setAppNames, setSiteGlass, setSiteTheme, setSiteTitle, useAppearance, useRally } from "../site";
+import { rememberZone, setAppNames, setSiteGlass, setSiteTheme, setSiteTitle, useAppearance, useRally } from "../site";
 import { BoardsPage } from "./AdminBoards";
 import { ExportCard, SheetsCard } from "./AdminExport";
 import { AdminGuide, ForwardingSteps, OrganizerGuide } from "./AdminGuide";
@@ -230,6 +232,9 @@ function SettingsSubPage(props: { base: string; sub: "looks" | "join" | "appName
                 openNames={() => props.open("appNames")}
                 openBoards={() => props.open("boards")}
               />
+              {v.timeZoneChanges && v.timeZone && (
+                <ZoneCard base={props.base} initial={v.timeZone} mine={!!v.timeZoneMine} />
+              )}
             </>
           )}
         </Load>
@@ -1072,6 +1077,10 @@ interface GeneralSettings {
   titleWaiting?: string | null;
   /** There: its 群号 and its number, which never change. */
   group?: { slug: string; number: number | null } | null;
+  /** The zone the group's dates and clock times are in, and whether its Owner can give it another. */
+  timeZone?: string;
+  timeZoneChanges?: boolean;
+  timeZoneMine?: boolean;
   glass: Glass;
   greeting: Greeting;
   appNames: AppNames;
@@ -1232,6 +1241,65 @@ function NamesPage(props: { base: string; initial: GeneralSettings }) {
       <button type="button" class="button block" disabled={busy} onClick={save}>
         {saved ? t("已保存") : t("保存")}
       </button>
+    </>
+  );
+}
+
+/**
+ * 时区 of a group on the website of all groups (Ke Li 2026-12-24: 每群一个时区，群主可改). Everyone who
+ * manages the group reads it; its Owner gives it another with the 安全 PIN, and every event keeps its
+ * date and clock times.
+ */
+function ZoneCard(props: { base: string; initial: string; mine: boolean }) {
+  const [has, setHas] = useState(props.initial);
+  const [next, setNext] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const { busy, error, run } = useAction();
+  async function save(e: Event) {
+    e.preventDefault();
+    const done = await run(() =>
+      api<{ timeZone: string }>(`${props.base}/settings/time-zone`, { timeZone: next, password }),
+    );
+    if (!done) return;
+    // This device shows the new zone at once; the others learn it when they next open the group.
+    rememberZone(done.timeZone);
+    setHas(done.timeZone);
+    setNext(null);
+    setPassword("");
+    refreshAll();
+  }
+  return (
+    <>
+      <h3 class="set-head">{t("时区")}</h3>
+      <section class="card set-list bare">
+        <div class="set-item set-row">
+          <span class="set-label">{zoneLabel(has)}</span>
+          {props.mine && next === null && (
+            <button type="button" class="link-button" onClick={() => setNext(has)}>
+              {t("修改")}
+            </button>
+          )}
+        </div>
+      </section>
+      <p class="set-foot">{t("活动的日期和时间都按这个时区，和大家手机所在的时区无关。")}</p>
+      {next !== null && (
+        <Card title={t("修改时区")}>
+          <form onSubmit={save}>
+            <ZoneSelect value={next} onChange={setNext} label={t("新的时区")} />
+            <p class="muted small">
+              {t("改了以后，所有活动的日期和钟点都不变（原来写晚上 7 点的还是晚上 7 点），只是换成新时区的时间。")}
+            </p>
+            <OwnerSecret base={props.base} value={password} onInput={setPassword} />
+            {error && <p class="error">{error}</p>}
+            <button type="submit" class="button block" disabled={busy || !password || next === has}>
+              {t("保存时区")}
+            </button>
+            <button class="button secondary block" type="button" onClick={() => setNext(null)}>
+              {t("取消")}
+            </button>
+          </form>
+        </Card>
+      )}
     </>
   );
 }

@@ -28,7 +28,7 @@ import { message } from "./notify";
 import { payeeName } from "./payees";
 import type { PushMessage } from "./push";
 import { sendToMember, sendToOwnerAndAdmins } from "./telegram";
-import { zoneOf } from "./zone";
+import { zoneNow, zoneOf } from "./zone";
 
 /**
  * 抽奖 (Ke Li 2026-11-16, 百人庆祝抽奖, option C 百人头像墙): the first N members by when they were
@@ -492,7 +492,7 @@ const whenZh = (iso: string, tz: string) => {
 
 /** 公布抽奖: locks the first N, makes the seed, tells everyone. */
 export async function createLottery(env: Env, actor: Actor, body: Record<string, unknown>): Promise<LotteryRow> {
-  const input = readInput(body, zoneOf(env));
+  const input = readInput(body, await zoneNow(env));
   const seed = newSeed();
   const at = now();
   const row = await env.DB.prepare(
@@ -552,7 +552,7 @@ export async function editLottery(env: Env, id: number, body: Record<string, unk
   if (l.status !== "open") throw statusError();
   if (l.locked) throw lockedError();
   if (started(l)) throw startedError();
-  const input = readInput({ ...body, poolSize: l.pool_size }, zoneOf(env));
+  const input = readInput({ ...body, poolSize: l.pool_size }, await zoneNow(env));
   const entries = await env.DB.prepare("SELECT COUNT(*) AS n FROM lottery_entries WHERE lottery_id = ?")
     .bind(id)
     .first<{ n: number }>();
@@ -818,7 +818,7 @@ async function rehearsalDraw(env: Env, actor: Actor, body: Record<string, unknow
   const at = Date.now();
   const input = l
     ? { title: l.title, poolSize: l.pool_size, prizes: prizesOf(l), drawAt: l.draw_at, exclude: [] }
-    : readInput(body, zoneOf(env), true);
+    : readInput(body, await zoneNow(env), true);
   const off = new Set(input.exclude);
   const first = l ? [] : await previewEntries(env, input.poolSize);
   const entries = l ? await lockedEntries(env, l, at) : first.filter((e) => !off.has(e.id));

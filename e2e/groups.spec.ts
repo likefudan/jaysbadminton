@@ -141,6 +141,10 @@ test("someone applies once, with all the group needs, and sees it waiting with i
   await page.getByRole("button", { name: "森林绿" }).click();
   await page.getByLabel("你在群里的名字").fill("Kevin");
   await page.getByLabel("在哪里打球").fill(application.place);
+  // The time zone starts as this device's, named in the reader's language; any other can be picked.
+  await expect(page.getByLabel("时区")).toHaveValue("America/Los_Angeles");
+  await expect(page.getByLabel("时区").locator("option:checked")).toContainText("太平洋时间 · Los Angeles (UTC-");
+  await page.getByLabel("时区").selectOption("Asia/Taipei");
   await page.getByRole("button", { name: "10–30" }).click();
   await page.getByLabel("介绍一下你的群").fill(application.intro);
   await page.getByLabel("我已读过并同意《群主须知》").check();
@@ -156,6 +160,7 @@ test("someone applies once, with all the group needs, and sees it waiting with i
     approval: true,
     username: "Kevin",
     size: "10-30",
+    timeZone: "Asia/Taipei",
     agreed: true,
   });
   expect(state.sent).not.toHaveProperty("password");

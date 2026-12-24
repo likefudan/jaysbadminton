@@ -130,6 +130,50 @@ test("the Owner sets the 安全 PIN with an emailed code, right where it is firs
   await expect.poll(() => reset).toEqual({ confirm: "清空所有数据", password: "246810" });
 });
 
+test("the Owner gives the group another time zone with the PIN; an admin only reads it", async ({ page }) => {
+  await serve(page, true, { role: "owner", pin: "set" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  const settings = {
+    theme: "minimal-forest",
+    glass: {},
+    siteTitle: "Sunnyvale 周末羽毛球",
+    appNames: null,
+    timeZone: "America/Los_Angeles",
+    timeZoneChanges: true,
+    timeZoneMine: true,
+  };
+  await page.route(`**${G}/api/admin/google/settings`, (r) => r.fulfill({ json: settings }));
+  let sent: unknown;
+  await page.route(`**${G}/api/admin/google/settings/time-zone`, (r) => {
+    sent = r.request().postDataJSON();
+    return r.fulfill({ json: { timeZone: "America/New_York", events: 3 } });
+  });
+  await page.goto(`${G}/admin/google?tab=settings&sub=looks`);
+  await expect(page.getByRole("heading", { name: "时区", exact: true })).toBeVisible();
+  await expect(page.getByText(/太平洋时间 · Los Angeles \(UTC-\d\)/)).toBeVisible();
+  await page.getByRole("button", { name: "修改", exact: true }).click();
+  await expect(page.getByText("所有活动的日期和钟点都不变")).toBeVisible();
+  // Nothing to save until another zone is picked and the PIN typed.
+  await expect(page.getByRole("button", { name: "保存时区" })).toBeDisabled();
+  await page.getByLabel("新的时区").selectOption("America/New_York");
+  await page.getByLabel("安全 PIN", { exact: true }).fill("246810");
+  await page.getByRole("button", { name: "保存时区" }).click();
+  await expect.poll(() => sent).toEqual({ timeZone: "America/New_York", password: "246810" });
+  await expect(page.getByText(/东部时间 · New York \(UTC-\d\)/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "保存时区" })).toHaveCount(0);
+  // This device shows the new zone at once, and keeps it for the next visit.
+  expect(await page.evaluate(() => Object.values(localStorage))).toContain("America/New_York");
+
+  // An admin of the group reads it and has no button.
+  settings.timeZoneMine = false;
+  settings.timeZone = "America/New_York";
+  await page.reload();
+  await expect(page.getByText(/东部时间 · New York/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "修改", exact: true })).toHaveCount(0);
+});
+
 test("a group that moved here goes on with its 群主密码 until its Owner sets a PIN", async ({ page }) => {
   await serve(page, true, { role: "owner" });
   const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };

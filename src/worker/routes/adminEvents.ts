@@ -165,7 +165,7 @@ import {
   type AiProvider,
 } from "../../shared/ai";
 import { autoJoinCap, autoJoinEnabled } from "../joining";
-import { zoneOf } from "../zone";
+import { zoneNow, zoneOf } from "../zone";
 import {
   APP_NAME_MAX,
   GLASSES,
@@ -696,8 +696,9 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
   if (!isDate(date)) throw badRequest("请选择日期");
   if (!isTime(startTime) || !isTime(endTime)) throw badRequest("请填写开始和结束时间");
   checkVenue(location, address);
-  const startAt = localToUtc(date, startTime, zoneOf(c.env));
-  let endAt = localToUtc(date, endTime, zoneOf(c.env));
+  const tz = await zoneNow(c.env);
+  const startAt = localToUtc(date, startTime, tz);
+  let endAt = localToUtc(date, endTime, tz);
   if (endAt <= startAt) endAt = new Date(Date.parse(endAt) + 86400_000).toISOString();
   let deadline = e.deadline_at;
   let status = e.status;
@@ -762,7 +763,7 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
   ]);
   if (!res?.meta.changes) throw badRequest("这个活动刚刚有了变化，请刷新后再改");
   const after = await getEvent(c.env, e.id);
-  const changes = editChanges(e, after, zoneOf(c.env));
+  const changes = editChanges(e, after, tz);
   if (changes.length) await audit(c.env, e.id, actorId(c.get("actor")), "edit", `修改活动：${changes.join("；")}`);
   await syncDeadline(c.env, e.id);
   return c.json(await detail(c.env, after, c.get("actor").memberId));
@@ -832,7 +833,7 @@ adminEventRoutes.post("/events/:id/reopen", async (c) => {
   const date = str(b.date);
   const time = str(b.time);
   if (!isDate(date) || !isTime(time)) throw badRequest("请填写新的截止时间");
-  const deadline = localToUtc(date, time, zoneOf(c.env));
+  const deadline = localToUtc(date, time, await zoneNow(c.env));
   if (deadline <= now()) throw badRequest("新的截止时间必须晚于现在");
   if (deadline > e.end_at) throw badRequest("截止时间最晚只能到活动结束");
   const res = await c.env.DB.prepare(
@@ -1009,6 +1010,10 @@ adminEventRoutes.get("/settings", async (c) => {
     calorieShortcut: await shortcutSetting(c.env),
     ...payment,
     siteTitle: site.title,
+    // The zone its dates and clock times are in; its Owner can give it another on the website of all groups.
+    timeZone: zoneOf(c.env),
+    timeZoneChanges: !!c.env.ZONE,
+    timeZoneMine: can(c.get("actor").role, "owner"),
     // The new name that waits for review, in a group on the website of all groups.
     titleReviewed: !!c.env.RENAMES,
     // What never changes about it there: its 群号 and its number.
