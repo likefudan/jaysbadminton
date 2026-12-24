@@ -24,16 +24,18 @@ addMessages(GROUP_MESSAGES);
 const ROOT = "/groups/manage";
 
 interface Home {
-  role: "super" | "reviewer";
+  /** A 网站管理员 ("admin") sees what the 超级管理员 does, but for who is named and the record. */
+  role: "super" | "admin" | "reviewer";
   rally: boolean;
   pending: number;
   oldest: string | null;
   decided: number;
   groups: number;
-  /** The 超级管理员's only. */
+  /** For who runs the website only. */
   stopped?: number;
   members?: number;
   reviewers?: number;
+  admins?: number;
   flags?: { id: number; text: string; by: string; slug: string; name: string }[];
   active?: number;
   events?: number;
@@ -107,7 +109,7 @@ export function Manage(props: { section?: string; id?: string }) {
             </a>
           </div>
         ) : home.state === "error" && home.code === "forbidden" ? (
-          <Nothing title={t("这里只有超级管理员和审核员能看。")} />
+          <Nothing title={t("这里只有超级管理员、网站管理员和审核员能看。")} />
         ) : (
           <Wait result={home}>{() => null}</Wait>
         )}
@@ -115,15 +117,16 @@ export function Manage(props: { section?: string; id?: string }) {
     );
   }
   const at = { home: home.data, reload };
-  const boss = home.data.role === "super";
+  const boss = home.data.role !== "reviewer";
+  const top = home.data.role === "super";
   const { section, id } = props;
   if (section === "applications") return id ? <OneApplication key={id} {...at} id={id} /> : <Applications {...at} />;
   if (section === "decided") return <Decided {...at} />;
   if (section === "groups") return id ? <OneGroup key={id} {...at} slug={id} /> : <AllGroups {...at} />;
   if (section === "stop" && id && boss) return <Stop key={id} {...at} slug={id} />;
   if (section === "ai" && boss) return <AiUse {...at} />;
-  if (section === "reviewers" && boss) return <Reviewers {...at} />;
-  if (section === "log" && boss) return <Log {...at} />;
+  if (section === "reviewers" && top) return <Reviewers {...at} />;
+  if (section === "log" && top) return <Log {...at} />;
   if (section === "settings" && boss) {
     const page = { tabs: tabsOf(home.data), reload };
     return id === "ai" ? <SiteAi {...page} /> : id === "limits" ? <SiteLimits {...page} /> : <SiteSettings {...page} />;
@@ -209,8 +212,16 @@ function BossHome({ home }: At) {
         <Row label={t("所有的群")} end={many(home.groups)} href={`${ROOT}/groups`} />
         <Row label={t("AI 用量")} end={home.ai && usd(home.ai.cost)} href={`${ROOT}/ai`} />
         <Row label={t("建群申请")} href={`${ROOT}/applications`} />
-        <Row label={t("审核员")} end={t("{n} 位", { n: home.reviewers ?? 0 })} href={`${ROOT}/reviewers`} />
-        <Row label={t("操作记录")} href={`${ROOT}/log`} />
+        {home.role === "super" && (
+          <>
+            <Row
+              label={t("网站管理员和审核员")}
+              end={t("{n} 位", { n: (home.admins ?? 0) + (home.reviewers ?? 0) })}
+              href={`${ROOT}/reviewers`}
+            />
+            <Row label={t("操作记录")} href={`${ROOT}/log`} />
+          </>
+        )}
         <Row label={t("全站设置")} href={`${ROOT}/settings`} />
       </div>
     </Screen>
@@ -779,7 +790,7 @@ const groupApi = (slug: string) => `/api/groups/all/${encodeURIComponent(slug)}`
 function OneGroup({ home, reload, slug }: At & { slug: string }) {
   const [result, again] = useApi<GroupDetail>(groupApi(slug));
   const { busy, error, run } = useAction();
-  const boss = home.role === "super";
+  const boss = home.role !== "reviewer";
   const act = async (path: string, body: object = {}) => {
     const done = await run(() => api(path, body));
     again();
@@ -922,7 +933,9 @@ function Notes(props: {
       )}
       <form class="rl-card" onSubmit={add}>
         <p class="muted">
-          {boss ? t("只有超级管理员和审核员看得到。") : t("标记后，超级管理员会在「要处理的」里看到。")}
+          {boss
+            ? t("只有超级管理员、网站管理员和审核员看得到。")
+            : t("标记后，超级管理员和网站管理员会在「要处理的」里看到。")}
         </p>
         <Words label={boss ? t("写一条备注") : t("说一下原因")} value={text} onInput={setText} />
         <button type="submit" class="rl-big" disabled={busy || !text.trim()}>
@@ -984,15 +997,18 @@ function Stop({ home, reload, slug }: At & { slug: string }) {
 
 interface Reviewer {
   email: string;
+  role: "reviewer" | "admin";
   name: string;
   decided: number;
 }
+const ROLE = { admin: tk("网站管理员"), reviewer: tk("审核员") };
 function Reviewers({ home, reload }: At) {
   const [list, again] = useApi<Reviewer[]>("/api/groups/reviewers");
   const [email, setEmail] = useState("");
+  const [role, setRole] = useState<Reviewer["role"]>("reviewer");
   const { busy, error, run } = useAction();
   const change = async (what: "add" | "remove", who: string) => {
-    const done = await run(() => api(`/api/groups/reviewers/${what}`, { email: who }));
+    const done = await run(() => api(`/api/groups/reviewers/${what}`, { email: who, role }));
     again();
     reload();
     return !!done;
@@ -1002,11 +1018,11 @@ function Reviewers({ home, reload }: At) {
     if (await change("add", email)) setEmail("");
   }
   return (
-    <Screen title={t("审核员")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
+    <Screen title={t("网站管理员和审核员")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
       <Wait result={list}>
         {(all) =>
           all.length === 0 ? (
-            <Nothing title={t("还没有审核员，申请由你自己处理")} />
+            <Nothing title={t("还没有任命别人，所有的事由你自己处理")} />
           ) : (
             <div class="rl-list">
               {all.map((r) => (
@@ -1014,7 +1030,8 @@ function Reviewers({ home, reload }: At) {
                   <span class="rl-what">
                     {r.name}
                     <small>
-                      {r.email} · {r.decided ? t("审核过 {n} 个", { n: r.decided }) : t("还没审核过")}
+                      {t(ROLE[r.role])} · {r.email} ·{" "}
+                      {r.decided ? t("审核过 {n} 个", { n: r.decided }) : t("还没审核过")}
                     </small>
                   </span>
                   <button
@@ -1022,7 +1039,13 @@ function Reviewers({ home, reload }: At) {
                     class="rl-small"
                     disabled={busy}
                     onClick={async () => {
-                      if (await ask(t("不再让 {email} 当审核员？", { email: r.email })))
+                      if (
+                        await ask(
+                          r.role === "admin"
+                            ? t("不再让 {email} 当网站管理员？", { email: r.email })
+                            : t("不再让 {email} 当审核员？", { email: r.email }),
+                        )
+                      )
                         await change("remove", r.email);
                     }}
                   >
@@ -1035,7 +1058,14 @@ function Reviewers({ home, reload }: At) {
         }
       </Wait>
       <form class="rl-card" onSubmit={add}>
-        <h3>{t("添加审核员")}</h3>
+        <h3>{t("任命一位")}</h3>
+        <div class="rl-pick" role="group" aria-label={t("角色")}>
+          {(["reviewer", "admin"] as const).map((r) => (
+            <button type="button" key={r} aria-pressed={role === r} onClick={() => setRole(r)}>
+              {t(ROLE[r])}
+            </button>
+          ))}
+        </div>
         <label class="rl-field">
           {t("Google 邮箱")}
           <input
@@ -1053,6 +1083,11 @@ function Reviewers({ home, reload }: At) {
       <p class="rl-note">
         {t("审核员能通过或拒绝建群申请，能看每个群的概况、标记有问题的群。看不到成员名单和收款，也不能停用群。")}
       </p>
+      <p class="rl-note">
+        {t(
+          "网站管理员有审核员的全部权限，还能改全站设置、停用和恢复群，停用时会发邮件告诉你。不能删除任何数据，也不能任命别人。已经任命的人，再任命一次就换成新的角色。",
+        )}
+      </p>
     </Screen>
   );
 }
@@ -1067,6 +1102,8 @@ const DID: Record<string, string> = {
   handled: tk("{who} 处理了「{name}」的标记"),
   add_reviewer: tk("{who} 请 {name} 当审核员"),
   remove_reviewer: tk("{who} 不再让 {name} 当审核员"),
+  add_admin: tk("{who} 请 {name} 当网站管理员"),
+  remove_admin: tk("{who} 不再让 {name} 当网站管理员"),
   ai_models: tk("{who} 改了 AI 模型"),
   ai_cap: tk("{who} 改了 AI 上限"),
   ai_budget: tk("{who} 改了 AI 预算"),

@@ -161,17 +161,26 @@ export const lastApplication = (db: D1Database, accountId: string) =>
     .bind(accountId)
     .first<Application>();
 
+/** Everyone the 超级管理员 named, 网站管理员 and 审核员 alike: all of them decide applications. */
 export async function reviewers(db: D1Database): Promise<string[]> {
   const { results } = await db.prepare("SELECT email FROM reviewers ORDER BY added_at, email").all<{ email: string }>();
   return results.map((r) => r.email);
 }
 
-export async function addReviewer(db: D1Database, address: unknown): Promise<void> {
+/** The two roles the 超级管理员 gives out (the third, their own, is in the configuration). */
+export type Named = "reviewer" | "admin";
+export const namedAs = (db: D1Database, email: string) =>
+  db.prepare("SELECT role FROM reviewers WHERE email = ?").bind(email).first<Named>("role");
+
+/** Names someone, or changes which of the two they are. */
+export async function addReviewer(db: D1Database, address: unknown, role: Named = "reviewer"): Promise<void> {
   const email = str(address).trim().toLowerCase();
   if (email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw badRequest("请填写正确的邮箱");
   await db
-    .prepare("INSERT INTO reviewers (email, added_at) VALUES (?, ?) ON CONFLICT DO NOTHING")
-    .bind(email, now())
+    .prepare(
+      "INSERT INTO reviewers (email, added_at, role) VALUES (?, ?, ?) ON CONFLICT (email) DO UPDATE SET role = excluded.role",
+    )
+    .bind(email, now(), role)
     .run();
 }
 

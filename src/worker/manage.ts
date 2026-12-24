@@ -2,7 +2,7 @@ import { now } from "./db";
 import { type AiMonth, activityOf, type Figures, rising, spentOn } from "../shared/figures";
 import { toPacific } from "../shared/time";
 import { ICON_COLORS, normalizeTheme, themeById } from "../shared/themes";
-import { type Account, allGroups, type Application, type Group, reviewers } from "./directory";
+import { type Account, allGroups, type Application, type Group, namedAs } from "./directory";
 import type { Env } from "./env";
 import { badRequest, HttpError, str } from "./http";
 
@@ -14,14 +14,21 @@ import { badRequest, HttpError, str } from "./http";
 
 export const NOTE_MAX = 300;
 
-export type ManageRole = "super" | "reviewer" | null;
+/**
+ * Above the groups: the 超级管理员 (one, in the configuration), who alone names the others and reads the
+ * record; a 网站管理员 (Ke Li 2026-12-24), who is a 审核员 and also changes 全站设置 and stops a group or
+ * opens it again; a 审核员. None of them deletes anything.
+ */
+export type ManageRole = "super" | "admin" | "reviewer" | null;
+/** Who runs the website: 全站设置, stopping groups, the flags and the whole site's figures. */
+export const runsSite = (role: ManageRole) => role === "super" || role === "admin";
 
 export const superAdmin = (env: Env) => env.SUPER_ADMIN_EMAIL?.trim().toLowerCase() || null;
 
 /** What the owner of a Google account with this email may do above the groups. */
 export async function manageRole(env: Env, db: D1Database, email: string): Promise<ManageRole> {
   if (email === superAdmin(env)) return "super";
-  return (await reviewers(db)).includes(email) ? "reviewer" : null;
+  return namedAs(db, email);
 }
 
 /** How much waits for them: the number on Rally's 管理 tab. Only the 超级管理员 handles flagged groups. */
@@ -30,7 +37,7 @@ export async function waitingFor(db: D1Database, role: ManageRole): Promise<numb
   const count = (sql: string) => db.prepare(sql).first<number>("n");
   const counts = await Promise.all([
     count("SELECT COUNT(*) AS n FROM applications WHERE status = 'pending'"),
-    ...(role === "super"
+    ...(runsSite(role)
       ? [
           count("SELECT COUNT(*) AS n FROM group_notes WHERE flagged = 1 AND handled_at IS NULL"),
           risingGroups(db).then((g) => g.length),
@@ -150,6 +157,8 @@ export type Did =
   | "handled"
   | "add_reviewer"
   | "remove_reviewer"
+  | "add_admin"
+  | "remove_admin"
   | "ai_models"
   | "ai_cap"
   | "ai_budget"
@@ -181,7 +190,8 @@ export async function overview(db: D1Database, by: string) {
            (SELECT COUNT(*) FROM groups) AS groups,
            (SELECT COUNT(*) FROM groups WHERE suspended_at IS NOT NULL) AS stopped,
            (SELECT COUNT(DISTINCT account_id) FROM memberships WHERE pending = 0) AS members,
-           (SELECT COUNT(*) FROM reviewers) AS reviewers`,
+           (SELECT COUNT(*) FROM reviewers WHERE role = 'reviewer') AS reviewers,
+           (SELECT COUNT(*) FROM reviewers WHERE role = 'admin') AS admins`,
       )
       .bind(by),
     db.prepare(
@@ -198,6 +208,7 @@ export async function overview(db: D1Database, by: string) {
       stopped: number;
       members: number;
       reviewers: number;
+      admins: number;
     }),
     flags: flags!.results as { id: number; text: string; by: string; slug: string; name: string }[],
   };
@@ -326,13 +337,13 @@ export async function applicationDetail(db: D1Database, id: number) {
   return a;
 }
 
-/** The 审核员, with what each has decided so far. */
+/** The 网站管理员 and the 审核员, with what each has decided so far. */
 export async function reviewerList(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT email, ${NAMED("r.email")} AS name, (SELECT COUNT(*) FROM applications WHERE decided_by = r.email) AS decided
-       FROM reviewers r ORDER BY added_at, email`,
+      `SELECT email, role, ${NAMED("r.email")} AS name, (SELECT COUNT(*) FROM applications WHERE decided_by = r.email) AS decided
+       FROM reviewers r ORDER BY role, added_at, email`,
     )
-    .all<{ email: string; name: string; decided: number }>();
+    .all<{ email: string; role: "reviewer" | "admin"; name: string; decided: number }>();
   return results;
 }

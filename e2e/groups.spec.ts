@@ -58,10 +58,14 @@ async function serve(page: Page, role: string | null, rally = false) {
     state.application!.status = "approved";
     return r.fulfill({ json: state.application });
   });
-  const reviewers = () => state.reviewers.map((email) => ({ email, name: email.split("@")[0], decided: 0 }));
+  const roles: Record<string, string> = {};
+  const reviewers = () =>
+    state.reviewers.map((email) => ({ email, role: roles[email], name: email.split("@")[0], decided: 0 }));
   await page.route("**/api/groups/reviewers", (r) => r.fulfill({ json: reviewers() }));
   await page.route("**/api/groups/reviewers/add", (r) => {
-    state.reviewers.push(r.request().postDataJSON().email);
+    const { email, role } = r.request().postDataJSON();
+    state.reviewers.push(email);
+    roles[email] = role;
     return r.fulfill({ json: reviewers() });
   });
   return state;
@@ -105,8 +109,9 @@ test("the super admin approves it in 管理 and names a reviewer", async ({ page
   await page.goto("/groups/reviewers");
   await expect(page).toHaveURL(/\/groups\/manage\/reviewers$/);
   await page.getByLabel("Google 邮箱").fill("lily@example.com");
+  await page.getByRole("button", { name: "网站管理员" }).click();
   await page.getByRole("button", { name: "添加", exact: true }).click();
-  await expect(page.getByText("lily@example.com")).toBeVisible();
+  await expect(page.getByText("网站管理员 · lily@example.com")).toBeVisible();
   await expect(page.getByRole("button", { name: "移除" })).toBeVisible();
 });
 
@@ -114,7 +119,7 @@ test("管理 is closed to everyone else, and asks to sign in first", async ({ pa
   let answer = { status: 403, json: { error: { code: "forbidden", message: "你没有审核的权限" } } };
   await page.route("**/api/groups/manage", (r) => r.fulfill(answer));
   await page.goto("/groups/manage");
-  await expect(page.getByText("这里只有超级管理员和审核员能看。")).toBeVisible();
+  await expect(page.getByText("这里只有超级管理员、网站管理员和审核员能看。")).toBeVisible();
   answer = { status: 401, json: { error: { code: "login_required", message: "请先用 Google 登录" } } };
   await page.goto("/groups/manage/applications/1");
   await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveAttribute(
@@ -340,4 +345,15 @@ test("加群: the group with the 群号 typed is shown by name, and joined on it
   await expect(page.getByRole("heading", { name: "SV 周末" })).toBeVisible();
   await expect(page.getByText("没有找到这个群")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "进入这个群" })).toHaveAttribute("href", "/g/sv-weekend/me");
+});
+
+test("a 网站管理员 has 管理 as the super admin does, but for who is named and the record", async ({ page }) => {
+  await serve(page, "admin");
+  await page.goto("/groups/manage");
+  await expect(page.getByRole("link", { name: "全站设置" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "AI 用量" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /网站管理员和审核员/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "操作记录" })).toHaveCount(0);
+  await page.goto("/groups/manage/reviewers");
+  await expect(page.getByLabel("Google 邮箱")).toHaveCount(0);
 });

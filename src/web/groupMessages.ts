@@ -73,9 +73,24 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   拒绝: { tw: "拒絕", en: "Reject" },
   通过: { tw: "通過", en: "Approve" },
   "不再让 {email} 当审核员？": { tw: "不再讓 {email} 當審核員？", en: "Remove {email} as a reviewer?" },
-  "还没有审核员，申请由你自己处理": {
-    tw: "還沒有審核員，申請由你自己處理",
-    en: "No reviewers yet: you decide every application",
+  "还没有任命别人，所有的事由你自己处理": {
+    tw: "還沒有任命別人，所有的事由你自己處理",
+    en: "Nobody named yet: everything is yours to handle",
+  },
+  网站管理员和审核员: { tw: "網站管理員和審核員", en: "Site admins and reviewers" },
+  网站管理员: { tw: "網站管理員", en: "Site admin" },
+  任命一位: { tw: "任命一位", en: "Name someone" },
+  角色: { tw: "角色", en: "Role" },
+  "不再让 {email} 当网站管理员？": { tw: "不再讓 {email} 當網站管理員？", en: "Remove {email} as a site admin?" },
+  "网站管理员有审核员的全部权限，还能改全站设置、停用和恢复群，停用时会发邮件告诉你。不能删除任何数据，也不能任命别人。已经任命的人，再任命一次就换成新的角色。":
+    {
+      tw: "網站管理員有審核員的全部權限，還能改全站設定、停用和恢復群，停用時會發郵件告訴你。不能刪除任何資料，也不能任命別人。已經任命的人，再任命一次就換成新的角色。",
+      en: "A site admin does all a reviewer does, and also changes the site settings and stops or reopens a group; you get an email when one stops a group. They can't delete any data or name anyone. Naming someone again changes their role.",
+    },
+  "{who} 请 {name} 当网站管理员": { tw: "{who} 請 {name} 當網站管理員", en: "{who} made {name} a site admin" },
+  "{who} 不再让 {name} 当网站管理员": {
+    tw: "{who} 不再讓 {name} 當網站管理員",
+    en: "{who} removed {name} as a site admin",
   },
   移除: { tw: "移除", en: "Remove" },
   "填写对方的 Google 邮箱，对方用它登录就能审核": {
@@ -176,9 +191,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
 
   // 管理 (pages/Manage.tsx), for the 超级管理员 and the 审核员
   "登录以后才能管理。": { tw: "登入以後才能管理。", en: "Sign in to manage the groups." },
-  "这里只有超级管理员和审核员能看。": {
-    tw: "這裡只有超級管理員和審核員能看。",
-    en: "Only the super admin and the reviewers can open this.",
+  "这里只有超级管理员、网站管理员和审核员能看。": {
+    tw: "這裡只有超級管理員、網站管理員和審核員能看。",
+    en: "Only the super admin, the site admins and the reviewers can open this.",
   },
   要处理的: { tw: "要處理的", en: "To handle" },
   "{n} 件": { tw: "{n} 件", en: "{n}" },
@@ -247,9 +262,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   群主邮箱: { tw: "群主信箱", en: "Owner's email" },
   当初的申请: { tw: "當初的申請", en: "Its application" },
   标记和备注: { tw: "標記和備註", en: "Flags and notes" },
-  "只有超级管理员和审核员看得到。": {
-    tw: "只有超級管理員和審核員看得到。",
-    en: "Only the super admin and the reviewers see these.",
+  "只有超级管理员、网站管理员和审核员看得到。": {
+    tw: "只有超級管理員、網站管理員和審核員看得到。",
+    en: "Only the super admin, the site admins and the reviewers see these.",
   },
   "{who} 标记": { tw: "{who} 標記", en: "Flagged by {who}" },
   "{who} 备注": { tw: "{who} 備註", en: "Note by {who}" },
@@ -259,9 +274,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   写一条备注: { tw: "寫一條備註", en: "Add a note" },
   记下来: { tw: "記下來", en: "Save the note" },
   "觉得有问题？": { tw: "覺得有問題？", en: "Something wrong?" },
-  "标记后，超级管理员会在「要处理的」里看到。": {
-    tw: "標記後，超級管理員會在「要處理的」裡看到。",
-    en: "The super admin will see a flagged group under To handle.",
+  "标记后，超级管理员和网站管理员会在「要处理的」里看到。": {
+    tw: "標記後，超級管理員和網站管理員會在「要處理的」裡看到。",
+    en: "The super admin and the site admins will see a flagged group under To handle.",
   },
   说一下原因: { tw: "說一下原因", en: "Why" },
   标记这个群: { tw: "標記這個群", en: "Flag this group" },
@@ -290,7 +305,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
 
   "审核过 {n} 个": { tw: "審核過 {n} 個", en: "decided {n}" },
   还没审核过: { tw: "還沒審核過", en: "none decided yet" },
-  添加审核员: { tw: "新增審核員", en: "Add a reviewer" },
   "Google 邮箱": { tw: "Google 信箱", en: "Google email" },
   "审核员能通过或拒绝建群申请，能看每个群的概况、标记有问题的群。看不到成员名单和收款，也不能停用群。": {
     tw: "審核員能通過或拒絕建群申請，能看每個群的概況、標記有問題的群。看不到成員名單和收款，也不能停用群。",

@@ -194,4 +194,44 @@ describe("making a group", () => {
     expect((await boss("/api/groups/all/sv-weekend/resume", {})).status).toBe(200);
     expect(await objectEnv(env as unknown as Env, group.id)).toBeDefined();
   });
+
+  it("has a 网站管理员 run the website: settings and stopping groups, naming nobody and deleting nothing", async () => {
+    const ann = await signIn("ann");
+    expect((await kevin("/api/groups/reviewers/add", { email: "ann@example.com", role: "admin" })).status).toBe(403);
+    expect((await boss("/api/groups/reviewers/add", { email: "boss@example.com", role: "admin" })).status).toBe(400);
+    expect((await boss("/api/groups/reviewers/add", { email: "Ann@example.com", role: "admin" })).data).toContainEqual(
+      expect.objectContaining({ email: "ann@example.com", role: "admin" }),
+    );
+    // All a 审核员 is, and what the 超级管理员 sees of the whole site.
+    const home = (await ann("/api/groups/manage")).data;
+    expect(home).toMatchObject({ role: "admin", admins: 1, stopped: 0, flags: [] });
+    expect((await ann("/api/groups/applications")).status).toBe(200);
+    expect((await ann("/api/groups/all/sv-weekend")).data.ownerEmail).toBe("kevin@example.com");
+    expect((await ann("/api/groups/ai")).status).toBe(200);
+    expect((await ann("/api/groups/settings", { cap: 12 })).status).toBe(200);
+    expect((await ann("/api/groups/all/sv-weekend/ai-cap", { cap: 3 })).status).toBe(200);
+    expect((await ann("/api/groups/all/sv-weekend/stop", {})).data.error.message).toBe("请写一下原因");
+    expect((await ann("/api/groups/all/sv-weekend/stop", { reason: "冒充别的群" })).status).toBe(200);
+    expect((await boss("/api/groups/all/sv-weekend")).data.stopped).toMatchObject({ by: "ann", reason: "冒充别的群" });
+    expect((await ann("/api/groups/all/sv-weekend/resume", {})).status).toBe(200);
+    // Not theirs: who is named, and the record.
+    expect((await ann("/api/groups/reviewers")).status).toBe(403);
+    expect((await ann("/api/groups/reviewers/add", { email: "x@example.com" })).status).toBe(403);
+    expect((await ann("/api/groups/reviewers/remove", { email: "mei@example.com" })).status).toBe(403);
+    expect((await ann("/api/groups/log")).status).toBe(403);
+    expect((await boss("/api/groups/log")).data.map((l: { what: string }) => l.what)).toEqual(
+      expect.arrayContaining(["add_admin", "stop", "resume", "ai_cap", "group_cap"]),
+    );
+    // Named again as a 审核员, that is all they are; removed, nothing.
+    expect((await boss("/api/groups/reviewers/add", { email: "ann@example.com" })).data).toContainEqual(
+      expect.objectContaining({ email: "ann@example.com", role: "reviewer" }),
+    );
+    expect((await ann("/api/groups/manage")).data).not.toHaveProperty("stopped");
+    expect((await ann("/api/groups/all/sv-weekend/stop", { reason: "x" })).status).toBe(403);
+    expect((await ann("/api/groups/settings", { cap: 30 })).status).toBe(403);
+    expect((await boss("/api/groups/reviewers/remove", { email: "ann@example.com" })).status).toBe(200);
+    expect((await ann("/api/groups/manage")).status).toBe(403);
+    expect((await boss("/api/groups/settings", { cap: 30 })).status).toBe(200);
+    expect((await boss("/api/groups/all/sv-weekend/ai-cap", { cap: null })).status).toBe(200);
+  });
 });
