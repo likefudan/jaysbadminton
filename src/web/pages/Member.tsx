@@ -1,4 +1,5 @@
-import { herePath, SITE } from "../base";
+import { shareSite } from "../site";
+import { herePath } from "../base";
 import { ScoreRow } from "../Scores";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -110,7 +111,7 @@ export function Member(props: { token?: string }) {
               }
             />
             {/* 分享 the whole group, at the bottom of 我的活动 as on the public home page (Ke Li 2026-11-19). */}
-            <ShareCardButton text={siteCardText(SITE, t)} />
+            <ShareCardButton text={siteCardText(shareSite(), t)} />
           </Page>
         );
       }}

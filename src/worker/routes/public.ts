@@ -34,6 +34,8 @@ export async function siteInfo(env: Env) {
     staging: isStaging(env),
     // One website for every group: 我的 has the way to 「我的群」.
     ...((env.GROUP ? !env.GROUP.oldHost : env.DIRECTORY) && { groups: true }),
+    // At the address the group had before: what it shares (links, QR codes) names its address here.
+    ...(env.GROUP?.oldHost && { address: env.SITE_ORIGIN }),
     // The 总入口 is at this address too: a group's pages have the way back to it.
     ...(besideHub(env) && { rally: true }),
     // Since when: why is for those who run it (googleAuth.ts).

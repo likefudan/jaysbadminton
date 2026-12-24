@@ -1,10 +1,10 @@
-import { SITE, ownKey } from "../base";
+import { ownKey } from "../base";
 import type { EventSummary, HomeResponse } from "../../shared/types";
 import { Empty, Load, Page, SectionTitle } from "../components";
 import { CourtsLine, EventHero, EventLink, MiniEventCard } from "../events";
 import { Account } from "./Account";
 import { useApi, useMemberSession } from "../hooks";
-import { useSiteTitle } from "../site";
+import { shareSite, useSiteTitle } from "../site";
 import { siteCardText } from "../../shared/shareCard";
 import { ShareCardButton } from "../ShareCard";
 import { Leaders } from "../Boards";
@@ -68,7 +68,7 @@ function BoardAndPast(props: { data: HomeResponse }) {
           />
         ))}
       </SwipeSection>
-      <ShareCardButton text={siteCardText(SITE, t)} />
+      <ShareCardButton text={siteCardText(shareSite(), t)} />
     </>
   );
 }

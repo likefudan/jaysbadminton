@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { full, ownKey } from "./base";
+import { full, ownKey, SITE } from "./base";
 import { DEFAULT_THEME, isTheme, normalizeTheme, themeById, type ThemeId } from "../shared/themes";
 import { DEFAULT_GLASS, type AppNames, appNameFor, normalizeGlass } from "../shared/rules";
 import { api } from "./api";
@@ -17,7 +17,19 @@ const SITE_GLASS_KEY = ownKey("site-glass");
 // One's own look is the same in Rally and in every group (Ke Li 2026-12-24): not kept per group.
 const MY_THEME_KEY = "my-theme";
 const MY_MODE_KEY = "my-mode";
+const ADDRESS_KEY = ownKey("site-address");
 const DEFAULT = "Jay's 羽毛球";
+
+/**
+ * This group's address to share, in links and QR codes: where a group that moved is still open at the
+ * address it had before (jaysbadminton.llmat.dev, sbbc.llmat.dev), the one it has now (Ke Li 2026-12-24:
+ * 「分享的二维码改成新链接」). As last answered, so the old one only until the first answer; it opens the
+ * same group.
+ */
+export const shareSite = () => {
+  const kept = read(ADDRESS_KEY, "");
+  return /^https:\/\/[^/]+\/g\/[a-z0-9-]+$/.test(kept) ? kept : SITE;
+};
 
 export type Mode = "auto" | "light" | "dark";
 
@@ -87,9 +99,11 @@ function load() {
       stopped?: boolean;
       stoppedAt?: string;
       timeZone?: string;
+      address?: string;
     }>("/api/public/site")
       .then((r) => {
         setSiteTitle(r.title);
+        write(ADDRESS_KEY, r.address ?? "");
         // Kept only where it is not Pacific time.
         write(
           ZONE_KEY,

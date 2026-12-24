@@ -1,7 +1,8 @@
+import { shareSite } from "../site";
 import { Beyond } from "./AdminBeyond";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import { go, herePath, SITE } from "../base";
+import { go, herePath } from "../base";
 import type {
   ApprovalEmailStatus,
   ApproveResponse,
@@ -471,7 +472,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
         ? t("{name} 已成为组织者，已发邮件告诉他用 Google 登录后在「管理」里发起活动。", { name: m.username })
         : t(
             "{name} 已成为组织者，但{emailProblem}。请你自己告诉他：用 Google 登录后打开 {origin}/admin/google，先填好收款设置。",
-            { name: m.username, emailProblem: emailProblem(r.emailStatus), origin: SITE },
+            { name: m.username, emailProblem: emailProblem(r.emailStatus), origin: shareSite() },
           ),
     );
     props.onChange();
@@ -514,7 +515,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
         : t("{name} 已成为管理员，但{emailProblem}。请你自己告诉他：用 Google 登录后打开 {origin}/admin/google。", {
             name: m.username,
             emailProblem: emailProblem(r.emailStatus),
-            origin: SITE,
+            origin: shareSite(),
           }),
     );
     props.onChange();
