@@ -50,6 +50,8 @@ interface Site {
     own: boolean;
     list: { input: number; output: number } | null;
   }[];
+  /** What a group made from now on starts with. */
+  newGroups: { pastEventDays: number; friendCap: number; scoresOn: boolean; likeHours: number; likePct: number };
   /** Groups that are open, and how many have a limit of their own. */
   groups: number;
   own: number;
@@ -96,6 +98,14 @@ export function SiteSettings({ tabs }: Page) {
                 label={t("卡路里快捷指令")}
                 end={t("版本 {n}", { n: s.shortcut.version })}
                 href={`${HERE}/shortcut`}
+              />
+              <Row
+                label={t("新群默认设置")}
+                sub={t("补建 {days} 天内 · 带朋友上限 {cap}", {
+                  days: s.newGroups.pastEventDays,
+                  cap: s.newGroups.friendCap,
+                })}
+                href={`${HERE}/new-groups`}
               />
             </div>
             <p class="rl-note">{t("这里改了，所有的群一起变。各群自己的设置还在各群的管理页里。")}</p>
@@ -530,6 +540,95 @@ function PricesForm({ site, reload }: { site: Site; reload: () => void }) {
           </div>
         </>
       )}
+    </form>
+  );
+}
+
+/**
+ * 新群默认设置: what a group made from now on starts with in its own 设置. Its Owner changes it there as
+ * before, and groups that exist already are not touched.
+ */
+export function SiteNewGroups({ tabs, reload }: Page) {
+  const [site] = useApi<Site>("/api/groups/settings");
+  return (
+    <Screen title={t("新群默认设置")} back={[HERE, t("全站设置")]} tabs={tabs}>
+      <Wait result={site}>{(s) => <NewGroupsForm site={s} reload={reload} />}</Wait>
+    </Screen>
+  );
+}
+function NewGroupsForm({ site, reload }: { site: Site; reload: () => void }) {
+  const [days, setDays] = useState(String(site.newGroups.pastEventDays));
+  const [cap, setCap] = useState(String(site.newGroups.friendCap));
+  const [scores, setScores] = useState(site.newGroups.scoresOn);
+  const [hours, setHours] = useState(String(site.newGroups.likeHours));
+  const [pct, setPct] = useState(String(site.newGroups.likePct));
+  const [saved, setSaved] = useState(false);
+  const { busy, error, run, setError } = useAction();
+  const typed = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setSaved(false);
+  };
+  async function save(e: Event) {
+    e.preventDefault();
+    const pastEventDays = wholeNumber(days, 1, 3650);
+    if (pastEventDays === null) return setError(t("补建天数请填 1–3650"));
+    const friendCap = wholeNumber(cap, 0, 10);
+    if (friendCap === null) return setError(t("带朋友上限请填 0–10"));
+    const likeHours = wholeNumber(hours, 1, 720);
+    if (likeHours === null) return setError(t("点赞时间请填 1–720 小时"));
+    const likePct = wholeNumber(pct, 1, 100);
+    if (likePct === null) return setError(t("点赞比例请填 1–100"));
+    const newGroups = { pastEventDays, friendCap, scoresOn: scores, likeHours, likePct };
+    if (await run(() => api("/api/groups/settings", { newGroups }))) {
+      setSaved(true);
+      reload();
+    }
+  }
+  return (
+    <form onSubmit={save}>
+      <div class="rl-card">
+        <Number_
+          label={t("可以补建几天内已经开始的活动")}
+          value={days}
+          onInput={typed(setDays)}
+          hint={t("群主和管理员补建以前打过的活动时，最早能补到多少天以前。")}
+        />
+        <Number_
+          label={t("每人每场最多带几位朋友")}
+          value={cap}
+          onInput={typed(setCap)}
+          hint={t("填 0 就是不能带朋友。")}
+        />
+        <Number_ label={t("活动结束后几小时内可以点赞")} value={hours} onInput={typed(setHours)} />
+        <Number_ label={t("每人最多给百分之几的球友点赞")} value={pct} onInput={typed(setPct)} />
+      </div>
+      <div class="rl-switches">
+        <label class="switch-card">
+          <span>
+            <strong>{t("比分记录")}</strong>
+            <small>{t("新群一建好就打开比分记录。")}</small>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-checked={scores}
+            checked={scores}
+            onChange={() => {
+              setScores(!scores);
+              setSaved(false);
+            }}
+          />
+        </label>
+      </div>
+      <Oops error={error} />
+      <button type="submit" class="rl-big" disabled={busy}>
+        {saved ? t("已保存") : t("保存")}
+      </button>
+      <p class="rl-note">
+        {t(
+          "只对以后新建的群有效，已经有的群不变。每个群的群主照样可以在自己群的设置里改。入群要不要审核，由申请建群的人在申请时选。",
+        )}
+      </p>
     </form>
   );
 }

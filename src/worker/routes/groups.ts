@@ -65,10 +65,12 @@ import {
   BUDGET_MAX,
   budgetLevel,
   forgetSiteSettings,
+  newGroupDefaults,
   priceList,
   pricesOf,
   readAiPicks,
   readCap,
+  readNewGroupDefaults,
   readPrices,
   setSiteSettings,
   siteAiCap,
@@ -445,6 +447,7 @@ groupRoutes.get("/settings", async (c) => {
     budget: siteBudget(set),
     shortcut: shortcutIn(set),
     prices: priceList(set),
+    newGroups: newGroupDefaults(set),
     groups: groups ?? 0,
     own: own ?? 0,
   });
@@ -476,6 +479,11 @@ groupRoutes.post("/settings", async (c) => {
     const { value, said: now } = readPrices(b.prices);
     if (value !== (before.ai_prices || "{}")) did.push(["ai_prices", now]);
     values.ai_prices = value;
+  }
+  if (b.newGroups !== undefined) {
+    const { values: start, said: now } = readNewGroupDefaults(b.newGroups);
+    if (Object.entries(start).some(([k, v]) => before[k] !== v)) did.push(["new_groups", now]);
+    Object.assign(values, start);
   }
   if (b.shortcut !== undefined) {
     const { url, version } = readShortcut(b.shortcut);

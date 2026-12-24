@@ -614,4 +614,40 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   不通过: { tw: "不通過", en: "Reject" },
   "{who} 通过了改群名「{name}」": { tw: "{who} 通過了改群名「{name}」", en: "{who} approved the rename {name}" },
   "{who} 没通过改群名「{name}」": { tw: "{who} 沒通過改群名「{name}」", en: "{who} rejected the rename {name}" },
+  // 全站设置 › 新群默认设置 (pages/ManageSettings.tsx).
+  "{who} 改了新群默认设置": { tw: "{who} 改了新群預設設定", en: "{who} changed the defaults for new groups" },
+  新群默认设置: { tw: "新群預設設定", en: "Defaults for new groups" },
+  "补建 {days} 天内 · 带朋友上限 {cap}": {
+    tw: "補建 {days} 天內 · 帶朋友上限 {cap}",
+    en: "Past events up to {days} days · up to {cap} friends",
+  },
+  "补建天数请填 1–3650": { tw: "補建天數請填 1–3650", en: "Enter 1–3650 days" },
+  "带朋友上限请填 0–10": { tw: "帶朋友上限請填 0–10", en: "Enter a friend limit from 0 to 10" },
+  可以补建几天内已经开始的活动: {
+    tw: "可以補建幾天內已經開始的活動",
+    en: "How many days back a started event can be added",
+  },
+  "群主和管理员补建以前打过的活动时，最早能补到多少天以前。": {
+    tw: "群主和管理員補建以前打過的活動時，最早能補到多少天以前。",
+    en: "How far back the Owner and admins can add events that were already played.",
+  },
+  每人每场最多带几位朋友: { tw: "每人每場最多帶幾位朋友", en: "Friends a member can bring to one event" },
+  "填 0 就是不能带朋友。": { tw: "填 0 就是不能帶朋友。", en: "0 means no friends." },
+  比分记录: { tw: "比分記錄", en: "Match scores" },
+  "新群一建好就打开比分记录。": {
+    tw: "新群一建好就開啟比分記錄。",
+    en: "A new group starts with match scores turned on.",
+  },
+  "只对以后新建的群有效，已经有的群不变。每个群的群主照样可以在自己群的设置里改。入群要不要审核，由申请建群的人在申请时选。":
+    {
+      tw: "只對以後新建的群有效，已經有的群不變。每個群的群主照樣可以在自己群的設定裡改。入群要不要審核，由申請建群的人在申請時選。",
+      en: "Only for groups made from now on; existing groups stay as they are. Each Owner can still change these in their own group's settings. Whether joining needs approval is chosen in the application for the group.",
+    },
+  "点赞时间请填 1–720 小时": { tw: "點讚時間請填 1–720 小時", en: "Enter 1–720 hours for likes" },
+  "点赞比例请填 1–100": { tw: "點讚比例請填 1–100", en: "Enter 1–100 for the share of likes" },
+  活动结束后几小时内可以点赞: { tw: "活動結束後幾小時內可以點讚", en: "Hours after an event that likes stay open" },
+  每人最多给百分之几的球友点赞: {
+    tw: "每人最多給百分之幾的球友點讚",
+    en: "Share of the players each member may like (%)",
+  },
 };

@@ -12,6 +12,7 @@ import {
   type AiPrices,
   type AiProvider,
 } from "../shared/ai";
+import { DEFAULT_LIKE_HOURS, DEFAULT_LIKE_PCT, LIKE_HOURS_MAX } from "../shared/rules";
 import { toPacific } from "../shared/time";
 import { badRequest } from "./http";
 
@@ -183,3 +184,76 @@ export function readPrices(v: unknown): { value: string; said: string } {
 }
 /** Read from the directory, for what is worked out there (管理). */
 export const pricesOf = async (db: D1Database) => sitePrices(await allSiteSettings(db));
+
+/*
+ * 新群默认设置 (the 管理 design, 「设新群的默认值」): what a group starts with in its own 设置, which its
+ * Owner changes there as before. Only a group made after a change gets it; 入群审核 is not here, as
+ * whoever applies for the group picks that in the application.
+ */
+export interface NewGroupDefaults {
+  /** 补建已开始的活动: how many days back. */
+  pastEventDays: number;
+  /** 带朋友上限 per member and event. */
+  friendCap: number;
+  /** 比分记录 on from the start. */
+  scoresOn: boolean;
+  /** 点赞: how many hours after an event, and the share of the players each may like, in %. */
+  likeHours: number;
+  likePct: number;
+}
+const DAYS_MAX = 3650;
+export const NEW_GROUP_DEFAULTS: NewGroupDefaults = {
+  pastEventDays: 183,
+  friendCap: 3,
+  scoresOn: false,
+  likeHours: DEFAULT_LIKE_HOURS,
+  likePct: DEFAULT_LIKE_PCT,
+};
+const whole = (v: string | undefined, min: number, max: number, or: number) => {
+  const n = Number(v);
+  return v && Number.isInteger(n) && n >= min && n <= max ? n : or;
+};
+export function newGroupDefaults(values: Record<string, string>): NewGroupDefaults {
+  return {
+    pastEventDays: whole(values.new_past_event_days, 1, 3650, NEW_GROUP_DEFAULTS.pastEventDays),
+    friendCap: whole(values.new_friend_cap, 0, 10, NEW_GROUP_DEFAULTS.friendCap),
+    scoresOn: values.new_scores_on ? values.new_scores_on === "1" : NEW_GROUP_DEFAULTS.scoresOn,
+    likeHours: whole(values.new_like_hours, 1, LIKE_HOURS_MAX, NEW_GROUP_DEFAULTS.likeHours),
+    likePct: whole(values.new_like_pct, 1, 100, NEW_GROUP_DEFAULTS.likePct),
+  };
+}
+/** As a form sent them: the settings to keep, and what they are in words. */
+export function readNewGroupDefaults(v: unknown): { values: Record<string, string>; said: string } {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const days = o.pastEventDays;
+  const cap = o.friendCap;
+  if (typeof days !== "number" || !Number.isInteger(days) || days < 1 || days > 3650)
+    throw badRequest(`补建天数请填 1–${DAYS_MAX}`);
+  if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 0 || cap > 10) throw badRequest("带朋友上限请填 0–10");
+  const scores = o.scoresOn === true;
+  const int = (n: unknown, min: number, max: number): n is number =>
+    typeof n === "number" && Number.isInteger(n) && n >= min && n <= max;
+  if (!int(o.likeHours, 1, LIKE_HOURS_MAX)) throw badRequest(`点赞时间请填 1–${LIKE_HOURS_MAX} 小时`);
+  if (!int(o.likePct, 1, 100)) throw badRequest("点赞比例请填 1–100");
+  return {
+    values: {
+      new_past_event_days: String(days),
+      new_friend_cap: String(cap),
+      new_scores_on: scores ? "1" : "0",
+      new_like_hours: String(o.likeHours),
+      new_like_pct: String(o.likePct),
+    },
+    said: `补建 ${days} 天内，带朋友上限 ${cap}，比分记录${scores ? "开" : "关"}，点赞 ${o.likeHours} 小时内、${o.likePct}%`,
+  };
+}
+/** The group's own settings a new group is given (newGroup.ts). */
+export function newGroupSettings(values: Record<string, string>): Record<string, string> {
+  const d = newGroupDefaults(values);
+  return {
+    past_event_days: String(d.pastEventDays),
+    friend_cap: String(d.friendCap),
+    scores_on: d.scoresOn ? "1" : "0",
+    like_hours: String(d.likeHours),
+    like_pct: String(d.likePct),
+  };
+}

@@ -13,7 +13,15 @@ import { addMessages, fmtDay, t, tk } from "../lang";
 import { signInError } from "./Account";
 import { ACTIVITY, Estimate, GroupFigures, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "./Figures";
 import { type Application, sizeText } from "./Groups";
-import { GroupLimit, SiteAi, SiteLimits, SitePrices, SiteSettings, SiteShortcut } from "./ManageSettings";
+import {
+  GroupLimit,
+  SiteAi,
+  SiteLimits,
+  SiteNewGroups,
+  SitePrices,
+  SiteSettings,
+  SiteShortcut,
+} from "./ManageSettings";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 
 /**
@@ -213,6 +221,8 @@ function SiteManage(props: { section?: string; id?: string }) {
       <SiteLimits {...page} />
     ) : id === "prices" ? (
       <SitePrices {...page} />
+    ) : id === "new-groups" ? (
+      <SiteNewGroups {...page} />
     ) : id === "shortcut" ? (
       <SiteShortcut {...page} />
     ) : (
@@ -1304,6 +1314,7 @@ const DID: Record<string, string> = {
   ai_models: tk("{who} 改了 AI 模型"),
   ai_cap: tk("{who} 改了 AI 上限"),
   ai_prices: tk("{who} 改了模型单价"),
+  new_groups: tk("{who} 改了新群默认设置"),
   ai_budget: tk("{who} 改了 AI 预算"),
   group_cap: tk("{who} 改了「{name}」的 AI 上限"),
   shortcut: tk("{who} 换了卡路里快捷指令"),
