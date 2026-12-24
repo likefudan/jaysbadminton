@@ -1346,7 +1346,7 @@ test("someone in more groups than Rally is given is told how many are not shown"
       events: [],
     },
   ];
-  await page.route("**/home.json", (r) => r.fulfill({ json: { groups, more: 3 } }));
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups, more: 3 } }));
   await page.goto("/groups");
   await expect(page.getByText("SBBC 羽毛球", { exact: true })).toBeVisible();
   await expect(page.getByText(/这里只显示其中一部分，还有 3 个没有显示/)).toBeVisible();
