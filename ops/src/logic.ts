@@ -1,6 +1,7 @@
 // The parts of the release site that need no network: sites, version order, which versions a site may
 // move to, the next version's name, and the signed cookies. Tested in test/ops.test.ts.
 import sitesJson from "../../sites.json";
+import { ICON_COLORS } from "../../src/shared/themes";
 import type { OpsUsers } from "./index";
 
 export interface Env {
@@ -48,7 +49,6 @@ export interface Site {
   groups?: boolean;
 }
 
-const COLORS: Record<string, string> = { blue: "#3d7bd9", green: "#3aa564", purple: "#9b7fa8" };
 export const MAIN_SITE = "jays";
 
 /**
@@ -66,7 +66,7 @@ export function sites(env: Pick<Env, "MAIN_SITE_DOMAIN" | "MAIN_SITE_MOVED">): S
         id: s.id,
         name: s.name,
         domain: s.domain,
-        color: COLORS[s.icon ?? ""] ?? "#e8664f",
+        color: ICON_COLORS[s.icon ?? ""] ?? "#e8664f",
         ...(s.groups && { groups: true }),
       })),
   ];

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { normalizeTheme, themeById } from "../shared/themes";
+import { ICON_COLORS, normalizeTheme, themeById } from "../shared/themes";
 import { toPacific } from "../shared/time";
 import { APPLE_PREFIX } from "./appleTokens";
 import { directory, groupsOf } from "./directory";
@@ -182,7 +182,9 @@ export async function hubGroups(env: Env, email: string, sub: string | null, app
     groups.map(async (g) => {
       try {
         const answer = await hubAnswer(await groupEnv(env, g), email, sub, apple);
-        return { slug: g.slug, color: themeById(normalizeTheme(g.theme)).swatch[0], ...answer };
+        // One that moved from a website of its own keeps the colour of its icon, as it had it there.
+        const color = ICON_COLORS[g.icon ?? ""] ?? themeById(normalizeTheme(g.theme)).swatch[0];
+        return { slug: g.slug, color, ...answer };
       } catch (err) {
         console.error("a group's answer to the 总入口 failed:", err);
         return null;
