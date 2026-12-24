@@ -81,8 +81,12 @@ const wipe = (site: Env, id: string) =>
     .catch((e) => console.error("removing a half-made group failed:", e));
 
 /** 建群 in one step (Ke Li 2026-12-24): the application says all that making the group takes. */
-export const applyForGroup = (site: Env, account: Account, body: Record<string, unknown>): Promise<Application> =>
-  apply(directory(site), account.id, body, ownerName(body));
+export const applyForGroup = (
+  site: Env,
+  account: Account,
+  body: Record<string, unknown>,
+  replace = false,
+): Promise<Application> => apply(directory(site), account.id, body, ownerName(body), replace);
 
 /**
  * Approves an application and makes its group at once: the group's database first, with its Owner, then

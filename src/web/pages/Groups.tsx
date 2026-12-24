@@ -6,6 +6,7 @@ import { groupNo } from "../../shared/groupNumber";
 import { checkPassword } from "../../shared/rules";
 import { DEFAULT_THEME, THEMES, type ThemeId } from "../../shared/themes";
 import { Field, LinkCard, useAction } from "../components";
+import { ask } from "../ask";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
 import { addMessages, t, tk } from "../lang";
@@ -215,7 +216,9 @@ function Join(props: { me: Home }) {
  */
 function Apply(props: { me: Home; onDone: () => void }) {
   const last = props.me.application;
-  const was = last?.status === "rejected" ? last : null;
+  // One that waits can be changed or taken back; one that was refused is where the next one starts.
+  const waits = last?.status === "pending" ? last : null;
+  const was = last?.status === "rejected" ? last : waits;
   const [groupName, setGroupName] = useState(was?.groupName ?? "");
   // The 群号 follows the name until it is typed itself.
   const [typed, setTyped] = useState(was?.groupSlug ?? "");
@@ -233,7 +236,11 @@ function Apply(props: { me: Home; onDone: () => void }) {
   async function submit(e: Event) {
     e.preventDefault();
     const form = { groupName, slug, theme, approval, username, place, size, intro, agreed };
-    if (await run(() => api("/api/groups/apply", form))) props.onDone();
+    if (await run(() => api("/api/groups/apply", waits ? { ...form, replace: true } : form))) props.onDone();
+  }
+  async function takeBack() {
+    if (!(await ask(t("撤回「{name}」的建群申请？群号不再为你留着。", { name: waits!.groupName })))) return;
+    if (await run(() => api("/api/groups/apply/withdraw", {}))) props.onDone();
   }
   const swatch = THEMES.find((x) => x.id === theme)!.swatch;
   return (
@@ -243,11 +250,17 @@ function Apply(props: { me: Home; onDone: () => void }) {
       back={backFrom(props.me)}
       tabs={tabsOf(props.me, "me")}
     >
-      {was && (
+      {waits ? (
         <div class="muted small rl-note">
-          <p>{t("上次申请的「{name}」没有通过，改好以后可以再提交。", { name: was.groupName })}</p>
-          <Said a={was} />
+          <p>{t("「{name}」的申请正在审核。可以改好重新提交，也可以撤回。", { name: waits.groupName })}</p>
         </div>
+      ) : (
+        was && (
+          <div class="muted small rl-note">
+            <p>{t("上次申请的「{name}」没有通过，改好以后可以再提交。", { name: was.groupName })}</p>
+            <Said a={was} />
+          </div>
+        )
       )}
       <form onSubmit={submit}>
         <div class="card">
@@ -355,8 +368,13 @@ function Apply(props: { me: Home; onDone: () => void }) {
         </div>
         <Oops error={error} />
         <button type="submit" class="button block" disabled={busy || !groupName.trim() || !slug || !!problem}>
-          {busy ? t("提交中…") : t("提交申请")}
+          {busy ? t("提交中…") : waits ? t("重新提交") : t("提交申请")}
         </button>
+        {waits && (
+          <button type="button" class="button secondary block" disabled={busy} onClick={takeBack}>
+            {t("撤回申请")}
+          </button>
+        )}
       </form>
     </Screen>
   );

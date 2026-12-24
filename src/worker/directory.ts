@@ -3,6 +3,7 @@ import { now } from "./db";
 import type { Env } from "./env";
 import { DIRECTORY_NAME, groupDb } from "./groupDb";
 import { badRequest, HttpError, str } from "./http";
+import { forgetGroup } from "./knownGroups";
 
 /*
  * The directory of all groups, for one website that holds every group (Ke Li 2026-12-23): accounts,
@@ -116,19 +117,38 @@ const groupName = (v: unknown) => text(v, GROUP_NAME_MAX, "请填写群名称", 
  * the caller has checked (newGroup.ts applyForGroup). Without it: an application as they were before, saying only what the reviewer reads, whose group its
  * applicant makes after the approval (createGroup). The pages send none of those any more.
  */
+/** The application of this account that waits, unless its group is being made this moment. */
+const WAITING = "account_id = ? AND status = 'pending' AND (making_at IS NULL OR making_at < ?)";
+const makingSince = () => new Date(Date.now() - MAKING_MS).toISOString();
+
+/** Takes back one's own application while it waits: gone, and its 群号 free again. Null when none waits. */
+export const withdraw = (db: D1Database, accountId: string): Promise<Application | null> =>
+  db
+    .prepare(`DELETE FROM applications WHERE ${WAITING} RETURNING *`)
+    .bind(accountId, makingSince())
+    .first<Application>();
+
+/** `replace`: in place of the one of theirs that waits, which goes as this one is taken, or stays. */
 export async function apply(
   db: D1Database,
   accountId: string,
   body: Record<string, unknown>,
   username?: string,
+  replace = false,
 ): Promise<Application> {
   const name = groupName(body.groupName);
   const slug = username ? str(body.slug).trim() : null;
+  const old = replace
+    ? await db
+        .prepare(`SELECT id FROM applications WHERE ${WAITING}`)
+        .bind(accountId, makingSince())
+        .first<number>("id")
+    : null;
   if (slug !== null) {
     const problem = slugProblem(slug);
     if (problem) throw badRequest(problem);
     if (!isTheme(body.theme)) throw badRequest("请选择群的颜色");
-    if (!(await slugFree(db, slug))) throw badRequest(SLUG_TAKEN);
+    if (!(await slugFree(db, slug, old))) throw badRequest(SLUG_TAKEN);
   }
   const place = text(body.place, PLACE_MAX, "请填写在哪里打球", `打球的地方最多 ${PLACE_MAX} 个字`);
   const intro = text(body.intro, INTRO_MAX, "请介绍一下你的群", `介绍最多 ${INTRO_MAX} 个字`);
@@ -136,7 +156,7 @@ export async function apply(
   if (!size) throw badRequest("请选择大概多少人");
   let sent: Application | null;
   try {
-    sent = await db
+    const insert = db
       .prepare(
         `INSERT INTO applications (account_id, group_name, place, size, intro, applied_at, slug, theme, approval, username)
          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM applications WHERE status = 'pending') < ?
@@ -154,8 +174,16 @@ export async function apply(
         username ? (body.approval === false ? 0 : 1) : null,
         username ?? null,
         MAX_WAITING,
-      )
-      .first<Application>();
+      );
+    if (old === null) sent = await insert.first<Application>();
+    else {
+      // One step: the old one goes only if the new one is taken.
+      const [, made] = await db.batch<Application>([
+        db.prepare("DELETE FROM applications WHERE id = ? AND status = 'pending'").bind(old),
+        insert,
+      ]);
+      sent = made!.results[0] ?? null;
+    }
   } catch (err) {
     // Two indexes: one open application an account, and a 群号 held by one that waits.
     if (String(err).includes("applications.slug")) throw badRequest(SLUG_TAKEN);
@@ -236,10 +264,14 @@ export const removeReviewer = (db: D1Database, email: unknown) =>
 
 // Addresses the website may want for itself, and the groups that have sites of their own today.
 const RESERVED = new Set(
-  "admin api app apply assets auth badminton create dev group groups help hub login me new privacy rally root staging support terms test www jays jay sbbc bewithyou coco".split(
-    " ",
-  ),
+  (
+    "admin api app apply assets auth badminton create dev group groups help hub login me new privacy rally root staging support terms test www jays jay sbbc bewithyou coco " +
+    "about account accounts billing contact email event events home join legal logout mail manage manager moderator news null official owner " +
+    "pay payment payments public review reviewer security settings signin signup staff status system team undefined user users"
+  ).split(" "),
 );
+// Nor one that reads as the website's own voice: "rally-support", "sunnyvale-official".
+const OURS = /^(rally|official|admin|support|staff)-|-(official|admin|support|staff)$/;
 
 /**
  * What is wrong with a new group's 群号 (its address, /g/<slug>, and what one types to join it), or null:
@@ -249,7 +281,7 @@ const RESERVED = new Set(
 export function slugProblem(slug: string): string | null {
   if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(slug)) return "群号只能用小写字母、数字和中间的 -，并以字母开头";
   if (slug.length < 4 || slug.length > 30) return "群号要 4 到 30 个字符";
-  return RESERVED.has(slug) ? SLUG_TAKEN : null;
+  return RESERVED.has(slug) || OURS.test(slug) ? SLUG_TAKEN : null;
 }
 const SLUG_TAKEN = "这个群号已经有人用了，请换一个";
 
@@ -337,6 +369,8 @@ export async function createGroup(
     ]);
     const group = made!.results[0];
     if (!group) throw badRequest("要先申请并通过审核才能建群");
+    // Its address may have been tried before it was a group: the Worker looks again.
+    forgetGroup(group);
     return group;
   } catch (err) {
     if (String(err).includes("UNIQUE")) throw badRequest(SLUG_TAKEN);
@@ -520,8 +554,12 @@ export async function suspendGroup(
   reason: string | null = null,
 ): Promise<void> {
   const done = await db
-    .prepare("UPDATE groups SET suspended_at = ?, suspended_by = ?, suspended_reason = ? WHERE slug = ? RETURNING id")
+    .prepare(
+      "UPDATE groups SET suspended_at = ?, suspended_by = ?, suspended_reason = ? WHERE slug = ? RETURNING slug, old_host",
+    )
     .bind(stop ? now() : null, stop ? by : null, stop ? reason : null, slug)
-    .first();
+    .first<{ slug: string; old_host: string | null }>();
   if (!done) throw new HttpError(404, "not_found", "找不到这个群");
+  // This Worker stops or opens it at once; the others within a minute (knownGroups.ts).
+  forgetGroup(done);
 }

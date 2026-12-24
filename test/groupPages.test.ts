@@ -222,6 +222,18 @@ describe("applying to start a group, and deciding it", () => {
     expect(busy).toMatchObject({ activity: "active", figures: { came: 5 } });
     expect(busy.figures).not.toHaveProperty("unpaid");
     expect((await boss("/all/busy")).data.figures).toMatchObject({ came: 5, unpaid: 2 });
+    // The rise is said on the group's page to who runs the website; 知道了 takes it off what waits, for the month.
+    expect(busy).not.toHaveProperty("rising");
+    expect((await boss("/all/busy")).data.rising).toBe(true);
+    expect((await boss("/all/calm")).data.rising).toBe(false);
+    expect((await lily("/all/busy/rising-seen", {})).status).toBe(403);
+    expect((await boss("/all/busy/rising-seen", {})).status).toBe(200);
+    expect((await boss("/all/busy")).data.rising).toBe(false);
+    expect((await boss("/manage")).data.rising).toEqual([]);
+    expect((await boss("")).data.waiting).toBe(0);
+    // Next month's rise comes up again.
+    await db.prepare("UPDATE site_settings SET value = ? WHERE key = 'rising_seen'").bind('{"busy":"2020-01"}').run();
+    expect((await boss("/manage")).data.rising).toMatchObject([{ slug: "busy" }]);
 
     const { id } = (await kevin("/apply", { ...FORM, place: "milpitas 附近" })).data;
     const near = (await lily(`/applications/${id}`)).data.nearby;

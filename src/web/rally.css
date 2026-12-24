@@ -574,6 +574,12 @@
   background: var(--acc-soft);
   color: var(--acc-ink);
 }
+/* The chip stays small; what a finger hits is 44px high. */
+.hub-mng::after {
+  content: "";
+  position: absolute;
+  inset: -9px -6px;
+}
 .hub-do {
   flex: none;
   color: var(--acc-ink);

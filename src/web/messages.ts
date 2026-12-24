@@ -1406,6 +1406,17 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   排行榜: { tw: "排行榜", en: "Leaderboard" },
   // The bottom tab bar of the app added to the home screen (AppTabs.tsx); 管理 is on the 管理页 too.
   活动: { tw: "活動", en: "Events" },
+  // The stopped group's page, for its Owner (pages/Stopped.tsx), and the admin pages' 导出数据.
+  "你是群主，停用期间仍然可以导出这个群的资料：": {
+    tw: "你是群主，停用期間仍然可以匯出這個群的資料：",
+    en: "You're the Owner: while the group is stopped you can still export its data:",
+  },
+  结算: { tw: "結算", en: "Settle" },
+  应付款: { tw: "應付款", en: "Amounts due" },
+  付款明细: { tw: "付款明細", en: "Payment details" },
+  成员: { tw: "成員", en: "Members" },
+  待确认收款: { tw: "待確認收款", en: "Payments to confirm" },
+  场馆: { tw: "場館", en: "Venue" },
   我的: { tw: "我的", en: "Me" },
   管理: { tw: "管理", en: "Manage" },
   "没有网络，显示的是 {time} 的内容": {

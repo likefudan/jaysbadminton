@@ -1,7 +1,8 @@
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { accountFor, apply, createGroup, decide, directory } from "../src/worker/directory";
+import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
+import { knownCount, knownGroup } from "../src/worker/knownGroups";
 import { withStore } from "../src/worker/groupDb";
 import { groupEnv, groupRequest, objectEnv, objectName } from "../src/worker/groupEnv";
 import type { Env } from "../src/worker/env";
@@ -176,6 +177,72 @@ describe("groups on one website", () => {
     expect(kept).toEqual({ eventId: 7, group: groups.north!.id });
     expect((await objectEnv(env, groups.north!.id))!.SITE_ORIGIN).toMatch(/\/g\/north$/);
     expect(await objectEnv(env, "gone")).toBeUndefined();
+  });
+
+  it("leave the website's own address to the website: beside Rally it answers for no group", async () => {
+    const beside = { ...root, ASSETS, HUB_ORIGIN: ORIGIN, SUPER_ADMIN_EMAIL: "boss@x.co" } as Env;
+    const at = (path: string, init: RequestInit = {}) =>
+      worker.fetch(new Request(`${ORIGIN}${path}`, { redirect: "manual", ...init }), beside, {
+        waitUntil: () => {},
+      } as unknown as ExecutionContext);
+    // What a group answers has no group there: asking sets nothing up and finds nothing.
+    for (const path of [
+      "/api/public/home",
+      "/api/public/admin-setup",
+      "/api/public/events/26-0101",
+      "/api/auth/register",
+      "/api/auth/link",
+      "/api/m/session",
+      "/api/admin/google/members",
+      "/api/developer/session",
+      "/export/k/all.json",
+    ]) {
+      const res = await at(path, path.startsWith("/api/auth/") ? { method: "POST", body: "{}" } : {});
+      expect([path, res.status]).toEqual([path, 404]);
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe("not_found");
+    }
+    // The website's own goes on: who is signed in, 我的群, signing in, and what looks after it.
+    expect((await at("/api/public/site")).status).toBe(200);
+    expect((await at("/api/auth/session")).status).toBe(200);
+    expect((await at("/api/health")).status).toBe(200);
+    expect((await at("/api/groups")).status).toBe(401);
+    expect((await at("/api/auth/google")).status).toBe(302);
+    // Each group under it answers as before, and so does a website that is one group.
+    expect((await at("/g/north/api/public/home")).status).toBe(200);
+    expect((await get("/api/public/home")).status).toBe(200);
+    // Crawlers are told about the groups' pages there.
+    const robots = await (await at("/robots.txt")).text();
+    expect(robots).toContain("Disallow: /g/*/api/");
+    expect(robots).toContain("Disallow: /groups");
+    expect(robots).not.toContain("Disallow: /\n");
+    expect(await (await get("/robots.txt")).text()).not.toContain("/g/");
+  });
+
+  it("are remembered for a while, not for ever, and looked up again once made or stopped", async () => {
+    const db = directory(env);
+    const before = knownCount();
+    // An address that is no group is remembered, so the directory isn't asked each time...
+    expect(await groupRequest(new Request(`${ORIGIN}/g/east/me`), root)).toBeNull();
+    expect(knownCount()).toBe(before + 1);
+    // ...and found the moment the group is made, here.
+    const a = await accountFor(db, { provider: "google", sub: "owner-east", email: "east@x.co", name: "east" });
+    await decide(
+      db,
+      (await apply(db, a.id, { groupName: "east", place: "x", size: "10-30", intro: "x" })).id,
+      true,
+      "b",
+    );
+    await createGroup(db, a.id, { name: "群 east", slug: "east", theme: "minimal-coral" });
+    expect((await groupRequest(new Request(`${ORIGIN}/g/east/me`), root))?.env.GROUP).toMatchObject({ slug: "east" });
+    // Stopped, it is stopped at once.
+    await suspendGroup(db, "east", true, "boss@x.co", "x");
+    expect((await groupRequest(new Request(`${ORIGIN}/g/east/me`), root))?.env.GROUP?.suspended).toBeTruthy();
+    await suspendGroup(db, "east", false);
+    expect((await groupRequest(new Request(`${ORIGIN}/g/east/me`), root))?.env.GROUP?.suspended).toBeFalsy();
+    // However many addresses are tried, only so many are kept.
+    for (let i = 0; i < 5100; i++) await knownGroup(`nobody-${i}`, async () => null);
+    expect(knownCount()).toBeLessThanOrEqual(5000);
+    expect((await groupRequest(new Request(`${ORIGIN}/g/north/me`), root))?.env.GROUP).toMatchObject({ slug: "north" });
   });
 
   it("are not looked for on a website without them", async () => {

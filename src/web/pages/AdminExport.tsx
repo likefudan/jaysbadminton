@@ -4,17 +4,7 @@ import { Card, CopyButton, Load, useAction } from "../components";
 import { useApi } from "../hooks";
 import { t, tx, fmtInstant } from "../i18n";
 import { ask } from "../ask";
-
-const FILES = [
-  ["events", t("活动")],
-  ["registrations", t("报名")],
-  ["settlements", t("结算")],
-  ["payments", t("应付款")],
-  ["receipts", t("付款明细")],
-  ["members", t("成员")],
-  ["inbound", t("待确认收款")],
-  ["locations", t("场馆")],
-] as const;
+import { EXPORT_FILES } from "../exportFiles";
 
 /** CSV downloads, available any time. */
 export function ExportCard(props: { base: string }) {
@@ -22,9 +12,9 @@ export function ExportCard(props: { base: string }) {
     <Card title={t("导出数据")}>
       <p class="muted small">{t("金额为美元，时间为太平洋时间。")}</p>
       <div class="downloads">
-        {FILES.map(([name, label]) => (
+        {EXPORT_FILES.map(([name, label]) => (
           <a key={name} class="button secondary" href={`${props.base}/export/${name}.csv`} download>
-            {label}
+            {t(label)}
           </a>
         ))}
       </div>

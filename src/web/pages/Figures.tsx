@@ -93,7 +93,20 @@ export const Share = (props: { name: string; value: string; part: number }) => (
 );
 
 /** Money by month; tokens where no model used has a price. */
-export function MonthBars({ ai, prices }: { ai: AiMonth[]; prices?: AiPrices }) {
+/** A lone month's bar says little: the months before it are drawn empty beside it, three in all. */
+function withEarlier(ai: AiMonth[]): AiMonth[] {
+  const first = ai[0];
+  if (!first || ai.length >= 3) return ai;
+  const [y, m] = first.month.split("-").map(Number) as [number, number];
+  const earlier = Array.from({ length: 3 - ai.length }, (_, i) => {
+    const at = new Date(Date.UTC(y, m - 1 - (3 - ai.length - i), 1));
+    return { month: at.toISOString().slice(0, 7), photos: 0, used: [] };
+  });
+  return [...earlier, ...ai];
+}
+
+export function MonthBars({ ai: months, prices }: { ai: AiMonth[]; prices?: AiPrices }) {
+  const ai = withEarlier(months);
   const spent = ai.map((m) => spentOn(m.used, prices));
   const priced = spent.some((s) => s.cost);
   return (
@@ -102,7 +115,15 @@ export function MonthBars({ ai, prices }: { ai: AiMonth[]; prices?: AiPrices }) 
         const cost = spent[i]!.cost ?? 0;
         return {
           n: priced ? cost : spent[i]!.tokens,
-          label: !priced ? short(spent[i]!.tokens) : cost >= 10 ? `$${many(Math.round(cost))}` : usd(cost),
+          // Nothing is written over a month drawn only to stand beside the others.
+          label:
+            i < ai.length - months.length
+              ? ""
+              : !priced
+                ? short(spent[i]!.tokens)
+                : cost >= 10
+                  ? `$${many(Math.round(cost))}`
+                  : usd(cost),
           under: month(Number(m.month.slice(5))),
         };
       })}

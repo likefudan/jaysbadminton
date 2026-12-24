@@ -1896,6 +1896,9 @@ adminEventRoutes.post("/events/:id/dunning", async (c) => {
 adminEventRoutes.get("/export/:file", async (c) => {
   const m = /^([a-z]+)\.csv$/.exec(c.req.param("file"));
   if (!m || !isTable(m[1]!)) throw badRequest("没有这个表");
+  // From a stopped group only its Owner takes the data along.
+  if (c.env.GROUP?.suspended && !can(c.get("actor").role, "owner"))
+    throw new HttpError(403, "group_stopped", "这个群已经停用，有问题请联系网站维护者");
   const t = await TABLES[m[1]!].build(c.env);
   const name = `${t.title}-${new Date().toISOString().slice(0, 10)}.csv`;
   const csv = toCsv(t);

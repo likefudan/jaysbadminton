@@ -228,7 +228,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   链接无效: { tw: "連結無效", en: "Invalid link" },
   "这个管理链接已失效。": { tw: "這個管理連結已失效。", en: "This admin link no longer works." },
   收款: { tw: "收款", en: "Payments" },
-  成员: { tw: "成員", en: "Members" },
   管理页登录: { tw: "管理頁登入", en: "Admin sign-in" },
   群主登录: { tw: "群主登入", en: "Owner sign-in" },
   "当前登录的 Google 账号 {email} 不是群主绑定的账号，也不是管理员或组织者。": {
@@ -527,7 +526,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   "备注（选填）": { tw: "備註（選填）", en: "Notes (optional)" },
   最近的场馆: { tw: "最近的場館", en: "Recent venues" },
   "从最近的场馆中删除「{name}」": { tw: "從最近的場館中刪除「{name}」", en: 'Remove "{name}" from recent venues' },
-  场馆: { tw: "場館", en: "Venue" },
   "✓ 已报名，带 {n} 人": { tw: "✓ 已報名，帶 {n} 人", en: "✓ Signed up, +{n}" },
   "✓ 已报名": { tw: "✓ 已報名", en: "✓ Signed up" },
   "没报名，带 {n} 人": { tw: "沒報名，帶 {n} 人", en: "Not signed up, bringing {n}" },
@@ -958,10 +956,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "只在場地變更、時間臨時調整等緊急情況使用。修改後請在微信群裡通知大家。",
     en: "Only for emergencies such as a venue change or a last-minute time change. Let everyone know in the WeChat group afterwards.",
   },
-  结算: { tw: "結算", en: "Settle" },
-  应付款: { tw: "應付款", en: "Amounts due" },
-  付款明细: { tw: "付款明細", en: "Payment details" },
-  待确认收款: { tw: "待確認收款", en: "Payments to confirm" },
   导出数据: { tw: "匯出資料", en: "Export data" },
   "金额为美元，时间为太平洋时间。": {
     tw: "金額為美元，時間為太平洋時間。",

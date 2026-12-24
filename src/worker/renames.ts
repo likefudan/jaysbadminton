@@ -3,6 +3,7 @@ import { directory, type Group, reviewers } from "./directory";
 import { now, setSetting } from "./db";
 import type { Env } from "./env";
 import { groupDb } from "./groupDb";
+import { forgetGroup } from "./knownGroups";
 import { badRequest } from "./http";
 import { superAdmin } from "./manage";
 
@@ -104,13 +105,15 @@ export async function decideRename(
     .bind(yes ? "approved" : "rejected", now(), by, note, id)
     .first<Rename>();
   if (!r) throw badRequest("这个改名申请已经处理过了，或者群主又改了，请刷新页面");
-  const g = await db.prepare("SELECT slug, number FROM groups WHERE id = ?").bind(r.group_id).first<{
+  const g = await db.prepare("SELECT slug, number, old_host FROM groups WHERE id = ?").bind(r.group_id).first<{
     slug: string;
     number: number | null;
+    old_host: string | null;
   }>();
   if (yes) {
     await setSetting(groupDb(env.GROUPS!, r.group_id), "site_title", r.new_name).run();
     await db.prepare("UPDATE groups SET name = ? WHERE id = ?").bind(r.new_name, r.group_id).run();
+    if (g) forgetGroup(g);
   }
   return { ...r, slug: g?.slug ?? "", number: g?.number ?? null };
 }
