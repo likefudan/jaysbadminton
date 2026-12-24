@@ -13,6 +13,7 @@ import d0011 from "../../migrations-directory/0011_site_admins.sql";
 import d0012 from "../../migrations-directory/0012_one_step.sql";
 import d0013 from "../../migrations-directory/0013_account_look.sql";
 import d0014 from "../../migrations-directory/0014_manage_pins.sql";
+import d0015 from "../../migrations-directory/0015_account_lang.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -154,4 +155,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0012_one_step.sql", d0012],
   ["0013_account_look.sql", d0013],
   ["0014_manage_pins.sql", d0014],
+  ["0015_account_lang.sql", d0015],
 ];
