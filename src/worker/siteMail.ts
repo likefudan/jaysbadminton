@@ -3,6 +3,7 @@
 // (accounts.lang, noted with every signed-in request in routes/groups.ts). Someone whose language is
 // not known gets Simplified Chinese, as everyone did before. A group's own emails (sign-up approved,
 // the 安全 PIN's code, appointments) are not here.
+import { MAINTAINER_CONTACT } from "../shared/contact";
 import type { SiteLang } from "../shared/rules";
 import { KEPT_DAYS as KEPT } from "../shared/groupEnd";
 import { isSiteLang } from "../shared/rules";
@@ -311,5 +312,21 @@ export const pinCodeMail: In<{ code: string; minutes: number; link: string }> = 
   en: (p) => ({
     subject: "Your code for setting the admin PIN",
     text: `Your code is ${p.code}. It works for ${p.minutes} minutes.\n\nEnter it in Manage (${p.link}) to set a new admin PIN: 6 digits, asked for when you stop a group, name a reviewer or change the site settings. Don't share the code with anyone.\n\nIf this wasn't you, ignore this email. The PIN stays as it is.`,
+  }),
+};
+
+/** An announcement to every group's Owner: the words are the sender's, as written; only what is around them follows the reader. */
+export const announceMail: In<{ subject: string; text: string }> = {
+  "zh-CN": (p) => ({
+    subject: `Rally约球公告：${p.subject}`,
+    text: `${p.text}\n\n——\n这是 Rally约球 发给每位群主的公告。有问题请写信给网站维护者：${MAINTAINER_CONTACT}`,
+  }),
+  "zh-TW": (p) => ({
+    subject: `Rally約球公告：${p.subject}`,
+    text: `${p.text}\n\n——\n這是 Rally約球 發給每位群主的公告。有問題請寫信給網站維護者：${MAINTAINER_CONTACT}`,
+  }),
+  en: (p) => ({
+    subject: `Badminton Rally announcement: ${p.subject}`,
+    text: `${p.text}\n\n--\nBadminton Rally sent this announcement to the Owner of every group. Questions go to the site maintainer: ${MAINTAINER_CONTACT}`,
   }),
 };

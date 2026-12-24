@@ -215,7 +215,8 @@ export type Did =
   | "new_groups"
   | "group_cap"
   | "shortcut"
-  | "pin";
+  | "pin"
+  | "announce";
 
 export const log = (db: D1Database, by: string, what: Did, subject: string, detail: string | null = null) =>
   db
