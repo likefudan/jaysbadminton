@@ -1610,7 +1610,7 @@ function Announce({ home }: At) {
                 <>
                   <Head title={t("发过的公告")} />
                   {a.past.map((p) => (
-                    <div class="card" key={p.id}>
+                    <div class="card rl-past" key={p.id}>
                       <h3>{p.subject}</h3>
                       <p class="muted">{dayTime(p.at)}</p>
                       <p class="rl-said rl-lines">{p.text}</p>

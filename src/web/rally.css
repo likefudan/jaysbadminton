@@ -128,6 +128,10 @@
 .rl-lines {
   white-space: pre-wrap;
 }
+.rl-past h3,
+.rl-past p {
+  margin: 0 0 4px;
+}
 .rl-lock {
   margin: 16px 0 0;
   padding: 14px 16px;
