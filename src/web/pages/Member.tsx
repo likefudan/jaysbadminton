@@ -54,7 +54,9 @@ import { SportHeat, SportSpend } from "../SportMe";
 import { toPacific } from "../../shared/time";
 import { InstallPrompt } from "../Install";
 import { PushPrompt } from "../Push";
-import { GoogleLink } from "./Account";
+import { GoogleLink, Logout } from "./Account";
+import { useAppTabs } from "../AppTabs";
+import { LanguageRow, LooksRow } from "../OwnSettings";
 import { LotteryCard } from "../Lottery";
 import { t, tk, tx } from "../i18n";
 import { ask } from "../ask";
@@ -183,6 +185,8 @@ export function MemberProfilePage(props: { token?: string }) {
   useEffect(() => {
     if (boardsLink) history.replaceState(history.state, "", location.pathname);
   }, [boardsLink]);
+  const tabs = useAppTabs();
+  const [session] = useApi<{ email: string | null }>("/api/auth/session");
   const [open, setOpen] = useState<"spend" | "activity" | "calories" | "avatar" | null>(null);
   const close = () => setOpen(null);
   const p = profile.state === "ok" ? profile.data : null;
@@ -269,6 +273,23 @@ export function MemberProfilePage(props: { token?: string }) {
             <AccountList me={m} profile={p} base={base} onChange={reload} />
             <SectionTitle>{t("设置")}</SectionTitle>
             <AppSettingsList me={m} base={base} home={home} boards={boardsLink} onChange={reload} />
+            {/* What the top bar's picture and 文A held (Ke Li 2026-12-24): one's own look and language,
+                the account and the way out, for whoever has the tabs at the bottom. */}
+            {tabs?.includes("me") && !props.token && (
+              <>
+                <section class="card set-list bare">
+                  <LooksRow />
+                  <LanguageRow />
+                </section>
+                <SectionTitle>{t("账号")}</SectionTitle>
+                <section class="card own-account">
+                  {session.state === "ok" && session.data.email && (
+                    <p class="muted small">{t("用 Google 账号登录：{email}", { email: session.data.email })}</p>
+                  )}
+                  <Logout />
+                </section>
+              </>
+            )}
             {props.token && <GoogleLink token={props.token} />}
             {open === "spend" && s && (
               <Panel title={t("我的花费")} label={t("我的花费")} onClose={close}>

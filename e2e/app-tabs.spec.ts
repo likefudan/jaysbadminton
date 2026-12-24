@@ -145,10 +145,6 @@ test("the bars slide away while reading down and come back going up", async ({ p
   await shown();
   await page.evaluate(() => window.scrollTo(0, 800));
   await expect(html).toHaveClass(/bars-away/);
-  // The top bar stays while its menu is open.
-  await page.getByRole("button", { name: /Google 账号/ }).evaluate((b) => b.setAttribute("aria-expanded", "true"));
-  await expect(topbar).toBeInViewport();
-  await page.getByRole("button", { name: /Google 账号/ }).evaluate((b) => b.setAttribute("aria-expanded", "false"));
   // Back near the top they always show.
   await page.evaluate(() => window.scrollTo(0, 0));
   await shown();
@@ -173,24 +169,35 @@ test("those who run events get a 管理 tab instead of 切换为管理员", asyn
   const tabs = page.getByRole("navigation", { name: "主导航" });
   await expect(tabs.getByRole("link")).toHaveText(["活动", "排行榜", "我的", "管理"]);
   await expect(tabs.getByRole("link", { name: "管理" })).toHaveAttribute("href", "/admin/google");
-  await page.getByRole("button", { name: /Google 账号/ }).click();
   await expect(page.getByRole("link", { name: "切换为管理员" })).toHaveCount(0);
-  if (SHOTS) {
-    await page.keyboard.press("Escape");
-    await page.screenshot({ path: `${SHOTS}/3-manager.png` });
-  }
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-manager.png` });
 });
 
-/** The tabs are the only way around in the app: the avatar menu keeps just 外观 and 退出登录 (Ke Li 2026-11-17). */
-test("in the home-screen app the avatar menu has no page links", async ({ page }) => {
+/**
+ * With the tabs, the top bar has nothing at its end (Ke Li 2026-12-24: no Google picture, 「我的」 is
+ * where the account is): 外观, 语言, the account and the way out are rows under 我的.
+ */
+test("with the tabs the top bar is bare, and 我的 has 外观, 语言 and the way out", async ({ page }) => {
   await signedIn(page, { app: true });
   await page.goto("/me");
-  await page.getByRole("button", { name: /Google 账号/ }).click();
-  const menu = page.getByRole("region", { name: "Google 账号信息" });
-  await expect(menu.getByRole("button", { name: "外观" })).toBeVisible();
-  await expect(menu.getByRole("button", { name: "退出登录" })).toBeVisible();
-  await expect(menu.getByRole("link")).toHaveCount(0);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/menu-app.png` });
+  await expect(page.locator(".ev-card").first()).toBeVisible();
+  const bar = page.getByRole("banner");
+  await expect(bar.getByRole("button")).toHaveCount(0);
+  await expect(bar.getByRole("link")).toHaveCount(1);
+  expect((await bar.boundingBox())!.height).toBe(56);
+
+  await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "我的" }).click();
+  await expect(page.getByText("用 Google 账号登录：x@example.com")).toBeVisible();
+  await expect(page.getByRole("button", { name: "退出 Google 登录" })).toBeVisible();
+  await page.getByRole("button", { name: "外观" }).click();
+  await expect(page.getByRole("dialog", { name: "外观" })).toBeVisible();
+  await page.goBack();
+  await page.getByRole("button", { name: "语言" }).click();
+  await page.getByRole("radio", { name: "English" }).click();
+  await expect(page.getByRole("button", { name: "Language" })).toBeVisible();
+  // The footer under 我的 no longer repeats 外观.
+  await expect(page.locator(".legal-links").getByRole("button")).toHaveCount(0);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/me-account.png` });
 });
 
 test("in a browser the avatar menu keeps its page links", async ({ page }) => {

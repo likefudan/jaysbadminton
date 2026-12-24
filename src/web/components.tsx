@@ -1,9 +1,12 @@
-import { AppGroupsButton } from "./AppShell";
+import { useAppGroupName } from "./AppShell";
+import { BASE } from "./base";
+import { GroupSwitch } from "./GroupSwitch";
+import { appWidgets, capApp } from "./native";
 import type { AccessibleInputHTMLAttributes, ComponentChildren, HTMLInputTypeAttribute } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Loaded } from "./hooks";
 import { AppearanceSheet } from "./Appearance";
-import { useSiteIcon, useSiteTitle, useSponsor, useStaging } from "./site";
+import { useRally, useSiteIcon, useSiteTitle, useSponsor, useStaging } from "./site";
 import { DeveloperSwitch } from "./DeveloperTools";
 import { GoogleAccount } from "./GoogleAccount";
 import { AppTabs, tabOf, useAppTabs } from "./AppTabs";
@@ -13,11 +16,10 @@ import { isAdminPath, t, tm, tx } from "./i18n";
 import { fmtInstant } from "./lang";
 import { useStaleAt } from "./offline";
 import { LangSwitch } from "./LangSwitch";
-import { useMemberSession } from "./hooks";
+import { useApi, useMemberSession } from "./hooks";
 import { inWeChat, WeChatBanner, WeChatSheet } from "./WeChat";
 import { type PageProps, SportPage } from "./SportShell";
 import { sportUi } from "./sport";
-import { appWidgets } from "./native";
 import { WidgetFeed } from "./WidgetFeed";
 
 /** Every page: in the new look (运动风, sport.ts) its own shell, otherwise the website's as before. */
@@ -53,6 +55,12 @@ function ClassicPage(props: {
   const admin = isAdminPath(path);
   const tabs = useAppTabs();
   const staleAt = useStaleAt();
+  // The group's name is the way to one's other groups and back to Rally: in the app, and for
+  // whoever is signed in to a group beside Rally.
+  const rally = useRally();
+  const [session] = useApi<{ signedIn: boolean }>(rally && BASE ? "/api/auth/session" : "");
+  useAppGroupName(site);
+  const switcher = capApp() || (rally && !!BASE && session.state === "ok" && session.data.signedIn);
   useBarsAway(path);
   useEffect(() => {
     document.title = props.title === site ? site : `${props.title} · ${site}`;
@@ -68,11 +76,20 @@ function ClassicPage(props: {
           {t("没有网络，显示的是 {time} 的内容", { time: keptTime(staleAt) })}
         </div>
       )}
-      <TopBar name={site} logo={staging ? "logo logo-staging" : icon ? `logo logo-${icon}` : "logo"}>
-        <AppGroupsButton siteName={site} />
-        {!admin && !SIGN_IN_PAGES.test(path) && <TopSignIn />}
-        <GoogleAccount onAppearance={() => setLooks(true)} onShown={setAvatar} />
-        <LangSwitch />
+      <TopBar
+        name={site}
+        logo={staging ? "logo logo-staging" : icon ? `logo logo-${icon}` : "logo"}
+        switcher={switcher}
+      >
+        {/* With the tabs at the bottom, 我的 has the account, 外观 and 语言 (Ke Li 2026-12-24): the bar
+            keeps them only for who has no such tab, signed out or not yet in the group. */}
+        {!tabs && (
+          <>
+            {!admin && !SIGN_IN_PAGES.test(path) && <TopSignIn />}
+            <GoogleAccount onAppearance={() => setLooks(true)} onShown={setAvatar} />
+            <LangSwitch />
+          </>
+        )}
       </TopBar>
       {!admin && <SignedOutWeChatBanner />}
       {looks && <AppearanceSheet onClose={() => setLooks(false)} />}
@@ -100,7 +117,7 @@ function ClassicPage(props: {
         <a href="/terms">{t("使用条款")}</a>
         {/* 外观 left the top bar (Ke Li 2026-11-13). Signed in, it is in the avatar's menu only (Ke Li
             2026-11-19); signed out there is no avatar, so it stays here. */}
-        {!avatar && (
+        {!avatar && !tabs && (
           <>
             <span aria-hidden="true">·</span>
             <button type="button" class="legal-looks" onClick={() => setLooks(true)}>
@@ -141,15 +158,26 @@ function keptTime(at: number): string {
  * The bar at the top of every page: a group's (Page) and Rally's (pages/RallyLook.tsx) are this one
  * component (Ke Li 2026-12-24: 「尽量复用代码保证一致」).
  */
-export function TopBar(props: { name: string; logo?: string; home?: string; children?: ComponentChildren }) {
+export function TopBar(props: {
+  name: string;
+  logo?: string;
+  home?: string;
+  /** The name opens the list of one's groups (GroupSwitch.tsx) in place of leading home. */
+  switcher?: boolean;
+  children?: ComponentChildren;
+}) {
   return (
     <header class="topbar">
-      <a href={props.home ?? "/"} class="brand">
-        <span class={props.logo ?? "logo"}>
-          <BridgeMark />
-        </span>
-        <span class="brand-name">{props.name}</span>
-      </a>
+      {props.switcher ? (
+        <GroupSwitch name={props.name} logo={props.logo ?? "logo"} />
+      ) : (
+        <a href={props.home ?? "/"} class="brand">
+          <span class={props.logo ?? "logo"}>
+            <BridgeMark />
+          </span>
+          <span class="brand-name">{props.name}</span>
+        </a>
+      )}
       <div class="topbar-actions">{props.children}</div>
     </header>
   );

@@ -1,6 +1,8 @@
 import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { standalone } from "./Install";
+import { BASE } from "./base";
+import { useRally } from "./site";
 import { useEffect } from "preact/hooks";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { isAdminPath, t, tk } from "./i18n";
@@ -16,7 +18,10 @@ type Session = { signedIn: boolean; hasMember?: boolean; pending?: boolean; role
  */
 export function useAppTabs(): Tab[] | null {
   const [session] = useApi<Session>("/api/auth/session");
-  if (!standalone() || session.state !== "ok" || !session.data.signedIn) return null;
+  // In a browser too for a group beside Rally (Ke Li 2026-12-24): Rally's own pages have the tabs
+  // there, and 我的 is where the account is now that the top bar has no picture to open.
+  const rally = useRally();
+  if (!(standalone() || (rally && BASE)) || session.state !== "ok" || !session.data.signedIn) return null;
   const s = session.data;
   const tabs: Tab[] = s.hasMember && !s.pending ? ["events", "boards", "me"] : [];
   if (s.role && s.role !== "member") tabs.push("manage");

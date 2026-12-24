@@ -1,7 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import { BASE, go } from "./base";
+import { go } from "./base";
 import { useAction } from "./components";
-import { useApi } from "./hooks";
 import { t } from "./i18n";
 import {
   appAccount,
@@ -11,10 +10,8 @@ import {
   appSsoBounce,
   capApp,
   keepOwnSignIn,
-  openAppGroups,
   rememberAppGroupName,
 } from "./native";
-import { useRally } from "./site";
 
 /**
  * What the pages show only inside the iPhone app (ios-app/, Ke Li 2026-12-08: one app for all
@@ -151,29 +148,14 @@ export function OtherGoogleCard(props: { siteName: string }) {
   );
 }
 
-/** 方案 A (Ke Li 2026-12-09): the 「我的群」 button at the top right goes back to the app's first
- * page, which lists the account's groups. */
-export function AppGroupsButton(props: { siteName: string }) {
-  const [inApp, setInApp] = useState(false);
+/**
+ * In the app, what the app remembers of this group follows its name: a group added by its QR code
+ * starts with its address as the name, and a group can be renamed. (The 「我的群」 button that did
+ * this is gone: the group's name in the top bar opens the list now, GroupSwitch.tsx.)
+ */
+export function useAppGroupName(siteName: string) {
   useEffect(() => {
     if (!capApp()) return;
-    setInApp(true);
-    // A group added by its QR code starts with its address as the name, and a group can be renamed.
-    void appGroups().then((g) => rememberAppGroupName(g, props.siteName));
-  }, [props.siteName]);
-  const rally = useRally();
-  const [session] = useApi<{ signedIn: boolean }>(!inApp && rally && BASE ? "/api/auth/session" : "");
-  if (!inApp)
-    // A group beside the 总入口: the way back to it, for whoever came from there.
-    return rally && BASE && session.state === "ok" && session.data.signedIn ? (
-      <a class="app-groups-pill" href={`${location.origin}/`}>
-        {t("我的群")}
-      </a>
-    ) : null;
-  return (
-    <button type="button" class="app-groups-pill" onClick={openAppGroups}>
-      {t("我的群")}
-      <span aria-hidden="true"> ▾</span>
-    </button>
-  );
+    void appGroups().then((g) => rememberAppGroupName(g, siteName));
+  }, [siteName]);
 }
