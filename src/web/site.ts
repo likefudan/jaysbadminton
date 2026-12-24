@@ -75,6 +75,9 @@ const autoJoinListeners = new Set<(on: boolean) => void>();
 // One website for many groups (/g/<slug>): 我的 then has a way to 「我的群」.
 let rally = false;
 const rallyListeners = new Set<(on: boolean) => void>();
+/** A group open at the address it had before: where it is beside Rally. */
+let rallyAt: string | null = null;
+export const rallyHome = () => rallyAt;
 let manyGroups = false;
 const manyListeners = new Set<(on: boolean) => void>();
 
@@ -96,6 +99,7 @@ function load() {
       autoJoin?: boolean;
       groups?: boolean;
       rally?: boolean;
+      rallyAt?: string;
       stopped?: boolean;
       stoppedAt?: string;
       timeZone?: string;
@@ -130,6 +134,8 @@ function load() {
         manyListeners.forEach((l) => l(manyGroups));
         rally = !!r.rally;
         rallyListeners.forEach((l) => l(rally));
+        rallyAt = r.rallyAt ?? null;
+        applyAppName();
         stoppedAt = r.stoppedAt ?? null;
         stopped = !!r.stopped;
         stoppedListeners.forEach((l) => l(stopped));
@@ -241,12 +247,19 @@ try {
   // An old or broken value: the site's answer replaces it.
 }
 
+const RALLY_APP_NAME = { "zh-CN": "Rally约球", "zh-TW": "Rally約球", en: "Badminton Rally" } as const;
+
 function applyAppName() {
   if (typeof document === "undefined") return;
   const lang = chosenLang();
-  const name = appNameFor(appNames, lang, current);
+  // Beside Rally the app on the home screen is Rally, whichever of its pages it is added from
+  // (Ke Li 2026-12-24); a website of its own is its own app, with its 桌面图标名称.
+  const name = rally ? RALLY_APP_NAME[lang] : appNameFor(appNames, lang, current);
   document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", name);
-  document.querySelector('link[rel="manifest"]')?.setAttribute("href", full(`/manifest.webmanifest?lang=${lang}`));
+  const manifest = `/manifest.webmanifest?lang=${lang}`;
+  document
+    .querySelector('link[rel="manifest"]')
+    ?.setAttribute("href", rally ? location.origin + manifest : full(manifest));
 }
 
 /** The names as set ("" for a language not set), as the site answers them. */

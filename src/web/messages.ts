@@ -622,7 +622,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "把名下的 {n} 個朋友從名單上去掉？",
     en: "Take the {n} friend(s) under your name off the list?",
   },
-  把羽毛球添加到主屏幕: { tw: "把羽毛球加入主畫面", en: "Add Badminton to your Home Screen" },
+  "把{name}添加到主屏幕": { tw: "把{name}加入主畫面", en: "Add {name} to your Home Screen" },
   报名: { tw: "報名", en: "Sign up" },
   报名中: { tw: "報名中", en: "Open" },
   "报名名单上显示的名字，不能和别人重复": {
@@ -704,9 +704,9 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   深色: { tw: "深色", en: "Dark" },
   添加: { tw: "新增", en: "Add" },
-  "添加以后，从主屏幕的「羽毛球」图标打开，就直接到你的页面。": {
-    tw: "加入以後，從主畫面的「羽毛球」圖示開啟，就直接到你的頁面。",
-    en: "Once added, the icon on your Home Screen opens straight to your page.",
+  "添加以后，从主屏幕的「{name}」图标打开，就直接到你的页面。": {
+    tw: "加入以後，從主畫面的「{name}」圖示開啟，就直接到你的頁面。",
+    en: "Once added, the {name} icon on your Home Screen opens straight to your page.",
   },
   加入日历: { tw: "加入日曆", en: "Add to Calendar" },
   添加到主屏幕: { tw: "加入主畫面", en: "Add to Home Screen" },
@@ -928,7 +928,21 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: 'Open it on your iPhone and choose "Replace" when asked about the shortcut with the same name',
   },
   "安装 App": { tw: "安裝 App", en: "Install app" },
-  "安装羽毛球 App": { tw: "安裝羽毛球 App", en: "Install the Badminton app" },
+  "安装{name} App": { tw: "安裝{name} App", en: "Install the {name} app" },
+  羽毛球: { tw: "羽毛球", en: "Badminton" },
+  Rally约球: { tw: "Rally約球", en: "Badminton Rally" },
+  "一个 App 里有你所有的群。iPhone 添加以后才能收到推送通知。": {
+    tw: "一個 App 裡有你所有的群。iPhone 加入以後才能收到推播通知。",
+    en: "One app with all your groups. On iPhone, notifications only work once it's added.",
+  },
+  "点一下就装好，一个 App 里有你所有的群，不用再找链接。": {
+    tw: "點一下就裝好，一個 App 裡有你所有的群，不用再找連結。",
+    en: "One tap to install: one app with all your groups, no more hunting for links.",
+  },
+  "Rally约球：一个 App 里有你所有的群": {
+    tw: "Rally約球：一個 App 裡有你所有的群",
+    en: "Badminton Rally: one app with all your groups",
+  },
   "点一下就装好，和其他 App 一样从桌面打开，不用再找链接。": {
     tw: "點一下就裝好，和其他 App 一樣從桌面開啟，不用再找連結。",
     en: "One tap and it's installed. Open it from your home screen like any other app, no more looking for the link.",

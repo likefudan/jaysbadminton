@@ -107,7 +107,24 @@ describe("groups on one website", () => {
     const at = (path: string) => worker.fetch(new Request(`${ORIGIN}${path}`), beside as Env, {} as ExecutionContext);
     expect(await (await at("/g/south/manifest.webmanifest")).json()).toMatchObject({ id: "/g/south/", scope: "/" });
     expect(await (await at("/g/south/api/public/site")).json()).toMatchObject({ rally: true });
+    // The website itself is the one app, Rally (Ke Li 2026-12-24), named in the visitor's language.
     expect(await manifest("")).toMatchObject({ id: "/", scope: "/", icons: [{ src: "/icon-192.png" }] });
+    expect(await (await at("/manifest.webmanifest")).json()).toMatchObject({
+      name: "Rally约球",
+      short_name: "Rally约球",
+      id: "/",
+      scope: "/",
+      start_url: "/",
+      icons: [{ src: "/icon-192.png" }],
+      shortcuts: [
+        { name: "我的群", url: "/groups" },
+        { name: "活动", url: "/groups/events" },
+      ],
+    });
+    expect(await (await at("/manifest.webmanifest?lang=en")).json()).toMatchObject({
+      name: "Badminton Rally",
+      lang: "en",
+    });
   });
 
   it("share who is signed in, but not who is a member", async () => {

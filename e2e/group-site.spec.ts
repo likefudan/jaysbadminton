@@ -248,6 +248,19 @@ test("beside the 总入口, the group's name opens the way to one's other groups
   expect(box.y).toBeGreaterThan((await pill.boundingBox())!.y);
   await page.evaluate(() => localStorage.setItem("ui-sport", "0"));
 
+  // The app to add to a home screen is Rally, not this group (Ke Li 2026-12-24): its manifest and name.
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+    "href",
+    new URL("/manifest.webmanifest?lang=zh-CN", page.url()).href,
+  );
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Rally约球");
+  await page.evaluate(() => {
+    const e = new Event("beforeinstallprompt", { cancelable: true });
+    Object.assign(e, { prompt: async () => {}, userChoice: Promise.resolve({ outcome: "dismissed" }) });
+    dispatchEvent(e);
+  });
+  await expect(page.getByRole("button", { name: /安装 App.*Rally约球：一个 App 里有你所有的群/ })).toBeVisible();
+
   // Signed out there is no menu: the name leads home, and 登录 and 文A are at the bar's end.
   await page.unroute(/\/api\//);
   await serve(page, false);

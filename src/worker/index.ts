@@ -190,16 +190,43 @@ const SHORTCUT_NAMES: Record<string, string[]> = {
   en: ["My events", "Leaderboard"],
 };
 
+/** Rally as the app on the home screen: its name, and the two places a long press on the icon offers. */
+const RALLY_APP: Record<string, [name: string, groups: string, events: string]> = {
+  "zh-CN": ["Rally约球", "我的群", "活动"],
+  "zh-TW": ["Rally約球", "我的群", "活動"],
+  en: ["Badminton Rally", "My groups", "Events"],
+};
+
 // The home-screen app is named after this site, as every site deployed from this code has its own name.
 app.get("/manifest.webmanifest", async (c) => {
   const res = await c.env.ASSETS.fetch(new Request(new URL("/manifest.webmanifest", c.req.url)));
   if (!res.ok) return res;
   const manifest = await res.json<Record<string, unknown>>();
+  const lang = c.req.query("lang");
+  // The website of all groups itself: Rally, the one app for every group (Ke Li 2026-12-24: 「都改成添加
+  // Rally约球这个app而不是具体的某一个群」). Its pages and its groups' pages beside it all name this one.
+  if (besideHub(c.env) && !c.env.GROUP) {
+    const l = isSiteLang(lang) ? lang : "zh-CN";
+    const [name, groups, events] = RALLY_APP[l]!;
+    Object.assign(manifest, {
+      name,
+      short_name: name,
+      lang: l,
+      id: "/",
+      scope: "/",
+      // Rally's first page: signed in it is 我的群.
+      start_url: "/",
+      shortcuts: [
+        { name: groups, url: "/groups" },
+        { name: events, url: "/groups/events" },
+      ],
+    });
+    return c.body(JSON.stringify(manifest), 200, { "Content-Type": "application/manifest+json" });
+  }
   const { names, title } = await appNames(c.env);
   manifest.name = title;
   // The label under the icon, which Android won't let anyone rename: each site's own 桌面图标名称, in
   // the language the visitor reads the site in (the page asks with ?lang=).
-  const lang = c.req.query("lang");
   manifest.short_name = appNameFor(names, isSiteLang(lang) ? lang : "zh-CN", title);
   if (isSiteLang(lang)) manifest.lang = lang;
   // Long-pressing the icon (Android): the same two places, named in that language.
@@ -209,7 +236,8 @@ app.get("/manifest.webmanifest", async (c) => {
       ...s,
       name: shortcuts[i] ?? s.url,
     }));
-  // On the website of all groups the app on the home screen is this group's (its icons are served there too).
+  // A group on the website of all groups: an icon added before Rally was the app (2026-12-24) is this
+  // group's and goes on opening it. Its pages no longer name this manifest beside Rally (src/web/site.ts).
   const base = basePath(c.env);
   if (base) {
     manifest.id = manifest.scope = manifest.start_url = `${base}/`;

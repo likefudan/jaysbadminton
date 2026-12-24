@@ -3,6 +3,7 @@ import { Panel } from "./Panel";
 import { useEffect, useState } from "preact/hooks";
 import { Card, SettingRow } from "./components";
 import { t } from "./i18n";
+import { rallyHome, useRally } from "./site";
 import { ArtAddSheet, ArtMenu, ArtShareSheet, ArtToolbar } from "./InstallArt";
 
 /**
@@ -106,6 +107,17 @@ export function useInstall() {
   return { kind: k, add, guide, closeGuide: () => setGuide(false) };
 }
 
+/**
+ * What is added. Beside Rally it is Rally, the one app with every group in it, whichever page it is
+ * added from (Ke Li 2026-12-24: 「都改成添加Rally约球这个app而不是具体的某一个群」): the page names
+ * Rally's manifest and name (site.ts). A group open at the address it had before sends them to the
+ * same group beside Rally to add it there, as an app can only be added from its own address.
+ */
+function useApp(asRally?: boolean) {
+  const rally = useRally() || !!asRally;
+  return { rally, name: rally ? t("Rally约球") : t("羽毛球"), elsewhere: rally ? null : rallyHome() };
+}
+
 /** Where ?add=1 sends them: 个人信息 adds the site from 我的活动, so the icon opens there. */
 const ADD_PARAM = "add";
 
@@ -113,8 +125,9 @@ const ADD_PARAM = "add";
  * 我的活动: a prominent offer at the top, until they add it or say 不用了. Opens the guide when
  * 个人信息 sent them here with ?add=1 (the query is dropped at once, so it isn't what's added).
  */
-export function InstallPrompt(props: { onShown?: (shown: boolean) => void }) {
+export function InstallPrompt(props: { onShown?: (shown: boolean) => void; rally?: boolean }) {
   const install = useInstall();
+  const app = useApp(props.rally);
   const [dismissed, setDismissed] = useState(() => store.get(DISMISSED));
   useEffect(() => {
     const url = new URL(location.href);
@@ -136,12 +149,20 @@ export function InstallPrompt(props: { onShown?: (shown: boolean) => void }) {
           <div class="install-head">
             <img src="/icon-192.png" alt="" width={48} height={48} />
             <div>
-              <strong>{install.kind === "prompt" ? t("安装羽毛球 App") : t("把羽毛球添加到主屏幕")}</strong>
-              <p class="muted small">{blurb(install.kind)}</p>
+              <strong>
+                {install.kind === "prompt"
+                  ? t("安装{name} App", { name: app.name })
+                  : t("把{name}添加到主屏幕", { name: app.name })}
+              </strong>
+              <p class="muted small">{app.rally ? rallyBlurb(install.kind) : blurb(install.kind)}</p>
             </div>
           </div>
           <div class="push-actions">
-            <button type="button" class="button" onClick={install.add}>
+            <button
+              type="button"
+              class="button"
+              onClick={() => (app.elsewhere ? location.assign(`${app.elsewhere}/me?${ADD_PARAM}=1`) : install.add())}
+            >
               {install.kind === "wechat"
                 ? t("怎么打开")
                 : install.kind === "prompt"
@@ -154,9 +175,15 @@ export function InstallPrompt(props: { onShown?: (shown: boolean) => void }) {
           </div>
         </Card>
       )}
-      {install.guide && <InstallGuide kind={install.kind} onClose={install.closeGuide} />}
+      {install.guide && <InstallGuide kind={install.kind} name={app.name} onClose={install.closeGuide} />}
     </>
   );
+}
+
+function rallyBlurb(k: InstallKind) {
+  if (k === "wechat") return t("微信里不能添加。用浏览器打开这一页，就可以添加到主屏幕了。");
+  if (k === "ios") return t("一个 App 里有你所有的群。iPhone 添加以后才能收到推送通知。");
+  return t("点一下就装好，一个 App 里有你所有的群，不用再找链接。");
 }
 
 function blurb(k: InstallKind) {
@@ -170,18 +197,44 @@ function blurb(k: InstallKind) {
  * 我的活动 to add it (Safari adds the page it's on, and the icon should open there); Chrome's
  * one-tap prompt can only run on the tap itself, so it stays here.
  */
-export function InstallRow(props: { home: string }) {
+export function InstallRow(props: { home: string; rally?: boolean }) {
   const install = useInstall();
+  const app = useApp(props.rally);
   if (install.kind === "none") return null;
+  // Rally is added from any of its pages (its manifest says where it opens); a website of its own
+  // from 我的活动; a group at its old address, from the same group beside Rally.
+  const there = app.elsewhere
+    ? `${app.elsewhere}/me?${ADD_PARAM}=1`
+    : install.kind === "ios" && !app.rally
+      ? `${props.home}?${ADD_PARAM}=1`
+      : undefined;
   return (
     <>
       <SettingRow
         icon={<AddIcon />}
         label={install.kind === "prompt" ? t("安装 App") : t("添加到主屏幕")}
-        href={install.kind === "ios" ? `${props.home}?${ADD_PARAM}=1` : undefined}
-        onClick={install.kind === "ios" ? undefined : install.add}
+        sub={app.rally || app.elsewhere ? t("Rally约球：一个 App 里有你所有的群") : undefined}
+        href={there}
+        onClick={there ? undefined : install.add}
       />
-      {install.guide && <InstallGuide kind={install.kind} onClose={install.closeGuide} />}
+      {install.guide && <InstallGuide kind={install.kind} name={app.name} onClose={install.closeGuide} />}
+    </>
+  );
+}
+
+/** The same under Rally's own 我的, as one of its rows (pages/RallyHome.tsx). */
+export function RallyInstallRow() {
+  const install = useInstall();
+  if (install.kind === "none") return null;
+  return (
+    <>
+      <button type="button" class="menu-row" onClick={install.add}>
+        <span>
+          <strong>{install.kind === "prompt" ? t("安装 App") : t("添加到主屏幕")}</strong>
+          <small>{t("Rally约球：一个 App 里有你所有的群")}</small>
+        </span>
+      </button>
+      {install.guide && <InstallGuide kind={install.kind} name={t("Rally约球")} onClose={install.closeGuide} />}
     </>
   );
 }
@@ -226,7 +279,7 @@ export const CheckIcon = () => (
 );
 
 /** The steps (iPhone, or getting out of WeChat), as a sheet over the page (like 分享名片). */
-function InstallGuide(props: { kind: InstallKind; onClose: () => void }) {
+function InstallGuide(props: { kind: InstallKind; name: string; onClose: () => void }) {
   const wechat = props.kind === "wechat";
   return (
     <Panel
@@ -278,7 +331,9 @@ function InstallGuide(props: { kind: InstallKind; onClose: () => void }) {
         </p>
       )}
       {!wechat && (
-        <p class="muted small sheet-note">{t("添加以后，从主屏幕的「羽毛球」图标打开，就直接到你的页面。")}</p>
+        <p class="muted small sheet-note">
+          {t("添加以后，从主屏幕的「{name}」图标打开，就直接到你的页面。", { name: props.name })}
+        </p>
       )}
     </Panel>
   );
