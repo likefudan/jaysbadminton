@@ -154,12 +154,14 @@ export function Screen(props: {
           {!props.back && props.end}
         </header>
         <main>
-          {props.back ? (
+          {/* A tab's own name is in the bar below, so it is not said again in large (Ke Li 2026-12-24);
+              only a heading that says more, the one group's name, is shown. */}
+          {props.back || !props.heading ? (
             <h1 class="sr-only">{props.title}</h1>
           ) : (
             <div class="sp-head">
               {props.eyebrow && <p class="sp-eyebrow">{props.eyebrow}</p>}
-              <h1>{props.heading ?? props.title}</h1>
+              <h1>{props.heading}</h1>
             </div>
           )}
           {props.sub && <p class="muted small rl-sub">{props.sub}</p>}

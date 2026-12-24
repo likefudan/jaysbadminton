@@ -1031,7 +1031,8 @@ test("in the new look, several groups: the day's other events follow the poster,
   ];
   await page.route("**/home.json", (r) => r.fulfill({ json: { groups } }));
   await page.goto("/groups");
-  await expect(page.getByRole("heading", { level: 1, name: "群组" })).toBeVisible();
+  // The tab below already says 群组: the page does not say it again in large.
+  await expect(page.locator(".sp-head")).toHaveCount(0);
   await expect(page.locator("a.sp-poster")).toHaveAttribute("href", "/g/g1/e/26-1228");
   // Three more of that day, and the rest behind one row.
   const more = page.locator(".rs-more");

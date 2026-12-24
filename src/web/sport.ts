@@ -19,6 +19,19 @@ function chosen(): boolean | null {
 const on = typeof document !== "undefined" && chosen() !== false;
 if (on) document.documentElement.classList.add("sport");
 
+/**
+ * An iPhone showing the page with nothing of a browser above it (from the home screen, or in the app):
+ * there iOS 26 softly blurs what lies just under the clock, which caught the top half of the first row
+ * while the page stood still (Ke Li 2026-12-24: 「如果静止状态它模糊可能不太好，如果是往上滑它有一点模糊的话是 OK
+ * 的」). The row starts lower there (sport.css), so only what scrolls up goes through the blur.
+ */
+function underClock(): boolean {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } }).Capacitor;
+  return nav.standalone === true || (!!cap?.isNativePlatform?.() && cap.getPlatform?.() === "ios");
+}
+if (on && underClock()) document.documentElement.classList.add("under-clock");
+
 export const sportUi = () => on;
 
 /** This phone's own choice. The page loads afresh in the other look. */
