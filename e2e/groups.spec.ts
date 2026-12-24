@@ -815,4 +815,45 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
     `https://localhost/?enter=${encodeURIComponent("https://sbbc.example.com")}&path=${encodeURIComponent("/me")}`,
   );
   expect(left).toHaveLength(2);
+
+test("a site that didn't answer is said so, not shown as having no groups; trying again brings them", async ({
+  page,
+}) => {
+  await serve(page, null, true);
+  let down = true;
+  await page.route("**/home.json", async (r) => {
+    if (down) return r.fulfill({ json: { groups: [], partial: true } });
+    return r.fallback();
+  });
+  await page.goto("/groups");
+  await expect(page.getByText("有的群暂时读不到，下面可能不全。")).toBeVisible();
+  await expect(page.getByText("还没有找到你加入的群")).toHaveCount(0);
+  await page.locator("nav.app-tabs").getByRole("link", { name: "活动" }).click();
+  await expect(page.getByText("有的群暂时读不到，下面可能不全。")).toBeVisible();
+  await expect(page.getByText("最近没有活动。")).toHaveCount(0);
+  down = false;
+  await page.getByRole("button", { name: "再试一次" }).click();
+  await expect(page.getByRole("link", { name: /SBBC 羽毛球.*12\/28/ })).toBeVisible();
+  await expect(page.getByText("有的群暂时读不到，下面可能不全。")).toHaveCount(0);
+});
+
+test("我的 › 退出所有设备 asks first, then ends Rally's sign-in and this website's, everywhere", async ({ page }) => {
+  await serve(page, null, true);
+  const asked: string[] = [];
+  await page.route("**/logout?**", (r) => {
+    asked.push(`${r.request().method()} ${new URL(r.request().url()).pathname}${new URL(r.request().url()).search}`);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/auth/logout", (r) => {
+    asked.push(`${r.request().method()} /api/auth/logout ${r.request().postData()}`);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/groups/me");
+  await page.getByRole("button", { name: "退出所有设备" }).click();
+  const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  await expect(dialog).toContainText("在所有设备上退出登录？");
+  // Not yet: nothing was asked of the server.
+  expect(asked).toEqual([]);
+  await dialog.getByRole("button", { name: "确定" }).click();
+  await expect.poll(() => asked).toEqual(["POST /logout?own=1&all=1", 'POST /api/auth/logout {"everywhere":true}']);
 });

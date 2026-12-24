@@ -333,7 +333,7 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
     setError(undefined);
     try {
       // Rally keeps a sign-in of its own, ended with this one: one sign-in, one sign-out.
-      await signOutGoogle(everywhere);
+      await signOutGoogle(everywhere, me.rally);
       // The app signs out as a whole: every group, and its pass is refused from then on.
       if (capApp()) return await appSignOut();
       location.replace(me.rally ? "/" : "/groups");
