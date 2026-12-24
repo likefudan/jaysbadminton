@@ -5,6 +5,7 @@
 // Usage: node scripts/release-summary.mjs   — needs GH_TOKEN (actions: read) and the usual GITHUB_* vars.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { MAIN_MOVED } from "./release-plan.mjs";
 
 /**
  * The message for these jobs. `sites` lists every production site in deploy order, each with the
@@ -52,7 +53,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // The sites this run was asked to deploy (scripts/release-plan.mjs); every site when unknown.
   const chosen = process.env.CHOSEN ? JSON.parse(process.env.CHOSEN) : null;
   const sites = [
-    { id: "jays", host: new URL(base.vars.SITE_ORIGIN).host, job: "deploy-production" },
+    ...(MAIN_MOVED ? [] : [{ id: "jays", host: new URL(base.vars.SITE_ORIGIN).host, job: "deploy-production" }]),
     ...JSON.parse(readFileSync("sites.json", "utf8"))
       .filter((s) => !s.moved)
       .map((s) => ({

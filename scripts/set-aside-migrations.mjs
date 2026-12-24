@@ -7,7 +7,7 @@
 // Usage: TAG=v2026.11.10.6 SITES="jays, sbbc" node scripts/set-aside-migrations.mjs
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { extraSites, MAIN_SITE, plan } from "./release-plan.mjs";
+import { MAIN_SITE, plan, releasedSites } from "./release-plan.mjs";
 
 const NAME = /^\d{4}_[a-z0-9_]+\.sql$/;
 
@@ -27,11 +27,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     .split("\n")
     .map((p) => p.replace(/^migrations\//, ""))
     .filter((n) => n.endsWith(".sql"));
-  const ids = [MAIN_SITE, ...extraSites()];
   const wrangler = (args) =>
     execFileSync("npx", ["wrangler", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   let stop = false;
-  for (const id of plan(process.env.SITES, ids)) {
+  for (const id of plan(process.env.SITES, releasedSites())) {
     const config = id === MAIN_SITE ? [] : ["--config", `wrangler.${id}.json`];
     // Puts the site's real database id into the wrangler config (Jay's is a placeholder in the repo).
     execFileSync(

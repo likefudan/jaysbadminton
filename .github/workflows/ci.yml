@@ -22,7 +22,7 @@ on:
         type: boolean
         default: false
       sites:
-        description: "On a v* tag: which production sites to deploy. all = every site; or ids separated by commas: jays (Jay's site), then the ids in sites.json (e.g. sbbc, bewithyou, coco)"
+        description: "On a v* tag: which production sites to deploy. all = every site; or ids separated by commas: the ids in sites.json that have not moved (sbbc, groups)"
         type: string
         default: all
       tested:
