@@ -2,7 +2,7 @@ import { syncGooglePicture } from "./avatars";
 import { developerMember, endDeveloperSession } from "./developer";
 import { APPLE_PREFIX, keepAppleToken } from "./appleTokens";
 import { applyToJoin } from "./joining";
-import { basePath, besideHub } from "./groupEnv";
+import { basePath, besideHub, servedAt } from "./groupEnv";
 import { hubSigned } from "./hub";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -199,7 +199,7 @@ const signInPage = (next: string | null, error: string) => {
 };
 googleRoutes.get("/google", async (c) => {
   // Google knows one address to come back to: the website's own, which then goes on to the group.
-  if (c.env.GROUP) {
+  if (basePath(c.env)) {
     const page = basePath(c.env) + (safeNext(c.req.query("next")) ?? "/me");
     return c.redirect(`/api/auth/google?next=${encodeURIComponent(page)}`);
   }
@@ -228,7 +228,7 @@ googleRoutes.get("/google", async (c) => {
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
     client_id: c.env.GOOGLE_CLIENT_ID!,
-    redirect_uri: `${new URL(c.env.SITE_ORIGIN).origin}/api/auth/google/callback`,
+    redirect_uri: `${servedAt(c.env)}/api/auth/google/callback`,
     response_type: "code",
     scope: "openid email profile",
     state,
@@ -264,7 +264,7 @@ googleRoutes.get("/google/callback", async (c) => {
         code,
         client_id: c.env.GOOGLE_CLIENT_ID!,
         client_secret: c.env.GOOGLE_CLIENT_SECRET!,
-        redirect_uri: `${new URL(c.env.SITE_ORIGIN).origin}/api/auth/google/callback`,
+        redirect_uri: `${servedAt(c.env)}/api/auth/google/callback`,
         grant_type: "authorization_code",
         code_verifier: saved.verifier,
       }),

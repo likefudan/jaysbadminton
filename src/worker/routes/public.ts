@@ -32,7 +32,7 @@ export async function siteInfo(env: Env) {
     glass,
     staging: isStaging(env),
     // One website for every group: 我的 has the way to 「我的群」.
-    ...((env.GROUP || env.DIRECTORY) && { groups: true }),
+    ...((env.GROUP ? !env.GROUP.oldHost : env.DIRECTORY) && { groups: true }),
     // The 总入口 is at this address too: a group's pages have the way back to it.
     ...(besideHub(env) && { rally: true }),
     ...(env.GROUP?.suspended && { stopped: true }),

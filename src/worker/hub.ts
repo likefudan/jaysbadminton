@@ -5,7 +5,7 @@ import { toPacific } from "../shared/time";
 import { APPLE_PREFIX } from "./appleTokens";
 import { directory, groupsOf } from "./directory";
 import type { Env } from "./env";
-import { besideHub, groupEnv } from "./groupEnv";
+import { besideHub, groupEnv, servedAt } from "./groupEnv";
 import { HttpError } from "./http";
 import type { MemberRow } from "./members";
 import { memberRole } from "./organizers";
@@ -58,7 +58,7 @@ export async function hubSigned(env: Env, token: string | undefined, requiredCla
     const hub = new URL(env.HUB_ORIGIN).origin;
     const { payload } = await jwtVerify(token, hubKeys(hub), {
       issuer: hub,
-      audience: new URL(env.SITE_ORIGIN).origin,
+      audience: servedAt(env),
       algorithms: ["ES256"],
       requiredClaims: ["exp", "iat", ...requiredClaims],
       maxTokenAge: 120,

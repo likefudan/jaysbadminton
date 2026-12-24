@@ -5,6 +5,7 @@ import d0003 from "../../migrations-directory/0003_suspend.sql";
 import d0004 from "../../migrations-directory/0004_jobs.sql";
 import d0005 from "../../migrations-directory/0005_telegram_chats.sql";
 import d0006 from "../../migrations-directory/0006_icon.sql";
+import d0007 from "../../migrations-directory/0007_old_host.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -64,6 +65,7 @@ import m0056 from "../../migrations/0056_matches.sql";
 import m0057 from "../../migrations/0057_board_optouts.sql";
 import m0058 from "../../migrations/0058_apple_sign_in.sql";
 import m0059 from "../../migrations/0059_apple_tokens.sql";
+import m0060 from "../../migrations/0060_push_old_address.sql";
 
 export type Migration = [name: string, sql: string];
 
@@ -127,6 +129,7 @@ export const MIGRATIONS: Migration[] = [
   ["0057_board_optouts.sql", m0057],
   ["0058_apple_sign_in.sql", m0058],
   ["0059_apple_tokens.sql", m0059],
+  ["0060_push_old_address.sql", m0060],
 ];
 
 export const DIRECTORY_MIGRATIONS: Migration[] = [
@@ -136,4 +139,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0004_jobs.sql", d0004],
   ["0005_telegram_chats.sql", d0005],
   ["0006_icon.sql", d0006],
+  ["0007_old_host.sql", d0007],
 ];

@@ -5,6 +5,7 @@
 // Usage: node scripts/site-config.mjs <id>
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { keptAddresses } from "./worker-routes.mjs";
 
 const id = process.argv[2];
 const site = JSON.parse(readFileSync("sites.json", "utf8")).find((s) => s.id === id);
@@ -44,6 +45,12 @@ if (site.groups === true) {
   const api = ["/api/auth/*", "/api/public/*", "/api/groups*", "/api/hub/*", "/api/telegram/webhook", "/api/health"];
   api.push("/api/csp-report", "/api/ops/groups");
   config.routes = [...pages, ...files, ...api].map((p) => ({ pattern: site.domain + p, zone_name: zone }));
+  // The groups that had a website of their own are open there too.
+  for (const host of await keptAddresses(site.domain, name))
+    config.routes.push({ pattern: `${host}/*`, zone_name: zone });
+  // There a group's icons are at the root, in its own colour: the Worker's to answer, not a file's.
+  const icons = readdirSync("src/web/public/site-icons/blue").map((f) => `/${f}`);
+  config.assets = { ...config.assets, run_worker_first: [...config.assets.run_worker_first, ...icons] };
   config.durable_objects = staging.durable_objects;
   config.migrations = staging.migrations;
   config.r2_buckets = [{ binding: "BACKUPS", bucket_name: name }];

@@ -172,6 +172,63 @@ async function adopted(site: BackupEnv, id: string): Promise<Group> {
   return group;
 }
 
+/** What browsers keep per address, from the old website's database: rows of these columns, as listed. */
+export interface OldAddress {
+  host: string;
+  /** id_hash, google_sub, email, expires_at, picture */
+  sessions: (string | null)[][];
+  /** id_hash, created_at, expires_at */
+  admins: string[][];
+  /** endpoint, member_id, p256dh, auth, created_at */
+  pushes: string[][];
+}
+
+const cells = (n: number) => Array.from({ length: n }, (_, i) => `json_extract(value, '$[${i}]')`).join(", ");
+
+/**
+ * The group is open at its old address too (groupEnv.ts). Who was signed in or got pushes there still is and
+ * does. Only the first time: later they may have signed out, or turned them off.
+ */
+async function openOldAddress(
+  site: BackupEnv,
+  env: Env,
+  group: Group,
+  old: OldAddress,
+): Promise<{ signedIn: number; pushes: number }> {
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(old.host) || old.host === new URL(site.SITE_ORIGIN).hostname)
+    throw new Error("bad old address");
+  if (group.old_host === old.host) return { signedIn: 0, pushes: 0 };
+  const at = now();
+  const signedIn = await env
+    .SESSIONS!.prepare(
+      `INSERT OR IGNORE INTO member_sessions (id_hash, google_sub, email, expires_at, picture)
+       SELECT ${cells(5)} FROM json_each(?1) WHERE json_extract(value, '$[3]') > ?2`,
+    )
+    .bind(JSON.stringify(old.sessions), at)
+    .run();
+  // Someone who turned pushes on at the new address already doesn't get each of them twice.
+  const mine = `SELECT ${cells(5)} FROM json_each(?1)
+     WHERE json_extract(value, '$[1]') IN (SELECT id FROM members WHERE deleted_at IS NULL)
+       AND (json_extract(value, '$[0]') LIKE 'fcm:%' OR json_extract(value, '$[1]') NOT IN
+         (SELECT member_id FROM push_subscriptions WHERE endpoint NOT LIKE 'fcm:%'))`;
+  const [, pushes] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO admin_sessions (id_hash, created_at, expires_at)
+       SELECT ${cells(3)} FROM json_each(?1) WHERE json_extract(value, '$[2]') > ?2`,
+    ).bind(JSON.stringify(old.admins), at),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO push_subscriptions (endpoint, member_id, p256dh, auth, created_at) ${mine}`,
+    ).bind(JSON.stringify(old.pushes)),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO push_old_address (endpoint)
+       SELECT endpoint FROM push_subscriptions WHERE endpoint NOT LIKE 'fcm:%'
+         AND endpoint IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`,
+    ).bind(JSON.stringify(old.pushes)),
+  ]);
+  await directory(site).prepare("UPDATE groups SET old_host = ? WHERE id = ?").bind(old.host, group.id).run();
+  return { signedIn: signedIn.meta.changes, pushes: pushes!.meta.changes };
+}
+
 /**
  * Once the old website leads here: the group's own bot answers here, its icon keeps its colour, and the
  * Owner's password works here. Can be done again: a password set here since stays.
@@ -179,8 +236,8 @@ async function adopted(site: BackupEnv, id: string): Promise<Group> {
 export async function finishAdopted(
   site: BackupEnv,
   id: string,
-  is: { icon?: string; hash?: string; key?: string },
-): Promise<{ bot: boolean; password: boolean }> {
+  is: { icon?: string; hash?: string; key?: string; old?: OldAddress },
+): Promise<{ bot: boolean; password: boolean; signedIn?: number; pushes?: number }> {
   const group = await adopted(site, id);
   const env = await groupEnv(site, group);
   await directory(site)
@@ -188,7 +245,8 @@ export async function finishAdopted(
     .bind(is.icon ?? null, id)
     .run();
   const password = !!(is.hash && is.key) && (await takePassword(env, is.hash, is.key));
-  return { password, bot: await moveWebhook(env) };
+  const open = is.old && (await openOldAddress(site, env, group, is.old));
+  return { password, bot: await moveWebhook(env), ...open };
 }
 
 /** Takes it out again, after a last backup. The old website still has its data as it was. */

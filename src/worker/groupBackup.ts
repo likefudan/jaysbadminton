@@ -146,18 +146,22 @@ export async function opsRequest(env: BackupEnv, body: string, signature: string
     icon?: string;
     hash?: string;
     key?: string;
+    old?: import("./newGroup").OldAddress;
     until: number;
   };
   const left = ask.until - Date.now();
   return left > 0 && left <= SIGNED_MS ? ask : null;
 }
 
+/** Most is a line; who is signed in at a group's old address (newGroup.ts, OldAddress) can be some hundred. */
+const MAX_ASK = 2_000_000;
+
 export const opsRoutes = new Hono<{ Bindings: Env }>();
 
 opsRoutes.post("/groups", async (c) => {
   const env = c.env;
   if (!backupsOn(env)) return c.json({ error: "off" }, 404);
-  if (Number(c.req.header("Content-Length") ?? Infinity) > 2000) return c.json({ error: "too long" }, 413);
+  if (Number(c.req.header("Content-Length") ?? Infinity) > MAX_ASK) return c.json({ error: "too long" }, 413);
   const ask = await opsRequest(env, await c.req.text(), c.req.header("X-Signature") ?? "");
   if (!ask) return c.json({ error: "not signed" }, 403);
   const group = ask.group ?? ONLY_GROUP;
