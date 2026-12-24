@@ -1360,7 +1360,7 @@ function JoinCard(props: { base: string; initial: GeneralSettings }) {
             }}
             hint={t("1–{n}，超过的申请要在「成员」里审核", { n: MAX_AUTO_JOINS_PER_DAY })}
           />
-          <button type="button" class="button secondary block" disabled={busy} onClick={saveCap}>
+          <button type="button" class="button block" disabled={busy} onClick={saveCap}>
             {saved ? t("已保存") : t("保存")}
           </button>
         </>
@@ -1825,7 +1825,7 @@ function AiCapCard(props: { base: string; initial: AiDaily }) {
         hint={t("拍照登记和球场图一起算，到了上限当天改为手动填写。今天已用 {n} 张", { n: props.initial.used })}
       />
       {error && <p class="error">{error}</p>}
-      <button type="button" class="button secondary block" disabled={busy} onClick={save}>
+      <button type="button" class="button block" disabled={busy} onClick={save}>
         {saved ? t("已保存") : t("保存")}
       </button>
     </Card>

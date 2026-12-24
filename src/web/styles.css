@@ -844,6 +844,23 @@ button.event-link {
   width: 20px;
   height: 20px;
 }
+/* A setting that is on or off is a switch at the row's end (12/24 component standard); a tick box is
+   only for agreeing to something or picking from a list. */
+.check.sw {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.check.sw input {
+  flex: none;
+  width: 51px;
+  height: 31px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .back {
   display: inline-block;
   margin-bottom: 8px;

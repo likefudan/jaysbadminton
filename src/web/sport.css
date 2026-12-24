@@ -1644,14 +1644,29 @@ html.sport.sub-open .sp .sub-bar {
 html.sport.sub-open .sp:not(:has(.env-banner, .offline-banner)) main {
   padding-top: env(safe-area-inset-top);
 }
-html.sport.sub-open .sp .sub-bar .panel-back {
-  min-height: 40px;
-  padding: 0 14px 0 10px;
-  border-radius: 999px;
+/* One back button everywhere (12/24 component standard): the round ‹ of the event page, with the
+   page's name in the middle of the bar. The words (「设置」, 「返回」) stay for screen readers only. */
+html.sport .panel-back {
+  justify-content: center;
+  gap: 0;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 2px 0 0;
+  overflow: hidden;
+  border-radius: 50%;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
-  font-weight: 600;
+  font-size: 0;
+}
+html.sport .panel-back svg {
+  flex: none;
+}
+html.sport .panel-bar {
+  padding-left: 12px;
+  border-bottom: 0;
+  background: var(--bg);
 }
 .sp .sub-bar-title {
   font-size: 17px;

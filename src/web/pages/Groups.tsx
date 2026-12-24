@@ -305,9 +305,10 @@ function Apply(props: { me: Home; onDone: () => void }) {
         </div>
         <Head title={t("入群方式")} />
         <div class="card">
-          <label class="check">
+          <label class="check sw">
             <input
               type="checkbox"
+              role="switch"
               checked={approval}
               onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
             />
@@ -517,9 +518,10 @@ function Create(props: { me: Home }) {
         ) : (
           <>
             <div class="card">
-              <label class="check">
+              <label class="check sw">
                 <input
                   type="checkbox"
+                  role="switch"
                   checked={approval}
                   onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
                 />

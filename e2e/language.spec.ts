@@ -65,5 +65,5 @@ test("admin pages follow the chosen language too", async ({ page }) => {
 
   await pick(page, "繁體中文");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
-  await expect(page.getByRole("heading", { level: 1, name: /^(首次設定|管理頁)$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^(首次設定|管理)$/ })).toBeVisible();
 });
