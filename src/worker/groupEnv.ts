@@ -1,6 +1,7 @@
 import { directory, type Group, groupByOldHost, groupBySlug } from "./directory";
 import type { Env } from "./env";
 import { groupDb, withStore } from "./groupDb";
+import { knownGroup } from "./knownGroups";
 import { hmac } from "./lib/crypto";
 import { movedTo } from "./moved";
 import { renamesOf } from "./renames";
@@ -16,17 +17,6 @@ import { siteSettingsOf } from "./siteSettings";
  * icons people have on their home screens (Ke Li 2026-12-24): the same group, at the root as it was there.
  * Links it sends out always name its address here.
  */
-
-/** How long an isolate goes by what it knows about a group's address. */
-const KNOWN_MS = 60_000;
-const known = new Map<string, { group: Group | null; until: number }>();
-async function knownGroup(key: string, find: () => Promise<Group | null>): Promise<Group | null> {
-  const hit = known.get(key);
-  if (hit && hit.until > Date.now()) return hit.group;
-  const group = await find();
-  known.set(key, { group, until: Date.now() + KNOWN_MS });
-  return group;
-}
 
 /** The path a group has on the website of all groups: "/g/sv-weekend", or "" on a website of its own. */
 export const groupPath = (env: Env) => (env.GROUP ? `/g/${env.GROUP.slug}` : "");
@@ -94,6 +84,17 @@ export async function groupRequest(request: Request, env: Env): Promise<{ reques
 
 /** Whether the 总入口's own pages (ops/) are at this website's address too, as on badminton.llmat.dev. */
 export const besideHub = (env: Env) => !!env.HUB_ORIGIN && new URL(env.HUB_ORIGIN).origin === servedAt(env);
+
+/*
+ * At the root of the website of all groups there is no group: what a group answers has nothing to answer
+ * with there. Only the website's own API is open: who is signed in, 我的群 and 管理, the 总入口's, and what
+ * the release and Telegram call.
+ */
+const SITE_API =
+  /^\/api\/(public\/site|auth\/(session|google(\/callback)?|native\/(google|apple)|app|hub|logout)|hub\/.*|groups(\/.*)?|ops\/.*|telegram\/webhook|health|csp-report|release-notice)$/;
+/** Whether `path`, asked of the website and not of a group, is a group's to answer and so nobody's. */
+export const groupsOnly = (env: Env, path: string) =>
+  !!env.DIRECTORY && !!env.GROUPS && besideHub(env) && /^\/(api|export)\//.test(path) && !SITE_API.test(path);
 
 /** The name of a Durable Object that works for this group (deadlines.ts, push.ts). */
 export const objectName = (env: Env, name: string) => (env.GROUP ? `${env.GROUP.id}:${name}` : name);

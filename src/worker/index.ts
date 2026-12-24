@@ -28,7 +28,7 @@ import { saveUpload } from "./calories";
 import { withBoot } from "./boot";
 import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
-import { basePath, besideHub, groupRequest, mailEnv } from "./groupEnv";
+import { basePath, besideHub, groupRequest, groupsOnly, mailEnv } from "./groupEnv";
 import { runJobs, startGroupJobs } from "./jobs";
 import { getSettings } from "./db";
 import { timingSafeEqual } from "./lib/crypto";
@@ -169,12 +169,15 @@ app.get("/.well-known/apple-app-site-association", (c) => {
   return association ? c.json(association) : c.text("Not found", 404);
 });
 
-// Search engines may index the real site, never the test site.
+// Search engines may index the real site, never the test site. The website of all groups says the same
+// of each group under it, and keeps them out of 我的群 and 管理.
 app.get("/robots.txt", (c) =>
   c.text(
     isStaging(c.env)
       ? "User-agent: *\nDisallow: /\n"
-      : "User-agent: *\nDisallow: /m/\nDisallow: /admin\nDisallow: /api/\n",
+      : c.env.DIRECTORY && besideHub(c.env)
+        ? "User-agent: *\nDisallow: /api/\nDisallow: /groups\nDisallow: /g/*/m/\nDisallow: /g/*/admin\nDisallow: /g/*/api/\n"
+        : "User-agent: *\nDisallow: /m/\nDisallow: /admin\nDisallow: /api/\n",
   ),
 );
 
@@ -267,7 +270,13 @@ export default {
     const group = await groupRequest(request, env);
     if (!group) {
       const moved = await movedTo(env);
-      return (moved && movedAnswer(request, moved)) || app.fetch(request, env, ctx);
+      if (moved) {
+        const answer = movedAnswer(request, moved);
+        if (answer) return answer;
+      }
+      if (groupsOnly(env, new URL(request.url).pathname))
+        return Response.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
+      return app.fetch(request, env, ctx);
     }
     const res = await app.fetch(group.request, group.env, ctx);
     if (request.method !== "GET" && request.method !== "HEAD" && res.ok)

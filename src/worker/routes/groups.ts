@@ -53,7 +53,9 @@ import {
   noteText,
   overview,
   reviewerList,
+  risingGroups,
   runsSite,
+  sawRising,
   superAdmin,
   waitingFor,
   wholeSite,
@@ -591,6 +593,8 @@ groupRoutes.get("/all/:slug", async (c) => {
     // How many bills are open is for who can stop a group (the page says what stopping leaves open); a
     // 审核员 is told nothing of payments.
     figures: figures && (runsSite(role) ? figures : { ...figures, unpaid: undefined }),
+    // Its AI cost shot up this month and nobody has said 知道了: for who runs the website.
+    ...(runsSite(role) && { rising: (await risingGroups(db)).some((r) => r.slug === g.slug) }),
     // Its AI limit: its own (0 = off) or null as every group's, which is `siteCap`.
     aiCap: g.ai_cap,
     siteCap: siteAiCap(await allSiteSettings(db)),
@@ -606,6 +610,12 @@ groupRoutes.get("/all/:slug", async (c) => {
       handled: !!n.handled_at,
     })),
   });
+});
+// 知道了 on 「AI 花销突然变多」: it leaves what waits until another month's rise.
+groupRoutes.post("/all/:slug/rising-seen", async (c) => {
+  const { db } = await runner(c);
+  await sawRising(db, (await groupNamed(db, c.req.param("slug"))).slug);
+  return c.json({ ok: true });
 });
 groupRoutes.post("/all/:slug/:what{stop|resume}", async (c) => {
   const { db, account, role } = await confirmed(c, await runner(c));

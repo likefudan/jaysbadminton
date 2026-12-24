@@ -440,6 +440,10 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "本月 AI": { tw: "本月 AI", en: "AI this month" },
   "AI 用量": { tw: "AI 用量", en: "AI use" },
   "AI 花销突然变多": { tw: "AI 花費突然變多", en: "AI cost shot up" },
+  "这个月的 AI 花销比上个月多一倍以上。看过了点「知道了」，这个月不再提醒。": {
+    tw: "這個月的 AI 花費比上個月多一倍以上。看過了點「知道了」，這個月不再提醒。",
+    en: "This month's AI cost is more than twice last month's. Tap Got it once you've looked, and it won't come up again this month.",
+  },
   "「{name}」比上个月多一倍以上": {
     tw: "「{name}」比上個月多一倍以上",
     en: "{name}: more than double last month's",

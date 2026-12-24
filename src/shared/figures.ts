@@ -72,12 +72,16 @@ export function spentOn(used: AiMonth["used"], prices?: AiPrices): Spent {
   return { cost: tokens === 0 ? 0 : cost, tokens, unpriced };
 }
 
-/** AI 花销突然变多: over twice last month's, and more than small change. */
+/**
+ * AI 花销突然变多: over twice last month's, and more than small change. A group's first month with any
+ * use has nothing to be twice of, and counts only from a larger sum.
+ */
 export const RISING_FROM = 2;
+export const RISING_FIRST = 10;
 export function rising(ai: AiMonth[]): boolean {
   const now = spentOn(ai[ai.length - 1]?.used ?? []).cost ?? 0;
   const before = spentOn(ai[ai.length - 2]?.used ?? []).cost ?? 0;
-  return now >= RISING_FROM && now > before * 2;
+  return before > 0 ? now >= RISING_FROM && now > before * 2 : now >= RISING_FIRST;
 }
 
 /** The city in an address written the American way: "12 Main St, Milpitas, CA 95035". */

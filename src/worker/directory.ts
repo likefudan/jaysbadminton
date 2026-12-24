@@ -3,6 +3,7 @@ import { now } from "./db";
 import type { Env } from "./env";
 import { DIRECTORY_NAME, groupDb } from "./groupDb";
 import { badRequest, HttpError, str } from "./http";
+import { forgetGroup } from "./knownGroups";
 
 /*
  * The directory of all groups, for one website that holds every group (Ke Li 2026-12-23): accounts,
@@ -337,6 +338,8 @@ export async function createGroup(
     ]);
     const group = made!.results[0];
     if (!group) throw badRequest("要先申请并通过审核才能建群");
+    // Its address may have been tried before it was a group: the Worker looks again.
+    forgetGroup(group);
     return group;
   } catch (err) {
     if (String(err).includes("UNIQUE")) throw badRequest(SLUG_TAKEN);
@@ -520,8 +523,12 @@ export async function suspendGroup(
   reason: string | null = null,
 ): Promise<void> {
   const done = await db
-    .prepare("UPDATE groups SET suspended_at = ?, suspended_by = ?, suspended_reason = ? WHERE slug = ? RETURNING id")
+    .prepare(
+      "UPDATE groups SET suspended_at = ?, suspended_by = ?, suspended_reason = ? WHERE slug = ? RETURNING slug, old_host",
+    )
     .bind(stop ? now() : null, stop ? by : null, stop ? reason : null, slug)
-    .first();
+    .first<{ slug: string; old_host: string | null }>();
   if (!done) throw new HttpError(404, "not_found", "找不到这个群");
+  // This Worker stops or opens it at once; the others within a minute (knownGroups.ts).
+  forgetGroup(done);
 }

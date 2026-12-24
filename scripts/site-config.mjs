@@ -45,6 +45,9 @@ if (site.groups === true) {
   files.push("/apple-touch-icon.png", "/og-image.jpg", "/manifest.webmanifest", "/sw.js");
   const api = ["/api/auth/*", "/api/public/*", "/api/groups*", "/api/hub/*", "/api/telegram/webhook", "/api/health"];
   api.push("/api/csp-report", "/api/ops/groups", "/api/release-notice");
+  // What crawlers and the phones' app links ask of the address: the groups' to answer, as their pages are.
+  // The 总入口 keeps the rest of /.well-known/ (its keys).
+  files.push("/robots.txt", "/.well-known/assetlinks.json", "/.well-known/apple-app-site-association");
   config.routes = [...pages, ...files, ...api].map((p) => ({ pattern: site.domain + p, zone_name: zone }));
   // The groups that had a website of their own are open there too.
   for (const host of await keptAddresses(site.domain, name))

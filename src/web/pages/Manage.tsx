@@ -1003,6 +1003,8 @@ interface GroupDetail {
   activity: Activity;
   /** Null until the group's own jobs have first sent them. */
   figures: Figures | null;
+  /** Its AI cost shot up this month and nobody has said 知道了 yet (only for who runs the website). */
+  rising?: boolean;
   application: { id: number; at: string; by: string | null } | null;
   stopped: { at: string; by: string | null; reason: string | null } | null;
   notes: Note[];
@@ -1048,6 +1050,22 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
                 {location.host}/g/{g.slug}
               </small>
             </div>
+            {g.rising && (
+              <section class="card" role="status">
+                <p>
+                  <b>{t("AI 花销突然变多")}</b>
+                </p>
+                <p class="muted">{t("这个月的 AI 花销比上个月多一倍以上。看过了点「知道了」，这个月不再提醒。")}</p>
+                <button
+                  type="button"
+                  class="button secondary block"
+                  disabled={busy}
+                  onClick={() => act(`${groupApi(slug)}/rising-seen`)}
+                >
+                  {t("知道了")}
+                </button>
+              </section>
+            )}
             {g.figures ? (
               <>
                 <GroupFigures f={g.figures} />

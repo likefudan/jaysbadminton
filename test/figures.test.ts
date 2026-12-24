@@ -129,6 +129,10 @@ describe("群概况", () => {
     expect(rising([m(600_000), m(1_000_000)])).toBe(false);
     expect(rising([m(10_000), m(100_000)])).toBe(false); // $0.50
     expect(rising([])).toBe(false);
+    // A first month has nothing to be twice of: it counts only from a larger sum.
+    expect(rising([m(1_000_000)])).toBe(false); // $5
+    expect(rising([m(0), m(1_000_000)])).toBe(false);
+    expect(rising([m(2_400_000)])).toBe(true); // $12
     expect(cityOf("12 Main St, San Jose, CA 95112, USA")).toBe("San Jose");
     expect(cityOf("The big gym")).toBe("");
   });

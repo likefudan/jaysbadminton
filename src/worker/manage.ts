@@ -58,12 +58,44 @@ const thisMonth = (ai: AiMonth[] | undefined) => {
   return ai?.find((m) => m.month === month)?.used ?? [];
 };
 
-/** The groups whose AI cost shot up this month. */
-async function risingGroups(db: D1Database): Promise<{ slug: string; name: string }[]> {
-  const { results } = await db
-    .prepare("SELECT slug, name, figures FROM groups WHERE figures IS NOT NULL AND suspended_at IS NULL")
-    .all<{ slug: string; name: string; figures: string }>();
-  return results.filter((g) => rising(readFigures(g.figures)!.ai)).map(({ slug, name }) => ({ slug, name }));
+/**
+ * Which groups' rise someone who runs the website has seen (知道了), and in which month: {"<群号>": "2026-12"}.
+ * It comes back with the next month's rise.
+ */
+const RISING_SEEN = "rising_seen";
+async function risingSeen(db: D1Database): Promise<Record<string, string>> {
+  const value = await db.prepare("SELECT value FROM site_settings WHERE key = ?").bind(RISING_SEEN).first("value");
+  try {
+    return typeof value === "string" ? (JSON.parse(value) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+const monthNow = () => toLocal(new Date(), SITE_TZ).date.slice(0, 7);
+
+/** 知道了 on a group's rise: off the list of what waits until another month's. */
+export async function sawRising(db: D1Database, slug: string): Promise<void> {
+  const month = monthNow();
+  // Other months' are of no use any more.
+  const seen = Object.fromEntries(Object.entries(await risingSeen(db)).filter(([, m]) => m === month));
+  await db
+    .prepare("INSERT INTO site_settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2")
+    .bind(RISING_SEEN, JSON.stringify({ ...seen, [slug]: month }))
+    .run();
+}
+
+/** The groups whose AI cost shot up this month, less those someone has seen. */
+export async function risingGroups(db: D1Database): Promise<{ slug: string; name: string }[]> {
+  const [{ results }, seen] = await Promise.all([
+    db
+      .prepare("SELECT slug, name, figures FROM groups WHERE figures IS NOT NULL AND suspended_at IS NULL")
+      .all<{ slug: string; name: string; figures: string }>(),
+    risingSeen(db),
+  ]);
+  const month = monthNow();
+  return results
+    .filter((g) => seen[g.slug] !== month && rising(readFigures(g.figures)!.ai))
+    .map(({ slug, name }) => ({ slug, name }));
 }
 
 /** What the list of all groups shows of one's figures. */
