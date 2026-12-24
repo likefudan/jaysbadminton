@@ -91,10 +91,14 @@ export function Groups(props: { page?: string }) {
   if (home.state === "error" && home.code === "login_required")
     return (
       <Screen title={t("我的群")}>
-        <div class="rl-card">
+        <div class="card">
           <p>{t("登录以后，可以看到你在的群，也可以申请创建自己的群。")}</p>
           <Oops error={signInError()} />
-          <a class="rl-big" href={`/api/auth/google?next=/groups${props.page ? `/${props.page}` : ""}`} rel="external">
+          <a
+            class="button block"
+            href={`/api/auth/google?next=/groups${props.page ? `/${props.page}` : ""}`}
+            rel="external"
+          >
             {t("用 Google 登录")}
           </a>
         </div>
@@ -161,7 +165,7 @@ function Join(props: { me: Home }) {
   return (
     <Screen title={t("加群")} back={["/groups", t("我的群")]} tabs={tabsOf(props.me, "groups")}>
       <form onSubmit={find}>
-        <div class="rl-card">
+        <div class="card">
           <Field
             label={t("群号")}
             value={name}
@@ -170,16 +174,16 @@ function Join(props: { me: Home }) {
             verbatim
           />
           <Oops error={error} />
-          <button class="rl-big" type="submit" disabled={busy || !name}>
+          <button class="button block" type="submit" disabled={busy || !name}>
             {t("查找")}
           </button>
         </div>
       </form>
       {found && (
-        <div class="rl-card">
+        <div class="card">
           <h3>{found.name}</h3>
           <p>{t("进去以后填写资料，申请加入。")}</p>
-          <a class="rl-big" href={`/g/${found.slug}/me`} rel="external">
+          <a class="button block" href={`/g/${found.slug}/me`} rel="external">
             {t("进入这个群")}
           </a>
         </div>
@@ -188,7 +192,7 @@ function Join(props: { me: Home }) {
       {scanning ? (
         <ScanGroup onClose={() => setScanning(false)} />
       ) : (
-        <button type="button" class="rl-more" onClick={() => setScanning(true)}>
+        <button type="button" class="button secondary block" onClick={() => setScanning(true)}>
           {t("扫二维码")}
         </button>
       )}
@@ -232,13 +236,13 @@ function Apply(props: { me: Home; onDone: () => void }) {
       tabs={tabsOf(props.me, "me")}
     >
       {was && (
-        <div class="rl-note">
+        <div class="muted small rl-note">
           <p>{t("上次申请的「{name}」没有通过，改好以后可以再提交。", { name: was.groupName })}</p>
           <Said a={was} />
         </div>
       )}
       <form onSubmit={submit}>
-        <div class="rl-card">
+        <div class="card">
           <Field label={t("群名称")} value={groupName} onInput={setGroupName} hint={t("以后可以改，改了要再审核。")} />
           <Field
             label={t("群号")}
@@ -280,7 +284,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
           <strong>{groupName}</strong>
         </div>
         <Head title={t("入群方式")} />
-        <div class="rl-card">
+        <div class="card">
           <label class="check">
             <input
               type="checkbox"
@@ -292,7 +296,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
           <p class="muted">{t("关掉的话，有链接的人用 Google 登录就能直接加入。")}</p>
         </div>
         <Head title={t("你自己")} />
-        <div class="rl-card">
+        <div class="card">
           <Field
             label={t("你在群里的名字")}
             value={username}
@@ -302,11 +306,11 @@ function Apply(props: { me: Home; onDone: () => void }) {
           />
         </div>
         <Head title={t("给审核的人看")} />
-        <div class="rl-card">
+        <div class="card">
           <Field label={t("在哪里打球")} value={place} onInput={setPlace} hint={t("城市和常去的球馆")} />
           <div class="field">
             <span>{t("大概多少人")}</span>
-            <div class="rl-pick" role="group" aria-label={t("大概多少人")}>
+            <div class="seg" role="group" aria-label={t("大概多少人")}>
               {SIZES.map(([s]) => (
                 <button type="button" key={s} aria-pressed={size === s} onClick={() => setSize(s)}>
                   {sizeText(s)}
@@ -325,7 +329,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
           </label>
           <p class="muted">{t("审批结果会发到 {email}", { email: props.me.email })}</p>
         </div>
-        <div class="rl-card">
+        <div class="card">
           <h3>{t("群主须知")}</h3>
           <ul>
             {RULES.map((r) => (
@@ -342,7 +346,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
           </label>
         </div>
         <Oops error={error} />
-        <button type="submit" class="rl-big" disabled={busy || !groupName.trim() || !slug || !!problem}>
+        <button type="submit" class="button block" disabled={busy || !groupName.trim() || !slug || !!problem}>
           {busy ? t("提交中…") : t("提交申请")}
         </button>
       </form>
@@ -401,9 +405,9 @@ function Create(props: { me: Home }) {
   if (a?.status !== "approved" || a.used)
     return (
       <Screen title={t("建群")} tabs={tabs}>
-        <div class="rl-card">
+        <div class="card">
           <p>{t("要先申请并通过审核才能建群。")}</p>
-          <a class="rl-big" href="/groups">
+          <a class="button block" href="/groups">
             {t("我的群")}
           </a>
         </div>
@@ -445,7 +449,7 @@ function Create(props: { me: Home }) {
       <form onSubmit={next}>
         {step === 1 ? (
           <>
-            <div class="rl-card">
+            <div class="card">
               <Field label={t("群名称")} value={name} onInput={setName} />
               <Field
                 label={t("群号")}
@@ -486,7 +490,7 @@ function Create(props: { me: Home }) {
           </>
         ) : (
           <>
-            <div class="rl-card">
+            <div class="card">
               <label class="check">
                 <input
                   type="checkbox"
@@ -498,7 +502,7 @@ function Create(props: { me: Home }) {
               <p class="muted">{t("关掉的话，有链接的人用 Google 登录就能直接加入。")}</p>
             </div>
             <Head title={t("你自己")} />
-            <div class="rl-card">
+            <div class="card">
               <Field
                 label={t("你在群里的名字")}
                 value={username}
@@ -527,7 +531,7 @@ function Create(props: { me: Home }) {
         <Oops error={error} />
         <button
           type="submit"
-          class="rl-big"
+          class="button block"
           disabled={
             busy || !name.trim() || !slug || !!problem || (step === 2 && (!username.trim() || !password || !again))
           }
@@ -535,7 +539,7 @@ function Create(props: { me: Home }) {
           {step === 1 ? t("下一步") : busy ? t("建群中…") : t("建群")}
         </button>
         {step === 2 && (
-          <button type="button" class="rl-more" disabled={busy} onClick={() => setStep(1)}>
+          <button type="button" class="button secondary block" disabled={busy} onClick={() => setStep(1)}>
             {t("上一步")}
           </button>
         )}
@@ -553,14 +557,14 @@ function Created(props: { slug: string; name: string; number?: number; tabs: Tab
       sub={t("把邀请发到你的微信群，大家扫码就能加入。")}
       tabs={props.tabs}
     >
-      <div class="rl-card">
+      <div class="card">
         {props.number != null && (
           <p class="muted">{t("编号 {no} · 群号 {slug}", { no: groupNo(props.number), slug: props.slug })}</p>
         )}
         <LinkCard title={t("邀请加入")} link={`${location.origin}${at}`} />
       </div>
       <Head title={t("接下来")} />
-      <div class="rl-list">
+      <div class="card set-list bare">
         <Row label={t("填收款方式")} sub={t("Venmo / Zelle，不收钱的活动可以不填")} href={`${admin}settings&sub=pay`} />
         <Row label={t("建第一场活动")} sub={t("时间、地点、人数上限")} href={`${admin}events&event=new`} />
         <Row
@@ -570,7 +574,7 @@ function Created(props: { slug: string; name: string; number?: number; tabs: Tab
         />
         <Row label={t("请人帮忙管理")} sub={t("成员加入后，可以指定管理员、组织者")} href={`${admin}members`} />
       </div>
-      <a class="rl-big" href={`${at}/me`}>
+      <a class="button block" href={`${at}/me`}>
         {t("进入我的群")}
       </a>
     </Screen>
@@ -587,7 +591,7 @@ function PushPage(props: { me: Home }) {
   return (
     <Screen title={t("推送通知")} back={["/groups/me", t("我的")]} tabs={tabsOf(props.me, "me")}>
       {push.state === "loading" ? (
-        <p class="rl-note">{t("加载中…")}</p>
+        <p class="muted small rl-note">{t("加载中…")}</p>
       ) : (
         <>
           <div class="rl-switches">
@@ -643,7 +647,9 @@ function PushPage(props: { me: Home }) {
               </div>
             </>
           )}
-          {push.groups.length === 0 && <p class="rl-note">{t("加入一个群以后，就可以在这里打开它的推送。")}</p>}
+          {push.groups.length === 0 && (
+            <p class="muted small rl-note">{t("加入一个群以后，就可以在这里打开它的推送。")}</p>
+          )}
         </>
       )}
     </Screen>

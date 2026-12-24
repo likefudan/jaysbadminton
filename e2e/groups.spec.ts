@@ -369,6 +369,9 @@ test("Rally's tabs are pages of this web app: a tap switches without loading a p
   page.on("request", (r) => r.isNavigationRequest() && loads.push(new URL(r.url()).pathname));
   await page.goto("/groups");
   // 我的群: the group with its next event, what is owed, and 管理 for who runs it.
+  // The top bar is the groups' own, and as tall as theirs (group-site.spec.ts) with nothing at its end.
+  await expect(page.getByRole("banner")).toBeVisible();
+  expect((await page.getByRole("banner").boundingBox())!.height).toBe(56);
   const row = page.locator(".hub-g");
   await expect(row.getByRole("link", { name: "SBBC 羽毛球" })).toHaveAttribute("href", "/g/jay/me");
   await expect(row).toContainText("12/28");
@@ -441,7 +444,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   expect(sent).toEqual([{ cap: 50, budget: 300 }]);
 
   // Only the pick that changed is sent. Another platform brings a model of its own.
-  await page.getByRole("link", { name: "全站设置" }).click();
+  await page.getByRole("button", { name: "全站设置" }).click();
   await page.getByRole("link", { name: "AI 模型" }).click();
   await page.getByLabel("拍照登记 首选 平台").selectOption("claude");
   await expect(page.getByLabel("拍照登记 首选 模型")).toHaveValue("claude-fable-5-2");
@@ -452,7 +455,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   });
 
   // 模型单价: the site's own prices, and the list's for the rest, which one tap takes over to change.
-  await page.getByRole("link", { name: "全站设置" }).click();
+  await page.getByRole("button", { name: "全站设置" }).click();
   await page.getByRole("link", { name: "模型单价 1 个模型用自己填的单价" }).click();
   await expect(page.getByLabel("模型", { exact: true })).toHaveValue("gpt-5");
   await page.getByRole("button", { name: /claude-sonnet-5-5.*改/ }).click();
@@ -467,7 +470,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   });
 
   // 新群默认设置: what a group made from now on starts with.
-  await page.getByRole("link", { name: "全站设置" }).click();
+  await page.getByRole("button", { name: "全站设置" }).click();
   await page.getByRole("link", { name: /新群默认设置/ }).click();
   await page.getByLabel("每人每场最多带几位朋友").fill("1");
   await page.getByRole("switch", { name: /比分记录/ }).check();
@@ -478,7 +481,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   });
 
   // The 卡路里 Shortcut is one for every group: a new link comes with its version.
-  await page.getByRole("link", { name: "全站设置" }).click();
+  await page.getByRole("button", { name: "全站设置" }).click();
   await page.getByRole("link", { name: "卡路里快捷指令 版本 7" }).click();
   await page.getByLabel("版本号").fill("8");
   await page.getByLabel("iCloud 链接").fill("https://example.com/x");
@@ -617,7 +620,7 @@ test("someone who only runs a group has 管理 too, with their groups and nothin
 test("外观 chosen on Rally's page is the look of 管理 and of every group", async ({ page }) => {
   await serve(page, null, true);
   await page.goto("/groups/looks");
-  await expect(page.getByRole("link", { name: "‹ 我的" })).toHaveAttribute("href", /\/me$/);
+  await expect(page.getByRole("button", { name: "我的", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "海蓝" }).click();
   await page.getByRole("button", { name: "深色" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-accent", "ocean");

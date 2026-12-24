@@ -73,7 +73,7 @@ export function SiteSettings({ tabs }: Page) {
       <Wait result={site}>
         {(s) => (
           <>
-            <div class="rl-list">
+            <div class="card set-list bare">
               <Row label={t("AI 模型")} sub={choiceText(s.ai.photo.primary)} href={`${HERE}/ai`} />
               <Row
                 label={t("AI 上限和预算")}
@@ -93,7 +93,7 @@ export function SiteSettings({ tabs }: Page) {
                 href={`${HERE}/prices`}
               />
             </div>
-            <div class="rl-list">
+            <div class="card set-list bare">
               <Row
                 label={t("卡路里快捷指令")}
                 end={t("版本 {n}", { n: s.shortcut.version })}
@@ -108,7 +108,7 @@ export function SiteSettings({ tabs }: Page) {
                 href={`${HERE}/new-groups`}
               />
             </div>
-            <p class="rl-note">{t("这里改了，所有的群一起变。各群自己的设置还在各群的管理页里。")}</p>
+            <p class="muted small rl-note">{t("这里改了，所有的群一起变。各群自己的设置还在各群的管理页里。")}</p>
           </>
         )}
       </Wait>
@@ -175,7 +175,7 @@ function AiForm({ site }: { site: Site }) {
       ))}
       {list.state === "error" && <Oops error={list.message} />}
       {AI_USES.map((use) => (
-        <div key={use} class="rl-card">
+        <div key={use} class="card">
           <h3>{t(USE_TITLE[use])}</h3>
           {AI_SLOTS.map((slot) => {
             const c = pick[use][slot];
@@ -229,10 +229,10 @@ function AiForm({ site }: { site: Site }) {
         </div>
       ))}
       <Oops error={error} />
-      <button type="button" class="rl-big" disabled={busy} onClick={save}>
+      <button type="button" class="button block" disabled={busy} onClick={save}>
         {saved ? t("已保存") : t("保存")}
       </button>
-      <p class="rl-note">
+      <p class="muted small rl-note">
         {t("首选出错时自动改用备选。改了以后，{n} 个群都用新的模型，一分钟内生效。", { n: many(site.groups) })}
       </p>
     </>
@@ -289,7 +289,7 @@ function LimitsForm({ site, reload }: { site: Site; reload: () => void }) {
   }
   return (
     <form onSubmit={save}>
-      <div class="rl-card">
+      <div class="card">
         <Number_
           label={t("每个群每天最多识别几张照片")}
           value={cap}
@@ -304,10 +304,10 @@ function LimitsForm({ site, reload }: { site: Site; reload: () => void }) {
         />
       </div>
       <Oops error={error} />
-      <button type="submit" class="rl-big" disabled={busy}>
+      <button type="submit" class="button block" disabled={busy}>
         {saved ? t("已保存") : t("保存")}
       </button>
-      <p class="rl-note">
+      <p class="muted small rl-note">
         {site.own > 0
           ? t("{n} 个群有单独设的上限，不跟着这里变。在那个群的页面里改。", { n: site.own })
           : t("某个群要多一点、少一点或者关掉 AI，在那个群的页面里单独设。")}
@@ -344,9 +344,9 @@ function ShortcutForm({ site }: { site: Site }) {
   }
   return (
     <form onSubmit={save}>
-      <div class="rl-card">
-        <label class="rl-field">
-          {t("iCloud 链接")}
+      <div class="card">
+        <label class="field">
+          <span>{t("iCloud 链接")}</span>
           <input
             type="url"
             value={url}
@@ -357,10 +357,10 @@ function ShortcutForm({ site }: { site: Site }) {
         <Number_ label={t("版本号")} value={version} onInput={typed(setVersion)} />
       </div>
       <Oops error={error} />
-      <button type="submit" class="rl-big" disabled={busy}>
+      <button type="submit" class="button block" disabled={busy}>
         {saved ? t("已保存") : t("保存")}
       </button>
-      <p class="rl-note">
+      <p class="muted small rl-note">
         {t("快捷指令更新后，把新的 iCloud 链接和版本号一起填在这里。所有群的成员下次读取卡路里时，会提示安装新版。")}
       </p>
     </form>
@@ -398,8 +398,8 @@ function GroupLimitForm(props: { aiCap: number | null; siteCap: number; at: stri
   }
   return (
     <form onSubmit={save}>
-      <div class="rl-card">
-        <div class="rl-pick" role="group" aria-label={t("AI 上限")}>
+      <div class="card">
+        <div class="seg" role="group" aria-label={t("AI 上限")}>
           {HOW.map(([h, label]) => (
             <button type="button" key={h} aria-pressed={how === h} onClick={() => setHow(h)}>
               {t(label)}
@@ -411,10 +411,10 @@ function GroupLimitForm(props: { aiCap: number | null; siteCap: number; at: stri
         {how === "off" && <p class="muted">{t("这个群不能用拍照登记和识别球场图，其他功能照常。")}</p>}
       </div>
       <Oops error={error} />
-      <button type="submit" class="rl-big" disabled={busy}>
+      <button type="submit" class="button block" disabled={busy}>
         {t("保存")}
       </button>
-      <p class="rl-note">{t("群主和管理员在「群概况」里看得到这个上限，但不能改。一分钟内生效。")}</p>
+      <p class="muted small rl-note">{t("群主和管理员在「群概况」里看得到这个上限，但不能改。一分钟内生效。")}</p>
     </form>
   );
 }
@@ -472,10 +472,12 @@ function PricesForm({ site, reload }: { site: Site; reload: () => void }) {
   }
   return (
     <form onSubmit={save}>
-      <p class="rl-note">{t("每百万 token 的美元价，输入和输出分开。AI 花销都按这里的单价估算，实际以账单为准。")}</p>
+      <p class="muted small rl-note">
+        {t("每百万 token 的美元价，输入和输出分开。AI 花销都按这里的单价估算，实际以账单为准。")}
+      </p>
       {rows.map((r, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: rows are typed into in place and have no other name yet
-        <div class="rl-card rl-price" key={i}>
+        <div class="card rl-price" key={i}>
           <label class="field">
             <span>{t("模型")}</span>
             <input
@@ -517,17 +519,21 @@ function PricesForm({ site, reload }: { site: Site; reload: () => void }) {
           </button>
         </div>
       ))}
-      <button type="button" class="rl-more" onClick={() => change([...rows, { model: "", input: "", output: "" }])}>
+      <button
+        type="button"
+        class="button secondary block"
+        onClick={() => change([...rows, { model: "", input: "", output: "" }])}
+      >
         {t("添加一个模型的单价")}
       </button>
       <Oops error={error} />
-      <button type="submit" class="rl-big" disabled={busy}>
+      <button type="submit" class="button block" disabled={busy}>
         {saved ? t("已保存") : t("保存")}
       </button>
       {listed.length > 0 && (
         <>
           <h2 class="section-title">{t("按公开价算的模型")}</h2>
-          <div class="rl-list">
+          <div class="card set-list bare">
             {listed.map((p) => (
               <Row
                 key={p.model}
@@ -586,7 +592,7 @@ function NewGroupsForm({ site, reload }: { site: Site; reload: () => void }) {
   }
   return (
     <form onSubmit={save}>
-      <div class="rl-card">
+      <div class="card">
         <Number_
           label={t("可以补建几天内已经开始的活动")}
           value={days}
@@ -621,10 +627,10 @@ function NewGroupsForm({ site, reload }: { site: Site; reload: () => void }) {
         </label>
       </div>
       <Oops error={error} />
-      <button type="submit" class="rl-big" disabled={busy}>
+      <button type="submit" class="button block" disabled={busy}>
         {saved ? t("已保存") : t("保存")}
       </button>
-      <p class="rl-note">
+      <p class="muted small rl-note">
         {t(
           "只对以后新建的群有效，已经有的群不变。每个群的群主照样可以在自己群的设置里改。入群要不要审核，由申请建群的人在申请时选。",
         )}

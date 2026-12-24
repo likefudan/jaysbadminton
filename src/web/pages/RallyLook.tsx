@@ -1,10 +1,12 @@
 import type { ComponentChildren } from "preact";
+import { useLocation } from "preact-iso";
 import { useEffect } from "preact/hooks";
 import { GROUPS_ICON, ICONS, TabBar, type TabItem } from "../AppTabs";
 import { TopBar } from "../components";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tm } from "../lang";
 import { useStaging } from "../site";
+import { SubBar } from "../SubBar";
 import "../rally.css";
 
 /**
@@ -64,6 +66,7 @@ export function Screen(props: {
   children: ComponentChildren;
 }) {
   const test = useStaging();
+  const { route } = useLocation();
   // The language chosen in Rally, without changing what this browser keeps for the groups' pages.
   // Once a visit: a language picked on these pages since (RallyHome.tsx) is the newer choice.
   useEffect(() => {
@@ -79,14 +82,11 @@ export function Screen(props: {
     <div class={`page rl${props.tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}>
       {test && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}
       <TopBar name={t("Rally约球")} logo={test ? "logo logo-staging" : "logo"} home={RALLY.groups} />
-      <main class="rl-wrap">
-        {props.back && (
-          <a class="rl-back" href={props.back[0]}>
-            ‹ {props.back[1]}
-          </a>
-        )}
-        <h1 class={props.bare ? "sr-only" : undefined}>{props.title}</h1>
-        {props.sub && <p class="rl-sub">{props.sub}</p>}
+      <main>
+        {/* One level down: the groups' own 「‹ 上一级」 bar, with the page's name in it (SubBar.tsx). */}
+        {props.back && <SubBar back={() => route(props.back![0])} label={props.back[1]} title={props.title} />}
+        <h1 class={props.bare || props.back ? "sr-only" : "sub-title"}>{props.title}</h1>
+        {props.sub && <p class="muted small rl-sub">{props.sub}</p>}
         {props.children}
       </main>
       {props.tabs && <Tabs {...props.tabs} />}
@@ -95,10 +95,10 @@ export function Screen(props: {
 }
 
 export const Head = (props: { title: string; end?: ComponentChildren }) => (
-  <div class="rl-head">
-    <h2>{props.title}</h2>
+  <h2 class="set-head rl-head">
+    {props.title}
     {props.end && <small>{props.end}</small>}
-  </div>
+  </h2>
 );
 /** One line of a list: what it is, more about it below, its value at the end; ‹href› makes it a link. */
 export function Row(props: {
@@ -110,51 +110,57 @@ export function Row(props: {
   bad?: boolean;
   disabled?: boolean;
 }) {
+  const opens = !!(props.href || props.onClick);
   const inside = (
     <>
-      <span class="rl-what">
+      <span class="set-label grow">
         {props.label}
-        {props.sub && <small>{props.sub}</small>}
+        {props.sub && <span class="set-sub">{props.sub}</span>}
       </span>
-      <span class="rl-end">
-        {props.end}
-        {(props.href || props.onClick) && <i aria-hidden="true">›</i>}
-      </span>
+      {props.end != null && props.end !== false && <span class="set-value">{props.end}</span>}
+      {opens && (
+        <svg class="set-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      )}
     </>
   );
-  const cls = props.bad ? "rl-row bad" : "rl-row";
-  if (props.href)
-    return (
-      <a class={cls} href={props.href}>
-        {inside}
-      </a>
-    );
-  if (props.onClick)
-    return (
-      <button type="button" class={cls} disabled={props.disabled} onClick={props.onClick}>
-        {inside}
-      </button>
-    );
-  return <div class={cls}>{inside}</div>;
+  // The groups' own row (components.tsx SettingRow), which a row that opens nothing is too.
+  const cls = `set-row${opens ? "" : " static"}${props.bad ? " bad" : ""}`;
+  return (
+    <div class="set-item">
+      {props.href ? (
+        <a class={cls} href={props.href}>
+          {inside}
+        </a>
+      ) : props.onClick ? (
+        <button type="button" class={cls} disabled={props.disabled} onClick={props.onClick}>
+          {inside}
+        </button>
+      ) : (
+        <div class={cls}>{inside}</div>
+      )}
+    </div>
+  );
 }
 export const Tag = (props: { tone?: "red" | "amber"; children: ComponentChildren }) => (
   <span class={`rl-tag ${props.tone ?? ""}`}>{props.children}</span>
 );
 export const Oops = ({ error }: { error?: string }) =>
   error ? (
-    <p class="rl-error" role="alert">
+    <p class="error" role="alert">
       {error}
     </p>
   ) : null;
 export function Wait<T>(props: { result: Loaded<T>; children: (data: T) => ComponentChildren }) {
   const r = props.result;
-  if (r.state === "loading") return <p class="rl-note">{t("加载中…")}</p>;
+  if (r.state === "loading") return <p class="muted">{t("加载中…")}</p>;
   if (r.state === "error") return <Oops error={tm(r.message)} />;
   return <>{props.children(r.data)}</>;
 }
 export const Nothing = (props: { title: string; children?: ComponentChildren }) => (
-  <div class="rl-empty">
-    <b>{props.title}</b>
-    {props.children && <p>{props.children}</p>}
-  </div>
+  <section class="card rl-nothing">
+    <strong>{props.title}</strong>
+    {props.children && <p class="muted small">{props.children}</p>}
+  </section>
 );
