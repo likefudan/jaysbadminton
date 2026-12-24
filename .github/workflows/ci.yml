@@ -332,11 +332,12 @@ jobs:
           # The developers' group hears of every sign-in and every release started from the site.
           TELEGRAM_DEV_BOT_TOKEN: ${{ secrets.TELEGRAM_DEV_BOT_TOKEN }}
           TELEGRAM_DEV_CHAT_ID: ${{ secrets.TELEGRAM_DEV_CHAT_ID }}
+      # Only the release site: Rally (badminton.llmat.dev) is released with site "groups" (deploy-sites).
       - name: Smoke test the release site
         run: |
           # Up to 3 minutes: a new domain's certificate takes a while.
           for i in $(seq 18); do
-            curl -fsS https://badminton.llmat.dev/health && curl -fsS https://badminton-release.llmat.dev/health && exit 0
+            curl -fsS https://badminton-release.llmat.dev/health && exit 0
             sleep 10
           done
           exit 1
@@ -523,6 +524,30 @@ jobs:
       # site-config.mjs set SITE_ORIGIN for the steps below.
       - name: Smoke test the site
         run: node scripts/smoke.mjs
+      # Rally, the 总入口 on the same address, goes with it: released, not deployed from main (Ke Li
+      # 2026-12-24). Its own Worker, in front of the release site's (scripts/rally-config.mjs).
+      - name: Deploy Rally
+        if: env.GROUPS_SITE == 'true'
+        run: |
+          node scripts/rally-config.mjs
+          npx wrangler deploy --config ops/wrangler.rally.json --var "APP_VERSION:${GITHUB_REF_NAME}"
+      - name: Rally's secrets
+        if: env.GROUPS_SITE == 'true'
+        run: node scripts/sync-ops-secrets.mjs --rally
+        env:
+          OPS_EMAIL: ${{ secrets.OPS_EMAIL }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          TELEGRAM_DEV_BOT_TOKEN: ${{ secrets.TELEGRAM_DEV_BOT_TOKEN }}
+          TELEGRAM_DEV_CHAT_ID: ${{ secrets.TELEGRAM_DEV_CHAT_ID }}
+      - name: Smoke test Rally
+        if: env.GROUPS_SITE == 'true'
+        run: |
+          for i in $(seq 18); do
+            curl -fsS "${SITE_ORIGIN}/health" | grep -F "\"version\":\"${GITHUB_REF_NAME}\"" && exit 0
+            sleep 10
+          done
+          exit 1
       - name: Tell the site's Owner and admins
         if: env.GROUPS_SITE != 'true' # nobody's group is on it itself
         continue-on-error: true
