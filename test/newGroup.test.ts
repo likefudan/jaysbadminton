@@ -84,6 +84,20 @@ describe("making a group", () => {
       { slug: "sv-weekend", role: "owner", stopped: false },
     ]);
 
+    // 加群: found by its whole 群号 (or a link to it), by anyone, signed in or not; nothing else finds it.
+    for (const typed of ["sv-weekend", " SV-Weekend ", `${ORIGIN}/g/sv-weekend/e/26-1105`])
+      expect((await kevin(`/api/groups/find?name=${encodeURIComponent(typed)}`)).data, typed).toEqual({
+        slug: "sv-weekend",
+        name: FORM.name,
+        color: expect.stringMatching(/^#/),
+      });
+    const open = await worker.fetch(new Request(`${ORIGIN}/api/groups/find?name=sv-weekend`), site, {
+      waitUntil: () => {},
+    } as unknown as ExecutionContext);
+    expect([open.status, open.headers.get("Access-Control-Allow-Origin")]).toEqual([200, "*"]);
+    for (const typed of ["", "sv", "sv-week", "sv%", "周末", "nobody"])
+      expect((await kevin(`/api/groups/find?name=${encodeURIComponent(typed)}`)).status, typed).toBe(404);
+
     const G = "/g/sv-weekend";
     expect((await kevin(`${G}/api/public/site`)).data).toMatchObject({ title: FORM.name, theme: "minimal-forest" });
     expect((await kevin(`${G}/api/auth/session`)).data).toMatchObject({ hasMember: true, role: "owner" });

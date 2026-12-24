@@ -19,6 +19,8 @@ import {
   reviewers,
   slugFree,
   slugProblem,
+  groupBySlug,
+  typedSlug,
   suspendGroup,
 } from "../directory";
 import type { Env } from "../env";
@@ -163,6 +165,20 @@ groupRoutes.use("*", async (c, next) => {
   await next();
 });
 
+/**
+ * 加群: the group with this 群号, for anyone, signed in or not (the app asks before it signs in there).
+ * No more than the group's own first page tells. Groups can't be listed or searched: only the whole 群号 finds one.
+ */
+groupRoutes.get("/find", async (c) => {
+  const slug = typedSlug(c.req.query("name") ?? "");
+  const group = slug ? await groupBySlug(directory(c.env), slug) : null;
+  if (!group || group.suspended_at) throw new HttpError(404, "not_found", "没有找到这个群，请检查群号");
+  return c.json({ slug: group.slug, name: group.name, color: groupColor(group) }, 200, {
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "no-store",
+  });
+});
+
 groupRoutes.get("/", async (c) => {
   const { db, account, role } = await who(c);
   const [groups, application, waiting] = await Promise.all([
@@ -201,7 +217,7 @@ groupRoutes.post("/apply", async (c) => {
 groupRoutes.get("/address", async (c) => {
   const { db } = await who(c);
   const slug = (c.req.query("slug") ?? "").trim();
-  const problem = slugProblem(slug) ?? ((await slugFree(db, slug)) ? null : "这个网址已经有人用了，请换一个");
+  const problem = slugProblem(slug) ?? ((await slugFree(db, slug)) ? null : "这个群号已经有人用了，请换一个");
   return c.json({ problem });
 });
 

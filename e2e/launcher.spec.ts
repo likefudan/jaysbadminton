@@ -35,6 +35,14 @@ async function open(page: Page, query: string, prefs: Record<string, string>) {
           ],
         },
       });
+    if (pathname === "/api/groups/find") {
+      const found = new URL(r.request().url()).searchParams.get("name") === "early-birds";
+      return r.fulfill({
+        status: found ? 200 : 404,
+        headers: { "Access-Control-Allow-Origin": "*" },
+        json: found ? { slug: "early-birds", name: "早鸟", color: "#6f9a7e" } : { error: { code: "not_found" } },
+      });
+    }
     if (pathname === "/api/app/enter") {
       entered.push(r.request().postDataJSON());
       return r.fulfill({ headers: cors, json: { note: "a.b.c" } });
@@ -86,4 +94,17 @@ test("a group that moved is known by its new address: listed once, and signed in
   await tile.click();
   await expect(page).toHaveURL(/\/g\/jays\/me#sso=/);
   expect(entered).toEqual([{ origin: `${HUB}/g/jays` }]);
+});
+
+test("加群: a group is found by its 群号 and opened signed in, to ask to join", async ({ page }) => {
+  const entered = await open(page, "?groups=1", { "app-pass": "p" });
+  await page.getByRole("button", { name: "加群" }).click();
+  await page.getByLabel("群号").fill("nobody");
+  await page.getByRole("button", { name: "查找" }).click();
+  await expect(page.getByRole("alert")).toHaveText("没有找到这个群，请检查群号。");
+  await expect(page.getByRole("button", { name: "扫二维码" })).toBeVisible();
+  await page.getByLabel("群号").fill("early-birds");
+  await page.getByRole("button", { name: "查找" }).click();
+  await expect(page).toHaveURL(/\/g\/early-birds\/me#sso=/);
+  expect(entered).toEqual([{ origin: `${HUB}/g/early-birds` }]);
 });

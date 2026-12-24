@@ -30,7 +30,7 @@ beforeAll(async () => {
   await db.batch(
     ["telegram_chats", "applications", "memberships", "groups", "accounts"].map((t) => db.prepare(`DELETE FROM ${t}`)),
   );
-  for (const slug of ["one", "two", LONGEST]) {
+  for (const slug of ["first", "other", LONGEST]) {
     const a = await accountFor(db, { provider: "google", sub: slug, email: `${slug}@x.co`, name: slug });
     const form = { groupName: slug, place: "x", size: "10-30", intro: "x" };
     await decide(db, (await apply(db, a.id, form)).id, true, "boss@x.co");
@@ -65,7 +65,7 @@ describe("the website's bot, shared by the groups under /g/", () => {
     expect(hook.body.url).toBe(`${new URL(site.SITE_ORIGIN).origin}/api/telegram/webhook`);
     expect(hook.body.secret_token).toBe(await webhookSecret(site));
     expect(await isConnected(LONGEST)).toBe(true);
-    expect(await isConnected("one")).toBe(false);
+    expect(await isConnected("first")).toBe(false);
     expect((await telegramStatus(site, null)).connected).toBe(false);
     // The code is spent.
     calls = [];
@@ -74,17 +74,17 @@ describe("the website's bot, shared by the groups under /g/", () => {
   });
 
   it("says which group a message is from", async () => {
-    await connect("one");
-    await connect("two");
+    await connect("first");
+    await connect("other");
     calls = [];
-    await sendToOwner(groups.one!, () => "hello");
-    expect(sent()).toEqual(["<b>&lt;one&gt;</b>\nhello"]);
+    await sendToOwner(groups.first!, () => "hello");
+    expect(sent()).toEqual(["<b>&lt;first&gt;</b>\nhello"]);
   });
 
   it("hands what a chat writes to that chat's groups, and to nobody else's", async () => {
     await say("管理页面");
-    expect(sent().map((t) => t.split("\n")[0])).toEqual(["<b>&lt;one&gt;</b>", "<b>&lt;two&gt;</b>"]);
-    expect(sent()[0]).toContain("/g/one/admin");
+    expect(sent().map((t) => t.split("\n")[0])).toEqual(["<b>&lt;first&gt;</b>", "<b>&lt;other&gt;</b>"]);
+    expect(sent()[0]).toContain("/g/first/admin");
     calls = [];
     await say("语言");
     expect(sent()).toHaveLength(1);
@@ -94,25 +94,25 @@ describe("the website's bot, shared by the groups under /g/", () => {
   });
 
   it("leaves out a stopped group", async () => {
-    await suspendGroup(db, "one", true);
+    await suspendGroup(db, "first", true);
     await say("管理页面");
     expect(sent()).toHaveLength(1);
-    expect(sent()[0]).toContain("two");
-    await suspendGroup(db, "one", false);
+    expect(sent()[0]).toContain("other");
+    await suspendGroup(db, "first", false);
   });
 
   it("gives way to a bot of the group's own", async () => {
-    await saveBotToken(groups.two!, OWN);
-    expect(await isConnected("two")).toBe(false);
+    await saveBotToken(groups.other!, OWN);
+    expect(await isConnected("other")).toBe(false);
     calls = [];
-    const code = new URL(await startBinding(groups.two!, null)).searchParams.get("start")!;
+    const code = new URL(await startBinding(groups.other!, null)).searchParams.get("start")!;
     expect(code).not.toContain("two_");
     const hook = calls.find((c) => c.method === "setWebhook")!;
     expect(hook.bot).toBe(OWN);
-    expect(hook.body.url).toContain("/g/two/api/telegram/webhook");
+    expect(hook.body.url).toContain("/g/other/api/telegram/webhook");
     calls = [];
     await say("管理页面");
     expect(sent()).toHaveLength(1);
-    expect(sent()[0]).toContain("/g/one/");
+    expect(sent()[0]).toContain("/g/first/");
   });
 });

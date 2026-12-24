@@ -129,7 +129,7 @@ test("an approved applicant makes the group in two steps and gets its invitation
   let sent: unknown;
   await page.route("**/api/groups/address?slug=*", (r) =>
     r.fulfill({
-      json: { problem: r.request().url().endsWith("=sunnyvale") ? "这个网址已经有人用了，请换一个" : null },
+      json: { problem: r.request().url().endsWith("=sunnyvale") ? "这个群号已经有人用了，请换一个" : null },
     }),
   );
   await page.route("**/api/groups/create", (r) => {
@@ -139,10 +139,10 @@ test("an approved applicant makes the group in two steps and gets its invitation
   await page.goto("/groups");
   await page.getByRole("link", { name: "去建群" }).click();
   await expect(page.getByLabel("群名称")).toHaveValue(application.groupName);
-  await expect(page.getByText("这个网址已经有人用了")).toBeVisible();
+  await expect(page.getByText("这个群号已经有人用了")).toBeVisible();
   await expect(page.getByRole("button", { name: "下一步" })).toBeDisabled();
-  await page.getByLabel("群的网址").fill("SV-weekend");
-  await expect(page.getByText("/g/sv-weekend 可以用")).toBeVisible();
+  await page.getByLabel("群号").fill("SV-weekend");
+  await expect(page.getByText("/g/sv-weekend，")).toBeVisible();
   await page.getByRole("button", { name: "森林绿" }).click();
   await page.getByRole("button", { name: "下一步" }).click();
 
@@ -321,4 +321,23 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("link", { name: "AI 上限 已关掉 AI" })).toBeVisible();
   expect(group.aiCap).toBe(0);
+});
+
+test("加群: the group with the 群号 typed is shown by name, and joined on its own page", async ({ page }) => {
+  await serve(page, null);
+  await page.route("**/api/groups/find?name=*", (r) =>
+    r.request().url().endsWith("=sv-weekend")
+      ? r.fulfill({ json: { slug: "sv-weekend", name: "SV 周末", color: "#6f9a7e" } })
+      : r.fulfill({ status: 404, json: { error: { code: "not_found", message: "没有找到这个群，请检查群号" } } }),
+  );
+  await page.goto("/groups");
+  await page.getByRole("link", { name: "加群" }).click();
+  await page.getByLabel("群号").fill("nobody");
+  await page.getByRole("button", { name: "查找" }).click();
+  await expect(page.getByText("没有找到这个群，请检查群号")).toBeVisible();
+  await page.getByLabel("群号").fill("sv-weekend");
+  await page.getByRole("button", { name: "查找" }).click();
+  await expect(page.getByRole("heading", { name: "SV 周末" })).toBeVisible();
+  await expect(page.getByText("没有找到这个群")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "进入这个群" })).toHaveAttribute("href", "/g/sv-weekend/me");
 });
