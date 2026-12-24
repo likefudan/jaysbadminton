@@ -188,7 +188,7 @@ test("with the tabs the top bar is bare, and 我的 has 外观, 语言 and the w
 
   await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "我的" }).click();
   await expect(page.getByText("用 Google 账号登录：x@example.com")).toBeVisible();
-  await expect(page.getByRole("button", { name: "退出 Google 登录" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "退出登录", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "外观" }).click();
   await expect(page.getByRole("dialog", { name: "外观" })).toBeVisible();
   await page.goBack();

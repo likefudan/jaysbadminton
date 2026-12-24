@@ -60,7 +60,7 @@ export function Logout() {
   return (
     <>
       <button type="button" class="button secondary block" disabled={busy} onClick={logout}>
-        {everywhere ? t("退出登录（所有群）") : t("退出 Google 登录")}
+        {everywhere ? t("退出登录（所有群）") : t("退出登录")}
       </button>
       {error && <p class="error">{error}</p>}
     </>

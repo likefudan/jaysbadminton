@@ -386,12 +386,5 @@ function About(props: { signedIn: boolean; email?: string | null }) {
  */
 export function SportRow() {
   const on = sportUi();
-  return (
-    <SettingRow
-      label={t("新界面")}
-      sub={t("运动风的新样子；关掉就回到原来的样子")}
-      value={on ? t("已开启") : t("未开启")}
-      onClick={() => setSportUi(!on)}
-    />
-  );
+  return <SettingRow label={t("新界面")} value={on ? t("已开启") : t("未开启")} onClick={() => setSportUi(!on)} />;
 }

@@ -8,7 +8,7 @@ import { HeartIcon } from "./Likes";
 
 /** Each board's tab name, unit and one line on what it counts; in the order of BOARD_KEYS. */
 export const BOARDS: Record<BoardKey, { label: string; unit: string; desc: string }> = {
-  calories: { label: tk("能量"), unit: tk("千卡"), desc: tk("从 iPhone「健康」读取的活动能量，在「个人信息」里加入") },
+  calories: { label: tk("能量"), unit: tk("千卡"), desc: tk("从 iPhone「健康」读取的活动能量，在「我的」里加入") },
   attendance: { label: tk("出勤"), unit: tk("次"), desc: tk("来打球的次数") },
   hours: { label: tk("时长"), unit: tk("小时"), desc: tk("按报名时填的到/走时间算，没填按整场") },
   progress: { label: tk("进步"), unit: tk("次"), desc: tk("比去年同期多来了几次") },

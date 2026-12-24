@@ -52,7 +52,7 @@ test("a member crops a photo into their avatar, and can go back to none", async 
   await expect(page.locator(".me-card .avatar svg")).toBeVisible();
   await page.locator(".me-card").getByRole("button", { name: "头像" }).click();
   const panel = page.getByRole("dialog", { name: "头像" });
-  await expect(panel).toContainText("还没有头像");
+  await expect(panel).toContainText("只有群里的成员看得到");
   await expect(panel.getByRole("button", { name: "不用头像" })).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/1-empty.png` });
 

@@ -1330,7 +1330,6 @@ function JoinCard(props: { base: string; initial: GeneralSettings }) {
       <label class="switch-card plain">
         <span>
           <strong>{t("入群不需要审核")}</strong>
-          <small>{t("打开后，申请加入的人直接成为成员，不用审核")}</small>
           {on && (
             <small>
               {t("任何人都能自己加入并报名。没审核过的新成员要来打过一次球，才能看到球馆账号密码和用拍照登记。")}
@@ -2010,7 +2009,6 @@ function GlassCard(props: { base: string; initial: Glass }) {
             </button>
           ))}
         </div>
-        <p class="muted small">{t("加到主屏幕的 App 底部的导航栏。全群统一，每个人看到的都一样。")}</p>
         {error && <p class="error">{error}</p>}
       </section>
     </>

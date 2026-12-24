@@ -430,7 +430,6 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
           {face ? <img class="hub-face" src={face} alt="" /> : <span class="hub-face">{initial(me.email)}</span>}
           <span>
             <strong>{me.email}</strong>
-            <small>{t("登录的账号，所有群通用")}</small>
             {pic.state === "ok" && mine.length > 0 && (
               <button type="button" class="link-button rs-pic" onClick={() => setFacing(true)}>
                 {t("更换头像")}
@@ -449,10 +448,7 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
           account above is the same in all of them. */}
       {mine.length > 0 && (
         <section class="card rs-own">
-          <h2>
-            {t("我在各群的资料")}
-            <small>{t("每个群可以不同")}</small>
-          </h2>
+          <h2>{t("我在各群的资料")}</h2>
           <div class="sp-rows">
             {mine.map((g) => (
               <a key={g.home} class="rs-row" href={at(g, "/me/profile")} rel="external" onClick={enter(g)}>
@@ -502,7 +498,7 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
                       t("「{name}」没有通过，可以修改以后再申请", { name: a.groupName }),
                       ...(a.note ? [t("审核的人说：{note}", { note: a.note })] : []),
                     ]
-                  : [t("想自己组织打球？申请通过后就可以建自己的群。")],
+                  : [],
                 <Chevron />,
               )}
       <section class="card">
@@ -514,7 +510,6 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
             <a class="menu-row" href="/groups/push">
               <span>
                 <strong>{t("推送通知")}</strong>
-                <small>{t("新活动、账单出来时通知你，可以选接收哪些群的")}</small>
               </span>
               <Chevron />
             </a>
@@ -522,7 +517,6 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
           <a class="menu-row" href="/groups/looks">
             <span>
               <strong>{t("外观")}</strong>
-              <small>{t("风格、强调色、深浅色，Rally 和每个群都一样")}</small>
             </span>
             <Chevron />
           </a>
@@ -683,7 +677,7 @@ function Hero({ g, e, today }: Coming & { today: string }) {
       <span class="sp-poster-foot">
         <span>{t("共 {n} 人", { n: e.headcount })}</span>
         <span class="sp-go">
-          {e.signedUp || e.status !== "open" ? t("详情") : t("报名")}
+          {e.signedUp || e.status !== "open" ? t("查看") : t("报名")}
           <Arrow />
         </span>
       </span>

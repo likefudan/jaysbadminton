@@ -171,7 +171,7 @@ function Poster(props: { e: MyEvent; today: string; signedUp: boolean }) {
         )}
         <span>{t("共 {n} 人", { n: e.headcount })}</span>
         <span class="sp-go">
-          {props.signedUp ? t("详情") : t("报名")}
+          {props.signedUp ? t("查看") : t("报名")}
           <Arrow />
         </span>
       </span>

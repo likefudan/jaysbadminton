@@ -271,7 +271,7 @@ export function MemberProfilePage(props: { token?: string }) {
               </>
             )}
             {/* Everything about the account in one place, at the bottom (Ke Li 2026-11-22, option A). */}
-            <SectionTitle>{t("账户信息")}</SectionTitle>
+            <SectionTitle>{t("我的资料")}</SectionTitle>
             <AccountList me={m} profile={p} base={base} onChange={reload} />
             <SectionTitle>{t("设置")}</SectionTitle>
             <AppSettingsList me={m} base={base} home={home} boards={boardsLink} onChange={reload} />

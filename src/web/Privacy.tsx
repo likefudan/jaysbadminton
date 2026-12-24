@@ -22,12 +22,7 @@ export function PrivacyRow(props: { base: string; active: boolean; startOpen?: b
   }, []);
   return (
     <>
-      <SettingRow
-        icon={<LockIcon />}
-        label={t("隐私")}
-        sub={props.active ? t("排行榜、隐私政策、删除账号") : t("隐私政策、删除账号")}
-        onClick={() => setOpen(true)}
-      />
+      <SettingRow icon={<LockIcon />} label={t("隐私")} onClick={() => setOpen(true)} />
       {open && (
         <Panel title={t("隐私")} label={t("隐私")} onClose={() => setOpen(false)}>
           {props.active && (
