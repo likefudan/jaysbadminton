@@ -19,7 +19,7 @@ import {
   unsign,
 } from "../ops/src/logic";
 import { type AppError, readPass } from "../ops/src/app";
-import { hubSites, newHubKey } from "../ops/src/hub";
+import { hubSites, siteOf, newHubKey } from "../ops/src/hub";
 import { APP_JS } from "../ops/src/page";
 import { MAX_PENDING, MAX_USERS, roleOf, type Storage, UserBook } from "../ops/src/users";
 
@@ -81,6 +81,9 @@ describe("release site logic", () => {
     expect(sites(moved).map((s) => s.id)).toEqual(["sbbc", "groups"]);
     expect(hubSites(moved, false).map((s) => s.id)).toEqual(["sbbc"]);
     expect(pickSites(["jays"], sites(moved))).toBeNull();
+    // An app that knows only the old address is signed in there: the group is still open at it.
+    expect(siteOf(moved, "https://jaysbadminton.llmat.dev", false)?.id).toBe("jays");
+    expect(siteOf(moved, "https://coco.llmat.dev", false)).toBeUndefined(); // only leads to the new one
   });
 
   it("releases the website of all groups like a site, and never asks it as a group", () => {

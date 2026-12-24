@@ -1,6 +1,9 @@
 // Moves a website of one group (its own Worker and D1 database) to /g/<slug> on the website of all groups.
 // From the workflow Move group. The old website keeps its data as it was; it only leads to the new
-// address (src/worker/moved.ts), so a move can be undone.
+// address (src/worker/moved.ts), so a move can be undone. Jay's and those with "keepsAddress" in sites.json
+// (Ke Li 2026-12-24) stay open at the old address: the website of all groups answers there too, with the same
+// group (scripts/worker-routes.mjs). Icons on home screens go on working, and who was signed in or got pushes
+// there still is and does. Were that route gone, the old website would lead to the new address like the others.
 //   node scripts/move-group.mjs <site> check   reads the database and makes the file, changes nothing
 //   node scripts/move-group.mjs <site> move    closes the old website, copies, then points it to the new one
 //   node scripts/move-group.mjs <site> finish  the last step of a move once more
@@ -8,8 +11,7 @@
 //                                              takes the group out: what was changed there since is lost,
 //                                              but for a last backup
 // <site>: jays, sbbc, bewithyou, coco, or staging: a rehearsal, the test site's old D1 database (made-up
-// data) to /g/rehearsal there, with nothing closed.
-// Not moved: who is signed in and who gets pushes, which browsers keep per address.
+// data) to /g/rehearsal there, with nothing closed, and staging-old.llmat.dev as its old address.
 // This log is public: it says how many rows, never what is in them.
 import { execFileSync } from "node:child_process";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
@@ -19,6 +21,7 @@ import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { signed } from "./group-ops.mjs";
 import { groupBackupKey } from "./open-group-backup.mjs";
+import { closeAddress, openAddress } from "./worker-routes.mjs";
 
 // As src/worker/lib/crypto.ts: every key is the SHA-256 of a secret, a value is base64url(iv || AES-GCM).
 const keyOf = (secret) => createHash("sha256").update(secret).digest();
@@ -34,13 +37,22 @@ export function decrypt(value, secret) {
   return Buffer.concat([aes.update(bytes.subarray(12, -16)), aes.final()]).toString("utf8");
 }
 
+/** As a website stores what it gave a browser to be known by (sha256() in src/worker/lib/crypto.ts). */
+export const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+
 /** An extra site's TOKEN_KEY (sync-secrets.mjs), and that of one group on such a website (groupEnv.ts). */
 export const siteKey = (sitesKey, id) => createHmac("sha256", sitesKey).update(`site:${id}`).digest("base64url");
 export const groupKey = (tokenKey, group) =>
   createHmac("sha256", keyOf(tokenKey)).update(`group:${group}`).digest("hex");
 
-/** What stays behind: who is signed in, and the browsers and phones that get pushes at the old address. */
+/** Not in the file: who is signed in and gets pushes comes with the old address (atOldAddress), the rest is over. */
 const LEFT = ["member_sessions", "admin_sessions", "oauth_states", "push_subscriptions", "push_outbox"];
+/** What browsers keep per address: the columns, in the order OldAddress in src/worker/newGroup.ts has them. */
+const KEPT = {
+  sessions: ["member_sessions", "id_hash, google_sub, email, expires_at, picture"],
+  admins: ["admin_sessions", "id_hash, created_at, expires_at"],
+  pushes: ["push_subscriptions", "endpoint, member_id, p256dh, auth, created_at"],
+};
 const LEFT_SETTINGS = [
   "moved_to",
   "admin_password_hash",
@@ -147,12 +159,29 @@ const extraSites = () =>
       .filter((s) => !s.groups)
       .map((s) => [
         s.id,
-        { database: `jaysbadminton-${s.id}`, origin: `https://${s.domain}`, name: s.name, icon: s.icon },
+        {
+          database: `jaysbadminton-${s.id}`,
+          origin: `https://${s.domain}`,
+          name: s.name,
+          icon: s.icon,
+          keeps: !!s.keepsAddress,
+        },
       ]),
   );
 const SITES = {
-  jays: { database: "jaysbadminton-wnam", origin: "https://jaysbadminton.llmat.dev", name: "Jay's 羽毛球" },
-  staging: { database: "jaysbadminton-staging-wnam", name: "搬家演练", slug: "rehearsal" },
+  jays: {
+    database: "jaysbadminton-wnam",
+    origin: "https://jaysbadminton.llmat.dev",
+    name: "Jay's 羽毛球",
+    keeps: true,
+  },
+  staging: {
+    database: "jaysbadminton-staging-wnam",
+    origin: "https://staging-old.llmat.dev",
+    name: "搬家演练",
+    keeps: true,
+    slug: "rehearsal",
+  },
 };
 
 async function main(id, mode) {
@@ -170,6 +199,8 @@ async function main(id, mode) {
   const slug = site.slug ?? id;
   const group = `moved-${slug}`;
   const to = rehearsal ? "https://staging.jaysbadminton.llmat.dev" : "https://badminton.llmat.dev";
+  const worker = "jaysbadminton-groups";
+  const host = new URL(site.origin).hostname;
   const bucket = rehearsal ? "jaysbadminton-staging-groups" : "jaysbadminton-groups";
   const fileKey = groupBackupKey(BACKUP_KEY, rehearsal ? "staging" : "groups");
   const oldKey = rehearsal ? LINK_ENCRYPTION_KEY_STAGING : id === "jays" ? LINK_ENCRYPTION_KEY : siteKey(SITES_KEY, id);
@@ -227,17 +258,73 @@ async function main(id, mode) {
     return { dump, rows };
   };
 
-  /** What needs the group at its new address: its bot, its icon, and the password as the old website had it. */
+  /** Who is signed in and gets pushes at the old address. In a rehearsal also a made-up visitor, to check with. */
+  const atOldAddress = () => {
+    const old = { host };
+    for (const [key, [table, columns]] of Object.entries(KEPT))
+      old[key] = JSON.parse(onOld(`SELECT ${columns} FROM ${table}`))[0].results.map((r) =>
+        columns.split(", ").map((c) => r[c]),
+      );
+    if (!rehearsal) return { old };
+    const [member] = JSON.parse(
+      onOld("SELECT google_sub FROM members WHERE google_sub IS NOT NULL AND deleted_at IS NULL LIMIT 1"),
+    )[0].results;
+    const raw = randomBytes(32).toString("base64url");
+    const until = new Date(Date.now() + 10 * 60_000).toISOString();
+    old.sessions = [[sha256(raw), member?.google_sub ?? "rehearsal", "rehearsal@example.com", until, null]];
+    return { old, raw };
+  };
+
+  /** The old address shows the group itself, not the way to the new one, and knows who was signed in there. */
+  const checkOldAddress = async (raw) => {
+    const get = (path, headers = {}) => fetch(site.origin + path, { redirect: "manual", headers });
+    let status;
+    for (let i = 0; i < 12; i++) {
+      const res = await get("/api/public/site").catch(() => null);
+      status = res?.status;
+      const body = status === 200 ? await res.json() : void (await res?.body?.cancel());
+      // The old website never says so of itself, and the new one only below /g/.
+      if (body && !body.groups && (await get("/")).status === 200) break;
+      if (i === 11) throw new Error(`${site.origin} does not show the group: HTTP ${status}`);
+      await wait(5_000);
+    }
+    const google = (await get("/api/auth/google")).headers.get("location") ?? "";
+    if (!google.includes(encodeURIComponent(`${site.origin}/api/auth/google/callback`)))
+      throw new Error(`signing in at ${site.origin} would not come back there`);
+    if (raw) {
+      const session = await (await get("/api/auth/session", { Cookie: `jb_member=${raw}` })).json();
+      if (session.signedIn !== true) throw new Error("who was signed in there is not any more");
+    }
+  };
+
+  /**
+   * What needs the group at its new address: its bot, its icon, and the password as the old website had it. Then
+   * the old address is the group's too, if it keeps it.
+   */
   const finish = async () => {
+    const { old, raw } = site.keeps ? atOldAddress() : {};
     const [{ results }] = JSON.parse(onOld("SELECT value FROM settings WHERE key = 'admin_password_hash'"));
     const hash = results[0]?.value;
     const done = await ops({
       action: "finish",
       ...(site.icon && { icon: site.icon }),
       ...(hash && { hash, key: encrypt(oldKey, newKey) }),
+      ...(old && { old }),
     });
     console.log("its own Telegram bot:", done.bot ? "answers there now" : "none");
     console.log("the 群主密码:", done.password ? "the same as before" : "one was set there already, or there was none");
+    if (!site.keeps) {
+      if (!(await answers(410))) throw new Error(`${site.origin} does not lead to the new address yet`);
+      return;
+    }
+    console.log(`brought along: ${done.signedIn} browsers signed in, ${done.pushes} that get pushes`);
+    if (!rehearsal) {
+      await openAddress(host, worker);
+      // The old website's Workers go by what they read for up to 15 seconds; after that they don't answer like this.
+      await wait(20_000);
+    }
+    await checkOldAddress(raw);
+    console.log(`${site.origin} shows the group too`);
   };
 
   try {
@@ -246,6 +333,7 @@ async function main(id, mode) {
     if (mode === "undo") {
       // The old website first, so that there is always one. Its cron points its own bot back at it.
       if (!rehearsal) {
+        await closeAddress(host, worker);
         onOld("DELETE FROM settings WHERE key IN ('moved_to', 'relay_key', 'telegram_webhook_secret')");
         console.log(`${site.origin} is open again`);
       }
@@ -290,7 +378,6 @@ async function main(id, mode) {
       throw err;
     }
     // It has moved. What follows can be done again without undoing it.
-    if (!rehearsal && !(await answers(410))) throw new Error(`${site.origin} does not lead to the new address yet`);
     await finish();
   } finally {
     rmSync(away, { recursive: true, force: true });

@@ -1,4 +1,4 @@
-import { directory, type Group, groupBySlug } from "./directory";
+import { directory, type Group, groupByOldHost, groupBySlug } from "./directory";
 import type { Env } from "./env";
 import { groupDb, withStore } from "./groupDb";
 import { hmac } from "./lib/crypto";
@@ -9,14 +9,32 @@ import { movedTo } from "./moved";
  * /g/<slug>/. The Worker takes that prefix off and runs the same code with the group's own environment:
  * its database, its address, and keys nobody else's data opens with. What is shared by all groups is who
  * is signed in on a browser (SESSIONS) and the key browsers subscribe to pushes with.
+ *
+ * A group that had a website of its own before (scripts/move-group.mjs) is open at that address too, for the
+ * icons people have on their home screens (Ke Li 2026-12-24): the same group, at the root as it was there.
+ * Links it sends out always name its address here.
  */
 
 /** How long an isolate goes by what it knows about a group's address. */
 const KNOWN_MS = 60_000;
-const known = new Map<string, { group: Group; until: number }>();
+const known = new Map<string, { group: Group | null; until: number }>();
+async function knownGroup(key: string, find: () => Promise<Group | null>): Promise<Group | null> {
+  const hit = known.get(key);
+  if (hit && hit.until > Date.now()) return hit.group;
+  const group = await find();
+  known.set(key, { group, until: Date.now() + KNOWN_MS });
+  return group;
+}
 
-/** The path below which a group's pages are: "/g/sv-weekend", or "" on a website of its own. */
-export const basePath = (env: Env) => (env.GROUP ? `/g/${env.GROUP.slug}` : "");
+/** The path a group has on the website of all groups: "/g/sv-weekend", or "" on a website of its own. */
+export const groupPath = (env: Env) => (env.GROUP ? `/g/${env.GROUP.slug}` : "");
+
+/** The path below which the pages of this request are: as groupPath, but "" at the address it had before. */
+export const basePath = (env: Env) => (env.GROUP?.oldHost ? "" : groupPath(env));
+
+/** The origin this request came to: SITE_ORIGIN's, or the address the group had before. */
+export const servedAt = (env: Env) =>
+  env.GROUP?.oldHost ? `https://${env.GROUP.oldHost}` : new URL(env.SITE_ORIGIN).origin;
 
 /** `env` is the website's own (withStore), not a group's. */
 export async function groupEnv(
@@ -48,23 +66,24 @@ export async function groupEnv(
 export async function groupRequest(request: Request, env: Env): Promise<{ request: Request; env: Env } | null> {
   if (!env.DIRECTORY || !env.GROUPS) return null;
   const url = new URL(request.url);
+  if (url.hostname !== new URL(env.SITE_ORIGIN).hostname) {
+    const host = url.hostname;
+    const group = await knownGroup(`//${host}`, () => groupByOldHost(directory(env), host));
+    if (group) {
+      const own = await groupEnv(env, group);
+      return { request, env: { ...own, GROUP: { ...own.GROUP!, oldHost: host } } };
+    }
+  }
   const at = /^\/g\/([a-z0-9-]{1,40})(\/.*)?$/.exec(url.pathname);
   if (!at) return null;
-  const slug = at[1]!;
-  let hit = known.get(slug);
-  if (!hit || hit.until < Date.now()) {
-    const group = await groupBySlug(directory(env), slug);
-    if (!group) return null;
-    hit = { group, until: Date.now() + KNOWN_MS };
-    known.set(slug, hit);
-  }
+  const group = await knownGroup(at[1]!, () => groupBySlug(directory(env), at[1]!));
+  if (!group) return null;
   url.pathname = at[2] ?? "/";
-  return { request: new Request(url, request), env: await groupEnv(env, hit.group) };
+  return { request: new Request(url, request), env: await groupEnv(env, group) };
 }
 
 /** Whether the 总入口's own pages (ops/) are at this website's address too, as on badminton.llmat.dev. */
-export const besideHub = (env: Env) =>
-  !!env.HUB_ORIGIN && new URL(env.HUB_ORIGIN).origin === new URL(env.SITE_ORIGIN).origin;
+export const besideHub = (env: Env) => !!env.HUB_ORIGIN && new URL(env.HUB_ORIGIN).origin === servedAt(env);
 
 /** The name of a Durable Object that works for this group (deadlines.ts, push.ts). */
 export const objectName = (env: Env, name: string) => (env.GROUP ? `${env.GROUP.id}:${name}` : name);

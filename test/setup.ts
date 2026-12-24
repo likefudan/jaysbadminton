@@ -15,6 +15,7 @@ const TABLES = [
   "telegram_langs",
   "push_outbox",
   "push_subscriptions",
+  "push_old_address",
   "event_audit",
   "payment_aliases",
   "payment_profiles",

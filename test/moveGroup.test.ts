@@ -10,14 +10,17 @@ import { directory, groupBySlug, groupsOf } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
 import { type BackupEnv, unseal } from "../src/worker/groupBackup";
 import { groupDb, withStore } from "../src/worker/groupDb";
-import { groupEnv, objectEnv } from "../src/worker/groupEnv";
+import { groupEnv, groupRequest, objectEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
-import { decryptToken, encryptToken, hashPassword } from "../src/worker/lib/crypto";
+import { decryptToken, encryptToken, hashPassword, sha256 } from "../src/worker/lib/crypto";
 import { mailMovedTo, movedTo, relayEmail } from "../src/worker/moved";
+import { drainPushes, vapidKeys } from "../src/worker/push";
 
 /** A website of one group moves to /g/<slug> (scripts/move-group.mjs). */
 const ORIGIN = "https://jaysbadminton.test";
 const NEW = "https://badminton.test/g/sbbc";
+const OLD_HOST = "sbbc.badminton.test";
+const OLD_VAPID = JSON.stringify({ publicKey: "old-key", privateJwk: {} });
 const site = env as unknown as BackupEnv;
 const ctx = { waitUntil: () => {} } as unknown as ExecutionContext;
 afterEach(() => vi.restoreAllMocks());
@@ -182,6 +185,82 @@ describe("the website of all groups", () => {
     expect(await checkPassword(group, "old password")).toBe(true);
     // Done again: what is set here stays.
     expect((await ops({ action: "finish", icon: "blue", ...is })).data.password).toBe(false);
+
+    // The old address is the group's too, at its root, and who was signed in or got pushes there still is and does.
+    const db_ = group.DB;
+    await db_.prepare("INSERT INTO settings (key, value) VALUES ('vapid_keys', ?)").bind(OLD_VAPID).run();
+    const later = "2099-01-01T00:00:00.000Z";
+    const sub_ = (n: string, member: string) => [`https://fcm.googleapis.com/fcm/send/${n}`, member, "k", "a", "x"];
+    await db_
+      .prepare("INSERT INTO push_subscriptions (endpoint, member_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(...sub_("new", "b"))
+      .run();
+    const kept_ = {
+      host: OLD_HOST,
+      sessions: [
+        [await sha256("cookie"), "g-ann", "Ann@x.co", later, null],
+        [await sha256("stale"), "g-ann", "Ann@x.co", "2020-01-01T00:00:00.000Z", null],
+      ],
+      admins: [[await sha256("admin"), "x", later]],
+      // Bo has them at the new address already, and "gone" is no member here.
+      pushes: [sub_("old", "a"), sub_("twice", "b"), sub_("gone", "z"), ["fcm:phone", "b", "", "", "x"]],
+    };
+    expect((await ops({ action: "finish", icon: "blue", old: { ...kept_, host: "x" } })).status).toBe(500);
+    expect((await ops({ action: "finish", icon: "blue", old: kept_ })).data).toMatchObject({ signedIn: 1, pushes: 2 });
+    expect((await ops({ action: "finish", icon: "blue", old: kept_ })).data).toMatchObject({ signedIn: 0, pushes: 0 });
+    const at = (path: string, headers: Record<string, string> = {}) =>
+      worker.fetch(new Request(`https://${OLD_HOST}${path}`, { redirect: "manual", headers }), all, ctx);
+    const info = (await (await at("/api/public/site")).json()) as Record<string, unknown>;
+    expect(info).toMatchObject({ title: "南湾", icon: "blue" });
+    expect(info.groups).toBeUndefined();
+    const who = async (cookie: string) =>
+      ((await (await at("/api/auth/session", { Cookie: `jb_member=${cookie}` })).json()) as { signedIn: boolean })
+        .signedIn;
+    expect(await who("cookie")).toBe(true);
+    expect(await who("stale")).toBe(false);
+    const google = new URL((await at("/api/auth/google?next=/me")).headers.get("location")!);
+    expect(google.searchParams.get("redirect_uri")).toBe(`https://${OLD_HOST}/api/auth/google/callback`);
+    expect(await db_.prepare("SELECT endpoint FROM push_old_address").all()).toMatchObject({
+      results: [{ endpoint: sub_("old", "a")[0] }],
+    });
+    // Its own keys there, the website's at the new address.
+    const here = (await groupRequest(new Request(`https://${OLD_HOST}/me`), withStore(all)))!.env;
+    expect((await vapidKeys(here)).publicKey).toBe("old-key");
+    expect((await vapidKeys(group)).publicKey).not.toBe("old-key");
+    // A push to each names its own address's page, signed with its own keys.
+    const sent: { url: string; auth: string }[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      sent.push({ url: String(input), auth: new Headers(init?.headers).get("Authorization") ?? "" });
+      return new Response(null, { status: 201 });
+    });
+    const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair;
+    const point = Buffer.from((await crypto.subtle.exportKey("raw", pair.publicKey)) as ArrayBuffer);
+    await db_.batch([
+      db_
+        .prepare("UPDATE settings SET value = ? WHERE key = 'vapid_keys'")
+        .bind(
+          JSON.stringify({ publicKey: "old-key", privateJwk: await crypto.subtle.exportKey("jwk", pair.privateKey) }),
+        ),
+      db_
+        .prepare("UPDATE push_subscriptions SET p256dh = ?, auth = ? WHERE endpoint NOT LIKE 'fcm:%'")
+        .bind(point.toString("base64url"), Buffer.alloc(16).toString("base64url")),
+      db_.prepare(
+        `INSERT INTO push_outbox (endpoint, member_id, kind, payload, created_at)
+         SELECT endpoint, member_id, 'welcome', '{"title":"t","body":"b","url":"/me","tag":"t"}', '2099' FROM push_subscriptions
+         WHERE endpoint NOT LIKE 'fcm:%'`,
+      ),
+    ]);
+    await drainPushes(group);
+    expect(sent).toHaveLength(2);
+    expect(sent.find((s) => s.url.endsWith("/old"))!.auth).toMatch(/k=old-key$/);
+    expect(sent.find((s) => s.url.endsWith("/new"))!.auth).not.toContain("old-key");
+    vi.restoreAllMocks();
+    // Links go on naming the new address; another host is nobody's.
+    expect(here.SITE_ORIGIN).toBe(`${ORIGIN}/g/sbbc`);
+    expect(await groupRequest(new Request("https://other.test/me"), withStore(all))).toBeNull();
 
     // An email from the old website: only with the key both have.
     const mail = (key: string) =>

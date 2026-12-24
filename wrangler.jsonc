@@ -78,7 +78,15 @@
           "/manifest.webmanifest",
           "/.well-known/*",
           "/api/*",
-          "/export/*"
+          "/export/*",
+          // A group's own icons at the address it had before (src/worker/groupEnv.ts).
+          "/favicon.svg",
+          "/icon.svg",
+          "/icon-192.png",
+          "/icon-512.png",
+          "/icon-maskable-512.png",
+          "/apple-touch-icon.png",
+          "/og-image.jpg"
         ]
       },
       "d1_databases": [
@@ -127,7 +135,11 @@
         { "tag": "v3", "new_sqlite_classes": ["GroupStore", "DirectoryStore"] }
       ],
       "triggers": { "crons": ["*/15 * * * *"] },
-      "routes": [{ "pattern": "staging.jaysbadminton.llmat.dev", "custom_domain": true }],
+      "routes": [
+        { "pattern": "staging.jaysbadminton.llmat.dev", "custom_domain": true },
+        // Stands for the old address of the group a rehearsed move makes (scripts/move-group.mjs staging).
+        { "pattern": "staging-old.llmat.dev", "custom_domain": true }
+      ],
       "observability": { "enabled": true }
     }
   }

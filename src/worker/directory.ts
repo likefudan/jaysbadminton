@@ -53,7 +53,13 @@ export interface Group {
   suspended_at: string | null;
   /** Its own icon colour (public/site-icons/), or null for the usual icon. */
   icon: string | null;
+  /** The host it had as a website of its own, where it is still open too, or null. */
+  old_host: string | null;
 }
+
+/** The group that had this host as a website of its own. */
+export const groupByOldHost = (db: D1Database, host: string) =>
+  db.prepare("SELECT * FROM groups WHERE old_host = ?").bind(host).first<Group>();
 
 export function directory(env: Env): D1Database {
   if (!env.DIRECTORY) throw new HttpError(404, "not_found", "找不到这个地址");

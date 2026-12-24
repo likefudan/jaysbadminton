@@ -1,5 +1,12 @@
 [
-  { "id": "sbbc", "domain": "sbbc.llmat.dev", "name": "SBBC 羽毛球", "icon": "blue", "hub": true },
+  {
+    "id": "sbbc",
+    "domain": "sbbc.llmat.dev",
+    "name": "SBBC 羽毛球",
+    "icon": "blue",
+    "hub": true,
+    "keepsAddress": true
+  },
   {
     "id": "bewithyou",
     "domain": "bewithyou.llmat.dev",

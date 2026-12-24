@@ -4,7 +4,7 @@
 // this only asks each of them (GET /api/hub/me on the site, src/worker/hub.ts) with a question signed
 // by a key only this Worker holds, and a site that doesn't answer is simply not listed.
 import { exportJWK, generateKeyPair, importJWK, type JWK, SignJWT } from "jose";
-import { type Env, type Site, sites } from "./logic";
+import { type Env, movedSites, type Site, sites } from "./logic";
 
 export interface HubKey {
   kid: string;
@@ -127,7 +127,8 @@ function readGroup(site: Site, data: unknown): Group | null {
 
 /** The site that signs `origin` in: a group's own, or the website of all groups it is on. */
 export function siteOf(env: Env, origin: unknown, staff: boolean): Site | undefined {
-  const own = hubSites(env, staff).find((s) => `https://${s.domain}` === origin);
+  // A group that moved may still be open at the address it had, where the app of a phone that knows only that one goes.
+  const own = [...hubSites(env, staff), ...movedSites(env)].find((s) => `https://${s.domain}` === origin);
   const at = /^(https:\/\/[a-z0-9.-]+)\/g\/([a-z0-9-]{1,40})$/.exec(typeof origin === "string" ? origin : "")?.[1];
   return own ?? groupSites(env, staff).find((s) => `https://${s.domain}` === at);
 }

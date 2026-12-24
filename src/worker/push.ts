@@ -5,7 +5,7 @@ import { dollars } from "../shared/settle";
 import { formatDateZh, toPacific } from "../shared/time";
 import { getSettings, now } from "./db";
 import type { Env } from "./env";
-import { basePath, objectEnv, objectName } from "./groupEnv";
+import { groupPath, objectEnv, objectName } from "./groupEnv";
 import { type EventRow, bookedCourts } from "./events";
 import { FCM_PREFIX, fcmConfigured, fcmSend, isFcmToken } from "./fcm";
 import { badRequest } from "./http";
@@ -74,9 +74,12 @@ interface VapidKeys {
   privateJwk: JsonWebKey;
 }
 
-/** One pair for a whole website: a browser subscribes to it once, whichever of its groups it is in. */
-export async function vapidKeys(env: Env): Promise<VapidKeys> {
-  const db = env.SESSIONS ?? env.DB;
+/**
+ * One pair for a whole website: a browser subscribes to it once, whichever of its groups it is in. At the
+ * address a group had before it moved here (`old`), the pair it had there.
+ */
+export async function vapidKeys(env: Env, old = !!env.GROUP?.oldHost): Promise<VapidKeys> {
+  const db = old ? env.DB : (env.SESSIONS ?? env.DB);
   const { vapid_keys: saved } = await getSettings(db, ["vapid_keys"]);
   if (saved) return JSON.parse(saved) as VapidKeys;
   const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
@@ -93,7 +96,7 @@ export async function vapidKeys(env: Env): Promise<VapidKeys> {
     .prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('vapid_keys', ?)")
     .bind(JSON.stringify(keys))
     .run();
-  return vapidKeys(env);
+  return vapidKeys(env, old);
 }
 
 /** The Authorization header for one push service (RFC 8292), by its origin. */
@@ -169,6 +172,9 @@ function saveSubscription(env: Env, memberId: string, endpoint: string, p256dh: 
       `DELETE FROM push_subscriptions WHERE member_id = ?1 AND endpoint NOT IN
          (SELECT endpoint FROM push_subscriptions WHERE member_id = ?1 ORDER BY created_at DESC LIMIT ?2)`,
     ).bind(memberId, MAX_PER_MEMBER),
+    ...(env.GROUP?.oldHost && !endpoint.startsWith(FCM_PREFIX)
+      ? [env.DB.prepare("INSERT OR IGNORE INTO push_old_address (endpoint) VALUES (?)").bind(endpoint)]
+      : []),
   ];
 }
 
@@ -247,7 +253,7 @@ export async function drainPushes(env: Env, endpoint?: string): Promise<boolean>
   await env.DB.prepare("DELETE FROM push_outbox WHERE created_at < ? OR attempts >= ?")
     .bind(new Date(Date.now() - EXPIRE_MS).toISOString(), MAX_ATTEMPTS)
     .run();
-  const keys = await vapidKeys(env);
+  const keys = await vapidKeys(env, false);
   for (let batch = 0; batch < BATCHES; batch++) if (!(await sendBatch(env, keys, endpoint))) break;
   const waiting = await env.DB.prepare("SELECT 1 FROM push_outbox WHERE claimed_at IS NULL OR claimed_at < ? LIMIT 1")
     .bind(new Date(Date.now() - RETRY_AFTER_MS).toISOString())
@@ -317,10 +323,10 @@ export async function pushWelcome(env: Env, memberId: string, endpoint: string, 
 }
 
 /** On the website of all groups: the page a tap opens is that group's, and only its own pushes replace each other. */
-function ofGroup(env: Env, payload: string): string {
-  if (!env.GROUP) return payload; // urls are paths on this site ("/e/26-1105")
+function ofGroup(env: Env, payload: string, old: boolean): string {
+  if (!env.GROUP || old) return payload; // urls are paths on this site ("/e/26-1105")
   const msg = JSON.parse(payload) as PushMessage;
-  return JSON.stringify({ ...msg, url: `${basePath(env)}${msg.url}`, tag: `${env.GROUP.slug}:${msg.tag}` });
+  return JSON.stringify({ ...msg, url: `${groupPath(env)}${msg.url}`, tag: `${env.GROUP.slug}:${msg.tag}` });
 }
 
 /** `later`: this run is out of subrequests (the Worker refused the fetch); not counted as a try. */
@@ -385,7 +391,7 @@ async function sendBatch(env: Env, keys: VapidKeys, endpoint?: string): Promise<
     .all<{ id: number }>();
   if (results.length === 0) return false;
   const { results: rows } = await env.DB.prepare(
-    `SELECT o.id, o.payload, s.endpoint, s.p256dh, s.auth,
+    `SELECT o.id, o.payload, s.endpoint, s.p256dh, s.auth, a.endpoint IS NOT NULL AS old,
        CASE o.kind
          WHEN 'event' THEN NOT COALESCE((SELECT status = 'open' AND deadline_at > ?2 FROM events WHERE id = o.event_id), 0)
          WHEN 'settle' THEN NOT COALESCE((SELECT status = 'closed' FROM events WHERE id = o.event_id), 0)
@@ -400,16 +406,30 @@ async function sendBatch(env: Env, keys: VapidKeys, endpoint?: string): Promise<
          ELSE 0 END AS stale
      FROM push_outbox o
      LEFT JOIN push_subscriptions s ON s.endpoint = o.endpoint AND s.member_id = o.member_id
+     LEFT JOIN push_old_address a ON a.endpoint = s.endpoint
      WHERE o.id IN (SELECT value FROM json_each(?1))`,
   )
     .bind(JSON.stringify(results.map((r) => r.id)), new Date(at).toISOString())
-    .all<{ id: number; payload: string; endpoint: string | null; p256dh: string; auth: string; stale: number }>();
+    .all<{
+      id: number;
+      payload: string;
+      endpoint: string | null;
+      p256dh: string;
+      auth: string;
+      old: number;
+      stale: number;
+    }>();
   // One signature per push service per run (CPU is tight on the free plan).
   const signed = new Map<string, Promise<string>>();
-  const authFor = (endpoint: string) => {
+  const authFor = (old: boolean) => (endpoint: string) => {
     const aud = new URL(endpoint).origin;
-    if (!signed.has(aud)) signed.set(aud, vapidAuth(env, keys, aud));
-    return signed.get(aud)!;
+    const key = `${old} ${aud}`;
+    if (!signed.has(key))
+      signed.set(
+        key,
+        (old ? vapidKeys(env, true) : Promise.resolve(keys)).then((k) => vapidAuth(env, k, aud)),
+      );
+    return signed.get(key)!;
   };
   const outcomes = await Promise.all(
     rows.map(async (r) => ({
@@ -419,7 +439,7 @@ async function sendBatch(env: Env, keys: VapidKeys, endpoint?: string): Promise<
       // nothing to send.
       outcome:
         r.endpoint && !r.stale
-          ? await deliver(env, authFor, { ...r, endpoint: r.endpoint }, ofGroup(env, r.payload))
+          ? await deliver(env, authFor(!!r.old), { ...r, endpoint: r.endpoint }, ofGroup(env, r.payload, !!r.old))
           : ("drop" as Outcome),
     })),
   );
@@ -434,6 +454,9 @@ async function sendBatch(env: Env, keys: VapidKeys, endpoint?: string): Promise<
       ids("sent", "gone", "drop"),
     ),
     env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint IN (SELECT value FROM json_each(?))").bind(
+      JSON.stringify(gone),
+    ),
+    env.DB.prepare("DELETE FROM push_old_address WHERE endpoint IN (SELECT value FROM json_each(?))").bind(
       JSON.stringify(gone),
     ),
   ]);
