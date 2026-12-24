@@ -69,10 +69,10 @@
 .rl-tag {
   flex: none;
   padding: 3px 9px;
-  border-radius: 12px;
+  border-radius: var(--r-s);
   background: var(--rl-soft);
   color: var(--rl-muted);
-  font-size: 12px;
+  font-size: var(--fs-tab);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -96,14 +96,14 @@
 }
 .rl-nums b {
   display: block;
-  font-size: 28px;
+  font-size: var(--fs-date);
   font-weight: 800;
   letter-spacing: -0.8px;
   line-height: 1.2;
 }
 .rl-nums small {
   color: var(--rl-muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 600;
 }
 .rl-note {
@@ -117,7 +117,7 @@
 .rl-said {
   margin: 6px 0 0;
   color: var(--rl-text);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -136,9 +136,9 @@
   margin: 16px 0 0;
   padding: 14px 16px;
   border: 1px dashed var(--rl-muted);
-  border-radius: 18px;
+  border-radius: var(--r-m);
   color: var(--rl-muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   line-height: 1.5;
 }
 /* Two buttons side by side; the buttons themselves are the groups' (.button). */
@@ -154,7 +154,7 @@
   flex: none;
   min-height: 36px;
   padding: 0 14px;
-  font-size: 14px;
+  font-size: var(--fs-sub);
 }
 
 /* 我的群, as Rally's tiles */
@@ -178,20 +178,20 @@
 }
 .rl-tile b {
   max-width: 100%;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 800;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 .rl-tile strong {
   margin-top: auto;
-  font-size: 32px;
+  font-size: var(--fs-num);
   font-weight: 800;
   letter-spacing: -1px;
   line-height: 1.1;
 }
 .rl-tile small {
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
 }
 .rl-tile b + small {
@@ -204,7 +204,7 @@
   background: var(--rl-surface);
   box-shadow: 0 0 0 1px var(--rl-edge);
   color: var(--rl-link);
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   text-align: center;
 }
@@ -215,7 +215,7 @@
   height: 52px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--acc) 16%, transparent);
-  font-size: 30px;
+  font-size: var(--fs-num);
   font-style: normal;
   font-weight: 500;
   line-height: 1;
@@ -228,12 +228,12 @@
   margin: 0 0 12px;
   padding: 0 18px;
   border: 0;
-  border-radius: 23px;
+  border-radius: 999px;
   background: var(--rl-surface);
   box-shadow: 0 0 0 1px var(--rl-edge);
   color: var(--rl-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-body);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -247,10 +247,10 @@
   height: 36px;
   padding: 0 13px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 999px;
   background: var(--rl-surface);
   box-shadow: 0 0 0 1px var(--rl-edge);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 .rl .rl-chips [aria-pressed="true"] {
@@ -267,7 +267,7 @@
   justify-content: space-between;
   margin: 0 4px 8px;
   color: var(--rl-muted);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 600;
 }
 .rl-sort label {
@@ -310,7 +310,7 @@
   font-weight: 800;
 }
 .rl .fg-card > .rl-sum {
-  font-size: 30px;
+  font-size: var(--fs-num);
   letter-spacing: -0.8px;
 }
 /* 活跃, 安静, 久没活动, 已停用 */
@@ -345,12 +345,12 @@
 .rl-group small {
   display: block;
   color: var(--rl-muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 500;
 }
 .rl-num {
   flex: none;
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 800;
   text-align: right;
 }
@@ -361,12 +361,12 @@
 }
 .rl-hero b {
   display: block;
-  font-size: 24px;
+  font-size: var(--fs-head);
   font-weight: 800;
 }
 .rl-hero small {
   display: block;
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -380,9 +380,9 @@
 .rl .rl-seg a {
   flex: 1;
   height: 36px;
-  border-radius: 18px;
+  border-radius: 999px;
   color: var(--rl-muted);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   line-height: 36px;
   text-align: center;
@@ -398,7 +398,7 @@
   border-collapse: collapse;
   border-radius: var(--radius);
   background: var(--rl-surface);
-  font-size: 15px;
+  font-size: var(--fs-sub);
 }
 .rl-table th,
 .rl-table td {
@@ -409,7 +409,7 @@
 .rl-table th {
   border: 0;
   color: var(--rl-muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
 }
 .rl-table th button {
   padding: 0;
@@ -442,11 +442,11 @@
   height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-s);
   background: var(--rl-soft);
   color: var(--rl-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 600;
 }
 .rl-selects .whole {
@@ -457,7 +457,7 @@
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 16px;
+  border-radius: var(--r-m);
   background: #000;
   object-fit: cover;
 }
@@ -526,11 +526,11 @@
 .hub-me small {
   display: block;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
 }
 .hub-x small b {
   color: var(--text);
-  font-size: 15px;
+  font-size: var(--fs-sub);
 }
 .hub-go {
   color: inherit;
@@ -556,7 +556,7 @@
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 600;
   text-decoration: none;
 }
@@ -592,14 +592,14 @@
   flex: none;
   color: var(--acc-ink);
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--fs-sub);
 }
 .hub-now {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--fs-sub);
 }
 .hub-pick summary {
   list-style: none;
@@ -627,7 +627,7 @@
   margin: 16px 0 0;
   text-align: center;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--fs-sub);
 }
 .hub-langs a {
   color: inherit;
@@ -643,7 +643,7 @@
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
 }
 .hub-dot {
@@ -655,14 +655,14 @@
 .hub-date {
   display: block;
   margin-top: 6px;
-  font-size: 28px;
+  font-size: var(--fs-date);
   font-weight: 800;
   letter-spacing: -0.5px;
 }
 .hub-date small {
   margin-left: 8px;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -687,7 +687,7 @@
   margin-left: auto;
   min-height: 36px;
   padding: 0 18px;
-  font-size: 14px;
+  font-size: var(--fs-sub);
 }
 .hub-pick > button,
 button.hub-choice {
@@ -717,7 +717,7 @@ button.hub-choice {
   border: 0;
   background: none;
   color: var(--rl-bad);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 
@@ -731,7 +731,7 @@ button.hub-choice {
 }
 .pin-ask h2 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: var(--fs-title);
 }
 .pin-ask form {
   display: grid;
@@ -748,7 +748,7 @@ button.hub-choice {
   gap: 9px;
   min-width: 0;
   color: var(--text);
-  font-size: 15.5px;
+  font-size: var(--fs-body);
   font-weight: 800;
   letter-spacing: 0.01em;
   text-decoration: none;
@@ -756,14 +756,14 @@ button.hub-choice {
 .rl-brand .logo {
   width: 30px;
   height: 30px;
-  border-radius: 10px;
+  border-radius: var(--r-s);
 }
 .rl-sp .sp-top a.sp-cir {
   color: var(--acc-ink);
   text-decoration: none;
 }
 .rl-sp .card {
-  border-radius: 24px;
+  border-radius: var(--r-xl);
 }
 /* A line of a list: an event, a group, something owed. */
 .rs-row {
@@ -789,7 +789,7 @@ button.hub-choice {
 .rs-when {
   flex: none;
   width: 52px;
-  font-size: 17px;
+  font-size: var(--fs-title);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -805,13 +805,13 @@ button.hub-choice {
   white-space: nowrap;
 }
 .rs-x strong {
-  font-size: 15.5px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .rs-x small {
   margin-top: 1px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
 }
 .rs-x .hub-go {
   color: inherit;
@@ -841,10 +841,10 @@ button.hub-choice {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--r-s);
   background: var(--g, var(--acc));
   color: #ffffff;
-  font-size: 18px;
+  font-size: var(--fs-title);
   font-weight: 800;
 }
 .rs-chip,
@@ -854,10 +854,10 @@ button.hub-choice {
   align-items: center;
   height: 26px;
   padding: 0 10px;
-  border-radius: 13px;
+  border-radius: 999px;
   background: var(--acc-soft);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -876,10 +876,10 @@ button.hub-choice {
 .rs-do {
   height: 30px;
   padding: 0 14px;
-  border-radius: 15px;
+  border-radius: 999px;
   background: var(--sp-inv);
   color: var(--sp-inv-text);
-  font-size: 13.5px;
+  font-size: var(--fs-label);
   font-weight: 800;
 }
 .rs-more {
@@ -890,7 +890,7 @@ button.hub-choice {
   display: block;
   padding: 11px;
   color: var(--acc-ink);
-  font-size: 13.5px;
+  font-size: var(--fs-label);
   font-weight: 700;
   text-align: center;
   text-decoration: none;
@@ -907,7 +907,7 @@ button.hub-choice {
 .rs-enter,
 .rs-owe {
   margin-top: 12px;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
 }
@@ -919,9 +919,9 @@ button.hub-choice {
   min-height: 56px;
   margin-top: 14px;
   border: 2px dashed var(--line);
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   color: var(--acc-ink);
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   text-decoration: none;
 }
@@ -950,7 +950,7 @@ img.hub-face {
 .rs-own h2 small {
   margin-left: 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-tab);
   font-weight: 600;
 }
 .rs-own .sp-rows {
@@ -967,7 +967,7 @@ img.hub-face {
   margin: 6px 0 0;
   padding: 0;
   color: var(--acc-ink);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
   text-align: left;
   text-decoration: none;
@@ -975,5 +975,5 @@ img.hub-face {
 .hub-me:has(.rs-pic) .hub-face {
   width: 56px;
   height: 56px;
-  font-size: 20px;
+  font-size: var(--fs-head);
 }
