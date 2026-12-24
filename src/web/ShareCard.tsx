@@ -1,4 +1,3 @@
-import { SITE } from "./base";
 import { Panel } from "./Panel";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -6,7 +5,7 @@ import { eventCardText, type CardText } from "../shared/shareCard";
 import { shareColours } from "../shared/themes";
 import type { EventSummary } from "../shared/types";
 import { CalendarButton, canAddToCalendar } from "./Calendar";
-import { siteThemeId, useSiteTitle } from "./site";
+import { shareSite, siteThemeId, useSiteTitle } from "./site";
 import { currentLang, fmtDate, t } from "./i18n";
 
 const W = 1080;
@@ -290,7 +289,7 @@ export function ShareIconButton(props: { e: EventSummary }) {
 
 function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
   const e = props.e;
-  return <ShareCardSheet text={eventCardText(SITE, e, t, (d) => fmtDate(d, false))} onClose={props.onClose} />;
+  return <ShareCardSheet text={eventCardText(shareSite(), e, t, (d) => fmtDate(d, false))} onClose={props.onClose} />;
 }
 
 function ShareCardSheet(props: { text: CardText; onClose: () => void }) {

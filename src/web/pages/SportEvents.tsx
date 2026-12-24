@@ -1,6 +1,6 @@
+import { shareSite } from "../site";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import { SITE } from "../base";
 import { dollars } from "../../shared/settle";
 import { siteCardText } from "../../shared/shareCard";
 import type { MeResponse, MyEvent, MyEventsResponse, MyHistoryEvent } from "../../shared/types";
@@ -72,7 +72,7 @@ export function SportEvents() {
               </button>
             </div>
             <Load result={res}>{(r) => (seg === "next" ? <Next r={r} reload={reload} /> : <History r={r} />)}</Load>
-            <ShareCardButton text={siteCardText(SITE, t)} />
+            <ShareCardButton text={siteCardText(shareSite(), t)} />
           </>
         )}
       </Load>

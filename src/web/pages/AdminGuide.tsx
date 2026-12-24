@@ -1,6 +1,7 @@
+import { shareSite } from "../site";
 import type { ComponentChildren, Ref } from "preact";
 import { useRef } from "preact/hooks";
-import { BASE, SITE } from "../base";
+import { BASE } from "../base";
 import { Card, CopyButton } from "../components";
 import { type Loaded, useApi } from "../hooks";
 import type { TelegramStatus } from "./AdminTelegram";
@@ -199,8 +200,8 @@ export function AdminGuide(props: {
 }) {
   const s = useStatus(props.base, props.telegram);
   const organizers = props.telegram.state === "ok" && props.telegram.data.organizers;
-  const join = `${SITE}/login`; // 登录 / 注册: Google
-  const admin = `${SITE}/admin`;
+  const join = `${shareSite()}/login`; // 登录 / 注册: Google
+  const admin = `${shareSite()}/admin`;
   const venmo = useRef<HTMLDetailsElement>(null);
   const showVenmo = () => {
     if (!venmo.current) return;

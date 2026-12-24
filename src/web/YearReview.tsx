@@ -1,6 +1,5 @@
 import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
-import { SITE } from "./base";
 import { MILESTONES, type MilestoneKey } from "../shared/milestones";
 import { shareColours } from "../shared/themes";
 import type { YearReview } from "../shared/types";
@@ -12,7 +11,7 @@ import { Panel } from "./Panel";
 import { Avatar } from "./Avatar";
 import { MeCard, type MeCardProps } from "./Profile";
 import { ShareGlyph, SystemShare, drawQr, fitText, loadImage, roundRect, shareSans } from "./ShareCard";
-import { myThemeId, useSiteTitle } from "./site";
+import { myThemeId, shareSite, useSiteTitle } from "./site";
 
 /** Each badge's name, unit and line icon (24×24 path data, also drawn on the share image). */
 const BADGES: Record<MilestoneKey, { name: string; unit: string; icon: string }> = {
@@ -429,7 +428,7 @@ export async function drawYearCard(siteTitle: string, name: string, r: YearRevie
   // The group's QR code, small and top right, beside the group's name: the person is the point of
   // this card (Ke Li 2026-11-19, option C). No link written out any more.
   if (QRCode) {
-    const m = QRCode.create(`${SITE}/`, { errorCorrectionLevel: "H" }).modules;
+    const m = QRCode.create(`${shareSite()}/`, { errorCorrectionLevel: "H" }).modules;
     const s = 140;
     const pad = 12;
     const x = W - 70 - pad - s;

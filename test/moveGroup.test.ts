@@ -167,6 +167,7 @@ describe("the website of all groups", () => {
     expect({ status, data }).toEqual({ status: 200, data: { rows: 5, members: 1, owner: true, ownBot: false } });
     const site_ = await (await ask(all, "/g/sbbc/api/public/site")).json();
     expect(site_).toMatchObject({ title: "南湾" });
+    expect((site_ as { address?: string }).address).toBeUndefined();
     const ann = await db.prepare("SELECT id FROM accounts WHERE sub = 'g-ann'").first<{ id: string }>();
     expect(await groupsOf(db, ann!.id)).toMatchObject([{ slug: "sbbc", role: "owner" }]);
     // The four groups that had websites of their own have their numbers kept: SBBC is 1 (Ke Li 2026-12-24).
@@ -213,7 +214,8 @@ describe("the website of all groups", () => {
     const at = (path: string, headers: Record<string, string> = {}) =>
       worker.fetch(new Request(`https://${OLD_HOST}${path}`, { redirect: "manual", headers }), all, ctx);
     const info = (await (await at("/api/public/site")).json()) as Record<string, unknown>;
-    expect(info).toMatchObject({ title: "南湾", icon: "blue" });
+    // What it shares from there names the address it has now (Ke Li 2026-12-24).
+    expect(info).toMatchObject({ title: "南湾", icon: "blue", address: `${ORIGIN}/g/sbbc` });
     expect(info.groups).toBeUndefined();
     const who = async (cookie: string) =>
       ((await (await at("/api/auth/session", { Cookie: `jb_member=${cookie}` })).json()) as { signedIn: boolean })
