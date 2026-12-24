@@ -81,7 +81,7 @@ test("加群 on Rally's page opens the app's own form, and its way back is Rally
   await open(page, "?add=1", { "app-pass": "p" }, true);
   await expect(page.getByLabel("群号")).toBeVisible();
   await expect(page.getByRole("button", { name: "扫二维码" })).toBeVisible();
-  await page.getByRole("button", { name: "‹ 我的群" }).click();
+  await page.getByRole("button", { name: "‹ 群组" }).click();
   await expect(page).toHaveURL(/\/groups#sso=/);
 });
 

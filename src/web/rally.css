@@ -732,3 +732,205 @@ button.hub-choice {
 .pin-ask .link-button {
   margin: 0;
 }
+
+/* ---- Rally's pages in the new look (运动风, RallyLook.tsx Screen): 方案 A, Ke Li 2026-12-24 ---- */
+.rl-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+.rl-brand .logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+.rl-sp .sp-top a.sp-cir {
+  color: var(--acc-ink);
+  text-decoration: none;
+}
+.rl-sp .card {
+  border-radius: 24px;
+}
+/* A line of a list: an event, a group, something owed. */
+.rs-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 62px;
+  padding: 10px 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+.sp-rows > .rs-row + .rs-row::before,
+.sp-rows > .rs-all::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+.rs-when {
+  flex: none;
+  width: 52px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.rs-x {
+  flex: 1;
+  min-width: 0;
+}
+.rs-x strong,
+.rs-x small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rs-x strong {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.rs-x small {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rs-x .hub-go {
+  color: inherit;
+  text-decoration: none;
+}
+/* The whole line opens the group; 管理 on it is its own link, above. */
+.rs-g .hub-go::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.rs-g .rs-mng {
+  position: relative;
+  z-index: 1;
+}
+.rs-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--g, var(--acc));
+}
+.rs-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--g, var(--acc));
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 800;
+}
+.rs-chip,
+.rs-do {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: var(--acc-soft);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.rs-chip.ok {
+  background: color-mix(in srgb, #2e9e5b 16%, transparent);
+  color: #1f7a47;
+}
+[data-mode="dark"] .rs-chip.ok {
+  color: #7fd6a2;
+}
+.rs-chip.open,
+.rs-chip.rs-mng {
+  color: var(--acc-ink);
+}
+.rs-do {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.rs-more {
+  margin-top: -2px;
+}
+.rs-all {
+  position: relative;
+  display: block;
+  padding: 11px;
+  color: var(--acc-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.rs-sec {
+  display: flex;
+  align-items: center;
+}
+.rs-sec a {
+  margin-left: auto;
+  color: var(--acc-ink);
+  text-decoration: none;
+}
+.rs-enter,
+.rs-owe {
+  margin-top: 12px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.rs-join {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  margin-top: 14px;
+  border: 2px dashed var(--line);
+  border-radius: 24px;
+  color: var(--acc-ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+html.sport :is(.rs-row, .rs-join):active {
+  opacity: 0.75;
+}
+/* Over the pages' own rule for links (the top of this file). */
+.rl-sp a.sp-poster {
+  color: #ffffff;
+}
+.rl-sp a.rs-all,
+.rl-sp a.rs-join,
+.rl-sp .rs-sec a,
+.rl-sp a.rs-mng,
+.rl-sp .sp-top a.sp-cir {
+  color: var(--acc-ink);
+}
+.rl-sp a.rs-do {
+  color: var(--sp-inv-text);
+}

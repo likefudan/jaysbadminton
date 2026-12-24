@@ -2,10 +2,12 @@ import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { useEffect } from "preact/hooks";
 import { GROUPS_ICON, ICONS, TabBar, type TabItem } from "../AppTabs";
-import { TopBar } from "../components";
+import { BridgeMark, TopBar } from "../components";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tm } from "../lang";
 import { useStaging } from "../site";
+import { sportUi } from "../sport";
+import { slideBack } from "../transitions";
 import { SubBar } from "../SubBar";
 import "../rally.css";
 
@@ -41,15 +43,42 @@ function Tabs({ on, waiting }: TabsAt) {
     on: key === on,
     count,
   });
+  const items = [
+    item("groups", t("群组"), GROUPS_ICON),
+    item("events", t("活动"), ICONS.events),
+    item("me", t("我的"), ICONS.me),
+    ...(waiting === null ? [] : [item("manage", t("管理"), ICONS.manage, waiting)]),
+  ];
+  if (!sportUi()) return <TabBar items={items} />;
+  // The new look's capsule, as a group's tabs are in it (SportShell.tsx).
   return (
-    <TabBar
-      items={[
-        item("groups", t("我的群"), GROUPS_ICON),
-        item("events", t("活动"), ICONS.events),
-        item("me", t("我的"), ICONS.me),
-        ...(waiting === null ? [] : [item("manage", t("管理"), ICONS.manage, waiting)]),
-      ]}
-    />
+    <nav class="app-tabs sp-tabs" aria-label={t("主导航")}>
+      {items.map((i) => (
+        <a
+          key={i.key}
+          href={i.href}
+          class={i.on ? "on" : ""}
+          aria-current={i.on ? "page" : undefined}
+          onClick={() => i.on && window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="24"
+            height="24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            {i.icon}
+          </svg>
+          <span>{i.label}</span>
+          {!!i.count && <i class="tab-dot">{Math.min(i.count, 99)}</i>}
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -63,6 +92,10 @@ export function Screen(props: {
   wide?: boolean;
   /** A tab's own first page: no title above its cards (the tab says it), as on a group's pages. */
   bare?: boolean;
+  /** The new look: a line over the large title, what the title says when not the page's name, and the bar's end. */
+  eyebrow?: string;
+  heading?: string;
+  end?: ComponentChildren;
   children: ComponentChildren;
 }) {
   const test = useStaging();
@@ -78,6 +111,63 @@ export function Screen(props: {
   useEffect(() => {
     document.title = `${props.title} · ${t("Rally约球")}`;
   }, [props.title]);
+  // The new look (运动风), as a group's pages are in it (Ke Li 2026-12-24: 「标题栏看起来还是很像一个 web」):
+  // no bar across the top, Rally's mark and a large title, and the capsule of tabs.
+  if (sportUi())
+    return (
+      <div
+        class={`page sp rl rl-sp${props.back ? " sp-sub" : ""}${props.tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}
+      >
+        <div class="sp-scrim" aria-hidden="true" />
+        {test && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}
+        <header class={test ? "sp-top after-banner" : "sp-top"}>
+          {props.back ? (
+            <>
+              <button
+                type="button"
+                class="sp-cir"
+                aria-label={props.back[1]}
+                onClick={() => slideBack(() => route(props.back![0]))}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <path
+                    d="M15 5l-7 7 7 7"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <span class="sp-top-title">{props.title}</span>
+            </>
+          ) : (
+            <a class="rl-brand" href={RALLY.groups}>
+              <span class={test ? "logo logo-staging" : "logo"}>
+                <BridgeMark />
+              </span>
+              <span>{t("Rally约球")}</span>
+            </a>
+          )}
+          <span class="sp-gap" />
+          {!props.back && props.end}
+        </header>
+        <main>
+          {props.back ? (
+            <h1 class="sr-only">{props.title}</h1>
+          ) : (
+            <div class="sp-head">
+              {props.eyebrow && <p class="sp-eyebrow">{props.eyebrow}</p>}
+              <h1>{props.heading ?? props.title}</h1>
+            </div>
+          )}
+          {props.sub && <p class="muted small rl-sub">{props.sub}</p>}
+          {props.children}
+        </main>
+        {props.tabs && <Tabs {...props.tabs} />}
+      </div>
+    );
   return (
     <div class={`page rl${props.tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}>
       {test && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}

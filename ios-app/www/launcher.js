@@ -142,7 +142,7 @@
       "現在連不上，顯示的是上次的群。",
       "Can't connect right now. These are your groups from last time.",
     ],
-    我的群: ["我的群", "My groups"],
+    群组: ["群組", "Groups"],
     退出: ["登出", "Sign out"],
     "已登录 {email}，退出登录": ["已登入 {email}，登出", "Signed in as {email}, sign out"],
     "再点一次：退出所有群": ["再點一次：登出所有群", "Tap again to sign out of every group"],
@@ -161,7 +161,7 @@
     "填群主或群友告诉你的群号。": ["填群主或群友告訴你的群號。", "Enter the group ID someone in the group gave you."],
     查找: ["查找", "Find"],
     扫二维码: ["掃 QR Code", "Scan a QR code"],
-    "‹ 我的群": ["‹ 我的群", "‹ My groups"],
+    "‹ 群组": ["‹ 群組", "‹ Groups"],
     "没有找到这个群，请检查群号。": ["沒有找到這個群，請檢查群號。", "No group has this ID. Check it and try again."],
     "现在连不上，请稍后再试。": ["現在連不上，請稍後再試。", "Can't connect right now. Try again later."],
     "或者直接选（开发版，正式版只留扫码）：": [
@@ -486,7 +486,7 @@
   function joinPage() {
     app.replaceChildren();
     app.className = "join";
-    const back = el("button", "link back", tr("‹ 我的群"));
+    const back = el("button", "link back", tr("‹ 群组"));
     back.type = "button";
     back.onclick = () => home(false, true);
     const form = el("form", "card");
@@ -664,7 +664,7 @@
       who.textContent = tr("登录");
       who.onclick = loginPage;
     }
-    app.append(who, el("h1", "", tr("我的群")));
+    app.append(who, el("h1", "", tr("群组")));
 
     const tiles = el("div", "tiles");
     const listed = new Set(groups.map((g) => g.origin));

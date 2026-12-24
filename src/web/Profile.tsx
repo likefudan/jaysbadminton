@@ -332,7 +332,7 @@ export function AppSettingsList(props: {
       <PrivacyRow base={props.base} active={props.me.active} startOpen={props.boards} onChange={props.onChange} />
       <SportRow />
       {many && (
-        <SettingRow icon={<UserIcon />} label={t("我的群")} href={`${location.origin}/${rally ? "" : "groups"}`} />
+        <SettingRow icon={<UserIcon />} label={t("群组")} href={`${location.origin}/${rally ? "" : "groups"}`} />
       )}
     </section>
   );

@@ -144,7 +144,7 @@ export function GroupSwitch(props: { name: string; logo?: string; pill?: boolean
       </button>
       {open && (
         <div class="group-menu" role="menu" aria-label={t("切换群")}>
-          <p class="group-menu-head">{t("我的群")}</p>
+          <p class="group-menu-head">{t("群组")}</p>
           {groups === null ? (
             <p class="group-menu-wait muted small">{t("加载中…")}</p>
           ) : (
@@ -208,7 +208,7 @@ export function GroupSwitch(props: { name: string; logo?: string; pill?: boolean
               <small>
                 {groups && groups.length > SHOWN
                   ? t("还有 {n} 个群、加群", { n: groups.length - SHOWN })
-                  : t("我的群、加群")}
+                  : t("群组、加群")}
               </small>
             </span>
           </a>

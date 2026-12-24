@@ -59,5 +59,5 @@ export function homePage(o: {
     return welcome(
       `${o.error ? `<p class="error" role="alert">${t("登录没有完成，请再试一次。")}</p>` : ""}<a class="button block" href="/login">${t("用 Google 登录")}</a>`,
     );
-  return welcome(`<a class="button block" href="/groups">${t("我的群")}</a>`);
+  return welcome(`<a class="button block" href="/groups">${t("群组")}</a>`);
 }

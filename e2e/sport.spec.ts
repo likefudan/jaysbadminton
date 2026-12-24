@@ -467,8 +467,8 @@ test("in the app, the group's name opens 我的群 as a sheet on the page; anoth
   });
   await member(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "我的群" }).click();
-  const sheet = page.getByRole("dialog", { name: "我的群" });
+  await page.getByRole("button", { name: "群组" }).click();
+  const sheet = page.getByRole("dialog", { name: "群组" });
   await expect(sheet).toHaveCSS("position", "fixed");
   await expect(sheet.getByRole("button", { name: /测试群/ })).toHaveAttribute("aria-current", "true");
   await expect(sheet.getByRole("button", { name: "全部群 · 加入新群" })).toBeVisible();

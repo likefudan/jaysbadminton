@@ -207,7 +207,7 @@ test("beside the 总入口, the group's name opens the way to one's other groups
     /Sunnyvale 周末羽毛球.*12\/28.*19:00 有活动/,
     /早鸟.*最近没有活动/,
     /SBBC/,
-    /所有的群.*我的群、加群/,
+    /所有的群.*群组、加群/,
   ]);
   await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
   await expect(rows.nth(1)).toHaveAttribute("href", new URL("/g/early-birds/me", page.url()).href);

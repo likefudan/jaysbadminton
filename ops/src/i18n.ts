@@ -305,7 +305,7 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   近期活动: { tw: "近期活動", en: "Upcoming events" },
   "最近没有活动。": { tw: "最近沒有活動。", en: "No events coming up." },
-  我的群: { tw: "我的群", en: "My groups" },
+  群组: { tw: "群組", en: "Groups" },
   申请创建群: { tw: "申請創建群", en: "Start your own group" },
   我要建群: { tw: "我要建群", en: "Your own group" },
   去建群: { tw: "去建群", en: "Start it" },
