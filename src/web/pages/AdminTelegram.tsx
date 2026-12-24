@@ -197,9 +197,11 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
 
   return (
     <Card title={t("提醒设置")}>
-      <label class="check">
+      <label class="check sw">
         <input
           type="checkbox"
+          role="switch"
+          aria-checked={enabled}
           checked={enabled}
           onChange={(e) => {
             setEnabled((e.target as HTMLInputElement).checked);
@@ -219,9 +221,11 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
           }}
         />
       )}
-      <label class="check">
+      <label class="check sw">
         <input
           type="checkbox"
+          role="switch"
+          aria-checked={digest}
           checked={digest}
           onChange={(e) => {
             setDigest((e.target as HTMLInputElement).checked);
@@ -232,7 +236,7 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
       </label>
       {digest && <p class="muted small">{t("在收款设置的账单提醒时间发送")}</p>}
       {error && <p class="error">{error}</p>}
-      <button type="button" class="button secondary block" disabled={busy} onClick={save}>
+      <button type="button" class="button block" disabled={busy} onClick={save}>
         {saved ? t("已保存") : t("保存")}
       </button>
     </Card>
@@ -298,9 +302,11 @@ function SettleDeadlineForm(props: { base: string; initial: number }) {
   return (
     <Card title={t("结算期限")}>
       <p class="muted small">{t("超过期限没结算的活动自动归档，不出账单。")}</p>
-      <label class="check">
+      <label class="check sw">
         <input
           type="checkbox"
+          role="switch"
+          aria-checked={on}
           checked={on}
           disabled={busy}
           onChange={async (e) => {
@@ -322,7 +328,7 @@ function SettleDeadlineForm(props: { base: string; initial: number }) {
               setSaved(false);
             }}
           />
-          <button type="button" class="button secondary block" disabled={busy} onClick={() => save(true, hours)}>
+          <button type="button" class="button block" disabled={busy} onClick={() => save(true, hours)}>
             {saved ? t("已保存") : t("保存")}
           </button>
         </>
