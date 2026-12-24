@@ -192,7 +192,10 @@ describe("what a site tells the 总入口", () => {
     expect((await ctx.admin.call(`${ctx.base}/members/${joined.data.id}/approve`, {})).status).toBe(200);
     const event = await createTestEvent(ctx);
     let { data } = await ask(await question("alice@gmail.com"));
-    expect(data.member).toEqual({ name: "Alice", pending: false, role: "member", unpaidCents: 0 });
+    // With the 昵称 typed for this group and the member's picture here, for Rally's 我的.
+    expect(data.member).toMatchObject({ name: "Alice", pending: false, role: "member", unpaidCents: 0 });
+    expect(data.member.nickname).toBe("alice-wx");
+    expect(data.member).toHaveProperty("avatar");
     expect(data.events).toHaveLength(1);
     expect(data.events[0]).toMatchObject({ code: event.code, status: "open", signedUp: false, headcount: 0 });
     expect(data.events[0].date).toMatch(/^\d{4}-\d\d-\d\d$/);

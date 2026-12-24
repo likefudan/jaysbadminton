@@ -52,7 +52,11 @@ function jpeg(v: unknown): Uint8Array {
 
 /** A new photo replaces the old one (whose URL stops working). */
 export async function uploadAvatar(env: Env, m: MemberRow, image: unknown): Promise<string> {
-  const bytes = jpeg(image);
+  return keepAvatar(env, m, jpeg(image));
+}
+
+/** The photo's bytes as they are, already checked: an upload, or the account's photo from another group. */
+export async function keepAvatar(env: Env, m: Pick<MemberRow, "id">, bytes: Uint8Array): Promise<string> {
   const id = randomToken();
   await env.DB.batch([
     env.DB.prepare("DELETE FROM member_avatars WHERE member_id = ?").bind(m.id),

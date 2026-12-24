@@ -252,6 +252,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "照片太大了，请换一张": { tw: "照片太大了，請換一張", en: "That photo is too large. Please pick another" },
   请选择头像: { tw: "請選擇頭像", en: "Please choose a profile photo" },
+  加入一个群以后才能设置头像: { tw: "加入一個群以後才能設定頭像", en: "Join a group first to set a profile photo" },
   找不到这个头像: { tw: "找不到這個頭像", en: "Profile photo not found" },
   上一年: { tw: "上一年", en: "Previous year" },
   下一年: { tw: "下一年", en: "Next year" },
@@ -1636,4 +1637,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "如果一直沒有恢復，{date} 之後這個群的資料會被永久刪除。",
     en: "If it is not opened again, the group's data is deleted for good after {date}.",
   },
+  所有群通用: { tw: "所有群通用", en: "Same in every group" },
+  只在本群: { tw: "只在本群", en: "This group only" },
 };

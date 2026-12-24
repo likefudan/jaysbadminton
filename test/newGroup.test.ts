@@ -206,6 +206,27 @@ describe("making a group", () => {
     expect(data.groups.length).toBeGreaterThan(0);
   });
 
+  it("头像 is the account's: set under 我的, it is written to her groups, and a group's own change comes back", async () => {
+    const g = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
+    const hers = () =>
+      g.DB.prepare("SELECT avatar FROM members WHERE google_sub = 'sub-lily'").first<string | null>("avatar");
+    expect((await lily("/api/groups/avatar")).data).toMatchObject({ avatarMode: "google" });
+    const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
+    const set = (await lily("/api/groups/avatar", { image })).data;
+    expect(set.avatarMode).toBe("own");
+    const id = await hers();
+    expect(set.avatar).toBe(`/g/sv-weekend/api/public/avatars/${id}`);
+    // None, on purpose, in every group; and what isn't a photo is refused.
+    expect((await lily("/api/groups/avatar/mode", { mode: "none" })).data).toMatchObject({
+      avatar: null,
+      avatarMode: "none",
+    });
+    expect(await hers()).toBe("none");
+    expect((await lily("/api/groups/avatar", { image: "bm90IGEgcGhvdG8=" })).status).toBe(400);
+    // Someone in no group has nowhere to keep one.
+    expect((await boss("/api/groups/avatar", { image })).status).toBe(409);
+  });
+
   it("keeps the account's 外观, the newest pick of any phone", async () => {
     expect((await lily("/api/groups/look")).data).toEqual({ look: null });
     const first = { theme: "minimal-ocean", mode: "dark", at: 1000 };
@@ -406,5 +427,34 @@ describe("making a group", () => {
     // None of its own: the list's again.
     expect((await boss("/api/groups/settings", { prices: [] })).status).toBe(200);
     expect(((await boss("/api/groups/settings")).data.prices as { own: boolean }[]).some((p) => p.own)).toBe(false);
+  });
+
+  it("头像 comes along to a group joined later, and a change made in one group shows in the other", async () => {
+    const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9, 8, 7]).toString("base64");
+    expect((await lily("/api/groups/avatar", { image })).data.avatarMode).toBe("own");
+    // A second group, made by someone else; she joins it.
+    await approve("nora");
+    const nora = await signIn("nora");
+    const made = await nora("/api/groups/create", { ...FORM, name: "周三夜场", slug: "wed-night", username: "Nora" });
+    expect(made.status).toBe(200);
+    const join = { username: "Lily", wechatNickname: "莉莉", message: "", agreed: true };
+    expect((await lily("/g/wed-night/api/auth/register", join)).status).toBe(200);
+    const there = (await objectEnv(site, (await groupBySlug(db, "wed-night"))!.id))!;
+    const here = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
+    const photo = async (g: typeof here) => {
+      const id = await g.DB.prepare("SELECT avatar FROM members WHERE google_sub = 'sub-lily'").first<string>("avatar");
+      const row = await g.DB.prepare("SELECT image FROM member_avatars WHERE id = ?")
+        .bind(id)
+        .first<{ image: ArrayBuffer }>();
+      return row ? Buffer.from(new Uint8Array(row.image)).toString("base64") : id;
+    };
+    expect(await photo(there)).toBe(image);
+    // Changed in the first group's own page: the second follows.
+    const next = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 4, 4, 4]).toString("base64");
+    expect((await lily("/g/sv-weekend/api/m/session/avatar", { image: next })).status).toBe(200);
+    expect(await photo(here)).toBe(next);
+    expect(await photo(there)).toBe(next);
+    expect((await lily("/g/sv-weekend/api/m/session/avatar/mode", { mode: "google" })).status).toBe(200);
+    expect([await photo(here), await photo(there)]).toEqual([null, null]);
   });
 });

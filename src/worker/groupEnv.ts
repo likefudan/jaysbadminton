@@ -1,4 +1,5 @@
 import { isZone } from "../shared/time";
+import { accountAvatarOf } from "./accountAvatar";
 import { directory, type Group, groupByOldHost, groupBySlug, groupZoneNow, setGroupZone } from "./directory";
 import type { Env } from "./env";
 import { groupDb, withStore } from "./groupDb";
@@ -42,6 +43,7 @@ export async function groupEnv(
     SESSIONS: env.DB,
     SITE_SETTINGS: siteSettingsOf(directory(env), group.id),
     RENAMES: renamesOf(env, group),
+    ACCOUNT_AVATAR: accountAvatarOf(env, group.id),
     ZONE: {
       now: () => groupZoneNow(directory(env), group.id),
       set: (timeZone) => setGroupZone(directory(env), group, timeZone),

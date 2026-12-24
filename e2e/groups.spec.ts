@@ -983,6 +983,9 @@ test("管理 › 健康 says what the check of all groups found, names the group
 test("in the new look 群组 leads with the next event: one group reads as that group's own app", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
+  await page.route("**/api/groups/avatar", (r) =>
+    r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
+  );
   await page.goto("/groups");
   // One group: its name is the page's heading, and its next event the poster.
   await expect(page.getByRole("heading", { level: 1, name: "SBBC 羽毛球" })).toBeVisible();
@@ -1004,6 +1007,13 @@ test("in the new look 群组 leads with the next event: one group reads as that 
   );
   // 我的 holds what every group's pages used to end with: the terms, the privacy policy and the sponsor.
   await bar.getByRole("link", { name: "我的", exact: true }).click();
+  // The account is one for every group; the name typed for each group is listed, and changed in that group.
+  await expect(page.getByText("登录的账号，所有群通用")).toBeVisible();
+  await page.getByRole("button", { name: "更换头像" }).click();
+  await expect(page.getByText("头像在所有群通用，换了以后每个群一起变。")).toBeVisible();
+  await expect(page.getByText("上传照片")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("link", { name: /Kevin.*SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/me/profile");
   await expect(page.getByRole("link", { name: "使用条款" })).toHaveAttribute("href", "/terms");
   await expect(page.getByRole("link", { name: "隐私政策" })).toHaveAttribute("href", "/privacy");
 });

@@ -934,3 +934,38 @@ html.sport :is(.rs-row, .rs-join):active {
 .rl-sp a.rs-do {
   color: var(--sp-inv-text);
 }
+
+/* 我的: the account's picture, and what one typed for each group. */
+img.hub-face {
+  object-fit: cover;
+}
+.rs-own h2 small {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.rs-own .sp-rows {
+  margin: 4px -14px -12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.rl .hub-me .rs-pic {
+  display: block;
+  width: auto;
+  min-height: 0;
+  margin: 6px 0 0;
+  padding: 0;
+  color: var(--acc-ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+}
+.hub-me:has(.rs-pic) .hub-face {
+  width: 56px;
+  height: 56px;
+  font-size: 20px;
+}

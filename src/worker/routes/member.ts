@@ -133,11 +133,15 @@ memberRoutes.get("/:token/me", async (c) => {
 // 头像: a photo cropped and shrunk on the phone, or back to the Google picture, or none.
 memberRoutes.post("/:token/avatar", async (c) => {
   const body = await readJson(c.req.raw);
-  return c.json({ avatar: await uploadAvatar(c.env, c.get("member"), body.image) });
+  const avatar = await uploadAvatar(c.env, c.get("member"), body.image);
+  // One 头像 for every group of the account (accountAvatar.ts).
+  await c.env.ACCOUNT_AVATAR?.also(c.get("member"), { image: body.image });
+  return c.json({ avatar });
 });
 memberRoutes.post("/:token/avatar/mode", async (c) => {
   const body = await readJson(c.req.raw);
   await setAvatarMode(c.env, c.get("member"), body.mode);
+  await c.env.ACCOUNT_AVATAR?.also(c.get("member"), { mode: body.mode });
   return c.json({ ok: true });
 });
 

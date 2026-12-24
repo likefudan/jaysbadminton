@@ -42,6 +42,9 @@ export interface HubMember {
   pending: boolean;
   role: string;
   unpaidCents: number;
+  /** The member's own 昵称 and picture in this group, from a site that says them. */
+  nickname?: string;
+  avatar?: string | null;
 }
 /** One group this account belongs to, as its site answered. */
 export interface Group {
@@ -54,6 +57,9 @@ export interface Group {
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
 const DATE = /^\d{4}-\d\d-\d\d$/;
 const TIME = /^\d\d:\d\d$/;
+/** A member's picture: the group's own path for one they uploaded, or their Google account's. */
+const PICTURE =
+  /^(\/api\/public\/avatars\/[\w-]{8,80}|https:\/\/[a-z0-9.-]+\.googleusercontent\.com\/[\w\-./=?&%]{1,240})$/;
 const MOMENT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/;
 const ZONE = /^[A-Za-z][\w+-]*(\/[\w+-]+){0,2}$/;
 
@@ -94,6 +100,8 @@ export function readAnswer(site: Site, data: unknown): Group | null {
       pending: m.pending === true,
       role: ["owner", "admin", "organizer"].includes(str(m.role)) ? str(m.role) : "member",
       unpaidCents: Number.isInteger(m.unpaidCents) && (m.unpaidCents as number) > 0 ? (m.unpaidCents as number) : 0,
+      ...(str(m.nickname, 60) && { nickname: str(m.nickname, 60) }),
+      ...(PICTURE.test(str(m.avatar, 300)) && { avatar: str(m.avatar, 300) }),
     },
     events,
   };

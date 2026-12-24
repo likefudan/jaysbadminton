@@ -1,3 +1,4 @@
+import { avatarUrl } from "./avatars";
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { toLocal } from "../shared/time";
@@ -50,7 +51,19 @@ export interface HubEvent {
 export interface HubAnswer {
   site: { name: string };
   /** Null when the account is nobody here: the 总入口 doesn't list this group for them. */
-  member: { name: string; pending: boolean; role: string; unpaidCents: number } | null;
+  /**
+   * `nickname` and `avatar` are the member's own here, for Rally's 我的 (Ke Li 2026-12-24): the 昵称 can
+   * differ from group to group; `avatar` is a path under this group's address, or a picture's whole
+   * address, or null for none.
+   */
+  member: {
+    name: string;
+    pending: boolean;
+    role: string;
+    unpaidCents: number;
+    nickname?: string;
+    avatar?: string | null;
+  } | null;
   events: HubEvent[];
 }
 
@@ -120,7 +133,9 @@ export async function hubAnswer(
   if (!m) return { site, member: null, events: [] };
   const pending = m.status === "pending";
   // Someone still waiting to be let in sees the group, not what it is doing.
-  if (pending) return { site, member: { name: m.username, pending, role: "member", unpaidCents: 0 }, events: [] };
+  const own = { nickname: m.wechat_nickname ?? "", avatar: avatarUrl(m) };
+  if (pending)
+    return { site, member: { name: m.username, pending, role: "member", unpaidCents: 0, ...own }, events: [] };
   const [events, owed] = await env.DB.batch([
     env.DB.prepare(
       `SELECT e.code, e.start_at, e.end_at, e.location, e.title, e.status,
@@ -154,6 +169,7 @@ export async function hubAnswer(
       pending,
       role: memberRole(env, m),
       unpaidCents: (owed!.results[0] as { cents: number } | undefined)?.cents ?? 0,
+      ...own,
     },
     events: (events!.results as Row[]).map((e) => ({
       code: e.code,
