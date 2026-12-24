@@ -10,6 +10,8 @@ async function serve(page: Page, signedIn: boolean) {
   const outside: string[] = [];
   await page.route(/\/api\//, (r) => {
     const { pathname } = new URL(r.request().url());
+    // The one question a group's page has for the website itself: the account's 外观 (site.ts).
+    if (pathname === "/api/groups/look") return r.fulfill({ status: 401, json: {} });
     if (!pathname.startsWith(`${G}/api/`)) {
       outside.push(pathname);
       return r.fulfill({ status: 500, json: {} });

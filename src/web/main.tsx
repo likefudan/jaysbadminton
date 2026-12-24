@@ -8,11 +8,11 @@ import { Account, AccountBoards, AccountProfile } from "./pages/Account";
 import { NotFound } from "./pages/NotFound";
 import { Stopped } from "./pages/Stopped";
 import { Card, Page } from "./components";
-import { useSiteTitle, useStopped } from "./site";
+import { syncLook, useSiteTitle, useStopped } from "./site";
 import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
 import { noZoomInApp } from "./noZoom";
-import { full, inner, SCOPE, startBase } from "./base";
+import { BASE, full, GROUPS_PAGES, inner, SCOPE, startBase } from "./base";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
 import { addMessages, chosenLang, listeners, t, useActiveLang } from "./i18n";
@@ -141,6 +141,9 @@ function Pages() {
     </Router>
   );
 }
+
+// 外观 goes with the account on the website of all groups (site.ts): asked once a page, after it is up.
+if (BASE || GROUPS_PAGES.test(location.pathname)) setTimeout(() => void syncLook(), 1500);
 
 function App() {
   return (

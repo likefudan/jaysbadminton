@@ -176,6 +176,22 @@ describe("making a group", () => {
     expect(res.status).toBe(401);
   });
 
+  it("keeps the account's 外观, the newest pick of any phone", async () => {
+    expect((await lily("/api/groups/look")).data).toEqual({ look: null });
+    const first = { theme: "minimal-ocean", mode: "dark", at: 1000 };
+    expect((await lily("/api/groups/look", first)).data.look).toEqual(first);
+    // A pick made earlier on another phone, arriving late, changes nothing.
+    expect((await lily("/api/groups/look", { theme: null, mode: "light", at: 999 })).data.look).toEqual(first);
+    // No pick of a theme is a pick too (the group's own look); a time from the future is now.
+    const later = (await lily("/api/groups/look", { theme: null, mode: "nope", at: 9e15 })).data.look;
+    expect(later).toMatchObject({ theme: null, mode: "auto" });
+    expect(later.at).toBeLessThanOrEqual(Date.now());
+    expect((await lily("/api/groups/look")).data.look).toEqual(later);
+    expect((await lily("/api/groups/look", { theme: "pink", mode: "dark" })).status).toBe(400);
+    // Each account its own.
+    expect((await kevin("/api/groups/look")).data).toEqual({ look: null });
+  });
+
   it("is looked after in 管理: figures, notes and flags, and nobody's names", async () => {
     await db
       .prepare("INSERT OR IGNORE INTO reviewers (email, added_at) VALUES ('mei@example.com', '2026-12-01')")

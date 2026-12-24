@@ -290,6 +290,52 @@ function update(next: Partial<Appearance>) {
   apply();
 }
 
+// One's own look goes with the account on the website of all groups (routes/groups.ts): picked on one
+// phone, it is the look on the next. The newer pick holds, here or there; a site without that website,
+// or nobody signed in, answers nothing and all stays as this browser has it.
+const LOOK_AT_KEY = "my-look-at";
+const lookAt = () => Number(read(LOOK_AT_KEY, "0")) || 0;
+async function sendLook(at: number) {
+  try {
+    await fetch("/api/groups/look", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: look.mine, mode: look.mode, at }),
+    });
+  } catch {
+    /* offline: sent with the next page */
+  }
+}
+/** A pick of one's own: kept here with its time, and told to the account. */
+function pick(next: Partial<Appearance>) {
+  update(next);
+  const at = Date.now();
+  write(LOOK_AT_KEY, String(at));
+  void sendLook(at);
+}
+/** Once a page: the account's look if it is newer than this browser's, else this browser's goes there. */
+export async function syncLook() {
+  try {
+    const res = await fetch("/api/groups/look");
+    if (!res.ok) return;
+    const { look: theirs } = (await res.json()) as {
+      look: { theme: unknown; mode: unknown; at: number } | null;
+    };
+    const mine = lookAt();
+    if (theirs && theirs.at > mine) {
+      update({
+        mine: isTheme(theirs.theme) ? theirs.theme : null,
+        mode: theirs.mode === "light" || theirs.mode === "dark" ? theirs.mode : "auto",
+      });
+      write(LOOK_AT_KEY, String(theirs.at));
+    } else if (mine && (!theirs || mine > theirs.at)) await sendLook(mine);
+    // Picked here before picks went with the account: the account's first, older than any later one.
+    else if (!theirs && (look.mine || look.mode !== "auto")) await sendLook(1);
+  } catch {
+    /* offline, or not the website of all groups */
+  }
+}
+
 /** The Owner's default look: the group's share cards use it whatever this visitor picked. */
 export const siteThemeId = (): ThemeId => look.site;
 /** The look this visitor sees: their own pick, else the Owner's default. Personal images use it. */
@@ -312,10 +358,10 @@ export function setSiteTheme(theme: string) {
 }
 /** This visitor's own look; null goes back to the site default. */
 export function setMyTheme(theme: ThemeId | null) {
-  update({ mine: theme });
+  pick({ mine: theme });
 }
 export function setMyMode(mode: Mode) {
-  update({ mode });
+  pick({ mode });
 }
 
 export function useAppearance(): Appearance {
