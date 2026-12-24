@@ -4,13 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { signed } from "../scripts/group-ops.mjs";
 // @ts-expect-error a plain script, without types
 import { decrypt, encrypt, groupKey, sealed } from "../scripts/move-group.mjs";
+import { checkPassword } from "../src/worker/auth";
+import { getSettings } from "../src/worker/db";
 import { directory, groupBySlug, groupsOf } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
 import { type BackupEnv, unseal } from "../src/worker/groupBackup";
 import { groupDb, withStore } from "../src/worker/groupDb";
 import { groupEnv, objectEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
-import { decryptToken, encryptToken } from "../src/worker/lib/crypto";
+import { decryptToken, encryptToken, hashPassword } from "../src/worker/lib/crypto";
 import { mailMovedTo, movedTo, relayEmail } from "../src/worker/moved";
 
 /** A website of one group moves to /g/<slug> (scripts/move-group.mjs). */
@@ -152,20 +154,34 @@ describe("the website of all groups", () => {
 
   it("takes the group in at its own address, and out again", async () => {
     const db = directory(all);
-    expect((await ops({ action: "connect" })).data.error).toContain("no group that moved here");
+    expect((await ops({ action: "finish" })).data.error).toContain("no group that moved here");
     // Encrypted for another key: nothing is left of it.
     expect((await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name: await file("other") })).status).toBe(500);
     expect(await groupBySlug(db, "sbbc")).toBeNull();
 
     const name = await file(groupKey(all.TOKEN_KEY, ID));
-    const { status, data } = await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name, icon: "blue" });
+    const { status, data } = await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name });
     expect({ status, data }).toEqual({ status: 200, data: { rows: 5, members: 1, owner: true, ownBot: false } });
     const site_ = await (await ask(all, "/g/sbbc/api/public/site")).json();
-    expect(site_).toMatchObject({ title: "南湾", icon: "blue" });
+    expect(site_).toMatchObject({ title: "南湾" });
     const ann = await db.prepare("SELECT id FROM accounts WHERE sub = 'g-ann'").first<{ id: string }>();
     expect(await groupsOf(db, ann!.id)).toMatchObject([{ slug: "sbbc", role: "owner" }]);
     expect((await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name })).data.error).toContain("taken");
-    expect((await ops({ action: "connect" })).data).toEqual({ bot: false });
+    expect((await ops({ action: "finish" })).data).toEqual({ bot: false, password: false });
+
+    // The Owner's password goes on working, under the group's own key from the first time it is used.
+    const group = await groupEnv(withStore(all), { id: ID, slug: "sbbc", name: "" });
+    const is = { hash: await hashPassword("old password", "old key"), key: encrypt("old key", group.TOKEN_KEY) };
+    expect((await ops({ action: "finish", icon: "blue", ...is })).data).toEqual({ bot: false, password: true });
+    expect((await groupBySlug(db, "sbbc"))!.icon).toBe("blue");
+    expect(await checkPassword(group, "wrong")).toBe(false);
+    expect(await checkPassword(group, "old password")).toBe(true);
+    const kept = await getSettings(group.DB, ["admin_password_hash", "admin_password_key_enc"]);
+    expect(kept.admin_password_key_enc).toBeUndefined();
+    expect(kept.admin_password_hash).not.toBe(is.hash);
+    expect(await checkPassword(group, "old password")).toBe(true);
+    // Done again: what is set here stays.
+    expect((await ops({ action: "finish", icon: "blue", ...is })).data.password).toBe(false);
 
     // An email from the old website: only with the key both have.
     const mail = (key: string) =>

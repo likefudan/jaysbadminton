@@ -3,6 +3,7 @@ name: Move group
 # Moves a website of one group to badminton.llmat.dev/g/<site> (scripts/move-group.mjs), by hand, on main:
 #   check  reads its database and counts, changes nothing
 #   move   the old website takes no changes for a few minutes, then leads to the new address
+#   finish the last step of a move once more: the bot, the icon and the 群主密码
 #   undo   the old website is open again as it was; what was changed at the new address since is lost
 # staging is the rehearsal: made-up data, to /g/rehearsal on the test site.
 # Both websites must run a release that knows how (one with src/worker/moved.ts).
@@ -15,7 +16,7 @@ on:
         default: staging
       action:
         type: choice
-        options: [check, move, undo]
+        options: [check, move, finish, undo]
         default: check
       confirm:
         description: "move and undo: the site again, to confirm"

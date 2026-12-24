@@ -527,7 +527,9 @@ adminRoutes.post("/:token/settings/reset", async (c) => {
   if (!(await checkPassword(c.env, str(body.password)))) throw new HttpError(401, "wrong_password", "密码不正确");
   await c.env.DB.batch([
     ...RESET_TABLES.map((t) => c.env.DB.prepare(`DELETE FROM ${t}`)),
-    c.env.DB.prepare(`DELETE FROM settings WHERE key NOT IN ('admin_password_hash', 'admin_password_env_fp')`),
+    c.env.DB.prepare(
+      `DELETE FROM settings WHERE key NOT IN ('admin_password_hash', 'admin_password_key_enc', 'admin_password_env_fp')`,
+    ),
     c.env.DB.prepare("INSERT INTO settings (key, value) VALUES ('next_member_seq', '0')"),
   ]);
   return c.json({ ok: true });

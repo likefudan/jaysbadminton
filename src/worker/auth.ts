@@ -47,7 +47,7 @@ const LOCK_MINUTES = 15;
  */
 export async function checkPassword(env: Env, password: string): Promise<boolean> {
   await syncEnvPassword(env);
-  const s = await getSettings(env.DB, ["admin_password_hash", "admin_login_locked_until"]);
+  const s = await getSettings(env.DB, ["admin_password_hash", "admin_password_key_enc", "admin_login_locked_until"]);
   const lockedUntil = s.admin_login_locked_until;
   if (lockedUntil && lockedUntil > now()) throw locked();
   if (lockedUntil) {
@@ -70,15 +70,24 @@ export async function checkPassword(env: Env, password: string): Promise<boolean
     await lock(env, "ON CONFLICT (key) DO NOTHING");
     throw locked();
   }
-  const ok = !!s.admin_password_hash && (await verifyPassword(password, s.admin_password_hash, env.TOKEN_KEY));
+  // The password a group had on its own website (takePassword()), until it is used here once.
+  const from = s.admin_password_key_enc ? await decryptToken(s.admin_password_key_enc, env.TOKEN_KEY) : null;
+  const ok = !!s.admin_password_hash && (await verifyPassword(password, s.admin_password_hash, from ?? env.TOKEN_KEY));
   if (ok) {
     await setSetting(env.DB, "admin_login_failures", "0").run();
     // A hash from before the iterations went up is made again now that the password is at hand.
     // Only if it is still the one that was checked: a password changed meanwhile stays.
-    if (passwordHashIsOld(s.admin_password_hash!))
-      await env.DB.prepare("UPDATE settings SET value = ?1 WHERE key = 'admin_password_hash' AND value = ?2")
-        .bind(await hashPassword(password, env.TOKEN_KEY), s.admin_password_hash)
-        .run();
+    if (from !== null || passwordHashIsOld(s.admin_password_hash!))
+      await env.DB.batch([
+        env.DB.prepare(
+          `DELETE FROM settings WHERE key = 'admin_password_key_enc'
+             AND EXISTS (SELECT 1 FROM settings WHERE key = 'admin_password_hash' AND value = ?)`,
+        ).bind(s.admin_password_hash),
+        env.DB.prepare("UPDATE settings SET value = ?1 WHERE key = 'admin_password_hash' AND value = ?2").bind(
+          await hashPassword(password, env.TOKEN_KEY),
+          s.admin_password_hash,
+        ),
+      ]);
     return true;
   }
   if (n === MAX_FAILURES) await lock(env, "ON CONFLICT (key) DO UPDATE SET value = excluded.value");
@@ -99,8 +108,26 @@ async function lock(env: Env, onConflict: string): Promise<void> {
 export async function setPassword(env: Env, password: string): Promise<void> {
   await env.DB.batch([
     setSetting(env.DB, "admin_password_hash", await hashPassword(password, env.TOKEN_KEY)),
+    env.DB.prepare("DELETE FROM settings WHERE key = 'admin_password_key_enc'"),
     env.DB.prepare("DELETE FROM admin_sessions"),
   ]);
+}
+
+/**
+ * A group that moved here (newGroup.ts) goes on with the 群主密码 of its old website: the hash as it was
+ * there, and that website's key, which is part of it, encrypted for this group. Not once a password was
+ * set here. Whether it did.
+ */
+export async function takePassword(env: Env, hash: string, keyEnc: string): Promise<boolean> {
+  await syncEnvPassword(env); // or it would put its own over this one later
+  const { admin_password_hash: here } = await getSettings(env.DB, ["admin_password_hash"]);
+  if (!here || !(await verifyPassword(env.ADMIN_PASSWORD!, here, env.TOKEN_KEY))) return false;
+  await decryptToken(keyEnc, env.TOKEN_KEY);
+  await env.DB.batch([
+    setSetting(env.DB, "admin_password_hash", hash),
+    setSetting(env.DB, "admin_password_key_enc", keyEnc),
+  ]);
+  return true;
 }
 
 export async function adminLinkExists(env: Env): Promise<boolean> {

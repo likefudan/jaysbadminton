@@ -144,6 +144,8 @@ export async function opsRequest(env: BackupEnv, body: string, signature: string
     slug?: string;
     title?: string;
     icon?: string;
+    hash?: string;
+    key?: string;
     until: number;
   };
   const left = ask.until - Date.now();
@@ -179,13 +181,11 @@ opsRoutes.post("/groups", async (c) => {
     // A website of one group moves here (scripts/move-group.mjs). Loaded here: these use most of the Worker.
     if (ask.action === "adopt" && ask.name && ask.slug && ask.title) {
       const { adoptGroup } = await import("./newGroup");
-      return c.json(
-        await adoptGroup(env, { id: group, slug: ask.slug, name: ask.title, file: ask.name, icon: ask.icon }),
-      );
+      return c.json(await adoptGroup(env, { id: group, slug: ask.slug, name: ask.title, file: ask.name }));
     }
-    if (ask.action === "connect" || ask.action === "disown") {
-      const { connectAdopted, disownGroup } = await import("./newGroup");
-      return c.json(await (ask.action === "connect" ? connectAdopted : disownGroup)(env, group));
+    if (ask.action === "finish" || ask.action === "disown") {
+      const { disownGroup, finishAdopted } = await import("./newGroup");
+      return c.json(await (ask.action === "finish" ? finishAdopted(env, group, ask) : disownGroup(env, group)));
     }
     return c.json({ error: "unknown action" }, 400);
   } catch (err) {

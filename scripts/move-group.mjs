@@ -3,13 +3,13 @@
 // address (src/worker/moved.ts), so a move can be undone.
 //   node scripts/move-group.mjs <site> check   reads the database and makes the file, changes nothing
 //   node scripts/move-group.mjs <site> move    closes the old website, copies, then points it to the new one
+//   node scripts/move-group.mjs <site> finish  the last step of a move once more
 //   node scripts/move-group.mjs <site> undo    opens the old website again as it was when it was closed, and
 //                                              takes the group out: what was changed there since is lost,
 //                                              but for a last backup
 // <site>: jays, sbbc, bewithyou, coco, or staging: a rehearsal, the test site's old D1 database (made-up
 // data) to /g/rehearsal there, with nothing closed.
-// Not moved: who is signed in and who gets pushes, which browsers keep per address, and the 群主密码,
-// which only its old key opens (the Owner signs in with their account, or sets a new one by email).
+// Not moved: who is signed in and who gets pushes, which browsers keep per address.
 // This log is public: it says how many rows, never what is in them.
 import { execFileSync } from "node:child_process";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
@@ -152,8 +152,8 @@ const SITES = {
 
 async function main(id, mode) {
   const site = { ...extraSites(), ...SITES }[id];
-  if (!site || !["check", "move", "undo"].includes(mode))
-    throw new Error("usage: move-group.mjs <site> check|move|undo");
+  if (!site || !["check", "move", "finish", "undo"].includes(mode))
+    throw new Error("usage: move-group.mjs <site> check|move|finish|undo");
   const { SITES_KEY, LINK_ENCRYPTION_KEY, LINK_ENCRYPTION_KEY_STAGING, BACKUP_KEY } = process.env;
   const rehearsal = id === "staging";
   const need = rehearsal ? { LINK_ENCRYPTION_KEY_STAGING, BACKUP_KEY } : { SITES_KEY, LINK_ENCRYPTION_KEY, BACKUP_KEY };
@@ -180,7 +180,7 @@ async function main(id, mode) {
   const relayKey = randomBytes(32).toString("base64url");
   const onOld = (sql) => {
     try {
-      wrangler("d1", "execute", site.database, "--remote", "--json", "--command", sql);
+      return wrangler("d1", "execute", site.database, "--remote", "--json", "--command", sql);
     } catch (err) {
       // The error quotes the command, and this log is public.
       throw new Error(`${site.database}: ${`${err.stderr}${err.stdout}`.replaceAll(relayKey, "…").slice(0, 2000)}`);
@@ -219,7 +219,21 @@ async function main(id, mode) {
     return { dump, rows };
   };
 
+  /** What needs the group at its new address: its bot, its icon, and the password as the old website had it. */
+  const finish = async () => {
+    const [{ results }] = JSON.parse(onOld("SELECT value FROM settings WHERE key = 'admin_password_hash'"));
+    const hash = results[0]?.value;
+    const done = await ops({
+      action: "finish",
+      ...(site.icon && { icon: site.icon }),
+      ...(hash && { hash, key: encrypt(oldKey, newKey) }),
+    });
+    console.log("its own Telegram bot:", done.bot ? "answers there now" : "none");
+    console.log("the 群主密码:", done.password ? "the same as before" : "one was set there already, or there was none");
+  };
+
   try {
+    if (mode === "finish") return void (await finish());
     if (mode === "check") return void (await read());
     if (mode === "undo") {
       // The old website first, so that there is always one. Its cron points its own bot back at it.
@@ -234,7 +248,7 @@ async function main(id, mode) {
     }
 
     // Both websites must know how to do this before anything is closed.
-    const known = await ops({ action: "connect" }).then(
+    const known = await ops({ action: "finish" }).then(
       () => "it is there already",
       (err) => (/no group that moved here/.test(err.message) ? null : err.message),
     );
@@ -253,11 +267,10 @@ async function main(id, mode) {
       const name = `${group}/${new Date().toISOString().replace(/[-:]/g, "")}.json.gz.enc`;
       writeFileSync(join(away, "file.enc"), sealed(dump, name, fileKey));
       wrangler("r2", "object", "put", `${bucket}/${name}`, "--file", join(away, "file.enc"), "--remote");
-      const done = await ops({ action: "adopt", slug, title: site.name, name, icon: site.icon });
+      const done = await ops({ action: "adopt", slug, title: site.name, name });
       if (done.rows !== rows) throw new Error(`${done.rows} of ${rows} rows arrived`);
       console.log(`${to}/g/${slug}: ${done.rows} rows, ${done.members} members who sign in`);
-      if (!done.owner)
-        console.log("::warning::the Owner has no Google or Apple account there: they need a new 群主密码");
+      if (!done.owner) console.log("the Owner has no Google or Apple account there: only the 群主密码 lets them in");
       if (!rehearsal) onOld(`UPDATE settings SET value = '${to}/g/${slug}' WHERE key = 'moved_to'`);
       closed = false;
     } catch (err) {
@@ -270,7 +283,7 @@ async function main(id, mode) {
     }
     // It has moved. What follows can be done again without undoing it.
     if (!rehearsal && !(await answers(410))) throw new Error(`${site.origin} does not lead to the new address yet`);
-    console.log("its own Telegram bot:", (await ops({ action: "connect" })).bot ? "answers there now" : "none");
+    await finish();
   } finally {
     rmSync(away, { recursive: true, force: true });
   }
