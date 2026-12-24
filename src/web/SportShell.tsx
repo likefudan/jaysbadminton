@@ -44,6 +44,7 @@ type Session = {
   pending?: boolean;
   role?: string;
   picture?: string | null;
+  email?: string | null;
 };
 
 const HREF: Record<Tab, string> = {
@@ -158,23 +159,21 @@ export function SportPage(props: PageProps) {
         )}
       </header>
       <main>
-        {top ? (
+        {/* A tab's page is named by the bar below, so not again in large (Ke Li 2026-12-24: 「群里的页面
+            这个大标题也要去掉」); a page outside the tabs still says what it is. */}
+        {top && !named ? (
           <div class="sp-head">
-            {/* The group's name is in the pill above; only 今天 says the date here. */}
-            {tab === "today" && named && (
-              <p class="sp-eyebrow">{fmtDate(toLocal(new Date(), siteZone()).date, false)}</p>
-            )}
-            <h1>{named ?? props.title}</h1>
-            {!named && props.subtitle && <p class="subtitle">{props.subtitle}</p>}
+            <h1>{props.title}</h1>
+            {props.subtitle && <p class="subtitle">{props.subtitle}</p>}
           </div>
         ) : (
-          <h1 class="sr-only">{props.title}</h1>
+          <h1 class="sr-only">{named ?? props.title}</h1>
         )}
         <div key={props.oneColumn ? "one" : "two"} class={props.oneColumn ? "page-body one-col" : "page-body"}>
           {props.children}
         </div>
         {top && (tab === "me" || !tabs) && !isAdminPath(path) && (
-          <About signedIn={!!session?.signedIn && tab === "me"} />
+          <About signedIn={!!session?.signedIn && tab === "me"} email={session?.email} />
         )}
       </main>
       {staging && <DeveloperSwitch />}
@@ -342,7 +341,7 @@ const ICONS: Record<Tab, ComponentChildren> = {
  * What the website keeps in its top bar and footer, as one list: under 我的 for a member, and at
  * the bottom of the pages someone not yet in the group sees.
  */
-function About(props: { signedIn: boolean }) {
+function About(props: { signedIn: boolean; email?: string | null }) {
   const sponsor = useSponsor();
   // Beside Rally they are under its 我的, once for every group (Ke Li 2026-12-24: 「从之前每个群的下面
   // 移到rally这里来」); someone not signed in still finds them here, before they agree to anything.
@@ -355,7 +354,15 @@ function About(props: { signedIn: boolean }) {
         {!inRally && <SettingRow label={t("隐私政策")} href="/privacy" />}
         {!inRally && <SettingRow label={t("使用条款")} href="/terms" />}
       </section>
-      {props.signedIn && <Logout />}
+      {props.signedIn && (
+        <>
+          <h2 class="section-title">{t("账号")}</h2>
+          <section class="card own-account">
+            {props.email && <p class="muted small">{t("用 Google 账号登录：{email}", { email: props.email })}</p>}
+            <Logout />
+          </section>
+        </>
+      )}
       {sponsor && !inRally && (
         <p class="sp-sponsor">
           <span aria-hidden="true">♥ </span>

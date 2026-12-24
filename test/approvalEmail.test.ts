@@ -62,7 +62,7 @@ it("reports missing email configuration and does not email pending applicants", 
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it("notifies the bound administrator of the username, WeChat name, Google email and note", async () => {
+it("notifies the bound administrator of the username, nickname, Google email and note", async () => {
   const m = await member("pending", "小明介绍的");
   await env.DB.prepare("INSERT INTO settings (key,value) VALUES ('telegram_chat_id','owner-chat')").run();
   const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ ok: true }));
@@ -70,7 +70,7 @@ it("notifies the bound administrator of the username, WeChat name, Google email 
   const message = JSON.parse(String(fetchMock.mock.calls[0]![1]?.body));
   expect(message.chat_id).toBe("owner-chat");
   expect(message.text).toContain("用户名：Alice");
-  expect(message.text).toContain("微信名：Alice微信");
+  expect(message.text).toContain("昵称：Alice微信");
   expect(message.text).toContain("Google 邮箱：alice@gmail.com");
   expect(message.text).toContain("留言：小明介绍的");
 });

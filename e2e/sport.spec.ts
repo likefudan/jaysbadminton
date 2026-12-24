@@ -355,6 +355,11 @@ test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await page.goto("/me/profile");
   const about = page.locator(".sp-about");
   await expect(about.getByRole("link", { name: "隐私政策" })).toBeVisible();
+  // Each once on the page (Ke Li 2026-12-24: twice), and no large title over what the tab already names.
+  await expect(page.getByRole("button", { name: "外观" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "语言" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^退出/ })).toHaveCount(1);
+  await expect(page.locator(".sp-head")).toHaveCount(0);
   await about.getByRole("button", { name: "语言" }).click();
   await about.getByRole("radio", { name: "English" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Me" })).toBeVisible();

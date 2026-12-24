@@ -224,7 +224,7 @@ export const BOT_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "New member joined (no approval needed)",
   },
   "用户名：{name}": { tw: "使用者名稱：{name}", en: "Username: {name}" },
-  "微信名：{name}": { tw: "微信名：{name}", en: "WeChat name: {name}" },
+  "昵称：{name}": { tw: "暱稱：{name}", en: "Nickname: {name}" },
   "Google 邮箱：{email}": { tw: "Google 信箱：{email}", en: "Google email: {email}" },
   "邮箱：{email}": { tw: "信箱：{email}", en: "Email: {email}" },
   "留言：{message}": { tw: "留言：{message}", en: "Message: {message}" },

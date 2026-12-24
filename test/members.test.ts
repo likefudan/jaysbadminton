@@ -38,7 +38,7 @@ describe("join requests", () => {
     const res = await googleJoin("  ", "x");
     expect(res.status).toBe(400);
     expect(res.data.error.message).toBe("请填写用户名");
-    expect((await googleJoin("Dan", " ")).data.error.message).toBe("请填写微信名");
+    expect((await googleJoin("Dan", " ")).data.error.message).toBe("请填写昵称");
     expect((await googleJoin("Dan", "d", { message: "长".repeat(201) })).data.error.message).toBe("留言最多 200 个字");
   });
 
@@ -327,7 +327,7 @@ describe("member links", () => {
     expect((await anon.call(`/api/m/${token}/me`)).data.username).toBe("Danny");
   });
 
-  it("members can change their own 微信名, emoji and all, but not to empty", async () => {
+  it("members can change their own 昵称, emoji and all, but not to empty", async () => {
     const { token } = await approvedMember();
     expect((await anon.call(`/api/m/${token}/wechat`, { wechatNickname: "  " })).status).toBe(400);
     expect((await anon.call(`/api/m/${token}/wechat`, { wechatNickname: "x".repeat(200) })).status).toBe(400);

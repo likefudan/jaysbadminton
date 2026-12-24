@@ -312,7 +312,7 @@ test("the member sees their 个人信息 and the Owner adds a 备注名", async 
   await expect(page.locator("main")).not.toContainText(/M\d{3}/);
   await expect(page.getByRole("button", { name: /退出/ })).toHaveCount(0);
   const hero = page.locator(".me-card");
-  // 微信名, 入群时间 and 入群编号 aren't on the top card: 账户信息 at the bottom (Ke Li 2026-11-17, 2026-11-22).
+  // 昵称, 入群时间 and 入群编号 aren't on the top card: 账户信息 at the bottom (Ke Li 2026-11-17, 2026-11-22).
   await expect(hero).not.toContainText("xiaoming");
   await expect(hero).not.toContainText("入群");
   await expect(hero.getByRole("button", { name: "设置" })).toHaveCount(0); // no gear: 账户信息 holds it all
@@ -335,11 +335,11 @@ test("the member sees their 个人信息 and the Owner adds a 备注名", async 
   await field(page, "邮箱").fill("xm@example.com");
   await settings.getByRole("button", { name: "保存" }).click();
   await expect(email).toContainText("xm@example.com");
-  // 微信名 is theirs to change too (Ke Li 2026-11-19), emoji allowed.
-  const wechat = settings.getByRole("button", { name: /微信名/ });
+  // 昵称 is theirs to change too (Ke Li 2026-11-19), emoji allowed.
+  const wechat = settings.getByRole("button", { name: /昵称/ });
   await expect(wechat).toContainText("xiaoming");
   await wechat.click();
-  await field(page, "微信名").fill("小明🏸");
+  await field(page, "昵称").fill("小明🏸");
   await settings.getByRole("button", { name: "保存" }).click();
   await expect(wechat).toContainText("小明🏸");
 
@@ -723,7 +723,7 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
   const visitor = await visitorContext.newPage();
   await visitor.goto("/me");
   await field(visitor, "用户名").fill("小红");
-  await field(visitor, "微信名").fill("xiaohong");
+  await field(visitor, "昵称").fill("xiaohong");
   await visitor.getByRole("button", { name: "提交入群申请" }).click();
   await expect(visitor.getByRole("heading", { name: "申请已提交" })).toBeVisible();
   await expect(visitor.locator("main")).toContainText("审核通过后，用这个 Google 账号登录就能报名活动");

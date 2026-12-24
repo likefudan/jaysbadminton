@@ -580,10 +580,10 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "当前：普通成员视图": { tw: "當前：普通成員視角", en: "Now: member view" },
   "当前：管理员视图": { tw: "當前：管理員視角", en: "Now: admin view" },
   待付款: { tw: "待付款", en: "Unpaid" },
-  微信名: { tw: "微信名", en: "WeChat name" },
-  "填和微信里一样的名字，方便在群里认出你。": {
-    tw: "填和微信裡一樣的名字，方便在群裡認出你。",
-    en: "Use the same name as in WeChat so people in the group know it’s you.",
+  昵称: { tw: "暱稱", en: "Nickname" },
+  "可以填你在微信、WhatsApp 等聊天软件上的名字，方便大家认识你。每个群可以不一样。": {
+    tw: "可以填你在微信、WhatsApp 等聊天軟體上的名字，方便大家認識你。每個群可以不一樣。",
+    en: "The name you use in WeChat, WhatsApp or another chat app, so people know it’s you. It can differ from group to group.",
   },
   "微信里不能添加。用浏览器打开这一页，就可以添加到主屏幕了。": {
     tw: "微信裡無法加入。用瀏覽器開啟這一頁，就可以加入主畫面了。",
@@ -785,9 +785,9 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "審核通過後，用這個 Google 帳號登入就能報名活動、查看帳單。",
     en: "Once you're approved, sign in with this Google account to sign up for events and see your bills.",
   },
-  "群昵称或微信号都可以，群主能认出你就行": {
-    tw: "群暱稱或微信號都可以，群主能認出你就行",
-    en: "Your group nickname or WeChat ID, anything the group owner will recognize",
+  "请填写你在微信、WhatsApp 等聊天软件上的名字，方便群主审批和认识你": {
+    tw: "請填寫你在微信、WhatsApp 等聊天軟體上的名字，方便群主審核和認識你",
+    en: "The name you use in WeChat, WhatsApp or another chat app, so the group owner can approve and recognize you",
   },
   羽毛球活动: { tw: "羽毛球活動", en: "Badminton" },
   自动: { tw: "自動", en: "Auto" },
@@ -898,8 +898,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "名字要以中文、英文或數字開頭",
     en: "Names must start with a Chinese character, an English letter or a digit",
   },
-  请填写微信名: { tw: "請填寫微信名", en: "Please enter your WeChat name" },
-  "微信名最多 {n} 个字": { tw: "微信名最多 {n} 個字", en: "WeChat names can be at most {n} characters" },
+  请填写昵称: { tw: "請填寫暱稱", en: "Please enter your nickname" },
+  "昵称最多 {n} 个字": { tw: "暱稱最多 {n} 個字", en: "Nicknames can be at most {n} characters" },
   请填写邮箱: { tw: "請填寫電子郵件", en: "Please enter an email" },
   邮箱格式不对: { tw: "電子郵件格式不對", en: "That email doesn't look right" },
   "留言最多 {n} 个字": { tw: "留言最多 {n} 個字", en: "The note can be at most {n} characters" },
@@ -1545,10 +1545,10 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "確定刪除帳號？刪除後不能復原。",
     en: "Delete your account? This cannot be undone.",
   },
-  "删除后，你的登录、名字、头像、邮箱、微信名、卡路里、点赞和自付费用记录都会删掉，不能恢复。以前活动的名单和账单会留着，但只显示为「已删除成员」。以后想回来，要重新申请加入。":
+  "删除后，你的登录、名字、头像、邮箱、昵称、卡路里、点赞和自付费用记录都会删掉，不能恢复。以前活动的名单和账单会留着，但只显示为「已删除成员」。以后想回来，要重新申请加入。":
     {
-      tw: "刪除後，你的登入、名字、頭像、信箱、微信名、卡路里、按讚和自付費用記錄都會刪掉，不能復原。以前活動的名單和帳單會留著，但只顯示為「已刪除成員」。以後想回來，要重新申請加入。",
-      en: 'Deleting removes your sign-in, name, avatar, email, WeChat name, calories, likes and own-cost records for good. Past rosters and bills stay, shown only as "Deleted member". To come back you would apply again.',
+      tw: "刪除後，你的登入、名字、頭像、信箱、暱稱、卡路里、按讚和自付費用記錄都會刪掉，不能復原。以前活動的名單和帳單會留著，但只顯示為「已刪除成員」。以後想回來，要重新申請加入。",
+      en: 'Deleting removes your sign-in, name, avatar, email, nickname, calories, likes and own-cost records for good. Past rosters and bills stay, shown only as "Deleted member". To come back you would apply again.',
     },
   请先确认要删除账号: {
     tw: "請先確認要刪除帳號",

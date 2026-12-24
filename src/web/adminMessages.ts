@@ -943,7 +943,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   更多: { tw: "更多", en: "More" },
   编辑: { tw: "編輯", en: "Edit" },
   负责人和收款人: { tw: "負責人和收款人", en: "Runs it / gets paid" },
-  搜索名字或微信名: { tw: "搜尋名字或微信名", en: "Search by name or WeChat name" },
+  搜索名字或昵称: { tw: "搜尋名字或暱稱", en: "Search by name or nickname" },
   没有找到成员: { tw: "沒有找到成員", en: "No members found" },
   "在左边选一个活动，或者新建一个": {
     tw: "在左邊選一個活動，或者新建一個",

@@ -35,8 +35,8 @@ export function checkFriendName(raw: string): string | null {
 
 export function checkNickname(raw: string): string | null {
   const name = raw.trim();
-  if (!name) return ek("请填写微信名");
-  if ([...name].length > NICKNAME_MAX) return ek(`微信名最多 ${NICKNAME_MAX} 个字`);
+  if (!name) return ek("请填写昵称");
+  if ([...name].length > NICKNAME_MAX) return ek(`昵称最多 ${NICKNAME_MAX} 个字`);
   return null;
 }
 

@@ -904,6 +904,9 @@ test("a site that didn't answer is said so, not shown as having no groups; tryin
   await page.locator("nav.app-tabs").getByRole("link", { name: "活动" }).click();
   await expect(page.getByText("有的群暂时读不到，下面可能不全。")).toBeVisible();
   await expect(page.getByText("最近没有活动。")).toHaveCount(0);
+  // The tab shows what it had at once and asks again behind it: that answer must be in before the
+  // site comes back, or it brings the groups by itself and 再试一次 is gone before it is pressed.
+  await page.waitForLoadState("networkidle");
   down = false;
   await page.getByRole("button", { name: "再试一次" }).click();
   await expect(page.getByRole("link", { name: /SBBC 羽毛球.*12\/28/ })).toBeVisible();

@@ -277,7 +277,8 @@ export function MemberProfilePage(props: { token?: string }) {
             <AppSettingsList me={m} base={base} home={home} boards={boardsLink} onChange={reload} />
             {/* What the top bar's picture and 文A held (Ke Li 2026-12-24): one's own look and language,
                 the account and the way out, for whoever has the tabs at the bottom. */}
-            {tabs?.includes("me") && !props.token && (
+            {/* In the new look the shell ends 我的 with the same rows (SportShell About): not twice. */}
+            {tabs?.includes("me") && !props.token && !sportUi() && (
               <>
                 <section class="card set-list bare">
                   <LooksRow />

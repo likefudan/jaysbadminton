@@ -27,7 +27,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         h: "我们收集的信息",
         body: [
           [
-            "申请入群：你填写的用户名、微信名和给群主的留言（选填）；以前用邮箱注册的成员还有邮箱。",
+            "申请入群：你填写的用户名、昵称和给群主的留言（选填）；以前用邮箱注册的成员还有邮箱。",
             "Google 登录：Google 账号编号、邮箱和头像链接。网站只请求最基本的登录信息，读不到你的 Gmail 邮件、通讯录、云端硬盘或其他 Google 数据。",
             "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 里登录一次，App 就用这个账号进入你所有的群。Apple 登录时，网站得到 Apple 账号编号和邮箱（你可以选择隐藏邮箱，用 Apple 转发的地址）；Google 登录同上。App 在手机上保存一张登录凭证，90 天内打开过 App 就自动续期，最长一年后要重新登录。",
             "Rally约球 的账号：群在 Rally约球 上时，网站在各群之外另存一份账号记录：你的 Google 或 Apple 账号编号、邮箱和名字，你在哪些群、在每个群里是什么身份，以及你选的外观和你用的语言。靠它，你登录一次就能进自己所有的群，「群组」也是照它列出来的。",
@@ -58,10 +58,10 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         body: [
           [
             "所有人（不用登录）：活动的时间、地点和报名人数，不显示谁报了名。如果群主或管理员打开了「没登录也能看」，首页还会显示公开的排行榜，包括成员名字和上榜的数字（比如出勤次数、在场时长），不含金额。这个开关默认关闭。",
-            "其他成员：报了名的成员能看到这场活动的完整名单，包括名字、带的朋友和填的到场离开时间；活动开了球场排队时，还能看到大家填的球馆账号和密码（没经过审核就入群的新成员，要来打过一次球之后才看得到别人填的密码）。登录的成员能在首页看到群主或管理员公开的排行榜：出勤、在场时长、进步、连续、带朋友、排队帮忙、早报名的次数和名次，以及自愿加入的能量榜。你可以在「个人信息 › 设置 › 隐私」里关掉任何一个榜，关掉后那个榜上就没有你的名字和头像，群主和管理员也看不到。别人看不到你的账单、邮箱或微信名。",
+            "其他成员：报了名的成员能看到这场活动的完整名单，包括名字、带的朋友和填的到场离开时间；活动开了球场排队时，还能看到大家填的球馆账号和密码（没经过审核就入群的新成员，要来打过一次球之后才看得到别人填的密码）。登录的成员能在首页看到群主或管理员公开的排行榜：出勤、在场时长、进步、连续、带朋友、排队帮忙、早报名的次数和名次，以及自愿加入的能量榜。你可以在「个人信息 › 设置 › 隐私」里关掉任何一个榜，关掉后那个榜上就没有你的名字和头像，群主和管理员也看不到。别人看不到你的账单、邮箱或昵称。",
             "群主：能看到全部信息，用于管理活动和成员。",
             "管理员（如果群主任命了管理员）：能看到所有成员和入群申请的资料、普通成员和组织者的专属链接、所有活动的费用和付款，用于帮群主管理活动和成员。",
-            "组织者（如果群主任命了组织者）：可以查看所有成员和入群申请的资料，包括邮箱、微信名、申请留言、群主写的备注名和出勤记录，但看不到成员的专属链接；还能看到他们自己负责的活动的费用和付款，以及付到他们自己 Venmo 或 Zelle 账户的收款。",
+            "组织者（如果群主任命了组织者）：可以查看所有成员和入群申请的资料，包括邮箱、昵称、申请留言、群主写的备注名和出勤记录，但看不到成员的专属链接；还能看到他们自己负责的活动的费用和付款，以及付到他们自己 Venmo 或 Zelle 账户的收款。",
             "Rally约球 的审核员（由超级管理员任命）：能看到建群申请和改名申请，包括申请人的名字，待审核时还有申请人的邮箱；也能看到每个群的概况：群名、群号、群主的名字、成员人数和上面说的那组数字（不含没付清的账单数）。看不到群里的成员、名单、账单和付款，也看不到群主的邮箱。",
             "Rally约球 的网站管理员和超级管理员：除了审核员能看到的，还能看到群主的邮箱、每个群没付清的账单数和全站的 AI 花销；他们可以停用或恢复一个群，停用时要写明原因。超级管理员目前就是网站维护者，还能看到审核员和网站管理员在「管理」里做过什么。这几种身份可以给一个群写备注，备注只有他们自己看得到；他们在「管理」里不能删除任何群的数据。",
             "群被停用时（Rally约球）：成员打不开群里的页面，只看到停用的日期和网站维护者的联系方式；停用的原因只给群主和管理员看。",
@@ -89,7 +89,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "建群申请、改名申请、对群的备注和「管理」里的操作记录（Rally约球）：一直保存，用来说明一个群是怎么建的、谁批准的、为什么被停用。被停用的群，资料原样保留，可以恢复；停用满 90 天仍没有恢复的，超级管理员确认后永久删除，包括它的备份。停用时、到期前 30 天和前 7 天会发邮件提醒群主导出资料。删除后只留下群号和编号，不再给别的群使用。",
             "卡路里：保存到你自己删除为止，删除后立即从网站移除。",
             "球场排队：球馆账号（用户名和密码）、登记的球场和照片识别结果只在这场活动期间保存，活动结束 3 小时后（排队卡片消失时）全部删除。",
-            "删除账号后（你自己删除，或群主删除成员）：登录、名字、微信名、邮箱、头像、申请留言、备注、推送订阅、卡路里、点赞和自付费用记录立即删除，你带的朋友的名字也一并删除。过去活动的名单、账单和收到的付款记录会留着，因为账目需要完整，但上面只显示「已删除成员」和成员编号。已经做好的数据库备份里的内容会随备份在 90 天内删除。",
+            "删除账号后（你自己删除，或群主删除成员）：登录、名字、昵称、邮箱、头像、申请留言、备注、推送订阅、卡路里、点赞和自付费用记录立即删除，你带的朋友的名字也一并删除。过去活动的名单、账单和收到的付款记录会留着，因为账目需要完整，但上面只显示「已删除成员」和成员编号。已经做好的数据库备份里的内容会随备份在 90 天内删除。",
             "登录状态保存 30 天；App 的登录凭证 90 天没打开 App 就失效，最长一年；你退出 App 后，总入口记下的作废编号在 90 天后删除；移到回收站的 Venmo 收款 30 天后永久删除；付款邮件的处理日志（只有时间和结果）120 天后删除；群主开启付款记录诊断后，还会保存邮件标题、付款人、交易编号、备注和处理步骤，仅群主可见，不保存完整邮件正文，诊断记录 14 天后删除；数据库备份 90 天后删除；Rally约球 上数据库最近 30 天的改动记录到期自动清除。",
           ],
         ],
@@ -125,7 +125,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         h: "我們收集的資訊",
         body: [
           [
-            "申請入群：你填寫的使用者名稱、微信名和給群主的留言（選填）；以前用電子郵件註冊的成員還有電子郵件。",
+            "申請入群：你填寫的使用者名稱、暱稱和給群主的留言（選填）；以前用電子郵件註冊的成員還有電子郵件。",
             "Google 登入：Google 帳號編號、電子郵件和頭像連結。網站只請求最基本的登入資訊，讀不到你的 Gmail 郵件、聯絡人、雲端硬碟或其他 Google 資料。",
             "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 裡登入一次，App 就用這個帳號進入你所有的群。Apple 登入時，網站得到 Apple 帳號編號和電子郵件（你可以選擇隱藏郵件，用 Apple 轉寄的地址）；Google 登入同上。App 在手機上保存一張登入憑證，90 天內打開過 App 就自動續期，最長一年後要重新登入。",
             "Rally約球 的帳號：群在 Rally約球 上時，網站在各群之外另存一份帳號記錄：你的 Google 或 Apple 帳號編號、電子郵件和名字，你在哪些群、在每個群裡是什麼身分，以及你選的外觀和你用的語言。靠它，你登入一次就能進自己所有的群，「群組」也是照它列出來的。",
@@ -156,10 +156,10 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         body: [
           [
             "所有人（不用登入）：活動的時間、地點和報名人數，不顯示誰報了名。如果群主或管理員打開了「沒登入也能看」，首頁還會顯示公開的排行榜，包括成員名字和上榜的數字（比如出席次數、在場時長），不含金額。這個開關預設關閉。",
-            "其他成員：報了名的成員能看到這場活動的完整名單，包括名字、帶的朋友和填的到場離開時間；活動開了球場排隊時，還能看到大家填的球館帳號和密碼（沒經過審核就入群的新成員，要來打過一次球之後才看得到別人填的密碼）。登入的成員能在首頁看到群主或管理員公開的排行榜：出席、在場時長、進步、連續、帶朋友、排隊幫忙、早報名的次數和名次，以及自願加入的能量榜。你可以在「個人資訊 › 設定 › 隱私」裡關掉任何一個榜，關掉後那個榜上就沒有你的名字和頭像，群主和管理員也看不到。別人看不到你的帳單、電子郵件或微信名。",
+            "其他成員：報了名的成員能看到這場活動的完整名單，包括名字、帶的朋友和填的到場離開時間；活動開了球場排隊時，還能看到大家填的球館帳號和密碼（沒經過審核就入群的新成員，要來打過一次球之後才看得到別人填的密碼）。登入的成員能在首頁看到群主或管理員公開的排行榜：出席、在場時長、進步、連續、帶朋友、排隊幫忙、早報名的次數和名次，以及自願加入的能量榜。你可以在「個人資訊 › 設定 › 隱私」裡關掉任何一個榜，關掉後那個榜上就沒有你的名字和頭像，群主和管理員也看不到。別人看不到你的帳單、電子郵件或暱稱。",
             "群主：能看到全部資訊，用於管理活動和成員。",
             "管理員（如果群主任命了管理員）：能看到所有成員和入群申請的資料、一般成員和組織者的專屬連結、所有活動的費用和付款，用於幫群主管理活動和成員。",
-            "組織者（如果群主任命了組織者）：可以查看所有成員和入群申請的資料，包括電子郵件、微信名、申請留言、群主寫的備註名和出席記錄，但看不到成員的專屬連結；還能看到他們自己負責的活動的費用和付款，以及付到他們自己 Venmo 或 Zelle 帳戶的收款。",
+            "組織者（如果群主任命了組織者）：可以查看所有成員和入群申請的資料，包括電子郵件、暱稱、申請留言、群主寫的備註名和出席記錄，但看不到成員的專屬連結；還能看到他們自己負責的活動的費用和付款，以及付到他們自己 Venmo 或 Zelle 帳戶的收款。",
             "Rally約球 的審核員（由超級管理員任命）：能看到建群申請和改名申請，包括申請人的名字，待審核時還有申請人的電子郵件；也能看到每個群的概況：群名、群號、群主的名字、成員人數和上面說的那組數字（不含沒付清的帳單數）。看不到群裡的成員、名單、帳單和付款，也看不到群主的電子郵件。",
             "Rally約球 的網站管理員和超級管理員：除了審核員能看到的，還能看到群主的電子郵件、每個群沒付清的帳單數和全站的 AI 花費；他們可以停用或恢復一個群，停用時要寫明原因。超級管理員目前就是網站維護者，還能看到審核員和網站管理員在「管理」裡做過什麼。這幾種身分可以給一個群寫備註，備註只有他們自己看得到；他們在「管理」裡不能刪除任何群的資料。",
             "群被停用時（Rally約球）：成員打不開群裡的頁面，只看到停用的日期和網站維護者的聯絡方式；停用的原因只給群主和管理員看。",
@@ -187,7 +187,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "建群申請、改名申請、對群的備註和「管理」裡的操作記錄（Rally約球）：一直保存，用來說明一個群是怎麼建的、誰核准的、為什麼被停用。被停用的群，資料原樣保留，可以恢復；停用滿 90 天仍沒有恢復的，超級管理員確認後永久刪除，包括它的備份。停用時、到期前 30 天和前 7 天會寄信提醒群主匯出資料。刪除後只留下群號和編號，不再給別的群使用。",
             "卡路里：保存到你自己刪除為止，刪除後立即從網站移除。",
             "球場排隊：球館帳號（使用者名稱和密碼）、登記的球場和照片辨識結果只在這場活動期間保存，活動結束 3 小時後（排隊卡片消失時）全部刪除。",
-            "刪除帳號後（你自己刪除，或群主刪除成員）：登入、名字、微信名、電子郵件、頭像、申請留言、備註、推播訂閱、卡路里、按讚和自付費用記錄立即刪除，你帶的朋友的名字也一併刪除。過去活動的名單、帳單和收到的付款記錄會留著，因為帳目需要完整，但上面只顯示「已刪除成員」和成員編號。已經做好的資料庫備份裡的內容會隨備份在 90 天內刪除。",
+            "刪除帳號後（你自己刪除，或群主刪除成員）：登入、名字、暱稱、電子郵件、頭像、申請留言、備註、推播訂閱、卡路里、按讚和自付費用記錄立即刪除，你帶的朋友的名字也一併刪除。過去活動的名單、帳單和收到的付款記錄會留著，因為帳目需要完整，但上面只顯示「已刪除成員」和成員編號。已經做好的資料庫備份裡的內容會隨備份在 90 天內刪除。",
             "登入狀態保存 30 天；App 的登入憑證 90 天沒打開 App 就失效，最長一年；你登出 App 後，總入口記下的作廢編號在 90 天後刪除；移到資源回收筒的 Venmo 收款 30 天後永久刪除；付款郵件的處理日誌（只有時間和結果）120 天後刪除；群主開啟付款記錄診斷後，還會保存郵件標題、付款人、交易編號、備註和處理步驟，僅群主可見，不保存完整郵件正文，診斷記錄 14 天後刪除；資料庫備份 90 天後刪除；Rally約球 上資料庫最近 30 天的改動記錄到期自動清除。",
           ],
         ],
@@ -223,7 +223,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         h: "Information we collect",
         body: [
           [
-            "When you apply to join: the username, WeChat name and optional note to the group owner that you enter, plus the email address of members who signed up by email before.",
+            "When you apply to join: the username, nickname and optional note to the group owner that you enter, plus the email address of members who signed up by email before.",
             "When you sign in with Google: your Google account ID, email address and profile photo link. The site asks only for basic sign-in information and cannot read your Gmail, contacts, Drive or any other Google data.",
             "Badminton Rally app (iPhone and Android): you can sign in once in the app with Apple or Google, and the app opens all your groups with that account. With Apple, the site gets your Apple account ID and email address (you may hide your email and use Apple's relay address); with Google, the same as above. The app keeps a sign-in pass on your phone, renewed whenever you open the app within 90 days, and asks you to sign in again after a year at most.",
             'Your Badminton Rally account: for groups on Badminton Rally, the site keeps an account record beside the groups: your Google or Apple account ID, email address and name, which groups you are in and your role in each, and the appearance and language you chose. With it you sign in once for all your groups, and "My groups" is listed from it.',
@@ -254,10 +254,10 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         body: [
           [
             "Anyone, without signing in: each event's time, place and number of sign-ups, but not who signed up. If the group owner or an admin turns on “Visible without signing in”, the home page also shows the public leaderboards, with members' names and their numbers (such as times attended or hours played), never amounts. This switch is off by default.",
-            "Other members: members signed up for an event see its full roster, with names, the friends each person brings and the arrival and leaving times entered; when the event uses the court queue, they also see the gym accounts and passwords everyone entered (a new member who joined without being approved sees the passwords others entered only after playing one event). Signed-in members see the leaderboards the group owner or an admin made public on the home page: ranks and counts for attendance, hours played, improvement, streaks, bringing friends, helping with the court queue and signing up early, and the opt-in Energy board. You can turn any board off under Profile › Settings › Privacy; you are then not on that board at all, also for the group owner and admins. Nobody else sees your bills, email address or WeChat name.",
+            "Other members: members signed up for an event see its full roster, with names, the friends each person brings and the arrival and leaving times entered; when the event uses the court queue, they also see the gym accounts and passwords everyone entered (a new member who joined without being approved sees the passwords others entered only after playing one event). Signed-in members see the leaderboards the group owner or an admin made public on the home page: ranks and counts for attendance, hours played, improvement, streaks, bringing friends, helping with the court queue and signing up early, and the opt-in Energy board. You can turn any board off under Profile › Settings › Privacy; you are then not on that board at all, also for the group owner and admins. Nobody else sees your bills, email address or nickname.",
             "The group owner: everything, to manage events and members.",
             "Admins, if the group owner appoints any: the details of all members and applicants, the personal links of members and organizers, and every event's costs and payments, to help manage events and members.",
-            "Organizers, if the group owner appoints any: the details of all members and applicants, including email addresses, WeChat names, application notes, the owner's notes and attendance, but not members' personal links; and, for the events they run, the costs and payments, plus the payments made to their own Venmo or Zelle account.",
+            "Organizers, if the group owner appoints any: the details of all members and applicants, including email addresses, nicknames, application notes, the owner's notes and attendance, but not members' personal links; and, for the events they run, the costs and payments, plus the payments made to their own Venmo or Zelle account.",
             "Badminton Rally's reviewers (appointed by the super admin): applications to start or rename a group, with the applicant's name and, while the application is waiting, their email address; and each group's overview: its name, Group ID, the owner's name, number of members and the figures above (without the number of unpaid bills). They do not see a group's members, rosters, bills or payments, nor the owner's email address.",
             "Badminton Rally's site admins and the super admin: what reviewers see, plus the owner's email address, each group's number of unpaid bills and the whole site's AI spending. They can stop a group or open it again, and must give a reason when stopping one. The super admin, currently the site maintainer, also sees what reviewers and site admins did under \"Manage\". All of these roles can write memos on a group, which only they see; none of them can delete a group's data under \"Manage\".",
             "When a group is stopped (Badminton Rally): members cannot open the group's pages and see only the date it was stopped and how to reach the site maintainer; the reason is shown to the group's owner and admins only.",
@@ -285,7 +285,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             'Applications to start or rename a group, memos on groups and the record of what was done under "Manage" (Badminton Rally): kept, to show how a group came to be, who approved it and why it was stopped. A stopped group\'s data stays as it is and the group can be opened again; one that has been stopped for 90 days is deleted for good, backups included, once the super admin confirms it. The owner is emailed to export the data when the group is stopped and again 30 and 7 days before the 90 days are up. After that only its group ID and number remain, and they are never given to another group.',
             "Calories: until you delete them; deleting removes them from the site at once.",
             "Court queue: gym accounts (usernames and passwords), recorded courts and what photos showed are kept only for the event, and all deleted 3 hours after it ends (when the queue card goes away).",
-            'When an account is deleted (by you, or by the group owner): the sign-in, name, WeChat name, email address, avatar, application message, notes, push subscriptions, calories, likes and own-cost records are removed at once, and so are the names of friends you brought. Past rosters, bills and records of payments received stay, because the accounts must stay complete, but they show only "Deleted member" and the member number. What is already in a database backup goes when that backup is deleted, within 90 days.',
+            'When an account is deleted (by you, or by the group owner): the sign-in, name, nickname, email address, avatar, application message, notes, push subscriptions, calories, likes and own-cost records are removed at once, and so are the names of friends you brought. Past rosters, bills and records of payments received stay, because the accounts must stay complete, but they show only "Deleted member" and the member number. What is already in a database backup goes when that backup is deleted, within 90 days.',
             "Sign-ins last 30 days. The app's sign-in pass stops working if the app isn't opened for 90 days, and after a year at most; after you sign out of the app, the number the hub records is deleted after 90 days. Venmo payments moved to the trash are deleted for good after 30 days. The payment email log (time and outcome only) is deleted after 120 days. If the Owner enables payment diagnostics, email subjects, payer names, transaction IDs, notes and processing steps are also stored, visible only to the Owner; full email bodies are not retained, and diagnostic records are deleted after 14 days. Database backups are deleted after 90 days; on Badminton Rally the last 30 days of changes to the databases expire on their own.",
           ],
         ],

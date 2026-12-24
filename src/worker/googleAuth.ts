@@ -527,7 +527,7 @@ googleRoutes.post("/register", async (c) => {
     .bind(session.google_sub)
     .run();
   // Like 申请加入: the Owner or an admin approves every newcomer before they can sign up for
-  // anything, unless 入群不需要审核 is on. Same two names as 申请加入 (用户名 for the roster, 微信名
+  // anything, unless 入群不需要审核 is on. Same two names as 申请加入 (用户名 for the roster, 昵称
   // for the admin), plus an optional note.
   const { member, approved } = await applyToJoin(c.env, {
     username: str(body.username),

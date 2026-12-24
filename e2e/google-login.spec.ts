@@ -128,7 +128,7 @@ test("a Google newcomer applies, waits for approval, then gets in and can sign o
   await expect(page.getByRole("heading", { name: "申请加入" })).toBeVisible();
   // Same form as 用邮箱注册 (minus the email): two names, the note is optional.
   await page.getByLabel(/^用户名/).fill("Alice");
-  await page.getByLabel(/^微信名/).fill("alice_wx");
+  await page.getByLabel(/^昵称/).fill("alice_wx");
   await page.getByRole("button", { name: "提交入群申请" }).click();
 
   // Not in yet: the Owner has to approve first.

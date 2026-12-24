@@ -175,7 +175,7 @@ export function ProfileCard(props: {
           <dd>{p.username}</dd>
         </div>
         <div>
-          <dt>{t("微信名")}</dt>
+          <dt>{t("昵称")}</dt>
           <dd>{p.wechatNickname}</dd>
         </div>
         <div>
@@ -248,7 +248,7 @@ export function activityCounts(activity: ActivityDay[]) {
 
 /**
  * 账户信息 at the bottom of 个人信息 (Ke Li 2026-11-22): who they are here, in one place: 头像, 名字,
- * 微信名 and 邮箱 open underneath to change them; 入群时间 and 入群编号 are only shown. It replaces the
+ * 昵称 and 邮箱 open underneath to change them; 入群时间 and 入群编号 are only shown. It replaces the
  * gear's 设置 and 我的数据 → 我的资料, which held the same things in two places.
  */
 export function AccountList(props: {
@@ -278,7 +278,7 @@ export function AccountList(props: {
       {p && (
         <SettingRow
           icon={<ChatIcon />}
-          label={t("微信名")}
+          label={t("昵称")}
           value={p.wechatNickname}
           panel={(close) => (
             <WechatForm base={props.base} current={p.wechatNickname} onDone={props.onChange} close={close} />
@@ -388,7 +388,7 @@ function RenameForm(props: { base: string; current: string; onDone: () => void; 
   );
 }
 
-/** 设置 → 微信名: what the Owner looks for in the WeChat group. Any characters, emoji too. */
+/** 设置 → 昵称: what the Owner looks for in the WeChat group. Any characters, emoji too. */
 function WechatForm(props: { base: string; current: string; onDone: () => void; close: () => void }) {
   const [name, setName] = useState(props.current);
   const { busy, error, run, setError } = useAction();
@@ -404,8 +404,8 @@ function WechatForm(props: { base: string; current: string; onDone: () => void; 
   }
   return (
     <form onSubmit={save}>
-      <Field label={t("微信名")} value={name} onInput={setName} />
-      <p class="muted small">{t("填和微信里一样的名字，方便在群里认出你。")}</p>
+      <Field label={t("昵称")} value={name} onInput={setName} />
+      <p class="muted small">{t("可以填你在微信、WhatsApp 等聊天软件上的名字，方便大家认识你。每个群可以不一样。")}</p>
       {error && <p class="error">{error}</p>}
       <div class="inline">
         <button type="submit" class="button" disabled={busy}>

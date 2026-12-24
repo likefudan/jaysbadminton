@@ -22,10 +22,10 @@ export function ApplicationFields(props: {
         autocomplete="nickname"
       />
       <Field
-        label={t("微信名")}
+        label={t("昵称")}
         value={props.nickname}
         onInput={props.setNickname}
-        hint={t("群昵称或微信号都可以，群主能认出你就行")}
+        hint={t("请填写你在微信、WhatsApp 等聊天软件上的名字，方便群主审批和认识你")}
       />
       <label class="field">
         <span>{t("给群主的留言（选填）")}</span>
