@@ -2,6 +2,7 @@ import { accountAvatar, everywhere, membersOf } from "../accountAvatar";
 import { type Context, Hono } from "hono";
 import { isSiteLang } from "../../shared/rules";
 import { DEFAULT_TZ } from "../../shared/time";
+import { announce, announced, ownerEmails, SUBJECT_MAX, sentOfLate, TEXT_MAX } from "../announce";
 import { sendEmail, site } from "../approvalEmail";
 import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
@@ -909,6 +910,24 @@ groupRoutes.post("/renames/:id{[0-9]+}/:decision{approve|reject}", async (c) => 
   await log(db, account.email, yes ? "rename" : "keep_name", `${done.old_name} → ${done.new_name}`, note);
   later(c, tellAsker(c.env, done));
   return c.json({ ok: true });
+});
+
+/** An announcement to every group's Owner (announce.ts): how many it would reach, and those sent before. */
+groupRoutes.get("/announce", async (c) => {
+  const { db } = await boss(c);
+  return c.json({ owners: (await ownerEmails(db)).length, past: await announced(db) });
+});
+groupRoutes.post("/announce", async (c) => {
+  const { db, account } = await confirmed(c, await boss(c));
+  const body = await readJson(c.req.raw);
+  const subject = str(body.subject).replace(/\s+/g, " ").trim();
+  const text = str(body.text).trim();
+  if (!subject || !text) throw badRequest("请填写标题和内容");
+  if (subject.length > SUBJECT_MAX || text.length > TEXT_MAX) throw badRequest("公告太长了");
+  if (await sentOfLate(db, subject, Date.now())) throw badRequest("刚发过同样标题的公告，请过几分钟再发");
+  // Noted first: a second press while the emails go out finds it, and what was said is on record.
+  await log(db, account.email, "announce", subject, text);
+  return c.json(await announce(c.env, db, subject, text));
 });
 
 groupRoutes.get("/reviewers", async (c) => c.json(await reviewerList((await boss(c)).db)));

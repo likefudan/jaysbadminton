@@ -27,6 +27,8 @@ export interface Storage {
 }
 
 /** At most this many accounts (applicants included), so strangers cannot fill the storage. */
+/** How long a replaced signing key is still published (rotateHubKey): longer than a signed question lives. */
+export const HUB_KEY_OVERLAP_MS = 5 * 60_000;
 export const MAX_USERS = 200;
 /** At most this many waiting at once, so a flood of applications stays small and stops the notices. */
 export const MAX_PENDING = 20;
@@ -53,6 +55,29 @@ export class UserBook {
     const key = await make();
     await this.store.put("hubkey", key);
     return key;
+  }
+
+  /**
+   * A new signing key in place of the one there is (for when it may have leaked). The old one's public
+   * half stays in the published set for a few minutes, so that what was signed a moment ago by a Worker
+   * that has not yet heard still passes; its private half is gone at once. Everything signed with the
+   * old key ends with it: the app's passes too, so everyone signs in to the app again.
+   */
+  async rotateHubKey(make: () => Promise<HubKey> = newHubKey, now = Date.now()): Promise<{ kid: string; was: string }> {
+    const old = await this.hubKey(make);
+    const key = await make();
+    // The old one's public half first: a key is never signed with before its predecessor is still vouched for.
+    await this.store.put("hubkey:old", { jwk: old.publicJwk, until: now + HUB_KEY_OVERLAP_MS });
+    await this.store.put("hubkey", key);
+    return { kid: key.kid, was: old.kid };
+  }
+
+  /** The public halves the groups' sites check signatures against: the key's, and for a while the one before it. */
+  async hubPublicKeys(make: () => Promise<HubKey> = newHubKey, now = Date.now()): Promise<HubKey["publicJwk"][]> {
+    const key = await this.hubKey(make);
+    const old = await this.store.get<{ jwk: HubKey["publicJwk"]; until: number }>("hubkey:old");
+    if (old && old.until <= now) await this.store.delete("hubkey:old");
+    return old && old.until > now ? [key.publicJwk, old.jwk] : [key.publicJwk];
   }
 
   /**

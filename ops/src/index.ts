@@ -10,7 +10,7 @@ import { forget, MainMoved, release, releaseList, restore, state } from "./githu
 import { homePage, TAB_OF } from "./home";
 import { HUB_CSS } from "./hubCss";
 import { AppError, appCors, appGroups, appPass, entryNote, newSignIn, PASS_MS, readPass, verifyNative } from "./app";
-import { groupsOf, type HubKey } from "./hub";
+import { forgetHubKey, groupsOf, type HubKey, keptHubKey } from "./hub";
 import { type Env, pickSites, randomToken, sha256, sha256Hex, sign, sites, TAG, unsign } from "./logic";
 import { isLang, LANG_COOKIE, type Lang, langOf, tr } from "./i18n";
 import { APP_CSS, APP_JS, page } from "./page";
@@ -153,12 +153,8 @@ async function cookieMark(raw: string): Promise<{ mark: string; until: number }>
 const label = (env: Env, me: Me) => (me.role === "owner" ? env.OWNER_NAME : me.user?.name || me.email);
 const ROLE_NAME: Record<Role, string> = { owner: "超级管理员", engineer: "发布工程师", viewer: "只读" };
 
-// The 总入口's signing key: made once in the Durable Object, then kept here for the isolate's life.
-let hubKey: HubKey | null = null;
-async function signingKey(env: Env): Promise<HubKey> {
-  hubKey ??= await book(env).hubKey();
-  return hubKey;
-}
+// The 总入口's signing key: made once in the Durable Object, and kept in this isolate for a minute at a time.
+const signingKey = (env: Env): Promise<HubKey> => keptHubKey(() => book(env).hubKey());
 
 /** The groups of 我的群 and 活动 as Rally's pages draw them. */
 const homeGroups = (groups: Awaited<ReturnType<typeof groupsOf>>["groups"]) =>
@@ -357,7 +353,10 @@ export default {
     // The public half of the key the 总入口 signs its questions to the groups' sites with.
     if (!here.release && path === "/.well-known/jwks.json" && req.method === "GET") {
       try {
-        return json({ keys: [(await signingKey(env)).publicJwk] });
+        // The one this Worker signs with (it may not have heard of a new one yet), the one kept, and for a
+        // few minutes after a replacement the one before.
+        const keys = [(await signingKey(env)).publicJwk, ...(await book(env).hubPublicKeys())];
+        return json({ keys: keys.filter((k, i) => keys.findIndex((x) => x.kid === k.kid) === i) });
       } catch (err) {
         console.error("ops: no signing key:", err);
         return json({ keys: [] }, 503);
@@ -518,6 +517,17 @@ export default {
         return json({ users: await book(env).list() });
       }
     }
+    // A new signing key for Rally, for when the one there is may have leaked (docs/release-site.zh.md).
+    if (path === "/api/hub-key" && req.method === "POST") {
+      if (me.role !== "owner")
+        return json({ error: tr(lang, "只有 {name} 可以更换签名钥匙", { name: env.OWNER_NAME }) }, 403);
+      const body = (await req.json().catch(() => null)) as { confirm?: unknown } | null;
+      if (body?.confirm !== "rotate") return json({ error: tr(lang, "操作不对") }, 400);
+      const { kid, was } = await book(env).rotateHubKey();
+      forgetHubKey();
+      console.log(`ops: ${email} replaced the signing key ${was.slice(0, 8)} with ${kid.slice(0, 8)}`);
+      return json({ ok: true, kid: kid.slice(0, 8) });
+    }
     if (!env.OPS_GITHUB_TOKEN)
       return json({ error: tr(lang, "还没有设置 GitHub 令牌（GitHub secret OPS_GITHUB_TOKEN）") }, 503);
 
@@ -627,6 +637,12 @@ export class OpsUsers extends DurableObject {
   }
   hubKey() {
     return this.book.hubKey();
+  }
+  rotateHubKey() {
+    return this.book.rotateHubKey();
+  }
+  hubPublicKeys() {
+    return this.book.hubPublicKeys();
   }
   revokeApp(sid: string, until: number) {
     return this.book.revokeApp(sid, until);

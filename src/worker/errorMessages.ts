@@ -615,6 +615,12 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Only the super admin and the site admins can do this",
   },
   超级管理员不用再任命: { tw: "超級管理員不用再任命", en: "The super admin needs no other role" },
+  请填写标题和内容: { tw: "請填寫標題和內容", en: "Give it a subject and a message" },
+  公告太长了: { tw: "公告太長了", en: "The announcement is too long" },
+  "刚发过同样标题的公告，请过几分钟再发": {
+    tw: "剛發過同樣標題的公告，請過幾分鐘再發",
+    en: "An announcement with this subject was just sent. Wait a few minutes before sending it again",
+  },
   只有超级管理员能做这个操作: {
     tw: "只有超級管理員能做這個操作",
     en: "Only the super admin can do this",

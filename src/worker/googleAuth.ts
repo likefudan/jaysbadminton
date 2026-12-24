@@ -425,6 +425,22 @@ googleRoutes.post("/native/apple", async (c) => {
 });
 
 /**
+ * A note from the 总入口 signs in once: its number is kept, with the sign-in states, until the note
+ * would have run out anyway, and a second showing of it is refused (the review of 2026-12-24, S10).
+ */
+async function firstUse(env: Env, payload: JWTPayload): Promise<boolean> {
+  if (typeof payload.jti !== "string" || !payload.jti) return false;
+  const until = new Date(((payload.exp ?? 0) + 60) * 1000).toISOString();
+  const [, kept] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM oauth_states WHERE expires_at < ?").bind(now()),
+    env.DB.prepare(
+      "INSERT INTO oauth_states (id_hash, nonce, verifier, expires_at) VALUES (?, '', '', ?) ON CONFLICT (id_hash) DO NOTHING",
+    ).bind(`note:${await sha256(payload.jti)}`, until),
+  ]);
+  return (kept?.meta.changes ?? 0) > 0;
+}
+
+/**
  * One sign-in for every group in the app (Ke Li 2026-12-09): the app signed in to the 总入口 once
  * with the phone's Apple ID or Google account, and on opening this group hands the page a note the
  * 总入口 signed for this site alone, two minutes long, naming that account. The page is then signed
@@ -437,7 +453,7 @@ googleRoutes.post("/app", async (c) => {
   const payload = await hubSigned(c.env, str(body.note), ["jti"]);
   const failed = new HttpError(401, "login_failed", "登录失败，请重试");
   // Only a note made for signing in: a question to /api/hub/me is not one.
-  if (payload.use !== "signin") throw failed;
+  if (payload.use !== "signin" || !(await firstUse(c.env, payload))) throw failed;
   const who = (v: unknown) => {
     const o = (v && typeof v === "object" ? v : {}) as { sub?: unknown; email?: unknown; picture?: unknown };
     return typeof o.sub === "string" && o.sub && typeof o.email === "string" && o.email.length <= 320 && o.email
@@ -488,7 +504,8 @@ googleRoutes.get("/hub", async (c) => {
     !timingSafeEqual(payload.browser, await sha256(number)) ||
     typeof who?.sub !== "string" ||
     !/^[\w-]{1,255}$/.test(who.sub) ||
-    typeof who.email !== "string"
+    typeof who.email !== "string" ||
+    !(await firstUse(c.env, payload))
   )
     return open();
   // Signed in here already as the same account, or by hand as a member with another one: left so.

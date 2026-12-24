@@ -878,6 +878,28 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "搜群名、人名、邮箱": { tw: "搜群名、人名、電子郵件", en: "Search by group, person or email" },
   没有找到这样的记录: { tw: "沒有找到這樣的記錄", en: "No such entries" },
   更早的记录: { tw: "更早的記錄", en: "Older entries" },
+  给群主发公告: { tw: "給群主發公告", en: "Announce to Owners" },
+  "{who} 给所有群主发了公告「{name}」": {
+    tw: "{who} 給所有群主發了公告「{name}」",
+    en: '{who} sent every Owner the announcement "{name}"',
+  },
+  "发给 {n} 位群主？发出去就收不回来。": {
+    tw: "發給 {n} 位群主？發出去就收不回來。",
+    en: "Send it to {n} Owners? It can't be taken back once sent.",
+  },
+  "用邮件发给每个群的群主，一共 {n} 位，你自己也会收到一份。内容照你写的发，不会翻译。": {
+    tw: "用電子郵件發給每個群的群主，一共 {n} 位，你自己也會收到一份。內容照你寫的發，不會翻譯。",
+    en: "Emailed to the Owner of every group, {n} in all, with a copy to you. It goes out as you write it, untranslated.",
+  },
+  "已发给 {n} 位群主。": { tw: "已發給 {n} 位群主。", en: "Sent to {n} Owners." },
+  "{n} 位群主里有 {failed} 位没有发出去，可以在「健康」里看邮件是否正常。": {
+    tw: "{n} 位群主裡有 {failed} 位沒有發出去，可以在「健康」裡看電子郵件是否正常。",
+    en: "Of {n} Owners, {failed} were not reached. Health shows whether email is working.",
+  },
+  发过的公告: { tw: "發過的公告", en: "Sent before" },
+  标题: { tw: "標題", en: "Subject" },
+  内容: { tw: "內容", en: "Message" },
+  发送: { tw: "發送", en: "Send" },
   "你的群很多，这里只显示其中一部分，还有 {n} 个没有显示。别的群请从它自己的链接打开。": {
     tw: "你的群很多，這裡只顯示其中一部分，還有 {n} 個沒有顯示。別的群請從它自己的連結打開。",
     en: "You are in many groups, and only some are shown here: {n} more are not. Open those from their own links.",
