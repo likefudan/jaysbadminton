@@ -867,3 +867,25 @@ html:has(.rl-night) body {
   font-weight: 700;
   font-style: normal;
 }
+
+/* 加群: the camera, to scan a group's QR code in the page. */
+.rl-scan video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: #000;
+  object-fit: cover;
+}
+.rl-scan p {
+  margin: 12px 0 0;
+  color: var(--rl-muted);
+  text-align: center;
+}
+.rl-scan p.bad {
+  color: var(--rl-bad);
+  font-weight: 600;
+}
+.rl-wrap > .rl-more {
+  margin-top: 0;
+}

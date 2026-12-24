@@ -357,3 +357,64 @@ test("a 网站管理员 has 管理 as the super admin does, but for who is named
   await page.goto("/groups/manage/reviewers");
   await expect(page.getByLabel("Google 邮箱")).toHaveCount(0);
 });
+
+test("加群 by a QR code scanned in the page: the group opens where the scanning was done", async ({ page }) => {
+  await serve(page, null);
+  // A camera that shows a blank picture, and a reader that makes out what the test says is in it.
+  await page.addInitScript(() => {
+    const seen = window as unknown as { code?: string; stopped?: boolean };
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: {
+        getUserMedia: async () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 64;
+          const ctx = canvas.getContext("2d")!;
+          const paint = setInterval(() => ctx.fillRect(0, 0, 64, Math.random() * 64), 50);
+          const stream = canvas.captureStream(20);
+          const [track] = stream.getTracks();
+          const stop = track!.stop.bind(track);
+          track!.stop = () => {
+            seen.stopped = true;
+            clearInterval(paint);
+            stop();
+          };
+          return stream;
+        },
+      },
+    });
+    (window as unknown as { BarcodeDetector: unknown }).BarcodeDetector = class {
+      async detect() {
+        return seen.code ? [{ rawValue: seen.code }] : [];
+      }
+    };
+  });
+  await page.route("**/g/sv-weekend/e/26-1105", (r) => r.fulfill({ contentType: "text/html", body: "the event" }));
+  await page.goto("/groups/join");
+  await page.getByRole("button", { name: "扫二维码" }).click();
+  await expect(page.getByText("对准群的二维码或活动的二维码。")).toBeVisible();
+  await page.evaluate(() => {
+    (window as unknown as { code: string }).code = "https://elsewhere.example/g/sv-weekend/";
+  });
+  await expect(page.getByRole("alert")).toContainText("这不是这里的群的二维码");
+  await page.getByRole("button", { name: "不扫了" }).click();
+  // The camera is let go of.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { stopped?: boolean }).stopped)).toBe(true);
+  await page.getByRole("button", { name: "扫二维码" }).click();
+  await page.evaluate(() => {
+    (window as unknown as { code: string }).code = `${location.origin}/g/sv-weekend/e/26-1105`;
+  });
+  await expect(page).toHaveURL(/\/g\/sv-weekend\/e\/26-1105$/);
+});
+
+test("加群: without a camera the page says so and the 群号 still works", async ({ page }) => {
+  await serve(page, null);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: { getUserMedia: () => Promise.reject(new DOMException("no", "NotAllowedError")) },
+    });
+  });
+  await page.goto("/groups/join");
+  await page.getByRole("button", { name: "扫二维码" }).click();
+  await expect(page.getByRole("alert")).toContainText("用不了相机");
+  await expect(page.getByLabel("群号")).toBeVisible();
+});

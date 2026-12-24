@@ -10,6 +10,7 @@ import { addMessages, t, tk } from "../lang";
 import { signInError } from "./Account";
 import { shortDay } from "./Figures";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
+import { ScanGroup } from "./ScanGroup";
 
 /**
  * 我的群, 申请创建群 and 建群申请 (Ke Li 2026-12-23, mockups new-group/apply-board): /groups,
@@ -184,6 +185,7 @@ function MyGroups({ me }: { me: Home }) {
 function Join(props: { me: Home }) {
   const [name, setName] = useState("");
   const [found, setFound] = useState<{ slug: string; name: string; color: string }>();
+  const [scanning, setScanning] = useState(false);
   const { busy, error, run } = useAction();
   async function find(e: Event) {
     e.preventDefault();
@@ -220,7 +222,14 @@ function Join(props: { me: Home }) {
           </a>
         </div>
       )}
-      <p class="rl-note">{t("有群的二维码？用手机相机扫一下，就会直接打开这个群。")}</p>
+      {/* In the page: the phone's own camera would open the group outside the web app on the home screen. */}
+      {scanning ? (
+        <ScanGroup onClose={() => setScanning(false)} />
+      ) : (
+        <button type="button" class="rl-more" onClick={() => setScanning(true)}>
+          {t("扫二维码")}
+        </button>
+      )}
     </Screen>
   );
 }

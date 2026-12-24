@@ -278,12 +278,9 @@ ${legal}</main>`,
   const body = o.groups.length
     ? `<div class="tiles">${o.groups.map(tile).join("")}${add}</div>${bills}`
     : `<div class="empty"><b>${t("还没有找到你加入的群")}</b><p>${esc(
-        t(
-          "点「加群」填群号，或者用手机相机扫群的二维码。用这个 Google 账号（{email}）加入以后，群和活动就会出现在这里。",
-          {
-            email: o.email,
-          },
-        ),
+        t("点「加群」填群号，或者扫群的二维码。用这个 Google 账号（{email}）加入以后，群和活动就会出现在这里。", {
+          email: o.email,
+        }),
       )}</p></div>${add ? `<div class="tiles">${add}</div>` : ""}`;
   return page(t(HUB_NAME), "groups", `<main class="wrap">${head(t("我的群"))}${body}</main>`);
 }
