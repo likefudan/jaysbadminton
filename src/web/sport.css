@@ -19,6 +19,23 @@ html.sport {
     linear-gradient(150deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 40%, rgba(40, 14, 0, 0.3) 100%),
     linear-gradient(135deg, var(--fill-1), var(--fill-2));
 }
+/* The new look's type and corner scale (12/24 component standard). Every text size and corner in
+   sport.css and rally.css comes from here; only the few very large numerals (40px and up) are set
+   on their own. A pill is 999px. */
+:root {
+  --fs-tab: 11.5px; /* tab labels, tiny captions */
+  --fs-label: 13px; /* section titles, tags */
+  --fs-sub: 14.5px; /* second lines */
+  --fs-body: 16px; /* rows, body text */
+  --fs-title: 17px; /* titles, buttons */
+  --fs-head: 22px; /* sheet and page headings */
+  --fs-date: 26px; /* dates and amounts on cards */
+  --fs-num: 32px; /* big numbers */
+  --r-s: 12px;
+  --r-m: 16px;
+  --r-l: 20px;
+  --r-xl: 26px;
+}
 html.sport[data-mode="dark"] {
   --sp-inv: #f4f3f0;
   --sp-inv-text: #0c0c0d;
@@ -88,12 +105,12 @@ html.under-clock .sp-top:not(.after-banner) {
   height: 38px;
   padding: 0 14px 0 13px;
   border: 0;
-  border-radius: 19px;
+  border-radius: 999px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -124,7 +141,7 @@ html.under-clock .sp-top:not(.after-banner) {
   width: min(320px, calc(100vw - 32px));
   padding: 6px;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--r-l);
   box-shadow:
     0 0 0 1px var(--line),
     0 18px 44px rgba(0, 0, 0, 0.18);
@@ -133,7 +150,7 @@ html.under-clock .sp-top:not(.after-banner) {
 }
 .sp .group-menu-row {
   padding: 9px 10px;
-  border-radius: 16px;
+  border-radius: var(--r-m);
 }
 .sp .group-menu-what strong {
   font-weight: 700;
@@ -173,7 +190,7 @@ html.under-clock .sp-top:not(.after-banner) {
   left: 54px;
   right: 54px;
   overflow: hidden;
-  font-size: 17px;
+  font-size: var(--fs-title);
   font-weight: 700;
   line-height: 42px;
   text-align: center;
@@ -195,7 +212,7 @@ html.under-clock .sp-top:not(.after-banner) {
 .sp-eyebrow {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -204,7 +221,7 @@ html.under-clock .sp-top:not(.after-banner) {
   background: none;
   color: var(--text);
   -webkit-text-fill-color: currentColor;
-  font-size: 34px;
+  font-size: var(--fs-num);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.18;
@@ -225,7 +242,7 @@ html.under-clock .sp-top:not(.after-banner) {
 .sp-sponsor {
   margin: 18px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   text-align: center;
 }
 .sp-sponsor a {
@@ -292,7 +309,7 @@ html.under-clock .sp-top:not(.after-banner) {
   margin-bottom: 12px;
   padding: 16px 18px;
   overflow: hidden;
-  border-radius: 32px;
+  border-radius: var(--r-xl);
   background: var(--sp-colour);
   box-shadow: 0 14px 30px -10px var(--acc);
   color: #ffffff;
@@ -317,14 +334,14 @@ html.under-clock .sp-top:not(.after-banner) {
   gap: 5px;
   height: 26px;
   padding: 0 10px;
-  border-radius: 13px;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.24);
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 700;
   white-space: nowrap;
 }
 .sp-kicker {
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
   letter-spacing: 0.03em;
   opacity: 0.9;
@@ -338,14 +355,14 @@ html.under-clock .sp-top:not(.after-banner) {
 }
 .sp-poster-when small {
   margin-left: 8px;
-  font-size: 24px;
+  font-size: var(--fs-head);
   font-weight: 700;
   letter-spacing: 0;
 }
 .sp-poster-what {
   margin-top: 4px;
   overflow: hidden;
-  font-size: 17px;
+  font-size: var(--fs-title);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -356,7 +373,7 @@ html.under-clock .sp-top:not(.after-banner) {
   gap: 9px;
   margin-top: auto;
   padding-top: 18px;
-  font-size: 14.5px;
+  font-size: var(--fs-sub);
   font-weight: 600;
 }
 .sp-faces {
@@ -372,7 +389,7 @@ html.under-clock .sp-top:not(.after-banner) {
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.12);
   color: var(--acc-tag);
-  font-size: 12px;
+  font-size: var(--fs-tab);
   font-style: normal;
   font-weight: 700;
 }
@@ -389,10 +406,10 @@ html.under-clock .sp-top:not(.after-banner) {
   height: 40px;
   margin-left: auto;
   padding: 0 16px;
-  border-radius: 20px;
+  border-radius: 999px;
   background: #ffffff;
   color: #26211d;
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 800;
 }
 .sp-trio {
@@ -405,7 +422,7 @@ html.under-clock .sp-top:not(.after-banner) {
   position: relative;
   min-width: 0;
   padding: 12px 13px 11px;
-  border-radius: 22px;
+  border-radius: var(--r-l);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
@@ -419,7 +436,7 @@ html.under-clock .sp-top:not(.after-banner) {
 }
 .sp-num b {
   display: block;
-  font-size: 28px;
+  font-size: var(--fs-date);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -427,7 +444,7 @@ html.under-clock .sp-top:not(.after-banner) {
 .sp-num b small {
   margin-left: 2px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   letter-spacing: 0;
 }
@@ -435,7 +452,7 @@ html.under-clock .sp-top:not(.after-banner) {
   display: block;
   overflow: hidden;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -446,7 +463,7 @@ html.under-clock .sp-top:not(.after-banner) {
   gap: 12px;
   margin-bottom: 4px;
   padding: 14px 14px 14px 18px;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: var(--sp-inv);
   color: var(--sp-inv-text);
   text-decoration: none;
@@ -462,7 +479,7 @@ html.under-clock .sp-top:not(.after-banner) {
 }
 .sp-owing-what b {
   display: block;
-  font-size: 28px;
+  font-size: var(--fs-date);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -470,7 +487,7 @@ html.under-clock .sp-top:not(.after-banner) {
 .sp-owing-what small {
   display: block;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 500;
   opacity: 0.68;
   text-overflow: ellipsis;
@@ -482,23 +499,23 @@ html.under-clock .sp-top:not(.after-banner) {
   place-items: center;
   height: 42px;
   padding: 0 18px;
-  border-radius: 21px;
+  border-radius: 999px;
   background: var(--sp-colour);
   color: #ffffff;
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 800;
 }
 .sp-h2 {
   display: flex;
   align-items: baseline;
   margin: 18px 4px 10px;
-  font-size: 20px;
+  font-size: var(--fs-head);
   font-weight: 800;
 }
 .sp-h2 a {
   margin-left: auto;
   color: var(--acc-ink);
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 600;
   text-decoration: none;
 }
@@ -518,7 +535,7 @@ html.under-clock .sp-top:not(.after-banner) {
   flex: none;
   width: 158px;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
@@ -531,14 +548,14 @@ html.under-clock .sp-top:not(.after-banner) {
   color: var(--acc-ink);
 }
 .sp-mini-date b {
-  font-size: 30px;
+  font-size: var(--fs-num);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
 }
 .sp-mini-date small {
   margin-left: 6px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
 }
 .sp-mini-what {
@@ -553,13 +570,13 @@ html.under-clock .sp-top:not(.after-banner) {
   white-space: nowrap;
 }
 .sp-mini-what b {
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 .sp-mini-what small {
   margin-top: 1px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 500;
 }
 
@@ -569,7 +586,7 @@ html.under-clock .sp-top:not(.after-banner) {
   gap: 4px;
   margin: 0 0 6px;
   padding: 4px;
-  border-radius: 16px;
+  border-radius: var(--r-m);
   background: var(--sp-seg, rgba(120, 120, 128, 0.14));
 }
 .sp-seg button {
@@ -577,11 +594,11 @@ html.under-clock .sp-top:not(.after-banner) {
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-s);
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 .sp-seg button:is([aria-selected="true"], [aria-pressed="true"]) {
@@ -595,13 +612,13 @@ html.sport .sp-seg button:active {
 .sp-sec {
   margin: 20px 4px 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 .sp-rows {
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
 }
@@ -634,19 +651,19 @@ html.sport .sp-row:active {
   place-content: center;
   width: 58px;
   height: 54px;
-  border-radius: 16px;
+  border-radius: var(--r-m);
   background: var(--acc-soft);
   color: var(--acc-ink);
   text-align: center;
 }
 .sp-date b {
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
 .sp-date small {
-  font-size: 11.5px;
+  font-size: var(--fs-tab);
   font-weight: 700;
 }
 .sp-row.quiet .sp-date {
@@ -665,13 +682,13 @@ html.sport .sp-row:active {
   white-space: nowrap;
 }
 .sp-row-what b {
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .sp-row-what small {
   margin-top: 2px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 500;
 }
 .sp-row-bit {
@@ -687,7 +704,7 @@ html.sport .sp-row:active {
   overflow: hidden;
   padding: 5px 11px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -803,9 +820,9 @@ html.sport .sp-row:active {
     width: auto;
     height: 46px;
     padding: 0 16px;
-    border-radius: 16px;
+    border-radius: var(--r-m);
     color: var(--muted);
-    font-size: 15.5px;
+    font-size: var(--fs-body);
   }
   .app-tabs.sp-tabs a:hover {
     background: rgba(120, 120, 128, 0.12);
@@ -831,7 +848,7 @@ html.sport .sp-row:active {
 @media (min-width: 1000px) {
   .sp.has-app-tabs .sp-top-title {
     position: static;
-    font-size: 20px;
+    font-size: var(--fs-head);
     font-weight: 800;
     text-align: left;
   }
@@ -873,14 +890,14 @@ html.sport .sp-row:active {
 }
 .sp-sheet-title {
   margin: 0 0 14px;
-  font-size: 22px;
+  font-size: var(--fs-head);
   font-weight: 800;
 }
 .sp-sheet-title small {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 600;
 }
 /* The sheet's ✕, top right; 取消报名 is red words under the one main button. */
@@ -919,14 +936,14 @@ html.sport .sp-row:active {
   left: 50%;
   width: 38px;
   height: 5px;
-  border-radius: 3px;
+  border-radius: 999px;
   background: rgba(120, 120, 128, 0.36);
   transform: translateX(-50%);
 }
 .sp .ev-edit .button.block {
   min-height: 52px;
-  border-radius: 18px;
-  font-size: 17px;
+  border-radius: var(--r-m);
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 @keyframes sp-sheet {
@@ -949,7 +966,7 @@ html.sport .sp-row:active {
     width: min(480px, calc(100vw - 32px));
     max-height: calc(100vh - 64px);
     padding-bottom: 18px;
-    border-radius: 28px;
+    border-radius: var(--r-xl);
     transform: translate(-50%, -50%);
     animation: none;
   }
@@ -978,7 +995,7 @@ html.sport .sp-row:active {
 .sp .ev-head {
   overflow: hidden;
   padding: 18px 20px 22px;
-  border-radius: 28px;
+  border-radius: var(--r-xl);
 }
 .sp .tone-hero .ev-head {
   background: var(--sp-colour);
@@ -996,7 +1013,7 @@ html.sport .sp-row:active {
 .sp .ev-head .hero-date small {
   display: block;
   margin: 8px 0 0;
-  font-size: 19px;
+  font-size: var(--fs-title);
   font-weight: 700;
   opacity: 1;
 }
@@ -1004,19 +1021,19 @@ html.sport .sp-row:active {
 .sp .ev-head:has(.ev-cta) .hero-what {
   margin-top: 4px;
   padding-right: 0;
-  font-size: 16px;
+  font-size: var(--fs-body);
   white-space: normal;
 }
 .sp .ev-main {
   margin-top: 12px;
   padding: 14px 18px 16px;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
 }
 .sp .ev-main .ev-meta {
   margin-top: 4px;
-  font-size: 14.5px;
+  font-size: var(--fs-sub);
 }
 .sp .ev-main a.ev-meta.address {
   display: flex;
@@ -1026,7 +1043,7 @@ html.sport .sp-row:active {
   padding: 0 0 10px;
   border-bottom: 1px solid var(--line);
   color: var(--text);
-  font-size: 15.5px;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .sp-who {
@@ -1038,13 +1055,13 @@ html.sport .sp-row:active {
   display: flex;
   align-items: baseline;
   margin: 0 0 12px;
-  font-size: 18px;
+  font-size: var(--fs-title);
   font-weight: 800;
 }
 .sp-who h3 small {
   margin-left: auto;
   color: var(--acc-ink);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 .sp-who ul {
@@ -1068,7 +1085,7 @@ html.sport .sp-row:active {
   border-radius: 50%;
   background: hsl(var(--h) 42% 58%);
   color: #ffffff;
-  font-size: 17px;
+  font-size: var(--fs-title);
   font-style: normal;
   font-weight: 800;
 }
@@ -1091,7 +1108,7 @@ html.sport .sp-row:active {
   display: block;
   overflow: hidden;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--fs-tab);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1110,11 +1127,11 @@ html.sport .sp-row:active {
     z-index: 45;
     justify-content: center;
     min-height: 54px;
-    border-radius: 27px;
+    border-radius: 999px;
     background: var(--sp-inv);
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
     color: var(--sp-inv-text);
-    font-size: 17px;
+    font-size: var(--fs-title);
     font-weight: 700;
   }
   .sp-sub:has(.ev-cta) {
@@ -1139,12 +1156,12 @@ html.sport .sp-row:active {
   height: 36px;
   padding: 0 15px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 999px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 .sp-chips button[aria-selected="true"] {
@@ -1163,7 +1180,7 @@ html.sport .sp-chips button:active {
   min-height: 84px;
   padding: 14px 18px 14px 16px;
   overflow: hidden;
-  border-radius: 26px;
+  border-radius: var(--r-xl);
   background: var(--sp-inv);
   color: var(--sp-inv-text);
 }
@@ -1178,12 +1195,12 @@ html.sport .sp-chips button:active {
   white-space: nowrap;
 }
 .sp-first-who b {
-  font-size: 22px;
+  font-size: var(--fs-head);
   font-weight: 800;
 }
 .sp-first-who small {
   margin-top: 1px;
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 600;
   opacity: 0.72;
 }
@@ -1194,7 +1211,7 @@ html.sport .sp-chips button:active {
   display: inline-block !important;
   margin-bottom: 4px;
   padding: 2px 9px;
-  border-radius: 10px;
+  border-radius: var(--r-s);
   background: var(--sp-colour);
   color: #fff;
   font-size: 12px !important;
@@ -1203,14 +1220,14 @@ html.sport .sp-chips button:active {
 }
 .sp-first-value {
   flex: none;
-  font-size: 30px;
+  font-size: var(--fs-num);
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .sp-first-value small {
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 600;
   letter-spacing: 0;
   opacity: 0.72;
@@ -1229,7 +1246,7 @@ html.sport .sp-chips button:active {
 .sp-bars {
   margin: 12px 0 0;
   padding: 6px 16px;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   list-style: none;
@@ -1247,7 +1264,7 @@ html.sport .sp-chips button:active {
   flex: none;
   width: 20px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 800;
   text-align: center;
 }
@@ -1255,7 +1272,7 @@ html.sport .sp-chips button:active {
   flex: none;
   width: 30%;
   overflow: hidden;
-  font-size: 15.5px;
+  font-size: var(--fs-body);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1264,7 +1281,7 @@ html.sport .sp-chips button:active {
   flex: 1;
   height: 8px;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 999px;
   background: rgba(120, 120, 128, 0.16);
 }
 .sp-bar i {
@@ -1276,14 +1293,14 @@ html.sport .sp-chips button:active {
 .sp-bar-value {
   flex: none;
   min-width: 44px;
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 800;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .sp-bar-value small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-tab);
   font-weight: 600;
 }
 .sp-bars li.mine :is(.sp-bar-rank, .sp-bar-name, .sp-bar-value) {
@@ -1292,17 +1309,17 @@ html.sport .sp-chips button:active {
 .sp-mine-rank {
   margin: 12px 0 0;
   padding: 14px 18px;
-  border-radius: 20px;
+  border-radius: var(--r-l);
   background: var(--sp-colour);
   color: #ffffff;
-  font-size: 15.5px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .sp-race-desc,
 .sp-race-mine {
   margin: 14px 4px 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
 }
 .sp-race-mine a {
   color: var(--acc-ink);
@@ -1331,7 +1348,7 @@ html.sport .sp-chips button:active {
   width: 100%;
   padding: 16px 18px;
   border: 0;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
@@ -1348,13 +1365,13 @@ html.sport .sp-card:active {
   margin-bottom: 12px;
 }
 .sp-card-head b {
-  font-size: 18px;
+  font-size: var(--fs-title);
   font-weight: 800;
 }
 .sp-card-head small,
 .sp-card-foot {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 600;
 }
 .sp-card-head small {
@@ -1398,7 +1415,7 @@ html.sport .sp-card:active {
 .sp-heat-months span {
   overflow: visible;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: var(--fs-tab);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1410,13 +1427,13 @@ html.sport .sp-card:active {
 .sp-spend-what small {
   display: block;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 600;
 }
 .sp-spend-what b {
   display: block;
   margin-top: 2px;
-  font-size: 30px;
+  font-size: var(--fs-num);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -1440,12 +1457,12 @@ html.sport .sp-card:active {
 }
 /* The year on the top card: its numbers stand bare and big, as on 今天. */
 .sp .me-card .year-tiles b {
-  font-size: 30px;
+  font-size: var(--fs-num);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 .sp .me-card .year-tiles .wide b {
-  font-size: 20px;
+  font-size: var(--fs-head);
 }
 
 /* ---- 报名: 几点到 / 几点走 as squares to tap, a row each that scrolls sideways ---- */
@@ -1459,7 +1476,7 @@ html.sport .sp-card:active {
   margin-bottom: 8px;
   padding: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
 }
 .sp-times > div {
@@ -1479,12 +1496,12 @@ html.sport .sp-card:active {
   height: 46px;
   padding: 0 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-s);
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1509,7 +1526,7 @@ html.sport .sp-times button:active {
 .sp .paybox .pay-label {
   margin: 0;
   color: var(--acc-ink);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
 }
 .sp .paybox .amount {
@@ -1523,14 +1540,14 @@ html.sport .sp-times button:active {
 }
 .sp .paybox .button.venmo {
   min-height: 54px;
-  border-radius: 27px;
+  border-radius: 999px;
   background: var(--sp-inv);
   color: var(--sp-inv-text);
-  font-size: 17px;
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 .sp .paybox .paid-banner {
-  border-radius: 16px;
+  border-radius: var(--r-m);
   font-weight: 700;
 }
 .sp .ev-main a.ev-meta.address + .sp-who {
@@ -1545,7 +1562,7 @@ html.sport .sp-times button:active {
 }
 .sp-bar-rank small {
   display: block;
-  font-size: 10.5px;
+  font-size: var(--fs-tab);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -1558,7 +1575,7 @@ html.sport .sp-times button:active {
 .sp-mine-rank small {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 600;
   opacity: 0.9;
 }
@@ -1567,12 +1584,12 @@ html.sport .sp-times button:active {
 .sp .cq-sub {
   margin: 14px 0 8px;
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 800;
 }
 .sp .cq-bar .button {
   min-height: 48px;
-  border-radius: 24px;
+  border-radius: 999px;
   font-weight: 700;
 }
 .sp .cq-bar .button:not(.secondary) {
@@ -1611,7 +1628,7 @@ html.sport .sp-times button:active {
   margin: 2px 0 16px;
   padding: 4px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-m);
   background: var(--sp-seg, rgba(120, 120, 128, 0.14));
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -1621,11 +1638,11 @@ html.sport .sp-times button:active {
   flex: 1;
   min-height: 36px;
   padding: 0;
-  border-radius: 12px;
+  border-radius: var(--r-s);
   background: none;
   box-shadow: none;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 .sp .tabs.admin-tabs button.active {
@@ -1652,13 +1669,13 @@ html.sport .sp-times button:active {
   padding: 13px 14px;
 }
 .sp .event-link .event-name {
-  font-size: 17px;
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 .sp .event-link .ev-line {
   overflow: hidden;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1672,7 +1689,7 @@ html.sport .sp-times button:active {
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--surface-2);
-  font-size: 13px;
+  font-size: var(--fs-label);
 }
 .sp .event-link > .chevron {
   display: none;
@@ -1720,7 +1737,7 @@ html.sport .panel-bar {
   background: var(--bg);
 }
 .sp .sub-bar-title {
-  font-size: 17px;
+  font-size: var(--fs-title);
   font-weight: 800;
 }
 
@@ -1730,13 +1747,13 @@ html.sport .panel-bar {
   gap: 4px;
   margin-bottom: 12px;
   padding: 16px 18px 18px;
-  border-radius: 20px;
+  border-radius: var(--r-l);
   background: var(--sp-inv);
   color: var(--sp-inv-text);
 }
 .sp-collected small {
   opacity: 0.72;
-  font-size: 13px;
+  font-size: var(--fs-label);
 }
 .sp-collected strong {
   font-size: 40px;
@@ -1747,7 +1764,7 @@ html.sport .panel-bar {
 }
 .sp-collected strong span {
   opacity: 0.6;
-  font-size: 20px;
+  font-size: var(--fs-head);
   font-weight: 700;
 }
 .sp-collected-bar {
@@ -1771,7 +1788,7 @@ html.sport .panel-bar {
   margin-bottom: 10px;
   padding: 16px 18px 18px;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: var(--sp-colour);
   color: #ffffff;
 }
@@ -1780,7 +1797,7 @@ html.sport .panel-bar {
   padding: 4px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.22);
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 700;
 }
 .sp-adm-when {
@@ -1798,14 +1815,14 @@ html.sport .panel-bar {
   line-height: 1;
 }
 .sp-adm-when span {
-  font-size: 17px;
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 .sp-adm-where {
   margin: 0;
   overflow: hidden;
   opacity: 0.92;
-  font-size: 15px;
+  font-size: var(--fs-sub);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1823,7 +1840,7 @@ html.sport .panel-bar {
   background: rgba(255, 255, 255, 0.92);
   box-shadow: none;
   color: #1c1c1e;
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 .sp-adm-acts {
@@ -1841,12 +1858,12 @@ html.sport .panel-bar {
   padding: 11px 4px 9px;
   overflow: hidden;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-m);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -1863,7 +1880,7 @@ html.sport .panel-bar {
   border-radius: 50%;
   background: hsl(var(--h) 42% 58%);
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-style: normal;
   font-weight: 800;
   vertical-align: middle;
@@ -1880,7 +1897,7 @@ html.sport .panel-bar {
   display: block;
   margin-top: 4px;
   color: inherit;
-  font-size: 14.5px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   /* As on the member's event page: bold with ↗, no underline. */
   text-decoration: none;
@@ -1888,12 +1905,12 @@ html.sport .panel-bar {
 .sp-adm-notes {
   margin: 8px 0 0;
   opacity: 0.92;
-  font-size: 14px;
+  font-size: var(--fs-sub);
   white-space: pre-wrap;
 }
 .sp-adm-count {
   margin: 10px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 
@@ -1904,7 +1921,7 @@ html.sport .panel-bar {
   width: 40px;
   height: 40px;
   margin-right: 4px;
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .sp .member-row {
   padding: 12px 0;
@@ -1931,7 +1948,7 @@ html.sport .panel-bar {
   background: var(--sp-inv);
   box-shadow: none;
   color: var(--sp-inv-text);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 .sp .pending-card .actions .button.danger {
@@ -1942,8 +1959,8 @@ html.sport .panel-bar {
 /* 结算: the amounts typed big, the total on the dark card, one button in the group's colour. */
 .sp .sp-settle .field input {
   min-height: 54px;
-  border-radius: 16px;
-  font-size: 22px;
+  border-radius: var(--r-m);
+  font-size: var(--fs-head);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -1963,7 +1980,7 @@ html.sport .sp-settle > .button.block:not(.secondary) {
 /* English: "Leaderboard" is the long one; the labels a little smaller so it stays inside its pill. */
 @media (max-width: 999.98px) {
   html[lang="en"] .app-tabs.sp-tabs a {
-    font-size: 10.5px;
+    font-size: var(--fs-tab);
     letter-spacing: -0.02em;
   }
 }
@@ -1981,7 +1998,7 @@ html.sport .sp-settle > .button.block:not(.secondary) {
 }
 .sp-ask {
   width: min(100%, 320px);
-  border-radius: 22px;
+  border-radius: var(--r-l);
   background: var(--surface-raised);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
@@ -1999,7 +2016,7 @@ html.sport .sp-settle > .button.block:not(.secondary) {
 .sp-ask p {
   margin: 0;
   padding: 22px 20px 18px;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 600;
   line-height: 1.45;
   text-align: center;
@@ -2018,7 +2035,7 @@ html.sport .sp-settle > .button.block:not(.secondary) {
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-body);
   cursor: pointer;
 }
 .sp-ask-row .sp-ask-yes {
@@ -2042,7 +2059,7 @@ html.sport .sp-settle > .button.block:not(.secondary) {
 .sp-skel i {
   display: block;
   height: 64px;
-  border-radius: 18px;
+  border-radius: var(--r-m);
   background: linear-gradient(100deg, var(--line) 30%, transparent 50%, var(--line) 70%) 0 0 / 300% 100%;
   opacity: 0.6;
   animation: sp-skel 1.4s linear infinite;
@@ -2090,7 +2107,7 @@ html.sport .sp-settle > .button.block:not(.secondary) {
   width: 38px;
   height: 5px;
   margin-left: -19px;
-  border-radius: 3px;
+  border-radius: 999px;
   background: var(--line);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2107,7 +2124,7 @@ html.sport .sp-settle > .button.block:not(.secondary) {
     width: min(480px, calc(100vw - 32px));
     max-height: calc(100vh - 64px);
     padding-bottom: 18px;
-    border-radius: 28px;
+    border-radius: var(--r-xl);
     transform: translate(-50%, -50%);
     animation: none;
   }
@@ -2130,11 +2147,11 @@ html.sport .sp-settle > .button.block:not(.secondary) {
   min-height: 56px;
   padding: 0 16px;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--r-m);
   background: var(--bg);
   color: var(--text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -2172,7 +2189,7 @@ html.sport .jp-card {
   margin: 0 0 12px;
   padding: 14px 14px 12px;
   border: 0;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
 }
@@ -2180,7 +2197,7 @@ html.sport .jp-kicker {
   background: var(--sp-colour, var(--acc));
 }
 html.sport .jp-card .kcal-row {
-  border-radius: 18px;
+  border-radius: var(--r-m);
 }
 
 /* Filter chips on the admin pages: the chosen one is the dark chip, as on 排行榜. */
