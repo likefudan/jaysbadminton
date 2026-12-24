@@ -14,6 +14,9 @@ import { deviceZone, zoneShort } from "../zones";
 import { weekStreak } from "../../shared/streak";
 import { Oops, Screen, type TabsAt, Wait } from "./RallyLook";
 import { ask } from "../ask";
+import { AvatarForm } from "../Avatar";
+import { Panel } from "../Panel";
+import type { MeResponse } from "../../shared/types";
 import { Arrow, CourtLines, Stat, Tick } from "./Today";
 
 /**
@@ -44,7 +47,15 @@ interface HomeGroup {
   color: string;
   /** Where the group is: below this website (/g/…), or a site of its own. */
   home: string;
-  member: { name: string; pending: boolean; role: string; unpaidCents: number };
+  member: {
+    name: string;
+    pending: boolean;
+    role: string;
+    unpaidCents: number;
+    /** One's own 昵称 and picture in this group; the picture is a path under the group's address or a whole address. */
+    nickname?: string;
+    avatar?: string | null;
+  };
   events: HomeEvent[];
 }
 export interface HomeMe {
@@ -370,6 +381,12 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
       setBusy(false);
     }
   }
+  const home = useGroups(me.rally);
+  const mine = home.state === "ok" ? home.data.groups.filter((g) => !g.member.pending) : [];
+  // 头像 is the account's, one for every group (Ke Li 2026-12-24); changed here or in any group.
+  const [pic, reloadPic] = useApi<Pick<MeResponse, "avatar" | "avatarMode" | "googlePicture">>("/api/groups/avatar");
+  const [facing, setFacing] = useState(false);
+  const face = pic.state === "ok" ? pic.data.avatar : null;
   const own = (href: string | undefined, title: string, subs: string[], end?: ComponentChildren) => {
     const inside = (
       <>
@@ -399,13 +416,48 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
     <Screen title={t("我的")} tabs={props.tabs} bare>
       <section class="card">
         <div class="hub-me">
-          <span class="hub-face">{initial(me.email)}</span>
+          {face ? <img class="hub-face" src={face} alt="" /> : <span class="hub-face">{initial(me.email)}</span>}
           <span>
             <strong>{me.email}</strong>
-            <small>{t("登录的账号")}</small>
+            <small>{t("登录的账号，所有群通用")}</small>
+            {pic.state === "ok" && mine.length > 0 && (
+              <button type="button" class="link-button rs-pic" onClick={() => setFacing(true)}>
+                {t("更换头像")}
+              </button>
+            )}
           </span>
         </div>
       </section>
+      {facing && pic.state === "ok" && (
+        <Panel title={t("头像")} label={t("头像")} onClose={() => setFacing(false)}>
+          <p class="muted small">{t("头像在所有群通用，换了以后每个群一起变。")}</p>
+          <AvatarForm base="/api/groups" me={pic.data} onDone={reloadPic} />
+        </Panel>
+      )}
+      {/* What one typed for each group, which may differ from group to group (Ke Li 2026-12-24); the
+          account above is the same in all of them. */}
+      {mine.length > 0 && (
+        <section class="card rs-own">
+          <h2>
+            {t("我在各群的资料")}
+            <small>{t("每个群可以不同")}</small>
+          </h2>
+          <div class="sp-rows">
+            {mine.map((g) => (
+              <a key={g.home} class="rs-row" href={at(g, "/me/profile")} rel="external" onClick={enter(g)}>
+                <span class="rs-face" style={`--g:${g.color}`}>
+                  {initial(g.name)}
+                </span>
+                <span class="rs-x">
+                  <strong>{g.member.name}</strong>
+                  <small>{g.member.nickname ? `${t("昵称")} ${g.member.nickname} · ${g.name}` : g.name}</small>
+                </span>
+                <Arrow />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
       {/* One at a time: waiting, or approved with the group not made yet; refused, one may apply again. */}
       {made
         ? own(

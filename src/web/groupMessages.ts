@@ -736,7 +736,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Style, accent and light or dark: the same in Rally and every group",
   },
   账号: { tw: "帳號", en: "Account" },
-  登录的账号: { tw: "登入的帳號", en: "Signed-in account" },
   "点「加群」填群号，或者扫群的二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。": {
     tw: "點「加群」填群號，或者掃群的 QR code。用這個帳號（{email}）加入以後，群和活動就會出現在這裡。",
     en: "Tap Join a group to enter its ID, or scan its QR code. Once you have joined with this account ({email}), the group and its events appear here.",
@@ -815,5 +814,13 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "活动的日期和时间都按这个时区，以后群主可以在设置里改。": {
     tw: "活動的日期和時間都按這個時區，以後群主可以在設定裡改。",
     en: "Event dates and times are in this time zone. The Owner can change it later in Settings.",
+  },
+  "登录的账号，所有群通用": { tw: "登入的帳號，所有群通用", en: "Signed-in account, the same in every group" },
+  我在各群的资料: { tw: "我在各群的資料", en: "My details in each group" },
+  每个群可以不同: { tw: "每個群可以不同", en: "May differ from group to group" },
+  更换头像: { tw: "更換頭像", en: "Change picture" },
+  "头像在所有群通用，换了以后每个群一起变。": {
+    tw: "頭像在所有群通用，換了以後每個群一起變。",
+    en: "Your picture is the same in every group: a change here shows in all of them.",
   },
 };

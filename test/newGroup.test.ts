@@ -206,6 +206,27 @@ describe("making a group", () => {
     expect(data.groups.length).toBeGreaterThan(0);
   });
 
+  it("头像 is the account's: set under 我的, it is written to her groups, and a group's own change comes back", async () => {
+    const g = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
+    const hers = () =>
+      g.DB.prepare("SELECT avatar FROM members WHERE google_sub = 'sub-lily'").first<string | null>("avatar");
+    expect((await lily("/api/groups/avatar")).data).toMatchObject({ avatarMode: "google" });
+    const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
+    const set = (await lily("/api/groups/avatar", { image })).data;
+    expect(set.avatarMode).toBe("own");
+    const id = await hers();
+    expect(set.avatar).toBe(`/g/sv-weekend/api/public/avatars/${id}`);
+    // None, on purpose, in every group; and what isn't a photo is refused.
+    expect((await lily("/api/groups/avatar/mode", { mode: "none" })).data).toMatchObject({
+      avatar: null,
+      avatarMode: "none",
+    });
+    expect(await hers()).toBe("none");
+    expect((await lily("/api/groups/avatar", { image: "bm90IGEgcGhvdG8=" })).status).toBe(400);
+    // Someone in no group has nowhere to keep one.
+    expect((await boss("/api/groups/avatar", { image })).status).toBe(409);
+  });
+
   it("keeps the account's 外观, the newest pick of any phone", async () => {
     expect((await lily("/api/groups/look")).data).toEqual({ look: null });
     const first = { theme: "minimal-ocean", mode: "dark", at: 1000 };

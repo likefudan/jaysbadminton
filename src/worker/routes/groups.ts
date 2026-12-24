@@ -1,3 +1,4 @@
+import { accountAvatar, everywhere, membersOf } from "../accountAvatar";
 import { type Context, Hono } from "hono";
 import { isSiteLang } from "../../shared/rules";
 import { DEFAULT_TZ } from "../../shared/time";
@@ -371,6 +372,29 @@ groupRoutes.post("/push/test", async (c) => {
     if (told.result !== "none") return c.json(told);
   }
   return c.json<PushTest>({ result: "none" });
+});
+
+/**
+ * 头像 under Rally's 我的: the account's one picture, changed in every group at once (accountAvatar.ts).
+ */
+const mineThere = async (c: C) => {
+  const { account, known } = await who(c);
+  return membersOf(c.env, account.id, known);
+};
+groupRoutes.get("/avatar", async (c) =>
+  c.json(await accountAvatar(await mineThere(c)), 200, { "Cache-Control": "no-store" }),
+);
+groupRoutes.post("/avatar", async (c) => {
+  const all = await mineThere(c);
+  if (!all.length) throw new HttpError(409, "no_group", "加入一个群以后才能设置头像");
+  await everywhere.upload(all, (await readJson(c.req.raw)).image);
+  return c.json(await accountAvatar(await mineThere(c)));
+});
+groupRoutes.post("/avatar/mode", async (c) => {
+  const all = await mineThere(c);
+  if (!all.length) throw new HttpError(409, "no_group", "加入一个群以后才能设置头像");
+  await everywhere.mode(all, (await readJson(c.req.raw)).mode);
+  return c.json(await accountAvatar(await mineThere(c)));
 });
 
 /**

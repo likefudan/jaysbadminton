@@ -41,7 +41,11 @@ const VIEW = 260;
 const MAX_ZOOM = 4;
 
 /** 设置 → 头像 (and a tap on the avatar on 个人信息): upload a photo, back to Google's, or none. */
-export function AvatarForm(props: { base: string; me: MeResponse; onDone: () => void }) {
+export function AvatarForm(props: {
+  base: string;
+  me: Pick<MeResponse, "avatar" | "avatarMode" | "googlePicture">;
+  onDone: () => void;
+}) {
   const { me } = props;
   const [photo, setPhoto] = useState<ImageBitmap | null>(null);
   const { busy, error, run, setError } = useAction();

@@ -259,17 +259,24 @@ export function AccountList(props: {
   onChange: () => void;
 }) {
   const p = props.profile;
+  // Beside Rally each row says how far it reaches (Ke Li 2026-12-24): the account's own are the same in
+  // every group, what one typed here is this group's alone.
+  const rally = useRally();
+  const all = rally ? t("所有群通用") : undefined;
+  const here = rally ? t("只在本群") : undefined;
   return (
     <section class="card set-list">
       <SettingRow
         icon={<FaceIcon />}
         label={t("头像")}
+        sub={all}
         value={<Avatar src={props.me.avatar} size={30} />}
         panel={() => <AvatarForm base={props.base} me={props.me} onDone={props.onChange} />}
       />
       <SettingRow
         icon={<UserIcon />}
         label={t("名字")}
+        sub={here}
         value={props.me.username}
         panel={(close) => (
           <RenameForm base={props.base} current={props.me.username} onDone={props.onChange} close={close} />
@@ -279,6 +286,7 @@ export function AccountList(props: {
         <SettingRow
           icon={<ChatIcon />}
           label={t("昵称")}
+          sub={here}
           value={p.wechatNickname}
           panel={(close) => (
             <WechatForm base={props.base} current={p.wechatNickname} onDone={props.onChange} close={close} />
@@ -289,6 +297,7 @@ export function AccountList(props: {
         <SettingRow
           icon={<MailIcon />}
           label={t("邮箱")}
+          sub={p.emailFromGoogle ? all : undefined}
           value={p.email ?? <span class="muted">{t("未填写")}</span>}
           panel={(close) => (
             <EmailForm
