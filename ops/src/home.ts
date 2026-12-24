@@ -166,7 +166,10 @@ export function homePage(o: {
     const own = (to: string, title: string, sub: string, end: string) =>
       `<p class="sect">${t("我要建群")}</p><div class="list"><a class="row" href="${at(o.start + to)}"><span><b>${esc(
         title,
-      )}</b><small>${esc(sub)}</small></span>${end}</a></div>`;
+      )}</b>${sub
+        .split("\n")
+        .map((line) => `<small>${esc(line)}</small>`)
+        .join("")}</span>${end}</a></div>`;
     // Nothing to open while it waits.
     const waits = (title: string, sub: string) =>
       `<p class="sect">${t("我要建群")}</p><div class="list"><div class="row"><span><b>${esc(
@@ -183,7 +186,8 @@ export function homePage(o: {
               "/apply",
               t("申请创建群"),
               a
-                ? t("「{name}」没有通过，可以修改以后再申请", { name: a.name })
+                ? t("「{name}」没有通过，可以修改以后再申请", { name: a.name }) +
+                    (a.note ? `\n${t("审核的人说：{note}", { note: a.note })}` : "")
                 : t("想自己组织打球？申请通过后就可以建自己的群。"),
               chev,
             );

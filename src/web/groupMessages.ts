@@ -22,6 +22,11 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "「{name}」的建群申請沒有通過，可以修改以後再申請。",
     en: 'Your application for "{name}" was not approved. You can change it and apply again.',
   },
+  "审核的人说：{note}": { tw: "審核的人說：{note}", en: "The reviewer wrote: {note}" },
+  "上次申请的「{name}」没有通过。": {
+    tw: "上次申請的「{name}」沒有通過。",
+    en: 'Your last application, for "{name}", was not approved.',
+  },
   创建自己的群: { tw: "建立自己的群", en: "Start your own group" },
   超级管理员: { tw: "超級管理員", en: "Super admin" },
   审核员: { tw: "審核員", en: "Reviewers" },

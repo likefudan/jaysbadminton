@@ -62,6 +62,7 @@ const manyListeners = new Set<(on: boolean) => void>();
 
 // The 超级管理员 has stopped this group.
 let stopped = false;
+let stoppedAt: string | null = null;
 const stoppedListeners = new Set<(on: boolean) => void>();
 
 function load() {
@@ -78,6 +79,7 @@ function load() {
       groups?: boolean;
       rally?: boolean;
       stopped?: boolean;
+      stoppedAt?: string;
     }>("/api/public/site")
       .then((r) => {
         setSiteTitle(r.title);
@@ -102,6 +104,7 @@ function load() {
         manyListeners.forEach((l) => l(manyGroups));
         rally = !!r.rally;
         rallyListeners.forEach((l) => l(rally));
+        stoppedAt = r.stoppedAt ?? null;
         stopped = !!r.stopped;
         stoppedListeners.forEach((l) => l(stopped));
       })
@@ -170,7 +173,10 @@ export function useRally(): boolean {
   return on;
 }
 
-/** Whether this group has been stopped: every page then only says so (main.tsx). */
+/** Since when it has been stopped, where the site said. */
+export const stoppedSince = () => stoppedAt;
+
+/** Whether this group has been stopped: every page then only says so (Stopped.tsx). */
 export function useStopped(): boolean {
   const [on, setOn] = useState(stopped);
   useEffect(() => {

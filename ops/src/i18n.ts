@@ -304,6 +304,7 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "「{name}」沒有通過，可以修改以後再申請",
     en: "“{name}” was not approved. You can change it and apply again.",
   },
+  "审核的人说：{note}": { tw: "審核的人說：{note}", en: "The reviewer wrote: {note}" },
   "想自己组织打球？申请通过后就可以建自己的群。": {
     tw: "想自己組織打球？申請通過後就可以建自己的群。",
     en: "Want to run your own games? Apply, and once approved you can create a group.",

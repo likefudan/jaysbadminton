@@ -29,6 +29,8 @@ export interface Application {
   status: Status;
   appliedAt: string;
   used: boolean;
+  /** What whoever decided it wrote to the applicant: on their own application only. */
+  note?: string | null;
 }
 interface Home {
   email: string;
@@ -118,6 +120,11 @@ export function Groups(props: { page?: string }) {
   return <MyGroups me={me} />;
 }
 
+/** What whoever decided the application wrote: until now it was in the email alone. */
+function Said({ a }: { a: Application }) {
+  return a.status !== "pending" && a.note ? <p class="rl-said">{t("审核的人说：{note}", { note: a.note })}</p> : null;
+}
+
 function MyGroups({ me }: { me: Home }) {
   const a = me.application;
   // One at a time: waiting, or approved with the group not made yet.
@@ -132,6 +139,7 @@ function MyGroups({ me }: { me: Home }) {
               ? t("建群申请审核中，有结果会发邮件告诉你。")
               : t("建群申请已通过，现在就可以建群。")}
           </p>
+          <Said a={open} />
           {open.status === "approved" && (
             <a class="rl-big" href="/groups/create">
               {t("去建群")}
@@ -140,7 +148,10 @@ function MyGroups({ me }: { me: Home }) {
         </div>
       )}
       {a?.status === "rejected" && (
-        <p class="rl-note">{t("「{name}」的建群申请没有通过，可以修改以后再申请。", { name: a.groupName })}</p>
+        <div class="rl-note">
+          <p>{t("「{name}」的建群申请没有通过，可以修改以后再申请。", { name: a.groupName })}</p>
+          <Said a={a} />
+        </div>
       )}
       <div class="rl-tiles">
         {me.groups.map((g) => (
@@ -243,6 +254,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
   const [intro, setIntro] = useState("");
   const [agreed, setAgreed] = useState(false);
   const { busy, error, run } = useAction();
+  const last = props.me.application;
   async function submit(e: Event) {
     e.preventDefault();
     if (await run(() => api("/api/groups/apply", { groupName, place, size, intro, agreed }))) props.onDone();
@@ -254,6 +266,12 @@ function Apply(props: { me: Home; onDone: () => void }) {
       back={backFrom(props.me)}
       tabs={tabsOf(props.me, "me")}
     >
+      {last?.status === "rejected" && (
+        <div class="rl-note">
+          <p>{t("上次申请的「{name}」没有通过。", { name: last.groupName })}</p>
+          <Said a={last} />
+        </div>
+      )}
       <form class="rl-card" onSubmit={submit}>
         <Field label={t("群名称")} value={groupName} onInput={setGroupName} />
         <Field label={t("在哪里打球")} value={place} onInput={setPlace} hint={t("城市和常去的球馆")} />

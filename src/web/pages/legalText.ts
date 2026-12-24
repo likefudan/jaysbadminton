@@ -1,3 +1,4 @@
+import { MAINTAINER_CONTACT as CONTACT } from "../../shared/contact";
 import type { Lang } from "../lang";
 
 /**
@@ -10,8 +11,6 @@ export interface LegalDoc {
   updated: string;
   sections: { h: string; body: (string | string[])[] }[];
 }
-
-const CONTACT = "likefudan@gmail.com";
 
 export const PRIVACY: Record<Lang, LegalDoc> = {
   "zh-CN": {

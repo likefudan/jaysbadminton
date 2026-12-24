@@ -1,6 +1,7 @@
 import { type Context, Hono } from "hono";
 import { sendEmail, site } from "../approvalEmail";
 import { APPLE_PREFIX } from "../appleTokens";
+import { MAINTAINER_CONTACT } from "../../shared/contact";
 import { spentOn } from "../../shared/figures";
 import { aiChoicesIn, aiMenu } from "../ai";
 import {
@@ -155,7 +156,7 @@ async function tellOwner(env: Env, db: D1Database, slug: string, stopped: boolea
     to: facts.owner_email,
     subject: stopped ? `「${group.name}」已停用` : `「${group.name}」已恢复`,
     text: stopped
-      ? `网站停用了「${group.name}」${reason ? `，原因：${reason}` : "。"}\n\n群里的人暂时打不开它，资料都留着，可以恢复。有疑问请联系网站维护者。`
+      ? `网站停用了「${group.name}」${reason ? `，原因：${reason}` : "。"}\n\n群里的人暂时打不开它，资料都留着，可以恢复。有疑问或想恢复，请联系网站维护者：${MAINTAINER_CONTACT}`
       : `「${group.name}」已经恢复，可以照常使用：\n${site(env, `/g/${group.slug}/me`)}`,
     key: `group-stop/${group.id}/${stopped ? "stop" : "resume"}/${Date.now()}`,
   });
@@ -182,6 +183,9 @@ const shown = (a: Application) => ({
   appliedAt: a.applied_at,
   used: !!a.used_at,
 });
+
+/** Their own, to the applicant: with what whoever decided it wrote to them, as in the email. */
+const own = (a: Application) => ({ ...shown(a), note: a.decision_note });
 
 export const groupRoutes = new Hono<{ Bindings: Env }>();
 groupRoutes.use("*", async (c, next) => {
@@ -226,7 +230,7 @@ groupRoutes.get("/", async (c) => {
       pending: !!g.pending,
       stopped: !!g.suspended_at,
     })),
-    application: application && shown(application),
+    application: application && own(application),
     waiting,
   });
 });
@@ -237,7 +241,7 @@ groupRoutes.post("/apply", async (c) => {
   if (body.agreed !== true) throw badRequest("请先同意《群主须知》");
   const made = await apply(db, account.id, body);
   later(c, tellReviewers(c.env, db, made, account));
-  return c.json(shown(made));
+  return c.json(own(made));
 });
 
 /** Whether an address can be had, as it is typed: what is wrong with it, or null. */
@@ -393,7 +397,9 @@ groupRoutes.get("/all/:slug", async (c) => {
     members: figures?.members ?? f.members,
     helpers: f.helpers,
     activity: short.activity,
-    figures,
+    // How many bills are open is for who can stop a group (the page says what stopping leaves open); a
+    // 审核员 is told nothing of payments.
+    figures: figures && (runsSite(role) ? figures : { ...figures, unpaid: undefined }),
     // Its AI limit: its own (0 = off) or null as every group's, which is `siteCap`.
     aiCap: g.ai_cap,
     siteCap: siteAiCap(await allSiteSettings(db)),
