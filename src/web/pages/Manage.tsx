@@ -67,10 +67,10 @@ interface Waiting extends Application {
   mine: boolean;
 }
 
-function Words(props: { label: string; value: string; onInput: (v: string) => void; plain?: boolean }) {
+function Words(props: { label: string; value: string; onInput: (v: string) => void }) {
   return (
-    <label class={props.plain ? "rl-field plain" : "rl-field"}>
-      {props.label}
+    <label class="field">
+      <span>{props.label}</span>
       <textarea
         rows={2}
         maxLength={300}
@@ -123,10 +123,10 @@ function MineHome() {
   if (mine.state === "error" && mine.code === "login_required")
     return (
       <Screen title={t("管理")}>
-        <div class="rl-card">
+        <div class="card">
           <p>{t("登录以后才能管理。")}</p>
           <Oops error={signInError()} />
-          <a class="rl-big" href={`/api/auth/google?next=${ROOT}`} rel="external">
+          <a class="button block" href={`/api/auth/google?next=${ROOT}`} rel="external">
             {t("用 Google 登录")}
           </a>
         </div>
@@ -149,7 +149,7 @@ function MineHome() {
       {run.length > 0 && (
         <>
           <Head title={t("我管理的群")} />
-          <div class="rl-list">
+          <div class="card set-list bare">
             {run.map((g) => (
               <Row key={g.slug} label={g.name} sub={t(RUNS[g.role]!)} href={`/g/${g.slug}/admin/google`} />
             ))}
@@ -159,7 +159,7 @@ function MineHome() {
       {me.role && (
         <>
           <Head title="Rally" />
-          <div class="rl-list">
+          <div class="card set-list bare">
             <Row
               label={t("全站管理")}
               sub={t("建群申请、所有的群、全站设置")}
@@ -187,10 +187,10 @@ function SiteManage(props: { section?: string; id?: string }) {
     return (
       <Screen title={t("管理")}>
         {signIn ? (
-          <div class="rl-card">
+          <div class="card">
             <p>{t("登录以后才能管理。")}</p>
             <Oops error={signInError()} />
-            <a class="rl-big" href={`/api/auth/google?next=${path}`} rel="external">
+            <a class="button block" href={`/api/auth/google?next=${path}`} rel="external">
               {t("用 Google 登录")}
             </a>
           </div>
@@ -249,7 +249,7 @@ function BossHome({ home }: At) {
       ) : (
         <>
           <Head title={t("要处理的")} end={t("{n} 件", { n: waiting })} />
-          <div class="rl-list">
+          <div class="card set-list bare">
             {home.pending > 0 && (
               <Row
                 label={t("建群申请")}
@@ -281,7 +281,7 @@ function BossHome({ home }: At) {
         </>
       )}
       {home.budget?.level && (
-        <div class="rl-list">
+        <div class="card set-list bare">
           <Row
             bad={home.budget.level === "over"}
             label={home.budget.level === "over" ? t("本月 AI 花销超过预算了") : t("本月 AI 花销快到预算了")}
@@ -309,7 +309,7 @@ function BossHome({ home }: At) {
           <small>{t("本月 AI")}</small>
         </div>
       </div>
-      <div class="rl-list">
+      <div class="card set-list bare">
         <Row label={t("所有的群")} end={many(home.groups)} href={`${ROOT}/groups`} />
         <Row label={t("AI 用量")} end={home.ai && usd(home.ai.cost)} href={`${ROOT}/ai`} />
         <Row label={t("建群申请")} href={`${ROOT}/applications`} />
@@ -344,7 +344,7 @@ function ReviewerHome({ home, reload }: At) {
           {home.pending > 0 && <WaitingList reload={reload} first={3} />}
         </>
       )}
-      <div class="rl-list">
+      <div class="card set-list bare">
         <Row label={t("所有的群")} end={many(home.groups)} href={`${ROOT}/groups`} />
         <Row label={t("我审核过的")} end={home.decided} href={`${ROOT}/decided?by=me`} />
       </div>
@@ -378,7 +378,7 @@ function WaitingList(props: { reload: () => void; first?: number }) {
             <Nothing title={t("没有申请")} />
           ) : (
             all.slice(0, props.first).map((a) => (
-              <article class="rl-card" key={a.id}>
+              <article class="card" key={a.id}>
                 <h3>{a.groupName}</h3>
                 <p>{a.name}</p>
                 <p class="muted">
@@ -388,9 +388,11 @@ function WaitingList(props: { reload: () => void; first?: number }) {
                 <p>{a.intro}</p>
                 {a.mine && <p class="muted">{t(MINE)}</p>}
                 <div class="rl-two">
-                  <a href={`${ROOT}/applications/${a.id}`}>{t("看详情")}</a>
+                  <a class="button secondary" href={`${ROOT}/applications/${a.id}`}>
+                    {t("看详情")}
+                  </a>
                   {!a.mine && (
-                    <button type="button" class="yes" disabled={busy} onClick={() => void approve(a)}>
+                    <button type="button" class="button" disabled={busy} onClick={() => void approve(a)}>
                       {t("通过")}
                     </button>
                   )}
@@ -437,7 +439,7 @@ function RenameList(props: { reload: () => void }) {
       <Wait result={list}>
         {(all) =>
           all.map((r) => (
-            <article class="rl-card" key={r.id}>
+            <article class="card" key={r.id}>
               <p class="muted">{t("改群名")}</p>
               <h3>
                 {r.oldName} → {r.newName}
@@ -449,13 +451,20 @@ function RenameList(props: { reload: () => void }) {
               {r.mine && <p class="muted">{t("这是你自己群的改名申请，要由别人审核。")}</p>}
               <div class="rl-two">
                 {r.mine ? (
-                  <a href={`${ROOT}/groups/${r.slug}`}>{t("看这个群")}</a>
+                  <a class="button secondary" href={`${ROOT}/groups/${r.slug}`}>
+                    {t("看这个群")}
+                  </a>
                 ) : (
                   <>
-                    <button type="button" disabled={busy} onClick={() => void decide(r, false)}>
+                    <button
+                      type="button"
+                      class="button secondary"
+                      disabled={busy}
+                      onClick={() => void decide(r, false)}
+                    >
                       {t("不通过")}
                     </button>
-                    <button type="button" class="yes" disabled={busy} onClick={() => void decide(r, true)}>
+                    <button type="button" class="button" disabled={busy} onClick={() => void decide(r, true)}>
                       {t("通过")}
                     </button>
                   </>
@@ -518,7 +527,7 @@ function Decided({ home }: At) {
               {yes.length > 0 && (
                 <>
                   <Head title={t("已通过@manage")} />
-                  <div class="rl-list">
+                  <div class="card set-list bare">
                     {yes.map((a) => (
                       <Row
                         key={a.id}
@@ -534,7 +543,7 @@ function Decided({ home }: At) {
               {no.length > 0 && (
                 <>
                   <Head title={t("已拒绝@manage")} />
-                  <div class="rl-list">
+                  <div class="card set-list bare">
                     {no.map((a) => (
                       <Row
                         key={a.id}
@@ -585,10 +594,10 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
       <Wait result={result}>
         {(a) => (
           <>
-            <div class="rl-card">
+            <div class="card">
               <p>{a.intro}</p>
             </div>
-            <div class="rl-list">
+            <div class="card set-list bare">
               {a.groupSlug && (
                 <>
                   <Row label={t("群号")} end={a.groupSlug} />
@@ -601,7 +610,7 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
               <Row label={t("申请时间")} end={dayTime(a.appliedAt)} />
             </div>
             <Head title={t("申请人")} />
-            <div class="rl-list">
+            <div class="card set-list bare">
               <Row label={a.name} sub={a.email} />
               <Row
                 label={t("在 Rally 上")}
@@ -623,7 +632,7 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
             {a.nearby.length > 0 && (
               <>
                 <Head title={t("附近的群")} />
-                <div class="rl-list">
+                <div class="card set-list bare">
                   {a.nearby.map((g) => (
                     <GroupRow key={g.slug} g={g} />
                   ))}
@@ -634,7 +643,7 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
             {a.status !== "pending" ? (
               <>
                 <Head title={t("处理结果")} />
-                <div class="rl-list">
+                <div class="card set-list bare">
                   <Row
                     label={t(a.status === "approved" ? tk("{date} 由 {who} 通过") : tk("{date} 由 {who} 拒绝"), {
                       date: a.decidedAt ? day(a.decidedAt) : "",
@@ -652,15 +661,20 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
                 </div>
               </>
             ) : a.mine ? (
-              <p class="rl-note">{t(MINE)}</p>
+              <p class="muted small rl-note">{t(MINE)}</p>
             ) : (
               <>
-                <Words plain label={t("写给申请人的话（可以不写）")} value={note} onInput={setNote} />
+                <Words label={t("写给申请人的话（可以不写）")} value={note} onInput={setNote} />
                 <div class="rl-two">
-                  <button type="button" class="no" disabled={busy} onClick={() => void decide(a, "reject")}>
+                  <button
+                    type="button"
+                    class="button secondary danger"
+                    disabled={busy}
+                    onClick={() => void decide(a, "reject")}
+                  >
                     {t("拒绝")}
                   </button>
-                  <button type="button" class="yes" disabled={busy} onClick={() => void decide(a, "approve")}>
+                  <button type="button" class="button" disabled={busy} onClick={() => void decide(a, "approve")}>
                     {t("通过")}
                   </button>
                 </div>
@@ -828,14 +842,18 @@ function AllGroups({ home }: At) {
                   </tbody>
                 </table>
               ) : (
-                <div class="rl-list">
+                <div class="card set-list bare">
                   {page.map((g) => (
                     <GroupRow key={g.slug} g={g} sort={view.sort} />
                   ))}
                 </div>
               )}
               {rows.length > view.shown && (
-                <button type="button" class="rl-more" onClick={() => change({ shown: view.shown + AT_A_TIME })}>
+                <button
+                  type="button"
+                  class="button secondary block"
+                  onClick={() => change({ shown: view.shown + AT_A_TIME })}
+                >
                   {t("再看 {n} 个", { n: Math.min(AT_A_TIME, rows.length - view.shown) })}
                 </button>
               )}
@@ -945,7 +963,7 @@ function AiUse({ home }: At) {
               {groups.length > 0 && (
                 <>
                   <Head title={t("哪些群用得多")} />
-                  <div class="rl-list">
+                  <div class="card set-list bare">
                     {groups.slice(0, 10).map((g) => (
                       <Row key={g.slug} label={g.name} end={worth(g)} href={`${ROOT}/groups/${g.slug}`} />
                     ))}
@@ -1030,13 +1048,13 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
             {g.figures ? (
               <>
                 <GroupFigures f={g.figures} />
-                {g.stopped && <p class="rl-note">{t("这些是停用以前的数字。")}</p>}
+                {g.stopped && <p class="muted small rl-note">{t("这些是停用以前的数字。")}</p>}
               </>
             ) : (
               <Nothing title={t("数字还没算好")}>{!g.stopped && t("新的群要等一会儿，过一小时再来看。")}</Nothing>
             )}
             <Head title={t("群的资料")} />
-            <div class="rl-list">
+            <div class="card set-list bare">
               <Row label={t("群主")} end={g.owner ?? t("没有群主")} />
               {g.ownerEmail && <Row label={t("群主邮箱")} end={g.ownerEmail} />}
               <Row label={t("管理员和组织者")} end={t("{n} 位", { n: g.helpers })} />
@@ -1053,7 +1071,7 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
             {boss && (
               <>
                 <Head title={t("管理")} />
-                <div class="rl-list">
+                <div class="card set-list bare">
                   <Row
                     label={t("AI 上限")}
                     end={
@@ -1108,7 +1126,7 @@ function Notes(props: {
     <>
       <Head title={boss || g.notes.length ? t("标记和备注") : t("觉得有问题？")} />
       {g.notes.length > 0 && (
-        <div class="rl-list">
+        <div class="card set-list bare">
           {g.notes.map((n) => (
             <div class="rl-row" key={n.id}>
               <span class="rl-what">
@@ -1123,7 +1141,7 @@ function Notes(props: {
                 ) : boss ? (
                   <button
                     type="button"
-                    class="rl-small"
+                    class="button secondary rl-small"
                     disabled={busy}
                     onClick={() => void act(`/api/groups/notes/${n.id}/handled`)}
                   >
@@ -1136,14 +1154,14 @@ function Notes(props: {
           ))}
         </div>
       )}
-      <form class="rl-card" onSubmit={add}>
+      <form class="card" onSubmit={add}>
         <p class="muted">
           {boss
             ? t("只有超级管理员、网站管理员和审核员看得到。")
             : t("标记后，超级管理员和网站管理员会在「要处理的」里看到。")}
         </p>
         <Words label={boss ? t("写一条备注") : t("说一下原因")} value={text} onInput={setText} />
-        <button type="submit" class="rl-big" disabled={busy || !text.trim()}>
+        <button type="submit" class="button block" disabled={busy || !text.trim()}>
           {boss ? t("记下来") : t("标记这个群")}
         </button>
       </form>
@@ -1169,7 +1187,7 @@ function Stop({ home, reload, slug }: At & { slug: string }) {
       <Wait result={result}>
         {(g) => (
           <form onSubmit={stop}>
-            <div class="rl-card">
+            <div class="card">
               <p>{t("停用后：")}</p>
               <ul>
                 <li>{t("{n} 位成员打不开这个群，也收不到通知", { n: g.members })}</li>
@@ -1187,10 +1205,10 @@ function Stop({ home, reload, slug }: At & { slug: string }) {
               <Words label={t("原因（会告诉群主）")} value={reason} onInput={setReason} />
             </div>
             <Oops error={error} />
-            <button type="submit" class="rl-big bad" disabled={busy || !reason.trim()}>
+            <button type="submit" class="button block danger" disabled={busy || !reason.trim()}>
               {t("停用这个群")}
             </button>
-            <a class="rl-more" href={back}>
+            <a class="button secondary block" href={back}>
               {t("先不停用")}
             </a>
           </form>
@@ -1229,7 +1247,7 @@ function Reviewers({ home, reload }: At) {
           all.length === 0 ? (
             <Nothing title={t("还没有任命别人，所有的事由你自己处理")} />
           ) : (
-            <div class="rl-list">
+            <div class="card set-list bare">
               {all.map((r) => (
                 <div class="rl-row" key={r.email}>
                   <span class="rl-what">
@@ -1241,7 +1259,7 @@ function Reviewers({ home, reload }: At) {
                   </span>
                   <button
                     type="button"
-                    class="rl-small"
+                    class="button secondary rl-small"
                     disabled={busy}
                     onClick={async () => {
                       if (
@@ -1262,17 +1280,17 @@ function Reviewers({ home, reload }: At) {
           )
         }
       </Wait>
-      <form class="rl-card" onSubmit={add}>
+      <form class="card" onSubmit={add}>
         <h3>{t("任命一位")}</h3>
-        <div class="rl-pick" role="group" aria-label={t("角色")}>
+        <div class="seg" role="group" aria-label={t("角色")}>
           {(["reviewer", "admin"] as const).map((r) => (
             <button type="button" key={r} aria-pressed={role === r} onClick={() => setRole(r)}>
               {t(ROLE[r])}
             </button>
           ))}
         </div>
-        <label class="rl-field">
-          {t("Google 邮箱")}
+        <label class="field">
+          <span>{t("Google 邮箱")}</span>
           <input
             type="email"
             value={email}
@@ -1281,14 +1299,14 @@ function Reviewers({ home, reload }: At) {
           />
         </label>
         <Oops error={error} />
-        <button type="submit" class="rl-big" disabled={busy || !email.trim()}>
+        <button type="submit" class="button block" disabled={busy || !email.trim()}>
           {t("添加")}
         </button>
       </form>
-      <p class="rl-note">
+      <p class="muted small rl-note">
         {t("审核员能通过或拒绝建群申请，能看每个群的概况、标记有问题的群。看不到成员名单和收款，也不能停用群。")}
       </p>
-      <p class="rl-note">
+      <p class="muted small rl-note">
         {t(
           "网站管理员有审核员的全部权限，还能改全站设置、停用和恢复群，停用时会发邮件告诉你。不能删除任何数据，也不能任命别人。已经任命的人，再任命一次就换成新的角色。",
         )}
@@ -1331,7 +1349,7 @@ function Log({ home }: At) {
           all.length === 0 ? (
             <Nothing title={t("还没有操作记录")} />
           ) : (
-            <div class="rl-list">
+            <div class="card set-list bare">
               {all.map((l) => (
                 <Row
                   key={l.id}

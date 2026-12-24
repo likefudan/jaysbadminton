@@ -37,6 +37,8 @@ test("a group's pages stay below its address, and ask only there", async ({ page
   const outside = await serve(page, false);
   await page.goto(`${G}/`);
   await expect(page.getByRole("banner").getByRole("link", { name: "Sunnyvale 周末羽毛球" })).toBeVisible();
+  // As tall as Rally's (groups.spec.ts), whatever buttons it has at its end.
+  expect((await page.getByRole("banner").boundingBox())!.height).toBe(56);
   await expect(page.locator("html")).toHaveAttribute("data-accent", "forest");
   expect(await page.locator('link[rel="manifest"]').getAttribute("href")).toContain(`${G}/manifest.webmanifest`);
 

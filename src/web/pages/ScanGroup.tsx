@@ -72,13 +72,13 @@ export function ScanGroup(props: { onClose: () => void }) {
     };
   }, []);
   return (
-    <div class="rl-card rl-scan">
+    <div class="card rl-scan">
       {/* muted + playsinline: iOS plays it in the page, without asking. */}
       <video ref={video} muted playsInline aria-label={t("相机画面")} />
       <p class={problem ? "bad" : undefined} role={problem ? "alert" : undefined}>
         {problem ?? t("对准群的二维码或活动的二维码。")}
       </p>
-      <button type="button" class="rl-more" onClick={props.onClose}>
+      <button type="button" class="button secondary block" onClick={props.onClose}>
         {t("不扫了")}
       </button>
     </div>

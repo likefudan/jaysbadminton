@@ -1677,6 +1677,9 @@ details.fold[open] summary {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  box-sizing: border-box;
+  /* As tall with nothing at its end (Rally, a signed-in member) as with buttons there. */
+  min-height: calc(56px + env(safe-area-inset-top));
   margin: 0 -16px 4px;
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   background: var(--topbar);
@@ -2167,7 +2170,8 @@ input[role="switch"]:checked {
   font-weight: 500;
   cursor: pointer;
 }
-.seg button.on {
+.seg button.on,
+.seg button[aria-pressed="true"] {
   background: var(--seg-on);
   color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);

@@ -1,6 +1,8 @@
 /*
- * Rally's look (ops/src/hubCss.ts) for 管理 (pages/Manage.tsx), beside the groups' own styles: every
- * class starts with rl-, and the colours are set here again, whatever look the browser has chosen.
+ * What Rally's pages (pages/RallyLook.tsx: 我的群, 建群, 管理) have that a group's pages lack. Top bar,
+ * tabs, cards, rows, buttons, boxes and titles are the groups' own components and classes
+ * (styles.css), not copies (Ke Li 2026-12-24: 「完全统一，用同一个东西」); the --rl- names below are
+ * the groups' colours under the names these rules were written with.
  */
 .rl {
   /* The groups' own colours (styles.css), whatever look is chosen: Rally and a group look the same
@@ -27,7 +29,8 @@
 .rl .fg-note {
   color: var(--rl-muted);
 }
-.rl a {
+/* Tiles and rows that are links read as what they hold, not as links in a text. */
+:where(.rl) a:not(.button) {
   color: inherit;
   text-decoration: none;
 }
@@ -36,147 +39,32 @@
   color: inherit;
   cursor: pointer;
 }
-.rl button:disabled {
-  opacity: 0.5;
-}
-.rl a:active,
-.rl button:active {
-  opacity: 0.7;
-}
-.rl-wrap {
-  padding-top: 12px;
-}
-.rl h1 {
-  margin: 6px 4px 16px;
-  color: inherit;
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
 .rl-sub {
-  margin: -10px 4px 16px;
-  color: var(--rl-muted);
-  font-size: 15px;
+  margin: -8px 2px 14px;
   overflow-wrap: anywhere;
-}
-.rl a.rl-back {
-  display: inline-block;
-  margin: 0 4px;
-  padding: 4px 8px 4px 0;
-  color: var(--rl-link);
-  font-size: 15px;
-  font-weight: 700;
 }
 .rl-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin: 24px 4px 10px;
-}
-.rl h1 + .rl-head {
-  margin-top: 4px;
-}
-.rl-head h2 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 800;
 }
 .rl-head small {
-  color: var(--rl-muted);
-  font-size: 14px;
-  font-weight: 700;
+  font: inherit;
 }
-.rl-card,
-.rl-list,
-.rl-empty,
+.set-row.bad .set-label {
+  color: var(--danger);
+  font-weight: 600;
+}
+.rl-nothing {
+  text-align: center;
+}
+.rl-nothing p {
+  margin: 4px 0 0;
+}
 .rl-nums div {
   background: var(--rl-surface);
   box-shadow: 0 0 0 1px var(--rl-edge);
-}
-.rl-card {
-  margin-bottom: 10px;
-  padding: 16px;
-  border-radius: var(--radius);
-}
-.rl-list + .rl-card,
-.rl-card + .rl-list,
-.rl-empty + .rl-card,
-.rl-list + .rl-list {
-  margin-top: 14px;
-}
-.rl-card h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 800;
-}
-.rl-card p {
-  margin: 5px 0 0;
-  font-size: 14.5px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-.rl-card > p:first-child {
-  margin-top: 0;
-}
-.rl-card .muted {
-  color: var(--rl-muted);
-  font-size: 13px;
-}
-.rl-card ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  font-size: 14.5px;
-  line-height: 1.55;
-}
-.rl-list {
-  overflow: hidden;
-  border-radius: var(--radius);
-}
-.rl-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 9px 18px;
-  border: 0;
-  border-top: 1px solid var(--rl-edge);
-  background: none;
-  text-align: left;
-}
-.rl-list > :first-child {
-  border-top: 0;
-}
-.rl-row .rl-what {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.rl-row small {
-  display: block;
-  color: var(--rl-muted);
-  font-size: 13px;
-}
-.rl-row .rl-end {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  max-width: 62%;
-  color: var(--rl-muted);
-  overflow-wrap: anywhere;
-  text-align: right;
-}
-.rl-row i {
-  font-size: 20px;
-  font-style: normal;
-  line-height: 1;
-}
-.rl-row.bad .rl-what {
-  color: var(--rl-bad);
-  font-weight: 700;
 }
 .rl-tag {
   flex: none;
@@ -218,25 +106,8 @@
   font-size: 13px;
   font-weight: 600;
 }
-.rl-empty {
-  margin-bottom: 14px;
-  padding: 22px 18px;
-  border-radius: var(--radius);
-  color: var(--rl-muted);
-  line-height: 1.5;
-  text-align: center;
-}
-.rl-empty b {
-  color: var(--rl-text);
-}
-.rl-empty p {
-  margin: 6px 0 0;
-  font-size: 14px;
-}
 .rl-note {
-  margin: 12px 14px 0;
-  color: var(--rl-muted);
-  font-size: 13px;
+  margin: 10px 6px 0;
   line-height: 1.5;
 }
 .rl-note p {
@@ -253,9 +124,6 @@
 .rl-note .rl-said {
   margin-top: 4px;
 }
-.rl-note + .rl-card {
-  margin-top: 12px;
-}
 .rl-lock {
   margin: 16px 0 0;
   padding: 14px 16px;
@@ -265,14 +133,7 @@
   font-size: 13px;
   line-height: 1.5;
 }
-.rl-error {
-  margin: 12px 4px;
-  color: var(--rl-bad);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-/* Buttons */
+/* Two buttons side by side; the buttons themselves are the groups' (.button). */
 .rl-two {
   display: flex;
   gap: 8px;
@@ -280,181 +141,12 @@
 }
 .rl-two > * {
   flex: 1;
-  height: 44px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--rl-soft);
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 44px;
-  text-align: center;
 }
-.rl .rl-two .yes,
-.rl .rl-big {
-  background: var(--rl-inv);
-  color: var(--rl-inv-text);
-}
-.rl .rl-two .no {
-  color: var(--rl-bad);
-}
-.rl-big,
-.rl-more {
-  display: block;
-  width: 100%;
-  height: 50px;
-  margin-top: 14px;
-  border: 0;
-  border-radius: 25px;
-  font-weight: 800;
-  line-height: 50px;
-  text-align: center;
-}
-.rl .rl-big.bad {
-  background: #c93a31;
-  color: #fff;
-}
-.rl-more {
-  background: var(--rl-soft);
-  font-size: 15px;
-}
-.rl-small {
+.button.rl-small {
   flex: none;
   min-height: 36px;
   padding: 0 14px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--rl-soft);
-  font-weight: 700;
-}
-.rl .rl-small {
   font-size: 14px;
-}
-
-/* Forms */
-.rl-field {
-  display: block;
-  margin-top: 12px;
-  color: var(--rl-muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-.rl-field.plain {
-  margin: 20px 4px 0;
-}
-.rl-field input,
-.rl-field textarea {
-  display: block;
-  width: 100%;
-  min-height: 46px;
-  margin-top: 6px;
-  padding: 11px 14px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--rl-soft);
-  color: var(--rl-text);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 500;
-  resize: vertical;
-}
-.rl-field.plain textarea {
-  background: var(--rl-surface);
-  box-shadow: 0 0 0 1px var(--rl-edge);
-}
-
-/* The site's own boxes (components.tsx), on 建群 */
-.rl .field {
-  display: block;
-  margin: 14px 0 0;
-  color: var(--rl-muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-.rl .field > span {
-  color: inherit;
-  font: inherit;
-}
-.rl .field input,
-.rl .field textarea {
-  display: block;
-  width: 100%;
-  min-height: 46px;
-  margin-top: 6px;
-  padding: 11px 14px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--rl-soft);
-  box-shadow: none;
-  color: var(--rl-text);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 500;
-}
-.rl .field textarea {
-  min-height: 92px;
-  resize: vertical;
-}
-.rl .field small {
-  display: block;
-  margin-top: 5px;
-  color: var(--rl-muted);
-  font-size: 13px;
-  font-weight: 500;
-}
-.rl .field small.error {
-  color: var(--rl-bad);
-}
-.rl-card > .field:first-child {
-  margin-top: 0;
-}
-.rl .check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  color: var(--rl-text);
-  font-size: 15px;
-}
-.rl .check input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--acc);
-}
-.rl-card > .check:first-child {
-  margin-top: 0;
-}
-.rl-pick {
-  display: flex;
-  margin-top: 6px;
-  padding: 4px;
-  border-radius: var(--radius);
-  background: var(--rl-soft);
-}
-.rl-pick button {
-  flex: 1;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 18px;
-  background: none;
-  color: var(--rl-muted);
-  font-size: 14px;
-  font-weight: 700;
-}
-.rl-pick [aria-pressed="true"] {
-  background: var(--rl-surface);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-  color: var(--rl-text);
-}
-.rl .linkcard .muted {
-  color: var(--rl-muted);
-}
-.rl .linkcard .link {
-  border: 0;
-  background: var(--rl-soft);
-  color: var(--rl-text);
 }
 
 /* 我的群, as Rally's tiles */
@@ -463,7 +155,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
-.rl-card + .rl-tiles,
 .rl-note + .rl-tiles {
   margin-top: 14px;
 }
@@ -731,9 +422,6 @@
   font-weight: 700;
 }
 
-.rl-card > * + h3 {
-  margin-top: 18px;
-}
 /* 全站设置: a pick of three (platform, effort, model) */
 .rl-selects {
   display: grid;
@@ -756,11 +444,6 @@
 .rl-selects .whole {
   grid-column: 1 / -1;
 }
-.rl-card > .rl-pick + .muted,
-.rl-card > .rl-pick + .field {
-  margin-top: 12px;
-}
-
 /* 加群: the camera, to scan a group's QR code in the page. */
 .rl-scan video {
   display: block;
@@ -779,10 +462,6 @@
   color: var(--rl-bad);
   font-weight: 600;
 }
-.rl-wrap > .rl-more {
-  margin-top: 0;
-}
-
 /* 所有的群 on a computer: a table needs the room. */
 @media (min-width: 900px) {
   .page.rl-wide {
