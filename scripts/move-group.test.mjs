@@ -53,6 +53,13 @@ test("everything comes along, its secrets under the new key", async () => {
   assert.ok(!("moved_to" in settings) && !("admin_password_hash" in settings));
 });
 
+test("a bot that was a GitHub secret becomes the group's own", async () => {
+  const { dump } = await dumpOf(schema, "old", "new", "123:token");
+  const own = rowsOf(dump, "settings").filter((s) => s.key === "telegram_bot_token_enc");
+  assert.equal(own.length, 1);
+  assert.equal(decrypt(own[0].value, "new"), "123:token");
+});
+
 test("a secret this script doesn't know stops the move", async () => {
   await assert.rejects(
     dumpOf(`${schema}\nINSERT INTO settings (key, value) VALUES ('new_enc', 'x');`, "a", "b"),

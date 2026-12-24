@@ -55,3 +55,4 @@ jobs:
           LINK_ENCRYPTION_KEY: ${{ secrets.LINK_ENCRYPTION_KEY }}
           LINK_ENCRYPTION_KEY_STAGING: ${{ secrets.LINK_ENCRYPTION_KEY_STAGING }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ inputs.site == 'jays' && secrets.TELEGRAM_BOT_TOKEN || '' }}

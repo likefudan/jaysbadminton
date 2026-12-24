@@ -49,17 +49,22 @@ export interface Site {
 const COLORS: Record<string, string> = { blue: "#3d7bd9", green: "#3aa564", purple: "#9b7fa8" };
 export const MAIN_SITE = "jays";
 
-/** Every production site in release order: Jay's first, then sites.json (same ids as the Release workflow). */
+/**
+ * Every production site in release order: Jay's first, then sites.json (same ids as the Release workflow).
+ * Not one that moved to the website of all groups, which has its group now.
+ */
 export function sites(env: Pick<Env, "MAIN_SITE_DOMAIN">): Site[] {
   return [
     { id: MAIN_SITE, name: "Jay's 羽毛球", domain: env.MAIN_SITE_DOMAIN, color: "#e8664f" },
-    ...(sitesJson as { id: string; name: string; domain: string; icon?: string; groups?: boolean }[]).map((s) => ({
-      id: s.id,
-      name: s.name,
-      domain: s.domain,
-      color: COLORS[s.icon ?? ""] ?? "#e8664f",
-      ...(s.groups && { groups: true }),
-    })),
+    ...(sitesJson as { id: string; name: string; domain: string; icon?: string; groups?: boolean; moved?: boolean }[])
+      .filter((s) => !s.moved)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        domain: s.domain,
+        color: COLORS[s.icon ?? ""] ?? "#e8664f",
+        ...(s.groups && { groups: true }),
+      })),
   ];
 }
 
