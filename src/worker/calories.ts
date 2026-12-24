@@ -1,12 +1,13 @@
 import { SHORTCUT_INSTALL_URL, SHORTCUT_URL_RE, SHORTCUT_VERSION } from "../shared/calories";
 import type { CalorieStart, MyCalories } from "../shared/types";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { getSettings, now } from "./db";
 import type { EventRow } from "./events";
 import type { Env } from "./env";
 import { HttpError, badRequest } from "./http";
 import { randomToken, sha256 } from "./lib/crypto";
 import type { MemberRow } from "./members";
+import { zoneOf } from "./zone";
 
 /** 读取 is offered from the start of the event for 30 days (Ke Li), unless 设置 says otherwise. */
 export const DEFAULT_READ_DAYS = 30;
@@ -93,7 +94,7 @@ export async function startUpload(env: Env, m: MemberRow, e: EventRow, origin: s
     ),
   ]);
   return {
-    ...timeWindow(e),
+    ...timeWindow(e, zoneOf(env)),
     upload: `${origin}/api/calories/${code}`,
   };
 }
@@ -102,14 +103,14 @@ export async function startUpload(env: Env, m: MemberRow, e: EventRow, origin: s
 export const WARMUP_MINUTES = 10;
 
 /**
- * The event's time for the Shortcut, as Pacific "YYYY-MM-DD HH:mm". 「健康」 only filters by whole
+ * The event's time for the Shortcut, as the group's "YYYY-MM-DD HH:mm". 「健康」 only filters by whole
  * days, so the Shortcut fetches the days around them and keeps the samples that start in between.
  */
-export function timeWindow(e: Pick<EventRow, "start_at" | "end_at">): Pick<CalorieStart, "start" | "end"> {
+export function timeWindow(e: Pick<EventRow, "start_at" | "end_at">, tz: string): Pick<CalorieStart, "start" | "end"> {
   const at = (p: { date: string; time: string }) => `${p.date} ${p.time}`;
   return {
-    start: at(toPacific(new Date(Date.parse(e.start_at) - WARMUP_MINUTES * 60_000))),
-    end: at(toPacific(e.end_at)),
+    start: at(toLocal(new Date(Date.parse(e.start_at) - WARMUP_MINUTES * 60_000), tz)),
+    end: at(toLocal(e.end_at, tz)),
   };
 }
 
@@ -146,7 +147,7 @@ export async function saveUpload(env: Env, code: string, raw: unknown, version?:
 
 /** 我的卡路里 on 个人信息: this year's total and every event read, newest first. */
 export async function myCalories(env: Env, m: MemberRow): Promise<MyCalories> {
-  const year = toPacific(new Date()).date.slice(0, 4);
+  const year = toLocal(new Date(), zoneOf(env)).date.slice(0, 4);
   const { results } = await env.DB.prepare(
     `SELECT e.id, e.code, e.date, e.title, e.location, c.kcal FROM calories c JOIN events e ON e.id = c.event_id
      WHERE c.member_id = ? AND e.status != 'cancelled' ORDER BY e.start_at DESC`,

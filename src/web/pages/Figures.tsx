@@ -9,13 +9,14 @@ import {
   type Spent,
   spentOn,
 } from "../../shared/figures";
-import { toPacific } from "../../shared/time";
+import { toLocal } from "../../shared/time";
 import { Load } from "../components";
 import { FIGURE_MESSAGES } from "../figureMessages";
 import { useApi } from "../hooks";
 import { addMessages, month, t, tk } from "../lang";
 import { useRally } from "../site";
 import "../figures.css";
+import { siteZone } from "../zone";
 
 /**
  * 群概况 (Ke Li 2026-12-24): a group's own Owner and admins see it in 设置 (GroupFiguresPage), the
@@ -25,7 +26,7 @@ addMessages(FIGURE_MESSAGES);
 
 export const ACTIVITY: Record<Activity, string> = { active: tk("活跃"), quiet: tk("安静"), idle: tk("久没活动") };
 
-const today = () => toPacific(new Date()).date;
+const today = () => toLocal(new Date(), siteZone()).date;
 /** Thousands with a comma: 3,460. */
 export const many = (n: number) => n.toLocaleString("en-US");
 /** "12/21", with the year when it is not this one. */

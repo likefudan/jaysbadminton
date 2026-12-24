@@ -1,12 +1,13 @@
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { type EventStatus, statusZh } from "../shared/types";
 import type { Env } from "./env";
 import { friendLabel } from "./events";
 import { ROLE_TITLE, memberRole, type RoleFields } from "./organizers";
 import { managerSql, payeeSql } from "./payees";
+import { zoneOf } from "./zone";
 
 /**
- * Every table the Owner can export, shaped for people: Chinese headers, dollars, Pacific times.
+ * Every table the Owner can export, shaped for people: Chinese headers, dollars, the group's times.
  * The same tables feed the CSV downloads and the Google Sheet. Tokens and password hashes never
  * appear here.
  */
@@ -18,9 +19,9 @@ export interface Table {
 
 type R = Record<string, any>;
 const money = (cents: number | null | undefined) => (cents == null ? "" : Math.round(cents) / 100);
-const at = (iso: string | null | undefined) => {
+const at = (iso: string | null | undefined, tz: string) => {
   if (!iso) return "";
-  const p = toPacific(iso);
+  const p = toLocal(iso, tz);
   return `${p.date} ${p.time}`;
 };
 const yes = (v: unknown) => (v ? "是" : "");
@@ -64,8 +65,8 @@ export const TABLES = {
           m.deleted_at ? "已删除" : (MEMBER_STATUS[m.status] ?? m.status),
           // As the site treats them now: an organizer counts only while the feature is on.
           ROLE_TITLE[memberRole(env, m as RoleFields)],
-          at(m.requested_at),
-          at(m.approved_at),
+          at(m.requested_at, zoneOf(env)),
+          at(m.approved_at, zoneOf(env)),
         ]),
       };
     },
@@ -107,17 +108,17 @@ export const TABLES = {
           e.number,
           e.title ?? "",
           e.date,
-          toPacific(e.start_at).time,
-          toPacific(e.end_at).time,
+          toLocal(e.start_at, zoneOf(env)).time,
+          toLocal(e.end_at, zoneOf(env)).time,
           e.location,
           e.address ?? "",
           statusZh({ status: e.status as EventStatus, noFee: e.no_fee === 1, unsettled: e.unsettled === 1 }) ??
             e.status,
           e.signed,
           ["finalized", "settled"].includes(e.status) ? e.came : "",
-          e.no_deadline ? "" : at(e.deadline_at), // 报名截止时间 off: none of its own
-          at(e.finalized_at),
-          at(e.settled_at),
+          e.no_deadline ? "" : at(e.deadline_at, zoneOf(env)), // 报名截止时间 off: none of its own
+          at(e.finalized_at, zoneOf(env)),
+          at(e.settled_at, zoneOf(env)),
           person(e.manager_name),
           person(e.payee_name),
         ]),
@@ -146,7 +147,7 @@ export const TABLES = {
           yes(r.friend_index > 0),
           r.attended ? "到场" : "未到",
           yes(r.added_by_owner),
-          at(r.created_at),
+          at(r.created_at, zoneOf(env)),
           // 带群友: who brought them and pays for them; empty when they pay for themselves.
           r.paid_by_name ?? "",
         ]),
@@ -190,7 +191,7 @@ export const TABLES = {
             s.attended_count,
             money(s.court_share_cents),
             money(s.shuttle_share_cents),
-            at(s.finalized_at),
+            at(s.finalized_at, zoneOf(env)),
           ];
         }),
       };
@@ -231,7 +232,7 @@ export const TABLES = {
           money(p.amount_paid_cents + p.refunded_cents),
           money(p.refunded_cents),
           PAY_STATUS[p.status] ?? p.status,
-          at(p.paid_at),
+          at(p.paid_at, zoneOf(env)),
           person(p.payee_name),
         ]),
       };
@@ -249,7 +250,7 @@ export const TABLES = {
         title: this.title,
         columns: ["时间", "活动编号", "日期", "成员", "金额", "方式", "Venmo 付款人", "Venmo 交易编号"],
         rows: rows.map((r) => [
-          at(r.received_at),
+          at(r.received_at, zoneOf(env)),
           r.number,
           r.date,
           r.username,
@@ -276,7 +277,7 @@ export const TABLES = {
         title: this.title,
         columns: ["收到时间", "付款人", "金额", "备注", "原因", "处理", "关联到", "Venmo 交易编号", "钱在谁的账户"],
         rows: rows.map((i) => [
-          at(i.received_at),
+          at(i.received_at, zoneOf(env)),
           i.payer_name ?? "",
           money(i.amount_cents),
           i.note ?? "",
@@ -296,7 +297,7 @@ export const TABLES = {
       return {
         title: this.title,
         columns: ["场馆", "地址", "使用次数", "最近使用"],
-        rows: rows.map((l) => [l.name, l.address ?? "", l.use_count, at(l.last_used_at)]),
+        rows: rows.map((l) => [l.name, l.address ?? "", l.use_count, at(l.last_used_at, zoneOf(env))]),
       };
     },
   },
@@ -320,7 +321,7 @@ export async function exportAll(env: Env): Promise<{ generatedAt: string; tables
     const t = await TABLES[name].build(env);
     tables[name] = { ...t, rows: t.rows.map((r) => r.map(asText)) };
   }
-  return { generatedAt: at(new Date().toISOString()), tables };
+  return { generatedAt: at(new Date().toISOString(), zoneOf(env)), tables };
 }
 
 /** CSV with a BOM so Excel opens the Chinese text correctly. */

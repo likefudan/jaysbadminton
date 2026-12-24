@@ -1,7 +1,8 @@
 import type { AttendanceDetail, AttendanceStat, AttendanceWindow, MemberAttendanceResponse } from "../shared/types";
 import { ACTIVE_DAYS, QUIET_DAYS } from "../shared/attendance";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import type { Env } from "./env";
+import { zoneOf } from "./zone";
 
 /**
  * 出勤统计 on the 成员 tab (Ke Li 2026-11-19, option A): how often each member comes, so the
@@ -20,14 +21,14 @@ export const WINDOWS: readonly AttendanceWindow[] = ["30", "90", "year", "all"];
 export const parseWindow = (v: string | undefined): AttendanceWindow =>
   WINDOWS.includes(v as AttendanceWindow) ? (v as AttendanceWindow) : "90";
 
-/** Pacific "YYYY-MM-DD" `days` before `date`. */
+/** The group's "YYYY-MM-DD" `days` before `date`. */
 export function daysBefore(date: string, days: number): string {
   const d = new Date(`${date}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() - days);
   return d.toISOString().slice(0, 10);
 }
 
-/** Whole days from `from` to `to` (both Pacific "YYYY-MM-DD"). */
+/** Whole days from `from` to `to` (both the group's "YYYY-MM-DD"). */
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 
@@ -38,9 +39,9 @@ export function windowStart(w: AttendanceWindow, today: string): string {
   return daysBefore(today, Number(w) - 1);
 }
 
-/** The day they joined, in Pacific time: approved_at, or when they applied for the oldest members. */
-const joinedOn = (m: { approved_at: string | null; requested_at: string }) =>
-  toPacific(m.approved_at ?? m.requested_at).date;
+/** The day they joined, in the group's time zone: approved_at, or when they applied for the oldest members. */
+const joinedOn = (m: { approved_at: string | null; requested_at: string }, tz: string) =>
+  toLocal(m.approved_at ?? m.requested_at, tz).date;
 
 interface HeldEvent {
   id: number;
@@ -88,8 +89,9 @@ function statFor(
   regs: Reg[],
   from: string,
   today: string,
+  tz: string,
 ): Omit<AttendanceStat, "weeks"> & { joined: string } {
-  const joined = joinedOn(m);
+  const joined = joinedOn(m, tz);
   const since = from > joined ? from : joined;
   const held = events.filter((e) => e.date >= since).length;
   let attended = 0;
@@ -141,7 +143,7 @@ function byMember(regs: Reg[]): Map<string, Reg[]> {
 
 /** Every active member's numbers for the window: GET /members/attendance. */
 export async function membersAttendance(env: Env, w: AttendanceWindow): Promise<MemberAttendanceResponse> {
-  const today = toPacific(new Date()).date;
+  const today = toLocal(new Date(), zoneOf(env)).date;
   const from = windowStart(w, today);
   const { events, regs, members } = await load(env);
   const dateOf = new Map(events.map((e) => [e.id, e.date]));
@@ -152,7 +154,7 @@ export async function membersAttendance(env: Env, w: AttendanceWindow): Promise<
     held: events.filter((e) => e.date >= from).length,
     members: members.map((m) => {
       const own = mine.get(m.id) ?? [];
-      const { joined, ...s } = statFor(m, events, dateOf, own, from, today);
+      const { joined, ...s } = statFor(m, events, dateOf, own, from, today, zoneOf(env));
       return { ...s, weeks: weeksFor(own, dateOf, joined, today) };
     }),
     thresholds: { active: ACTIVE_DAYS, quiet: QUIET_DAYS },
@@ -161,12 +163,12 @@ export async function membersAttendance(env: Env, w: AttendanceWindow): Promise<
 
 /** One member's 出勤 card: the window's numbers and the last 12 weeks. */
 export async function memberAttendance(env: Env, id: string, w: AttendanceWindow): Promise<AttendanceDetail | null> {
-  const today = toPacific(new Date()).date;
+  const today = toLocal(new Date(), zoneOf(env)).date;
   const from = windowStart(w, today);
   const { events, regs, members } = await load(env, id);
   const m = members[0];
   if (!m) return null;
   const dateOf = new Map(events.map((e) => [e.id, e.date]));
-  const { joined, ...stat } = statFor(m, events, dateOf, regs, from, today);
+  const { joined, ...stat } = statFor(m, events, dateOf, regs, from, today, zoneOf(env));
   return { ...stat, window: w, joined, weeks: weeksFor(regs, dateOf, joined, today) };
 }

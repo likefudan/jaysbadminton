@@ -1,12 +1,13 @@
 import type { AiPrices } from "../shared/ai";
 import { now } from "./db";
 import { type AiMonth, activityOf, type Figures, rising, spentOn } from "../shared/figures";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { ICON_COLORS, normalizeTheme, themeById } from "../shared/themes";
 import { type Account, allGroups, type Application, type Group, namedAs } from "./directory";
 import type { Env } from "./env";
 import { badRequest, HttpError, str } from "./http";
 import { pricesOf } from "./siteSettings";
+import { SITE_TZ } from "./zone";
 
 /*
  * 管理 in Rally (Ke Li 2026-12-24), out of the directory: what the 超级管理员 and the 审核员 see of
@@ -53,7 +54,7 @@ export async function waitingFor(db: D1Database, role: ManageRole): Promise<numb
 const readFigures = (json: string | null): Figures | null => (json ? (JSON.parse(json) as Figures) : null);
 /** A group's figures were sent when something last changed: the months of a quiet one may be behind. */
 const thisMonth = (ai: AiMonth[] | undefined) => {
-  const month = toPacific(new Date()).date.slice(0, 7);
+  const month = toLocal(new Date(), SITE_TZ).date.slice(0, 7);
   return ai?.find((m) => m.month === month)?.used ?? [];
 };
 
@@ -71,7 +72,7 @@ export function inShort(g: { figures: string | null; created_at: string }, price
   return {
     // What 群概况 says, where it is there: the directory counts those with an account only.
     ...(f && { members: f.members }),
-    activity: activityOf(f, toPacific(g.created_at).date, toPacific(new Date()).date),
+    activity: activityOf(f, toLocal(g.created_at, SITE_TZ).date, toLocal(new Date(), SITE_TZ).date),
     last: f?.last ?? null,
     next: f?.next ?? null,
     events: f?.events ?? 0,

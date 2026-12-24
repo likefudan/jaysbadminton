@@ -10,7 +10,7 @@ import {
 } from "../shared/types";
 import { checkFriendName } from "../shared/rules";
 import { checkStay } from "../shared/stay";
-import { isDate, isTime, pacificToUtc, toPacific } from "../shared/time";
+import { isDate, isTime, localToUtc, toLocal } from "../shared/time";
 import { getSettings, now, setSetting } from "./db";
 import { photoUsage } from "./ai";
 import { syncDeadline } from "./deadlines";
@@ -21,6 +21,7 @@ import { eventManager, eventPayee, lastKey, ownerId } from "./organizers";
 import { payeeName } from "./payees";
 import { deleteQueue } from "./courtQueue";
 import { restorable } from "./settleDeadline";
+import { zoneOf } from "./zone";
 
 export interface EventRow {
   id: number;
@@ -85,13 +86,13 @@ export const friendLabel = (memberName: string, index: number, name: string | nu
 export const liveStatus = (e: EventRow): EventStatus =>
   e.status === "open" && e.deadline_at <= now() ? "closed" : e.status;
 
-export function toSummary(e: EventRow, headcount: number): EventSummary {
+export function toSummary(e: EventRow, headcount: number, tz: string): EventSummary {
   return {
     id: e.id,
     code: e.code,
     date: e.date,
-    startTime: toPacific(e.start_at).time,
-    endTime: toPacific(e.end_at).time,
+    startTime: toLocal(e.start_at, tz).time,
+    endTime: toLocal(e.end_at, tz).time,
     location: e.location,
     address: e.address,
     title: e.title,
@@ -134,7 +135,7 @@ export async function summaries(env: Env, rows: EventRow[]): Promise<EventSummar
     env,
     rows.map((r) => r.id),
   );
-  return rows.map((r) => toSummary(r, counts.get(r.id) ?? 0));
+  return rows.map((r) => toSummary(r, counts.get(r.id) ?? 0, zoneOf(env)));
 }
 
 export async function roster(env: Env, eventId: number): Promise<RosterEntry[]> {
@@ -182,7 +183,7 @@ export async function detail(env: Env, e: EventRow, viewer: string | null): Prom
   const payeeLabel = await payeeName(env.DB, payee);
   const managerLabel = manager === payee ? payeeLabel : await payeeName(env.DB, manager);
   return {
-    ...toSummary(e, list.length),
+    ...toSummary(e, list.length, zoneOf(env)),
     courts: bookedCourts(e),
     roster: list,
     dunningStopped: e.dunning_stopped === 1,
@@ -296,7 +297,10 @@ export function deadlineOffset(deadlineDays: number, deadlineHours: number): num
 export const deadlineFor = (startAt: string, endAt: string, noDeadline: boolean, offsetMin: number): string =>
   noDeadline ? endAt : new Date(Date.parse(startAt) - offsetMin * 60_000).toISOString();
 
-export function validateEventInput(i: CreateEventInput): {
+export function validateEventInput(
+  i: CreateEventInput,
+  tz: string,
+): {
   startAt: string;
   endAt: string;
   deadlineAt: string;
@@ -308,8 +312,8 @@ export function validateEventInput(i: CreateEventInput): {
   if (!isTime(i.startTime) || !isTime(i.endTime)) throw badRequest("请填写开始和结束时间");
   checkVenue(i.location, i.address);
   const offsetMin = deadlineOffset(i.deadlineDays, i.deadlineHours);
-  const startAt = pacificToUtc(i.date, i.startTime);
-  let endAt = pacificToUtc(i.date, i.endTime);
+  const startAt = localToUtc(i.date, i.startTime, tz);
+  let endAt = localToUtc(i.date, i.endTime, tz);
   // An end time earlier than the start means the session runs past midnight.
   if (endAt <= startAt) endAt = new Date(Date.parse(endAt) + 86400_000).toISOString();
   const deadlineAt = deadlineFor(startAt, endAt, !!i.noDeadline, offsetMin);
@@ -397,7 +401,7 @@ export function saveVenue(
 
 /** started: it had already started (pastDays), so it was made closed and is to be kept quiet. */
 export async function createEvent(env: Env, input: CreateEventInput): Promise<{ event: EventRow; started: boolean }> {
-  const v = validateEventInput(input);
+  const v = validateEventInput(input, zoneOf(env));
   const location = input.location.trim();
   const address = input.address.trim();
   const title = cleanTitle(input.title);
@@ -757,13 +761,14 @@ export function validateFriends(raw: unknown, cap: number | null, keep = 0, gues
   return friends;
 }
 
-/** 在场时间 sent with a sign-up, checked against the event's start and end (Pacific). */
+/** 在场时间 sent with a sign-up, checked against the event's start and end (the group's time). */
 export function checkEventStay(
   e: EventRow,
   arrive: unknown,
   leave: unknown,
+  tz: string,
 ): { arrive: string | null; leave: string | null } {
-  const r = checkStay(toPacific(e.start_at).time, toPacific(e.end_at).time, arrive, leave);
+  const r = checkStay(toLocal(e.start_at, tz).time, toLocal(e.end_at, tz).time, arrive, leave);
   if (typeof r === "string") throw badRequest(r);
   return r;
 }

@@ -3,7 +3,7 @@ import { useLocation } from "preact-iso";
 import type { AiPrices } from "../../shared/ai";
 import { type Activity, type AiMonth, type Figures, type FigureUse, spentOn, type Spent } from "../../shared/figures";
 import { groupNo } from "../../shared/groupNumber";
-import { toPacific } from "../../shared/time";
+import { toLocal } from "../../shared/time";
 import { api } from "../api";
 import { ask } from "../ask";
 import { useAction } from "../components";
@@ -23,6 +23,7 @@ import {
   SiteShortcut,
 } from "./ManageSettings";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
+import { WEBSITE_TZ } from "../zone";
 
 /**
  * 管理 in Rally (Ke Li 2026-12-24), for the 超级管理员 and the 审核员: /groups/manage, and under it
@@ -83,8 +84,8 @@ function Words(props: { label: string; value: string; onInput: (v: string) => vo
 
 const people = (size: string) => (size === "1-10" ? t("10 人以下") : t("{size} 人", { size: sizeText(size) }));
 /** "12/21", with the year when it is not this one. */
-const day = (iso: string) => shortDay(toPacific(iso).date);
-const dayTime = (iso: string) => `${day(iso)} ${toPacific(iso).time}`;
+const day = (iso: string) => shortDay(toLocal(iso, WEBSITE_TZ).date);
+const dayTime = (iso: string) => `${day(iso)} ${toLocal(iso, WEBSITE_TZ).time}`;
 function waited(iso: string): string {
   const hours = Math.floor((Date.now() - Date.parse(iso)) / 3_600_000);
   if (hours < 1) return t("不到 1 小时");
@@ -914,7 +915,7 @@ function AiUse({ home }: At) {
     <Screen title={t("AI 用量")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       <Wait result={result}>
         {({ months, groups, prices }) => {
-          const now = months.find((m) => m.month === toPacific(new Date()).date.slice(0, 7));
+          const now = months.find((m) => m.month === toLocal(new Date(), WEBSITE_TZ).date.slice(0, 7));
           const spent = spentOn(now?.used ?? [], prices);
           if (!months.some((m) => m.used.length)) return <Nothing title={t("还没有用过 AI")} />;
           const uses = (Object.keys(USE) as FigureUse[])
@@ -1039,7 +1040,7 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
                 </small>
               )}
               {g.figures && <small>{lastAndNext(g.figures)}</small>}
-              <small>{t("{date} 建群", { date: fmtDay(toPacific(g.createdAt).date) })}</small>
+              <small>{t("{date} 建群", { date: fmtDay(toLocal(g.createdAt, WEBSITE_TZ).date) })}</small>
               <small>
                 {g.number != null && `${groupNo(g.number)} · `}
                 {location.host}/g/{g.slug}

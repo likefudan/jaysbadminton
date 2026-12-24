@@ -1,4 +1,4 @@
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { type BotLang, bt, botInstant, botList, usd } from "./botLang";
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
@@ -9,6 +9,7 @@ import { isStaging } from "./site";
 import { sendToOwner, sendToPayee, sendToPayeeAndOwner } from "./telegram";
 import { ROLE_TITLE, currentStaffSql, isStaff, memberRole, ownerId } from "./organizers";
 import { payeeSql } from "./payees";
+import { zoneOf } from "./zone";
 
 /**
  * Telling the Owner when the machinery itself goes wrong: a Venmo email the system could not use,
@@ -54,7 +55,7 @@ export async function emailProblemAlert(
       .bind(organizer)
       .first<{ username: string }>();
     const name = m?.username ?? organizer;
-    await once(env, SITE, `email_${outcome}:${organizer}`, toPacific(at).date, async () => {
+    await once(env, SITE, `email_${outcome}:${organizer}`, toLocal(at, zoneOf(env)).date, async () => {
       const d = await sendToPayee(env, organizer, (l) => message(l, bt(l, theirs, { name })));
       return d.ok;
     });
@@ -62,7 +63,9 @@ export async function emailProblemAlert(
   }
   const text = PROBLEMS[outcome];
   if (!text) return;
-  await once(env, SITE, `email_${outcome}`, toPacific(at).date, () => sendToOwner(env, (l) => message(l, bt(l, text))));
+  await once(env, SITE, `email_${outcome}`, toLocal(at, zoneOf(env)).date, () =>
+    sendToOwner(env, (l) => message(l, bt(l, text))),
+  );
 }
 
 /**
@@ -75,7 +78,7 @@ export async function emailProblemAlert(
  */
 export async function forwardingWatch(env: Env, at: Date, cfg: NotifySettings): Promise<void> {
   if (isStaging(env)) return; // the test site never receives forwarded Venmo mail
-  if (Number(toPacific(at).time.slice(0, 2)) !== cfg.dunningHour) return;
+  if (Number(toLocal(at, zoneOf(env)).time.slice(0, 2)) !== cfg.dunningHour) return;
   const since = new Date(at.getTime() - QUIET_DAYS * DAY).toISOString();
   const s = await getSettings(env.DB, ["venmo_username", "email_last_at"]);
   if (s.venmo_username) {
@@ -189,7 +192,7 @@ const OUTCOME_GROUPS: [string, EmailOutcome[]][] = [
 
 /** Monday at the bill-reminder hour: how the past week went and whether everything still works. */
 export async function weeklyDigest(env: Env, at: Date, cfg: NotifySettings): Promise<void> {
-  const p = toPacific(at);
+  const p = toLocal(at, zoneOf(env));
   if (!cfg.weeklyDigest || p.weekday !== 1 || Number(p.time.slice(0, 2)) !== cfg.dunningHour) return;
   await once(env, SITE, "weekly_digest", p.date, async () =>
     sendToOwner(env, async (l) => message(l, await digestText(env, at, l))),
@@ -285,13 +288,13 @@ export async function digestText(env: Env, at: Date, l: BotLang = "zh-CN"): Prom
   const sheets = await sheetsStatus(env);
 
   const lines = [
-    `📊 ${t("每周简报（{date} 起的 7 天）", { date: botInstant(l, since).replace(/ \d\d:\d\d$/, "") })}`,
+    `📊 ${t("每周简报（{date} 起的 7 天）", { date: botInstant(l, since, zoneOf(env)).replace(/ \d\d:\d\d$/, "") })}`,
     "",
   ];
   lines.push(t("活动：举办了 {n} 场", { n: played?.n ?? 0 }));
   const ownerBlock = [
     ...weekLines(l, week(owner), t("要你处理")),
-    await forwardingCheck(l, db, at, owner, s.venmo_username, s.email_last_at, t("请检查 Gmail 转发")),
+    await forwardingCheck(zoneOf(env), l, db, at, owner, s.venmo_username, s.email_last_at, t("请检查 Gmail 转发")),
   ];
   if (others.length === 0) {
     lines.push(...ownerBlock.slice(0, -1), "", ownerBlock.at(-1)!);
@@ -305,6 +308,7 @@ export async function digestText(env: Env, at: Date, l: BotLang = "zh-CN"): Prom
         t("【{title} {name} 的账户】", { title: t(current ? ROLE_TITLE[role] : "历史收款人"), name: m.username }),
         ...weekLines(l, week(m.id), current ? t("由 {name} 处理", { name: m.username }) : t("要你处理")),
         await forwardingCheck(
+          zoneOf(env),
           l,
           db,
           at,
@@ -322,7 +326,7 @@ export async function digestText(env: Env, at: Date, l: BotLang = "zh-CN"): Prom
   if (s.cron_last_error_at && s.cron_last_error_at >= since)
     checks.push(
       t("⚠️ 定时任务出过错（{at}）：{error}", {
-        at: botInstant(l, s.cron_last_error_at),
+        at: botInstant(l, s.cron_last_error_at, zoneOf(env)),
         error: s.cron_last_error ?? "",
       }),
     );
@@ -331,10 +335,10 @@ export async function digestText(env: Env, at: Date, l: BotLang = "zh-CN"): Prom
   else if (!sheets.lastSyncAt || Date.parse(sheets.lastSyncAt) < at.getTime() - 2 * DAY)
     checks.push(
       sheets.lastSyncAt
-        ? t("⚠️ Google 表格同步：最近一次在 {at}，已超过 2 天", { at: botInstant(l, sheets.lastSyncAt) })
+        ? t("⚠️ Google 表格同步：最近一次在 {at}，已超过 2 天", { at: botInstant(l, sheets.lastSyncAt, zoneOf(env)) })
         : t("⚠️ Google 表格同步：还没同步过"),
     );
-  else checks.push(t("✓ Google 表格同步：最近一次在 {at}", { at: botInstant(l, sheets.lastSyncAt) }));
+  else checks.push(t("✓ Google 表格同步：最近一次在 {at}", { at: botInstant(l, sheets.lastSyncAt, zoneOf(env)) }));
   lines.push(...checks);
   return lines.join("\n");
 }
@@ -371,6 +375,7 @@ function weekLines(l: BotLang, w: AccountWeek, reviewBy: string): string[] {
  * bills to be a few days old). `fix` is what to do about it.
  */
 async function forwardingCheck(
+  tz: string,
   l: BotLang,
   db: D1Database,
   at: Date,
@@ -391,6 +396,6 @@ async function forwardingCheck(
       .bind(payee)
       .first())
   )
-    return bt(l, "⚠️ 邮件转发：最近一封在 {at}，有欠款却很久没收到，{fix}", { at: botInstant(l, lastAt), fix });
-  return bt(l, "✓ 邮件转发：最近一封在 {at}", { at: botInstant(l, lastAt) });
+    return bt(l, "⚠️ 邮件转发：最近一封在 {at}，有欠款却很久没收到，{fix}", { at: botInstant(l, lastAt, tz), fix });
+  return bt(l, "✓ 邮件转发：最近一封在 {at}", { at: botInstant(l, lastAt, tz) });
 }

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { daysBefore } from "../src/worker/attendance";
 import { directory } from "../src/worker/directory";
 import worker from "../src/worker/index";
@@ -157,7 +157,7 @@ describe("applying to start a group, and deciding it", () => {
     const lily = await signIn("lily@example.com");
     const kevin = await signIn("kevin@example.com");
     await boss("/reviewers/add", { email: "lily@example.com" });
-    const today = toPacific(new Date()).date;
+    const today = toLocal(new Date(), DEFAULT_TZ).date;
     const used = (input: number) => [{ use: "photo", model: "claude-opus-5", input, output: 0 }];
     const [before, month] = [daysBefore(`${today.slice(0, 7)}-01`, 1).slice(0, 7), today.slice(0, 7)];
     const add = (slug: string, input: number, stopped: string | null, last: string) =>

@@ -22,6 +22,8 @@ export interface Env {
     id: string;
     slug: string;
     number?: number;
+    /** Its time zone, an IANA name; none is Pacific time (zone.ts). */
+    timeZone?: string;
     suspended?: { at: string; reason: string | null };
     oldHost?: string;
   };

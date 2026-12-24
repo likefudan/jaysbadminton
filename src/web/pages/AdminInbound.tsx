@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { dollars, usd } from "../../shared/settle";
-import { toPacific } from "../../shared/time";
+import { toLocal } from "../../shared/time";
 import type { InboundResponse, InboundRow, OpenPayment, Receipt, RefundRow } from "../../shared/types";
 import { api } from "../api";
 import { Card, Empty, Field, Load, useAction } from "../components";
@@ -9,6 +9,7 @@ import { useApi } from "../hooks";
 import { PaymentDiagnostics } from "./AdminPaymentDiagnostics";
 import { t, tx, fmtInstant } from "../i18n";
 import { ask } from "../ask";
+import { siteZone } from "../zone";
 
 /** Forwarded Venmo payments that carry our code but could not be pinned to one bill. */
 export function InboundTab(props: { base: string; owner: boolean }) {
@@ -320,9 +321,9 @@ function Refunds(props: { base: string; list: RefundRow[]; onDone: () => void })
   );
 }
 
-/** "11/4 00:44" in Pacific time; the full date with weekday is in the row's tooltip. */
+/** "11/4 00:44" in the group's time zone; the full date with weekday is in the row's tooltip. */
 function shortInstant(iso: string): string {
-  const p = toPacific(iso);
+  const p = toLocal(iso, siteZone());
   const [, m, d] = p.date.split("-");
   return `${Number(m)}/${Number(d)} ${p.time}`;
 }

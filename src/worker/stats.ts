@@ -1,5 +1,5 @@
 import { eventLength, offsetOf } from "../shared/stay";
-import { isTime, toPacific } from "../shared/time";
+import { isTime, toLocal } from "../shared/time";
 import {
   BOARD_KEYS,
   type BoardKey,
@@ -18,15 +18,16 @@ import { COUNTED_LIKE } from "./likes";
 import type { Env } from "./env";
 import type { MemberRow } from "./members";
 import { badRequest, HttpError } from "./http";
+import { zoneOf } from "./zone";
 
 /**
  * Attendance follows the Owner's 到场 marks, so only settled-up events count (finalized or
- * archived); open, closed and cancelled events never do. Years are Pacific calendar years.
+ * archived); open, closed and cancelled events never do. Years are the group's calendar years.
  */
 const COUNTED = "e.status IN ('finalized', 'settled')";
 
-/** A day as "YYYY-MM-DD" in Pacific time; periods are Pacific calendar years and months. */
-const today = () => toPacific(new Date()).date;
+/** A day as "YYYY-MM-DD" in the group's time zone; periods are the group's calendar years and months. */
+const today = (tz: string) => toLocal(new Date(), tz).date;
 
 interface Row {
   event_id: number;
@@ -107,9 +108,9 @@ function add(map: Tally, id: string, name: string | undefined, by = 1) {
  * 在场时长 in minutes, read the way 各时段人数 reads a stay: the 到/走 they picked, from the start
  * when 到 is empty or outside the event, to the end when 走 is empty or doesn't fit.
  */
-export function stayMinutes(r: Pick<Row, "start_at" | "end_at" | "arrive_at" | "leave_at">): number {
-  const start = toPacific(r.start_at).time;
-  const len = eventLength(start, toPacific(r.end_at).time);
+export function stayMinutes(r: Pick<Row, "start_at" | "end_at" | "arrive_at" | "leave_at">, tz: string): number {
+  const start = toLocal(r.start_at, tz).time;
+  const len = eventLength(start, toLocal(r.end_at, tz).time);
   let a = r.arrive_at && isTime(r.arrive_at) ? offsetOf(start, r.arrive_at) : 0;
   if (a >= len) a = 0;
   let l = r.leave_at && isTime(r.leave_at) ? offsetOf(start, r.leave_at) : len;
@@ -213,6 +214,7 @@ function tally(
   from: string,
   to: string,
   before: { from: string; to: string },
+  tz: string,
 ): Record<BoardKey, Tally> {
   const inside = (d: string) => d >= from && d <= to;
   const tallies = Object.fromEntries(BOARD_KEYS.map((k) => [k, new Map()])) as Record<BoardKey, Tally>;
@@ -225,7 +227,7 @@ function tally(
     }
     if (inside(r.date)) {
       add(tallies.attendance, r.member_id, r.username);
-      add(tallies.hours, r.member_id, r.username, stayMinutes(r));
+      add(tallies.hours, r.member_id, r.username, stayMinutes(r, tz));
     } else if (r.date >= before.from && r.date <= before.to) add(earlier, r.member_id, r.username);
   }
   // Fewer or the same come out at 0 or below, which top() leaves off the board.
@@ -275,7 +277,8 @@ const COMPARED: BoardKey[] = ["attendance", "hours", "streak", "friends"];
  * the member's 头像 unless `avatars` is false (visitors who aren't signed in).
  */
 export async function leaderboard(env: Env, opts: { avatars?: boolean } = {}): Promise<Leaderboard> {
-  const day = today();
+  const tz = zoneOf(env);
+  const day = today(tz);
   const year = day.slice(0, 4);
   const month = day.slice(0, 7);
   // 进步 compares attendance with last year; the other boards only need this year.
@@ -284,12 +287,12 @@ export async function leaderboard(env: Env, opts: { avatars?: boolean } = {}): P
     extra(env, `${year}-01-01`),
     opts.avatars === false ? undefined : avatarsById(env),
   ]);
-  const yearly = ranked(tally(all, x, `${year}-01-01`, day, previousPeriod(day, "year")), faces);
+  const yearly = ranked(tally(all, x, `${year}-01-01`, day, previousPeriod(day, "year"), tz), faces);
   // This month against the same days of last month: where each one on the board stood then.
   const last = previousPeriod(day, "month");
-  const lastMonth = tally(all, x, last.from, last.to, previousPeriod(last.to, "month"));
+  const lastMonth = tally(all, x, last.from, last.to, previousPeriod(last.to, "month"), tz);
   const monthly = ranked(
-    tally(all, x, `${month}-01`, day, last),
+    tally(all, x, `${month}-01`, day, last, tz),
     faces,
     Object.fromEntries(COMPARED.map((k) => [k, lastMonth[k]])),
   );
@@ -364,7 +367,7 @@ export async function boardSettings(env: Env): Promise<{ public: BoardKey[]; ord
  * what they noted they paid themselves (自付费用, e.g. a drop-in fee at the door).
  */
 export async function myStats(env: Env, memberId: string): Promise<MyStats> {
-  const today = toPacific(new Date()).date;
+  const today = toLocal(new Date(), zoneOf(env)).date;
   const year = today.slice(0, 4);
   const lastYear = String(Number(year) - 1);
   const sameDayLastYear = `${lastYear}${today.slice(4)}`;
@@ -465,7 +468,8 @@ export async function setExtraSpend(env: Env, memberId: string, eventId: number,
  * boards read them, the badges from all-time totals, and the members they played with most.
  */
 export async function yearReview(env: Env, memberId: string, asked?: number): Promise<YearReview> {
-  const thisYear = Number(today().slice(0, 4));
+  const tz = zoneOf(env);
+  const thisYear = Number(today(tz).slice(0, 4));
   const [mine, friends, early, queue, kcal, counted] = await env.DB.batch([
     env.DB.prepare(
       `SELECT e.id, e.date, e.start_at, e.end_at, e.location, r.arrive_at, r.leave_at
@@ -522,7 +526,7 @@ export async function yearReview(env: Env, memberId: string, asked?: number): Pr
     .bind(memberId, `${year}-%`)
     .all<{ name: string; count: number; avatar: string | null; google_picture: string | null }>();
 
-  const hours = (rows: Mine[]) => toHours(rows.reduce((t, r) => t + stayMinutes(r), 0));
+  const hours = (rows: Mine[]) => toHours(rows.reduce((t, r) => t + stayMinutes(r, tz), 0));
   const yearKcal = kcalRows.filter((r) => inYear(r.date));
 
   // 最长连续 over every counted event ever held, for the badge.

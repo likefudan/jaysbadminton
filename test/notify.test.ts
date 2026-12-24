@@ -2,7 +2,7 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { exports } from "cloudflare:workers";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { pacificToUtc } from "../src/shared/time";
+import { DEFAULT_TZ, localToUtc } from "../src/shared/time";
 import { handleEmail, recordEmailOutcome } from "../src/worker/inbound";
 import { digestText, emailProblemAlert, pruneEmailLog } from "../src/worker/health";
 import worker from "../src/worker/index";
@@ -33,7 +33,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const sent = () => calls.filter((c) => c.method === "sendMessage").map((c) => c.body.text as string);
 const connectChat = () => env.DB.prepare("INSERT INTO settings (key, value) VALUES ('telegram_chat_id', '42')").run();
-const pacific = (date: string, time: string) => new Date(pacificToUtc(date, time));
+const pacific = (date: string, time: string) => new Date(localToUtc(date, time, DEFAULT_TZ));
 
 async function webhook(text: string, chatId = 42, secret?: string) {
   return exports.default.fetch(`${ORIGIN}/api/telegram/webhook`, {

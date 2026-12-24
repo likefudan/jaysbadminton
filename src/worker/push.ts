@@ -2,7 +2,7 @@ import { readCourtMapPhotos } from "./courtMap";
 import { DurableObject } from "cloudflare:workers";
 import type { Context } from "hono";
 import { dollars } from "../shared/settle";
-import { formatDateZh, toPacific } from "../shared/time";
+import { formatDateZh, toLocal } from "../shared/time";
 import { getSettings, now } from "./db";
 import type { Env } from "./env";
 import { groupPath, objectEnv, objectName } from "./groupEnv";
@@ -13,6 +13,7 @@ import { fromBase64Url as fromB64url, toBase64Url as b64url } from "./lib/crypto
 import { eventManager, eventPayee } from "./organizers";
 import { day, venue, when } from "./eventText";
 import { payeeName } from "./payees";
+import { zoneOf } from "./zone";
 
 /**
  * 推送通知 to members' browsers (Web Push, RFC 8030/8291/8292). Members turn it on from their own
@@ -475,7 +476,7 @@ export async function pushNewEvent(env: Env, e: EventRow, creatorId: string | nu
     const manager = await eventManager(env.DB, e);
     const msg: PushMessage = {
       title: `${await payeeName(env.DB, manager)} 发起了新活动`,
-      body: `${when(e)}\n${venue(e)}${e.no_deadline ? "" : `\n报名截止：${formatDateZh(toPacific(e.deadline_at).date)} ${toPacific(e.deadline_at).time}`}`,
+      body: `${when(e, zoneOf(env))}\n${venue(e)}${e.no_deadline ? "" : `\n报名截止：${formatDateZh(toLocal(e.deadline_at, zoneOf(env)).date)} ${toLocal(e.deadline_at, zoneOf(env)).time}`}`,
       url: `/e/${e.code}`,
       tag: `event-${e.id}`,
       action: "signup",
@@ -597,12 +598,12 @@ export async function pushRosterChange(
     let body = change.added
       ? change.self
         ? friends
-          ? `${when(e)}：你和朋友 ${friends} 都在名单上了。`
-          : `${when(e)}：你在名单上了。`
-        : `${when(e)}：你的朋友 ${friends} 在名单上了。`
+          ? `${when(e, zoneOf(env))}：你和朋友 ${friends} 都在名单上了。`
+          : `${when(e, zoneOf(env))}：你在名单上了。`
+        : `${when(e, zoneOf(env))}：你的朋友 ${friends} 在名单上了。`
       : change.self
-        ? `${when(e)}：你不在名单上了。${change.left ? `你带的 ${change.left} 个朋友还在名单上。` : ""}`
-        : `${when(e)}：你的朋友 ${friends} 不在名单上了。`;
+        ? `${when(e, zoneOf(env))}：你不在名单上了。${change.left ? `你带的 ${change.left} 个朋友还在名单上。` : ""}`
+        : `${when(e, zoneOf(env))}：你的朋友 ${friends} 不在名单上了。`;
     if (e.status === "finalized") body += "账单已重新计算，点开查看。";
     return await pushTo(env, memberId, "roster", e, { title, body, url: `/e/${e.code}`, tag: `roster-${e.id}` });
   } catch (err) {
@@ -634,7 +635,9 @@ export async function pushBrought(
         : added
           ? `${by} 帮你报了名`
           : `${by} 把你移出了名单`;
-    const body = added ? `${when(e)}：你在名单上了，费用由 ${payer} 付。` : `${when(e)}：你不在名单上了。`;
+    const body = added
+      ? `${when(e, zoneOf(env))}：你在名单上了，费用由 ${payer} 付。`
+      : `${when(e, zoneOf(env))}：你不在名单上了。`;
     return await pushTo(env, guest, "roster", e, { title, body, url: `/e/${e.code}`, tag: `roster-${e.id}` });
   } catch (err) {
     console.error("push failed:", err);
@@ -648,7 +651,7 @@ export async function pushGuestLeft(env: Env, e: EventRow, bringer: string, gues
     const name = await payeeName(env.DB, guest);
     return await pushTo(env, bringer, "roster", e, {
       title: `${name} 不去了`,
-      body: `${when(e)}：${name} 不在名单上了，不用再替 ${name} 付。`,
+      body: `${when(e, zoneOf(env))}：${name} 不在名单上了，不用再替 ${name} 付。`,
       url: `/e/${e.code}`,
       tag: `roster-${e.id}`,
     });
@@ -663,7 +666,7 @@ export async function pushCancelled(env: Env, e: EventRow, actor: string | null)
   try {
     const msg: PushMessage = {
       title: `${await payeeName(env.DB, actor)} 取消了活动`,
-      body: `${when(e)}\n${venue(e)}\n活动取消了，你的报名也一并取消。`,
+      body: `${when(e, zoneOf(env))}\n${venue(e)}\n活动取消了，你的报名也一并取消。`,
       url: `/e/${e.code}`,
       // Replaces the 新活动 one if it is still showing.
       tag: `event-${e.id}`,
@@ -691,7 +694,7 @@ export async function pushRestored(env: Env, e: EventRow, actor: string | null):
   try {
     const msg: PushMessage = {
       title: `${await payeeName(env.DB, actor)} 恢复了活动`,
-      body: `${when(e)}\n${venue(e)}\n活动恢复了，你的报名还在。`,
+      body: `${when(e, zoneOf(env))}\n${venue(e)}\n活动恢复了，你的报名还在。`,
       url: `/e/${e.code}`,
       // Replaces the 取消了活动 one if it is still showing.
       tag: `event-${e.id}`,
@@ -723,7 +726,7 @@ export async function pushStarting(env: Env, e: EventRow): Promise<boolean> {
   const msg: PushMessage = {
     title: "羽毛球 10 分钟后开始",
     body: [
-      `${toPacific(e.start_at).time}–${toPacific(e.end_at).time} ${e.title || e.location}`,
+      `${toLocal(e.start_at, zoneOf(env)).time}–${toLocal(e.end_at, zoneOf(env)).time} ${e.title || e.location}`,
       ...(e.title ? [e.location] : []),
       courts.length ? `场地：${courts.join("、")} 号` : "",
     ]

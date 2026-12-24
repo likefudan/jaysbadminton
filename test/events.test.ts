@@ -2,7 +2,7 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env } from "cloudflare:workers";
 import worker from "../src/worker/index";
 import { describe, expect, it } from "vitest";
-import { pacificToUtc } from "../src/shared/time";
+import { DEFAULT_TZ, localToUtc } from "../src/shared/time";
 import {
   Client,
   approveMember,
@@ -110,7 +110,7 @@ describe("报名截止时间 off (no deadline)", () => {
     const e = await createTestEvent(ctx, { date, noDeadline: true, deadlineDays: 2, deadlineHours: 3 });
     expect(e.noDeadline).toBe(true);
     expect(e.status).toBe("open");
-    const end = Date.parse(pacificToUtc(date, "21:00"));
+    const end = Date.parse(localToUtc(date, "21:00", DEFAULT_TZ));
     expect(Date.parse(e.deadlineAt)).toBe(end);
     // The switch and the lead time both come back as last left.
     const d = (await ctx.admin.call(`${ctx.base}/events/defaults`)).data;
@@ -152,7 +152,7 @@ describe("报名截止时间 off (no deadline)", () => {
         location: e.location,
         ...extra,
       });
-    const end = Date.parse(pacificToUtc(date, "21:00"));
+    const end = Date.parse(localToUtc(date, "21:00", DEFAULT_TZ));
     // Off: open until the end.
     const off = await edit({ noDeadline: true, deadlineDays: 1, deadlineHours: 0 });
     expect(off.data).toMatchObject({ status: "open", noDeadline: true, deadlineOffsetMin: 1440 });
@@ -160,7 +160,7 @@ describe("报名截止时间 off (no deadline)", () => {
     // On again, 2 days 3 hours before the start.
     const on = await edit({ noDeadline: false, deadlineDays: 2, deadlineHours: 3 });
     expect(on.data).toMatchObject({ status: "open", noDeadline: false, deadlineOffsetMin: 2 * 1440 + 180 });
-    expect(Date.parse(on.data.deadlineAt)).toBe(Date.parse(pacificToUtc(date, "19:00")) - 51 * 3600_000);
+    expect(Date.parse(on.data.deadlineAt)).toBe(Date.parse(localToUtc(date, "19:00", DEFAULT_TZ)) - 51 * 3600_000);
     // A deadline already gone is refused rather than closing sign-up by surprise.
     const past = await edit({ noDeadline: false, deadlineDays: 14, deadlineHours: 0 });
     expect(past.data.error.message).toBe("按这个提前量算出的截止时间已经过了，请调整");

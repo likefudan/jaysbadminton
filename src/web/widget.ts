@@ -6,7 +6,7 @@
  */
 import { dollars } from "../shared/settle";
 import { weekStreak } from "../shared/streak";
-import { pacificToUtc, toPacific } from "../shared/time";
+import { localToUtc, toLocal } from "../shared/time";
 import type { HomeResponse, MeResponse, MemberProfile, MyEvent } from "../shared/types";
 // From lang.ts, not i18n.ts: nothing here may bring the browser's types into the Worker's type check (test/widget.test.ts).
 import { t, weekdayOf } from "./lang";
@@ -60,6 +60,8 @@ export function widgetSnapshot(input: {
   site: string;
   colors: [string, string];
   now: Date;
+  /** The group's time zone (zone.ts). */
+  tz: string;
   me: MeResponse;
   events: MyEvent[];
   profile: MemberProfile | null;
@@ -67,7 +69,7 @@ export function widgetSnapshot(input: {
   /** 我已报名（已截止） and the like for an event the member is on (mineStatus in events.tsx). */
   status?: (e: MyEvent) => string | undefined;
 }): WidgetSnapshot {
-  const now = toPacific(input.now);
+  const now = toLocal(input.now, input.tz);
   const ahead = (e: MyEvent) => e.date > now.date || (e.date === now.date && e.endTime > now.time);
   const mine = input.events
     .filter((e) => onIt(e) && (e.status === "open" || e.status === "closed") && ahead(e))
@@ -86,8 +88,8 @@ export function widgetSnapshot(input: {
       .slice(0, 4)
       .map((r) => [...r.name][0]?.toUpperCase() ?? ""),
     url: `${input.origin}/e/${e.code}`,
-    startsAt: pacificToUtc(e.date, e.startTime),
-    endsAt: pacificToUtc(e.date, e.endTime),
+    startsAt: localToUtc(e.date, e.startTime, input.tz),
+    endsAt: localToUtc(e.date, e.endTime, input.tz),
   });
   const events = [...mine.slice(0, 3).map((e) => one(e, true)), ...open.slice(0, 3).map((e) => one(e, false))];
 

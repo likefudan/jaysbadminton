@@ -1,11 +1,12 @@
 import { MAINTAINER_CONTACT } from "../../shared/contact";
-import { toPacific } from "../../shared/time";
+import { toLocal } from "../../shared/time";
 import { BASE } from "../base";
 import { Card, Page } from "../components";
 import { monthDay } from "../events";
 import { useApi } from "../hooks";
 import { t } from "../i18n";
 import { stoppedSince, useManyGroups, useRally, useSiteTitle } from "../site";
+import { siteZone } from "../zone";
 
 /**
  * All a stopped group shows: since when, whom to ask, and the way back to one's other groups. Why it was
@@ -25,7 +26,7 @@ export function Stopped() {
         <p>
           {since
             ? t("网站在 {date} 停用了这个群，暂时打不开。资料都留着，恢复以后可以照常使用。", {
-                date: monthDay(toPacific(since).date),
+                date: monthDay(toLocal(since, siteZone()).date),
               })
             : t("网站停用了这个群，暂时打不开。资料都留着，恢复以后可以照常使用。")}
         </p>

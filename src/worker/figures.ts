@@ -1,22 +1,24 @@
 import { type AiMonth, cityOf, FIGURE_MONTHS, FIGURE_WEEKS, type Figures, type FigureUse } from "../shared/figures";
 import { weekOf } from "../shared/streak";
-import { pacificToUtc, toPacific } from "../shared/time";
+import { localToUtc, toLocal } from "../shared/time";
 import { aiDailyCap, aiPrices } from "./ai";
 import { daysBefore } from "./attendance";
 import { now } from "./db";
 import { directory } from "./directory";
 import type { Env } from "./env";
+import { SITE_TZ, zoneOf } from "./zone";
 
 /** 群概况 out of a group's own database (shared/figures.ts). Events count as in 出勤统计 (attendance.ts). */
 export async function groupFigures(env: Env, at = new Date()): Promise<Figures> {
-  const today = toPacific(at).date;
+  const today = toLocal(at, zoneOf(env)).date;
   const recent = daysBefore(today, 29);
   // The Monday the first of the weeks begins on.
   const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
   const weeksFrom = daysBefore(today, weekday + (FIGURE_WEEKS - 1) * 7);
-  const months = lastMonths(today);
+  // The AI's months are the website's (shared/figures.ts): its budget is counted by them.
+  const months = lastMonths(toLocal(at, SITE_TZ).date);
   // Which of the months a time is in, without a row per call.
-  const bounds = months.map((m) => pacificToUtc(`${m}-01`, "00:00"));
+  const bounds = months.map((m) => localToUtc(`${m}-01`, "00:00", SITE_TZ));
   const monthOf = `(${bounds.map((_, i) => `(u.created_at >= ?${i + 1})`).join(" + ")} - 1)`;
   const [facts, held, tokens, photos, cap] = await Promise.all([
     env.DB.prepare(
@@ -97,7 +99,7 @@ export async function ownFigures(env: Env) {
     env.DB.prepare("SELECT MIN(COALESCE(approved_at, requested_at)) AS at FROM members").first<string>("at"),
   ]);
   const prices = await aiPrices(env);
-  return { figures: prices ? { ...figures, prices } : figures, since: toPacific(since ?? now()).date };
+  return { figures: prices ? { ...figures, prices } : figures, since: toLocal(since ?? now(), zoneOf(env)).date };
 }
 
 /** "2026-07" … "2026-12", this month last. */

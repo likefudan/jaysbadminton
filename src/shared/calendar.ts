@@ -1,4 +1,4 @@
-import { formatInstantZh, pacificToUtc } from "./time";
+import { formatInstantZh, localToUtc } from "./time";
 import type { EventSummary } from "./types";
 
 /** What goes into a calendar entry for an event: name, UTC times, place and a few notes. */
@@ -12,19 +12,19 @@ export interface CalendarEntry {
   url: string;
 }
 
-export function calendarEntry(e: EventSummary, origin: string): CalendarEntry {
+export function calendarEntry(e: EventSummary, origin: string, tz: string): CalendarEntry {
   const url = `${origin}/e/${e.code}`;
   const host = new URL(origin).host;
   return {
     uid: `event-${e.id}@${host}`,
     title: e.title ? `${e.title}（羽毛球）` : "羽毛球",
-    startUtc: pacificToUtc(e.date, e.startTime),
-    endUtc: pacificToUtc(e.date, e.endTime),
+    startUtc: localToUtc(e.date, e.startTime, tz),
+    endUtc: localToUtc(e.date, e.endTime, tz),
     location: e.address ? `${e.location}, ${e.address}` : e.location,
     details: [
       `场馆：${e.location}`,
       ...(e.address ? [`地址：${e.address}`] : []),
-      ...(e.noDeadline ? [] : [`报名截止：${formatInstantZh(e.deadlineAt)}`]),
+      ...(e.noDeadline ? [] : [`报名截止：${formatInstantZh(e.deadlineAt, tz)}`]),
       url,
     ].join("\n"),
     url,

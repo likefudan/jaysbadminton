@@ -51,7 +51,7 @@ import { AppBadge } from "../badge";
 import { SIGNUP_HASH, buzz } from "../native";
 import { faceHue, sportUi } from "../sport";
 import { SportHeat, SportSpend } from "../SportMe";
-import { toPacific } from "../../shared/time";
+import { toLocal } from "../../shared/time";
 import { InstallPrompt } from "../Install";
 import { PushPrompt } from "../Push";
 import { GoogleLink, Logout } from "./Account";
@@ -60,6 +60,7 @@ import { LanguageRow, LooksRow } from "../OwnSettings";
 import { LotteryCard } from "../Lottery";
 import { t, tk, tx } from "../i18n";
 import { ask } from "../ask";
+import { siteZone } from "../zone";
 
 /** On your own page a settled event shows where your bill stands, not the group's. */
 const BILL_STATUS: Record<PaymentStatus, { cls: string; label: string }> = {
@@ -217,7 +218,7 @@ export function MemberProfilePage(props: { token?: string }) {
                 {p && (
                   <SportHeat
                     activity={p.activity}
-                    today={toPacific(new Date()).date}
+                    today={toLocal(new Date(), siteZone()).date}
                     onOpen={() => setOpen("activity")}
                   />
                 )}

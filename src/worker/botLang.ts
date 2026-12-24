@@ -1,5 +1,5 @@
 import { dollars } from "../shared/settle";
-import { formatDateZh, toPacific } from "../shared/time";
+import { formatDateZh, toLocal } from "../shared/time";
 import type { Env } from "./env";
 import { BOT_MESSAGES } from "./botMessages";
 
@@ -42,9 +42,9 @@ export function botDate(l: BotLang, date: string, withYear = true): string {
   return `${withYear ? `${y}年` : ""}${m}月${d}日 ${WEEK_TW[n]}`;
 }
 
-/** "10月5日 周一 20:00" for a UTC instant, in Pacific time. */
-export function botInstant(l: BotLang, iso: string): string {
-  const p = toPacific(iso);
+/** "10月5日 周一 20:00" for a UTC instant, in the group's time zone. */
+export function botInstant(l: BotLang, iso: string, tz: string): string {
+  const p = toLocal(iso, tz);
   return `${botDate(l, p.date, false)} ${p.time}`;
 }
 

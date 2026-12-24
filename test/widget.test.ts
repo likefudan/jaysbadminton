@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HomeResponse, MeResponse, MemberProfile, MyEvent } from "../src/shared/types";
 import { widgetSnapshot } from "../src/web/widget";
+import { DEFAULT_TZ } from "../src/shared/time";
 
 const event = (over: Partial<MyEvent>): MyEvent =>
   ({
@@ -32,6 +33,7 @@ const base = {
   colors: ["#d38a6c", "#c47a5c"] as [string, string],
   // Tuesday 2026-12-15, 09:00 Pacific.
   now: new Date("2026-12-15T17:00:00Z"),
+  tz: DEFAULT_TZ,
   me: { id: "M2", username: "小明" } as MeResponse,
   profile: null,
   home: null,

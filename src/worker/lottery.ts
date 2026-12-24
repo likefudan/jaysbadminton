@@ -17,7 +17,7 @@ import {
   prizeSlots,
   sha256Hex,
 } from "../shared/lottery";
-import { isDate, isTime, pacificToUtc, toPacific } from "../shared/time";
+import { isDate, isTime, localToUtc, toLocal } from "../shared/time";
 import type { Actor } from "./access";
 import { avatarUrl } from "./avatars";
 import { type BotLang, bt, botInstant } from "./botLang";
@@ -28,6 +28,7 @@ import { message } from "./notify";
 import { payeeName } from "./payees";
 import type { PushMessage } from "./push";
 import { sendToMember, sendToOwnerAndAdmins } from "./telegram";
+import { zoneOf } from "./zone";
 
 /**
  * 抽奖 (Ke Li 2026-11-16, 百人庆祝抽奖, option C 百人头像墙): the first N members by when they were
@@ -340,7 +341,7 @@ function readExclude(body: Record<string, unknown>): string[] {
 }
 
 /** The form's fields, checked. */
-function readInput(body: Record<string, unknown>, rehearsal = false): LotteryInput {
+function readInput(body: Record<string, unknown>, tz: string, rehearsal = false): LotteryInput {
   const prizes = Array.isArray(body.prizes)
     ? (body.prizes as Record<string, unknown>[]).map((p) => ({ name: str(p?.name).trim(), count: Number(p?.count) }))
     : [];
@@ -350,7 +351,7 @@ function readInput(body: Record<string, unknown>, rehearsal = false): LotteryInp
   const date = str(body.drawDate);
   const time = str(body.drawTime);
   if (!isDate(date) || !isTime(time)) throw badRequest("请填写开奖时间");
-  const drawAt = pacificToUtc(date, time);
+  const drawAt = localToUtc(date, time, tz);
   // It starts by itself at that time: a time already past would draw at once. Any minute still to
   // come will do (Ke Li 2026-11-16: 3:02 is after 3:01).
   if (!rehearsal && Date.parse(drawAt) <= Date.now()) throw badRequest("开奖时间要在现在之后");
@@ -484,14 +485,14 @@ async function queuePush(env: Env, msg: PushMessage, only?: string[]): Promise<n
 
 const LOTTERY_URL = "/me?lottery=1";
 const prizeLine = (prizes: LotteryPrize[]) => prizes.map((p) => `${p.name} ×${p.count}`).join("、");
-const whenZh = (iso: string) => {
-  const p = toPacific(iso);
+const whenZh = (iso: string, tz: string) => {
+  const p = toLocal(iso, tz);
   return `${Number(p.date.slice(5, 7))}月${Number(p.date.slice(8))}日 ${p.time}`;
 };
 
 /** 公布抽奖: locks the first N, makes the seed, tells everyone. */
 export async function createLottery(env: Env, actor: Actor, body: Record<string, unknown>): Promise<LotteryRow> {
-  const input = readInput(body);
+  const input = readInput(body, zoneOf(env));
   const seed = newSeed();
   const at = now();
   const row = await env.DB.prepare(
@@ -538,7 +539,7 @@ export async function createLottery(env: Env, actor: Actor, body: Record<string,
   }
   await queuePush(env, {
     title: `🎉 ${input.title}`,
-    body: `前 ${input.poolSize} 名入群的球友参加，${whenZh(input.drawAt)} 开奖\n奖品：${prizeLine(input.prizes)}`,
+    body: `前 ${input.poolSize} 名入群的球友参加，${whenZh(input.drawAt, zoneOf(env))} 开奖\n奖品：${prizeLine(input.prizes)}`,
     url: LOTTERY_URL,
     tag: `lottery-${row.id}`,
   });
@@ -551,7 +552,7 @@ export async function editLottery(env: Env, id: number, body: Record<string, unk
   if (l.status !== "open") throw statusError();
   if (l.locked) throw lockedError();
   if (started(l)) throw startedError();
-  const input = readInput({ ...body, poolSize: l.pool_size });
+  const input = readInput({ ...body, poolSize: l.pool_size }, zoneOf(env));
   const entries = await env.DB.prepare("SELECT COUNT(*) AS n FROM lottery_entries WHERE lottery_id = ?")
     .bind(id)
     .first<{ n: number }>();
@@ -780,7 +781,7 @@ export async function remindLottery(env: Env, at = Date.now()): Promise<boolean>
   if (!claimed.meta.changes) return false;
   await queuePush(env, {
     title: `⏰ ${l.title} 快开奖了`,
-    body: `${toPacific(l.draw_at).time} 开奖，打开看看你在墙上的位置`,
+    body: `${toLocal(l.draw_at, zoneOf(env)).time} 开奖，打开看看你在墙上的位置`,
     url: LOTTERY_URL,
     tag: `lottery-${l.id}`,
   });
@@ -789,7 +790,7 @@ export async function remindLottery(env: Env, at = Date.now()): Promise<boolean>
       lang,
       bt(lang, "「{title}」{time} 倒计时结束自动开奖，大家的手机会一起看。", {
         title: l.title,
-        time: botInstant(lang, l.draw_at),
+        time: botInstant(lang, l.draw_at, zoneOf(env)),
       }),
     ),
   );
@@ -817,7 +818,7 @@ async function rehearsalDraw(env: Env, actor: Actor, body: Record<string, unknow
   const at = Date.now();
   const input = l
     ? { title: l.title, poolSize: l.pool_size, prizes: prizesOf(l), drawAt: l.draw_at, exclude: [] }
-    : readInput(body, true);
+    : readInput(body, zoneOf(env), true);
   const off = new Set(input.exclude);
   const first = l ? [] : await previewEntries(env, input.poolSize);
   const entries = l ? await lockedEntries(env, l, at) : first.filter((e) => !off.has(e.id));

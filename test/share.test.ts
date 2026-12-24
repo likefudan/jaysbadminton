@@ -4,6 +4,7 @@ import { calendarEntry, googleCalendarUrl, icsFile } from "../src/shared/calenda
 import type { EventSummary } from "../src/shared/types";
 import { eventMeta, homeMeta, withShareMeta } from "../src/worker/share";
 import { Client, ORIGIN, createTestEvent, googleJoin, request, setUpAdmin } from "./helpers";
+import { DEFAULT_TZ } from "../src/shared/time";
 
 const get = (path: string) => exports.default.fetch(`${ORIGIN}${path}`);
 const SHELL = `<!doctype html><html><head><title>Jay's 羽毛球</title>
@@ -70,7 +71,7 @@ describe("加入日历", () => {
     noFee: false,
     unsettled: false,
   };
-  const entry = calendarEntry(e, "https://jaysbadminton.llmat.dev");
+  const entry = calendarEntry(e, "https://jaysbadminton.llmat.dev", DEFAULT_TZ);
 
   it("puts time (Pacific → UTC), venue and address into an .ics file", () => {
     const ics = icsFile(entry, new Date("2026-10-01T00:00:00Z"));

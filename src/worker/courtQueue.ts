@@ -14,7 +14,7 @@ import {
   queueChain,
   replacedBy,
 } from "../shared/courtQueue";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { photoEnabled } from "./courtPhoto";
 import { getSettings, now } from "./db";
 import type { Env } from "./env";
@@ -48,11 +48,11 @@ export async function queueAlways(env: Env): Promise<boolean> {
 
 /**
  * Whether the event card carries the queue (Ke Li 2026-11-12): only from the event's own day
- * (Pacific) on, so cards of events days away stay short; `always` is the setting above, for trying
+ * (the group's time) on, so cards of events days away stay short; `always` is the setting above, for trying
  * the queue out on any day. Entering courts isn't tied to this, only what the card shows.
  */
-export const queueOnCard = (e: EventRow, always: boolean, at = now()): boolean =>
-  queueLive(e, at) && (always || toPacific(at).date >= toPacific(e.start_at).date);
+export const queueOnCard = (e: EventRow, always: boolean, tz: string, at = now()): boolean =>
+  queueLive(e, at) && (always || toLocal(at, tz).date >= toLocal(e.start_at, tz).date);
 
 /** 空闲账号提醒's threshold in % (设置 › 高级设置); 0 = off. */
 export async function idleAlertPct(env: Env): Promise<number> {

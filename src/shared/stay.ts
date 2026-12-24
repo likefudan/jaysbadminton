@@ -1,6 +1,6 @@
 /**
  * 在场时间 (Ke Li 2026-11-06): when signing up, a member may say when they arrive (到) and leave
- * (走), both optional, but 走 only together with 到. Times are Pacific HH:MM on a 15-minute grid
+ * (走), both optional, but 走 only together with 到. Times are the group's HH:MM on a 15-minute grid
  * counted from the event's start, inside its start–end range. Events that run past midnight work
  * by counting minutes from the start. The fee split doesn't use them (Ke Li).
  */

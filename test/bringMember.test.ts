@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { Client, approveMember, createTestEvent, expire, setUpAdmin } from "./helpers";
 
 // 带群友 (Ke Li 2026-10-24): a member brings another member and pays for them. The brought member
@@ -156,7 +156,7 @@ describe("带群友", () => {
     const s = await setUp();
     await signup(s, s.ke, { friends: ["小王"], guests: [s.arturo.id] });
     await env.DB.prepare("UPDATE events SET status = 'settled', date = ? WHERE id = ?")
-      .bind(toPacific(new Date()).date, s.e.id)
+      .bind(toLocal(new Date(), DEFAULT_TZ).date, s.e.id)
       .run();
     const leaderboard = (await s.admin.call(`${s.base}/leaderboard`)).data.board;
     expect(leaderboard.attendance.map((r: { name: string }) => r.name).sort()).toEqual(["Ke", "arturo"]);

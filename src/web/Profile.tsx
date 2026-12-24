@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import type { ComponentChildren } from "preact";
 import type { ActivityDay, MeResponse, MemberProfile } from "../shared/types";
 import { checkNickname, checkUsername } from "../shared/rules";
@@ -12,6 +12,7 @@ import { PrivacyRow } from "./Privacy";
 import { useManyGroups, useRally } from "./site";
 import { SportRow } from "./SportShell";
 import { fmtDate, fmtDay, month, t, tk, tm, tx } from "./i18n";
+import { siteZone } from "./zone";
 
 const STATUS_LABEL: Record<ActivityDay["status"], string> = {
   done: tk("已参加"),
@@ -20,9 +21,9 @@ const STATUS_LABEL: Record<ActivityDay["status"], string> = {
 };
 const WEEKDAY_LABELS = ["", tk("一"), "", tk("三"), "", tk("五"), ""];
 
-/** "2026年3月14日 19:05" in Pacific time. */
+/** "2026年3月14日 19:05" in the group's time zone. */
 function formatJoined(iso: string): string {
-  const p = toPacific(iso);
+  const p = toLocal(iso, siteZone());
   return `${fmtDay(p.date)} ${p.time}`;
 }
 
@@ -44,7 +45,7 @@ function cellStatus(list: ActivityDay[]): ActivityDay["status"] {
  * the last event already signed up for. Tapping a coloured day shows what it was.
  */
 export function Heatmap(props: { activity: ActivityDay[]; summary?: boolean }) {
-  const today = toPacific(new Date()).date;
+  const today = toLocal(new Date(), siteZone()).date;
   const byDate = new Map<string, ActivityDay[]>();
   for (const a of props.activity) byDate.set(a.date, [...(byDate.get(a.date) ?? []), a]);
   const last = props.activity.reduce((max, a) => (a.date > max ? a.date : max), today);
@@ -240,7 +241,7 @@ export const memberNumber = (id: string) => Number.parseInt(id.slice(1), 10);
  * next to it (the map itself goes a year back).
  */
 export function activityCounts(activity: ActivityDay[]) {
-  const year = toPacific(new Date()).date.slice(0, 4);
+  const year = toLocal(new Date(), siteZone()).date.slice(0, 4);
   const mine = activity.filter((a) => a.date.startsWith(year));
   return { done: countOf(mine, "done"), absent: countOf(mine, "absent") };
 }
@@ -300,7 +301,13 @@ export function AccountList(props: {
           )}
         />
       )}
-      {p && <InfoRow icon={<CalendarDayIcon />} label={t("入群时间")} value={fmtDay(toPacific(p.joinedAt).date)} />}
+      {p && (
+        <InfoRow
+          icon={<CalendarDayIcon />}
+          label={t("入群时间")}
+          value={fmtDay(toLocal(p.joinedAt, siteZone()).date)}
+        />
+      )}
       {/* The member number: given once and never reused (Ke Li 2026-11-17). Never the raw M037. */}
       {p && <InfoRow icon={<IdIcon />} label={t("入群编号")} value={t("第 {n} 号", { n: memberNumber(p.id) })} />}
     </section>

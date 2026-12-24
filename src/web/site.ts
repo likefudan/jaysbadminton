@@ -4,12 +4,14 @@ import { DEFAULT_THEME, isTheme, normalizeTheme, themeById, type ThemeId } from 
 import { DEFAULT_GLASS, type AppNames, appNameFor, normalizeGlass } from "../shared/rules";
 import { api } from "./api";
 import { chosenLang, listeners as langListeners } from "./lang";
+import { setSiteZone } from "./zone";
 
 // The site title and default appearance are admin settings, fetched once per page load and shared
 // by every page. Each visitor may also pick their own appearance and light/dark mode; that choice
 // lives only in this browser. index.html applies the cached values before anything renders.
 const TITLE_KEY = ownKey("site-title");
 const APP_NAME_KEY = ownKey("app-name");
+const ZONE_KEY = ownKey("time-zone");
 const SITE_THEME_KEY = ownKey("site-theme");
 const SITE_GLASS_KEY = ownKey("site-glass");
 // One's own look is the same in Rally and in every group (Ke Li 2026-12-24): not kept per group.
@@ -34,6 +36,9 @@ function write(key: string, value: string) {
     // Private mode or blocked storage: the value still applies for this visit.
   }
 }
+
+// The group's time zone as last answered, so that the first page drawn shows its clock (zone.ts).
+setSiteZone(read(ZONE_KEY, ""));
 
 let current = read(TITLE_KEY, DEFAULT);
 const listeners = new Set<(t: string) => void>();
@@ -81,9 +86,15 @@ function load() {
       rally?: boolean;
       stopped?: boolean;
       stoppedAt?: string;
+      timeZone?: string;
     }>("/api/public/site")
       .then((r) => {
         setSiteTitle(r.title);
+        // Kept only where it is not Pacific time.
+        write(
+          ZONE_KEY,
+          r.timeZone && setSiteZone(r.timeZone) === r.timeZone ? r.timeZone : (setSiteZone(undefined), ""),
+        );
         setAppNames(r.appNames ?? null);
         setSiteTheme(r.theme);
         setSiteGlass(r.glass);

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { pacificToUtc } from "../src/shared/time";
+import { DEFAULT_TZ, localToUtc } from "../src/shared/time";
 import { runScheduled } from "../src/worker/notify";
 import { archiveUnsettled } from "../src/worker/settleDeadline";
 import { Client, billingScenario, createTestEvent, setUpAdmin } from "./helpers";
@@ -114,7 +114,7 @@ describe("结算期限", () => {
   it("warns in the reminder when less than 2 hours are left", async () => {
     const s = await billingScenario();
     await connectChat();
-    const noon = new Date(pacificToUtc(s.e.date, "12:00")).getTime();
+    const noon = new Date(localToUtc(s.e.date, "12:00", DEFAULT_TZ)).getTime();
     await env.DB.prepare(
       "UPDATE events SET status = 'closed', end_at = ?, created_at = '2026-01-01T00:00:00Z' WHERE id = ?",
     )

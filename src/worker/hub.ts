@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { APPLE_PREFIX } from "./appleTokens";
 import { directory, groupsOf, lastApplication, runs } from "./directory";
 import type { Env } from "./env";
@@ -10,6 +10,7 @@ import { groupColor, manageRole, waitingFor } from "./manage";
 import type { MemberRow } from "./members";
 import { memberRole } from "./organizers";
 import { siteTitle } from "./site";
+import { zoneOf } from "./zone";
 
 /**
  * What the 总入口 (Ke Li 2026-11-17: one entry, later one app, for every group) may ask a group's
@@ -153,9 +154,9 @@ export async function hubAnswer(
     },
     events: (events!.results as Row[]).map((e) => ({
       code: e.code,
-      date: toPacific(e.start_at).date,
-      startTime: toPacific(e.start_at).time,
-      endTime: toPacific(e.end_at).time,
+      date: toLocal(e.start_at, zoneOf(env)).date,
+      startTime: toLocal(e.start_at, zoneOf(env)).time,
+      endTime: toLocal(e.end_at, zoneOf(env)).time,
       location: e.location,
       title: e.title,
       status: e.status,

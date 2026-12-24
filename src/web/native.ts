@@ -8,6 +8,7 @@ import { full, herePath, SITE } from "./base";
 import { api } from "./api";
 import { tk } from "./i18n";
 import { chosenLang, listeners as langListeners } from "./lang";
+import { siteZone } from "./zone";
 
 type Plugin = Record<string, ((options?: object) => Promise<unknown>) | undefined>;
 type Capacitor = { isNativePlatform?: () => boolean; getPlatform?: () => string; Plugins?: Record<string, Plugin> };
@@ -397,14 +398,14 @@ export async function appLinkApple(): Promise<void> {
 export const appReadsHealth = () => !!plugin("Calories")?.read;
 
 /**
- * The active energy between two Pacific times ("YYYY-MM-DD HH:mm", as the site gives them to the
+ * The active energy between two times in the group's zone ("YYYY-MM-DD HH:mm", as the site gives them to the
  * Shortcut), read from Apple Health by the app (ios-app CaloriesPlugin). The first time, iOS asks.
  */
 export async function appReadCalories(start: string, end: string): Promise<number> {
   const p = plugin("Calories");
   if (!p?.read) throw new Error("no Health in this app");
   try {
-    const r = (await p.read({ start, end, timeZone: "America/Los_Angeles" })) as { kcal?: number };
+    const r = (await p.read({ start, end, timeZone: siteZone() })) as { kcal?: number };
     if (typeof r?.kcal === "number") return r.kcal;
   } catch {
     // Health not available or not allowed: said below.

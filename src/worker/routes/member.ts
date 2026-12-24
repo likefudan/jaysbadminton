@@ -62,6 +62,7 @@ import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
 import { eventLikes, justPlayed, likeCounts, likeOpen, likeSettings, likeSummary, setLike } from "../likes";
+import { zoneOf } from "../zone";
 import {
   calorieReadDays,
   caloriesOf,
@@ -464,7 +465,7 @@ async function myEvents(
         roster: names,
         // 球场排队: for everyone playing (friends' hosts too) and whoever runs it.
         queue:
-          (onIt || runs) && queueOnCard(row, always)
+          (onIt || runs) && queueOnCard(row, always, zoneOf(env))
             ? await queueInfo(env, row, m.id, managesQueue(env, m), runs || memberRole(env, m) !== "member")
             : null,
         courts: onIt || runs ? bookedCourts(row) : [],
@@ -537,7 +538,9 @@ memberRoutes.post("/:token/events/:id/signup", async (c) => {
   );
   // 在场时间: left out by a page from before it, they keep what they had.
   const stay =
-    body.arrive === undefined && body.leave === undefined ? null : checkEventStay(e, body.arrive, body.leave);
+    body.arrive === undefined && body.leave === undefined
+      ? null
+      : checkEventStay(e, body.arrive, body.leave, zoneOf(c.env));
   const { added, removed, missed } = await setSignup(c.env, e.id, m.id, friends, false, guests);
   if (stay) await setStay(c.env, e.id, m.id, stay);
   const pushed = await Promise.all([

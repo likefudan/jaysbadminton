@@ -1,12 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
 import { type CourtMapPastVenue, type CourtMapVenue, courtMapPlace } from "../../shared/courtMap";
-import { toPacific } from "../../shared/time";
+import { toLocal } from "../../shared/time";
 import { AddressInput } from "../AddressInput";
 import { Field, Load, SettingRow } from "../components";
 import { CourtMapManager } from "../CourtMap";
 import { Panel } from "../Panel";
 import { useApi } from "../hooks";
 import { fmtDay, t } from "../i18n";
+import { siteZone } from "../zone";
 
 /**
  * 设置 → 球场图 (Ke Li 2026-11-15: 在设置里管理，活动卡片上只是用来看): the venues we play at, one
@@ -99,7 +100,7 @@ export function CourtMapsPage(props: { base: string }) {
                             : v.map
                               ? t("{n} 片 · {day}", {
                                   n: v.map.items.filter((i) => i.kind === "court").length,
-                                  day: v.updatedAt ? fmtDay(toPacific(v.updatedAt).date) : "",
+                                  day: v.updatedAt ? fmtDay(toLocal(v.updatedAt, siteZone()).date) : "",
                                 })
                               : t("未添加")
                     }
