@@ -234,6 +234,7 @@ One Cloudflare Worker per site serves the single-page app and the JSON API, rece
 - Load a decrypted backup into a new, empty D1 database (photos make some rows longer than D1's 100 KB limit per statement; `split-sql.mjs` rewrites those rows in pieces and checks the result holds the same data):
   `node scripts/split-sql.mjs FILE.sql FILE.import.sql && npx wrangler d1 execute NEW_DATABASE --remote --file FILE.import.sql`
 - The test site's data is in Durable Objects instead of D1. They write an encrypted backup into the R2 bucket `jaysbadminton-staging-groups` every week (kept 90 days), and Cloudflare keeps every change for 30 days. The workflow **Group backups** makes one, restores one, or goes back to a moment; every week it rehearses both on a copy. `scripts/open-group-backup.mjs` opens a file on your own computer.
+- A release of the website of all groups first rehearses the upgrade: `scripts/rehearse-upgrade.mjs` brings the groups' newest backups back on a local server running the new code, so a migration that fails on real rows stops the release before anything changes.
 
 ### Rollback limits
 A rollback replaces the code but does not undo migrations, and old code does not understand data from migrations it doesn't have. So a site can only go back to a version whose `migrations/` folder contains every migration its database has run. Two exceptions:
