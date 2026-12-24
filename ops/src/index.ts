@@ -291,7 +291,7 @@ export default {
     if (path === "/app.js") return respond(APP_JS, { type: "text/javascript; charset=utf-8" });
     if (path === "/app.css") return respond(APP_CSS, { type: "text/css; charset=utf-8" });
     if (path === "/hub.css") return respond(HUB_CSS, { type: "text/css; charset=utf-8" });
-    if (path === "/health") return json({ ok: true });
+    if (path === "/health") return json(env.APP_VERSION ? { ok: true, version: env.APP_VERSION } : { ok: true });
     const lang = langOf(req);
     if (here.release) {
       if (path === RELEASE || path === "/dev") return redirect("/");

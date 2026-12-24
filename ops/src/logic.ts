@@ -13,6 +13,8 @@ export interface Env {
   /** "1" once it is only there: its old address then forwards and has none of its API. */
   RELEASE_MOVED?: string;
   GITHUB_REPO: string;
+  /** The release this Worker came from: set only when Rally is deployed by a release (rally-config.mjs). */
+  APP_VERSION?: string;
   MAIN_SITE_DOMAIN: string;
   /** "1": Jay's group moved to the website of all groups, and its old site is neither released nor asked. */
   MAIN_SITE_MOVED?: string;

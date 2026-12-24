@@ -754,6 +754,12 @@ describe("总入口: the groups and events of whoever signs in", () => {
     const back = await call("/lang/en", { headers: { Referer: "https://badminton.llmat.dev/me" } });
     expect(back.headers.get("Location")).toBe("/me");
     expect((await call("/hub.css")).headers.get("Content-Type")).toContain("text/css");
+    // Rally deployed by a release says which (the release smoke test reads it).
+    expect(await (await call("/health")).json()).toEqual({ ok: true });
+    expect(await (await call("/health", {}, { ...ENV, APP_VERSION: "v2026.12.24" })).json()).toEqual({
+      ok: true,
+      version: "v2026.12.24",
+    });
   });
 
   it("signs each question for one site only, with a key the sites can check", async () => {

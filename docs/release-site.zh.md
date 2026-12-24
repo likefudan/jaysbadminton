@@ -1,10 +1,14 @@
-# 总入口和发布管理网站 badminton.llmat.dev
+# 总入口 Rally 和发布管理网站
 
-从 2026-11-17 起，https://badminton.llmat.dev 的首页是所有群的**总入口**：任何人用 Google 登录后，看到这个账号加入的群和近期活动，点进去是各群自己的网站。各群站点照常独立运行、独立登录，总入口只是向它们问「这个账号是不是你的成员」（站点的 `GET /api/hub/me`，设置了 `HUB_ORIGIN` 的站点才回答；现在只有测试站打开）。
+https://badminton.llmat.dev 的首页是所有群的总入口 **Rally**：任何人用 Google 登录后，看到这个账号加入的群和近期活动（底部导航：我的群 / 活动 / 我的）。
 
-发布管理网站（站点管理 / Release Service）搬到了**开发者设置**里：首页右上角「开发者设置」。下面说的都是它。
+**发布管理网站**（站点管理 / Release Service）只在自己的网址 https://badminton-release.llmat.dev ，Rally 上没有入口，它也不链接回 Rally。下面说的都是它。
 
-它有自己的网址 https://badminton-release.llmat.dev （2026-12-23 搬过去），这样以后各群的页面放到 badminton.llmat.dev/g/ 下面时，碰不到发布功能。旧网址只会跳转到新网址，不再回答发布的接口；要临时退回，把 `ops/wrangler.jsonc` 的 `RELEASE_MOVED` 改成 `"0"`。
+两者是同一份代码（`ops/`），但从 2026-12-24 起是两个 Worker（Ke Li：「rally需要发布」「发布网站用独立的」）：
+
+- 发布管理网站 = `jaysbadminton-ops`（`ops/wrangler.jsonc`），合并到 main 时自动部署（CI 的 `deploy-ops`）。它自己不能靠自己发布，所以不跟着正式版走。
+- Rally = `jaysbadminton-rally`（`scripts/rally-config.mjs` 从上面的配置生成 `ops/wrangler.rally.json`），**跟着站点 `groups`（Rally 羽毛球，同一个网址）一起发布**：在发布网站上发布 `groups` 时，CI 先发各群的网站，再发 Rally，然后检查 `https://badminton.llmat.dev/health` 报的版本。它挂在路由 `badminton.llmat.dev/*` 上，排在 `jaysbadminton-ops` 的自定义域名前面（自定义域名留着，是这个网址的 DNS 记录，不能删）；各群网站更具体的路由（`/g/*` 等）又排在 Rally 前面。用户名单、各群信任的签名密钥、App 的退出记录都在 `jaysbadminton-ops` 的 Durable Object `OpsUsers` 里，Rally 通过 `script_name` 用同一个，不搬数据。
+- Rally 第一次发布之前，badminton.llmat.dev 仍由 `jaysbadminton-ops` 回答（也就是 main 上的代码）。第一次发布后网页上的登录要重新登一次（Rally 有自己的 `OPS_SESSION_KEY`），App 不受影响。
 
 用手机或电脑打开 https://badminton-release.llmat.dev ，用 Google 登录。GitHub secret `OPS_EMAIL` 里的邮箱是超级管理员（Ke Li），什么都能做。
 
@@ -20,7 +24,7 @@
 - **各站点**：每个站点正在跑的版本（读它的 `/api/health`）、能不能打开、落后几个版本。「升到最新」把最新版本发到这个站点；「更换版本」可以选别的版本，包括回滚。早于这个站点数据库迁移的版本会锁住（要先恢复备份，见 README「回滚的限制」）；只加新表、旧版本不读的迁移列在 `scripts/rollback-safe-migrations.json` 里，不会锁，回到旧版本时 Release 先把它们放到一边，下次升级再执行一次，CI 部署前还会再检查一次。换到已有的版本不再重跑测试（它当初在 main 上通过了）。`v2026.11.09` 和更早的版本太旧，不能在这里换（见 README「回滚」）。站点还没用新流程发布过时显示「版本未知」，发布一次之后就有了。
 - **最近的部署**：每次部署到了哪些站点，点开看 GitHub 上的运行记录。有站点失败时，每个站点后面各有 ✓ 或 ✗。
 
-每个按钮做的事和在 GitHub → Actions → Release 里手动运行完全一样：先备份每个选中站点的数据库，再迁移、部署、冒烟测试、发更新通知。代码在 `ops/`，合并到 main 时自动部署（CI 的 `deploy-ops`），它不跟着正式版发布走；它部署失败不会挡住正式站发布，开发者的 Telegram 群会收到一条提醒。
+每个按钮做的事和在 GitHub → Actions → Release 里手动运行完全一样：先备份每个选中站点的数据库，再迁移、部署、冒烟测试、发更新通知。代码在 `ops/`，发布管理网站合并到 main 时自动部署（CI 的 `deploy-ops`），它不跟着正式版发布走（Rally 跟着 `groups` 发布，见上）；它部署失败不会挡住正式站发布，开发者的 Telegram 群会收到一条提醒。
 
 ## 第一次设置（只做一次）
 
