@@ -854,3 +854,16 @@ html:has(.rl-night) body {
 .rl-card > .rl-pick + .field {
   margin-top: 12px;
 }
+.rl-test {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 14px;
+  z-index: 60;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #8a63d2;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  font-style: normal;
+}

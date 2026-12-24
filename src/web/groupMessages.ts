@@ -406,4 +406,5 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "{who} 改了 AI 上限": { tw: "{who} 改了 AI 上限", en: "{who} changed the AI limit" },
   "{who} 改了 AI 预算": { tw: "{who} 改了 AI 預算", en: "{who} changed the AI budget" },
   "{who} 改了「{name}」的 AI 上限": { tw: "{who} 改了「{name}」的 AI 上限", en: "{who} changed {name}'s AI limit" },
+  测试站: { tw: "測試站", en: "Test site" },
 };

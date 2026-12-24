@@ -98,12 +98,19 @@ export function Groups(props: { page?: string }) {
       <Apply
         me={me}
         onDone={() => {
+          // Beside Rally its 我的 shows the application waiting.
+          if (me.rally) return location.replace("/me");
           reload();
           route("/groups", true);
         }}
       />
     );
   if (props.page === "create") return <Create me={me} />;
+  // Beside Rally its first page is 我的群: this one would be the same again (Ke Li 2026-12-24).
+  if (me.rally) {
+    location.replace("/");
+    return null;
+  }
   return <MyGroups me={me} />;
 }
 

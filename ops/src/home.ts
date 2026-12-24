@@ -167,13 +167,18 @@ export function homePage(o: {
       `<p class="sect">${t("我要建群")}</p><div class="list"><a class="row" href="${at(o.start + to)}"><span><b>${esc(
         title,
       )}</b><small>${esc(sub)}</small></span>${end}</a></div>`;
+    // Nothing to open while it waits.
+    const waits = (title: string, sub: string) =>
+      `<p class="sect">${t("我要建群")}</p><div class="list"><div class="row"><span><b>${esc(
+        title,
+      )}</b><small>${esc(sub)}</small></span></div></div>`;
     const chev = `<i class="chev">›</i>`;
     const start = !o.start
       ? ""
       : a?.status === "approved"
         ? own("/create", a.name, t("申请已通过，现在可以建群"), `<span class="do">${t("去建群")}</span>`)
         : a?.status === "pending"
-          ? own("", a.name, t("申请审核中，有结果会发邮件告诉你"), chev)
+          ? waits(a.name, t("申请审核中，有结果会发邮件告诉你"))
           : own(
               "/apply",
               t("申请创建群"),
@@ -257,9 +262,15 @@ ${legal}</main>`,
         : `<small class="later">${t("最近没有活动。")}</small>`
     }${who}<span class="chips">${m.pending ? `<span class="pill">${t("等待审核")}</span>` : ""}${owe}${manage}</span></div>`;
   };
-  const add = o.start
-    ? `<a class="tile add" href="${at(o.start)}"><span class="plus">+</span>${t("申请创建群")}</a>`
-    : "";
+  // Straight to the form (Ke Li 2026-12-24: the page between only had the same button again). One waiting
+  // is under 我的; one approved goes on to making the group.
+  const applied = o.application?.status;
+  const add =
+    !o.start || applied === "pending"
+      ? ""
+      : applied === "approved"
+        ? `<a class="tile add" href="${at(`${o.start}/create`)}"><span class="plus">+</span>${t("去建群")}</a>`
+        : `<a class="tile add" href="${at(`${o.start}/apply`)}"><span class="plus">+</span>${t("申请创建群")}</a>`;
   const bills = o.groups
     .filter((g) => g.member.unpaidCents > 0)
     .map(

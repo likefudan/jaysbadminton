@@ -821,7 +821,7 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(page).toContain('href="/enter?to=%2Fg%2Fsv-weekend%2Fme"');
     expect(page).toContain("t-ocean");
     expect(page).not.toContain("Evil");
-    expect(page).toContain('href="/enter?to=%2Fgroups"');
+    expect(page).toContain('href="/enter?to=%2Fgroups%2Fapply"');
     // An older release of that website can't open them signed in: plain links.
     enter = undefined;
     const older = await (await as("member@x.com", "/")).text();
@@ -860,9 +860,14 @@ describe("总入口: the groups and events of whoever signs in", () => {
     const me = await (await as("member@x.com", "/me")).text();
     expect(me).toContain("&lt;b&gt;周末&lt;/b&gt;");
     expect(me).toContain('href="/enter?to=%2Fgroups%2Fcreate"');
+    // The tile on 我的群 goes straight on too, not to a page with the same button again.
+    expect(await (await as("member@x.com", "/")).text()).toContain(
+      'class="tile add" href="/enter?to=%2Fgroups%2Fcreate"',
+    );
     said = { manage: { waiting: "many" }, application: { name: "周末", status: "pending" } };
     const waiting = await (await as("member@x.com", "/me")).text();
     expect(waiting).toContain("申请审核中");
+    expect(await (await as("member@x.com", "/")).text()).not.toContain("tile add");
     expect(waiting).toContain(manage);
     expect(waiting).not.toContain("dotn");
   });

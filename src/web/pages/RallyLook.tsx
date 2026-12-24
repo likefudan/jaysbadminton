@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tm } from "../lang";
+import { useStaging } from "../site";
 import "../rally.css";
 
 /**
@@ -92,6 +93,7 @@ export function Screen(props: {
   children: ComponentChildren;
 }) {
   const dark = useDark();
+  const test = useStaging();
   // The language chosen in Rally, without changing what this browser keeps for the groups' pages.
   useEffect(() => {
     const lang = cookie("ops-lang");
@@ -102,6 +104,8 @@ export function Screen(props: {
   }, [props.title]);
   return (
     <div class={`rl${dark ? " rl-night" : ""}`}>
+      {/* As on Rally's own pages there (ops/src/home.ts). */}
+      {test && <i class="rl-test">{t("测试站")}</i>}
       <main class={props.wide ? "rl-wrap rl-wide" : "rl-wrap"}>
         {props.back && (
           <a class="rl-back" href={props.back[0]}>

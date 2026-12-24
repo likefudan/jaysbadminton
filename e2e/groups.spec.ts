@@ -236,14 +236,24 @@ test("signing in that failed comes back to 我的群 and says why", async ({ pag
 
 test("Rally's own tabs are opened afresh: on badminton.llmat.dev another site answers them", async ({ page }) => {
   await serve(page, null, true);
-  await page.goto("/groups");
-  await expect(page.getByText("SBBC 羽毛球")).toBeVisible();
   await page.route(/:\d+\/$/, (r) =>
     r.request().isNavigationRequest()
       ? r.fulfill({ contentType: "text/html; charset=utf-8", body: "<h1>总入口</h1>" })
       : r.fallback(),
   );
+  await page.goto("/groups/apply");
   await page.getByRole("navigation").getByRole("link", { name: "我的群" }).click();
+  await expect(page.getByRole("heading", { name: "总入口" })).toBeVisible();
+});
+
+test("beside Rally there is no second 我的群: its first page is that", async ({ page }) => {
+  await serve(page, null, true);
+  await page.route(/:\d+\/$/, (r) =>
+    r.request().isNavigationRequest()
+      ? r.fulfill({ contentType: "text/html; charset=utf-8", body: "<h1>总入口</h1>" })
+      : r.fallback(),
+  );
+  await page.goto("/groups");
   await expect(page.getByRole("heading", { name: "总入口" })).toBeVisible();
 });
 

@@ -24,6 +24,7 @@ a:active,button:active{opacity:.7}
 .chip.owe{background:#fff;color:#9c4f33;font-weight:800}
 
 /* ---- 我的群: tiles ---- */
+.empty+.tiles{margin-top:10px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:186px;padding:14px;overflow:hidden;border-radius:26px;background:var(--fill);color:#fff}
 .tile .go{display:block;max-width:100%}
