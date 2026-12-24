@@ -82,7 +82,7 @@ test("the search box narrows a long member list as you type", async ({ page }) =
   );
   await page.goto("/admin/test-token?tab=members");
   await expect(page.locator(".member-row")).toHaveCount(12);
-  await page.getByRole("searchbox", { name: "搜索名字或微信名" }).fill("LIL");
+  await page.getByRole("searchbox", { name: "搜索名字或昵称" }).fill("LIL");
   await expect(page.locator(".member-row")).toHaveCount(2);
   await page.getByRole("searchbox").fill("nobody");
   await expect(page.getByText("没有找到成员")).toBeVisible();

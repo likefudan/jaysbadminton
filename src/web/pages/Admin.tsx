@@ -687,8 +687,8 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
           <div class="field member-search">
             <input
               type="search"
-              placeholder={t("搜索名字或微信名")}
-              aria-label={t("搜索名字或微信名")}
+              placeholder={t("搜索名字或昵称")}
+              aria-label={t("搜索名字或昵称")}
               value={query}
               onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
             />

@@ -14,7 +14,7 @@ export async function sendApplicationNotice(env: Env, m: MemberRow, joined = fal
     const lines = [
       bt(l, joined ? "新成员已入群（入群不需要审核）" : "新成员申请待审核"),
       bt(l, "用户名：{name}", { name: m.username }),
-      bt(l, "微信名：{name}", { name: m.wechat_nickname }),
+      bt(l, "昵称：{name}", { name: m.wechat_nickname }),
       m.google_email
         ? bt(l, "Google 邮箱：{email}", { email: m.google_email })
         : m.email

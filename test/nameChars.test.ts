@@ -35,7 +35,7 @@ describe("names on the server", () => {
     const res = await googleJoin("Jay🏸", "jay");
     expect(res.status).toBe(400);
     expect(res.data.error.message).toBe(ONLY);
-    // 微信名 is copied from WeChat, where emoji are common: left alone.
+    // 昵称 is copied from WeChat, where emoji are common: left alone.
     expect((await googleJoin("Jay", "杰🏸")).status).toBe(200);
   });
 

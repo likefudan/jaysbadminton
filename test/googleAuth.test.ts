@@ -166,9 +166,9 @@ describe("Google authorization flow", () => {
 });
 
 describe("Google member access", () => {
-  it("asks for just a username and a WeChat name, with an optional note to the admin", async () => {
+  it("asks for just a username and a nickname, with an optional note to the admin", async () => {
     const cookie = await session();
-    expect((await request("/api/auth/register", cookie, { username: "Alice" })).status).toBe(400); // no WeChat name
+    expect((await request("/api/auth/register", cookie, { username: "Alice" })).status).toBe(400); // no nickname
     expect(
       (
         await request("/api/auth/register", cookie, {

@@ -57,7 +57,7 @@ export async function setMemberEmail(env: Env, m: MemberRow, raw: string): Promi
 }
 
 /**
- * 设置 → 微信名: the member's own WeChat name, so the Owner can find them in the WeChat group. No
+ * 设置 → 昵称: the member's own Nickname, so the Owner can find them in the WeChat group. No
  * character check (it has to match WeChat, emoji and all), only not empty and not too long.
  */
 export async function setWechatNickname(env: Env, m: MemberRow, raw: string): Promise<void> {
