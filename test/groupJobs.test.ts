@@ -49,6 +49,11 @@ describe("the groups' regular jobs", () => {
     expect(await status(groups.stopped!.env)).toBe("open");
   });
 
+  it("tell the directory the group's figures, for 管理", async () => {
+    const seen = () => db.prepare("SELECT figures FROM groups WHERE slug = 'busy'").first<string>("figures");
+    await vi.waitFor(async () => expect(JSON.parse((await seen())!)).toMatchObject({ members: 0, going: 1 }), 10_000);
+  });
+
   it("come again at the next cron where an event is going, later where none is", async () => {
     await vi.waitFor(async () => expect(await minutesTo("idle")).toBeGreaterThan(30), 10_000);
     expect(await minutesTo("busy")).toBeLessThan(15);

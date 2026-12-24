@@ -48,12 +48,14 @@ import { goDown, goSide, goUp, useOnReturn } from "../adminNav";
 import { MasterDetail } from "../MasterDetail";
 import { SubBar } from "../SubBar";
 import { CourtMapsPage, CourtMapsRow, MapIcon } from "./AdminCourtMaps";
+import { GroupFiguresPage } from "./Figures";
 import { VersionRow, VersionsPage } from "./AdminVersions";
 import { GiftIcon, LotteryPage } from "./AdminLottery";
 import { GroupLogPage, GroupLogRow } from "./AdminGroupLog";
 import { ask } from "../ask";
 
 const SUBS = [
+  "figures",
   "looks",
   "join",
   "pay",
@@ -143,6 +145,15 @@ function LotterySubPage(props: { base: string; back: () => void }) {
   return (
     <SubPage title={t("抽奖")} back={props.back} backLabel={t("小工具")}>
       <LotteryPage base={props.base} />
+    </SubPage>
+  );
+}
+
+/** 设置 → 群概况, for the Owner and admins: what 管理 in Rally shows of this group. */
+function FiguresSubPage(props: { base: string; back: () => void }) {
+  return (
+    <SubPage title={t("群概况")} back={props.back}>
+      <GroupFiguresPage base={props.base} />
     </SubPage>
   );
 }
@@ -323,6 +334,7 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
         </SubPage>
       );
     if (sub === "security") return <SecurityPage base={props.base} viaGoogle={props.viaGoogle} back={home} />;
+    if (sub === "figures") return <FiguresSubPage base={props.base} back={home} />;
     if (sub === "versions") return <VersionsSubPage base={props.base} back={home} />;
     if (sub === "tools") return <ToolsSubPage open={open} back={home} />;
     if (sub === "courtMaps")
@@ -335,6 +347,12 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
   return (
     <MasterDetail detail={detail} empty={t("在左边选一项设置")}>
       <section class="card set-list">
+        <SettingRow
+          icon={<FiguresIcon />}
+          label={t("群概况")}
+          current={top === "figures"}
+          onClick={() => open("figures")}
+        />
         <SettingRow
           icon={<LooksIcon />}
           label={t("外观和公共页面")}
@@ -574,6 +592,7 @@ const ToolsIcon = () =>
       <path d="M17 13.5v7M13.5 17h7" />
     </>,
   );
+const FiguresIcon = () => icon(<path d="M5 20v-7M12 20V5M19 20v-10" />);
 const LockIcon = () =>
   icon(
     <>
@@ -672,6 +691,7 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
           />
         </SubPage>
       );
+    if (sub === "figures") return <FiguresSubPage base={props.base} back={home} />;
     if (sub === "versions") return <VersionsSubPage base={props.base} back={home} />;
     if (sub === "tools") return <ToolsSubPage open={open} back={home} />;
     if (sub === "courtMaps")
@@ -684,6 +704,12 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
   return (
     <MasterDetail detail={detail} empty={t("在左边选一项设置")}>
       <section class="card set-list">
+        <SettingRow
+          icon={<FiguresIcon />}
+          label={t("群概况")}
+          current={top === "figures"}
+          onClick={() => open("figures")}
+        />
         <SettingRow
           icon={<PayIcon />}
           label={t("收款设置")}

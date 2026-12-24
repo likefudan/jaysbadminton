@@ -233,6 +233,7 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   "GET /group-audit": cap("group"),
   // 出勤统计 on 成员 (Ke Li 2026-11-19): the Owner and admins
   "GET /members/attendance": cap("group"),
+  "GET /figures": cap("group"),
   "GET /members/:id/attendance": cap("group"),
 
   // members.read: the member and pending pages (they carry no personal links)

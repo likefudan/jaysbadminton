@@ -1,13 +1,13 @@
 # 总入口 Rally 和发布管理网站
 
-https://badminton.llmat.dev 的首页是所有群的总入口 **Rally**：任何人用 Google 登录后，看到这个账号加入的群和近期活动（底部导航：我的群 / 活动 / 我的）。
+https://badminton.llmat.dev 的首页是所有群的总入口 **Rally约球**（英文 Badminton Rally，下面简称 Rally）：任何人用 Google 登录后，看到这个账号加入的群和近期活动（底部导航：我的群 / 活动 / 我的）。
 
 **发布管理网站**（站点管理 / Release Service）只在自己的网址 https://badminton-release.llmat.dev ，Rally 上没有入口，它也不链接回 Rally。下面说的都是它。
 
 两者是同一份代码（`ops/`），但从 2026-12-24 起是两个 Worker（Ke Li：「rally需要发布」「发布网站用独立的」）：
 
 - 发布管理网站 = `jaysbadminton-ops`（`ops/wrangler.jsonc`），合并到 main 时自动部署（CI 的 `deploy-ops`）。它自己不能靠自己发布，所以不跟着正式版走。
-- Rally = `jaysbadminton-rally`（`scripts/rally-config.mjs` 从上面的配置生成 `ops/wrangler.rally.json`），**跟着站点 `groups`（Rally 羽毛球，同一个网址）一起发布**：在发布网站上发布 `groups` 时，CI 先发各群的网站，再发 Rally，然后检查 `https://badminton.llmat.dev/health` 报的版本。它挂在路由 `badminton.llmat.dev/*` 上，排在 `jaysbadminton-ops` 的自定义域名前面（自定义域名留着，是这个网址的 DNS 记录，不能删）；各群网站更具体的路由（`/g/*` 等）又排在 Rally 前面。用户名单、各群信任的签名密钥、App 的退出记录都在 `jaysbadminton-ops` 的 Durable Object `OpsUsers` 里，Rally 通过 `script_name` 用同一个，不搬数据。
+- Rally = `jaysbadminton-rally`（`scripts/rally-config.mjs` 从上面的配置生成 `ops/wrangler.rally.json`），**跟着站点 `groups`（Rally约球，同一个网址）一起发布**：在发布网站上发布 `groups` 时，CI 先发各群的网站，再发 Rally，然后检查 `https://badminton.llmat.dev/health` 报的版本。它挂在路由 `badminton.llmat.dev/*` 上，排在 `jaysbadminton-ops` 的自定义域名前面（自定义域名留着，是这个网址的 DNS 记录，不能删）；各群网站更具体的路由（`/g/*` 等）又排在 Rally 前面。用户名单、各群信任的签名密钥、App 的退出记录都在 `jaysbadminton-ops` 的 Durable Object `OpsUsers` 里，Rally 通过 `script_name` 用同一个，不搬数据。
 - Rally 第一次发布之前，badminton.llmat.dev 仍由 `jaysbadminton-ops` 回答（也就是 main 上的代码）。第一次发布后网页上的登录要重新登一次（Rally 有自己的 `OPS_SESSION_KEY`），App 不受影响。
 
 用手机或电脑打开 https://badminton-release.llmat.dev ，用 Google 登录。GitHub secret `OPS_EMAIL` 里的邮箱是超级管理员（Ke Li），什么都能做。

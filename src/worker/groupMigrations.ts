@@ -7,6 +7,7 @@ import d0005 from "../../migrations-directory/0005_telegram_chats.sql";
 import d0006 from "../../migrations-directory/0006_icon.sql";
 import d0007 from "../../migrations-directory/0007_old_host.sql";
 import d0008 from "../../migrations-directory/0008_manage.sql";
+import d0009 from "../../migrations-directory/0009_figures.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -142,4 +143,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0006_icon.sql", d0006],
   ["0007_old_host.sql", d0007],
   ["0008_manage.sql", d0008],
+  ["0009_figures.sql", d0009],
 ];

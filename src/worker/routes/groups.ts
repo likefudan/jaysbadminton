@@ -1,6 +1,7 @@
 import { type Context, Hono } from "hono";
 import { sendEmail, site } from "../approvalEmail";
 import { APPLE_PREFIX } from "../appleTokens";
+import { spentOn } from "../../shared/figures";
 import {
   type Account,
   accountFor,
@@ -30,7 +31,9 @@ import {
   groupColor,
   groupDetail,
   groupNamed,
+  groupsNear,
   handleNote,
+  inShort,
   log,
   logged,
   type ManageRole,
@@ -40,6 +43,7 @@ import {
   reviewerList,
   superAdmin,
   waitingFor,
+  wholeSite,
 } from "../manage";
 import { makeGroup } from "../newGroup";
 
@@ -155,10 +159,12 @@ groupRoutes.get("/", async (c) => {
   return c.json({
     email: account.email,
     role,
+    rally: besideHub(c.env),
     groups: groups.map((g) => ({
       slug: g.slug,
       name: g.name,
-      theme: g.theme,
+      color: groupColor(g),
+      next: inShort(g).next,
       role: g.role,
       pending: !!g.pending,
       stopped: !!g.suspended_at,
@@ -194,7 +200,8 @@ groupRoutes.post("/create", async (c) => {
 /** 管理's first page. The figures of the whole site are the 超级管理员's. */
 groupRoutes.get("/manage", async (c) => {
   const { db, account, role } = await reviewer(c);
-  const { pending, oldest, decided, groups, stopped, members, reviewers: n, flags } = await overview(db, account.email);
+  const [seen, all] = await Promise.all([overview(db, account.email), role === "super" ? wholeSite(db) : null]);
+  const { pending, oldest, decided, groups, stopped, members, reviewers: n, flags } = seen;
   return c.json({
     role,
     // Rally's other tabs are at this address too; the test site has only its own pages.
@@ -203,8 +210,23 @@ groupRoutes.get("/manage", async (c) => {
     oldest,
     decided,
     groups,
-    ...(role === "super" && { stopped, members, reviewers: n, flags }),
+    ...(all && {
+      stopped,
+      members,
+      reviewers: n,
+      flags,
+      active: all.active,
+      events: all.events,
+      ai: spentOn(all.months.at(-1)?.used ?? []),
+      rising: all.rising,
+    }),
   });
+});
+
+/** AI 用量 of the whole site. */
+groupRoutes.get("/ai", async (c) => {
+  const { months, groups } = await wholeSite((await boss(c)).db);
+  return c.json({ months, groups });
 });
 
 groupRoutes.get("/all", async (c) => {
@@ -221,12 +243,13 @@ groupRoutes.get("/all", async (c) => {
       members: g.members,
       createdAt: g.created_at,
       stopped: !!g.suspended_at,
+      ...inShort(g),
     })),
   );
 });
 groupRoutes.get("/all/:slug", async (c) => {
   const { db, account, role } = await reviewer(c);
-  const { group: g, facts: f, notes } = await groupDetail(db, c.req.param("slug"));
+  const { group: g, facts: f, notes, figures, short } = await groupDetail(db, c.req.param("slug"));
   return c.json({
     role,
     slug: g.slug,
@@ -235,8 +258,10 @@ groupRoutes.get("/all/:slug", async (c) => {
     createdAt: g.created_at,
     owner: f.owner,
     ...(role === "super" && { ownerEmail: f.owner_email }),
-    members: f.members,
+    members: figures?.members ?? f.members,
     helpers: f.helpers,
+    activity: short.activity,
+    figures,
     application: f.application && { id: f.application, at: f.decided_at, by: f.decided_by },
     stopped: g.suspended_at && { at: g.suspended_at, by: f.stopped_by, reason: f.suspended_reason },
     // What is said about a group is not for its own Owner, a 审核员 or not.
@@ -313,6 +338,7 @@ groupRoutes.get("/applications/:id{[0-9]+}", async (c) => {
     note: a.decision_note,
     slug: a.slug,
     mine: role !== "super" && a.account_id === account.id,
+    nearby: a.status === "pending" ? await groupsNear(db, a.place) : [],
     applicant: { since: a.since, joined: a.joined, owns: a.owns, before: a.before, refused: a.refused },
   });
 });

@@ -1,5 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toPacific } from "../src/shared/time";
+import { daysBefore } from "../src/worker/attendance";
 import { directory } from "../src/worker/directory";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
@@ -130,6 +132,76 @@ describe("applying to start a group, and deciding it", () => {
     expect((await boss("/reviewers/remove", { email: "lily@example.com" })).data).toEqual([]);
     expect((await lily("/applications")).status).toBe(403);
     expect((await lily("/manage")).status).toBe(403);
+  });
+
+  it("puts the groups' figures together for the super admin, one by one for a 审核员", async () => {
+    const boss = await signIn("boss@example.com");
+    const lily = await signIn("lily@example.com");
+    const kevin = await signIn("kevin@example.com");
+    await boss("/reviewers/add", { email: "lily@example.com" });
+    const today = toPacific(new Date()).date;
+    const used = (input: number) => [{ use: "photo", model: "claude-opus-5", input, output: 0 }];
+    const [before, month] = [daysBefore(`${today.slice(0, 7)}-01`, 1).slice(0, 7), today.slice(0, 7)];
+    const add = (slug: string, input: number, stopped: string | null, last: string) =>
+      db
+        .prepare(
+          `INSERT INTO groups (id, slug, name, theme, created_at, suspended_at, figures) VALUES (?1, ?1, ?1, 'minimal-coral', '2026-01-01T00:00:00Z', ?2, ?3)`,
+        )
+        .bind(
+          slug,
+          stopped,
+          JSON.stringify({
+            ...{
+              members: 9,
+              came: 5,
+              events: 4,
+              average: 8,
+              weeks: [],
+              last,
+              next: null,
+              going: 1,
+              unpaid: 2,
+              cap: 30,
+            },
+            venues: [{ name: "Smash Center", city: "Milpitas", n: 3 }],
+            ai: [
+              { month: before, photos: 1, used: used(200_000) },
+              { month, photos: 2, used: used(input) },
+            ],
+          }),
+        )
+        .run();
+    await add("busy", 1_000_000, null, today);
+    await add("calm", 200_000, null, daysBefore(today, 40));
+    await add("off", 400_000, "2026-12-01", daysBefore(today, 200));
+
+    expect((await boss("/manage")).data).toMatchObject({
+      groups: 3,
+      active: 1,
+      events: 8,
+      ai: { cost: 8, tokens: 1_600_000 },
+      rising: [{ slug: "busy" }],
+    });
+    // It waits for the super admin, on the tab too.
+    expect((await boss("")).data.waiting).toBe(1);
+    expect((await lily("")).data.waiting).toBe(0);
+    expect((await lily("/manage")).data.ai).toBeUndefined();
+    expect((await lily("/ai")).status).toBe(403);
+    const { months, groups } = (await boss("/ai")).data;
+    expect(months.map((m: { photos: number }) => m.photos)).toEqual([3, 6]);
+    expect(groups.map((g: { slug: string; cost: number }) => [g.slug, g.cost])).toEqual([
+      ["busy", 5],
+      ["off", 2],
+      ["calm", 1],
+    ]);
+
+    const list = (await lily("/all")).data as { slug: string }[];
+    expect(list.find((g) => g.slug === "calm")).toMatchObject({ activity: "quiet", members: 9, events: 4, ai: 1 });
+    expect((await lily("/all/busy")).data).toMatchObject({ activity: "active", figures: { came: 5, unpaid: 2 } });
+
+    const { id } = (await kevin("/apply", { ...FORM, place: "milpitas 附近" })).data;
+    const near = (await lily(`/applications/${id}`)).data.nearby;
+    expect(near.map((g: { slug: string }) => g.slug).sort()).toEqual(["busy", "calm"]);
   });
 
   it("says no to what isn't there or can't be read", async () => {

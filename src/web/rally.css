@@ -57,6 +57,15 @@
   --rl-glass-edge: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   color-scheme: dark;
 }
+.rl .fg {
+  --fg-surface: var(--rl-surface);
+  --fg-edge: var(--rl-edge);
+  --fg-soft: var(--rl-soft);
+  --fg-muted: var(--rl-muted);
+}
+.rl .fg-note {
+  color: var(--rl-muted);
+}
 html:has(.rl),
 html:has(.rl) body {
   background: #f5f4f1;
@@ -93,6 +102,12 @@ html:has(.rl-night) body {
   font-weight: 800;
   letter-spacing: -0.3px;
   line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.rl-sub {
+  margin: -10px 4px 16px;
+  color: var(--rl-muted);
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 .rl a.rl-back {
@@ -380,6 +395,166 @@ html:has(.rl-night) body {
   box-shadow: 0 0 0 1px var(--rl-edge);
 }
 
+/* The site's own boxes (components.tsx), on 建群 */
+.rl .field {
+  display: block;
+  margin: 14px 0 0;
+  color: var(--rl-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.rl .field > span {
+  color: inherit;
+  font: inherit;
+}
+.rl .field input,
+.rl .field textarea {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--rl-soft);
+  box-shadow: none;
+  color: var(--rl-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+.rl .field textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+.rl .field small {
+  display: block;
+  margin-top: 5px;
+  color: var(--rl-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.rl .field small.error {
+  color: var(--rl-bad);
+}
+.rl-card > .field:first-child {
+  margin-top: 0;
+}
+.rl .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  color: var(--rl-text);
+  font-size: 15px;
+}
+.rl .check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--acc);
+}
+.rl-card > .check:first-child {
+  margin-top: 0;
+}
+.rl-pick {
+  display: flex;
+  margin-top: 6px;
+  padding: 4px;
+  border-radius: 22px;
+  background: var(--rl-soft);
+}
+.rl-pick button {
+  flex: 1;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--rl-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.rl-pick [aria-pressed="true"] {
+  background: var(--rl-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  color: var(--rl-text);
+}
+.rl .linkcard .muted {
+  color: var(--rl-muted);
+}
+.rl .linkcard .link {
+  border: 0;
+  background: var(--rl-soft);
+  color: var(--rl-text);
+}
+
+/* 我的群, as Rally's tiles */
+.rl-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.rl-card + .rl-tiles,
+.rl-note + .rl-tiles {
+  margin-top: 14px;
+}
+.rl .rl-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 150px;
+  padding: 16px;
+  border-radius: 26px;
+  color: #fff;
+}
+.rl-tile b {
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.rl-tile strong {
+  margin-top: auto;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.1;
+}
+.rl-tile small {
+  font-size: 13px;
+  font-weight: 700;
+}
+.rl-tile b + small {
+  margin-top: auto;
+}
+.rl .rl-tile.add {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--rl-surface);
+  box-shadow: 0 0 0 1px var(--rl-edge);
+  color: var(--rl-link);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.rl-tile.add i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--acc) 16%, transparent);
+  font-size: 30px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1;
+}
+
 /* 所有的群 */
 .rl .rl-find {
   width: 100%;
@@ -454,6 +629,7 @@ html:has(.rl-night) body {
 }
 .rl-face,
 .rl-hero,
+.rl .rl-tile:not(.add),
 .rl .rl-tabs .on {
   background:
     linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)), linear-gradient(var(--acc), var(--acc));
@@ -467,6 +643,28 @@ html:has(.rl-night) body {
   height: 40px;
   border-radius: 50%;
   font-weight: 800;
+}
+.rl .fg-card > .rl-sum {
+  font-size: 30px;
+  letter-spacing: -0.8px;
+}
+/* 活跃, 安静, 久没活动, 已停用 */
+.rl-state {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #9b9ba3;
+}
+.rl-state.active {
+  background: #2fa35c;
+}
+.rl-state.quiet {
+  background: #d79a2b;
+}
+.rl-state.stopped {
+  background: #d1453b;
 }
 .rl-name {
   flex: 1;
@@ -548,6 +746,12 @@ html:has(.rl-night) body {
   color: var(--rl-muted);
   font-size: 13px;
 }
+.rl-table th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+}
 .rl-table .r {
   text-align: right;
 }
@@ -620,4 +824,7 @@ html:has(.rl-night) body {
   font-style: normal;
   line-height: 18px;
   text-align: center;
+}
+.rl-card > * + h3 {
+  margin-top: 18px;
 }

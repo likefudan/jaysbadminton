@@ -3,17 +3,18 @@ import { useLocation } from "preact-iso";
 import { api } from "../api";
 import { checkPassword } from "../../shared/rules";
 import { DEFAULT_THEME, THEMES, type ThemeId } from "../../shared/themes";
-import { Card, Empty, Field, LinkCard, Load, Page, SettingRow, useAction } from "../components";
+import { Field, LinkCard, useAction } from "../components";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
 import { addMessages, t, tk } from "../lang";
-
 import { signInError } from "./Account";
+import { shortDay } from "./Figures";
+import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 
 /**
  * 我的群, 申请创建群 and 建群申请 (Ke Li 2026-12-23, mockups new-group/apply-board): /groups,
  * /groups/apply; 建群 (create-board): /groups/create. Deciding the applications and looking after the
- * groups is 管理 (Manage.tsx). Only where there is a directory (src/worker/routes/groups.ts).
+ * groups is 管理 (Manage.tsx). In Rally's look, as Rally leads here to apply (Ke Li 2026-12-24). Only where there is a directory (src/worker/routes/groups.ts).
  */
 addMessages(GROUP_MESSAGES);
 
@@ -31,10 +32,18 @@ export interface Application {
 interface Home {
   email: string;
   role: "super" | "reviewer" | null;
-  groups: { slug: string; name: string; pending: boolean; stopped: boolean }[];
+  /** Whether Rally is at this address. */
+  rally: boolean;
+  groups: { slug: string; name: string; color: string; next: string | null; pending: boolean; stopped: boolean }[];
   application: Application | null;
   waiting: number;
 }
+/** 建群 is under 我的 in Rally; where there is no Rally, under 我的群. */
+const tabsOf = (me: Home, on: "groups" | "me"): TabsAt => ({
+  on: me.rally ? on : "groups",
+  rally: me.rally,
+  waiting: me.role ? me.waiting : null,
+});
 const SIZES: [string, string][] = [
   ["1-10", tk("10 以下")],
   ["10-30", "10–30"],
@@ -67,35 +76,27 @@ export function Groups(props: { page?: string }) {
   if (moved) return null;
   if (home.state === "error" && home.code === "login_required")
     return (
-      <Page title={t("我的群")}>
-        <Card>
+      <Screen title={t("我的群")}>
+        <div class="rl-card">
           <p>{t("登录以后，可以看到你在的群，也可以申请创建自己的群。")}</p>
-          {signInError() && (
-            <p class="error" role="alert">
-              {signInError()}
-            </p>
-          )}
-          <a
-            class="button block"
-            href={`/api/auth/google?next=/groups${props.page ? `/${props.page}` : ""}`}
-            rel="external"
-          >
+          <Oops error={signInError()} />
+          <a class="rl-big" href={`/api/auth/google?next=/groups${props.page ? `/${props.page}` : ""}`} rel="external">
             {t("用 Google 登录")}
           </a>
-        </Card>
-      </Page>
+        </div>
+      </Screen>
     );
   if (home.state !== "ok")
     return (
-      <Page title={t("我的群")}>
-        <Load result={home}>{() => null}</Load>
-      </Page>
+      <Screen title={t("我的群")}>
+        <Wait result={home}>{() => null}</Wait>
+      </Screen>
     );
   const me = home.data;
   if (props.page === "apply")
     return (
       <Apply
-        email={me.email}
+        me={me}
         onDone={() => {
           reload();
           route("/groups", true);
@@ -111,57 +112,60 @@ function MyGroups({ me }: { me: Home }) {
   // One at a time: waiting, or approved with the group not made yet.
   const open = a && (a.status === "pending" || (a.status === "approved" && !a.used)) ? a : null;
   return (
-    <Page title={t("我的群")} subtitle={me.email}>
-      <Card>
-        {me.groups.length === 0 && !open && <Empty>{t("你还没有加入任何群")}</Empty>}
+    <Screen title={t("我的群")} sub={me.email} tabs={tabsOf(me, "groups")}>
+      {open && (
+        <div class="rl-card">
+          <h3>{open.groupName}</h3>
+          <p>
+            {open.status === "pending"
+              ? t("建群申请审核中，有结果会发邮件告诉你。")
+              : t("建群申请已通过，现在就可以建群。")}
+          </p>
+          {open.status === "approved" && (
+            <a class="rl-big" href="/groups/create">
+              {t("去建群")}
+            </a>
+          )}
+        </div>
+      )}
+      {a?.status === "rejected" && (
+        <p class="rl-note">{t("「{name}」的建群申请没有通过，可以修改以后再申请。", { name: a.groupName })}</p>
+      )}
+      <div class="rl-tiles">
         {me.groups.map((g) => (
-          <SettingRow
+          <a
             key={g.slug}
-            label={g.name}
+            class={g.stopped ? "rl-tile off" : "rl-tile"}
+            style={{ "--acc": g.stopped ? "#77777d" : g.color }}
             href={`/g/${g.slug}/`}
-            value={g.stopped ? t("已停用@groups") : g.pending ? t("待审核") : ""}
-          />
-        ))}
-        {open && (
-          <div class="row">
-            <div>
-              <strong>{open.groupName}</strong>
-              <p class="muted small">
-                {open.status === "pending"
-                  ? t("建群申请审核中，有结果会发邮件告诉你。")
-                  : t("建群申请已通过，现在就可以建群。")}
-              </p>
-            </div>
-          </div>
-        )}
-        {open?.status === "approved" && (
-          <a class="button block" href="/groups/create">
-            {t("去建群")}
+          >
+            <b>{g.name}</b>
+            {g.stopped ? (
+              <small>{t("已停用@groups")}</small>
+            ) : g.pending ? (
+              <small>{t("待审核")}</small>
+            ) : (
+              g.next && (
+                <>
+                  <strong>{shortDay(g.next)}</strong>
+                  <small>{t("下次活动")}</small>
+                </>
+              )
+            )}
           </a>
-        )}
-        {a?.status === "rejected" && (
-          <p class="muted small">{t("「{name}」的建群申请没有通过，可以修改以后再申请。", { name: a.groupName })}</p>
-        )}
+        ))}
         {!open && (
-          <a class="button block" href="/groups/apply">
+          <a class="rl-tile add" href="/groups/apply">
+            <i aria-hidden="true">+</i>
             {t("创建自己的群")}
           </a>
         )}
-      </Card>
-      {me.role && (
-        <Card>
-          <SettingRow
-            label={t("管理")}
-            href="/groups/manage"
-            value={me.waiting ? t("{n} 件要处理", { n: me.waiting }) : ""}
-          />
-        </Card>
-      )}
-    </Page>
+      </div>
+    </Screen>
   );
 }
 
-function Apply(props: { email: string; onDone: () => void }) {
+function Apply(props: { me: Home; onDone: () => void }) {
   const [groupName, setGroupName] = useState("");
   const [place, setPlace] = useState("");
   const [size, setSize] = useState("");
@@ -173,64 +177,54 @@ function Apply(props: { email: string; onDone: () => void }) {
     if (await run(() => api("/api/groups/apply", { groupName, place, size, intro, agreed }))) props.onDone();
   }
   return (
-    <Page title={t("申请创建群")} subtitle={t("通过以后，你就是这个群的群主。")}>
-      <Card>
-        <form onSubmit={submit}>
-          <Field label={t("群名称")} value={groupName} onInput={setGroupName} />
-          <Field label={t("在哪里打球")} value={place} onInput={setPlace} hint={t("城市和常去的球馆")} />
-          <div class="field">
-            <span>{t("大概多少人")}</span>
-            <div class="seg" role="group" aria-label={t("大概多少人")}>
-              {SIZES.map(([s]) => (
-                <button
-                  type="button"
-                  key={s}
-                  class={size === s ? "on" : ""}
-                  aria-pressed={size === s}
-                  onClick={() => setSize(s)}
-                >
-                  {sizeText(s)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <label class="field">
-            <span>{t("介绍一下你的群")}</span>
-            <textarea
-              value={intro}
-              maxLength={300}
-              placeholder={t("比如什么时候打、都是些什么人")}
-              onInput={(e) => setIntro((e.target as HTMLTextAreaElement).value)}
-            />
-          </label>
-          <p class="muted small">{t("审批结果会发到 {email}", { email: props.email })}</p>
-          <strong>{t("群主须知")}</strong>
-          <ul class="muted small">
-            {RULES.map((r) => (
-              <li key={r}>{t(r)}</li>
+    <Screen
+      title={t("申请创建群")}
+      sub={t("通过以后，你就是这个群的群主。")}
+      back={backFrom(props.me)}
+      tabs={tabsOf(props.me, "me")}
+    >
+      <form class="rl-card" onSubmit={submit}>
+        <Field label={t("群名称")} value={groupName} onInput={setGroupName} />
+        <Field label={t("在哪里打球")} value={place} onInput={setPlace} hint={t("城市和常去的球馆")} />
+        <div class="field">
+          <span>{t("大概多少人")}</span>
+          <div class="rl-pick" role="group" aria-label={t("大概多少人")}>
+            {SIZES.map(([s]) => (
+              <button type="button" key={s} aria-pressed={size === s} onClick={() => setSize(s)}>
+                {sizeText(s)}
+              </button>
             ))}
-          </ul>
-          <label class="check">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => setAgreed((e.target as HTMLInputElement).checked)}
-            />
-            <span>{t("我已读过并同意《群主须知》")}</span>
-          </label>
-          {error && (
-            <p class="error" role="alert">
-              {error}
-            </p>
-          )}
-          <button type="submit" class="button block" disabled={busy}>
-            {busy ? t("提交中…") : t("提交申请")}
-          </button>
-        </form>
-      </Card>
-    </Page>
+          </div>
+        </div>
+        <label class="field">
+          <span>{t("介绍一下你的群")}</span>
+          <textarea
+            value={intro}
+            maxLength={300}
+            placeholder={t("比如什么时候打、都是些什么人")}
+            onInput={(e) => setIntro((e.target as HTMLTextAreaElement).value)}
+          />
+        </label>
+        <p class="muted">{t("审批结果会发到 {email}", { email: props.me.email })}</p>
+        <h3>{t("群主须知")}</h3>
+        <ul>
+          {RULES.map((r) => (
+            <li key={r}>{t(r)}</li>
+          ))}
+        </ul>
+        <label class="check">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed((e.target as HTMLInputElement).checked)} />
+          <span>{t("我已读过并同意《群主须知》")}</span>
+        </label>
+        <Oops error={error} />
+        <button type="submit" class="rl-big" disabled={busy}>
+          {busy ? t("提交中…") : t("提交申请")}
+        </button>
+      </form>
+    </Screen>
   );
 }
+const backFrom = (me: Home): [string, string] => (me.rally ? ["/me", t("我的")] : ["/groups", t("我的群")]);
 
 /** What an address could be, from the group's name: "Sunnyvale 周末羽毛球" → "sunnyvale". */
 const addressFrom = (name: string) =>
@@ -271,17 +265,18 @@ function Create(props: { me: Home }) {
   const problem = useAddress(slug);
   const { busy, error, run, setError } = useAction();
 
-  if (made) return <Created {...made} />;
+  const tabs = tabsOf(props.me, "me");
+  if (made) return <Created {...made} tabs={tabs} />;
   if (a?.status !== "approved" || a.used)
     return (
-      <Page title={t("建群")}>
-        <Card>
+      <Screen title={t("建群")} tabs={tabs}>
+        <div class="rl-card">
           <p>{t("要先申请并通过审核才能建群。")}</p>
-          <a class="button block" href="/groups">
+          <a class="rl-big" href="/groups">
             {t("我的群")}
           </a>
-        </Card>
-      </Page>
+        </div>
+      </Screen>
     );
 
   async function next(e: Event) {
@@ -303,11 +298,16 @@ function Create(props: { me: Home }) {
   }
   const swatch = THEMES.find((x) => x.id === theme)!.swatch;
   return (
-    <Page title={step === 1 ? t("你的群") : t("怎么入群")} subtitle={t("第 {n} 步，共 2 步", { n: step })}>
+    <Screen
+      title={step === 1 ? t("你的群") : t("怎么入群")}
+      sub={t("第 {n} 步，共 2 步", { n: step })}
+      back={backFrom(props.me)}
+      tabs={tabs}
+    >
       <form onSubmit={next}>
         {step === 1 ? (
           <>
-            <Card>
+            <div class="rl-card">
               <Field label={t("群名称")} value={name} onInput={setName} />
               <Field
                 label={t("群的网址")}
@@ -338,7 +338,7 @@ function Create(props: { me: Home }) {
                   ))}
                 </div>
               </div>
-            </Card>
+            </div>
             <div class="group-preview" style={{ background: `linear-gradient(135deg, ${swatch[0]}, ${swatch[1]})` }}>
               <i aria-hidden="true">{[...name.trim()][0] ?? ""}</i>
               <strong>{name}</strong>
@@ -346,7 +346,7 @@ function Create(props: { me: Home }) {
           </>
         ) : (
           <>
-            <Card>
+            <div class="rl-card">
               <label class="check">
                 <input
                   type="checkbox"
@@ -355,9 +355,10 @@ function Create(props: { me: Home }) {
                 />
                 <span>{t("新成员要群主审核")}</span>
               </label>
-              <p class="muted small">{t("关掉的话，有链接的人用 Google 登录就能直接加入。")}</p>
-            </Card>
-            <Card title={t("你自己")}>
+              <p class="muted">{t("关掉的话，有链接的人用 Google 登录就能直接加入。")}</p>
+            </div>
+            <Head title={t("你自己")} />
+            <div class="rl-card">
               <Field
                 label={t("你在群里的名字")}
                 value={username}
@@ -380,17 +381,13 @@ function Create(props: { me: Home }) {
                 onInput={setAgain}
                 autocomplete="new-password"
               />
-            </Card>
+            </div>
           </>
         )}
-        {error && (
-          <p class="error" role="alert">
-            {error}
-          </p>
-        )}
+        <Oops error={error} />
         <button
           type="submit"
-          class="button block"
+          class="rl-big"
           disabled={
             busy || !name.trim() || !slug || !!problem || (step === 2 && (!username.trim() || !password || !again))
           }
@@ -398,40 +395,41 @@ function Create(props: { me: Home }) {
           {step === 1 ? t("下一步") : busy ? t("建群中…") : t("建群")}
         </button>
         {step === 2 && (
-          <button type="button" class="button secondary block" disabled={busy} onClick={() => setStep(1)}>
+          <button type="button" class="rl-more" disabled={busy} onClick={() => setStep(1)}>
             {t("上一步")}
           </button>
         )}
       </form>
-    </Page>
+    </Screen>
   );
 }
 
-function Created(props: { slug: string; name: string }) {
+function Created(props: { slug: string; name: string; tabs: TabsAt }) {
   const at = `/g/${props.slug}`;
   const admin = `${at}/admin/google?tab=`;
   return (
-    <Page title={t("{name} 建好了", { name: props.name })} subtitle={t("把邀请发到你的微信群，大家扫码就能加入。")}>
-      <Card>
+    <Screen
+      title={t("{name} 建好了", { name: props.name })}
+      sub={t("把邀请发到你的微信群，大家扫码就能加入。")}
+      tabs={props.tabs}
+    >
+      <div class="rl-card">
         <LinkCard title={t("邀请加入")} link={`${location.origin}${at}`} />
-      </Card>
-      <Card title={t("接下来")}>
-        <SettingRow
-          label={t("填收款方式")}
-          sub={t("Venmo / Zelle，不收钱的活动可以不填")}
-          href={`${admin}settings&sub=pay`}
-        />
-        <SettingRow label={t("建第一场活动")} sub={t("时间、地点、人数上限")} href={`${admin}events&event=new`} />
-        <SettingRow
+      </div>
+      <Head title={t("接下来")} />
+      <div class="rl-list">
+        <Row label={t("填收款方式")} sub={t("Venmo / Zelle，不收钱的活动可以不填")} href={`${admin}settings&sub=pay`} />
+        <Row label={t("建第一场活动")} sub={t("时间、地点、人数上限")} href={`${admin}events&event=new`} />
+        <Row
           label={t("连接 Telegram")}
           sub={t("报名截止、催款这些提醒会发到那里")}
           href={`${admin}settings&sub=advanced`}
         />
-        <SettingRow label={t("请人帮忙管理")} sub={t("成员加入后，可以指定管理员、组织者")} href={`${admin}members`} />
-      </Card>
-      <a class="button block" href={`${at}/me`}>
+        <Row label={t("请人帮忙管理")} sub={t("成员加入后，可以指定管理员、组织者")} href={`${admin}members`} />
+      </div>
+      <a class="rl-big" href={`${at}/me`}>
         {t("进入我的群")}
       </a>
-    </Page>
+    </Screen>
   );
 }

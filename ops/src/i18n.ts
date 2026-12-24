@@ -267,6 +267,7 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   "刷新中…": { tw: "重新整理中…", en: "Refreshing…" },
 
   // Rally (home.ts): 我的群, 活动, 我的.
+  Rally约球: { tw: "Rally約球", en: "Badminton Rally" },
   首页: { tw: "首頁", en: "Home" },
   主导航: { tw: "主導覽", en: "Main navigation" },
   活动: { tw: "活動", en: "Events" },

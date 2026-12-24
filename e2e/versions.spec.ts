@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { FIGURES } from "./fixtures/figures";
 
-/** 设置 → 版本和更新记录 (src/web/pages/AdminVersions.tsx), for the Owner and for an organizer. */
+/**
+ * 设置 → 版本和更新记录 (src/web/pages/AdminVersions.tsx), for the Owner and for an organizer, and 设置 →
+ * 群概况 (Figures.tsx), for the Owner and not for an organizer.
+ */
 
 const RELEASES = {
   current: "v2026.11.10",
@@ -58,3 +62,27 @@ for (const role of ["owner", "organizer"] as const) {
     await expect(page).toHaveURL(/\?tab=settings$/);
   });
 }
+
+for (const look of ["old", "new"] as const)
+  test(`群概况 (${look} look)`, async ({ page }) => {
+    await mock(page, "owner");
+    if (look === "new") await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+    await page.route("**/api/admin/test-token/figures", (r) =>
+      r.fulfill({ json: { figures: FIGURES, since: "2026-01-01" } }),
+    );
+    await page.goto("/admin/test-token?tab=settings");
+    await page.getByRole("button", { name: "群概况" }).click();
+    await expect(page).toHaveURL(/sub=figures$/);
+    await expect(page.getByText(/上次活动 (2026\/)?12\/21/)).toBeVisible();
+    await expect(page.getByText("Smash Center · Milpitas")).toBeVisible();
+    await expect(page.getByText("本月 $5.00")).toBeVisible();
+    await expect(page.getByText("其中 300K token 的模型没有单价，没算进去。")).toBeVisible();
+    if (process.env.SHOT) await page.screenshot({ path: `/tmp/ms/own-${look}.png`, fullPage: true });
+  });
+
+test("群概况 is not an organizer's", async ({ page }) => {
+  await mock(page, "organizer");
+  await page.goto("/admin/test-token?tab=settings");
+  await expect(page.getByRole("button", { name: /^版本和更新记录/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "群概况" })).toHaveCount(0);
+});
