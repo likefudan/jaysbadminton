@@ -95,6 +95,24 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   用户和权限: { tw: "使用者和權限", en: "Users and roles" },
   "{n} 个申请": { tw: "{n} 個申請", en: "{n} waiting" },
+  "Rally 的签名钥匙": { tw: "Rally 的簽章金鑰", en: "Rally's signing key" },
+  "Rally 用这把钥匙向各个群证明登录的人是谁。只有怀疑它泄露了才需要更换：更换后，App 里的每个人都要重新登录一次，网页不受影响。":
+    {
+      tw: "Rally 用這把金鑰向各個群證明登入的人是誰。只有懷疑它外洩了才需要更換：更換後，App 裡的每個人都要重新登入一次，網頁不受影響。",
+      en: "Rally proves to each group who is signed in with this key. Replace it only if it may have leaked: everyone then signs in to the app once more, and the web is not affected.",
+    },
+  更换签名钥匙: { tw: "更換簽章金鑰", en: "Replace the signing key" },
+  "更换 Rally 的签名钥匙？": { tw: "更換 Rally 的簽章金鑰？", en: "Replace Rally's signing key?" },
+  "App 里的每个人都要重新登录一次。几分钟内各个群偶尔会读不到，之后恢复正常。": {
+    tw: "App 裡的每個人都要重新登入一次。幾分鐘內各個群偶爾會讀不到，之後恢復正常。",
+    en: "Everyone signs in to the app once more. For a few minutes a group may now and then not load; after that all is as before.",
+  },
+  "已更换，新钥匙的编号以 {kid} 开头。": {
+    tw: "已更換，新金鑰的編號以 {kid} 開頭。",
+    en: "Replaced. The new key's id starts with {kid}.",
+  },
+  没有换成: { tw: "沒有換成", en: "Not replaced" },
+  "只有 {name} 可以更换签名钥匙": { tw: "只有 {name} 可以更換簽章金鑰", en: "Only {name} can replace the signing key" },
   "只读用户可以看这个页面；发布工程师还可以发布、回滚和恢复。取消权限后对方立刻不能再用。": {
     tw: "唯讀使用者可以看這個頁面；發布工程師還可以發布、回滾和恢復。取消權限後對方立刻不能再用。",
     en: "Viewers can see this page; release engineers can also release, roll back and restore. Removing access takes effect at once.",

@@ -23,6 +23,20 @@ export async function newHubKey(): Promise<HubKey> {
   };
 }
 
+/**
+ * The key as this isolate last read it, for a minute at a time: so that one that was replaced
+ * (users.ts rotateHubKey) is no longer signed with soon after, wherever the replacing was done.
+ */
+const HUB_KEY_KEPT_MS = 60_000;
+let kept: { key: HubKey; at: number } | null = null;
+export async function keptHubKey(read: () => Promise<HubKey>, now = Date.now()): Promise<HubKey> {
+  if (!kept || now - kept.at > HUB_KEY_KEPT_MS) kept = { key: await read(), at: now };
+  return kept.key;
+}
+export const forgetHubKey = () => {
+  kept = null;
+};
+
 export interface HubEvent {
   code: string;
   date: string;

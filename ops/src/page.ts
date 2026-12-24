@@ -608,7 +608,11 @@ function openUsers() {
     h("header", { class: "top" }, h("button", { class: "back", onclick: () => { closePanel(); render(); } }, t("‹ 返回")), h("b", {}, t("用户和权限")), h("span", { style: "width:40px" })),
     h("div", { class: "list" },
       h("p", { class: "muted", style: "margin:0 0 10px" }, t("只读用户可以看这个页面；发布工程师还可以发布、回滚和恢复。取消权限后对方立刻不能再用。")),
-      list));
+      list,
+      h("h3", {}, t("Rally 的签名钥匙")),
+      h("p", { class: "muted", style: "margin:0 0 10px" }, t("Rally 用这把钥匙向各个群证明登录的人是谁。只有怀疑它泄露了才需要更换：更换后，App 里的每个人都要重新登录一次，网页不受影响。")),
+      h("button", { class: "btn danger", onclick: rotateKey }, t("更换签名钥匙")),
+      keyNote));
   document.body.append(panel);
   history.pushState({ panel: true }, "");
   fetch("/api/users").then(async (res) => {
@@ -616,6 +620,21 @@ function openUsers() {
     if (!res.ok) throw new Error(body.error || res.status);
     draw(body.users);
   }).catch((err) => list.replaceChildren(h("p", { class: "warn" }, t("读取失败") + "：" + (err.message || err))));
+}
+const keyNote = h("p", { class: "muted", role: "status" });
+async function rotateKey(e) {
+  if (!confirm(t("更换 Rally 的签名钥匙？") + "\\n\\n" + t("App 里的每个人都要重新登录一次。几分钟内各个群偶尔会读不到，之后恢复正常。"))) return;
+  e.target.disabled = true;
+  try {
+    const res = await fetch("/api/hub-key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "rotate" }) });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || res.status);
+    keyNote.textContent = t("已更换，新钥匙的编号以 {kid} 开头。", { kid: body.kid });
+  } catch (err) {
+    keyNote.textContent = t("没有换成") + "：" + (err.message || err);
+  } finally {
+    e.target.disabled = false;
+  }
 }
 function closePanel() {
   if (!panel) return;

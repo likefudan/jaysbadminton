@@ -1,4 +1,4 @@
-import { exportJWK, generateKeyPair, importJWK, type JWK, jwtVerify, SignJWT } from "jose";
+import { decodeProtectedHeader, exportJWK, generateKeyPair, importJWK, type JWK, jwtVerify, SignJWT } from "jose";
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { forget, state } from "../ops/src/github";
@@ -18,10 +18,10 @@ import {
   sitesFromStepName,
   unsign,
 } from "../ops/src/logic";
-import { type AppError, readPass } from "../ops/src/app";
-import { hubSites, siteOf, newHubKey } from "../ops/src/hub";
+import { type AppError, appPass, newSignIn, readPass } from "../ops/src/app";
+import { forgetHubKey, hubSites, keptHubKey, siteOf, newHubKey } from "../ops/src/hub";
 import { APP_JS } from "../ops/src/page";
-import { MAX_PENDING, MAX_USERS, roleOf, type Storage, UserBook } from "../ops/src/users";
+import { HUB_KEY_OVERLAP_MS, MAX_PENDING, MAX_USERS, roleOf, type Storage, UserBook } from "../ops/src/users";
 
 /** 发布管理网站 badminton.llmat.dev: Ke Li owns it, approves others, and it starts the Release workflow. */
 
@@ -102,6 +102,7 @@ vi.mock("../sites.json", () => ({
 afterEach(() => {
   vi.restoreAllMocks();
   users = new UserBook(memory());
+  forgetHubKey();
 });
 
 describe("release site logic", () => {
@@ -855,6 +856,58 @@ describe("总入口: the groups and events of whoever signs in", () => {
     await as("owner@example.com", "/home.json", {}, env);
     expect(asked.some((a) => a.url.includes("staging."))).toBe(false);
     expect(asked.some((a) => a.url.includes("sbbc."))).toBe(true);
+  });
+
+  it("replaces its signing key when the owner says so: the old one is vouched for a few minutes, then gone", async () => {
+    const asked = sites();
+    const kidOf = (token: string) => decodeProtectedHeader(token).kid;
+    const replace = async (email: string, body: unknown = { confirm: "rotate" }) =>
+      call("/api/hub-key", {
+        method: "POST",
+        headers: { Cookie: await signedIn(email), Origin: ENV.OPS_ORIGIN, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    await as("member@x.com", "/home.json");
+    const before = kidOf(asked.at(-1)!.token);
+    const kept = await users.hubKey();
+    const pass = await appPass(ENV, kept, newSignIn({ provider: "google", sub: "g1", email: "member@x.com" }));
+    expect((await readPass(ENV, kept, `Bearer ${pass}`, users)).email).toBe("member@x.com");
+
+    // Only the owner, and only when it is plainly meant.
+    await users.apply("eng@x.com", "Eng", "");
+    await users.decide("eng@x.com", "engineer");
+    expect((await replace("eng@x.com")).status).toBe(403);
+    expect((await replace("owner@example.com", {})).status).toBe(400);
+    expect((await users.hubKey()).kid).toBe(kept.kid);
+
+    const done = await replace("owner@example.com");
+    expect(done.status).toBe(200);
+    const now = await users.hubKey();
+    expect(now.kid).not.toBe(kept.kid);
+    expect(await done.json()).toEqual({ ok: true, kid: now.kid.slice(0, 8) });
+    // The next question is signed with the new one, which the sites find in the published set; the one
+    // before is still there, its public half only, for what was signed a moment ago.
+    asked.length = 0;
+    await as("member@x.com", "/home.json");
+    expect(kidOf(asked.at(-1)!.token)).toBe(now.kid);
+    expect(before).toBe(kept.kid);
+    // Another Worker goes on with the key it read for at most a minute.
+    forgetHubKey();
+    const read = vi.fn(async () => now);
+    expect((await keptHubKey(async () => kept, 1000)).kid).toBe(kept.kid);
+    expect((await keptHubKey(read, 60_000)).kid).toBe(kept.kid);
+    expect((await keptHubKey(read, 61_001)).kid).toBe(now.kid);
+    expect(read).toHaveBeenCalledTimes(1);
+    forgetHubKey();
+    const { keys } = (await (await call("/.well-known/jwks.json")).json()) as { keys: JWK[] };
+    expect(keys.map((k) => k.kid)).toEqual([now.kid, kept.kid]);
+    expect(JSON.stringify(keys)).not.toContain('"d"');
+    await jwtVerify(asked.at(-1)!.token, await importJWK(keys[0]!, "ES256"), { issuer: ENV.OPS_ORIGIN });
+    // A few minutes on it is no longer vouched for; and the app's passes it signed ended at once.
+    const later = Date.now() + HUB_KEY_OVERLAP_MS + 1;
+    expect((await users.hubPublicKeys(undefined, later)).map((k) => k.kid)).toEqual([now.kid]);
+    expect((await users.hubPublicKeys()).map((k) => k.kid)).toEqual([now.kid]);
+    await expect(readPass(ENV, now, `Bearer ${pass}`, users)).rejects.toMatchObject({ status: 401 });
   });
 
   it("lists the groups on the website of all groups below its address", async () => {

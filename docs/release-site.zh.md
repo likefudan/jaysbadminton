@@ -26,6 +26,21 @@ https://badminton.llmat.dev 的首页是所有群的总入口 **Rally约球**（
 
 每个按钮做的事和在 GitHub → Actions → Release 里手动运行完全一样：先备份每个选中站点的数据库，再迁移、部署、冒烟测试、发更新通知。代码在 `ops/`，发布管理网站合并到 main 时自动部署（CI 的 `deploy-ops`），它不跟着正式版发布走（Rally 跟着 `groups` 发布，见上）；它部署失败不会挡住正式站发布，开发者的 Telegram 群会收到一条提醒。
 
+## 更换 Rally 的签名钥匙
+
+Rally 向各个群证明「登录的人是谁」、给 App 发通行证，用的是同一把签名钥匙（ES256）。它第一次用到时自动生成，存在 `OpsUsers` 这个 Durable Object 里（键 `hubkey`），公开的一半在 `https://badminton.llmat.dev/.well-known/jwks.json`。平时不用管它。
+
+**只有怀疑钥匙泄露了才更换。** 超级管理员在发布网站首页点「用户和权限」，拉到最下面「Rally 的签名钥匙」，点「更换签名钥匙」并确认。
+
+更换之后：
+
+- 旧钥匙的私钥马上删掉，新的问题和通行证都用新钥匙签。别的 Worker 实例最多再用旧钥匙 1 分钟（它们每分钟重读一次）。
+- 旧钥匙的公钥在 jwks.json 里再留 5 分钟（`HUB_KEY_OVERLAP_MS`），让刚签出去的东西还能通过；群那边缓存的公钥最多 10 分钟后也会换掉。所以这几分钟里 Rally 的「群组」「活动」偶尔会提示有的群读不到，再试一次就好。
+- 用旧钥匙签的 App 通行证全部失效：App 里的每个人要重新登录一次。网页上已经登录的人不受影响。
+- 日志里只记是谁换的、新旧钥匙编号的前 8 位，不记钥匙本身。
+
+不需要重新发布任何站点。
+
 ## 第一次设置（只做一次）
 
 1. **GitHub 令牌**：GitHub → 右上角头像 → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。Repository access 选 Only select repositories → `jaysbadminton`；Permissions 里 Actions 选 Read and write，Contents 选 Read-only。有效期可以选 1 年（到期后重新生成一个，替换下面的 secret）。生成后复制。
