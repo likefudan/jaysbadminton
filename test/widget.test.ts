@@ -53,10 +53,10 @@ describe("what the app's widgets are handed", () => {
       [false, "https://example.llmat.dev/e/26-1220"],
     ]);
     const mine = s.events[0]!;
-    expect(mine.chip).toBe("✓ 我已报名");
+    expect(mine.chip).toBe("✓ 已报名");
     expect(mine.day).toBe("周四");
     expect(mine.when).toBe("12/17 · 20:00");
-    expect(mine.count).toBe("共 12 人");
+    expect(mine.count).toBe("12 人");
     // First letters of members only, never of friends.
     expect(mine.faces).toEqual(["J", "小"]);
     // 20:00–22:00 Pacific in winter.

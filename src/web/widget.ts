@@ -12,7 +12,7 @@ import type { HomeResponse, MeResponse, MemberProfile, MyEvent } from "../shared
 import { t, weekdayOf } from "./lang";
 
 export interface WidgetEvent {
-  /** ✓ 我已报名 / 可以报名 */
+  /** ✓ 已报名 / 可以报名 */
   chip: string;
   signedUp: boolean;
   /** 周四 */
@@ -66,7 +66,7 @@ export function widgetSnapshot(input: {
   events: MyEvent[];
   profile: MemberProfile | null;
   home: HomeResponse | null;
-  /** 我已报名（已截止） and the like for an event the member is on (mineStatus in events.tsx). */
+  /** 已报名（已截止） and the like for an event the member is on (mineStatus in events.tsx). */
   status?: (e: MyEvent) => string | undefined;
 }): WidgetSnapshot {
   const now = toLocal(input.now, input.tz);
@@ -76,13 +76,13 @@ export function widgetSnapshot(input: {
     .sort(byTime);
   const open = input.events.filter((e) => e.status === "open" && !onIt(e) && ahead(e)).sort(byTime);
   const one = (e: MyEvent, signedUp: boolean): WidgetEvent => ({
-    chip: signedUp ? `✓ ${input.status?.(e) ?? t("我已报名")}` : t("可以报名"),
+    chip: signedUp ? `✓ ${input.status?.(e) ?? t("已报名")}` : t("可以报名"),
     signedUp,
     day: weekdayOf(e.date),
     when: `${monthDay(e.date)} · ${clock(e.startTime)}`,
     title: e.title,
     place: e.location,
-    count: t("共 {n} 人", { n: e.headcount }),
+    count: t("{n} 人", { n: e.headcount }),
     faces: (e.roster ?? [])
       .filter((r) => !r.friendOf)
       .slice(0, 4)

@@ -250,7 +250,7 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "No group has this ID. Check it and try again.",
   },
   群的颜色: { tw: "群的顏色", en: "The group's colour" },
-  新成员要群主审核: { tw: "新成員要群主審核", en: "You approve new members" },
+  入群要审核: { tw: "入群要審核", en: "Joining needs approval" },
   "关掉的话，有链接的人用 Google 登录就能直接加入。": {
     tw: "關掉的話，有連結的人用 Google 登入就能直接加入。",
     en: "When off, anyone with the link can join at once by signing in with Google.",
@@ -494,7 +494,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   之后: { tw: "之後", en: "Later" },
   关于: { tw: "關於", en: "About" },
   "AI 服务赞助": { tw: "AI 服務贊助", en: "AI sponsored by" },
-  "{n} 人来": { tw: "{n} 人來", en: "{n} going" },
   Rally约球: { tw: "Rally約球", en: "Badminton Rally" },
   "个群，{n} 个活跃": { tw: "個群，{n} 個活躍", en: "groups, {n} active" },
   "本月 AI": { tw: "本月 AI", en: "AI this month" },

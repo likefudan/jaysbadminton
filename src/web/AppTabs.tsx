@@ -5,7 +5,7 @@ import { BASE } from "./base";
 import { useRally } from "./site";
 import { useEffect } from "preact/hooks";
 import { TAB_DATA, useApi, warm } from "./hooks";
-import { isAdminPath, t, tk } from "./i18n";
+import { currentLang, isAdminPath, t, tk } from "./i18n";
 
 type Tab = "events" | "boards" | "me" | "manage";
 
@@ -40,6 +40,12 @@ export function tabOf(path: string): Tab | null {
 const HREF: Record<Tab, string> = { events: "/me", boards: "/me/boards", me: "/me/profile", manage: "/admin/google" };
 const LABEL: Record<Tab, string> = { events: tk("活动"), boards: tk("排行榜"), me: tk("我的"), manage: tk("管理") };
 
+/**
+ * A tab's label. In English 排行榜 is "Ranks" here: "Leaderboard" is twice as long as the other labels
+ * and fills its slot; the page itself keeps the full word.
+ */
+export const tabLabel = (tab: string, zh: string) => (tab === "boards" && currentLang() === "en" ? "Ranks" : t(zh));
+
 /** 活动 · 排行榜 · 我的, and 管理 for the Owner, admins and organizers: at the bottom, as in an app. */
 export function AppTabs(props: { tabs: Tab[] }) {
   const { path } = useLocation();
@@ -53,7 +59,13 @@ export function AppTabs(props: { tabs: Tab[] }) {
   }, [member]);
   return (
     <TabBar
-      items={props.tabs.map((k) => ({ key: k, href: HREF[k], label: t(LABEL[k]), icon: ICONS[k], on: k === current }))}
+      items={props.tabs.map((k) => ({
+        key: k,
+        href: HREF[k],
+        label: tabLabel(k, LABEL[k]),
+        icon: ICONS[k],
+        on: k === current,
+      }))}
     />
   );
 }

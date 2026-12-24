@@ -105,7 +105,7 @@ function Next(props: { r: MyEventsResponse; reload: () => void }) {
       )}
       <Section title={t("我报名的")} events={mine} />
       <Section title={t("可以报名")} events={open} />
-      <Section title={t("待结清")} events={owing} />
+      <Section title={t("待付款")} events={owing} />
     </>
   );
 }
@@ -123,7 +123,7 @@ function Section(props: { title: string; events: MyEvent[] }) {
             line={
               <>
                 {clock(e.startTime)}
-                {e.title && ` · ${e.location}`} · {t("共 {n} 人", { n: e.headcount })}
+                {e.title && ` · ${e.location}`} · {t("{n} 人", { n: e.headcount })}
               </>
             }
             tag={<Tag e={e} />}

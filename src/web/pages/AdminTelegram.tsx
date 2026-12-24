@@ -297,10 +297,7 @@ function SettleDeadlineForm(props: { base: string; initial: number }) {
   }
   return (
     <Card title={t("结算期限")}>
-      <p class="muted small">
-        {t("活动结束后，每半小时提醒负责人填写费用并点「结算费用」。")}
-        {on && t("超过期限还没有结算，活动会自动归档：不出账单，不收费，以后也不能再结算。")}
-      </p>
+      <p class="muted small">{t("超过期限没结算的活动自动归档，不出账单。")}</p>
       <label class="check">
         <input
           type="checkbox"

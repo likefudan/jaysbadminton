@@ -356,7 +356,7 @@ export const settledForMe = (e: MyEvent) =>
       : e.status === "finalized" || e.status === "settled");
 
 /**
- * 我的活动 in three parts (Ke Li's order): 报名中, signed up or not; 待结清, past the deadline with
+ * 我的活动 in three parts (Ke Li's order): 报名中, signed up or not; 待付款, past the deadline with
  * their part not paid yet; 已结清, their part paid (an event closed early and settled lands here too,
  * even if it's still ahead). The first two run soonest first, 已结清 newest first.
  */
@@ -404,7 +404,7 @@ function MyEvents(props: { base: string; board?: ComponentChildren }) {
             </div>
             {owing.length > 0 && (
               <>
-                <SectionTitle>{t("待结清")}</SectionTitle>
+                <SectionTitle>{t("待付款")}</SectionTitle>
                 <div class="card-grid">
                   {owing.map((e) => (
                     <SignupCard key={e.id} base={props.base} e={e} onChange={reload} />
@@ -463,7 +463,7 @@ function SportFaces(props: { roster: NonNullable<MyEvent["roster"]> }) {
     <div class="sp-who">
       <h3>
         {t("谁会来")}
-        <small>{t("共 {n} 人", { n: props.roster.length })}</small>
+        <small>{t("{n} 人", { n: props.roster.length })}</small>
       </h3>
       <ul>
         {props.roster.map((r, i) => (
@@ -500,7 +500,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
   const adder = e.managerName === e.ownerName ? e.ownerName : t("{a} 或 {b}", { a: e.managerName, b: e.ownerName });
   // Whoever runs it may hang friends under a member who isn't coming: they are on the bill, not the list.
   const friendsOnly = !signedUp && nFriends > 0;
-  // 我已报名 / 朋友已报名 / 已付清 with a tick once they're on it (Ke Li), so no 已报名 line underneath.
+  // 已报名 / 朋友已报名 / 已付清 with a tick once they're on it (Ke Li), so no 已报名 line underneath.
   const mine = mineStatus(e);
   const badge =
     mine ??

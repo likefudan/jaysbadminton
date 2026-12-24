@@ -9,6 +9,7 @@ import { DeveloperSwitch } from "./DeveloperTools";
 import { SettingRow } from "./components";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { fmtDate, isAdminPath, t, tk, tx } from "./i18n";
+import { tabLabel } from "./AppTabs";
 import { type AppGroup, appGroups, buzz, capApp, enterAppGroup, openAppGroups, rememberAppGroupName } from "./native";
 import { SportSheet } from "./SportSheet";
 import { useStaleAt } from "./offline";
@@ -300,7 +301,7 @@ function SportTabs(props: { tabs: Tab[]; current: Tab | null }) {
           >
             {ICONS[k]}
           </svg>
-          <span>{t(LABEL[k])}</span>
+          <span>{tabLabel(k, LABEL[k])}</span>
         </a>
       ))}
     </nav>

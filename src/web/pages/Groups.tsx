@@ -311,7 +311,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
               checked={approval}
               onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
             />
-            <span>{t("新成员要群主审核")}</span>
+            <span>{t("入群要审核")}</span>
           </label>
         </div>
         <Head title={t("你自己")} />
@@ -523,7 +523,7 @@ function Create(props: { me: Home }) {
                   checked={approval}
                   onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
                 />
-                <span>{t("新成员要群主审核")}</span>
+                <span>{t("入群要审核")}</span>
               </label>
             </div>
             <Head title={t("你自己")} />

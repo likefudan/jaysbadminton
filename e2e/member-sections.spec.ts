@@ -32,7 +32,7 @@ const bill = (status: string) => ({
 });
 const ev = (id: number, date: string, title: string, o: object) => ({ ...base, id, code: `E${id}`, date, title, ...o });
 
-/** 我的活动 in Ke Li's three parts, whatever the dates: 报名中, 待结清, 已结清. */
+/** 我的活动 in Ke Li's three parts, whatever the dates: 报名中, 待付款, 已结清. */
 export async function memberEvents(page: Page) {
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
   await page.route("**/api/m/tok/me", (route) =>
@@ -80,12 +80,12 @@ export async function memberEvents(page: Page) {
   );
 }
 
-test("我的活动 groups events into 报名中, 待结清 and 已结清, each in its own order", async ({ page }) => {
+test("我的活动 groups events into 报名中, 待付款 and 已结清, each in its own order", async ({ page }) => {
   await memberEvents(page);
   await page.goto("/m/tok");
   const titles = page.locator("main .section-title");
-  await expect(titles).toHaveText(["报名中", "待结清", "已结清"]);
-  // 报名中 and 待结清 soonest first; 已结清 newest first, the future event settled early included.
+  await expect(titles).toHaveText(["报名中", "待付款", "已结清"]);
+  // 报名中 and 待付款 soonest first; 已结清 newest first, the future event settled early included.
   await expect(page.locator(".ev-card .hero-what")).toHaveText([
     "已报名 · Synergy",
     "还能报名 · Synergy",
@@ -99,12 +99,12 @@ test("我的活动 groups events into 报名中, 待结清 and 已结清, each i
   await expect(page.locator(".ev-card", { hasText: "还能报名" })).toHaveClass(/tone-soft/);
   await expect(page.locator(".ev-card", { hasText: "已截止 ·" })).toHaveClass(/tone-hero/); // closed, but they're on it
   await expect(page.locator(".ev-card", { hasText: "待付款 ·" })).toHaveClass(/tone-plain/);
-  // Their own ones say so with a tick: 我已报名, then （已截止） once closed, （请付款） while the bill is open.
+  // Their own ones say so with a tick: 已报名, then （已截止） once closed, （请付款） while the bill is open.
   await expect(page.locator(".ev-card .hero-top .status")).toHaveText([
-    "我已报名",
+    "已报名",
     "报名中",
-    "我已报名（请付款）",
-    "我已报名（已截止）",
+    "已报名（待付款）",
+    "已报名（已截止）",
   ]);
   await expect(page.locator(".ev-card .status-mine")).toHaveCount(3);
 });

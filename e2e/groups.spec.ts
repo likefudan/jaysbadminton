@@ -1105,10 +1105,10 @@ test("groups in other time zones: each event keeps its group's clock, says whose
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toHaveAttribute("href", "/g/g2/e/26-1229");
   await expect(rows.nth(0)).toContainText("09:00 Gym");
-  await expect(rows.nth(0)).toContainText("Taipei · 台湾时间 · 5 人来");
+  await expect(rows.nth(0)).toContainText("Taipei · 台湾时间 · 5 人");
   await expect(rows.nth(1)).toHaveAttribute("href", "/g/g1/e/26-1228");
-  await expect(rows.nth(1)).toContainText("Sunnyvale · 5 人来");
-  await expect(rows.nth(2)).toContainText("Vancouver · 5 人来");
+  await expect(rows.nth(1)).toContainText("Sunnyvale · 5 人");
+  await expect(rows.nth(2)).toContainText("Vancouver · 5 人");
   await expect(page.getByText("时间", { exact: false })).toHaveCount(1);
 });
 

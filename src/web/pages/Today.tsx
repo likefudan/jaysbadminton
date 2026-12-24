@@ -110,7 +110,7 @@ function Body(props: {
                       <b>{e.title || e.location}</b>
                       <small>
                         {clock(e.startTime)}
-                        {e.title && ` · ${e.location}`} · {t("共 {n} 人", { n: e.headcount })}
+                        {e.title && ` · ${e.location}`} · {t("{n} 人", { n: e.headcount })}
                       </small>
                     </span>
                   </a>
@@ -169,7 +169,7 @@ function Poster(props: { e: MyEvent; today: string; signedUp: boolean }) {
             ))}
           </span>
         )}
-        <span>{t("共 {n} 人", { n: e.headcount })}</span>
+        <span>{t("{n} 人", { n: e.headcount })}</span>
         <span class="sp-go">
           {props.signedUp ? t("查看") : t("报名")}
           <Arrow />

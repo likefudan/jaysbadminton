@@ -1309,7 +1309,10 @@ function ZoneCard(props: { base: string; initial: string; mine: boolean }) {
   );
 }
 
-/** 入群不需要审核 (Ke Li 2026-11-03): 申请加入 lets people straight in; the Owner and admins switch it. */
+/**
+ * 入群要审核, off = auto-join (Ke Li 2026-11-03): 申请加入 then lets people straight in; the Owner and
+ * admins switch it. `on` is the stored autoJoin, the opposite of what the switch shows.
+ */
 function JoinCard(props: { base: string; initial: GeneralSettings }) {
   const [on, setOn] = useState(props.initial.autoJoin);
   const [cap, setCap] = useState(String(props.initial.autoJoinCap));
@@ -1329,7 +1332,7 @@ function JoinCard(props: { base: string; initial: GeneralSettings }) {
     <Card title={t("入群设置")}>
       <label class="switch-card plain">
         <span>
-          <strong>{t("入群不需要审核")}</strong>
+          <strong>{t("入群要审核")}</strong>
           {on && (
             <small>
               {t("任何人都能自己加入并报名。没审核过的新成员要来打过一次球，才能看到球馆账号密码和用拍照登记。")}
@@ -1339,10 +1342,10 @@ function JoinCard(props: { base: string; initial: GeneralSettings }) {
         <input
           type="checkbox"
           role="switch"
-          aria-checked={on}
-          checked={on}
+          aria-checked={!on}
+          checked={!on}
           disabled={busy}
-          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
+          onChange={(e) => toggle(!(e.target as HTMLInputElement).checked)}
         />
       </label>
       {on && (
@@ -1601,10 +1604,10 @@ function ScoresCard(props: { base: string; initial: GeneralSettings }) {
         <input
           type="checkbox"
           role="switch"
-          aria-checked={on}
-          checked={on}
+          aria-checked={!on}
+          checked={!on}
           disabled={busy}
-          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
+          onChange={(e) => toggle(!(e.target as HTMLInputElement).checked)}
         />
       </label>
       {error && <p class="error">{error}</p>}

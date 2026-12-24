@@ -41,7 +41,7 @@ export function DateTile(props: { date: string }) {
 }
 
 /**
- * The status of an event the member is on, with a tick for the dot (Ke Li): 我已报名 while open,
+ * The status of an event the member is on, with a tick for the dot (Ke Li): 已报名 while open,
  * （已截止） once closed, （请付款） while their bill is unpaid, then 已付清. 朋友已报名 the same way
  * when only friends hung under them are on it. Someone brought by another member (带群友) sees
  * who: Ke 带我报名 → （已截止） → （Ke 付款） → Ke 已付清. Null when they're not on it, or it was cancelled.
@@ -69,10 +69,9 @@ export function mineStatus(e: {
   if (!who) return null;
   const mine = (me: string, friends: string) => ({ cls: "mine", label: who === "me" ? me : friends });
   if (e.payment?.status === "paid") return { cls: "mine", label: t("已付清") };
-  if (e.payment) return mine(t("我已报名（请付款）"), t("朋友已报名（请付款）"));
-  if (e.status === "open") return mine(t("我已报名"), t("朋友已报名"));
-  if (e.status === "closed" || e.status === "finalized")
-    return mine(t("我已报名（已截止）"), t("朋友已报名（已截止）"));
+  if (e.payment) return mine(t("已报名（待付款）"), t("朋友已报名（待付款）"));
+  if (e.status === "open") return mine(t("已报名"), t("朋友已报名"));
+  if (e.status === "closed" || e.status === "finalized") return mine(t("已报名（已截止）"), t("朋友已报名（已截止）"));
   return null;
 }
 
@@ -94,12 +93,17 @@ export function CourtsLine(props: { courts: number[] }) {
 
 /**
  * How the court fee is paid (Ke Li 2026-11-04): 每人自付场地费 on a 无需收款 event; otherwise
- * 活动后由组织者结算费用 until the bills are out (after that the card shows the bill).
+ * 活动后由 <name> 结算 (the person running it; no name on the public page) until the bills are out (after that the card shows the bill).
  */
-export function FeeLine(props: { e: { noFee: boolean; status: EventStatus } }) {
+export function FeeLine(props: { e: { noFee: boolean; status: EventStatus; managerName?: string } }) {
   const e = props.e;
   if (e.noFee) return <div class="ev-meta">{t("每人自付场地费")}</div>;
-  if (e.status === "open" || e.status === "closed") return <div class="ev-meta">{t("活动后由组织者结算费用")}</div>;
+  if (e.status === "open" || e.status === "closed")
+    return (
+      <div class="ev-meta">
+        {e.managerName ? t("活动后由 {name} 结算", { name: e.managerName }) : t("活动后结算费用")}
+      </div>
+    );
   return null;
 }
 
@@ -171,14 +175,15 @@ export function monthDay(date: string): string {
   return `${m}/${d}`;
 }
 
-/** 今天 16:30 / 明天 16:30, else the full date and time. */
+/** 今天 16:30 / 明天 16:30, 周六 16:30 within the week, else 12/26 16:30: short enough for a card's top line. */
 export function deadlineText(iso: string): string {
   const p = toLocal(iso, siteZone());
   const today = toLocal(new Date(), siteZone()).date;
   const tomorrow = toLocal(new Date(Date.now() + 86_400_000), siteZone()).date;
   if (p.date === today) return t("今天 {time}", { time: p.time });
   if (p.date === tomorrow) return t("明天 {time}", { time: p.time });
-  return fmtInstant(iso);
+  const days = (Date.parse(`${p.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+  return `${days > 0 && days < 7 ? weekdayOf(p.date) : monthDay(p.date)} ${p.time}`;
 }
 
 /**
@@ -196,7 +201,7 @@ export function EventHero(props: {
     <>
       <span class="hero-top">
         {props.status ? <StatusPill cls={props.status.cls} label={props.status.label} /> : <span />}
-        {e.status === "open" && !e.noDeadline && <span>{t("截止 {time}", { time: deadlineText(e.deadlineAt) })}</span>}
+        {e.status === "open" && !e.noDeadline && <span>{t("{time} 截止", { time: deadlineText(e.deadlineAt) })}</span>}
         {props.action}
       </span>
       <span class="hero-date">

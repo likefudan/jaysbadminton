@@ -62,13 +62,13 @@ async function open(page: Page) {
   await page.goto("/m/tok");
 }
 
-test("says how the court fee is paid, and keeps a closed 无需收款 event out of 待结清", async ({ page }) => {
+test("says how the court fee is paid, and keeps a closed 无需收款 event out of 待付款", async ({ page }) => {
   await open(page);
   const cards = page.locator(".ev-card");
   await expect(cards).toHaveCount(2);
-  await expect(page.locator(".section-title", { hasText: "待结清" })).toHaveCount(0);
+  await expect(page.locator(".section-title", { hasText: "待付款" })).toHaveCount(0);
   await expect(cards.nth(0)).toContainText("每人自付场地费");
-  await expect(cards.nth(1)).toContainText("活动后由组织者结算费用");
+  await expect(cards.nth(1)).toContainText("活动后由 Arturo 结算");
   await expect(page.locator(".mini-card")).toContainText("每人自付场地费");
   await page.screenshot({ path: test.info().outputPath("no-fee-member.png"), fullPage: true });
 });
