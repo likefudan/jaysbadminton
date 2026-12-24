@@ -59,13 +59,47 @@ export function requireSameOrigin<E extends { Bindings: Env }>(c: Context<E>) {
     throw new HttpError(403, "csrf", "请求来源无效，请刷新页面重试");
 }
 
-export async function googleSession<E extends { Bindings: Env }>(c: Context<E>) {
-  const raw = getCookie(c, MEMBER_COOKIE);
-  if (!raw) return null;
-  return sessionsDb(c.env)
-    .prepare("SELECT google_sub, email, picture FROM member_sessions WHERE id_hash = ? AND expires_at > ?")
-    .bind(await sha256(raw), now())
-    .first<{ google_sub: string; email: string; picture: string | null }>();
+type SessionRow = { google_sub: string; email: string; picture: string | null };
+type SessionMember = { session: SessionRow | null; member: MemberRow | null };
+/*
+ * A page's request asks who is signed in several times over (the events, each board, the answer
+ * itself), and each time was a trip to the database or two. A request that only reads (GET) asks once:
+ * nothing it does changes the answer. What a request that changes things reads is never kept.
+ */
+const sessions = new WeakMap<Request, Promise<SessionRow | null>>();
+const sessionMembers = new WeakMap<Request, Promise<SessionMember>>();
+const reads = (c: { req: { method: string } }) => c.req.method === "GET" || c.req.method === "HEAD";
+function once<E extends { Bindings: Env }, T>(
+  c: Context<E>,
+  known: WeakMap<Request, Promise<T>>,
+  ask: () => Promise<T>,
+): Promise<T> {
+  if (!reads(c)) return ask();
+  const key = c.req.raw;
+  let answer = known.get(key);
+  if (!answer) {
+    answer = ask();
+    known.set(key, answer);
+    // One that failed is asked again.
+    answer.catch(() => known.get(key) === answer && known.delete(key));
+  }
+  return answer;
+}
+/** After this request itself signed someone in or out. */
+function forgetSession<E extends { Bindings: Env }>(c: Context<E>) {
+  sessions.delete(c.req.raw);
+  sessionMembers.delete(c.req.raw);
+}
+
+export function googleSession<E extends { Bindings: Env }>(c: Context<E>): Promise<SessionRow | null> {
+  return once(c, sessions, async () => {
+    const raw = getCookie(c, MEMBER_COOKIE);
+    if (!raw) return null;
+    return sessionsDb(c.env)
+      .prepare("SELECT google_sub, email, picture FROM member_sessions WHERE id_hash = ? AND expires_at > ?")
+      .bind(await sha256(raw), now())
+      .first<SessionRow>();
+  });
 }
 /** The live member a Google account belongs to; deleted members no longer hold their account. */
 export const memberByGoogle = (env: Env, sub: string) =>
@@ -75,7 +109,10 @@ export const memberByGoogle = (env: Env, sub: string) =>
  * The Google session on this browser and the live member it belongs to, in one trip to the database:
  * nearly every request starts here.
  */
-export async function googleSessionMember<E extends { Bindings: Env }>(c: Context<E>) {
+export function googleSessionMember<E extends { Bindings: Env }>(c: Context<E>): Promise<SessionMember> {
+  return once(c, sessionMembers, () => sessionMemberNow(c));
+}
+async function sessionMemberNow<E extends { Bindings: Env }>(c: Context<E>): Promise<SessionMember> {
   const raw = getCookie(c, MEMBER_COOKIE);
   if (!raw) return { session: null, member: null };
   const hash = await sha256(raw),
@@ -94,7 +131,7 @@ export async function googleSessionMember<E extends { Bindings: Env }>(c: Contex
          (SELECT google_sub FROM member_sessions WHERE id_hash = ? AND expires_at > ?)`,
     ).bind(hash, at),
   ]);
-  const session = (s!.results[0] as { google_sub: string; email: string; picture: string | null } | undefined) ?? null;
+  const session = (s!.results[0] as SessionRow | undefined) ?? null;
   return { session, member: session ? ((m!.results[0] as MemberRow | undefined) ?? null) : null };
 }
 
@@ -140,6 +177,7 @@ async function startSession(c: Ctx, sub: string, email: string, picture: string 
     ...(picture === undefined ? [] : [syncGooglePicture(db, sub, picture)]),
   ]);
   setCookie(c, MEMBER_COOKIE, raw, { ...cookieOptions(c), expires });
+  forgetSession(c);
 }
 
 /**

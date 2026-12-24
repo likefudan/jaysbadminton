@@ -107,8 +107,9 @@ const at = (g: HomeGroup, page: string) =>
   (g.home.startsWith(`${location.origin}/`) ? g.home.slice(location.origin.length) : g.home) + page;
 
 /**
- * The groups and their coming events. Beside Rally it is asked, which knows the sites of their own
- * too (SBBC until it moves); signed in only here, or with no Rally, this website answers for its own.
+ * The groups and their coming events, as this website knows them: every group is on it since the last
+ * ones moved here (2026-12-24), so Rally, which asks this website in turn, is only asked when this
+ * browser is signed in to Rally alone.
  */
 function useGroups(rally: boolean) {
   // In the app Rally is asked with the app's pass (native.ts appHome): no browser is signed in to it there.
@@ -129,11 +130,11 @@ function useGroups(rally: boolean) {
       alive = false;
     };
   }, [app, turn]);
-  const [asked] = useApi<Groups>(rally && !app ? "/home.json" : "");
-  const first = app ? mine : asked;
-  const own = (!rally && !app) || first.state === "error";
-  const [second] = useApi<Groups>(own ? "/api/groups/home" : "");
-  return own ? second : first;
+  const byApp = app && mine.state !== "error";
+  const [here] = useApi<Groups>(byApp ? "" : "/api/groups/home");
+  const byRally = rally && !app && here.state === "error";
+  const [there] = useApi<Groups>(byRally ? "/home.json" : "");
+  return byApp ? mine : byRally ? there : here;
 }
 /** `partial`: a site didn't answer in time, so some groups may be missing. */
 type Groups = { groups: HomeGroup[]; partial?: boolean; more?: number };

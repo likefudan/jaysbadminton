@@ -1,7 +1,7 @@
 import { hubRoutes } from "./hub";
 import { appleAppSiteAssociation, assetLinks } from "../shared/apps";
 import { developerRoutes } from "./developer";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import type { Env } from "./env";
 export { DeadlineAlarm } from "./deadlines";
 export { DirectoryStore, GroupStore } from "./groupDb";
@@ -21,11 +21,11 @@ import { adminRoutes } from "./routes/admin";
 import { groupRoutes } from "./routes/groups";
 import { memberRoutes } from "./routes/member";
 import { publicRoutes } from "./routes/public";
-import { googleRoutes } from "./googleAuth";
+import { googleRoutes, googleSessionMember } from "./googleAuth";
 import { diagnoseOversizedEmail } from "./paymentDiagnostics";
 import { sendReleaseNotices } from "./releaseNotice";
 import { saveUpload } from "./calories";
-import { withBoot } from "./boot";
+import { PLAIN_PAGE_HEADER, withBoot } from "./boot";
 import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
 import { basePath, besideHub, groupRequest, groupsOnly, mailEnv } from "./groupEnv";
@@ -252,14 +252,26 @@ app.get("/manifest.webmanifest", async (c) => {
   return c.body(JSON.stringify(manifest), 200, { "Content-Type": "application/manifest+json" });
 });
 
+/**
+ * Who is signed in is in another database than the page's title and the event: asked for at once, so
+ * the two questions are on their way together. The page's answer (boot.ts) takes what this found.
+ */
+const askWhoEarly = (c: Context<{ Bindings: Env }>) => {
+  if (!c.req.header(PLAIN_PAGE_HEADER)) void googleSessionMember(c).catch(() => {});
+};
+
 // Link previews for WeChat and friends: the app shell with this page's title and summary.
-app.get("/", async (c) => withBoot(c, await sharePage(c.env, c.req.raw, await homeMeta(c.env))));
-app.get("/e/:code", async (c) =>
-  withBoot(
+app.get("/", async (c) => {
+  askWhoEarly(c);
+  return withBoot(c, await sharePage(c.env, c.req.raw, await homeMeta(c.env)));
+});
+app.get("/e/:code", async (c) => {
+  askWhoEarly(c);
+  return withBoot(
     c,
     await sharePage(c.env, c.req.raw, c.env.GROUP?.suspended ? null : await eventMeta(c.env, c.req.param("code"))),
-  ),
-);
+  );
+});
 
 app.route("/api/developer", developerRoutes);
 app.route("/api/public", publicRoutes);

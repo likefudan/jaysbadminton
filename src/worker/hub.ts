@@ -126,10 +126,10 @@ export async function hubAnswer(
   sub: string | null = null,
   apple: string | null = null,
 ): Promise<HubAnswer> {
-  const site = { name: await siteTitle(env) };
   // By the Google account's own number when the 总入口 sends it: an email address can change hands,
-  // the number can't. By email only for a 总入口 from before it did.
-  const m = await accountMember(env, email, sub, apple);
+  // the number can't. By email only for a 总入口 from before it did. Side by side with the group's name.
+  const [name, m] = await Promise.all([siteTitle(env), accountMember(env, email, sub, apple)]);
+  const site = { name };
   if (!m) return { site, member: null, events: [] };
   const pending = m.status === "pending";
   // Someone still waiting to be let in sees the group, not what it is doing.
@@ -207,33 +207,42 @@ const accountOf = (db: D1Database, email: string, sub: string | null, apple: str
 export async function hubAccount(env: Env, email: string, sub: string | null, apple: string | null) {
   const db = directory(env);
   // As in routes/groups.ts, a role goes by the Google account's address.
-  const role = apple ? null : await manageRole(env, db, email);
-  const account = await accountOf(db, email, sub, apple);
-  const a = account && (await lastApplication(db, account.id));
-  // 管理 is one place for the groups someone runs and for the website (Ke Li 2026-12-24).
-  const manages = !role && !!account && (await groupsOf(db, account.id)).some(runs);
+  // Side by side: each is a trip to the directory.
+  const [role, account] = await Promise.all([
+    apple ? null : manageRole(env, db, email),
+    accountOf(db, email, sub, apple),
+  ]);
+  const [a, groups, waiting] = await Promise.all([
+    account && lastApplication(db, account.id),
+    // 管理 is one place for the groups someone runs and for the website (Ke Li 2026-12-24).
+    !role && account ? groupsOf(db, account.id) : [],
+    waitingFor(db, role),
+  ]);
+  const manages = groups.some(runs);
   return {
-    ...((role || manages) && { manage: { role, waiting: await waitingFor(db, role) } }),
+    ...((role || manages) && { manage: { role, waiting } }),
     ...(a && !a.used_at && { application: { name: a.group_name, status: a.status, note: a.decision_note } }),
   };
 }
 
-const theirGroups = async (db: D1Database, accountId: string) =>
-  (await groupsOf(db, accountId)).filter((g) => !g.suspended_at);
-
-/** How many of their groups are left out of one answer: the page says so, not nothing (the review of 2026-12-24, F10). */
-export async function hubGroupsLeftOut(env: Env, email: string, sub: string | null, apple: string | null) {
+/**
+ * The same for every group the account is in on the website of all groups, each with its address and colour.
+ * `partial`: a group didn't answer, so the list may not be whole. `more`: how many of their groups are
+ * left out of one answer. The page says either, not nothing (the review of 2026-12-24, F10).
+ */
+export async function hubGroupsWhole(
+  env: Env,
+  email: string,
+  sub: string | null,
+  apple: string | null,
+  /** Their account in the directory, where the caller has it already. */
+  accountId?: string,
+) {
   const db = directory(env);
-  const account = await accountOf(db, email, sub, apple);
-  return account ? Math.max(0, (await theirGroups(db, account.id)).length - MAX_GROUPS) : 0;
-}
-
-/** The same for every group the account is in on the website of all groups, each with its address and colour. */
-export async function hubGroups(env: Env, email: string, sub: string | null, apple: string | null) {
-  const db = directory(env);
-  const account = await accountOf(db, email, sub, apple);
-  if (!account) return [];
-  const groups = (await theirGroups(db, account.id)).slice(0, MAX_GROUPS);
+  const id = accountId ?? (await accountOf(db, email, sub, apple))?.id;
+  if (!id) return { groups: [], partial: false, more: 0 };
+  const theirs = (await groupsOf(db, id)).filter((g) => !g.suspended_at);
+  const groups = theirs.slice(0, MAX_GROUPS);
   const answers = await Promise.all(
     groups.map(async (g) => {
       try {
@@ -245,7 +254,8 @@ export async function hubGroups(env: Env, email: string, sub: string | null, app
       }
     }),
   );
-  return answers.filter((a) => a !== null);
+  const whole = answers.filter((a) => a !== null);
+  return { groups: whole, partial: whole.length < answers.length, more: theirs.length - groups.length };
 }
 hubRoutes.get("/groups", async (c) => {
   if (!c.env.HUB_ORIGIN || !c.env.DIRECTORY) throw new HttpError(404, "not_found", "找不到这个地址");
@@ -254,10 +264,9 @@ hubRoutes.get("/groups", async (c) => {
   const enter = besideHub(c.env) && { enter: true };
   // ?brief=1: 我的 in Rally shows no groups, so none is looked into.
   const brief = !!c.req.query("brief");
-  const [groups, account, more] = await Promise.all([
-    brief ? [] : hubGroups(c.env, email, sub, apple),
+  const [{ groups, more }, account] = await Promise.all([
+    brief ? { groups: [], more: 0 } : hubGroupsWhole(c.env, email, sub, apple),
     hubAccount(c.env, email, sub, apple),
-    brief ? 0 : hubGroupsLeftOut(c.env, email, sub, apple),
   ]);
   return c.json({ groups, ...account, ...enter, ...(more > 0 && { more }) }, 200, { "Cache-Control": "no-store" });
 });

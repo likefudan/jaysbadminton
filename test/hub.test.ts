@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { localToUtc } from "../src/shared/time";
 import worker from "../src/worker/index";
-import { hubGroupsLeftOut } from "../src/worker/hub";
+import { hubGroupsWhole } from "../src/worker/hub";
 import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
 import { setSetting } from "../src/worker/db";
 import type { Env } from "../src/worker/env";
@@ -244,8 +244,8 @@ describe("someone in more groups than one answer holds", () => {
       ]).flat(),
     );
     // 33 groups, one of them stopped: 30 are looked into, 2 are not.
-    expect(await hubGroupsLeftOut(env as unknown as Env, "many@x.co", "g-many", null)).toBe(2);
-    expect(await hubGroupsLeftOut(env as unknown as Env, "nobody@x.co", "g-nobody", null)).toBe(0);
+    expect((await hubGroupsWhole(env as unknown as Env, "many@x.co", "g-many", null)).more).toBe(2);
+    expect((await hubGroupsWhole(env as unknown as Env, "nobody@x.co", "g-nobody", null)).more).toBe(0);
     await db.batch([
       db.prepare("DELETE FROM memberships WHERE account_id = ?").bind(many.id),
       db.prepare("DELETE FROM groups WHERE id LIKE 'many-%'"),

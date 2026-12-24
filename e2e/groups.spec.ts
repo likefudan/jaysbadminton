@@ -437,6 +437,28 @@ test("signing in that failed comes back to 我的群 and says why", async ({ pag
   );
 });
 
+test("beside Rally a sign-in that ran out goes through Rally once, and asks only if that brought none", async ({
+  page,
+}) => {
+  await page.route("**/api/public/site", (r) =>
+    r.fulfill({ json: { title: "Rally约球", theme: "minimal-coral", groups: true, rally: true } }),
+  );
+  await page.route("**/api/groups", (r) =>
+    r.fulfill({ status: 401, json: { error: { code: "login_required", message: "请先用 Google 登录" } } }),
+  );
+  // Rally is not signed in either: it sends the page back as it was.
+  const entered: string[] = [];
+  await page.route("**/enter?*", (r) => {
+    entered.push(new URL(r.request().url()).search);
+    return r.fulfill({ status: 302, headers: { Location: "/groups/events" } });
+  });
+  await page.goto("/groups/events");
+  await expect.poll(() => entered).toEqual(["?to=%2Fgroups%2Fevents"]);
+  await expect(page.getByRole("link", { name: "用 Google 登录" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(entered).toHaveLength(1);
+});
+
 test("Rally's tabs are pages of this web app: a tap switches without loading a page", async ({ page }) => {
   await serve(page, null, true);
   const loads: string[] = [];
@@ -897,7 +919,7 @@ test("a site that didn't answer is said so, not shown as having no groups; tryin
 }) => {
   await serve(page, null, true);
   let down = true;
-  await page.route("**/home.json", async (r) => {
+  await page.route("**/api/groups/home", async (r) => {
     if (down) return r.fulfill({ json: { groups: [], partial: true } });
     return r.fallback();
   });
@@ -1049,7 +1071,7 @@ test("in the new look, several groups: the day's other events follow the poster,
     group(4, [event("26-1228", "15:00", "馆四")]),
     group(5, [event("26-1228", "17:00", "馆五"), event("26-1228B", "19:00", "馆六")]),
   ];
-  await page.route("**/home.json", (r) => r.fulfill({ json: { groups } }));
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.goto("/groups");
   // The tab below already says 群组: the page does not say it again in large.
   await expect(page.locator(".sp-head")).toHaveCount(0);
@@ -1099,7 +1121,7 @@ test("groups in other time zones: each event keeps its group's clock, says whose
     // Vancouver's clock reads as this device's: nothing to say.
     group(3, "Vancouver", [event("26-1230", "2026-12-30", "19:00", "2026-12-31T03:00:00.000Z", "America/Vancouver")]),
   ];
-  await page.route("**/home.json", (r) => r.fulfill({ json: { groups } }));
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.goto("/groups/events");
   const rows = page.locator("a.rs-row");
   await expect(rows).toHaveCount(3);
@@ -1324,7 +1346,7 @@ test("someone in more groups than Rally is given is told how many are not shown"
       events: [],
     },
   ];
-  await page.route("**/home.json", (r) => r.fulfill({ json: { groups, more: 3 } }));
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups, more: 3 } }));
   await page.goto("/groups");
   await expect(page.getByText("SBBC 羽毛球", { exact: true })).toBeVisible();
   await expect(page.getByText(/这里只显示其中一部分，还有 3 个没有显示/)).toBeVisible();

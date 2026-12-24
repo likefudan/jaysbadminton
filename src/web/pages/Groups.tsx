@@ -11,6 +11,7 @@ import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
 import { addMessages, fmtInstant, t, tk } from "../lang";
 import { appRallyBounce, capApp } from "../native";
+import { useRally } from "../site";
 import { signInError } from "./Account";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 import { RallyHome } from "./RallyHome";
@@ -87,6 +88,9 @@ const MOVED: Record<string, string> = {
   all: "/groups/manage/groups",
 };
 
+/** When this page last went through Rally's /enter for a sign-in (sessionStorage). */
+const ENTERED = "rally-entered";
+
 export function Groups(props: { page?: string }) {
   const [home, reload] = useApi<Home>("/api/groups");
   const { route } = useLocation();
@@ -101,8 +105,23 @@ export function Groups(props: { page?: string }) {
   useEffect(() => {
     if (out) void appRallyBounce().then(setLeaving);
   }, [out]);
+  // Beside Rally in a browser: this page's own sign-in has run out, or was never made, and Rally's may
+  // still hold. Once through its /enter, which signs this page in as the same account or comes back as it was.
+  const rally = useRally();
+  const [entering, setEntering] = useState(false);
+  useEffect(() => {
+    if (!out || !rally || capApp() || signInError()) return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem(ENTERED) ?? 0) < 60_000) return;
+      sessionStorage.setItem(ENTERED, String(Date.now()));
+    } catch {
+      return; // nowhere to remember the try: never risk going round for ever
+    }
+    setEntering(true);
+    location.replace(`/enter?to=${encodeURIComponent(location.pathname)}`);
+  }, [out, rally]);
   if (moved) return null;
-  if (out && leaving) return null;
+  if (out && (leaving || entering)) return null;
   if (out)
     return (
       <Screen title={t("群组")}>

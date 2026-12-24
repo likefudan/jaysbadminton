@@ -773,6 +773,18 @@ describe("总入口: the groups and events of whoever signs in", () => {
       expect(res.headers.get("Location")).toBe(`/enter?to=${to}`);
     }
     expect((await call("/enter?to=/groups/events")).headers.get("Location")).toBe("/groups/events");
+    // A browser the groups' pages are signed in on already goes straight there, signed in here or not:
+    // no note and no new sign-in at every opening. One that came back with an error sees it.
+    for (const [path, to] of [
+      ["/", "/groups"],
+      ["/events", "/groups/events"],
+    ]) {
+      const res = await call(path!, { headers: { Cookie: "jb_member=abc" }, redirect: "manual" });
+      expect(res.status).toBe(302);
+      expect(res.headers.get("Location")).toBe(to);
+    }
+    const failed = await call("/?error=login", { headers: { Cookie: "jb_member=abc" }, redirect: "manual" });
+    expect(failed.status).toBe(200);
     // What those pages show: each group with its events, what is owed and the role, and where it is.
     const home = (await (await as("member@x.com", "/home.json")).json()) as {
       groups: Record<string, unknown>[];

@@ -29,7 +29,7 @@ function next(g: Listed): string {
   return t("{day} {time} 有活动", { day: `${month}/${day} ${weekday}`, time: e.startTime });
 }
 
-/** Rally knows the sites of their own too; without it this website answers for its groups. */
+/** This website answers for its groups, which all groups are; Rally only where this browser is signed in to it alone. */
 async function myGroups(): Promise<Listed[]> {
   // The app is signed in to Rally with its pass, not as a browser is.
   if (capApp())
@@ -37,7 +37,7 @@ async function myGroups(): Promise<Listed[]> {
       (r) => r.groups,
       () => [],
     );
-  for (const path of ["/home.json", "/api/groups/home"]) {
+  for (const path of ["/api/groups/home", "/home.json"]) {
     try {
       const res = await fetch(path, { headers: { Accept: "application/json" } });
       if (res.ok) return ((await res.json()) as { groups: Listed[] }).groups;

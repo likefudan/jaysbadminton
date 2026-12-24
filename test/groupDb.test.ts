@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { getSettings, setSetting } from "../src/worker/db";
 import { groupDb } from "../src/worker/groupDb";
 import { DIRECTORY_MIGRATIONS, MIGRATIONS } from "../src/worker/groupMigrations";
 
@@ -58,6 +59,30 @@ describe("a group's own database", () => {
 
     await runInDurableObject(stub, (store) => (store as unknown as { migrate(): void }).migrate());
     expect(await db.prepare("SELECT COUNT(*) FROM d1_migrations").first("COUNT(*)")).toBe(MIGRATIONS.length);
+  });
+
+  it("reads the settings once for a request, and again after that request writes", async () => {
+    const { db, stub } = fresh();
+    await setSetting(db, "theme", "a").run();
+    await setSetting(db, "greeting", "big").run();
+    expect(await getSettings(db, ["theme", "missing"])).toEqual({ theme: "a" });
+    // Changed by someone else meanwhile: this request goes by what it read.
+    await runInDurableObject(stub, async (_o, state) => {
+      state.storage.sql.exec("UPDATE settings SET value = 'b' WHERE key = 'theme'");
+    });
+    expect(await getSettings(db, ["theme", "greeting"])).toEqual({ theme: "a", greeting: "big" });
+    // Its own write, by whatever statement: asked again.
+    await db.prepare("DELETE FROM settings WHERE key = 'greeting'").run();
+    expect(await getSettings(db, ["theme", "greeting"])).toEqual({ theme: "b" });
+    // Another request's database starts afresh, and what it writes is seen here too.
+    await runInDurableObject(stub, async (_o, state) => {
+      state.storage.sql.exec("UPDATE settings SET value = 'c' WHERE key = 'theme'");
+    });
+    const other = groupDb(env.GROUPS, `test-${n}`);
+    expect(await getSettings(other, ["theme"])).toEqual({ theme: "c" });
+    expect(await getSettings(db, ["theme"])).toEqual({ theme: "b" });
+    await setSetting(other, "theme", "d").run();
+    expect(await getSettings(db, ["theme"])).toEqual({ theme: "d" });
   });
 
   it("keeps groups apart", async () => {

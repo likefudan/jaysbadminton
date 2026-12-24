@@ -41,7 +41,7 @@ import { KEPT_DAYS } from "../../shared/groupEnd";
 import { deleteGroup, endOf, readyToDelete, tellDeleted } from "../groupEnd";
 import { candidates, changeOwner } from "../ownerChange";
 import { besideHub, groupEnv } from "../groupEnv";
-import { accountMember, hubGroups, hubGroupsLeftOut } from "../hub";
+import { accountMember, hubGroupsWhole } from "../hub";
 import {
   drainPushes,
   endpointOf,
@@ -68,7 +68,6 @@ import {
   log,
   logged,
   type ManageRole,
-  manageRole,
   noteText,
   overview,
   reviewerList,
@@ -136,17 +135,31 @@ async function who(c: C) {
   const apple = session.google_sub.startsWith(APPLE_PREFIX);
   // The pages say which language they are read in (X-Lang): the website's emails to them follow it.
   const lang = c.req.header("X-Lang");
-  const account = await accountFor(
-    db,
-    {
-      provider: apple ? "apple" : "google",
-      sub: apple ? session.google_sub.slice(APPLE_PREFIX.length) : session.google_sub,
-      email: session.email,
-      name: member?.username ?? session.email.split("@")[0]!,
-    },
-    isSiteLang(lang) ? lang : null,
-  );
-  const role: ManageRole = apple ? null : await manageRole(c.env, db, account.email);
+  const signedIn = {
+    provider: apple ? ("apple" as const) : ("google" as const),
+    sub: apple ? session.google_sub.slice(APPLE_PREFIX.length) : session.google_sub,
+    email: session.email.toLowerCase(),
+    name: member?.username ?? session.email.split("@")[0]!,
+  };
+  // One trip to the directory for both, and nothing written when the account is as it was: every
+  // page of 群组 and 管理, and each group's own for the look, starts here.
+  const [found, named] = await db.batch<{ id: string; email: string; name: string; lang: string | null; role: Named }>([
+    db
+      .prepare("SELECT id, email, name, lang FROM accounts WHERE provider = ? AND sub = ?")
+      .bind(signedIn.provider, signedIn.sub),
+    db.prepare("SELECT role FROM reviewers WHERE email = ?").bind(signedIn.email),
+  ]);
+  const kept = found!.results[0];
+  const same =
+    kept && kept.email === signedIn.email && kept.name === signedIn.name && (!isSiteLang(lang) || kept.lang === lang);
+  const account: Account = same
+    ? { id: kept.id, ...signedIn }
+    : await accountFor(db, signedIn, isSiteLang(lang) ? lang : null);
+  const role: ManageRole = apple
+    ? null
+    : account.email === superAdmin(c.env)
+      ? "super"
+      : (named!.results[0]?.role ?? null);
   // As a group knows them (hub.ts): for what is done in each group of theirs from here.
   const known = {
     email: apple ? "" : session.email,
@@ -435,28 +448,28 @@ groupRoutes.post("/look", async (c) => {
 
 /**
  * 我的群 and 活动 (src/web/pages/RallyHome.tsx): each group of theirs on this website, as the group
- * itself knows them. Beside Rally the page asks Rally instead, which knows the sites of their own too.
+ * itself knows them. Every group is on this website, so the page asks here, beside Rally too.
  */
 groupRoutes.get("/home", async (c) => {
-  const { known } = await who(c);
-  const [groups, more] = await Promise.all([
-    hubGroups(c.env, known.email, known.sub, known.apple),
-    hubGroupsLeftOut(c.env, known.email, known.sub, known.apple),
-  ]);
+  const { known, account } = await who(c);
+  const { groups, partial, more } = await hubGroupsWhole(c.env, known.email, known.sub, known.apple, account.id);
   return c.json({
     ...(more > 0 && { more }),
     groups: groups
       .filter((g) => g.member)
       .map((g) => ({ name: g.site.name, color: g.color, home: `/g/${g.slug}`, member: g.member, events: g.events })),
+    // A group that didn't answer: the page says the list may not be whole.
+    ...(partial && { partial: true }),
   });
 });
 
 groupRoutes.get("/", async (c) => {
   const { db, account, role } = await who(c);
-  const [groups, application, waiting] = await Promise.all([
+  const [groups, application, waiting, after] = await Promise.all([
     groupsOf(db, account.id),
     lastApplication(db, account.id),
     waitingFor(db, role),
+    applyAfter(db, account.id),
   ]);
   return c.json({
     email: account.email,
@@ -476,7 +489,7 @@ groupRoutes.get("/", async (c) => {
     })),
     application: await ownWithGroup(db, application),
     // Refused twice of late: from when they may apply again.
-    applyAfter: await applyAfter(db, account.id),
+    applyAfter: after,
     waiting,
   });
 });
