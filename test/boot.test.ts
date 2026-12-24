@@ -43,6 +43,41 @@ describe("pages of the app", () => {
     expect(data["/api/auth/session"]).toEqual(await (await get("/api/auth/session")).json());
   });
 
+  it("name the files of a page whose code is not in the main script, for the browser to fetch at once", async () => {
+    const page = await assets.fetch(new Request(ORIGIN));
+    const built = {
+      fetch: async (req: Request) =>
+        new URL(req.url).pathname === "/chunks.json"
+          ? Response.json({
+              "index.html": { file: "assets/index-a.js", css: ["assets/index-a.css"], isEntry: true },
+              "pages/Groups.tsx": {
+                file: "assets/Groups-b.js",
+                css: ["assets/Groups-b.css"],
+                imports: ["index.html", "_Zone-c.js"],
+              },
+              "_Zone-c.js": { file: "assets/Zone-c.js", imports: ["index.html"] },
+              "pages/Legal.tsx": { file: 'assets/"><script>.js' },
+            })
+          : page.clone(),
+    } as unknown as Fetcher;
+    const html = async (path: string) => {
+      const ctx = createExecutionContext();
+      const res = await worker.fetch(new Request(`${ORIGIN}${path}`), { ...env, ASSETS: built }, ctx);
+      await waitOnExecutionContext(ctx);
+      return res.text();
+    };
+    const groups = await html("/groups/events");
+    expect(groups).toContain('<link rel="modulepreload" href="/assets/Groups-b.js">');
+    expect(groups).toContain('<link rel="modulepreload" href="/assets/Zone-c.js">');
+    expect(groups).toContain('<link rel="preload" as="style" href="/assets/Groups-b.css">');
+    // Never the main script's own, which the page names itself; nothing on a page that has all it needs.
+    expect(groups).not.toContain("index-a");
+    expect(await html("/me")).not.toContain("modulepreload");
+    // A name that is no file of the build is left out.
+    expect(await html("/privacy")).not.toContain("modulepreload");
+    expect(boot(groups)).toBeTruthy();
+  });
+
   it("come plain when asked", async () => {
     expect(boot(await (await get("/me", { "X-Plain-Page": "1" })).text())).toBeUndefined();
   });

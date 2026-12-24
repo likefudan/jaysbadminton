@@ -13,12 +13,63 @@ export const BOOT_ID = "boot";
 /** A request header for a page without it: the browser tests that answer those addresses themselves. */
 export const PLAIN_PAGE_HEADER = "X-Plain-Page";
 
+/*
+ * The code of pages most visitors never open is in files of their own (src/web/main.tsx), which the
+ * browser would only learn of once the main script has run. A page that needs one names it, with what
+ * it imports and its styles, so all of it is fetched side by side. From the build's list of files
+ * (vite.config.ts): the names change with every release.
+ */
+const OWN_CODE: [page: RegExp, source: string][] = [
+  [/^\/groups\/manage(\/|$)/, "pages/Manage.tsx"],
+  [/^\/groups(\/|$)/, "pages/Groups.tsx"],
+  [/^\/admin(\/|$)/, "pages/adminPages.ts"],
+  [/^\/(privacy|terms)$/, "pages/Legal.tsx"],
+];
+type Chunks = Record<string, { file?: string; css?: string[]; imports?: string[]; isEntry?: boolean }>;
+// For the isolate's life: a release starts new ones. Not kept when it could not be read.
+let chunks: Promise<Chunks | null> | null = null;
+const FILE = /^assets\/[\w.-]+\.(js|css)$/;
+
+async function ownCode(env: Env, url: string, path: string): Promise<string> {
+  const source = OWN_CODE.find(([page]) => page.test(path))?.[1];
+  if (!source) return "";
+  chunks ??= env.ASSETS.fetch(new Request(new URL("/chunks.json", url)))
+    .then((res) => (res.ok ? res.json<Chunks>() : null))
+    .catch(() => null);
+  const all = await chunks;
+  if (!all) {
+    chunks = null;
+    return "";
+  }
+  const scripts = new Set<string>();
+  const styles = new Set<string>();
+  const take = (name: string, depth = 0) => {
+    const chunk = all[name];
+    // The main script and its styles are in the page already.
+    if (!chunk || chunk.isEntry || depth > 5) return;
+    if (chunk.file && FILE.test(chunk.file)) scripts.add(chunk.file);
+    for (const css of chunk.css ?? []) if (FILE.test(css)) styles.add(css);
+    for (const next of chunk.imports ?? []) take(next, depth + 1);
+  };
+  take(source);
+  return [
+    ...[...scripts].map((file) => `<link rel="modulepreload" href="/${file}">`),
+    ...[...styles].map((file) => `<link rel="preload" as="style" href="/${file}">`),
+  ].join("");
+}
+
 export async function withBoot<E extends { Bindings: Env }>(c: Context<E>, page: Response): Promise<Response> {
   if (c.req.header(PLAIN_PAGE_HEADER) || !page.ok || !(page.headers.get("content-type") ?? "").includes("text/html"))
     return page;
   let json: string;
+  let links = "";
   try {
-    const [site, session] = await Promise.all([siteInfo(c.env), sessionInfo(c)]);
+    const [site, session, own] = await Promise.all([
+      siteInfo(c.env),
+      sessionInfo(c),
+      ownCode(c.env, c.req.url, c.req.path).catch(() => ""),
+    ]);
+    links = own;
     json = JSON.stringify({ "/api/public/site": site, "/api/auth/session": session });
   } catch (err) {
     // The page still works without it: it asks as before.
@@ -33,7 +84,7 @@ export async function withBoot<E extends { Bindings: Env }>(c: Context<E>, page:
   return new HTMLRewriter()
     .on("head", {
       element(el) {
-        el.append(`<script type="application/json" id="${BOOT_ID}">${safe}</script>`, { html: true });
+        el.append(`${links}<script type="application/json" id="${BOOT_ID}">${safe}</script>`, { html: true });
       },
     })
     .transform(page);
