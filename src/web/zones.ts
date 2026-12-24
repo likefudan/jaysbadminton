@@ -58,6 +58,9 @@ const part = (tz: string, timeZoneName: string, at: Date): string => {
 export const zoneName = (tz: string, at = new Date()): string =>
   part(tz, "longGeneric", at) || part(tz, "long", at) || tz;
 
+/** "台湾时间", "PT": the zone in a word or two, for beside a clock time. */
+export const zoneShort = (tz: string, at = new Date()): string => part(tz, "shortGeneric", at) || city(tz);
+
 const city = (tz: string) => (tz.split("/").pop() ?? tz).replace(/_/g, " ");
 /** "UTC−8", as it is on `at`. */
 const offset = (tz: string, at: Date) => (part(tz, "shortOffset", at) || "").replace(/^GMT/, "UTC") || "UTC";

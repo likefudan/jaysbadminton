@@ -3,7 +3,7 @@ import { api } from "../api";
 import { useAction } from "../components";
 import { useApi } from "../hooks";
 import { t, tk } from "../lang";
-import { WEBSITE_TZ } from "../zone";
+import { deviceZone } from "../zones";
 import { shortDay } from "./Figures";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 
@@ -45,7 +45,7 @@ const TROUBLE: Record<string, string> = {
 };
 const WHERE = { directory: tk("群目录"), website: tk("网站自己") };
 const when = (iso: string) => {
-  const at = toLocal(iso, WEBSITE_TZ);
+  const at = toLocal(iso, deviceZone());
   return `${shortDay(at.date)} ${at.time}`;
 };
 

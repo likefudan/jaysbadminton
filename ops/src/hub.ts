@@ -33,6 +33,9 @@ export interface HubEvent {
   status: "open" | "closed";
   headcount: number;
   signedUp: boolean;
+  /** The moment it starts and its group's time zone, from a site that says them. */
+  startAt?: string;
+  timeZone?: string;
 }
 export interface HubMember {
   name: string;
@@ -51,6 +54,8 @@ export interface Group {
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
 const DATE = /^\d{4}-\d\d-\d\d$/;
 const TIME = /^\d\d:\d\d$/;
+const MOMENT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/;
+const ZONE = /^[A-Za-z][\w+-]*(\/[\w+-]+){0,2}$/;
 
 /** What a site said, taken apart with care: only what the page shows, in the shapes it expects. */
 export function readAnswer(site: Site, data: unknown): Group | null {
@@ -75,6 +80,8 @@ export function readAnswer(site: Site, data: unknown): Group | null {
             status: e.status === "closed" ? "closed" : "open",
             headcount: Number.isInteger(e.headcount) ? (e.headcount as number) : 0,
             signedUp: e.signedUp === true,
+            ...(MOMENT.test(str(e.startAt)) &&
+              ZONE.test(str(e.timeZone, 40)) && { startAt: str(e.startAt), timeZone: str(e.timeZone, 40) }),
           }
         : null,
     )
