@@ -3,59 +3,20 @@
  * class starts with rl-, and the colours are set here again, whatever look the browser has chosen.
  */
 .rl {
-  --rl-bg: #f5f4f1;
-  --rl-surface: #fff;
-  --rl-edge: rgba(0, 0, 0, 0.07);
-  --rl-soft: #ebeae6;
-  --rl-text: #0c0c0d;
-  --rl-muted: #6d6d73;
-  --rl-inv: #111113;
-  --rl-inv-text: #fff;
-  --rl-bad: #c93a31;
-  --rl-link: #ad5c3e;
-  --rl-amber: #94640c;
-  --rl-glass: rgba(250, 250, 252, 0.62);
-  --rl-glass-edge:
-    0 10px 30px rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.06);
-  --acc: #d38a6c;
-  /* For the app's own 「确定吗？」 (ask.ts, sport.css). */
-  --surface-raised: var(--rl-surface);
-  --text: var(--rl-text);
-  --line: var(--rl-edge);
-  --blur: none;
-  min-height: 100vh;
-  padding-bottom: calc(110px + env(safe-area-inset-bottom));
-  background: var(--rl-bg);
-  color: var(--rl-text);
-  color-scheme: light;
-  font:
-    16px / 1.4 -apple-system,
-    BlinkMacSystemFont,
-    "SF Pro Text",
-    "PingFang SC",
-    "Hiragino Sans GB",
-    system-ui,
-    "Segoe UI",
-    Roboto,
-    "Microsoft YaHei",
-    sans-serif;
+  /* The groups' own colours (styles.css), whatever look is chosen: Rally and a group look the same
+     (Ke Li 2026-12-24). */
+  --rl-bg: var(--bg);
+  --rl-surface: var(--surface);
+  --rl-edge: var(--line);
+  --rl-soft: var(--surface-2);
+  --rl-text: var(--text);
+  --rl-muted: var(--muted);
+  --rl-inv: var(--acc);
+  --rl-inv-text: var(--on-acc);
+  --rl-bad: var(--danger);
+  --rl-link: var(--acc-ink);
+  --rl-amber: var(--warn);
   font-variant-numeric: tabular-nums;
-}
-.rl-night {
-  --rl-bg: #0a0a0b;
-  --rl-surface: #18181a;
-  --rl-edge: rgba(255, 255, 255, 0.08);
-  --rl-soft: #232326;
-  --rl-text: #fff;
-  --rl-muted: #9c9ca4;
-  --rl-inv: #f4f3f0;
-  --rl-inv-text: #0c0c0d;
-  --rl-bad: #ff6b61;
-  --rl-link: #e3a78c;
-  --rl-amber: #ebb95c;
-  --rl-glass: rgba(40, 40, 44, 0.58);
-  --rl-glass-edge: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  color-scheme: dark;
 }
 .rl .fg {
   --fg-surface: var(--rl-surface);
@@ -65,14 +26,6 @@
 }
 .rl .fg-note {
   color: var(--rl-muted);
-}
-html:has(.rl),
-html:has(.rl) body {
-  background: #f5f4f1;
-}
-html:has(.rl-night),
-html:has(.rl-night) body {
-  background: #0a0a0b;
 }
 .rl a {
   color: inherit;
@@ -91,16 +44,13 @@ html:has(.rl-night) body {
   opacity: 0.7;
 }
 .rl-wrap {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 22px) 16px 0;
+  padding-top: 12px;
 }
 .rl h1 {
   margin: 6px 4px 16px;
   color: inherit;
-  font-size: 34px;
+  font-size: 24px;
   font-weight: 800;
-  letter-spacing: -0.3px;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -148,7 +98,7 @@ html:has(.rl-night) body {
 .rl-card {
   margin-bottom: 10px;
   padding: 16px;
-  border-radius: 24px;
+  border-radius: var(--radius);
 }
 .rl-list + .rl-card,
 .rl-card + .rl-list,
@@ -182,7 +132,7 @@ html:has(.rl-night) body {
 }
 .rl-list {
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--radius);
 }
 .rl-row {
   display: flex;
@@ -254,7 +204,7 @@ html:has(.rl-night) body {
 }
 .rl-nums div {
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius);
 }
 .rl-nums b {
   display: block;
@@ -271,7 +221,7 @@ html:has(.rl-night) body {
 .rl-empty {
   margin-bottom: 14px;
   padding: 22px 18px;
-  border-radius: 24px;
+  border-radius: var(--radius);
   color: var(--rl-muted);
   line-height: 1.5;
   text-align: center;
@@ -332,7 +282,7 @@ html:has(.rl-night) body {
   flex: 1;
   height: 44px;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--radius);
   background: var(--rl-soft);
   font-size: 15px;
   font-weight: 800;
@@ -479,7 +429,7 @@ html:has(.rl-night) body {
   display: flex;
   margin-top: 6px;
   padding: 4px;
-  border-radius: 22px;
+  border-radius: var(--radius);
   background: var(--rl-soft);
 }
 .rl-pick button {
@@ -524,7 +474,7 @@ html:has(.rl-night) body {
   min-width: 0;
   min-height: 150px;
   padding: 16px;
-  border-radius: 26px;
+  border-radius: var(--radius);
   color: #fff;
 }
 .rl-tile b {
@@ -646,8 +596,7 @@ html:has(.rl-night) body {
 }
 .rl-face,
 .rl-hero,
-.rl .rl-tile:not(.add),
-.rl .rl-tabs .on {
+.rl .rl-tile:not(.add) {
   background:
     linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)), linear-gradient(var(--acc), var(--acc));
   color: #fff;
@@ -709,7 +658,7 @@ html:has(.rl-night) body {
 .rl-hero {
   margin-bottom: 10px;
   padding: 20px;
-  border-radius: 26px;
+  border-radius: var(--radius);
 }
 .rl-hero b {
   display: block;
@@ -726,7 +675,7 @@ html:has(.rl-night) body {
   display: flex;
   margin-bottom: 14px;
   padding: 4px;
-  border-radius: 22px;
+  border-radius: var(--radius);
   background: var(--rl-soft);
 }
 .rl .rl-seg a {
@@ -748,7 +697,7 @@ html:has(.rl-night) body {
   width: 100%;
   overflow: hidden;
   border-collapse: collapse;
-  border-radius: 20px;
+  border-radius: var(--radius);
   background: var(--rl-surface);
   font-size: 15px;
 }
@@ -781,50 +730,10 @@ html:has(.rl-night) body {
 .rl-table td a {
   font-weight: 700;
 }
-@media (min-width: 700px) {
-  .rl-wrap {
-    max-width: 720px;
-  }
-}
-@media (min-width: 900px) {
-  .rl-wide {
-    max-width: 1100px;
-  }
-}
 
-/* The tab bar, as Rally's own */
-.rl-tabs {
-  position: fixed;
-  bottom: max(10px, calc(env(safe-area-inset-bottom) - 12px));
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  padding: 5px;
-  border-radius: 999px;
-  background: var(--rl-glass);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  backdrop-filter: blur(24px) saturate(1.8);
-  box-shadow: var(--rl-glass-edge);
-  transform: translateX(-50%);
-}
-.rl .rl-tabs a {
+/* What waits in 管理, on its tab (the bar itself is the groups': .app-tabs). */
+.app-tabs a {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: min(74px, 23vw);
-  height: 54px;
-  border-radius: 999px;
-  color: color-mix(in srgb, var(--rl-text) 64%, transparent);
-  font-size: 10.5px;
-  font-weight: 700;
-  -webkit-touch-callout: none;
-  user-select: none;
-}
-.rl .rl-tabs a.on {
-  color: #fff;
 }
 .rl-dot {
   position: absolute;
@@ -871,19 +780,6 @@ html:has(.rl-night) body {
 .rl-card > .rl-pick + .field {
   margin-top: 12px;
 }
-.rl-test {
-  position: fixed;
-  top: calc(env(safe-area-inset-top) + 10px);
-  right: 14px;
-  z-index: 60;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #8a63d2;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  font-style: normal;
-}
 
 /* 加群: the camera, to scan a group's QR code in the page. */
 .rl-scan video {
@@ -905,4 +801,11 @@ html:has(.rl-night) body {
 }
 .rl-wrap > .rl-more {
   margin-top: 0;
+}
+
+/* 所有的群 on a computer: a table needs the room. */
+@media (min-width: 900px) {
+  .page.rl-wide {
+    max-width: 1100px;
+  }
 }

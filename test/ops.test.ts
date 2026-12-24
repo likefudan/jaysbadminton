@@ -737,7 +737,8 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(page).not.toContain("开发者设置");
     // Groups the account isn't in are not listed.
     expect(page).not.toContain("Jay's");
-    expect(page).not.toContain("<script");
+    // The only script is the one that puts the chosen look on the page before it is drawn.
+    expect(page.match(/<script/g)).toHaveLength(1);
     // 活动: every coming event, on its group's colour.
     const events = await (await as("member@x.com", "/events")).text();
     expect(events).toContain('href="https://sbbc.llmat.dev/e/26-1120"');
@@ -748,24 +749,20 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(events).not.toContain("bad code");
   });
 
-  it("has 我的: language, light or dark, and signing out", async () => {
+  it("has 我的: language and signing out, in the groups' look", async () => {
     const asked = sites();
     const page = await (await as("member@x.com", "/me")).text();
     expect(page).toContain("member@x.com");
     expect(page).toContain('href="/lang/en"');
-    expect(page).toContain('href="/mode/dark"');
     expect(page).toContain('action="/logout"');
     // It asks no group anything, only the website of all groups about the account.
     expect(asked.map((a) => a.url)).toEqual(["https://badminton.llmat.dev/api/hub/groups?brief=1"]);
-    // Light or dark is remembered, and the page is drawn in it.
-    const set = await call("/mode/dark");
-    expect(set.headers.get("Location")).toBe("/me");
-    expect(set.headers.get("Set-Cookie")).toContain("ops-mode=dark");
-    const dark = await (
-      await call("/me", { headers: { Cookie: `${await signedIn("member@x.com")}; ops-mode=dark` } })
-    ).text();
-    expect(dark).toContain('data-mode="dark"');
-    expect((await call("/mode/nope")).headers.get("Set-Cookie")).toBeNull();
+    // Drawn with the groups' own stylesheet, in the look chosen there (Ke Li 2026-12-24); the old
+    // light-or-dark choice of Rally's own is gone.
+    expect(page).toContain('<link rel="stylesheet" href="/api/groups/look.css">');
+    expect(page).toContain('<script src="/theme-init.js"></script>');
+    expect(page).toContain('class="app-tabs"');
+    expect((await call("/mode/dark")).headers.get("Set-Cookie")).toBeNull();
     // The language menu comes back to the tab it was on.
     const back = await call("/lang/en", { headers: { Referer: "https://badminton.llmat.dev/me" } });
     expect(back.headers.get("Location")).toBe("/me");
@@ -850,6 +847,8 @@ describe("总入口: the groups and events of whoever signs in", () => {
     for (const path of ["/", "/events", "/me"])
       expect(await (await as("member@x.com", path)).text()).not.toContain(manage);
     expect(await (await as("member@x.com", "/me")).text()).toContain('href="/enter?to=%2Fgroups%2Fapply"');
+    // 外观 is the groups' own, chosen on their website's page.
+    expect(await (await as("member@x.com", "/me")).text()).toContain('href="/enter?to=%2Fgroups%2Flooks"');
 
     said = { manage: { role: "reviewer", waiting: 3 }, application: { name: "<b>周末</b>", status: "approved" } };
     for (const path of ["/", "/events", "/me"]) {
@@ -862,7 +861,7 @@ describe("总入口: the groups and events of whoever signs in", () => {
     expect(me).toContain('href="/enter?to=%2Fgroups%2Fcreate"');
     // 我的群 offers joining a group, whatever became of an application: starting one is under 我的.
     expect(await (await as("member@x.com", "/")).text()).toContain(
-      'class="tile add" href="/enter?to=%2Fgroups%2Fjoin"',
+      'class="button block hub-add" href="/enter?to=%2Fgroups%2Fjoin"',
     );
     said = { manage: { waiting: "many" }, application: { name: "周末", status: "pending" } };
     const waiting = await (await as("member@x.com", "/me")).text();

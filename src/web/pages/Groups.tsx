@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { api } from "../api";
+import { AppearanceChoices } from "../Appearance";
 import { checkPassword } from "../../shared/rules";
 import { DEFAULT_THEME, THEMES, type ThemeId } from "../../shared/themes";
 import { Field, LinkCard, useAction } from "../components";
@@ -112,6 +113,19 @@ export function Groups(props: { page?: string }) {
     );
   if (props.page === "create") return <Create me={me} />;
   if (props.page === "join") return <Join me={me} />;
+  // Rally's 我的 › 外观 (ops/src/home.ts): the groups' own choice, one for Rally and every group.
+  if (props.page === "looks")
+    return (
+      <Screen
+        title={t("外观")}
+        back={[me.rally ? `${location.origin}/me` : "/groups", me.rally ? t("我的") : t("我的群")]}
+        tabs={tabsOf(me, me.rally ? "me" : "groups")}
+      >
+        <div class="card">
+          <AppearanceChoices />
+        </div>
+      </Screen>
+    );
   // Beside Rally its first page is 我的群: this one would be the same again (Ke Li 2026-12-24).
   if (me.rally) {
     location.replace("/");

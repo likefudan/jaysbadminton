@@ -47,6 +47,33 @@ beforeAll(async () => {
 });
 
 describe("groups on one website", () => {
+  it("gives Rally's pages the groups' own stylesheet at an address that stays", async () => {
+    const built = {
+      fetch: async (req: Request) => {
+        const { pathname } = new URL(req.url);
+        if (pathname === "/assets/index-Ab_1.css")
+          return new Response(".card{}", { headers: { "Content-Type": "text/css" } });
+        if (pathname === "/")
+          return new Response('<link rel="stylesheet" crossorigin href="/assets/index-Ab_1.css"><script src="/x.js">');
+        return new Response("", { status: 404 });
+      },
+    } as unknown as Env["ASSETS"];
+    const ask = (assets: Env["ASSETS"]) =>
+      worker.fetch(
+        new Request(`${ORIGIN}/api/groups/look.css`),
+        { ...env, ASSETS: assets, SITE_ORIGIN: ORIGIN } as Env,
+        {
+          waitUntil: () => {},
+        } as unknown as ExecutionContext,
+      );
+    const css = await ask(built);
+    expect(css.headers.get("Content-Type")).toContain("text/css");
+    expect(css.headers.get("Cache-Control")).toBe("public, max-age=300");
+    expect(await css.text()).toBe(".card{}");
+    // A page that names none: not the page itself as a stylesheet.
+    expect((await ask(ASSETS)).status).toBe(404);
+  });
+
   it("each have their own name, data and address", async () => {
     await setSetting(groups.north!.env.DB, "site_title", "北群").run();
     const title = async (path: string) =>

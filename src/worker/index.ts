@@ -60,7 +60,10 @@ app.use("*", async (c, next) => {
       ? "public, max-age=3600"
       : c.req.path.startsWith("/api/public/avatars/") && c.res.ok
         ? "public, max-age=31536000, immutable"
-        : "no-store",
+        : // The stylesheet Rally's pages are drawn with (routes/groups.ts): asked for by every page of it.
+          c.req.path === "/api/groups/look.css" && c.res.ok
+          ? "public, max-age=300"
+          : "no-store",
   );
   // Same as public/_headers, now that the Worker also serves the home and event pages.
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.header(name, value);
