@@ -152,11 +152,18 @@
     用另一个账号登录: ["用另一個帳號登入", "Signed in with another account"],
     还没有加入: ["還沒有加入", "Not joined yet"],
     "正在找你加入的群…": ["正在找你加入的群…", "Finding your groups…"],
-    "还没有找到你加入的群。扫群主或群友分享的群二维码（活动二维码也可以）申请加入。": [
-      "還沒有找到你加入的群。掃群主或群友分享的群 QR Code（活動 QR Code 也可以）申請加入。",
-      "No groups found yet. Scan a group's QR code (an event's works too) shared by someone in the group to ask to join.",
+    "还没有找到你加入的群。点「加群」填群号，或者扫群的二维码申请加入。": [
+      "還沒有找到你加入的群。點「加群」填群號，或者掃群的 QR Code 申請加入。",
+      "No groups found yet. Tap Join a group to enter its ID or scan its QR code.",
     ],
-    扫码加入新群: ["掃碼加入新群", "Scan to join a group"],
+    加群: ["加群", "Join a group"],
+    群号: ["群號", "Group ID"],
+    "填群主或群友告诉你的群号。": ["填群主或群友告訴你的群號。", "Enter the group ID someone in the group gave you."],
+    查找: ["查找", "Find"],
+    扫二维码: ["掃 QR Code", "Scan a QR code"],
+    "‹ 我的群": ["‹ 我的群", "‹ My groups"],
+    "没有找到这个群，请检查群号。": ["沒有找到這個群，請檢查群號。", "No group has this ID. Check it and try again."],
+    "现在连不上，请稍后再试。": ["現在連不上，請稍後再試。", "Can't connect right now. Try again later."],
     "或者直接选（开发版，正式版只留扫码）：": [
       "或者直接選（開發版，正式版只留掃碼）：",
       "Or pick one (development build only):",
@@ -456,6 +463,57 @@
       .catch(() => {});
   }
 
+  /**
+   * 加群 (Ke Li 2026-12-24): the 群号 someone in the group gave, or its QR code. Only the whole 群号
+   * finds a group (src/worker/routes/groups.ts); joining is then the group's own page.
+   */
+  function joinPage() {
+    app.replaceChildren();
+    app.className = "join";
+    const back = el("button", "link back", tr("‹ 我的群"));
+    back.type = "button";
+    back.onclick = () => home(false, true);
+    const form = el("form", "card");
+    const label = el("label", "", tr("群号"));
+    const input = el("input");
+    input.name = "group";
+    input.autocapitalize = "none";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.setAttribute("autocorrect", "off");
+    input.maxLength = 120;
+    label.append(input);
+    const find = el("button", "big find", tr("查找"));
+    find.type = "submit";
+    form.append(label, el("p", "sub", tr("填群主或群友告诉你的群号。")), find);
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name) return;
+      find.disabled = true;
+      fetch(`${C.hub}/api/groups/find?name=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(12000) })
+        .then((res) =>
+          res.json().then((g) => {
+            if (!res.ok || !/^[a-z0-9-]{1,40}$/.test(g?.slug || "")) throw { status: res.status };
+            return enter(
+              { origin: `${C.hub}/g/${g.slug}`, name: String(g.name || g.slug), color: g.color },
+              "/me",
+              true,
+            );
+          }),
+        )
+        .catch((err) => {
+          find.disabled = false;
+          say(tr(err?.status === 404 ? "没有找到这个群，请检查群号。" : "现在连不上，请稍后再试。"));
+        });
+    };
+    const camera = el("button", "big scan", tr("扫二维码"));
+    camera.type = "button";
+    camera.onclick = scan;
+    app.append(back, el("h1", "", tr("加群")), form, camera);
+    input.focus();
+  }
+
   const money = (cents) => `$${(cents / 100).toFixed(2)}`;
   const go = (b, g, path) => {
     b.onclick = () => {
@@ -599,16 +657,14 @@
     });
     const add = el("button", "tile add");
     add.type = "button";
-    add.append(el("span", "plus", "+"), el("b", "", tr("扫码加入新群")));
-    add.onclick = scan;
+    add.append(el("span", "plus", "+"), el("b", "", tr("加群")));
+    add.onclick = joinPage;
     if (!groups.length && !extra.length)
       app.append(
         el(
           "p",
           "sub",
-          loading
-            ? tr("正在找你加入的群…")
-            : tr("还没有找到你加入的群。扫群主或群友分享的群二维码（活动二维码也可以）申请加入。"),
+          loading ? tr("正在找你加入的群…") : tr("还没有找到你加入的群。点「加群」填群号，或者扫群的二维码申请加入。"),
         ),
       );
     tiles.append(add);

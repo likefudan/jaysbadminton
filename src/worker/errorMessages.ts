@@ -591,14 +591,18 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "不能審核自己的申請，請等其他人處理",
     en: "You can't review your own application. Someone else has to.",
   },
-  "网址只能用小写英文、数字和中间的 -": {
-    tw: "網址只能用小寫英文、數字和中間的 -",
-    en: "The address can only have lowercase letters, numbers and - in between",
+  "群号只能用小写字母、数字和中间的 -，并以字母开头": {
+    tw: "群號只能用小寫字母、數字和中間的 -，並以字母開頭",
+    en: "A group ID has only lowercase letters, numbers and - in between, and starts with a letter",
   },
-  "网址要 3 到 30 个字符": { tw: "網址要 3 到 30 個字元", en: "The address must be 3 to 30 characters" },
-  "这个网址已经有人用了，请换一个": {
-    tw: "這個網址已經有人用了，請換一個",
-    en: "This address is taken. Choose another.",
+  "群号要 4 到 30 个字符": { tw: "群號要 4 到 30 個字元", en: "A group ID must be 4 to 30 characters" },
+  "这个群号已经有人用了，请换一个": {
+    tw: "這個群號已經有人用了，請換一個",
+    en: "This group ID is taken. Choose another.",
+  },
+  "没有找到这个群，请检查群号": {
+    tw: "沒有找到這個群，請檢查群號",
+    en: "No group has this ID. Check it and try again.",
   },
   "这个群已经停用，有问题请联系网站维护者": {
     tw: "這個群已經停用，有問題請聯絡網站維護者",

@@ -185,11 +185,15 @@ const RESERVED = new Set(
   ),
 );
 
-/** What is wrong with an address for a group (/g/<slug>), or null. */
+/**
+ * What is wrong with a new group's 群号 (its address, /g/<slug>, and what one types to join it), or null:
+ * 4 to 30 of a-z, 0-9 and single hyphens in between, a letter first (Ke Li 2026-12-24). The groups from
+ * before keep theirs.
+ */
 export function slugProblem(slug: string): string | null {
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return "网址只能用小写英文、数字和中间的 -";
-  if (slug.length < 3 || slug.length > 30) return "网址要 3 到 30 个字符";
-  return RESERVED.has(slug) ? "这个网址已经有人用了，请换一个" : null;
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(slug)) return "群号只能用小写字母、数字和中间的 -，并以字母开头";
+  if (slug.length < 4 || slug.length > 30) return "群号要 4 到 30 个字符";
+  return RESERVED.has(slug) ? "这个群号已经有人用了，请换一个" : null;
 }
 
 export async function slugFree(db: D1Database, slug: string): Promise<boolean> {
@@ -203,7 +207,7 @@ export async function mayCreate(db: D1Database, accountId: string, body: Record<
   const slug = str(body.slug).trim();
   const problem = slugProblem(slug);
   if (problem) throw badRequest(problem);
-  if (!(await slugFree(db, slug))) throw badRequest("这个网址已经有人用了，请换一个");
+  if (!(await slugFree(db, slug))) throw badRequest("这个群号已经有人用了，请换一个");
   const last = await lastApplication(db, accountId);
   if (last?.status !== "approved" || last.used_at) throw badRequest("要先申请并通过审核才能建群");
 }
@@ -246,9 +250,16 @@ export async function createGroup(
     if (!group) throw badRequest("要先申请并通过审核才能建群");
     return group;
   } catch (err) {
-    if (String(err).includes("UNIQUE")) throw badRequest("这个网址已经有人用了，请换一个");
+    if (String(err).includes("UNIQUE")) throw badRequest("这个群号已经有人用了，请换一个");
     throw err;
   }
+}
+
+/** What someone typed to join a group, as its 群号: a link to the group will do too. Null: not one. */
+export function typedSlug(typed: string): string | null {
+  const text = typed.trim().toLowerCase();
+  const slug = /\/g\/([a-z0-9-]+)/.exec(text)?.[1] ?? text;
+  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length <= 40 ? slug : null;
 }
 
 export const groupBySlug = (db: D1Database, slug: string) =>

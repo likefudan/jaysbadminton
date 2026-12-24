@@ -92,14 +92,33 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   你的群: { tw: "你的群", en: "Your group" },
   怎么入群: { tw: "怎麼入群", en: "Joining and you" },
   "第 {n} 步，共 2 步": { tw: "第 {n} 步，共 2 步", en: "Step {n} of 2" },
-  群的网址: { tw: "群的網址", en: "The group's address" },
-  "{address} 可以用。建好后不能再改。": {
-    tw: "{address} 可以用。建好後不能再改。",
-    en: "{address} is free. It can't be changed later.",
+  群号: { tw: "群號", en: "Group ID" },
+  "可以用。群的网址是 {address}，大家也用这个群号加群。建好后不能再改。": {
+    tw: "可以用。群的網址是 {address}，大家也用這個群號加群。建好後不能再改。",
+    en: "It's free. The group's address is {address}, and people join with this ID. It can't be changed later.",
   },
-  "只能用小写英文、数字和中间的 -，建好后不能再改。": {
-    tw: "只能用小寫英文、數字和中間的 -，建好後不能再改。",
-    en: "Lowercase letters, numbers and - in between. It can't be changed later.",
+  "4 到 30 个字符：小写字母、数字和中间的 -，以字母开头。大家用它加群，建好后不能再改。": {
+    tw: "4 到 30 個字元：小寫字母、數字和中間的 -，以字母開頭。大家用它加群，建好後不能再改。",
+    en: "4 to 30 characters: lowercase letters, numbers and - in between, a letter first. People join with it, and it can't be changed later.",
+  },
+  加群: { tw: "加群", en: "Join a group" },
+  "填群主或群友告诉你的群号。": {
+    tw: "填群主或群友告訴你的群號。",
+    en: "Enter the group ID someone in the group gave you.",
+  },
+  查找: { tw: "查找", en: "Find" },
+  进入这个群: { tw: "進入這個群", en: "Open this group" },
+  "进去以后填写资料，申请加入。": {
+    tw: "進去以後填寫資料，申請加入。",
+    en: "Fill in your details there to ask to join.",
+  },
+  "有群的二维码？用手机相机扫一下，就会直接打开这个群。": {
+    tw: "有群的 QR Code？用手機相機掃一下，就會直接打開這個群。",
+    en: "Have the group's QR code? Scan it with your phone's camera and the group opens.",
+  },
+  "没有找到这个群，请检查群号": {
+    tw: "沒有找到這個群，請檢查群號",
+    en: "No group has this ID. Check it and try again.",
   },
   群的颜色: { tw: "群的顏色", en: "The group's colour" },
   新成员要群主审核: { tw: "新成員要群主審核", en: "You approve new members" },

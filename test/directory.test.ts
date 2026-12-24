@@ -92,13 +92,29 @@ describe("the directory of all groups", () => {
     await createGroup(db, (await approved("kevin")).id, GROUP);
     const b = await approved("vivian");
     expect(await slugFree(db, "sv-weekend")).toBe(false);
-    await expect(createGroup(db, b.id, GROUP)).rejects.toThrow("这个网址已经有人用了");
+    await expect(createGroup(db, b.id, GROUP)).rejects.toThrow("这个群号已经有人用了");
     expect((await createGroup(db, b.id, { ...GROUP, slug: "early-birds" })).owner_id).toBe(b.id);
   });
 
   it("checks a group's address", () => {
-    for (const ok of ["sv-weekend", "abc", "a1b", "x".repeat(30)]) expect(slugProblem(ok), ok).toBeNull();
-    for (const bad of ["ab", "x".repeat(31), "-abc", "abc-", "a--b", "Abc", "a_b", "群abc", "", "admin", "sbbc"])
+    for (const ok of ["sv-weekend", "abcd", "a1b2", "sv-2", "x".repeat(30)]) expect(slugProblem(ok), ok).toBeNull();
+    for (const bad of [
+      "abc",
+      "x".repeat(31),
+      "-abc",
+      "abc-",
+      "a--b",
+      "Abcd",
+      "a_bc",
+      "a.bc",
+      "群abc",
+      "1abc",
+      "2026",
+      "ab😀cd",
+      "",
+      "admin",
+      "sbbc",
+    ])
       expect(slugProblem(bad), bad).not.toBeNull();
   });
 

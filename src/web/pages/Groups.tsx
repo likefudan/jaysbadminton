@@ -106,6 +106,7 @@ export function Groups(props: { page?: string }) {
       />
     );
   if (props.page === "create") return <Create me={me} />;
+  if (props.page === "join") return <Join me={me} />;
   // Beside Rally its first page is 我的群: this one would be the same again (Ke Li 2026-12-24).
   if (me.rally) {
     location.replace("/");
@@ -161,13 +162,65 @@ function MyGroups({ me }: { me: Home }) {
             )}
           </a>
         ))}
-        {!open && (
-          <a class="rl-tile add" href="/groups/apply">
-            <i aria-hidden="true">+</i>
-            {t("创建自己的群")}
-          </a>
-        )}
+        <a class="rl-tile add" href="/groups/join">
+          <i aria-hidden="true">+</i>
+          {t("加群")}
+        </a>
       </div>
+      {/* Most come to play, not to start a group (Ke Li 2026-12-24): beside Rally this is under 我的. */}
+      {!open && (
+        <div class="rl-list">
+          <Row label={t("创建自己的群")} href="/groups/apply" />
+        </div>
+      )}
+    </Screen>
+  );
+}
+
+/**
+ * 加群 (Ke Li 2026-12-24): the 群号 someone in the group gave, or a link to the group; its QR code opens
+ * the group by itself. Joining is the group's own page, where this account is signed in already.
+ */
+function Join(props: { me: Home }) {
+  const [name, setName] = useState("");
+  const [found, setFound] = useState<{ slug: string; name: string; color: string }>();
+  const { busy, error, run } = useAction();
+  async function find(e: Event) {
+    e.preventDefault();
+    setFound(undefined);
+    setFound(
+      await run(() =>
+        api<{ slug: string; name: string; color: string }>(`/api/groups/find?name=${encodeURIComponent(name)}`),
+      ),
+    );
+  }
+  return (
+    <Screen title={t("加群")} back={[props.me.rally ? "/" : "/groups", t("我的群")]} tabs={tabsOf(props.me, "groups")}>
+      <form onSubmit={find}>
+        <div class="rl-card">
+          <Field
+            label={t("群号")}
+            value={name}
+            onInput={(v) => setName(v.trim())}
+            hint={t("填群主或群友告诉你的群号。")}
+            verbatim
+          />
+          <Oops error={error} />
+          <button class="rl-big" type="submit" disabled={busy || !name}>
+            {t("查找")}
+          </button>
+        </div>
+      </form>
+      {found && (
+        <div class="rl-card">
+          <h3>{found.name}</h3>
+          <p>{t("进去以后填写资料，申请加入。")}</p>
+          <a class="rl-big" href={`/g/${found.slug}/me`} rel="external">
+            {t("进入这个群")}
+          </a>
+        </div>
+      )}
+      <p class="rl-note">{t("有群的二维码？用手机相机扫一下，就会直接打开这个群。")}</p>
     </Screen>
   );
 }
@@ -238,8 +291,9 @@ const addressFrom = (name: string) =>
   name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 30);
+    .replace(/^[^a-z]+|-+$/g, "")
+    .slice(0, 30)
+    .replace(/-+$/, "");
 
 /** What is wrong with an address, asked a moment after the typing stops; undefined until it is known. */
 function useAddress(slug: string): string | null | undefined {
@@ -317,13 +371,15 @@ function Create(props: { me: Home }) {
             <div class="rl-card">
               <Field label={t("群名称")} value={name} onInput={setName} />
               <Field
-                label={t("群的网址")}
+                label={t("群号")}
                 value={slug}
                 onInput={(v) => setSlug(v.trim().toLowerCase())}
                 hint={
                   problem === null
-                    ? t("{address} 可以用。建好后不能再改。", { address: `${location.host}/g/${slug}` })
-                    : t("只能用小写英文、数字和中间的 -，建好后不能再改。")
+                    ? t("可以用。群的网址是 {address}，大家也用这个群号加群。建好后不能再改。", {
+                        address: `${location.host}/g/${slug}`,
+                      })
+                    : t("4 到 30 个字符：小写字母、数字和中间的 -，以字母开头。大家用它加群，建好后不能再改。")
                 }
                 error={slug ? problem : null}
                 verbatim

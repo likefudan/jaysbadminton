@@ -262,15 +262,10 @@ ${legal}</main>`,
         : `<small class="later">${t("最近没有活动。")}</small>`
     }${who}<span class="chips">${m.pending ? `<span class="pill">${t("等待审核")}</span>` : ""}${owe}${manage}</span></div>`;
   };
-  // Straight to the form (Ke Li 2026-12-24: the page between only had the same button again). One waiting
-  // is under 我的; one approved goes on to making the group.
-  const applied = o.application?.status;
-  const add =
-    !o.start || applied === "pending"
-      ? ""
-      : applied === "approved"
-        ? `<a class="tile add" href="${at(`${o.start}/create`)}"><span class="plus">+</span>${t("去建群")}</a>`
-        : `<a class="tile add" href="${at(`${o.start}/apply`)}"><span class="plus">+</span>${t("申请创建群")}</a>`;
+  // Most come to play: the first page offers 加群, and starting a group is under 我的 (Ke Li 2026-12-24).
+  const add = o.start
+    ? `<a class="tile add" href="${at(`${o.start}/join`)}"><span class="plus">+</span>${t("加群")}</a>`
+    : "";
   const bills = o.groups
     .filter((g) => g.member.unpaidCents > 0)
     .map(
@@ -283,7 +278,12 @@ ${legal}</main>`,
   const body = o.groups.length
     ? `<div class="tiles">${o.groups.map(tile).join("")}${add}</div>${bills}`
     : `<div class="empty"><b>${t("还没有找到你加入的群")}</b><p>${esc(
-        t("用这个 Google 账号（{email}）在群自己的网站上加入后，群和活动就会出现在这里。", { email: o.email }),
+        t(
+          "点「加群」填群号，或者用手机相机扫群的二维码。用这个 Google 账号（{email}）加入以后，群和活动就会出现在这里。",
+          {
+            email: o.email,
+          },
+        ),
       )}</p></div>${add ? `<div class="tiles">${add}</div>` : ""}`;
   return page(t(HUB_NAME), "groups", `<main class="wrap">${head(t("我的群"))}${body}</main>`);
 }

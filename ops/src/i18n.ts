@@ -309,10 +309,11 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Want to run your own games? Apply, and once approved you can create a group.",
   },
   还没有找到你加入的群: { tw: "還沒有找到你加入的群", en: "No groups found for you yet" },
-  "用这个 Google 账号（{email}）在群自己的网站上加入后，群和活动就会出现在这里。": {
-    tw: "用這個 Google 帳號（{email}）在群自己的網站上加入後，群和活動就會出現在這裡。",
-    en: "Once you join a group on its own site with this Google account ({email}), the group and its events show up here.",
+  "点「加群」填群号，或者用手机相机扫群的二维码。用这个 Google 账号（{email}）加入以后，群和活动就会出现在这里。": {
+    tw: "點「加群」填群號，或者用手機相機掃群的 QR Code。用這個 Google 帳號（{email}）加入以後，群和活動就會出現在這裡。",
+    en: "Tap Join a group and enter its ID, or scan its QR code with your phone's camera. Once you have joined with this Google account ({email}), the group and its events show up here.",
   },
+  加群: { tw: "加群", en: "Join a group" },
   我已报名: { tw: "我已報名", en: "I'm in" },
   报名中: { tw: "報名中", en: "Open" },
   报名已截止: { tw: "報名已截止", en: "Sign-up closed" },
