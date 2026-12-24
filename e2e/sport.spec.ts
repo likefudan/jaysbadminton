@@ -368,21 +368,24 @@ test("with the switch off the website is as before", async ({ page }) => {
   await expect(page.locator(".sp")).toHaveCount(0);
 });
 
-test("新界面（试用） is offered in a browser on any site, off until turned on, and can be turned off again", async ({
+test("新界面 is what a visitor gets, on any site; its row turns it off for this phone and on again", async ({
   page,
 }) => {
   await member(page, false);
   await page.goto("/me/profile");
-  const row = page.getByRole("button", { name: /新界面（试用）/ });
-  await expect(row).toContainText("未开启");
-  await row.click();
+  // Nothing chosen on this phone (Ke Li 2026-12-24: 全部都默认使用新界面).
+  await page.evaluate(() => localStorage.removeItem("ui-sport"));
+  await page.goto("/me/profile");
   await expect(page.locator("html")).toHaveClass(/sport/);
   await expect(page.locator(".sp")).toBeVisible();
-  await page.goto("/me/profile");
-  const again = page.getByRole("button", { name: /新界面（试用）/ });
-  await expect(again).toContainText("已开启");
-  await again.click();
+  const row = page.getByRole("button", { name: /新界面/ });
+  await expect(row).toContainText("已开启");
+  await row.click();
   await expect(page.locator("html")).not.toHaveClass(/sport/);
+  const again = page.getByRole("button", { name: /新界面/ });
+  await expect(again).toContainText("未开启");
+  await again.click();
+  await expect(page.locator("html")).toHaveClass(/sport/);
 });
 
 test("管理页: a page one level down has its own bar in place of the group pill, the title and the tabs", async ({
