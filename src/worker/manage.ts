@@ -1,6 +1,8 @@
 import { now } from "./db";
+import { type AiMonth, activityOf, type Figures, rising, spentOn } from "../shared/figures";
+import { toPacific } from "../shared/time";
 import { ICON_COLORS, normalizeTheme, themeById } from "../shared/themes";
-import { type Account, type Application, type Group, reviewers } from "./directory";
+import { type Account, allGroups, type Application, type Group, reviewers } from "./directory";
 import type { Env } from "./env";
 import { badRequest, HttpError, str } from "./http";
 
@@ -25,13 +27,102 @@ export async function manageRole(env: Env, db: D1Database, email: string): Promi
 /** How much waits for them: the number on Rally's 管理 tab. Only the 超级管理员 handles flagged groups. */
 export async function waitingFor(db: D1Database, role: ManageRole): Promise<number> {
   if (!role) return 0;
-  const flags =
-    role === "super" ? " + (SELECT COUNT(*) FROM group_notes WHERE flagged = 1 AND handled_at IS NULL)" : "";
-  return (
-    (await db
-      .prepare(`SELECT (SELECT COUNT(*) FROM applications WHERE status = 'pending')${flags} AS n`)
-      .first<number>("n")) ?? 0
-  );
+  const count = (sql: string) => db.prepare(sql).first<number>("n");
+  const counts = await Promise.all([
+    count("SELECT COUNT(*) AS n FROM applications WHERE status = 'pending'"),
+    ...(role === "super"
+      ? [
+          count("SELECT COUNT(*) AS n FROM group_notes WHERE flagged = 1 AND handled_at IS NULL"),
+          risingGroups(db).then((g) => g.length),
+        ]
+      : []),
+  ]);
+  return counts.reduce<number>((sum, n) => sum + (n ?? 0), 0);
+}
+
+const readFigures = (json: string | null): Figures | null => (json ? (JSON.parse(json) as Figures) : null);
+/** A group's figures were sent when something last changed: the months of a quiet one may be behind. */
+const thisMonth = (ai: AiMonth[] | undefined) => {
+  const month = toPacific(new Date()).date.slice(0, 7);
+  return ai?.find((m) => m.month === month)?.used ?? [];
+};
+
+/** The groups whose AI cost shot up this month. */
+async function risingGroups(db: D1Database): Promise<{ slug: string; name: string }[]> {
+  const { results } = await db
+    .prepare("SELECT slug, name, figures FROM groups WHERE figures IS NOT NULL AND suspended_at IS NULL")
+    .all<{ slug: string; name: string; figures: string }>();
+  return results.filter((g) => rising(readFigures(g.figures)!.ai)).map(({ slug, name }) => ({ slug, name }));
+}
+
+/** What the list of all groups shows of one's figures. */
+export function inShort(g: { figures: string | null; created_at: string }) {
+  const f = readFigures(g.figures);
+  return {
+    // What 群概况 says, where it is there: the directory counts those with an account only.
+    ...(f && { members: f.members }),
+    activity: activityOf(f, toPacific(g.created_at).date, toPacific(new Date()).date),
+    last: f?.last ?? null,
+    next: f?.next ?? null,
+    events: f?.events ?? 0,
+    venues: f?.venues ?? [],
+    ai: spentOn(thisMonth(f?.ai)).cost,
+  };
+}
+
+/** The whole site's figures, for the 超级管理员: every group's put together. */
+export async function wholeSite(db: D1Database) {
+  const { results } = await db
+    .prepare("SELECT slug, name, theme, icon, created_at, suspended_at, figures FROM groups")
+    .all<Pick<Group, "slug" | "name" | "theme" | "icon" | "created_at" | "suspended_at" | "figures">>();
+  const months = new Map<string, AiMonth>();
+  let active = 0;
+  let events = 0;
+  const groups = results.map((g) => {
+    const f = readFigures(g.figures);
+    const short = inShort(g);
+    if (!g.suspended_at) {
+      if (short.activity === "active") active++;
+      events += short.events;
+    }
+    for (const m of f?.ai ?? []) {
+      const all = months.get(m.month) ?? { month: m.month, photos: 0, used: [] };
+      all.photos += m.photos;
+      for (const u of m.used) {
+        const same = all.used.find((x) => x.use === u.use && x.model === u.model);
+        if (same) {
+          same.input += u.input;
+          same.output += u.output;
+        } else all.used.push({ ...u });
+      }
+      months.set(m.month, all);
+    }
+    return { slug: g.slug, name: g.name, color: groupColor(g), ...spentOn(thisMonth(f?.ai)) };
+  });
+  return {
+    active,
+    events,
+    months: [...months.values()].sort((a, b) => a.month.localeCompare(b.month)).slice(-6),
+    rising: await risingGroups(db),
+    groups: groups.filter((g) => g.tokens > 0).sort((a, b) => (b.cost ?? 0) - (a.cost ?? 0) || b.tokens - a.tokens),
+  };
+}
+
+/** Groups that play in the city an application names. */
+export async function groupsNear(db: D1Database, place: string) {
+  const at = place.toLowerCase();
+  const near = (await allGroups(db)).filter((g) => {
+    if (g.suspended_at) return false;
+    const cities = [...(readFigures(g.figures)?.venues.map((v) => v.city) ?? []), g.place?.split(/[,，]/)[0] ?? ""];
+    return cities.some((c) => c.trim().length > 2 && at.includes(c.trim().toLowerCase()));
+  });
+  return near.slice(0, 5).map((g) => ({
+    slug: g.slug,
+    name: g.name,
+    color: groupColor(g),
+    members: g.members,
+    ...inShort(g),
+  }));
 }
 
 /** The colour a group goes by in Rally: its icon's if it moved from a website of its own, else its look's. */
@@ -138,6 +229,8 @@ export async function groupDetail(db: D1Database, slug: string) {
   ]);
   return {
     group: g,
+    figures: readFigures(g.figures),
+    short: inShort(g),
     facts: facts!.results[0] as {
       owner: string | null;
       owner_email: string | null;

@@ -1,3 +1,4 @@
+import { FIGURES } from "./fixtures/figures";
 import { expect, test, type Page } from "@playwright/test";
 
 /** 我的群, 申请创建群 and 建群申请 (src/web/pages/Groups.tsx). The API is answered here: only the test site has it. */
@@ -11,7 +12,7 @@ const application = {
   appliedAt: "2026-12-23T01:00:00Z",
   used: false,
 };
-async function serve(page: Page, role: string | null) {
+async function serve(page: Page, role: string | null, rally = false) {
   const state = { application: null as typeof application | null, sent: null as unknown, reviewers: [] as string[] };
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: true, email: "kevin@example.com" } }));
   await page.route("**/api/groups", (r) =>
@@ -19,7 +20,8 @@ async function serve(page: Page, role: string | null) {
       json: {
         email: "kevin@example.com",
         role,
-        groups: [{ slug: "jay", name: "SBBC 羽毛球", pending: false }],
+        rally,
+        groups: [{ slug: "jay", name: "SBBC 羽毛球", color: "#6d8fb0", next: "2026-12-28", pending: false }],
         application: role ? null : state.application,
         waiting: state.application?.status === "pending" ? 1 : 0,
       },
@@ -86,7 +88,7 @@ test("the super admin approves it in 管理 and names a reviewer", async ({ page
   const state = await serve(page, "super");
   state.application = { ...application };
   await page.goto("/groups");
-  await page.getByRole("link", { name: /管理.*1 件要处理/ }).click();
+  await page.getByRole("link", { name: "管理 1" }).click();
   await page
     .getByRole("link", { name: /建群申请/ })
     .first()
@@ -168,11 +170,14 @@ test("the super admin finds a group, stops it with a reason, and opens it again"
     ownerEmail: "kevin@example.com",
     members: 12,
     createdAt: application.appliedAt,
+    activity: "active",
+    ...{ last: null, next: null, events: 0, venues: [], ai: 0 },
   };
   await page.route("**/api/groups/all", (r) =>
     r.fulfill({
       json: [
-        { ...group, place: "Sunnyvale", stopped: !!stopped },
+        // Found by the venue they go to.
+        { ...group, venues: [{ name: "Smash Center", city: "Sunnyvale", n: 3 }], stopped: !!stopped },
         ...Array.from({ length: 25 }, (_, i) => ({
           ...group,
           slug: `g-${i}`,
@@ -184,7 +189,9 @@ test("the super admin finds a group, stops it with a reason, and opens it again"
     }),
   );
   await page.route("**/api/groups/all/sv-weekend", (r) =>
-    r.fulfill({ json: { ...group, role: "super", helpers: 2, application: null, stopped, notes: [] } }),
+    r.fulfill({
+      json: { ...group, role: "super", helpers: 2, application: null, figures: FIGURES, stopped, notes: [] },
+    }),
   );
   let reason = "";
   await page.route("**/api/groups/all/sv-weekend/stop", (r) => {
@@ -202,7 +209,9 @@ test("the super admin finds a group, stops it with a reason, and opens it again"
   await page.getByRole("searchbox").fill("sunnyvale kevin");
   await expect(page.getByText("找到 1 个群")).toBeVisible();
   await page.getByRole("link", { name: application.groupName }).click();
+  await expect(page.getByText("本月 $5.00")).toBeVisible();
   await page.getByRole("link", { name: "停用这个群" }).click();
+  await expect(page.getByText("还有 1 场没结束的活动，2 笔没付的账单。")).toBeVisible();
   await expect(page.getByRole("button", { name: "停用这个群" })).toBeDisabled();
   await page.getByLabel("原因（会告诉群主）").fill("三个月没有活动");
   await page.getByRole("button", { name: "停用这个群" }).click();
@@ -225,10 +234,8 @@ test("signing in that failed comes back to 我的群 and says why", async ({ pag
   );
 });
 
-test("the home page beside 我的群 is opened afresh: on badminton.llmat.dev another site answers it", async ({
-  page,
-}) => {
-  await serve(page, null);
+test("Rally's own tabs are opened afresh: on badminton.llmat.dev another site answers them", async ({ page }) => {
+  await serve(page, null, true);
   await page.goto("/groups");
   await expect(page.getByText("SBBC 羽毛球")).toBeVisible();
   await page.route(/:\d+\/$/, (r) =>
@@ -236,6 +243,6 @@ test("the home page beside 我的群 is opened afresh: on badminton.llmat.dev an
       ? r.fulfill({ contentType: "text/html; charset=utf-8", body: "<h1>总入口</h1>" })
       : r.fallback(),
   );
-  await page.locator(".topbar .brand, .sp-top a").first().click();
+  await page.getByRole("navigation").getByRole("link", { name: "我的群" }).click();
   await expect(page.getByRole("heading", { name: "总入口" })).toBeVisible();
 });

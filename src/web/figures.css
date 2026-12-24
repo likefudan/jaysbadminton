@@ -1,0 +1,156 @@
+/* 群概况 (pages/Figures.tsx), in a group's own look in 设置 and in Rally's in 管理 (rally.css sets --fg-*). */
+.fg {
+  --fg-surface: var(--surface);
+  --fg-edge: var(--line);
+  --fg-soft: var(--surface-2);
+  --fg-muted: var(--muted);
+}
+.fg-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 4px 10px;
+}
+.fg-title h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+.fg-title small {
+  color: var(--fg-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.fg-nums {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.fg-nums div,
+.fg-card {
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--fg-surface);
+  box-shadow: 0 0 0 1px var(--fg-edge);
+}
+.fg-nums b {
+  display: block;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+}
+.fg-nums small {
+  color: var(--fg-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.fg-card > b {
+  font-size: 16px;
+  font-weight: 800;
+}
+.fg-card > p {
+  margin: 3px 0 0;
+  color: var(--fg-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.fg-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: 14px;
+}
+.fg-bars div {
+  flex: 1;
+  min-width: 0;
+  max-width: 72px;
+  text-align: center;
+}
+.fg-bars span {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.fg-bars i {
+  display: block;
+  margin-top: 3px;
+  border-radius: 5px 5px 0 0;
+  background: color-mix(in srgb, var(--acc) 45%, var(--fg-surface));
+}
+.fg-bars div:last-child i {
+  background: var(--acc);
+}
+.fg-bars small {
+  display: block;
+  padding-top: 5px;
+  border-top: 1px solid var(--fg-edge);
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.fg-card > .fg-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding-top: 5px;
+  border-top: 1px solid var(--fg-edge);
+  font-size: 12px;
+}
+.fg-share {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  align-items: baseline;
+  padding: 5px 0;
+  font-size: 15px;
+}
+.fg-share span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fg-share small {
+  color: var(--fg-muted);
+  font-size: 14px;
+}
+.fg-share i {
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--fg-soft);
+}
+.fg-share u {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--acc);
+}
+.fg-note {
+  margin: 12px 14px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fg-card > .fg-note {
+  margin: 10px 0 0;
+}
+.fg-hero {
+  margin-bottom: 10px;
+  padding: 20px;
+  border-radius: 26px;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)), linear-gradient(var(--acc), var(--acc));
+  color: #fff;
+}
+.fg-hero b {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+}
+.fg-hero small {
+  font-size: 14px;
+  font-weight: 600;
+}

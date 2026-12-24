@@ -57,6 +57,8 @@ export interface Group {
   icon: string | null;
   /** The host it had as a website of its own, where it is still open too, or null. */
   old_host: string | null;
+  /** 群概况 as its jobs last sent it (figures.ts); null until they first run. */
+  figures: string | null;
 }
 
 /** The group that had this host as a website of its own. */
@@ -325,7 +327,7 @@ export async function noteMembers(
 export async function allGroups(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT g.slug, g.name, g.theme, g.icon, g.created_at, g.suspended_at, a.name AS owner, a.email AS owner_email,
+      `SELECT g.slug, g.name, g.theme, g.icon, g.created_at, g.suspended_at, g.figures, a.name AS owner, a.email AS owner_email,
          (SELECT place FROM applications p WHERE p.group_id = g.id LIMIT 1) AS place,
          (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.pending = 0) AS members
        FROM groups g LEFT JOIN accounts a ON a.id = g.owner_id ORDER BY g.created_at DESC, g.id`,
@@ -337,6 +339,7 @@ export async function allGroups(db: D1Database) {
       icon: string | null;
       created_at: string;
       suspended_at: string | null;
+      figures: string | null;
       place: string | null;
       owner: string | null;
       owner_email: string | null;

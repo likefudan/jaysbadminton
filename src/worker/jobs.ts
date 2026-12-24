@@ -7,6 +7,7 @@ import { purgeEndedQueues } from "./courtQueue";
 import { groupJobs, syncAllDeadlines } from "./deadlines";
 import { eraseOldDeleted } from "./erase";
 import { closeExpired } from "./events";
+import { noteFigures } from "./figures";
 import { pruneEmailLog, recordCronError } from "./health";
 import { purgeDeletedInbound, purgeGmailConfirmations } from "./inbound";
 import { lotteryCron } from "./lottery";
@@ -109,6 +110,11 @@ export async function startGroupJobs(env: Env): Promise<number> {
 /** One group's jobs, in its object. With no event going, less often from then on. */
 export async function runGroupJobs(site: Env, env: Env): Promise<void> {
   await runJobs(env);
+  try {
+    await noteFigures(site, env); // 群概况 for 管理
+  } catch (err) {
+    console.error("noting a group's figures failed:", err);
+  }
   const going = await env.DB.prepare(
     "SELECT 1 FROM events WHERE status IN ('open', 'closed', 'finalized') LIMIT 1",
   ).first();

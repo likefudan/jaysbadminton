@@ -86,6 +86,7 @@ import {
   deadlineFor,
   deadlineOffset,
 } from "../events";
+import { ownFigures } from "../figures";
 import { endNoFeeEvent } from "../noFee";
 import { listReleases } from "../releases";
 import { SETTLE_DEADLINE_MAX_HOURS, restorable, settleDeadline } from "../settleDeadline";
@@ -984,6 +985,9 @@ adminEventRoutes.get("/leaderboard", async (c) => {
   board.boards = s.order;
   return c.json<LeaderboardAdmin>({ board, public: s.public, anon: s.anon });
 });
+
+/** 设置 › 群概况: this group's own figures, as 管理 sees them, counted now. */
+adminEventRoutes.get("/figures", async (c) => c.json(await ownFigures(c.env)));
 
 adminEventRoutes.get("/settings", async (c) => {
   // The Owner's own payment settings are theirs (owner): left out for an admin, not shown as empty.

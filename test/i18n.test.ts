@@ -5,6 +5,7 @@ import { eventCardText, siteCardText } from "../src/shared/shareCard";
 import { STYLES } from "../src/shared/themes";
 import { STATUS_ZH } from "../src/shared/types";
 import { ADMIN_MESSAGES } from "../src/web/adminMessages";
+import { FIGURE_MESSAGES } from "../src/web/figureMessages";
 import { GROUP_MESSAGES } from "../src/web/groupMessages";
 import { activate, addMessages, fmtDate, MESSAGES, t, tm } from "../src/web/lang";
 import { MEMBER_MESSAGES } from "../src/web/messages";
@@ -19,12 +20,14 @@ const sources = import.meta.glob("../src/web/**/*.{ts,tsx}", {
 const CALL = /\b(?:t|tx|tk)\(\s*"((?:[^"\\]|\\.)*)"/g;
 // The language names and the 文A icon are the same in every language; the privacy policy and terms
 // carry all three languages in legalText.ts; site.ts holds only the default site name, a brand.
-const NOT_PAGES = /messages\.ts|adminMessages\.ts|groupMessages\.ts|lang\.ts|site\.ts|LangSwitch|legalText\.ts/;
+const NOT_PAGES =
+  /messages\.ts|adminMessages\.ts|groupMessages\.ts|figureMessages\.ts|lang\.ts|site\.ts|LangSwitch|legalText\.ts/;
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 // As on the 管理页, whose code brings its texts along (pages/adminPages.ts).
 addMessages(ADMIN_MESSAGES);
-addMessages(GROUP_MESSAGES); // pages/Groups.tsx and Manage.tsx bring their own
+addMessages(GROUP_MESSAGES); // pages/Groups.tsx, Manage.tsx and RallyLook.tsx bring their own
+addMessages(FIGURE_MESSAGES); // 群概况, pages/Figures.tsx, in 设置 and in 管理
 // Only these download with the 管理页; every other file's texts must be in messages.ts.
 const ADMIN_ONLY = /\/pages\/Admin[A-Za-z]*\.tsx$|\/pages\/adminPages\.ts$/;
 
@@ -45,7 +48,7 @@ describe("translations", () => {
 
   it("never translates one text two ways (the admin pages' file would win once loaded)", () => {
     // 入群编号 「{n} 号」 came out as "Court {n}" after an admin page loaded (2026-11-17).
-    const files = [MEMBER_MESSAGES, ADMIN_MESSAGES, GROUP_MESSAGES];
+    const files = [MEMBER_MESSAGES, ADMIN_MESSAGES, GROUP_MESSAGES, FIGURE_MESSAGES];
     const clash = files.flatMap((a, i) =>
       files
         .slice(i + 1)
@@ -57,7 +60,7 @@ describe("translations", () => {
   it("keeps every text a member's page shows out of the admin pages' file", () => {
     const missing = new Set<string>();
     for (const [file, src] of Object.entries(sources)) {
-      if (ADMIN_ONLY.test(file) || /\/pages\/(Groups|Manage)\.tsx$/.test(file)) continue;
+      if (ADMIN_ONLY.test(file) || /\/pages\/(Groups|Manage|Figures|RallyLook)\.tsx$/.test(file)) continue;
       for (const m of src.matchAll(CALL)) {
         const key = JSON.parse(`"${m[1]}"`) as string;
         if (!MEMBER_MESSAGES[key]) missing.add(key);
@@ -69,10 +72,10 @@ describe("translations", () => {
   it("brings every text of 我的群 and 管理 along with those pages", () => {
     const missing = new Set<string>();
     for (const [file, src] of Object.entries(sources))
-      if (/\/pages\/(Groups|Manage)\.tsx$/.test(file))
+      if (/\/pages\/(Groups|Manage|Figures|RallyLook)\.tsx$/.test(file))
         for (const m of src.matchAll(CALL)) {
           const key = JSON.parse(`"${m[1]}"`) as string;
-          if (!MEMBER_MESSAGES[key] && !GROUP_MESSAGES[key]) missing.add(key);
+          if (!MEMBER_MESSAGES[key] && !GROUP_MESSAGES[key] && !FIGURE_MESSAGES[key]) missing.add(key);
         }
     expect([...missing]).toEqual([]);
   });

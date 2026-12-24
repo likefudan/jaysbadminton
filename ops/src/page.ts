@@ -233,8 +233,8 @@ const t = (key, vars) => {
 };
 const EN = LANG === "en";
 const joinNames = (names) => names.join(EN ? ", " : "、");
-// Site names end in 羽毛球, which English shows as Badminton.
-const full = (name) => EN ? name.replace(/\\s*羽毛球$/, " Badminton") : name;
+// Site names end in 羽毛球, which English shows as Badminton; Rally has an English name of its own.
+const full = (name) => EN ? name.replace("Rally约球", "Badminton Rally").replace(/\\s*羽毛球$/, " Badminton") : name;
 // The 文A menu closes when tapping elsewhere.
 const langMenu = document.querySelector(".lang-switch");
 document.addEventListener("pointerdown", (e) => { if (langMenu && langMenu.open && !langMenu.contains(e.target)) langMenu.open = false; });

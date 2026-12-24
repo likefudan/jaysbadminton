@@ -1,22 +1,22 @@
-import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
+import { type Activity, type AiMonth, type Figures, type FigureUse, spentOn, type Spent } from "../../shared/figures";
 import { toPacific } from "../../shared/time";
 import { api } from "../api";
 import { ask } from "../ask";
 import { useAction } from "../components";
 import { GROUP_MESSAGES } from "../groupMessages";
-import { type Loaded, useApi } from "../hooks";
-import { addMessages, chosenLang, currentLang, fmtDay, isLang, setLang, t, tk, tm } from "../lang";
+import { useApi } from "../hooks";
+import { addMessages, fmtDay, t, tk } from "../lang";
 import { signInError } from "./Account";
+import { ACTIVITY, Estimate, GroupFigures, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "./Figures";
 import { type Application, sizeText } from "./Groups";
-import "../rally.css";
+import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 
 /**
  * 管理 in Rally (Ke Li 2026-12-24), for the 超级管理员 and the 审核员: /groups/manage, and under it
- * applications[/:id], decided, groups[/:slug], stop/:slug, reviewers and log. It is drawn in Rally's own
- * look (ops/src/hubCss.ts, here rally.css) with its tab bar, since to people it is one of Rally's tabs;
- * language and light/dark are the ones chosen there. Server: src/worker/manage.ts, routes/groups.ts.
+ * applications[/:id], decided, groups[/:slug], stop/:slug, ai, reviewers and log. It is drawn in Rally's own
+ * look (RallyLook.tsx), since to people it is one of Rally's tabs. Server: src/worker/manage.ts, routes/groups.ts.
  */
 addMessages(GROUP_MESSAGES);
 
@@ -34,184 +34,20 @@ interface Home {
   members?: number;
   reviewers?: number;
   flags?: { id: number; text: string; by: string; slug: string; name: string }[];
+  active?: number;
+  events?: number;
+  /** This month's. */
+  ai?: Spent;
+  /** Groups whose AI cost shot up. */
+  rising?: { slug: string; name: string }[];
 }
+const waitingIn = (h: Home) => h.pending + (h.flags?.length ?? 0) + (h.rising?.length ?? 0);
+const tabsOf = (h: Home): TabsAt => ({ on: "manage", rally: h.rally, waiting: waitingIn(h) });
 interface Waiting extends Application {
   name: string;
   mine: boolean;
 }
 
-// ---- Rally's look ----
-
-const cookie = (name: string) =>
-  document.cookie
-    .split(/;\s*/)
-    .find((c) => c.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
-
-/** As Rally's 我的 › 外观 says, else as the phone is. */
-function useDark(): boolean {
-  const query = matchMedia("(prefers-color-scheme: dark)");
-  const [phone, setPhone] = useState(query.matches);
-  useEffect(() => {
-    const on = () => setPhone(query.matches);
-    query.addEventListener?.("change", on);
-    return () => query.removeEventListener?.("change", on);
-  }, []);
-  const mode = cookie("ops-mode");
-  return mode === "dark" || (mode !== "light" && phone);
-}
-
-/** A list on a phone, a table where there is room for one. */
-function useWide(): boolean {
-  const query = matchMedia("(min-width: 900px)");
-  const [wide, setWide] = useState(query.matches);
-  useEffect(() => {
-    const on = () => setWide(query.matches);
-    query.addEventListener?.("change", on);
-    return () => query.removeEventListener?.("change", on);
-  }, []);
-  return wide;
-}
-
-const ICONS = {
-  groups:
-    "M5.5 3.5H9a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2zM15 3.5h3.5a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2zM5.5 13H9a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V15a2 2 0 0 1 2-2zM15 13h3.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V15a2 2 0 0 1 2-2z",
-  events: "M6.5 5h11a3 3 0 0 1 3 3v9.5a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3.5 10h17M8 3v4M16 3v4",
-  me: "M16 8.5a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4.5 20.5c1.3-3.7 4.2-5.5 7.5-5.5s6.2 1.8 7.5 5.5",
-  manage:
-    "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M18 6a2 2 0 1 1-4 0a2 2 0 1 1 4 0M12 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0M20 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0",
-};
-
-/** Rally's tab bar (ops/src/home.ts). On the test site, which has no Rally beside it, only what is there. */
-function Tabs({ home }: { home: Home }) {
-  const waiting = home.pending + (home.flags?.length ?? 0);
-  const tab = (href: string, icon: string, label: string) => (
-    <a href={href}>
-      <Icon d={icon} />
-      <span>{label}</span>
-    </a>
-  );
-  return (
-    <nav class="rl-tabs" aria-label={t("主导航")}>
-      {tab(home.rally ? "/" : "/groups", ICONS.groups, t("我的群"))}
-      {home.rally && tab("/events", ICONS.events, t("活动"))}
-      {home.rally && tab("/me", ICONS.me, t("我的"))}
-      <a href={ROOT} class="on" aria-current="page">
-        <Icon d={ICONS.manage} />
-        <span>{t("管理")}</span>
-        {waiting > 0 && <i class="rl-dot">{Math.min(waiting, 99)}</i>}
-      </a>
-    </nav>
-  );
-}
-const Icon = ({ d }: { d: string }) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="24"
-    height="24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d={d} />
-  </svg>
-);
-
-function Screen(props: {
-  title: string;
-  /** Where ‹ leads, and that page's name. */
-  back?: [href: string, label: string];
-  home?: Home;
-  wide?: boolean;
-  children: ComponentChildren;
-}) {
-  const dark = useDark();
-  useEffect(() => {
-    document.title = `${props.title} · Rally`;
-  }, [props.title]);
-  return (
-    <div class={`rl${dark ? " rl-night" : ""}`}>
-      <main class={props.wide ? "rl-wrap rl-wide" : "rl-wrap"}>
-        {props.back && (
-          <a class="rl-back" href={props.back[0]}>
-            ‹ {props.back[1]}
-          </a>
-        )}
-        <h1>{props.title}</h1>
-        {props.children}
-      </main>
-      {props.home && <Tabs home={props.home} />}
-    </div>
-  );
-}
-
-const Head = (props: { title: string; end?: ComponentChildren }) => (
-  <div class="rl-head">
-    <h2>{props.title}</h2>
-    {props.end && <small>{props.end}</small>}
-  </div>
-);
-/** One line of a list: what it is, more about it below, its value at the end; ‹href› makes it a link. */
-function Row(props: {
-  label: string;
-  sub?: ComponentChildren;
-  end?: ComponentChildren;
-  href?: string;
-  onClick?: () => void;
-  bad?: boolean;
-  disabled?: boolean;
-}) {
-  const inside = (
-    <>
-      <span class="rl-what">
-        {props.label}
-        {props.sub && <small>{props.sub}</small>}
-      </span>
-      <span class="rl-end">
-        {props.end}
-        {(props.href || props.onClick) && <i aria-hidden="true">›</i>}
-      </span>
-    </>
-  );
-  const cls = props.bad ? "rl-row bad" : "rl-row";
-  if (props.href)
-    return (
-      <a class={cls} href={props.href}>
-        {inside}
-      </a>
-    );
-  if (props.onClick)
-    return (
-      <button type="button" class={cls} disabled={props.disabled} onClick={props.onClick}>
-        {inside}
-      </button>
-    );
-  return <div class={cls}>{inside}</div>;
-}
-const Tag = (props: { tone?: "red" | "amber"; children: ComponentChildren }) => (
-  <span class={`rl-tag ${props.tone ?? ""}`}>{props.children}</span>
-);
-const Oops = ({ error }: { error?: string }) =>
-  error ? (
-    <p class="rl-error" role="alert">
-      {error}
-    </p>
-  ) : null;
-function Wait<T>(props: { result: Loaded<T>; children: (data: T) => ComponentChildren }) {
-  const r = props.result;
-  if (r.state === "loading") return <p class="rl-note">{t("加载中…")}</p>;
-  if (r.state === "error") return <Oops error={tm(r.message)} />;
-  return <>{props.children(r.data)}</>;
-}
-const Nothing = (props: { title: string; children?: ComponentChildren }) => (
-  <div class="rl-empty">
-    <b>{props.title}</b>
-    {props.children && <p>{props.children}</p>}
-  </div>
-);
 function Words(props: { label: string; value: string; onInput: (v: string) => void; plain?: boolean }) {
   return (
     <label class={props.plain ? "rl-field plain" : "rl-field"}>
@@ -228,29 +64,30 @@ function Words(props: { label: string; value: string; onInput: (v: string) => vo
 
 const people = (size: string) => (size === "1-10" ? t("10 人以下") : t("{size} 人", { size: sizeText(size) }));
 /** "12/21", with the year when it is not this one. */
-function day(iso: string): string {
-  const [y, m, d] = toPacific(iso).date.split("-").map(Number);
-  const now = toPacific(new Date().toISOString()).date.slice(0, 4);
-  return String(y) === now ? `${m}/${d}` : `${y}/${m}/${d}`;
-}
+const day = (iso: string) => shortDay(toPacific(iso).date);
 const dayTime = (iso: string) => `${day(iso)} ${toPacific(iso).time}`;
 function waited(iso: string): string {
   const hours = Math.floor((Date.now() - Date.parse(iso)) / 3_600_000);
   if (hours < 1) return t("不到 1 小时");
   return hours < 24 ? t("{n} 小时", { n: hours }) : t("{n} 天", { n: Math.floor(hours / 24) });
 }
-/** Thousands with a comma: 3,460. */
-const many = (n: number) => n.toLocaleString("en-US");
+
+/** A list on a phone, a table where there is room for one. */
+function useWide(): boolean {
+  const query = matchMedia("(min-width: 900px)");
+  const [wide, setWide] = useState(query.matches);
+  useEffect(() => {
+    const on = () => setWide(query.matches);
+    query.addEventListener?.("change", on);
+    return () => query.removeEventListener?.("change", on);
+  }, []);
+  return wide;
+}
 
 // ---- The pages ----
 
 export function Manage(props: { section?: string; id?: string }) {
   const [home, reload] = useApi<Home>("/api/groups/manage");
-  // Rally's own language, without changing what this browser keeps for the groups' pages.
-  useEffect(() => {
-    const lang = cookie("ops-lang");
-    if (isLang(lang) && lang !== chosenLang()) setLang(lang, false);
-  }, []);
   const { path } = useLocation();
   useEffect(() => window.scrollTo(0, 0), [path]);
 
@@ -281,6 +118,7 @@ export function Manage(props: { section?: string; id?: string }) {
   if (section === "decided") return <Decided {...at} />;
   if (section === "groups") return id ? <OneGroup key={id} {...at} slug={id} /> : <AllGroups {...at} />;
   if (section === "stop" && id && boss) return <Stop key={id} {...at} slug={id} />;
+  if (section === "ai" && boss) return <AiUse {...at} />;
   if (section === "reviewers" && boss) return <Reviewers {...at} />;
   if (section === "log" && boss) return <Log {...at} />;
   return boss ? <BossHome {...at} /> : <ReviewerHome {...at} />;
@@ -293,9 +131,9 @@ interface At {
 
 function BossHome({ home }: At) {
   const flags = home.flags ?? [];
-  const waiting = home.pending + flags.length;
+  const waiting = waitingIn(home);
   return (
-    <Screen title={t("管理")} home={home}>
+    <Screen title={t("管理")} tabs={tabsOf(home)}>
       {waiting === 0 ? (
         <Nothing title={t("没有要处理的事")}>{t("有新的建群申请，会发邮件给你，这里也会显示。")}</Nothing>
       ) : (
@@ -318,6 +156,14 @@ function BossHome({ home }: At) {
                 href={`${ROOT}/groups/${f.slug}`}
               />
             ))}
+            {home.rising?.map((g) => (
+              <Row
+                key={g.slug}
+                label={t("AI 花销突然变多")}
+                sub={t("「{name}」比上个月多一倍以上", { name: g.name })}
+                href={`${ROOT}/groups/${g.slug}`}
+              />
+            ))}
           </div>
         </>
       )}
@@ -325,15 +171,24 @@ function BossHome({ home }: At) {
       <div class="rl-nums">
         <div>
           <b>{many(home.groups)}</b>
-          <small>{home.stopped ? t("个群，{n} 个已停用", { n: home.stopped }) : t("个群")}</small>
+          <small>{t("个群，{n} 个活跃", { n: many(home.active ?? 0) })}</small>
         </div>
         <div>
           <b>{many(home.members ?? 0)}</b>
           <small>{t("位成员")}</small>
         </div>
+        <div>
+          <b>{many(home.events ?? 0)}</b>
+          <small>{t("场活动，近 30 天")}</small>
+        </div>
+        <div>
+          <b>{usd(home.ai?.cost ?? null)}</b>
+          <small>{t("本月 AI")}</small>
+        </div>
       </div>
       <div class="rl-list">
         <Row label={t("所有的群")} end={many(home.groups)} href={`${ROOT}/groups`} />
+        <Row label={t("AI 用量")} end={home.ai && usd(home.ai.cost)} href={`${ROOT}/ai`} />
         <Row label={t("建群申请")} href={`${ROOT}/applications`} />
         <Row label={t("审核员")} end={t("{n} 位", { n: home.reviewers ?? 0 })} href={`${ROOT}/reviewers`} />
         <Row label={t("操作记录")} href={`${ROOT}/log`} />
@@ -344,7 +199,7 @@ function BossHome({ home }: At) {
 
 function ReviewerHome({ home, reload }: At) {
   return (
-    <Screen title={t("管理")} home={home}>
+    <Screen title={t("管理")} tabs={tabsOf(home)}>
       {home.pending === 0 ? (
         <Nothing title={t("没有要处理的事")}>{t("有新的建群申请，会发邮件给你，这里也会显示。")}</Nothing>
       ) : (
@@ -424,7 +279,7 @@ const Both = (props: { home: Home; on: "applications" | "decided" }) => (
 
 function Applications({ home, reload }: At) {
   return (
-    <Screen title={t("建群申请")} back={[ROOT, t("管理")]} home={home}>
+    <Screen title={t("建群申请")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
       <Both home={home} on="applications" />
       <WaitingList reload={reload} />
     </Screen>
@@ -447,7 +302,7 @@ function Decided({ home }: At) {
   const [list] = useApi<Done[]>(`/api/groups/applications/decided${mine ? "?by=me" : ""}`);
   const about = (a: Done) => ({ name: a.name, date: day(a.decidedAt), who: a.decidedBy ?? "" });
   return (
-    <Screen title={mine ? t("我审核过的") : t("建群申请")} back={[ROOT, t("管理")]} home={home}>
+    <Screen title={mine ? t("我审核过的") : t("建群申请")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
       {!mine && <Both home={home} on="decided" />}
       <Wait result={list}>
         {(all) => {
@@ -501,6 +356,7 @@ interface Detail extends Waiting {
   decidedBy: string | null;
   note: string | null;
   slug: string | null;
+  nearby: OneOfAll[];
   applicant: { since: string; joined: number; owns: number; before: number; refused: number };
 }
 function OneApplication({ home, reload, id }: At & { id: string }) {
@@ -518,7 +374,7 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
     <Screen
       title={result.state === "ok" ? result.data.groupName : t("建群申请")}
       back={[`${ROOT}/applications`, t("建群申请")]}
-      home={home}
+      tabs={tabsOf(home)}
     >
       <Wait result={result}>
         {(a) => (
@@ -551,6 +407,16 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
                 end={a.applicant.owns ? t("{n} 个", { n: a.applicant.owns }) : t("没有")}
               />
             </div>
+            {a.nearby.length > 0 && (
+              <>
+                <Head title={t("附近的群")} />
+                <div class="rl-list">
+                  {a.nearby.map((g) => (
+                    <GroupRow key={g.slug} g={g} />
+                  ))}
+                </div>
+              </>
+            )}
             <Oops error={error} />
             {a.status !== "pending" ? (
               <>
@@ -592,33 +458,55 @@ interface OneOfAll {
   slug: string;
   name: string;
   color: string;
-  place: string | null;
-  owner: string | null;
+  place?: string | null;
+  owner?: string | null;
   ownerEmail?: string | null;
   members: number;
-  createdAt: string;
-  stopped: boolean;
+  createdAt?: string;
+  stopped?: boolean;
+  activity: Activity;
+  last: string | null;
+  next: string | null;
+  /** In the last 30 days. */
+  events: number;
+  venues: Figures["venues"];
+  /** This month's cost, US$; null when no model it used has a price. */
+  ai: number | null;
 }
-type Sort = "members" | "created" | "name";
+/** The city they play in most, else the venue, else what the application said. */
+const where = (g: OneOfAll) => g.venues[0]?.city || g.venues[0]?.name || g.place || "";
+
+type Sort = "recent" | "members" | "ai" | "created";
 const SORTS: [Sort, string][] = [
+  ["recent", tk("最近活动")],
   ["members", tk("人数@manage")],
+  ["ai", tk("AI 花销")],
   ["created", tk("建群时间")],
-  ["name", tk("名字@manage")],
 ];
+const newest = (a: OneOfAll, b: OneOfAll) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
 const ORDER: Record<Sort, (a: OneOfAll, b: OneOfAll) => number> = {
+  recent: (a, b) => (b.last ?? "").localeCompare(a.last ?? "") || newest(a, b),
   members: (a, b) => b.members - a.members,
-  created: (a, b) => b.createdAt.localeCompare(a.createdAt),
-  name: (a, b) => a.name.localeCompare(b.name, currentLang()),
+  ai: (a, b) => (b.ai ?? -1) - (a.ai ?? -1),
+  created: newest,
 };
+const going = (what: Activity) => (g: OneOfAll) => !g.stopped && g.activity === what;
 const KINDS: [string, string, (g: OneOfAll) => boolean][] = [
   ["all", tk("全部@manage"), () => true],
-  ["running", tk("使用中"), (g) => !g.stopped],
-  ["stopped", tk("已停用@groups"), (g) => g.stopped],
+  ["active", ACTIVITY.active, going("active")],
+  ["quiet", ACTIVITY.quiet, going("quiet")],
+  ["idle", ACTIVITY.idle, going("idle")],
+  ["stopped", tk("已停用@groups"), (g) => !!g.stopped],
   ["ownerless", tk("没有群主"), (g) => !g.owner],
 ];
+/** Green 活跃, amber 安静, grey 久没活动, red 已停用. */
+function State({ g }: { g: OneOfAll }) {
+  const label = g.stopped ? t("已停用@groups") : t(ACTIVITY[g.activity]);
+  return <i class={`rl-state ${g.stopped ? "stopped" : g.activity}`} role="img" aria-label={label} title={label} />;
+}
 const AT_A_TIME = 20;
 /** How the list was left, for coming back to it from a group. */
-let left = { find: "", kind: "all", sort: "members" as Sort, shown: AT_A_TIME };
+let left = { find: "", kind: "all", sort: "recent" as Sort, shown: AT_A_TIME };
 
 function AllGroups({ home }: At) {
   const [list] = useApi<OneOfAll[]>("/api/groups/all");
@@ -629,13 +517,21 @@ function AllGroups({ home }: At) {
   };
   const wide = useWide();
   const { route } = useLocation();
+  const by = (sort: Sort, label: string) => (
+    <button type="button" aria-pressed={view.sort === sort} onClick={() => change({ sort })}>
+      {label}
+      {view.sort === sort && " ↓"}
+    </button>
+  );
   return (
-    <Screen title={t("所有的群")} back={[ROOT, t("管理")]} home={home} wide>
+    <Screen title={t("所有的群")} back={[ROOT, t("管理")]} tabs={tabsOf(home)} wide>
       <Wait result={list}>
         {(all) => {
           const words = view.find.trim().toLowerCase().split(/\s+/).filter(Boolean);
           const found = all.filter((g) => {
-            const text = [g.name, g.slug, g.place, g.owner, g.ownerEmail].join(" ").toLowerCase();
+            const text = [g.name, g.slug, g.place, g.owner, g.ownerEmail, ...g.venues.flatMap((v) => [v.name, v.city])]
+              .join(" ")
+              .toLowerCase();
             return words.every((w) => text.includes(w));
           });
           const kind = KINDS.find(([k]) => k === view.kind) ?? KINDS[0]!;
@@ -646,8 +542,8 @@ function AllGroups({ home }: At) {
               <input
                 type="search"
                 class="rl-find"
-                placeholder={t("搜群名、群主、地方")}
-                aria-label={t("搜群名、群主、地方")}
+                placeholder={t("搜群名、群主、球馆")}
+                aria-label={t("搜群名、群主、球馆")}
                 value={view.find}
                 onInput={(e) => change({ find: (e.target as HTMLInputElement).value })}
               />
@@ -685,24 +581,28 @@ function AllGroups({ home }: At) {
                     <tr>
                       <th>{t("群@manage")}</th>
                       <th>{t("群主")}</th>
+                      <th class="r">{by("members", t("成员@manage"))}</th>
+                      <th class="r">{t("近 30 天活动")}</th>
                       <th>{t("常打的地方")}</th>
-                      <th class="r">{t("人数@manage")}</th>
-                      <th class="r">{t("建群时间")}</th>
+                      <th class="r">{by("recent", t("上次活动"))}</th>
+                      <th class="r">{by("ai", t("本月 AI"))}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {page.map((g) => (
                       <tr key={g.slug} onClick={() => route(`${ROOT}/groups/${g.slug}`)}>
                         <td>
+                          <State g={g} />
                           <a href={`${ROOT}/groups/${g.slug}`} onClick={(e) => e.stopPropagation()}>
                             {g.name}
-                          </a>{" "}
-                          {g.stopped && <Tag tone="red">{t("已停用@groups")}</Tag>}
+                          </a>
                         </td>
                         <td>{g.owner ?? t("没有群主")}</td>
-                        <td>{g.place ?? "—"}</td>
                         <td class="r">{many(g.members)}</td>
-                        <td class="r">{day(g.createdAt)}</td>
+                        <td class="r">{g.events}</td>
+                        <td>{where(g) || "—"}</td>
+                        <td class="r">{g.last ? shortDay(g.last) : "—"}</td>
+                        <td class="r">{usd(g.ai)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -727,8 +627,15 @@ function AllGroups({ home }: At) {
   );
 }
 
-/** The number at the end follows the order. */
-function GroupRow({ g, sort }: { g: OneOfAll; sort: Sort }) {
+/** The number at the end follows the order; without one, the line says when they last played. */
+function GroupRow({ g, sort }: { g: OneOfAll; sort?: Sort }) {
+  const end: Record<Sort, [string, string]> = {
+    recent: [g.last ? shortDay(g.last) : "—", t("上次活动")],
+    members: [many(g.members), t("人@manage")],
+    ai: [usd(g.ai), t("本月 AI")],
+    created: [g.createdAt ? day(g.createdAt) : "", t("建群日")],
+  };
+  const about = sort === "recent" || sort === "created" ? where(g) : lastAndNext({ last: g.last, next: null });
   return (
     <a class="rl-group" href={`${ROOT}/groups/${g.slug}`}>
       <span class="rl-face" style={{ "--acc": g.color }} aria-hidden="true">
@@ -736,14 +643,87 @@ function GroupRow({ g, sort }: { g: OneOfAll; sort: Sort }) {
       </span>
       <span class="rl-name">
         <b>{g.name}</b>
-        <small>{[g.owner ?? t("没有群主"), g.place].filter(Boolean).join(" · ")}</small>
+        <small>
+          <State g={g} />
+          {[sort !== "members" && t("{size} 人", { size: many(g.members) }), about].filter(Boolean).join(" · ")}
+        </small>
       </span>
-      {g.stopped && <Tag tone="red">{t("已停用@groups")}</Tag>}
-      <span class="rl-num">
-        {sort === "created" ? day(g.createdAt) : many(g.members)}
-        <small>{sort === "created" ? t("建群日") : t("人@manage")}</small>
-      </span>
+      {sort && (
+        <span class="rl-num">
+          {end[sort][0]}
+          <small>{end[sort][1]}</small>
+        </span>
+      )}
     </a>
+  );
+}
+
+const USE: Record<FigureUse, string> = { photo: tk("拍照登记"), map: tk("球场图"), notes: tk("发版说明") };
+/** AI 用量 of all groups together, for the 超级管理员. */
+function AiUse({ home }: At) {
+  const [result] = useApi<{ months: AiMonth[]; groups: ({ slug: string; name: string; color: string } & Spent)[] }>(
+    "/api/groups/ai",
+  );
+  return (
+    <Screen title={t("AI 用量")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
+      <Wait result={result}>
+        {({ months, groups }) => {
+          const now = months.find((m) => m.month === toPacific(new Date()).date.slice(0, 7));
+          const spent = spentOn(now?.used ?? []);
+          if (!months.some((m) => m.used.length)) return <Nothing title={t("还没有用过 AI")} />;
+          const uses = (Object.keys(USE) as FigureUse[])
+            .map((use) => ({ use, ...spentOn((now?.used ?? []).filter((u) => u.use === use)) }))
+            .filter((u) => u.tokens > 0);
+          // Shown as money, but as tokens where a model has no price.
+          const worth = (s: Spent) => (s.cost === null ? t("{n} token", { n: short(s.tokens) }) : usd(s.cost));
+          return (
+            <>
+              <div class="fg">
+                <div class="fg-card">
+                  <b class="rl-sum">{usd(spent.cost)}</b>
+                  <p>
+                    {[
+                      t("本月到今天"),
+                      t("识别了 {n} 张照片", { n: many(now?.photos ?? 0) }),
+                      t("{n} token", { n: short(spent.tokens) }),
+                    ].join(" · ")}
+                  </p>
+                  <MonthBars ai={months} />
+                </div>
+              </div>
+              {uses.length > 0 && (
+                <>
+                  <Head title={t("用在哪里")} />
+                  <div class="fg">
+                    <div class="fg-card">
+                      {uses.map((u) => (
+                        <Share
+                          key={u.use}
+                          name={t(USE[u.use])}
+                          value={worth(u)}
+                          part={spent.cost ? (u.cost ?? 0) / spent.cost : u.tokens / spent.tokens}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+              {groups.length > 0 && (
+                <>
+                  <Head title={t("哪些群用得多")} />
+                  <div class="rl-list">
+                    {groups.slice(0, 10).map((g) => (
+                      <Row key={g.slug} label={g.name} end={worth(g)} href={`${ROOT}/groups/${g.slug}`} />
+                    ))}
+                  </div>
+                </>
+              )}
+              <Estimate spent={spent} />
+            </>
+          );
+        }}
+      </Wait>
+    </Screen>
   );
 }
 
@@ -764,6 +744,9 @@ interface GroupDetail {
   ownerEmail?: string | null;
   members: number;
   helpers: number;
+  activity: Activity;
+  /** Null until the group's own jobs have first sent them. */
+  figures: Figures | null;
   application: { id: number; at: string; by: string | null } | null;
   stopped: { at: string; by: string | null; reason: string | null } | null;
   notes: Note[];
@@ -784,13 +767,13 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
     <Screen
       title={result.state === "ok" ? result.data.name : t("所有的群")}
       back={[`${ROOT}/groups`, t("所有的群")]}
-      home={home}
+      tabs={tabsOf(home)}
     >
       <Wait result={result}>
         {(g) => (
           <>
             <div class={g.stopped ? "rl-hero off" : "rl-hero"} style={{ "--acc": g.stopped ? "#77777d" : g.color }}>
-              <b>{g.stopped ? t("已停用@groups") : t("使用中")}</b>
+              <b>{g.stopped ? t("已停用@groups") : t(ACTIVITY[g.activity])}</b>
               {g.stopped && (
                 <small>
                   {g.stopped.by
@@ -799,25 +782,25 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
                   {g.stopped.reason && ` · ${g.stopped.reason}`}
                 </small>
               )}
+              {g.figures && <small>{lastAndNext(g.figures)}</small>}
               <small>{t("{date} 建群", { date: fmtDay(toPacific(g.createdAt).date) })}</small>
               <small>
                 {location.host}/g/{g.slug}
               </small>
             </div>
-            <div class="rl-nums">
-              <div>
-                <b>{many(g.members)}</b>
-                <small>{t("位成员")}</small>
-              </div>
-              <div>
-                <b>{g.helpers}</b>
-                <small>{t("位管理员和组织者")}</small>
-              </div>
-            </div>
+            {g.figures ? (
+              <>
+                <GroupFigures f={g.figures} />
+                {g.stopped && <p class="rl-note">{t("这些是停用以前的数字。")}</p>}
+              </>
+            ) : (
+              <Nothing title={t("数字还没算好")}>{!g.stopped && t("新的群要等一会儿，过一小时再来看。")}</Nothing>
+            )}
             <Head title={t("群的资料")} />
             <div class="rl-list">
               <Row label={t("群主")} end={g.owner ?? t("没有群主")} />
               {g.ownerEmail && <Row label={t("群主邮箱")} end={g.ownerEmail} />}
+              <Row label={t("管理员和组织者")} end={t("{n} 位", { n: g.helpers })} />
               {g.application && (
                 <Row
                   label={t("当初的申请")}
@@ -930,7 +913,7 @@ function Stop({ home, reload, slug }: At & { slug: string }) {
   }
   const name = result.state === "ok" ? result.data.name : slug;
   return (
-    <Screen title={t("停用「{name}」？", { name })} back={[back, name]} home={home}>
+    <Screen title={t("停用「{name}」？", { name })} back={[back, name]} tabs={tabsOf(home)}>
       <Wait result={result}>
         {(g) => (
           <form onSubmit={stop}>
@@ -941,6 +924,14 @@ function Stop({ home, reload, slug }: At & { slug: string }) {
                 <li>{t("不再自动提醒、催款")}</li>
                 <li>{t("所有资料都留着，随时可以恢复")}</li>
               </ul>
+              {g.figures && (
+                <p class="muted">
+                  {t("还有 {n} 场没结束的活动，{bills} 笔没付的账单。", {
+                    n: g.figures.going,
+                    bills: g.figures.unpaid,
+                  })}
+                </p>
+              )}
               <Words label={t("原因（会告诉群主）")} value={reason} onInput={setReason} />
             </div>
             <Oops error={error} />
@@ -977,7 +968,7 @@ function Reviewers({ home, reload }: At) {
     if (await change("add", email)) setEmail("");
   }
   return (
-    <Screen title={t("审核员")} back={[ROOT, t("管理")]} home={home}>
+    <Screen title={t("审核员")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
       <Wait result={list}>
         {(all) =>
           all.length === 0 ? (
@@ -1049,7 +1040,7 @@ function Log({ home }: At) {
       "/api/groups/log",
     );
   return (
-    <Screen title={t("操作记录")} back={[ROOT, t("管理")]} home={home}>
+    <Screen title={t("操作记录")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
       <Wait result={list}>
         {(all) =>
           all.length === 0 ? (

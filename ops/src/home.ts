@@ -58,8 +58,8 @@ function weekday(lang: Lang, date: string): string {
 }
 /** Site names end in 羽毛球, which English shows as Badminton (as on the Release Service). */
 const named = (lang: Lang, name: string) => (lang === "en" ? name.replace(/\s*羽毛球$/, " Badminton") : name);
-/** The 总入口's name, the same in every language (Ke Li 2026-11-18: an English name, short like Keep). */
-export const HUB_NAME = "Rally";
+/** The 总入口's name (Ke Li 2026-12-24): 「Rally约球」, in English "Badminton Rally" as the app. */
+const HUB_NAME = "Rally约球";
 
 const ROLES: Record<string, string> = { owner: "群主", admin: "管理员", organizer: "组织者" };
 const money = (cents: number) => (cents / 100).toFixed(2);
@@ -136,9 +136,9 @@ export function homePage(o: {
   // Before signing in, as the app's login: Rally on its colour, and one way in.
   const welcome = (inner: string) =>
     page(
-      HUB_NAME,
+      t(HUB_NAME),
       null,
-      `<main class="login"><div class="hero"><span class="mark">${MARK}</span><h1>${HUB_NAME}</h1><p>${t(
+      `<main class="login"><div class="hero"><span class="mark">${MARK}</span><h1>${t(HUB_NAME)}</h1><p>${t(
         "用 Google 登录，查看你加入的羽毛球群和近期活动。",
       )}</p></div><div class="actions">${inner}<p class="langs">${LANGS.map((l) =>
         l.id === o.lang ? `<b>${l.name}</b>` : `<a href="/lang/${l.id}" lang="${l.id}">${l.name}</a>`,
@@ -270,5 +270,5 @@ ${legal}</main>`,
     : `<div class="empty"><b>${t("还没有找到你加入的群")}</b><p>${esc(
         t("用这个 Google 账号（{email}）在群自己的网站上加入后，群和活动就会出现在这里。", { email: o.email }),
       )}</p></div>${add ? `<div class="tiles">${add}</div>` : ""}`;
-  return page(HUB_NAME, "groups", `<main class="wrap">${head(t("我的群"))}${body}</main>`);
+  return page(t(HUB_NAME), "groups", `<main class="wrap">${head(t("我的群"))}${body}</main>`);
 }
