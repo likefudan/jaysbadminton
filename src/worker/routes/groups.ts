@@ -37,7 +37,16 @@ import { KEPT_DAYS } from "../../shared/groupEnd";
 import { deleteGroup, endOf, readyToDelete, tellDeleted } from "../groupEnd";
 import { besideHub, groupEnv } from "../groupEnv";
 import { accountMember, hubGroups } from "../hub";
-import { drainPushes, endpointOf, pushWelcome, subscribe, unsubscribe, vapidKeys } from "../push";
+import {
+  drainPushes,
+  endpointOf,
+  type PushTest,
+  pushTest,
+  pushWelcome,
+  subscribe,
+  unsubscribe,
+  vapidKeys,
+} from "../push";
 import { googleSessionMember, MEMBER_COOKIE, requireSameOrigin } from "../googleAuth";
 import { badRequest, HttpError, readJson, str } from "../http";
 import {
@@ -344,6 +353,24 @@ groupRoutes.post("/push", async (c) => {
     groups.push({ slug: g.slug, name: g.name, memberId: m.id, on });
   }
   return c.json({ publicKey: (await vapidKeys(c.env)).publicKey, groups });
+});
+
+/**
+ * 发送测试通知 on that page: one push to this browser or app, from the first of the account's groups that
+ * has it, and what became of it (push.ts pushTest).
+ */
+groupRoutes.post("/push/test", async (c) => {
+  const { db, account, known } = await who(c);
+  const endpoint = endpointOf(await readJson(c.req.raw));
+  const mine = (await groupsOf(db, account.id)).filter((g) => !g.suspended_at && !g.pending).slice(0, 30);
+  for (const g of mine) {
+    const env = await groupEnv(c.env, g);
+    const m = await accountMember(env, known.email, known.sub, known.apple);
+    if (!m || m.status === "pending") continue;
+    const told = await pushTest(env, m.id, endpoint, "/me");
+    if (told.result !== "none") return c.json(told);
+  }
+  return c.json<PushTest>({ result: "none" });
 });
 
 /**

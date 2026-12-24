@@ -165,6 +165,12 @@ describe("making a group", () => {
     const rows = () =>
       g.DB.prepare("SELECT member_id FROM push_subscriptions WHERE endpoint = ?").bind(browser.endpoint).all();
     expect((await rows()).results).toEqual([{ member_id: on.groups[0].memberId }]);
+    // 发送测试通知: to this browser, from the group that has it; another browser has none to test.
+    expect((await lily("/api/groups/push/test", browser)).data).toEqual({ result: "sent" });
+    expect(
+      (await lily("/api/groups/push/test", { endpoint: "https://fcm.googleapis.com/fcm/send/other" })).data,
+    ).toEqual({ result: "none" });
+    expect((await boss("/api/groups/push/test", browser)).data).toEqual({ result: "none" });
     // Another browser of hers is another question; someone else's account gets nothing of hers.
     expect(
       (await lily("/api/groups/push", { endpoint: "https://fcm.googleapis.com/fcm/send/other" })).data.groups,

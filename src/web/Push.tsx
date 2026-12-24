@@ -172,6 +172,26 @@ export async function stopPush() {
   }
 }
 
+/** What the server answers to 发送测试通知 (src/worker/push.ts pushTest). */
+type Tested = { result: "sent" | "none" | "gone" | "refused" | "failed"; status?: number };
+/** What the page says of it. */
+export type TestNote = { ok: boolean; text: string };
+
+const noteOf = (told: Tested): TestNote =>
+  told.result === "sent"
+    ? {
+        ok: true,
+        text: t("已发出，几秒内会收到。没收到的话，请看看手机的通知设置：有没有允许通知，是不是开着专注模式。"),
+      }
+    : told.result === "gone" || told.result === "none"
+      ? { ok: false, text: t("这台设备的推送已经失效，请重新开启。") }
+      : {
+          ok: false,
+          text: t("推送服务没有接受这条通知（代码 {code}）。请关闭推送再重新开启；还不行的话，把这个代码告诉管理员。", {
+            code: told.status ?? "—",
+          }),
+        };
+
 /** This browser's state, and turning it on or off for the member whose page this is. */
 export function usePush(base: string, home: string, memberId: string) {
   const [state, setState] = useState<PushState>("loading");
@@ -311,7 +331,36 @@ export function usePush(base: string, home: string, memberId: string) {
       setState("off");
     });
 
-  return { state, enable, disable, busy: action.busy, error: action.error };
+  /**
+   * 发送测试通知: one push to this browser or app. Where the server has lost it (it looked on here), it
+   * is handed over again first; where the push service says it is gone, it is dropped here too.
+   */
+  const [note, setNote] = useState<TestNote | null>(null);
+  const test = () =>
+    action.run(async () => {
+      setNote(null);
+      const fcmToken = appPush() ? appSaved.get(memberId) : null;
+      const sub = fcmToken ? null : await current();
+      const body = fcmToken ? { fcmToken } : sub ? (sub.toJSON() as Record<string, unknown>) : null;
+      if (!body) {
+        setState("off");
+        setNote(noteOf({ result: "none" }));
+        return;
+      }
+      let told = await api<Tested>(`${base}/push/test`, body);
+      if (told.result === "none") {
+        await api(`${base}/push/subscribe`, body);
+        told = await api<Tested>(`${base}/push/test`, body);
+      }
+      if (told.result === "gone" || told.result === "none") {
+        if (fcmToken) appSaved.set(memberId, null);
+        else if (sub && !(await dropOwner())) await sub.unsubscribe().catch(() => {});
+        setState("off");
+      }
+      setNote(noteOf(told));
+    });
+
+  return { state, enable, disable, test, note, busy: action.busy, error: action.error };
 }
 
 /** 个人信息 → 推送通知: a row saying whether it's on here, opening the switch and what it does. */
@@ -364,9 +413,19 @@ export function PushRow(props: { base: string; home: string; memberId: string })
             </button>
           )}
           {push.state === "on" && (
-            <button type="button" class="button secondary block" disabled={push.busy} onClick={push.disable}>
-              {t("关闭推送")}
-            </button>
+            <>
+              <button type="button" class="button block" disabled={push.busy} onClick={push.test}>
+                {t("发送测试通知")}
+              </button>
+              <button type="button" class="button secondary block" disabled={push.busy} onClick={push.disable}>
+                {t("关闭推送")}
+              </button>
+            </>
+          )}
+          {push.note && (
+            <p class={push.note.ok ? "hint" : "error"} role="status">
+              {push.note.text}
+            </p>
           )}
           {push.error && <p class="error">{push.error}</p>}
         </>
@@ -501,7 +560,12 @@ export function useSitePush() {
       // On while any group has it: a subscription no group uses gets nothing.
       return body && answer.groups.some((g) => g.on) ? "on" : "off";
     })()
-      .catch((): Exclude<PushState, "other"> => "unsupported")
+      // Not "unsupported": the phone may be fine and only this once the question failed. The switch
+      // stays, and says why (Ke Li 2026-12-24: 「貌似推送不成功」, with nothing on the page to tell why).
+      .catch((e): Exclude<PushState, "other"> => {
+        if (alive) action.setError((e as Error).message || t("没能读到推送的状态，请稍后再试"));
+        return "off";
+      })
       .then((s) => alive && setState(s));
     return () => {
       alive = false;
@@ -568,5 +632,25 @@ export function useSitePush() {
       await ask({ ...body, set: { slug, on } });
     });
 
-  return { state, groups, setAll, setOne, busy: action.busy, error: action.error };
+  /** 发送测试通知, as on a group's own page (usePush). */
+  const [note, setNote] = useState<TestNote | null>(null);
+  const test = () =>
+    action.run(async () => {
+      setNote(null);
+      const body = await mine();
+      let told: Tested = body ? await api<Tested>("/api/groups/push/test", body) : { result: "none" };
+      // It looked on here and the server has lost it: handed over again to the groups that had it.
+      if (body && told.result === "none") {
+        for (const g of groups.filter((x) => x.on)) await ask({ ...body, set: { slug: g.slug, on: true } });
+        told = await api<Tested>("/api/groups/push/test", body);
+      }
+      if (told.result === "gone" || told.result === "none") {
+        if (body) await ask({ ...body, set: { on: false } }).catch(() => {});
+        if (!appPush()) await (await subscription())?.unsubscribe().catch(() => {});
+        setState("off");
+      }
+      setNote(noteOf(told));
+    });
+
+  return { state, groups, setAll, setOne, test, note, busy: action.busy, error: action.error };
 }

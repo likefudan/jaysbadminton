@@ -660,6 +660,16 @@ function PushPage(props: { me: Home }) {
               <p class="hint">{t("你之前拒绝了通知。请在手机或浏览器的设置里允许通知，然后刷新页面。")}</p>
             )}
             <p class="muted small">{t("每台手机或电脑要各自打开一次。")}</p>
+            {on && (
+              <button type="button" class="button secondary block" disabled={push.busy} onClick={push.test}>
+                {t("发送测试通知")}
+              </button>
+            )}
+            {push.note && (
+              <p class={push.note.ok ? "hint" : "error"} role="status">
+                {push.note.text}
+              </p>
+            )}
             <Oops error={push.error ?? undefined} />
           </div>
           {on && push.groups.length > 0 && (
