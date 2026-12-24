@@ -309,6 +309,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
             <input
               type="checkbox"
               role="switch"
+              aria-checked={approval}
               checked={approval}
               onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
             />
@@ -522,6 +523,7 @@ function Create(props: { me: Home }) {
                 <input
                   type="checkbox"
                   role="switch"
+                  aria-checked={approval}
                   checked={approval}
                   onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
                 />

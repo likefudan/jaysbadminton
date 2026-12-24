@@ -201,6 +201,7 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
         <input
           type="checkbox"
           role="switch"
+          aria-checked={enabled}
           checked={enabled}
           onChange={(e) => {
             setEnabled((e.target as HTMLInputElement).checked);
@@ -224,6 +225,7 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
         <input
           type="checkbox"
           role="switch"
+          aria-checked={digest}
           checked={digest}
           onChange={(e) => {
             setDigest((e.target as HTMLInputElement).checked);
@@ -304,6 +306,7 @@ function SettleDeadlineForm(props: { base: string; initial: number }) {
         <input
           type="checkbox"
           role="switch"
+          aria-checked={on}
           checked={on}
           disabled={busy}
           onChange={async (e) => {
