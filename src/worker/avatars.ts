@@ -1,7 +1,7 @@
 import type { AvatarMode } from "../shared/types";
 import { now } from "./db";
 import type { Env } from "./env";
-import { jpegBytes } from "./http";
+import { badRequest, jpegBytes } from "./http";
 import { randomToken } from "./lib/crypto";
 import type { MemberRow } from "./members";
 
@@ -39,7 +39,7 @@ export async function avatarsById(env: Env): Promise<Map<string, string | null>>
 
 /** A new photo replaces the old one (whose URL stops working). */
 export async function uploadAvatar(env: Env, m: MemberRow, image: unknown): Promise<string> {
-  return keepAvatar(env, m, jpegBytes(image, AVATAR_MAX_BYTES, "请换一张"));
+  return keepAvatar(env, m, jpegBytes(image, AVATAR_MAX_BYTES, false));
 }
 
 /** The photo's bytes as they are, already checked: an upload, or the account's photo from another group. */

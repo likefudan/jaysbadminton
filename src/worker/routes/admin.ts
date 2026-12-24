@@ -36,6 +36,9 @@ import { isZone } from "../../shared/time";
 import { zoneNow } from "../zone";
 import { changeZone } from "../zoneChange";
 import { adminEventRoutes } from "./adminEvents";
+import { adminMoneyRoutes } from "./adminMoney";
+import { adminSettingsRoutes } from "./adminSettings";
+import { adminToolRoutes } from "./adminTools";
 import {
   type MemberRow,
   emailTaken,
@@ -591,7 +594,8 @@ adminRoutes.post("/:token/settings/google/unbind", async (c) => {
   return c.json({ ok: true });
 });
 
-adminRoutes.route("/:token", adminEventRoutes);
+for (const routes of [adminEventRoutes, adminToolRoutes, adminSettingsRoutes, adminMoneyRoutes])
+  adminRoutes.route("/:token", routes);
 
 /**
  * 清空所有数据: back to a brand-new site. Only the admin password survives, so the Owner can run

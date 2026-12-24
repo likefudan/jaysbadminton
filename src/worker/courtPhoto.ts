@@ -138,7 +138,7 @@ const failed = () => new HttpError(502, "photo_failed", "照片没有识别出�
 /** 拍照登记: read the photo and return the courts with our accounts, for the form to fill in. */
 export async function readCourtPhoto(env: Env, e: EventRow, memberId: string, body: Record<string, unknown>) {
   if (!photoEnabled(env)) throw badRequest("拍照登记还没有开通，请手动填写");
-  jpegBytes(body.image, MAX_BYTES, "请重新拍一张"); // checked only: it is sent on to the model as it came, never stored
+  jpegBytes(body.image, MAX_BYTES, true); // checked only: it is sent on to the model as it came, never stored
   const { results } = await env.DB.prepare("SELECT username FROM queue_accounts WHERE event_id = ? ORDER BY id")
     .bind(e.id)
     .all<{ username: string }>();

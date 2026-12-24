@@ -106,7 +106,7 @@ export async function getCourtMap(env: Env, e: Venue): Promise<CourtMapLayout | 
 }
 
 function checkJpeg(v: unknown) {
-  jpegBytes(v, MAX_BYTES, "请重新拍一张");
+  jpegBytes(v, MAX_BYTES, true);
   // It waits for the reader in a database row, as text: 2 MB at most for the whole row.
   if ((v as string).length > 1_900_000) throw badRequest("照片太大了，请重新拍一张");
 }
