@@ -776,4 +776,8 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "每人最多給百分之幾的球友點讚",
     en: "Share of the players each member may like (%)",
   },
+  "活动的日期和时间都按这个时区，以后群主可以在设置里改。": {
+    tw: "活動的日期和時間都按這個時區，以後群主可以在設定裡改。",
+    en: "Event dates and times are in this time zone. The Owner can change it later in Settings.",
+  },
 };

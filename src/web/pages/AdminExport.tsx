@@ -5,12 +5,14 @@ import { useApi } from "../hooks";
 import { t, tx, fmtInstant } from "../i18n";
 import { ask } from "../ask";
 import { EXPORT_FILES } from "../exportFiles";
+import { siteZone } from "../zone";
+import { zoneName } from "../zones";
 
 /** CSV downloads, available any time. */
 export function ExportCard(props: { base: string }) {
   return (
     <Card title={t("导出数据")}>
-      <p class="muted small">{t("金额为美元，时间为太平洋时间。")}</p>
+      <p class="muted small">{t("金额为美元，时间为{zone}。", { zone: zoneName(siteZone()) })}</p>
       <div class="downloads">
         {EXPORT_FILES.map(([name, label]) => (
           <a key={name} class="button secondary" href={`${props.base}/export/${name}.csv`} download>

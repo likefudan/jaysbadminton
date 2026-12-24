@@ -194,6 +194,7 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   "POST /settings/google/bind": cap("owner"),
   "POST /settings/google/unbind": cap("owner"),
   "POST /settings/reset": cap("owner"),
+  "POST /settings/time-zone": cap("owner"),
   "POST /settings/payment": cap("owner"),
   "POST /events/:id/delete": cap("owner"),
   "POST /inbound/:iid/purge": cap("owner"),

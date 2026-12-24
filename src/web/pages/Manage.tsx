@@ -13,6 +13,7 @@ import { addMessages, fmtDay, t, tk } from "../lang";
 import { signInError } from "./Account";
 import { ACTIVITY, Estimate, GroupFigures, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "./Figures";
 import { type Application, sizeText } from "./Groups";
+import { zoneLabel } from "../zones";
 import {
   GroupLimit,
   SiteAi,
@@ -626,6 +627,7 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
                 </>
               )}
               <Row label={t("常打的地方")} end={a.place} />
+              {a.timeZone && <Row label={t("时区")} end={zoneLabel(a.timeZone)} />}
               <Row label={t("大概人数")} end={people(a.size)} />
               <Row label={t("申请时间")} end={dayTime(a.appliedAt)} />
             </div>
@@ -1015,6 +1017,7 @@ interface GroupDetail {
   createdAt: string;
   owner: string | null;
   ownerEmail?: string | null;
+  timeZone?: string;
   members: number;
   helpers: number;
   activity: Activity;
@@ -1096,6 +1099,7 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
               <Row label={t("群主")} end={g.owner ?? t("没有群主")} />
               {g.ownerEmail && <Row label={t("群主邮箱")} end={g.ownerEmail} />}
               <Row label={t("管理员和组织者")} end={t("{n} 位", { n: g.helpers })} />
+              {g.timeZone && <Row label={t("时区")} end={zoneLabel(g.timeZone)} />}
               {g.application && (
                 <Row
                   label={t("当初的申请")}

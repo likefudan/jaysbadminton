@@ -676,4 +676,6 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "不能審核自己群的改名申請，請等其他人處理",
     en: "You can't review your own group's rename. Please wait for someone else.",
   },
+  请选择时区: { tw: "請選擇時區", en: "Please choose a time zone" },
+  这个网站的时区不能改: { tw: "這個網站的時區不能改", en: "This site's time zone can't be changed" },
 };

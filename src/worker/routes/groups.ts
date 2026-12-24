@@ -1,5 +1,6 @@
 import { type Context, Hono } from "hono";
 import { isSiteLang } from "../../shared/rules";
+import { DEFAULT_TZ } from "../../shared/time";
 import { sendEmail, site } from "../approvalEmail";
 import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
@@ -249,6 +250,8 @@ const shown = (a: Application) => ({
   used: !!a.used_at,
   // What the group will be, where the application says (those since 2026-12-24): never the password.
   ...(a.slug && { groupSlug: a.slug, theme: a.theme, approval: a.approval !== 0, username: a.username }),
+  // Where they play; none said is Pacific time.
+  timeZone: a.time_zone ?? DEFAULT_TZ,
 });
 
 /** Their own, to the applicant: with what whoever decided it wrote to them, as in the email. */
@@ -629,6 +632,7 @@ groupRoutes.get("/all/:slug", async (c) => {
     // Its AI cost shot up this month and nobody has said 知道了: for who runs the website.
     ...(runsSite(role) && { rising: (await risingGroups(db)).some((r) => r.slug === g.slug) }),
     // Its AI limit: its own (0 = off) or null as every group's, which is `siteCap`.
+    timeZone: g.time_zone ?? DEFAULT_TZ,
     aiCap: g.ai_cap,
     siteCap: siteAiCap(await allSiteSettings(db)),
     application: f.application && { id: f.application, at: f.decided_at, by: f.decided_by },

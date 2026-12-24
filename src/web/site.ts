@@ -49,6 +49,11 @@ function write(key: string, value: string) {
   }
 }
 
+/** The group's zone was just changed here: this device shows it at once, and keeps it for the next visit. */
+export function rememberZone(tz: string) {
+  write(ZONE_KEY, setSiteZone(tz) === tz ? tz : "");
+}
+
 // The group's time zone as last answered, so that the first page drawn shows its clock (zone.ts).
 setSiteZone(read(ZONE_KEY, ""));
 

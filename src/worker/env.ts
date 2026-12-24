@@ -42,6 +42,12 @@ export interface Env {
       by: { name: string; email: string | null },
     ): Promise<(() => Promise<void>) | null>;
   };
+  /**
+   * There: the group's time zone is kept in the directory. `now` reads it this moment, for what turns a
+   * clock time into a moment (the Worker remembers a group for a minute, zone.ts `zoneNow`); `set` gives
+   * it another (zoneChange.ts).
+   */
+  ZONE?: { now(): Promise<string | null>; set(timeZone: string): Promise<void> };
   /** There: the website's database, which knows who is signed in on a browser. */
   SESSIONS?: D1Database;
   /** The groups' backup files, and the key they are encrypted with, derived by CI from the GitHub secret

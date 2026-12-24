@@ -957,9 +957,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Only for emergencies such as a venue change or a last-minute time change. Let everyone know in the WeChat group afterwards.",
   },
   导出数据: { tw: "匯出資料", en: "Export data" },
-  "金额为美元，时间为太平洋时间。": {
-    tw: "金額為美元，時間為太平洋時間。",
-    en: "Amounts are in US dollars; times are Pacific time.",
+  "金额为美元，时间为{zone}。": {
+    tw: "金額為美元，時間為{zone}。",
+    en: "Amounts are in US dollars; times are {zone}.",
   },
   "重新生成后，旧脚本立即失效，需要把新脚本粘贴到 Google 表格里。继续吗？": {
     tw: "重新生成後，舊腳本立即失效，需要把新腳本貼上到 Google 表格裡。繼續嗎？",
@@ -1944,7 +1944,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   提醒设置: { tw: "提醒設定", en: "Reminders" },
   报名截止前提醒: { tw: "報名截止前提醒", en: "Reminder before sign-up closes" },
   截止前几小时提醒: { tw: "截止前幾小時提醒", en: "Hours before closing" },
-  "账单提醒时间（太平洋时间）": { tw: "帳單提醒時間（太平洋時間）", en: "Bill reminder time (Pacific)" },
+  "账单提醒时间（{zone}）": { tw: "帳單提醒時間（{zone}）", en: "Bill reminder time ({zone})" },
   "结算 24 小时后每天这时发，直到收齐。": {
     tw: "結算 24 小時後每天這時發，直到收齊。",
     en: "Sent at this time every day from 24 hours after Finalize until everyone has paid.",
@@ -2069,4 +2069,15 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "编号 {no} · 群号 {slug}": { tw: "編號 {no} · 群號 {slug}", en: "{no} · group ID {slug}" },
   "群号 {slug}": { tw: "群號 {slug}", en: "Group ID {slug}" },
+  "活动的日期和时间都按这个时区，和大家手机所在的时区无关。": {
+    tw: "活動的日期和時間都按這個時區，和大家手機所在的時區無關。",
+    en: "Event dates and times are in this time zone, wherever members' phones are.",
+  },
+  修改时区: { tw: "修改時區", en: "Change time zone" },
+  新的时区: { tw: "新的時區", en: "New time zone" },
+  "改了以后，所有活动的日期和钟点都不变（原来写晚上 7 点的还是晚上 7 点），只是换成新时区的时间。": {
+    tw: "改了以後，所有活動的日期和鐘點都不變（原來寫晚上 7 點的還是晚上 7 點），只是換成新時區的時間。",
+    en: "Every event keeps its date and clock time (7 pm stays 7 pm), now read in the new time zone.",
+  },
+  保存时区: { tw: "儲存時區", en: "Save time zone" },
 };

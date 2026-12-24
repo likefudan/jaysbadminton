@@ -16,6 +16,8 @@ import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 import { RallyHome } from "./RallyHome";
 import { ScanGroup } from "./ScanGroup";
 import { useSitePush } from "../Push";
+import { deviceZone } from "../zones";
+import { ZoneSelect } from "../ZoneSelect";
 
 /**
  * 我的群, 申请创建群 and 建群申请 (Ke Li 2026-12-23, mockups new-group/apply-board): /groups,
@@ -42,6 +44,8 @@ export interface Application {
   theme?: string | null;
   approval?: boolean;
   username?: string | null;
+  /** Where they play. */
+  timeZone?: string;
   /** The group its approval made, on the applicant's own. */
   made?: { slug: string; number: number; name: string };
 }
@@ -230,12 +234,14 @@ function Apply(props: { me: Home; onDone: () => void }) {
   const [place, setPlace] = useState(was?.place ?? "");
   const [size, setSize] = useState(was?.size ?? "");
   const [intro, setIntro] = useState(was?.intro ?? "");
+  // Where they play: this phone's zone to start with, which is right for most.
+  const [timeZone, setTimeZone] = useState(was?.timeZone ?? deviceZone());
   const [agreed, setAgreed] = useState(false);
   const problem = useAddress(slug);
   const { busy, error, run } = useAction();
   async function submit(e: Event) {
     e.preventDefault();
-    const form = { groupName, slug, theme, approval, username, place, size, intro, agreed };
+    const form = { groupName, slug, theme, approval, username, place, size, intro, timeZone, agreed };
     if (await run(() => api("/api/groups/apply", waits ? { ...form, replace: true } : form))) props.onDone();
   }
   async function takeBack() {
@@ -329,6 +335,11 @@ function Apply(props: { me: Home; onDone: () => void }) {
         <Head title={t("给审核的人看")} />
         <div class="card">
           <Field label={t("在哪里打球")} value={place} onInput={setPlace} hint={t("城市和常去的球馆")} />
+          <ZoneSelect
+            value={timeZone}
+            onChange={setTimeZone}
+            hint={t("活动的日期和时间都按这个时区，以后群主可以在设置里改。")}
+          />
           <div class="field">
             <span>{t("大概多少人")}</span>
             <div class="seg" role="group" aria-label={t("大概多少人")}>
