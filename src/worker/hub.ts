@@ -126,10 +126,10 @@ export async function hubAnswer(
   sub: string | null = null,
   apple: string | null = null,
 ): Promise<HubAnswer> {
-  const site = { name: await siteTitle(env) };
   // By the Google account's own number when the 总入口 sends it: an email address can change hands,
-  // the number can't. By email only for a 总入口 from before it did.
-  const m = await accountMember(env, email, sub, apple);
+  // the number can't. By email only for a 总入口 from before it did. Side by side with the group's name.
+  const [name, m] = await Promise.all([siteTitle(env), accountMember(env, email, sub, apple)]);
+  const site = { name };
   if (!m) return { site, member: null, events: [] };
   const pending = m.status === "pending";
   // Someone still waiting to be let in sees the group, not what it is doing.
@@ -207,13 +207,20 @@ const accountOf = (db: D1Database, email: string, sub: string | null, apple: str
 export async function hubAccount(env: Env, email: string, sub: string | null, apple: string | null) {
   const db = directory(env);
   // As in routes/groups.ts, a role goes by the Google account's address.
-  const role = apple ? null : await manageRole(env, db, email);
-  const account = await accountOf(db, email, sub, apple);
-  const a = account && (await lastApplication(db, account.id));
-  // 管理 is one place for the groups someone runs and for the website (Ke Li 2026-12-24).
-  const manages = !role && !!account && (await groupsOf(db, account.id)).some(runs);
+  // Side by side: each is a trip to the directory.
+  const [role, account] = await Promise.all([
+    apple ? null : manageRole(env, db, email),
+    accountOf(db, email, sub, apple),
+  ]);
+  const [a, groups, waiting] = await Promise.all([
+    account && lastApplication(db, account.id),
+    // 管理 is one place for the groups someone runs and for the website (Ke Li 2026-12-24).
+    !role && account ? groupsOf(db, account.id) : [],
+    waitingFor(db, role),
+  ]);
+  const manages = groups.some(runs);
   return {
-    ...((role || manages) && { manage: { role, waiting: await waitingFor(db, role) } }),
+    ...((role || manages) && { manage: { role, waiting } }),
     ...(a && !a.used_at && { application: { name: a.group_name, status: a.status, note: a.decision_note } }),
   };
 }

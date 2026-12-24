@@ -68,7 +68,6 @@ import {
   log,
   logged,
   type ManageRole,
-  manageRole,
   noteText,
   overview,
   reviewerList,
@@ -136,17 +135,31 @@ async function who(c: C) {
   const apple = session.google_sub.startsWith(APPLE_PREFIX);
   // The pages say which language they are read in (X-Lang): the website's emails to them follow it.
   const lang = c.req.header("X-Lang");
-  const account = await accountFor(
-    db,
-    {
-      provider: apple ? "apple" : "google",
-      sub: apple ? session.google_sub.slice(APPLE_PREFIX.length) : session.google_sub,
-      email: session.email,
-      name: member?.username ?? session.email.split("@")[0]!,
-    },
-    isSiteLang(lang) ? lang : null,
-  );
-  const role: ManageRole = apple ? null : await manageRole(c.env, db, account.email);
+  const signedIn = {
+    provider: apple ? ("apple" as const) : ("google" as const),
+    sub: apple ? session.google_sub.slice(APPLE_PREFIX.length) : session.google_sub,
+    email: session.email.toLowerCase(),
+    name: member?.username ?? session.email.split("@")[0]!,
+  };
+  // One trip to the directory for both, and nothing written when the account is as it was: every
+  // page of 群组 and 管理, and each group's own for the look, starts here.
+  const [found, named] = await db.batch<{ id: string; email: string; name: string; lang: string | null; role: Named }>([
+    db
+      .prepare("SELECT id, email, name, lang FROM accounts WHERE provider = ? AND sub = ?")
+      .bind(signedIn.provider, signedIn.sub),
+    db.prepare("SELECT role FROM reviewers WHERE email = ?").bind(signedIn.email),
+  ]);
+  const kept = found!.results[0];
+  const same =
+    kept && kept.email === signedIn.email && kept.name === signedIn.name && (!isSiteLang(lang) || kept.lang === lang);
+  const account: Account = same
+    ? { id: kept.id, ...signedIn }
+    : await accountFor(db, signedIn, isSiteLang(lang) ? lang : null);
+  const role: ManageRole = apple
+    ? null
+    : account.email === superAdmin(c.env)
+      ? "super"
+      : (named!.results[0]?.role ?? null);
   // As a group knows them (hub.ts): for what is done in each group of theirs from here.
   const known = {
     email: apple ? "" : session.email,
@@ -453,10 +466,11 @@ groupRoutes.get("/home", async (c) => {
 
 groupRoutes.get("/", async (c) => {
   const { db, account, role } = await who(c);
-  const [groups, application, waiting] = await Promise.all([
+  const [groups, application, waiting, after] = await Promise.all([
     groupsOf(db, account.id),
     lastApplication(db, account.id),
     waitingFor(db, role),
+    applyAfter(db, account.id),
   ]);
   return c.json({
     email: account.email,
@@ -476,7 +490,7 @@ groupRoutes.get("/", async (c) => {
     })),
     application: await ownWithGroup(db, application),
     // Refused twice of late: from when they may apply again.
-    applyAfter: await applyAfter(db, account.id),
+    applyAfter: after,
     waiting,
   });
 });

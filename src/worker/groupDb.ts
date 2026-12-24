@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { WRITES } from "./db";
 import type { Env } from "./env";
 import { backupsOn, digest, type Dump, openDump, saveDump, type Table, type Value } from "./groupBackup";
 import { DIRECTORY_MIGRATIONS, type Migration, MIGRATIONS } from "./groupMigrations";
@@ -373,11 +374,12 @@ function toParam(value: unknown): Param {
 }
 
 const READ_TRIES = 3;
+const READ = /^\s*SELECT\b/i;
 
 async function send(ns: DurableObjectNamespace<SqlStore>, group: string, queries: Query[]): Promise<D1Result[]> {
   // As D1 does: a read is tried again when the object was just restarting (a deploy); a write never is,
   // as it may have been done.
-  const reads = queries.every((q) => /^\s*SELECT\b/i.test(q.sql));
+  const reads = queries.every((q) => READ.test(q.sql));
   for (let tries = 1; ; tries++) {
     let answer: Answer;
     try {
@@ -423,15 +425,19 @@ class Statement {
 
 /** An object's database, with the part of D1's API this code uses. */
 export function groupDb(ns: DurableObjectNamespace<SqlStore>, group: string): D1Database {
-  const run = (queries: Query[]) => send(ns, group, queries);
+  const run = (queries: Query[]) => {
+    // What was read before a write may no longer hold (db.ts keeps the settings a request has read).
+    if (!queries.every((q) => READ.test(q.sql))) db[WRITES]++;
+    return send(ns, group, queries);
+  };
   const db = {
+    [WRITES]: 0,
     prepare: (sql: string) => new Statement(run, { sql, params: [] }),
     batch: async (statements: Statement[]) => run(statements.map((s) => s.query)),
   };
   return db as unknown as D1Database;
 }
 
-/** The environment with the database this site runs on: its D1, or its group's object with DB_STORE "do". */
 export function withStore(env: Env): Env {
   if (env.DB_STORE !== "do" || !env.GROUPS) return env;
   return { ...env, DB: groupDb(env.GROUPS, ONLY_GROUP) };
