@@ -14,11 +14,17 @@ if (!site) throw new Error(`site ${id} is not in sites.json`);
 
 const name = `jaysbadminton-${id}`;
 const wrangler = (...args) => execFileSync("npx", ["wrangler", ...args], { encoding: "utf8" });
-const find = () => JSON.parse(wrangler("d1", "list", "--json")).find((db) => db.name === name);
+// A database made before 2026-12-25 is in US East, where Cloudflare put it; scripts/move-d1.mjs copies it
+// to <name>-wnam in US West, and that copy is the site's database from then on (a D1 database cannot
+// change region or name). A new site's is made in US West under its plain name.
+const find = () => {
+  const all = JSON.parse(wrangler("d1", "list", "--json"));
+  return all.find((db) => db.name === `${name}-wnam`) ?? all.find((db) => db.name === name);
+};
 let db = find();
 if (!db) {
   console.log(`Creating D1 database ${name}`);
-  wrangler("d1", "create", name);
+  wrangler("d1", "create", name, "--location", "wnam");
   db = find();
 }
 if (!db) throw new Error(`D1 database ${name} not found after create`);
@@ -30,7 +36,7 @@ delete base.env;
 const config = {
   ...base,
   name,
-  d1_databases: [{ ...base.d1_databases[0], database_name: name, database_id: db.uuid }],
+  d1_databases: [{ ...base.d1_databases[0], database_name: db.name, database_id: db.uuid }],
   vars: { ...base.vars, SITE_ORIGIN: `https://${site.domain}`, SITE_ID: id, SITE_NAME: site.name },
   routes: [{ pattern: site.domain, custom_domain: true }],
 };
@@ -93,4 +99,4 @@ writeFileSync(`wrangler.${id}.json`, JSON.stringify(config, null, 2));
 // The smoke test and the release notice in the later CI steps check this site.
 if (process.env.GITHUB_ENV)
   appendFileSync(process.env.GITHUB_ENV, `SITE_ORIGIN=https://${site.domain}\nGROUPS_SITE=${site.groups === true}\n`);
-console.log(`Using Worker ${name}, D1 database ${name} (${db.uuid}), https://${site.domain}`);
+console.log(`Using Worker ${name}, D1 database ${db.name} (${db.uuid}), https://${site.domain}`);

@@ -13,6 +13,13 @@
 //                                                already uses it
 //   node scripts/move-d1.mjs production finish   after the deploy: was the old database written to between
 //                                                the copy and the switch? Then lock it against old versions
+//   node scripts/move-d1.mjs groups auto         the website of all groups (and groups-test, its test site):
+//                                                inside its own deploy, just before the Worker goes out. Copies
+//                                                and checks only when the database is not in US West yet and
+//                                                was not moved before; otherwise does nothing
+//   node scripts/move-d1.mjs groups finish       after that deploy: locks the old database, and carries over
+//                                                the rows written to it in the seconds in between (this
+//                                                database holds who is signed in and little else)
 //
 // Production is live while this runs. The copy is only kept when, once it is complete, every row of
 // every table in it equals the old database at that moment; `finish` reads the old database again
@@ -20,17 +27,29 @@
 // to be carried over by hand). Run it at a quiet hour, not at :00, :15, :30 or :45 (the cron).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const SITES = { staging: "jaysbadminton-staging", production: "jaysbadminton" };
+const SITES = {
+  staging: "jaysbadminton-staging",
+  production: "jaysbadminton",
+  groups: "jaysbadminton-groups",
+  "groups-test": "jaysbadminton-groups-test",
+};
+// Moved inside their own deploy (ci.yml), not by the Move database workflow.
+const IN_DEPLOY = ["groups", "groups-test"];
 const site = process.argv[2];
 const from = SITES[site];
 if (!from) throw new Error(`unknown site ${site}`);
 const to = `${from}-wnam`;
 const mode = process.argv[3] ?? "";
-const MODES = { staging: ["", "undo", "check"], production: ["", "check", "abort", "finish"] };
+const MODES = {
+  staging: ["", "undo", "check"],
+  production: ["", "check", "abort", "finish"],
+  groups: ["auto", "check", "finish"],
+  "groups-test": ["auto", "check", "finish"],
+};
 if (!MODES[site].includes(mode)) throw new Error(`${site} has no ${mode}`);
 const undo = mode === "undo";
 const check = mode === "check";
@@ -131,6 +150,10 @@ if (mode === "abort") {
 }
 
 if (mode === "finish") {
+  if (IN_DEPLOY.includes(site) && !existsSync(STATE)) {
+    console.log("No database was moved in this deploy");
+    process.exit(0);
+  }
   const was = JSON.parse(readFileSync(STATE, "utf8"));
   const now = content(from);
   const tables = changed(was, now);
@@ -144,6 +167,26 @@ if (mode === "finish") {
     `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${LOCK}')`,
   );
   console.log(`${from} is locked against versions from before the move (${LOCK} in its d1_migrations)`);
+  if (tables.length && IN_DEPLOY.includes(site)) {
+    // Someone signed in during those seconds: their row goes over too. A row that was changed or
+    // deleted there in between is not followed (a sign-out in those seconds: that person stays signed in
+    // until they sign out again).
+    const statements = [];
+    for (const table of tables) {
+      const columns = query(from, `PRAGMA table_info("${table}")`).map((c) => c.name);
+      const rows = query(from, `SELECT ${columns.map((c, i) => `quote("${c}") AS c${i}`).join(", ")} FROM "${table}"`);
+      for (const row of rows)
+        statements.push(
+          `INSERT OR IGNORE INTO "${table}" (${columns.map((c) => `"${c}"`).join(", ")}) VALUES (${columns.map((_, i) => row[`c${i}`]).join(", ")});`,
+        );
+    }
+    writeFileSync(MOVE_SQL, statements.join("\n"));
+    wrangler("d1", "execute", to, "--remote", "--yes", "--file", MOVE_SQL);
+    console.log(
+      `::warning::${from} was written to between the copy and the switch (${tables.join(", ")}): its new rows were carried over to ${to}; a row changed or deleted in those seconds was not.`,
+    );
+    process.exit(0);
+  }
   if (tables.length) {
     console.log(
       `::error::${from} was written to after the copy, before the site switched: ${tables.join(", ")}. Those changes are not in ${to}: compare these tables in the two databases and carry them over by hand.`,
@@ -154,6 +197,29 @@ if (mode === "finish") {
   process.exit(0);
 }
 
+if (mode === "auto") {
+  const all = JSON.parse(wrangler("d1", "list", "--json"));
+  const old = all.find((db) => db.name === from);
+  if (all.some((db) => db.name === to)) {
+    console.log(`${to} exists: the database was moved before`);
+    process.exit(0);
+  }
+  if (!old) {
+    console.log(`${from} does not exist yet: its first deploy makes it in US West`);
+    process.exit(0);
+  }
+  const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
+  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${old.uuid}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const region = (await response.json()).result?.running_in_region;
+  // Not known is not a reason to copy: the deploy goes on with the database it has.
+  if (typeof region !== "string" || region === "WNAM") {
+    console.log(`${from} runs in ${region ?? "a region Cloudflare did not name"}: nothing to move`);
+    process.exit(0);
+  }
+  console.log(`${from} runs in ${region}: copying it to US West`);
+}
 if (!exists(from)) throw new Error(`${from} does not exist`);
 if (exists(to)) throw new Error(`${to} already exists: the database was moved before`);
 

@@ -409,9 +409,18 @@ jobs:
             npx wrangler r2 bucket create "$bucket"
             npx wrangler r2 bucket lifecycle add "$bucket" expire-after-90-days --expire-days 90 --force
           fi
+      # Its database (who is signed in) was made in US East, far from the members and from the groups' own
+      # data: copied once to US West and checked row by row (scripts/move-d1.mjs), seconds before the Worker
+      # that uses the copy goes out. Does nothing once moved. As a release of the website of all groups does.
+      - name: The sign-in database moves to US West, once
+        run: |
+          node scripts/move-d1.mjs groups-test auto
+          node scripts/site-config.mjs groups-test
       - run: npx wrangler deploy --config "$CONFIG" --var "APP_VERSION:main-${GITHUB_SHA:0:7}" --var "GOOGLE_NATIVE_CLIENT_IDS:${GOOGLE_OAUTH_IOS_CLIENT_ID}"
         env:
           GOOGLE_OAUTH_IOS_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_IOS_CLIENT_ID }}
+      - name: Lock the old sign-in database
+        run: node scripts/move-d1.mjs groups-test finish
       # As the test site's, with the key of an extra site (from SITES_KEY and its id). The bot its groups share
       # is one of its own (GROUPS_TELEGRAM_BOT_TOKEN_STAGING, optional): a bot answers at one website only,
       # and production's groups have theirs.
@@ -620,10 +629,22 @@ jobs:
             npx wrangler r2 bucket create "$bucket"
             npx wrangler r2 bucket lifecycle add "$bucket" expire-after-90-days --expire-days 90 --force
           fi
+      # The website of all groups: its database (who is signed in) was made in US East, far from the members
+      # and from the groups' own data. Copied once to US West and checked row by row (scripts/move-d1.mjs),
+      # seconds before the Worker that uses the copy goes out; the old one stays, locked against releases
+      # from before this. Does nothing once moved. The backup above is of the old database.
+      - name: The sign-in database moves to US West, once
+        if: env.GROUPS_SITE == 'true'
+        run: |
+          node scripts/move-d1.mjs ${{ matrix.site }} auto
+          node scripts/site-config.mjs ${{ matrix.site }}
       - run: npx wrangler deploy --config "$CONFIG" --var "APP_VERSION:${GITHUB_REF_NAME}" --var "GOOGLE_NATIVE_CLIENT_IDS:${GOOGLE_OAUTH_IOS_CLIENT_ID}"
         env:
           # The iPhone app's Google client ID (not secret), as on the test site.
           GOOGLE_OAUTH_IOS_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_IOS_CLIENT_ID }}
+      - name: Lock the old sign-in database
+        if: env.GROUPS_SITE == 'true'
+        run: node scripts/move-d1.mjs ${{ matrix.site }} finish
       - run: node scripts/sync-secrets.mjs site ${{ matrix.site }}
         env:
           ADMIN_PASSWORD: ${{ secrets.SITES_ADMIN_PASSWORD }}
