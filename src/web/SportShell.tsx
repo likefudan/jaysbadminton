@@ -206,7 +206,7 @@ function GroupPill(props: { site: string; signedIn: boolean }) {
       <button
         type="button"
         class="sp-pill sp-group"
-        aria-label={t("我的群")}
+        aria-label={t("群组")}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
@@ -229,7 +229,7 @@ function GroupSheet(props: { onClose: () => void }) {
   const [groups, setGroups] = useState<AppGroup[] | null>(null);
   useEffect(() => void appGroups().then(setGroups), []);
   return (
-    <SportSheet title={t("我的群")} onClose={props.onClose}>
+    <SportSheet title={t("群组")} onClose={props.onClose}>
       <ul class="sp-groups">
         {(groups ?? []).map((g) => {
           const here = g.origin === SITE;
@@ -344,16 +344,19 @@ const ICONS: Record<Tab, ComponentChildren> = {
  */
 function About(props: { signedIn: boolean }) {
   const sponsor = useSponsor();
+  // Beside Rally they are under its 我的, once for every group (Ke Li 2026-12-24: 「从之前每个群的下面
+  // 移到rally这里来」); someone not signed in still finds them here, before they agree to anything.
+  const inRally = useRally() && props.signedIn;
   return (
     <>
       <section class="card set-list sp-about">
         <LooksRow />
         <LanguageRow />
-        <SettingRow label={t("隐私政策")} href="/privacy" />
-        <SettingRow label={t("使用条款")} href="/terms" />
+        {!inRally && <SettingRow label={t("隐私政策")} href="/privacy" />}
+        {!inRally && <SettingRow label={t("使用条款")} href="/terms" />}
       </section>
       {props.signedIn && <Logout />}
-      {sponsor && (
+      {sponsor && !inRally && (
         <p class="sp-sponsor">
           <span aria-hidden="true">♥ </span>
           {tx("AI 服务由 {name} 赞助", {

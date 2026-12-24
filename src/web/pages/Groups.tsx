@@ -99,7 +99,7 @@ export function Groups(props: { page?: string }) {
   if (out && leaving) return null;
   if (out)
     return (
-      <Screen title={t("我的群")}>
+      <Screen title={t("群组")}>
         <div class="card">
           <p>{t("登录以后，可以看到你在的群，也可以申请创建自己的群。")}</p>
           <Oops error={signInError()} />
@@ -115,7 +115,7 @@ export function Groups(props: { page?: string }) {
     );
   if (home.state !== "ok")
     return (
-      <Screen title={t("我的群")}>
+      <Screen title={t("群组")}>
         <Wait result={home}>{() => null}</Wait>
       </Screen>
     );
@@ -172,7 +172,7 @@ function Join(props: { me: Home }) {
     );
   }
   return (
-    <Screen title={t("加群")} back={["/groups", t("我的群")]} tabs={tabsOf(props.me, "groups")}>
+    <Screen title={t("加群")} back={["/groups", t("群组")]} tabs={tabsOf(props.me, "groups")}>
       <form onSubmit={find}>
         <div class="card">
           <Field
@@ -434,7 +434,7 @@ function Create(props: { me: Home }) {
         <div class="card">
           <p>{t("要先申请并通过审核才能建群。")}</p>
           <a class="button block" href="/groups">
-            {t("我的群")}
+            {t("群组")}
           </a>
         </div>
       </Screen>

@@ -39,7 +39,7 @@ import { OwnerSecret, SetPin, useOwnerSecret } from "./AdminPin";
 import { signOutGoogle } from "../GoogleAccount";
 import { revokeSummary } from "../organizers";
 import { type Loaded, refreshAll, useApi, useWide } from "../hooks";
-import { setAppNames, setSiteGlass, setSiteTheme, setSiteTitle, useAppearance } from "../site";
+import { setAppNames, setSiteGlass, setSiteTheme, setSiteTitle, useAppearance, useRally } from "../site";
 import { BoardsPage } from "./AdminBoards";
 import { ExportCard, SheetsCard } from "./AdminExport";
 import { AdminGuide, ForwardingSteps, OrganizerGuide } from "./AdminGuide";
@@ -1121,6 +1121,7 @@ function PublicPageCard(props: { initial: GeneralSettings; openNames: () => void
 function NamesPage(props: { base: string; initial: GeneralSettings }) {
   const [title, setTitle] = useState(props.initial.siteTitle);
   const [names, setNames] = useState(props.initial.appNames);
+  const rally = useRally();
   // What the site holds as far as this page knows: the last load or save.
   const [stored, setStored] = useState({ title: props.initial.siteTitle, names: props.initial.appNames });
   const [saved, setSaved] = useState(false);
@@ -1202,25 +1203,31 @@ function NamesPage(props: { base: string; initial: GeneralSettings }) {
           )}
         </>
       )}
-      <h3 class="set-head">{t("桌面图标名称")}</h3>
-      <section class="card set-list bare">
-        {SITE_LANGS.map((l) => (
-          <label class="set-item set-row" key={l}>
-            <span class="set-label">{LANGS.find((x) => x.id === l)?.name}</span>
-            <input
-              class="set-value-input"
-              type="text"
-              value={names[l]}
-              placeholder={l === "zh-CN" ? title.trim() : fallback}
-              onInput={(e) => {
-                setNames({ ...names, [l]: (e.target as HTMLInputElement).value });
-                edited();
-              }}
-            />
-          </label>
-        ))}
-      </section>
-      <p class="set-foot">{t("最多 {n} 个字。已添加的图标要删掉重新添加才会变。", { n: APP_NAME_MAX })}</p>
+      {/* Beside Rally the app on a home screen is Rally (Install.tsx), so these names label nothing:
+          the names kept stay as they are, and are shown again where a group is a website of its own. */}
+      {!rally && (
+        <>
+          <h3 class="set-head">{t("桌面图标名称")}</h3>
+          <section class="card set-list bare">
+            {SITE_LANGS.map((l) => (
+              <label class="set-item set-row" key={l}>
+                <span class="set-label">{LANGS.find((x) => x.id === l)?.name}</span>
+                <input
+                  class="set-value-input"
+                  type="text"
+                  value={names[l]}
+                  placeholder={l === "zh-CN" ? title.trim() : fallback}
+                  onInput={(e) => {
+                    setNames({ ...names, [l]: (e.target as HTMLInputElement).value });
+                    edited();
+                  }}
+                />
+              </label>
+            ))}
+          </section>
+          <p class="set-foot">{t("最多 {n} 个字。已添加的图标要删掉重新添加才会变。", { n: APP_NAME_MAX })}</p>
+        </>
+      )}
       {error && <p class="error">{error}</p>}
       <button type="button" class="button block" disabled={busy} onClick={save}>
         {saved ? t("已保存") : t("保存")}

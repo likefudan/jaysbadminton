@@ -111,7 +111,8 @@ function ClassicPage(props: {
         </div>
       </main>
       {staging && <DeveloperSwitch />}
-      <footer class="legal-links">
+      {/* Beside Rally, signed in, the policies and the sponsor are under Rally's 我的 (Ke Li 2026-12-24). */}
+      <footer class="legal-links" hidden={rally && !!BASE && session.state === "ok" && session.data.signedIn}>
         <a href="/privacy">{t("隐私政策")}</a>
         <span aria-hidden="true">·</span>
         <a href="/terms">{t("使用条款")}</a>

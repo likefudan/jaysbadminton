@@ -221,7 +221,7 @@ function Numbers(props: { me: MeResponse; today: string; profile: MemberProfile 
   );
 }
 
-function Stat(props: {
+export function Stat(props: {
   value: number | string | null | undefined;
   unit: string;
   label: string;
@@ -281,7 +281,7 @@ function Owing(props: { events: MyEvent[] }) {
   );
 }
 
-const Tick = () => (
+export const Tick = () => (
   <svg
     viewBox="0 0 24 24"
     width="13"
@@ -294,14 +294,14 @@ const Tick = () => (
     <path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
 );
-const Arrow = () => (
+export const Arrow = () => (
   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
     <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
 );
 
 /** A badminton court's lines, tilted, faint in the corner of the poster. */
-const CourtLines = () => (
+export const CourtLines = () => (
   <svg class="sp-court" viewBox="0 0 200 220" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
     <g transform="rotate(18 100 110)">
       <rect x="30" y="10" width="140" height="200" rx="2" />

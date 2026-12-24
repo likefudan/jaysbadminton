@@ -192,8 +192,8 @@ const SHORTCUT_NAMES: Record<string, string[]> = {
 
 /** Rally as the app on the home screen: its name, and the two places a long press on the icon offers. */
 const RALLY_APP: Record<string, [name: string, groups: string, events: string]> = {
-  "zh-CN": ["Rally约球", "我的群", "活动"],
-  "zh-TW": ["Rally約球", "我的群", "活動"],
+  "zh-CN": ["Rally约球", "群组", "活动"],
+  "zh-TW": ["Rally約球", "群組", "活動"],
   en: ["Badminton Rally", "My groups", "Events"],
 };
 

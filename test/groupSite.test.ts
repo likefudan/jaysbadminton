@@ -117,7 +117,7 @@ describe("groups on one website", () => {
       start_url: "/",
       icons: [{ src: "/icon-192.png" }],
       shortcuts: [
-        { name: "我的群", url: "/groups" },
+        { name: "群组", url: "/groups" },
         { name: "活动", url: "/groups/events" },
       ],
     });

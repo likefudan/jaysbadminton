@@ -61,7 +61,7 @@ export function Stopped() {
         {BASE && (rally || many) && (
           <p>
             <a class="button block" href={rally ? `${location.origin}/` : `${location.origin}/groups`}>
-              {t("回到我的群")}
+              {t("回到群组")}
             </a>
           </p>
         )}
