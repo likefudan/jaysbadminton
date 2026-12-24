@@ -38,7 +38,7 @@ test("member rows are one tappable line each, with the actions on the member's p
   await page.goto("/admin/test-token?tab=members");
   const row = page.locator(".member-row", { hasText: "carol3" });
   await expect(row.locator(".badge")).toHaveText("管理员");
-  await expect(row).toContainText("微信：carol3");
+  await expect(row).toContainText("昵称：carol3");
   await expect(row).not.toContainText("gmail.com");
   await expect(page.locator(".member-row button")).toHaveCount(0);
   expect((await row.boundingBox())!.height).toBeLessThan(70);

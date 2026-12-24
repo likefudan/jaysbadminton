@@ -4,20 +4,7 @@ import { api } from "./api";
 import { BOARDS } from "./Boards";
 import { useAction } from "./components";
 import { useApi } from "./hooks";
-import { t, tk } from "./i18n";
-
-/** What the others see of them on each board, under its switch. */
-const SHOWS: Record<BoardKey, string> = {
-  calories: tk("显示你的名字和千卡数"),
-  attendance: tk("显示你的名字和来打球的次数"),
-  hours: tk("显示你的名字和在场小时数"),
-  progress: tk("显示你的名字和多来了几次"),
-  streak: tk("显示你的名字和最长连续场数"),
-  friends: tk("显示你的名字和带朋友的人次"),
-  queue: tk("显示你的名字和帮大家排队的次数"),
-  early: tk("显示你的名字和早报名的次数"),
-  likes: tk("显示你的名字和收到的赞数"),
-};
+import { t } from "./i18n";
 
 /**
  * 参加的排行榜 on 设置 › 隐私 (Ke Li 2026-11-21): one switch per board. 能量 is the same switch as
@@ -57,15 +44,10 @@ function BoardSwitches(props: { base: string; mine: MyBoards; onChange: () => vo
   }
   return (
     <div class="board-opts">
-      <p class="board-opts-note">
-        {t("关掉的榜上不会出现你的名字和头像，后面的人名次往前顺延。你自己的数据和年度回顾不受影响。")}
-      </p>
+      <p class="board-opts-note">{t("关掉的榜上不显示你。")}</p>
       {BOARD_KEYS.map((k) => (
         <label class="board-opt" key={k}>
-          <span>
-            <strong>{t(BOARDS[k].label)}</strong>
-            <small>{t(SHOWS[k])}</small>
-          </span>
+          <strong>{t(BOARDS[k].label)}</strong>
           <input
             type="checkbox"
             role="switch"

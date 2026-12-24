@@ -5,6 +5,10 @@
 // en: an empty string means nothing is shown (units such as 人 / 次 that English leaves out).
 
 export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
+  "只有群里的成员看得到。": { tw: "只有群裡的成員看得到。", en: "Only members of the group can see it." },
+  "关掉的榜上不显示你。": { tw: "關掉的榜上不顯示你。", en: "You don't appear on leaderboards you turn off." },
+  其他付款方式: { tw: "其他付款方式", en: "Other ways to pay" },
+  我的资料: { tw: "我的資料", en: "My details" },
   // iPhone app (AppShell.tsx, native.ts)
   "通过 Apple 登录": { tw: "透過 Apple 登入", en: "Sign in with Apple" },
   "使用 Google 登录": { tw: "使用 Google 登入", en: "Sign in with Google" },
@@ -289,9 +293,9 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "圖片生成失敗，請重新整理後再試。",
     en: "Couldn't make the image. Refresh and try again.",
   },
-  "从 iPhone「健康」读取的活动能量，在「个人信息」里加入": {
-    tw: "從 iPhone「健康」讀取的活動能量，在「個人資訊」裡加入",
-    en: "Active energy from iPhone Health; join from Profile",
+  "从 iPhone「健康」读取的活动能量，在「我的」里加入": {
+    tw: "從 iPhone「健康」讀取的活動能量，在「我的」裡加入",
+    en: "Active energy from iPhone Health; join from Me",
   },
   出勤: { tw: "出席", en: "Attendance" },
   来打球的次数: { tw: "來打球的次數", en: "Times you came to play" },

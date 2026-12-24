@@ -173,15 +173,6 @@ export function useAttendance(base: string, enabled: boolean) {
             <b>{sortLabel} ▾</b>
           </Picker>
         </div>
-        {/* Option Z (Ke Li 2026-11-19): small squares under 「几天前」 on each row. */}
-        <div class="att-legend">
-          <span>{t("小格子：近 12 周，一格一周")}</span>
-          <span class="att-scale" aria-hidden="true">
-            {t("少")}
-            <Weeks weeks={[0, 1, 2, 3]} mini />
-            {t("多")}
-          </span>
-        </div>
       </div>
     );
   };
@@ -273,13 +264,8 @@ export function AttendanceCard(props: { base: string }) {
           <span>{t("报了名没来")}</span>
         </div>
       </div>
-      <p class="att-weeks-head">{t("近 12 周，一格一周")}</p>
       <Weeks weeks={a.weeks} />
-      <p class="muted small">
-        {t(
-          "出勤率 = 来了几场 ÷ 入群以后这段时间办了几场（取消的不算）。30 天内来过算活跃，30–90 天算少来，更久没来算不活跃。",
-        )}
-      </p>
+      <p class="muted small">{t("出勤率 = 来的场数 ÷ 入群后办的场数")}</p>
     </section>
   );
 }

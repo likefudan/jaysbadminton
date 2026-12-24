@@ -93,8 +93,8 @@ export function AvatarForm(props: {
             ? t("现在不显示头像。")
             : me.googlePicture
               ? t("现在用的是 Google 账号的头像。")
-              : t("还没有头像。")}{" "}
-        {t("头像会显示在排行榜和「最常一起打球」里，只有群里的成员看得到。")}
+              : ""}{" "}
+        {t("只有群里的成员看得到。")}
       </p>
       {error && <p class="error">{error}</p>}
       <div class="inline avatar-actions">

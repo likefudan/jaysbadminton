@@ -193,7 +193,7 @@ const who = (m: MemberSummary, onOpen?: (m: MemberSummary) => void) => {
       {m.isAdmin && <span class="badge">{t("管理员")}</span>}
       {m.isOrganizer && <span class="badge">{t("组织者")}</span>}
       <small>
-        {m.id} · {t("微信：{name}", { name: m.wechatAccount || m.wechatNickname })}
+        {m.id} · {t("昵称：{name}", { name: m.wechatAccount || m.wechatNickname })}
         {m.applicantName && t(" · 身份：{applicantName}", { applicantName: m.applicantName })}
         {m.googleEmail && ` · Google：${m.googleEmail}`}
         {!m.googleEmail && m.email && t(" · 邮箱：{email}", { email: m.email })}
@@ -712,7 +712,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
               {m.isOwner && <span class="badge">{t("群主")}</span>}
               {m.isAdmin && <span class="badge">{t("管理员")}</span>}
               {m.isOrganizer && <span class="badge">{t("组织者")}</span>}
-              <small>{t("微信：{name}", { name: m.wechatAccount || m.wechatNickname })}</small>
+              <small>{t("昵称：{name}", { name: m.wechatAccount || m.wechatNickname })}</small>
               {(m.googleEmail || m.email) && m.approvalEmailStatus && m.approvalEmailStatus !== "sent" && (
                 <small class="error">{t("审核邮件没发出")}</small>
               )}

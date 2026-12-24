@@ -379,7 +379,7 @@ function RenameForm(props: { base: string; current: string; onDone: () => void; 
   return (
     <form onSubmit={save}>
       <Field
-        label={t("新用户名")}
+        label={t("名字")}
         value={name}
         onInput={setName}
         error={name.trim() && name.trim() !== props.current ? tm(checkUsername(name) ?? "") : null}

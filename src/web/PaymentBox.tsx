@@ -58,9 +58,7 @@ export function PaymentBox(props: { p: MyPayment }) {
             <CopyButton text={p.code} label={t("复制")} />
           </div>
           <details class="manual">
-            <summary>
-              {p.zelleAccount ? t("其他付款方式（Venmo 手动 / Zelle）") : t("其他付款方式（Venmo 手动）")}
-            </summary>
+            <summary>{t("其他付款方式")}</summary>
             <dl>
               {p.venmoUsername && (
                 <>

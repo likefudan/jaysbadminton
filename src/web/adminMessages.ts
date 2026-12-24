@@ -3,6 +3,10 @@
 // and then read over by hand. Kept apart from messages.ts only to keep each file a readable size.
 
 export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
+  "出勤率 = 来的场数 ÷ 入群后办的场数": {
+    tw: "出勤率 = 來的場數 ÷ 入群後辦的場數",
+    en: "Attendance rate = events attended ÷ events held since joining",
+  },
   // 出勤统计 on 成员 (2026-11-19)
   "近 30 天": { tw: "近 30 天", en: "Last 30 days" },
   "近 90 天": { tw: "近 90 天", en: "Last 90 days" },
@@ -265,7 +269,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   管理员: { tw: "管理員", en: "Admin" },
   组织者: { tw: "組織者", en: "Organizer" },
-  "微信：{name}": { tw: "微信：{name}", en: "WeChat: {name}" },
+  "昵称：{name}": { tw: "暱稱：{name}", en: "Nickname: {name}" },
   " · 身份：{applicantName}": { tw: " · 身份：{applicantName}", en: " · Identity: {applicantName}" },
   " · 邮箱：{email}": { tw: " · 電子郵件：{email}", en: " · Email: {email}" },
   专属链接: { tw: "專屬連結", en: "personal link" },

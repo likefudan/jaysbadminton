@@ -181,13 +181,7 @@ function Join(props: { me: Home }) {
     <Screen title={t("加群")} back={["/groups", t("群组")]} tabs={tabsOf(props.me, "groups")}>
       <form onSubmit={find}>
         <div class="card">
-          <Field
-            label={t("群号")}
-            value={name}
-            onInput={(v) => setName(v.trim())}
-            hint={t("填群主或群友告诉你的群号。")}
-            verbatim
-          />
+          <Field label={t("群号")} value={name} onInput={(v) => setName(v.trim())} verbatim />
           <Oops error={error} />
           <button class="button block" type="submit" disabled={busy || !name}>
             {t("查找")}
@@ -254,12 +248,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
   const later = !waits && props.me.applyAfter ? props.me.applyAfter : null;
   const swatch = THEMES.find((x) => x.id === theme)!.swatch;
   return (
-    <Screen
-      title={t("申请创建群")}
-      sub={t("填一次就好：通过以后群自动建好，你就是群主。")}
-      back={backFrom(props.me)}
-      tabs={tabsOf(props.me, "me")}
-    >
+    <Screen title={t("申请创建群")} back={backFrom(props.me)} tabs={tabsOf(props.me, "me")}>
       {waits ? (
         <div class="muted small rl-note">
           <p>{t("「{name}」的申请正在审核。可以改好重新提交，也可以撤回。", { name: waits.groupName })}</p>
@@ -274,7 +263,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
       )}
       <form onSubmit={submit}>
         <div class="card">
-          <Field label={t("群名称")} value={groupName} onInput={setGroupName} hint={t("以后可以改，改了要再审核。")} />
+          <Field label={t("群名称")} value={groupName} onInput={setGroupName} />
           <Field
             label={t("群号")}
             value={slug}
@@ -324,26 +313,15 @@ function Apply(props: { me: Home; onDone: () => void }) {
             />
             <span>{t("新成员要群主审核")}</span>
           </label>
-          <p class="muted">{t("关掉的话，有链接的人用 Google 登录就能直接加入。")}</p>
         </div>
         <Head title={t("你自己")} />
         <div class="card">
-          <Field
-            label={t("你在群里的名字")}
-            value={username}
-            onInput={setUsername}
-            hint={t("报名和账单上显示的名字")}
-            verbatim
-          />
+          <Field label={t("你在群里的名字")} value={username} onInput={setUsername} verbatim />
         </div>
         <Head title={t("给审核的人看")} />
         <div class="card">
-          <Field label={t("在哪里打球")} value={place} onInput={setPlace} hint={t("城市和常去的球馆")} />
-          <ZoneSelect
-            value={timeZone}
-            onChange={setTimeZone}
-            hint={t("活动的日期和时间都按这个时区，以后群主可以在设置里改。")}
-          />
+          <Field label={t("在哪里打球")} value={place} onInput={setPlace} />
+          <ZoneSelect value={timeZone} onChange={setTimeZone} />
           <div class="field">
             <span>{t("大概多少人")}</span>
             <div class="seg" role="group" aria-label={t("大概多少人")}>
@@ -547,17 +525,10 @@ function Create(props: { me: Home }) {
                 />
                 <span>{t("新成员要群主审核")}</span>
               </label>
-              <p class="muted">{t("关掉的话，有链接的人用 Google 登录就能直接加入。")}</p>
             </div>
             <Head title={t("你自己")} />
             <div class="card">
-              <Field
-                label={t("你在群里的名字")}
-                value={username}
-                onInput={setUsername}
-                hint={t("报名和账单上显示的名字")}
-                verbatim
-              />
+              <Field label={t("你在群里的名字")} value={username} onInput={setUsername} verbatim />
               <Field
                 label={t("群主密码")}
                 type="password"
@@ -646,7 +617,6 @@ function PushPage(props: { me: Home }) {
             <label class="switch-card">
               <span>
                 <strong>{t("打开推送通知")}</strong>
-                <small>{t("新活动开始报名、别人帮你改了报名、账单出来时，第一时间知道。")}</small>
               </span>
               <input
                 type="checkbox"
