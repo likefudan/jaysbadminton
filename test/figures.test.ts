@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { activityOf, cityOf, rising, spentOn } from "../src/shared/figures";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { daysBefore } from "../src/worker/attendance";
 import { groupFigures } from "../src/worker/figures";
 import { GOOGLE, appoint, approveMember, request, setUpAdmin } from "./helpers";
@@ -96,7 +96,7 @@ describe("群概况", () => {
     const own = await ctx.admin.call(`${ctx.base}/figures`);
     expect(own.status).toBe(200);
     expect(own.data.figures.members).toBe(1);
-    expect(own.data.since).toBe(toPacific(new Date()).date);
+    expect(own.data.since).toBe(toLocal(new Date(), DEFAULT_TZ).date);
     for (const [role, status] of [
       ["admin", 200],
       ["organizer", 403],

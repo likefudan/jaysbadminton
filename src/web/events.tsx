@@ -2,8 +2,9 @@ import { clock } from "./Stay";
 import type { EventStatus, EventSummary, MyEvent } from "../shared/types";
 import { statusZh } from "../shared/types";
 import type { ComponentChildren } from "preact";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { currentLang, fmtDate, fmtInstant, t, tx, weekdayOf } from "./i18n";
+import { siteZone } from "./zone";
 
 /** Apple Maps on iPhone, Google Maps elsewhere. */
 export function mapLink(address: string): string {
@@ -164,7 +165,7 @@ export function EventLink(props: { e: EventSummary; href: string; publicView?: b
   );
 }
 
-/** "10/27" from a Pacific YYYY-MM-DD. */
+/** "10/27" from the group's YYYY-MM-DD. */
 export function monthDay(date: string): string {
   const [, m, d] = date.split("-").map(Number) as [number, number, number];
   return `${m}/${d}`;
@@ -172,9 +173,9 @@ export function monthDay(date: string): string {
 
 /** 今天 16:30 / 明天 16:30, else the full date and time. */
 export function deadlineText(iso: string): string {
-  const p = toPacific(iso);
-  const today = toPacific(new Date()).date;
-  const tomorrow = toPacific(new Date(Date.now() + 86_400_000)).date;
+  const p = toLocal(iso, siteZone());
+  const today = toLocal(new Date(), siteZone()).date;
+  const tomorrow = toLocal(new Date(Date.now() + 86_400_000), siteZone()).date;
   if (p.date === today) return t("今天 {time}", { time: p.time });
   if (p.date === tomorrow) return t("明天 {time}", { time: p.time });
   return fmtInstant(iso);

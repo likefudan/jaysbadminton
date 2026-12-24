@@ -13,8 +13,9 @@ import {
   type AiProvider,
 } from "../shared/ai";
 import { DEFAULT_LIKE_HOURS, DEFAULT_LIKE_PCT, LIKE_HOURS_MAX } from "../shared/rules";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { badRequest } from "./http";
+import { SITE_TZ } from "./zone";
 
 /*
  * 全站设置 (Ke Li 2026-12-24): on the website of all groups the 超级管理员 sets these once, in 管理, and every
@@ -93,7 +94,7 @@ export function readCap(v: unknown, min: number): number {
   return n;
 }
 
-export const thisMonth = () => toPacific(new Date()).date.slice(0, 7);
+export const thisMonth = () => toLocal(new Date(), SITE_TZ).date.slice(0, 7);
 
 const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 /** Where a pick is kept: the 首选 under the keys it had before there was a 备选. */

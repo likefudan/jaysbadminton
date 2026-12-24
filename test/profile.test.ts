@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { Client, approveMember, createTestEvent, futureDate, setUpAdmin } from "./helpers";
 
 const anon = new Client();
-const daysAgo = (n: number) => toPacific(new Date(Date.now() - n * 86400_000)).date;
+const daysAgo = (n: number) => toLocal(new Date(Date.now() - n * 86400_000), DEFAULT_TZ).date;
 const past = (id: number, date: string) =>
   env.DB.prepare("UPDATE events SET status = 'settled', date = ?, start_at = ?, end_at = ? WHERE id = ?")
     .bind(date, `${date}T02:00:00.000Z`, `${date}T04:00:00.000Z`, id)

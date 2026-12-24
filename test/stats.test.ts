@@ -1,13 +1,13 @@
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { toCsv } from "../src/worker/export";
 import { tierOf } from "../src/shared/milestones";
 import { placesOf, previousPeriod, stayMinutes, top } from "../src/worker/stats";
 import { Client, ORIGIN, approveMember, createTestEvent, futureDate, googleJoin, setUpAdmin } from "./helpers";
 
 const anon = new Client();
-const today = toPacific(new Date()).date;
+const today = toLocal(new Date(), DEFAULT_TZ).date;
 const lastYear = String(Number(today.slice(0, 4)) - 1);
 
 async function history() {
@@ -158,12 +158,12 @@ describe("leaderboard", () => {
 
   it("counts time on court from 到/走, the whole event when empty, clipped to it", () => {
     const ev = { start_at: "2026-11-11T04:30:00.000Z", end_at: "2026-11-11T06:30:00.000Z" }; // 20:30–22:30 PST
-    expect(stayMinutes({ ...ev, arrive_at: null, leave_at: null })).toBe(120);
-    expect(stayMinutes({ ...ev, arrive_at: "21:00", leave_at: null })).toBe(90);
-    expect(stayMinutes({ ...ev, arrive_at: "21:00", leave_at: "22:00" })).toBe(60);
-    expect(stayMinutes({ ...ev, arrive_at: "20:00", leave_at: "23:00" })).toBe(120);
+    expect(stayMinutes({ ...ev, arrive_at: null, leave_at: null }, DEFAULT_TZ)).toBe(120);
+    expect(stayMinutes({ ...ev, arrive_at: "21:00", leave_at: null }, DEFAULT_TZ)).toBe(90);
+    expect(stayMinutes({ ...ev, arrive_at: "21:00", leave_at: "22:00" }, DEFAULT_TZ)).toBe(60);
+    expect(stayMinutes({ ...ev, arrive_at: "20:00", leave_at: "23:00" }, DEFAULT_TZ)).toBe(120);
     // A 走 at or before 到 (the event's times changed) counts to the end, as 各时段人数 does.
-    expect(stayMinutes({ ...ev, arrive_at: "21:30", leave_at: "21:00" })).toBe(60);
+    expect(stayMinutes({ ...ev, arrive_at: "21:30", leave_at: "21:00" }, DEFAULT_TZ)).toBe(60);
   });
 
   it("gives ties the same rank, skips the next one, and orders tied people by name", () => {

@@ -1,15 +1,16 @@
 import type { ReleaseEntry, ReleasesResponse } from "../../shared/types";
-import { toPacific } from "../../shared/time";
+import { toLocal } from "../../shared/time";
 import { Load, SettingRow } from "../components";
 import { useApi } from "../hooks";
 import { currentLang, fmtDay, t } from "../i18n";
+import { siteZone } from "../zone";
 
 /**
  * 设置 → 版本和更新记录 (Ke Li 2026-11-13, option A; organizers too): which version this site runs
  * and what each release changed, newest first, from this site's own records (src/worker/releases.ts).
  */
 
-const day = (iso: string) => fmtDay(toPacific(iso).date);
+const day = (iso: string) => fmtDay(toLocal(iso, siteZone()).date);
 
 const VersionIcon = () => (
   <svg

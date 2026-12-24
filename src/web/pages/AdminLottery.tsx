@@ -9,7 +9,7 @@ import {
   checkLottery,
   drawEnd,
 } from "../../shared/lottery";
-import { toPacific } from "../../shared/time";
+import { toLocal } from "../../shared/time";
 import { api } from "../api";
 import { Avatar } from "../Avatar";
 import { Card, Field, Load, useAction } from "../components";
@@ -18,6 +18,7 @@ import { fmtInstant, t, tm } from "../i18n";
 import { LotteryShow, num3, useClock } from "../Lottery";
 import { Panel } from "../Panel";
 import { ask } from "../ask";
+import { siteZone } from "../zone";
 
 /**
  * 设置 → 抽奖 (Ke Li 2026-11-16, 百人庆祝抽奖): for the Owner and admins. Set one up, 预演 it as
@@ -52,8 +53,8 @@ interface FormValue {
   drawTime: string;
 }
 
-/** Tomorrow in Pacific time: the draw starts by itself, so the form starts on a time ahead. */
-const tomorrow = () => toPacific(new Date(Date.now() + 86_400_000)).date;
+/** Tomorrow in the group's time zone: the draw starts by itself, so the form starts on a time ahead. */
+const tomorrow = () => toLocal(new Date(Date.now() + 86_400_000), siteZone()).date;
 
 const blank = (): FormValue => ({
   title: t("百人庆祝抽奖"),
@@ -64,7 +65,7 @@ const blank = (): FormValue => ({
 });
 
 const fromView = (v: LotteryView): FormValue => {
-  const p = toPacific(v.drawAt);
+  const p = toLocal(v.drawAt, siteZone());
   return {
     title: v.title,
     poolSize: String(v.poolSize),

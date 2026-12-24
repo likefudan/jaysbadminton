@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { dollars } from "../../shared/settle";
 import { weekStreak } from "../../shared/streak";
-import { toPacific } from "../../shared/time";
+import { toLocal } from "../../shared/time";
 import type { HomeResponse, MeResponse, MemberProfile, MyEvent, MyEventsResponse } from "../../shared/types";
 import { AppBadge } from "../badge";
 import { Empty, Load, Page } from "../components";
@@ -12,6 +12,7 @@ import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { LotteryCard } from "../Lottery";
 import { PushPrompt } from "../Push";
 import { clock } from "../Stay";
+import { siteZone } from "../zone";
 
 const BASE = "/api/m/session";
 const DAY = 86_400_000;
@@ -68,7 +69,7 @@ function Body(props: {
   home: HomeResponse | null;
 }) {
   const played = justPlayedOf(props.events);
-  const now = toPacific(new Date());
+  const now = toLocal(new Date(), siteZone());
   const ahead = (e: MyEvent) => e.date > now.date || (e.date === now.date && e.endTime > now.time);
   const mine = props.events
     .filter((e) => onIt(e) && (e.status === "open" || e.status === "closed") && ahead(e))

@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { Client, approveMember, createTestEvent, googleJoin, request, setUpAdmin } from "./helpers";
 
 const anon = new Client();
-const today = toPacific(new Date()).date;
+const today = toLocal(new Date(), DEFAULT_TZ).date;
 const GOOGLE_PIC = "https://lh3.googleusercontent.com/a/abc=s96-c";
 /** A few bytes that start like a JPEG: the server only checks the start and the size. */
 const JPEG = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4));

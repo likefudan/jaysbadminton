@@ -17,11 +17,12 @@ import {
   type AiPrices,
   type PhotoUsage,
 } from "../shared/ai";
-import { pacificToUtc, toPacific } from "../shared/time";
+import { localToUtc, toLocal } from "../shared/time";
 import { getSettings } from "./db";
 import type { Env } from "./env";
 import { badRequest, HttpError } from "./http";
 import { aiSettingKey, siteAiCap, sitePrices } from "./siteSettings";
+import { zoneOf } from "./zone";
 
 /**
  * AI 模型 (Ke Li, 2026-10-27): 拍照登记 and the release notice's 发版说明 each use a model the Owner
@@ -154,9 +155,9 @@ export async function aiDailyCap(env: Env): Promise<number> {
   return Number.isInteger(n) && n >= 1 && n <= AI_DAILY_CAP_MAX ? n : AI_DAILY_CAP_DEFAULT;
 }
 
-/** The cap and how many photos the whole site has sent to a model since midnight (Pacific). */
+/** The cap and how many photos the whole site has sent to a model since midnight (the group's time). */
 export async function aiDaily(env: Env, at = new Date()): Promise<AiDaily> {
-  const since = pacificToUtc(toPacific(at).date, "00:00");
+  const since = localToUtc(toLocal(at, zoneOf(env)).date, "00:00", zoneOf(env));
   const [cap, row] = await Promise.all([
     aiDailyCap(env),
     env.DB.prepare("SELECT COUNT(DISTINCT request) AS n FROM ai_usage WHERE use = 'photo' AND created_at >= ?")

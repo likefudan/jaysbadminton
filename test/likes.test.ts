@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { likeCap } from "../src/shared/rules";
 import { JUST_PLAYED_MIN_HOURS, justPlayed, likeOpen } from "../src/worker/likes";
 import { Client, approveMember, createTestEvent, setUpAdmin } from "./helpers";
 
 const anon = new Client();
-const today = toPacific(new Date()).date;
+const today = toLocal(new Date(), DEFAULT_TZ).date;
 const HOUR = 3600_000;
 
 /** An event that ended an hour ago (or `endedAgo` ms ago), with these members on it. */

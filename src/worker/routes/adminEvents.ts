@@ -46,7 +46,7 @@ import {
   settleRows,
   syncPayments,
 } from "../billing";
-import { formatInstantZh, isDate, isTime, pacificToUtc, toPacific } from "../../shared/time";
+import { formatInstantZh, isDate, isTime, localToUtc, toLocal } from "../../shared/time";
 import { getSettings, now, setSetting } from "../db";
 import { calorieReadDays, readShortcut, shortcutSetting } from "../calories";
 import { likeSettings } from "../likes";
@@ -165,6 +165,7 @@ import {
   type AiProvider,
 } from "../../shared/ai";
 import { autoJoinCap, autoJoinEnabled } from "../joining";
+import { zoneOf } from "../zone";
 import {
   APP_NAME_MAX,
   GLASSES,
@@ -695,8 +696,8 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
   if (!isDate(date)) throw badRequest("请选择日期");
   if (!isTime(startTime) || !isTime(endTime)) throw badRequest("请填写开始和结束时间");
   checkVenue(location, address);
-  const startAt = pacificToUtc(date, startTime);
-  let endAt = pacificToUtc(date, endTime);
+  const startAt = localToUtc(date, startTime, zoneOf(c.env));
+  let endAt = localToUtc(date, endTime, zoneOf(c.env));
   if (endAt <= startAt) endAt = new Date(Date.parse(endAt) + 86400_000).toISOString();
   let deadline = e.deadline_at;
   let status = e.status;
@@ -761,7 +762,7 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
   ]);
   if (!res?.meta.changes) throw badRequest("这个活动刚刚有了变化，请刷新后再改");
   const after = await getEvent(c.env, e.id);
-  const changes = editChanges(e, after);
+  const changes = editChanges(e, after, zoneOf(c.env));
   if (changes.length) await audit(c.env, e.id, actorId(c.get("actor")), "edit", `修改活动：${changes.join("；")}`);
   await syncDeadline(c.env, e.id);
   return c.json(await detail(c.env, after, c.get("actor").memberId));
@@ -799,8 +800,8 @@ const courtsLabel = (list: number[]) => (list.length ? `${list.join("、")} 号`
 const queueLabel = (e: EventRow) => (e.queue_round_min === null ? "关" : `开，每轮 ${e.queue_round_min} 分钟`);
 
 /** What 修改活动 changed, for the log: each field as 原来 → 现在. */
-function editChanges(a: EventRow, b: EventRow): string[] {
-  const time = (e: EventRow) => `${toPacific(e.start_at).time}–${toPacific(e.end_at).time}`;
+function editChanges(a: EventRow, b: EventRow, tz: string): string[] {
+  const time = (e: EventRow) => `${toLocal(e.start_at, tz).time}–${toLocal(e.end_at, tz).time}`;
   const fields: [string, string, string][] = [
     ["日期", a.date, b.date],
     ["时间", time(a), time(b)],
@@ -816,7 +817,7 @@ function editChanges(a: EventRow, b: EventRow): string[] {
   if (a.no_deadline !== b.no_deadline)
     out.push(`报名截止时间 ${a.no_deadline ? "关" : "开"} → ${b.no_deadline ? "关" : "开"}`);
   if (a.deadline_at !== b.deadline_at && !b.no_deadline)
-    out.push(`报名截止 ${formatInstantZh(a.deadline_at)} → ${formatInstantZh(b.deadline_at)}`);
+    out.push(`报名截止 ${formatInstantZh(a.deadline_at, tz)} → ${formatInstantZh(b.deadline_at, tz)}`);
   if (a.status === "closed" && b.status === "open") out.push("重新开放报名");
   if (a.status !== b.status && b.status === "closed") out.push("新的截止时间已过，报名截止");
   return out;
@@ -831,7 +832,7 @@ adminEventRoutes.post("/events/:id/reopen", async (c) => {
   const date = str(b.date);
   const time = str(b.time);
   if (!isDate(date) || !isTime(time)) throw badRequest("请填写新的截止时间");
-  const deadline = pacificToUtc(date, time);
+  const deadline = localToUtc(date, time, zoneOf(c.env));
   if (deadline <= now()) throw badRequest("新的截止时间必须晚于现在");
   if (deadline > e.end_at) throw badRequest("截止时间最晚只能到活动结束");
   const res = await c.env.DB.prepare(

@@ -1,14 +1,14 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { checkGames } from "../src/shared/rules";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { eraseMember } from "../src/worker/erase";
 import { getMember } from "../src/worker/members";
 import { matchStatus, scoreOpen } from "../src/worker/scores";
 import { approveMember, Client, createTestEvent, setUpAdmin } from "./helpers";
 
 const anon = new Client();
-const today = toPacific(new Date()).date;
+const today = toLocal(new Date(), DEFAULT_TZ).date;
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 

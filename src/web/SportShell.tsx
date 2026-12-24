@@ -2,7 +2,7 @@ import { BASE, SITE } from "./base";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { LanguageRow, LooksRow } from "./OwnSettings";
 import { Avatar } from "./Avatar";
 import { DeveloperSwitch } from "./DeveloperTools";
@@ -16,6 +16,7 @@ import { Logout } from "./pages/Account";
 import { useRally, useSiteTitle, useSponsor, useStaging } from "./site";
 import { notePage, setSportUi, sportUi } from "./sport";
 import { slideBack } from "./transitions";
+import { siteZone } from "./zone";
 
 /**
  * 运动风 (方案 C, Ke Li 2026-12-15): the shell around every page in the new look. No website header
@@ -159,7 +160,9 @@ export function SportPage(props: PageProps) {
         {top ? (
           <div class="sp-head">
             {/* The group's name is in the pill above; only 今天 says the date here. */}
-            {tab === "today" && named && <p class="sp-eyebrow">{fmtDate(toPacific(new Date()).date, false)}</p>}
+            {tab === "today" && named && (
+              <p class="sp-eyebrow">{fmtDate(toLocal(new Date(), siteZone()).date, false)}</p>
+            )}
             <h1>{named ?? props.title}</h1>
             {!named && props.subtitle && <p class="subtitle">{props.subtitle}</p>}
           </div>
@@ -181,8 +184,8 @@ export function SportPage(props: PageProps) {
 
 /** "10:32" for today, the day and time for an earlier day. */
 function keptTime(at: number): string {
-  const p = toPacific(new Date(at));
-  return p.date === toPacific(new Date()).date ? p.time : `${fmtDate(p.date, false)} ${p.time}`;
+  const p = toLocal(new Date(at), siteZone());
+  return p.date === toLocal(new Date(), siteZone()).date ? p.time : `${fmtDate(p.date, false)} ${p.time}`;
 }
 
 /** The group's name at the top left. In the app it opens 「我的群」, where the other groups are. */

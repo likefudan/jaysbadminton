@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { SHORTCUT_INSTALL_URL, SHORTCUT_VERSION } from "../src/shared/calories";
 import { shortcutOutdated, timeWindow } from "../src/worker/calories";
 import { Client, ORIGIN, approveMember, createTestEvent, setUpAdmin } from "./helpers";
 
 const anon = new Client();
-const today = toPacific(new Date()).date;
+const today = toLocal(new Date(), DEFAULT_TZ).date;
 
 /** Moves the event's start `hoursAgo` into the past (and the deadline before it). */
 const startedAgo = (id: number, hoursAgo: number) =>
@@ -34,11 +34,15 @@ const card = async (base: string, id: number) => (await anon.call(`${base}/event
 
 describe("卡路里", () => {
   it("hands the Shortcut Pacific start and end times, from 10 minutes before for the warm-up", () => {
-    expect(timeWindow({ start_at: "2026-05-27T03:30:00.000Z", end_at: "2026-05-27T06:00:00.000Z" })).toEqual({
+    expect(
+      timeWindow({ start_at: "2026-05-27T03:30:00.000Z", end_at: "2026-05-27T06:00:00.000Z" }, DEFAULT_TZ),
+    ).toEqual({
       start: "2026-05-26 20:20",
       end: "2026-05-26 23:00",
     });
-    expect(timeWindow({ start_at: "2026-05-27T07:05:00.000Z", end_at: "2026-05-27T08:30:00.000Z" })).toEqual({
+    expect(
+      timeWindow({ start_at: "2026-05-27T07:05:00.000Z", end_at: "2026-05-27T08:30:00.000Z" }, DEFAULT_TZ),
+    ).toEqual({
       start: "2026-05-26 23:55",
       end: "2026-05-27 01:30",
     });
@@ -98,7 +102,7 @@ describe("卡路里", () => {
     const { status, data } = await anon.call(`${alice.base}/events/${e.id}/calories`, {});
     expect(status).toBe(200);
     const row = await env.DB.prepare("SELECT start_at, end_at FROM events WHERE id = ?").bind(e.id).first();
-    const at = (iso: unknown) => toPacific(String(iso));
+    const at = (iso: unknown) => toLocal(String(iso), DEFAULT_TZ);
     const end = at(row!.end_at);
     expect(data).toMatchObject({
       start: expect.stringMatching(/^\d{4}-\d\d-\d\d \d\d:\d\d$/),

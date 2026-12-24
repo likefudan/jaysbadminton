@@ -117,7 +117,7 @@ export interface ApproveResponse {
 
 /** One event on the 个人信息 activity map (the member's own sign-up, not friends). */
 export interface ActivityDay {
-  date: string; // Pacific YYYY-MM-DD
+  date: string; // the group's YYYY-MM-DD
   code: string;
   title: string;
   location: string;
@@ -137,7 +137,7 @@ export interface AttendanceStat {
   held: number;
   /** Signed up but marked absent. */
   noShows: number;
-  /** The last event they came to (any time), Pacific "YYYY-MM-DD". */
+  /** The last event they came to (any time), the group's "YYYY-MM-DD". */
   lastDate: string | null;
   daysSince: number | null;
   /** Days since they joined. */
@@ -158,7 +158,7 @@ export interface MemberAttendanceResponse {
 
 export interface AttendanceDetail extends AttendanceStat {
   window: AttendanceWindow;
-  /** Pacific "YYYY-MM-DD". */
+  /** The group's "YYYY-MM-DD". */
   joined: string;
 }
 
@@ -201,8 +201,8 @@ export type EventStatus = "open" | "closed" | "finalized" | "settled" | "cancell
 export interface EventSummary {
   id: number;
   code: string;
-  date: string; // Pacific YYYY-MM-DD
-  startTime: string; // Pacific HH:MM
+  date: string; // the group's YYYY-MM-DD
+  startTime: string; // the group's HH:MM
   endTime: string;
   location: string; // venue name
   address: string; // street address, may be empty for older events
@@ -235,7 +235,7 @@ export interface RosterEntry {
   /** 带群友: the member paying for this one (who brought them); null when they pay for themselves. */
   paidBy: string | null;
   paidByName: string | null;
-  /** 在场时间: when they arrive and leave (Pacific HH:MM), null when not given; friends have their member's. */
+  /** 在场时间: when they arrive and leave (the group's HH:MM), null when not given; friends have their member's. */
   arrive: string | null;
   leave: string | null;
 }
@@ -405,7 +405,7 @@ export interface EventLikes extends LikeSummary {
 
 /** 读取卡路里: what the page hands the Shortcut. upload takes the number once, within 15 minutes. */
 export interface CalorieStart {
-  /** Pacific wall-clock "YYYY-MM-DD HH:mm" (Get Dates from Input reads it with the time); start includes the warm-up. */
+  /** The group's wall-clock "YYYY-MM-DD HH:mm" (Get Dates from Input reads it with the time); start includes the warm-up. */
   start: string;
   end: string;
   upload: string;
@@ -468,7 +468,7 @@ export interface MyRosterEntry {
   mine: boolean;
   /** Marked absent at settlement (only reported once the event is finalized). */
   absent: boolean;
-  /** 在场时间 (Pacific HH:MM), null when not given; a friend has the time of who brings them. */
+  /** 在场时间 (the group's HH:MM), null when not given; a friend has the time of who brings them. */
   arrive: string | null;
   leave: string | null;
 }
@@ -593,7 +593,7 @@ export interface MyStats {
   /** Same period last year: Jan 1 up to today's month-day. */
   lastYearCount: number;
   lastYearSpendCents: number;
-  /** Today in Pacific time, so the page's ranges line up with the server's. */
+  /** Today in the group's time zone, so the page's ranges line up with the server's. */
   today: string;
   /** Every counted event they came to or were billed for, oldest first. */
   history: SpendEntry[];
@@ -605,7 +605,7 @@ export interface MyStats {
  */
 export interface SpendEntry {
   id: number;
-  date: string; // Pacific YYYY-MM-DD
+  date: string; // the group's YYYY-MM-DD
   title: string;
   location: string;
   cents: number;

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_ACCESS } from "../src/worker/access";
 import { can } from "../src/worker/organizers";
 import { adminRoutes } from "../src/worker/routes/admin";
-import { pacificToUtc } from "../src/shared/time";
+import { DEFAULT_TZ, localToUtc } from "../src/shared/time";
 import {
   approveMember,
   appoint,
@@ -116,8 +116,8 @@ async function matrixScenario() {
         number,
         date.slice(5).replace("-", ""),
         date,
-        pacificToUtc(date, "19:00"),
-        pacificToUtc(date, "21:00"),
+        localToUtc(date, "19:00", DEFAULT_TZ),
+        localToUtc(date, "21:00", DEFAULT_TZ),
         "Test Gym",
         ts,
         ts,

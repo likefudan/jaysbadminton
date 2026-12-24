@@ -1,5 +1,5 @@
 import { dollars } from "../shared/settle";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { getSettings, now } from "./db";
 import type { Env } from "./env";
 import { type EventRow, closeExpired, roster } from "./events";
@@ -9,6 +9,7 @@ import { forwardingWatch, recordCronError, weeklyDigest } from "./health";
 import { ROLE_TITLE, eventManager, isStaff, memberRole, organizersEnabled } from "./organizers";
 import { START_PUSH_MS, drainPushes, pushSettle, pushStarting, sendRest } from "./push";
 import { SETTLE_WARN_MS, settleDeadline, settleDueAt } from "./settleDeadline";
+import { zoneOf } from "./zone";
 import {
   escapeHtml,
   sendLikewise,
@@ -169,7 +170,7 @@ async function deadlineReminder(env: Env, e: EventRow, at: Date, cfg: NotifySett
   await once(env, e.id, "deadline_reminder", e.deadline_at, async () => {
     const n = await headcount(env, e.id);
     const left = Math.max(1, Math.round((deadline - at.getTime()) / 3600_000));
-    const wechat = `${when(e)} 羽毛球${await runBy(env, e)}报名还剩 ${left} 小时截止，目前 ${n} 人，还没报名的抓紧啦！\n${eventLink(env, e)}`;
+    const wechat = `${when(e, zoneOf(env))} 羽毛球${await runBy(env, e)}报名还剩 ${left} 小时截止，目前 ${n} 人，还没报名的抓紧啦！\n${eventLink(env, e)}`;
     return toManager(env, e, (l) =>
       message(
         l,
@@ -189,7 +190,7 @@ async function closedNotice(env: Env, e: EventRow, at: Date): Promise<void> {
   await once(env, e.id, "closed", e.deadline_at, async () => {
     const list = await roster(env, e.id);
     const names = list.map((r, i) => `${i + 1}. ${r.name}`).join("\n");
-    const wechat = `${when(e)} 羽毛球${await runBy(env, e)}报名已截止，共 ${list.length} 人。\n地点：${venue(e)}\n${names}`;
+    const wechat = `${when(e, zoneOf(env))} 羽毛球${await runBy(env, e)}报名已截止，共 ${list.length} 人。\n地点：${venue(e)}\n${names}`;
     return toManager(env, e, (l) =>
       message(l, bt(l, "🔒 {day} 的活动报名已截止，共 {n} 人。", { day: day(e, l), n: list.length }), wechat),
     );
@@ -272,7 +273,7 @@ export async function nextDeadlineAlarm(
  */
 async function settleReminder(env: Env, e: EventRow, at: Date): Promise<void> {
   if (e.status !== "closed" || e.no_fee || at.getTime() < new Date(e.end_at).getTime()) return;
-  const p = toPacific(at);
+  const p = toLocal(at, zoneOf(env));
   const hour = Number(p.time.slice(0, 2));
   if (hour >= 22 || hour < 8) return;
   const n = await headcount(env, e.id);
@@ -330,7 +331,7 @@ async function settleReminder(env: Env, e: EventRow, at: Date): Promise<void> {
 async function dailyDunning(env: Env, e: EventRow, at: Date, cfg: NotifySettings): Promise<void> {
   if (e.status !== "finalized" || e.dunning_stopped || !e.finalized_at) return;
   if (at.getTime() < new Date(e.finalized_at).getTime() + 24 * 3600_000) return;
-  const p = toPacific(at);
+  const p = toLocal(at, zoneOf(env));
   if (Number(p.time.slice(0, 2)) !== cfg.dunningHour) return;
   await once(env, e.id, "dunning", p.date, async () => {
     const { results: pays } = await env.DB.prepare(
@@ -449,8 +450,8 @@ export async function notifyCollected(env: Env, eventId: number): Promise<void> 
         ...(e.title ? [t("活动：{title}", { title: e.title })] : []),
         t("日期：{date} {start}–{end}", {
           date: botDate(l, e.date),
-          start: toPacific(e.start_at).time,
-          end: toPacific(e.end_at).time,
+          start: toLocal(e.start_at, zoneOf(env)).time,
+          end: toLocal(e.end_at, zoneOf(env)).time,
         }),
         t("活动编号：{number}", { number: e.number }),
         t("场馆：{location}", { location: e.location }),
@@ -557,7 +558,7 @@ export async function notifyCreated(env: Env, e: EventRow): Promise<void> {
       bt(l, "🆕 {title} {name} 发起了新活动：\n{when}\n地点：{venue}\n{link}", {
         title: bt(l, by.title),
         name: by.name,
-        when: when(e, l),
+        when: when(e, zoneOf(env), l),
         venue: venue(e, l),
         link: eventLink(env, e),
       }),

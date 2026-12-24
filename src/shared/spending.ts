@@ -32,7 +32,7 @@ export interface RangeSummary {
   avgCents: number | null;
 }
 
-// Dates are Pacific calendar days "YYYY-MM-DD"; the arithmetic runs on UTC noon so it never slips a day.
+// Dates are the group's calendar days "YYYY-MM-DD"; the arithmetic runs on UTC noon so it never slips a day.
 const toTime = (d: string) => Date.parse(`${d}T12:00:00Z`);
 const toDate = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const addDays = (d: string, n: number) => toDate(toTime(d) + n * 86400_000);

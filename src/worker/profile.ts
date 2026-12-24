@@ -1,9 +1,10 @@
 import type { ActivityDay, MemberProfile } from "../shared/types";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import type { Env } from "./env";
 import { HttpError, badRequest } from "./http";
 import { emailTaken, type MemberRow } from "./members";
 import { checkEmail, checkNickname } from "../shared/rules";
+import { zoneOf } from "./zone";
 
 /** How far back the activity map goes (GitHub-style: about a year). */
 export const ACTIVITY_DAYS = 371;
@@ -15,7 +16,7 @@ export const NOTE_MAX = 40;
  * (attendance is marked at settlement); events still ahead are 已报名.
  */
 export async function memberProfile(env: Env, m: MemberRow, at: Date = new Date()): Promise<MemberProfile> {
-  const since = toPacific(new Date(at.getTime() - ACTIVITY_DAYS * 86400_000)).date;
+  const since = toLocal(new Date(at.getTime() - ACTIVITY_DAYS * 86400_000), zoneOf(env)).date;
   const { results } = await env.DB.prepare(
     `SELECT e.date, e.code, e.title, e.location, e.end_at, r.attended
      FROM registrations r JOIN events e ON e.id = r.event_id

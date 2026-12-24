@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { drawEnd, drawStart, drawWinners, sha256Hex } from "../src/shared/lottery";
-import { toPacific } from "../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../src/shared/time";
 import { announceResults, remindLottery } from "../src/worker/lottery";
 import { Client, approveMember, futureDate, setUpAdmin } from "./helpers";
 
@@ -253,7 +253,7 @@ describe("抽奖", () => {
 
   it("takes any draw time still to come", async () => {
     const { ctx } = await group(["Amy", "Bob", "Cat"]);
-    const p = toPacific(new Date(Date.now() + 90_000).toISOString());
+    const p = toLocal(new Date(Date.now() + 90_000).toISOString(), DEFAULT_TZ);
     expect((await ctx.admin.call(`${ctx.base}/lottery`, form({ drawDate: p.date, drawTime: p.time }))).status).toBe(
       200,
     );

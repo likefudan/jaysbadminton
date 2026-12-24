@@ -17,8 +17,9 @@ import { StatusPill, monthDay } from "./events";
 import { Panel } from "./Panel";
 import { fmtInstant, t, weekdayOf } from "./i18n";
 import { clock } from "./Stay";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import { ask } from "./ask";
+import { siteZone } from "./zone";
 
 /**
  * 抽奖 (Ke Li 2026-11-16, option C 百人头像墙): the faces of everyone on the list on one wall; at
@@ -89,7 +90,7 @@ export function LotteryCard(props: { base: string }) {
   const line = drawn ? (l.seed ? t("开奖结果出来了") : t("正在直播开奖")) : t("抽奖");
   const pill = l.me?.inPool ? t("你的抽奖号 {n}", { n: num3(l.me.rank ?? 0) }) : t("抽奖");
   const me = l.me;
-  const when = toPacific(l.drawAt);
+  const when = toLocal(l.drawAt, siteZone());
   return (
     <>
       {/* Like an event's card (Ke Li 2026-11-16: 看起来像一次活动，用风格类似的活动卡片). */}

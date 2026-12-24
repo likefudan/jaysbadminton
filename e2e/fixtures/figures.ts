@@ -1,5 +1,5 @@
 import type { Figures } from "../../src/shared/figures";
-import { toPacific } from "../../src/shared/time";
+import { DEFAULT_TZ, toLocal } from "../../src/shared/time";
 
 /** 群概况 of a group that has run for a while, with this month's AI use. */
 export const FIGURES: Figures = {
@@ -18,7 +18,7 @@ export const FIGURES: Figures = {
   unpaid: 2,
   ai: [
     {
-      month: toPacific(new Date()).date.slice(0, 7),
+      month: toLocal(new Date(), DEFAULT_TZ).date.slice(0, 7),
       photos: 40,
       used: [
         { use: "photo", model: "claude-opus-5", input: 1_000_000, output: 0 },

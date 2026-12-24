@@ -5,7 +5,7 @@ import { requireMember } from "../src/worker/members";
 import { digestText, emailProblemAlert, forwardingWatch } from "../src/worker/health";
 import { handleEmail, purgeGmailConfirmations, receiveEmail, recordEmailOutcome } from "../src/worker/inbound";
 import { dollars } from "../src/shared/settle";
-import { pacificToUtc } from "../src/shared/time";
+import { DEFAULT_TZ, localToUtc } from "../src/shared/time";
 import { appoint, billingScenario, Client, expire, futureDate, GOOGLE, ORIGIN, request } from "./helpers";
 import { testKey, venmoEmail, type ReceiptFields } from "./venmoMail";
 
@@ -356,7 +356,7 @@ describe("Gmail forwarding confirmation", () => {
 
 describe("转发可能中断, by account", () => {
   const cfg = { reminderEnabled: true, reminderHours: 6, dunningHour: 10, weeklyDigest: false };
-  const at = () => new Date(pacificToUtc(futureDate(1), "10:05"));
+  const at = () => new Date(localToUtc(futureDate(1), "10:05", DEFAULT_TZ));
 
   it("tells an organizer about their own account, with a copy for the Owner", async () => {
     const s = await scenario();

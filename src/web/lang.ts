@@ -1,7 +1,8 @@
 import { type SiteLang, isSiteLang } from "../shared/rules";
-import { formatDateZh, toPacific } from "../shared/time";
+import { formatDateZh, toLocal } from "../shared/time";
 import { compilePatterns, fill, matchMessage, type Pattern } from "../shared/translate";
 import { MEMBER_MESSAGES } from "./messages";
+import { siteZone } from "./zone";
 
 /**
  * 简体 / 繁體 / English for every page, the admin pages included (Ke Li 2026-11-04). The text in the code stays Simplified
@@ -153,9 +154,9 @@ export function fmtDay(date: string): string {
   return active === "en" ? `${MONTH_EN[m - 1]} ${d}, ${y}` : `${y}年${m}月${d}日`;
 }
 
-/** "10月5日 周一 20:00" for a UTC instant, in Pacific time. */
+/** "10月5日 周一 20:00" for a UTC instant, in the group's time zone. */
 export function fmtInstant(iso: string): string {
-  const p = toPacific(iso);
+  const p = toLocal(iso, siteZone());
   return `${fmtDate(p.date, false)} ${p.time}`;
 }
 

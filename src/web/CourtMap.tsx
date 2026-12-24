@@ -13,7 +13,7 @@ import {
   snapMove,
 } from "../shared/courtMap";
 import { courtPhase, type QueueCourt, type QueueInfo, QUEUE_SOON_MIN } from "../shared/courtQueue";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import type { MyEvent } from "../shared/types";
 import { api } from "./api";
 import { useAction } from "./components";
@@ -21,6 +21,7 @@ import { t } from "./i18n";
 import { Panel } from "./Panel";
 import { shrinkPhoto } from "./photo";
 import { ask } from "./ask";
+import { siteZone } from "./zone";
 
 type Tone = "play" | "soon" | "queue";
 
@@ -474,7 +475,7 @@ export function CourtMap(props: { e: MyEvent; q: QueueInfo; now: number; onClose
 }
 
 const when = (iso: string) => {
-  const p = toPacific(iso);
+  const p = toLocal(iso, siteZone());
   return `${p.date.slice(5).replace("-", "/")} ${p.time}`;
 };
 

@@ -9,6 +9,7 @@ import { useActiveLang } from "./i18n";
 import { setAppWidget } from "./native";
 import { useSiteTitle } from "./site";
 import { widgetSnapshot } from "./widget";
+import { siteZone } from "./zone";
 
 /** A colour of the group's look as #rrggbb, whatever way the stylesheet writes it. */
 function hex(name: string, fallback: string): string {
@@ -58,6 +59,7 @@ export function WidgetFeed() {
         site,
         colors: [hex("--fill-1", "#d38a6c"), hex("--fill-2", "#c47a5c")],
         now: new Date(),
+        tz: siteZone(),
         status: (e) => mineStatus(e)?.label,
         me,
         events: events.events,

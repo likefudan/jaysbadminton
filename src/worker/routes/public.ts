@@ -12,6 +12,7 @@ import { signedInMember } from "../googleAuth";
 import { readAvatar } from "../avatars";
 import { createMember } from "../members";
 import { autoJoinEnabled } from "../joining";
+import { zoneOf } from "../zone";
 
 export const publicRoutes = new Hono<{ Bindings: Env }>();
 
@@ -37,6 +38,8 @@ export async function siteInfo(env: Env) {
     ...(besideHub(env) && { rally: true }),
     // Since when: why is for those who run it (googleAuth.ts).
     ...(env.GROUP?.suspended && { stopped: true, stoppedAt: env.GROUP.suspended.at }),
+    // The group's time zone, where it is not Pacific time: its pages show the clock of the place it plays.
+    ...(env.GROUP?.timeZone && { timeZone: env.GROUP.timeZone }),
     // The site's own icon colour (sites.json "icon"), for the logo in the top bar.
     icon: env.SITE_ICON || null,
     // 入群不需要审核: the join pages leave out 「审核通过后」.
@@ -107,7 +110,7 @@ publicRoutes.get("/events/:code/calendar.ics", async (c) => {
     .first<EventRow>();
   if (!e) throw new HttpError(404, "event_not_found", "找不到这个活动");
   const [summary] = await forViewer(c, [e]);
-  return c.body(icsFile(calendarEntry(summary!, c.env.SITE_ORIGIN)), 200, {
+  return c.body(icsFile(calendarEntry(summary!, c.env.SITE_ORIGIN, zoneOf(c.env))), 200, {
     "Content-Type": "text/calendar; charset=utf-8",
     "Content-Disposition": `inline; filename="badminton-${e.date}.ics"`,
   });

@@ -21,7 +21,7 @@ import {
   queueWait,
   replacedBy,
 } from "../shared/courtQueue";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import type { MyEvent } from "../shared/types";
 import { api } from "./api";
 import { CourtCombo } from "./CourtCombo";
@@ -32,9 +32,10 @@ import { t } from "./i18n";
 import { liveLines } from "./courtLive";
 import { appLive, setCourtLive } from "./native";
 import { ask } from "./ask";
+import { siteZone } from "./zone";
 
-/** A Pacific wall-clock time for a tile, as the site shows times elsewhere: 20:42, 9:05. */
-const clock = (iso: string | number) => toPacific(new Date(iso)).time.replace(/^0(?=\d:)/, "");
+/** A wall-clock time in the group's zone for a tile, as the site shows times elsewhere: 20:42, 9:05. */
+const clock = (iso: string | number) => toLocal(new Date(iso), siteZone()).time.replace(/^0(?=\d:)/, "");
 
 /** Over this many accounts, the lists get a search box. */
 const SEARCH_FROM = 8;
@@ -147,7 +148,7 @@ export function CourtQueue(props: { base: string; e: MyEvent; onChange: () => vo
       {last && (
         <div class="cq-head">
           <span class="muted small">
-            {t("{name} 更新于 {time}", { name: last.updatedBy, time: toPacific(last.updatedAt).time })}
+            {t("{name} 更新于 {time}", { name: last.updatedBy, time: toLocal(last.updatedAt, siteZone()).time })}
           </span>
         </div>
       )}
@@ -567,12 +568,12 @@ function CourtSheet(props: {
         {c && (
           <p class="muted small">
             {c.updatedAt === c.createdAt
-              ? t("{name} {time} 登记", { name: c.createdBy, time: toPacific(c.createdAt).time })
+              ? t("{name} {time} 登记", { name: c.createdBy, time: toLocal(c.createdAt, siteZone()).time })
               : t("{a} {t1} 登记，{b} {t2} 修改", {
                   a: c.createdBy,
-                  t1: toPacific(c.createdAt).time,
+                  t1: toLocal(c.createdAt, siteZone()).time,
                   b: c.updatedBy,
-                  t2: toPacific(c.updatedAt).time,
+                  t2: toLocal(c.updatedAt, siteZone()).time,
                 })}
           </p>
         )}

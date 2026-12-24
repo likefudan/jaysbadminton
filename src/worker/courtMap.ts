@@ -10,7 +10,7 @@ import {
   cleanLayout,
   courtMapPlace,
 } from "../shared/courtMap";
-import { toPacific } from "../shared/time";
+import { toLocal } from "../shared/time";
 import type { Actor } from "./access";
 import { aiEnabled, aiRequestCost, askAi, assertAiBudget } from "./ai";
 import { actorId, groupAudit, OWNER } from "./audit";
@@ -19,6 +19,7 @@ import type { Env } from "./env";
 import { checkVenue } from "./events";
 import { objectName } from "./groupEnv";
 import { badRequest } from "./http";
+import { zoneOf } from "./zone";
 
 /**
  * 球场图 (Ke Li 2026-11-15): one floor plan per venue, the venue being its address (courtMapPlace).
@@ -43,7 +44,7 @@ export function venueOf(body: Record<string, unknown>): Venue {
 }
 
 /**
- * Photos a month (Pacific) for one venue, and from one person (Ke Li 2026-11-15: 避免滥用). A read
+ * Photos a month (the group's time) for one venue, and from one person (Ke Li 2026-11-15: 避免滥用). A read
  * takes the model a while at high effort, so each costs far more than a 拍照登记 photo.
  */
 export const COURT_MAP_PHOTOS_MONTH = 10;
@@ -136,7 +137,7 @@ export async function sendCourtMapPhoto(
   const place = courtMapPlace(venue.location, venue.address);
   const who = actorId(actor);
   const ts = now();
-  const month = toPacific(ts).date.slice(0, 7);
+  const month = toLocal(ts, zoneOf(env)).date.slice(0, 7);
   const used = await env.DB.prepare(
     `SELECT COALESCE(SUM(place = ?1 AND month = ?3), 0) AS here,
        COALESCE(SUM(member_id = ?2 AND month = ?3), 0) AS mine,
