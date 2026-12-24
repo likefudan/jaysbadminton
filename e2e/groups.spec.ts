@@ -1049,3 +1049,49 @@ test("in the new look, several groups: the day's other events follow the poster,
   await expect(page.getByRole("heading", { name: /群组 · 5/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /群 5/ }).last()).toHaveAttribute("href", "/g/g5/me");
 });
+
+test("groups in other time zones: each event keeps its group's clock, says whose, and comes in true order", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await serve(page, null, true);
+  const event = (code: string, date: string, startTime: string, startAt: string, timeZone: string) => ({
+    code,
+    date,
+    startTime,
+    endTime: "23:00",
+    location: "Gym",
+    title: "",
+    status: "open",
+    headcount: 5,
+    signedUp: false,
+    startAt,
+    timeZone,
+  });
+  const group = (n: number, name: string, events: object[]) => ({
+    name,
+    color: "#6d8fb0",
+    home: `/g/g${n}`,
+    member: { name: "Kevin", pending: false, role: "member", unpaidCents: 0 },
+    events,
+  });
+  const groups = [
+    // 7 pm on the 28th here (the tests' browser is in Los Angeles) is 3:00 UTC on the 29th…
+    group(1, "Sunnyvale", [event("26-1228", "2026-12-28", "19:00", "2026-12-29T03:00:00.000Z", "America/Los_Angeles")]),
+    // …and 9 am on the 29th in Taipei is two hours before that.
+    group(2, "Taipei", [event("26-1229", "2026-12-29", "09:00", "2026-12-29T01:00:00.000Z", "Asia/Taipei")]),
+    // Vancouver's clock reads as this device's: nothing to say.
+    group(3, "Vancouver", [event("26-1230", "2026-12-30", "19:00", "2026-12-31T03:00:00.000Z", "America/Vancouver")]),
+  ];
+  await page.route("**/home.json", (r) => r.fulfill({ json: { groups } }));
+  await page.goto("/groups/events");
+  const rows = page.locator("a.rs-row");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toHaveAttribute("href", "/g/g2/e/26-1229");
+  await expect(rows.nth(0)).toContainText("09:00 Gym");
+  await expect(rows.nth(0)).toContainText("Taipei · 台湾时间 · 5 人来");
+  await expect(rows.nth(1)).toHaveAttribute("href", "/g/g1/e/26-1228");
+  await expect(rows.nth(1)).toContainText("Sunnyvale · 5 人来");
+  await expect(rows.nth(2)).toContainText("Vancouver · 5 人来");
+  await expect(page.getByText("时间", { exact: false })).toHaveCount(1);
+});

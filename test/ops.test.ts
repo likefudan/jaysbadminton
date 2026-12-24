@@ -729,6 +729,9 @@ describe("总入口: the groups and events of whoever signs in", () => {
         status: "open",
         headcount: 7,
         signedUp: true,
+        startAt: "2026-11-21T03:00:00.000Z",
+        timeZone: "America/Los_Angeles",
+        more: "left out",
       },
       { code: "bad code!", date: "2026-11-21", startTime: "19:00", endTime: "21:00" },
     ],
@@ -783,7 +786,16 @@ describe("总入口: the groups and events of whoever signs in", () => {
         home: "https://sbbc.llmat.dev",
         member: { name: "小明", pending: false, role: "organizer", unpaidCents: 2392 },
         // An event a site describes badly is left out.
-        events: [expect.objectContaining({ code: "26-1120", signedUp: true, headcount: 7 })],
+        events: [
+          expect.objectContaining({
+            code: "26-1120",
+            signedUp: true,
+            headcount: 7,
+            // The moment and the group's zone, so that the page can say whose clock a time is on.
+            startAt: "2026-11-21T03:00:00.000Z",
+            timeZone: "America/Los_Angeles",
+          }),
+        ],
       },
     ]);
     // Only for whoever is signed in to Rally.

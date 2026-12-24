@@ -42,6 +42,9 @@ export interface HubEvent {
   headcount: number;
   /** On the list themselves, or with friends under them. */
   signedUp: boolean;
+  /** The moment it starts and the zone its date and clock times are in, for a page that shows several groups'. */
+  startAt: string;
+  timeZone: string;
 }
 
 export interface HubAnswer {
@@ -162,6 +165,8 @@ export async function hubAnswer(
       status: e.status,
       headcount: e.headcount,
       signedUp: e.mine === 1,
+      startAt: e.start_at,
+      timeZone: zoneOf(env),
     })),
   };
 }

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import { localToUtc } from "../src/shared/time";
 import worker from "../src/worker/index";
 import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
 import { setSetting } from "../src/worker/db";
@@ -195,6 +196,11 @@ describe("what a site tells the 总入口", () => {
     expect(data.events).toHaveLength(1);
     expect(data.events[0]).toMatchObject({ code: event.code, status: "open", signedUp: false, headcount: 0 });
     expect(data.events[0].date).toMatch(/^\d{4}-\d\d-\d\d$/);
+    // The moment itself and the zone the date and clock times are in, for a page of several groups.
+    expect(data.events[0]).toMatchObject({
+      startAt: localToUtc(data.events[0].date, "19:00", "America/Los_Angeles"),
+      timeZone: "America/Los_Angeles",
+    });
 
     const res = await worker.fetch(
       new Request(`${ORIGIN}/api/m/session/events/${event.id}/signup`, {

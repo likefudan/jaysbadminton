@@ -13,7 +13,7 @@ import { addMessages, fmtDay, t, tk } from "../lang";
 import { signInError } from "./Account";
 import { ACTIVITY, Estimate, GroupFigures, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "./Figures";
 import { type Application, sizeText } from "./Groups";
-import { zoneLabel } from "../zones";
+import { deviceZone, zoneLabel } from "../zones";
 import {
   GroupLimit,
   SiteAi,
@@ -90,8 +90,10 @@ function Words(props: { label: string; value: string; onInput: (v: string) => vo
 
 const people = (size: string) => (size === "1-10" ? t("10 人以下") : t("{size} 人", { size: sizeText(size) }));
 /** "12/21", with the year when it is not this one. */
-const day = (iso: string) => shortDay(toLocal(iso, WEBSITE_TZ).date);
-const dayTime = (iso: string) => `${day(iso)} ${toLocal(iso, WEBSITE_TZ).time}`;
+// When something was done, by the clock of whoever reads it: the groups are in zones of their own, and
+// so are the people above them. Only the AI month stays the website's (Pacific time).
+const day = (iso: string) => shortDay(toLocal(iso, deviceZone()).date);
+const dayTime = (iso: string) => `${day(iso)} ${toLocal(iso, deviceZone()).time}`;
 function waited(iso: string): string {
   const hours = Math.floor((Date.now() - Date.parse(iso)) / 3_600_000);
   if (hours < 1) return t("不到 1 小时");
@@ -1064,7 +1066,7 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
                 </small>
               )}
               {g.figures && <small>{lastAndNext(g.figures)}</small>}
-              <small>{t("{date} 建群", { date: fmtDay(toLocal(g.createdAt, WEBSITE_TZ).date) })}</small>
+              <small>{t("{date} 建群", { date: fmtDay(toLocal(g.createdAt, deviceZone()).date) })}</small>
               <small>
                 {g.number != null && `${groupNo(g.number)} · `}
                 {location.host}/g/{g.slug}

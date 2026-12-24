@@ -9,6 +9,8 @@ import { signOutGoogle } from "../GoogleAccount";
 import { InstallPrompt, RallyInstallRow } from "../Install";
 import { useSponsor } from "../site";
 import { sportUi } from "../sport";
+import { toLocal } from "../../shared/time";
+import { deviceZone, zoneShort } from "../zones";
 import { weekStreak } from "../../shared/streak";
 import { Oops, Screen, type TabsAt, Wait } from "./RallyLook";
 import { ask } from "../ask";
@@ -33,6 +35,9 @@ interface HomeEvent {
   status: "open" | "closed";
   headcount: number;
   signedUp: boolean;
+  /** The moment it starts and its group's time zone (a site from before 2026-12-24 says neither). */
+  startAt?: string;
+  timeZone?: string;
 }
 interface HomeGroup {
   name: string;
@@ -72,7 +77,20 @@ const weekday = (date: string) =>
   new Intl.DateTimeFormat(chosenLang(), { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 /** Group names end in 羽毛球, which English shows as Badminton. */
 const named = (name: string) => (chosenLang() === "en" ? name.replace(/\s*\u7fbd\u6bdb\u7403$/, " Badminton") : name);
-const byTime = (a: HomeEvent, b: HomeEvent) => (a.date + a.startTime).localeCompare(b.date + b.startTime);
+// By the moment each starts: two groups' clocks can be hours apart.
+const byTime = (a: HomeEvent, b: HomeEvent) =>
+  a.startAt && b.startAt
+    ? a.startAt.localeCompare(b.startAt)
+    : (a.date + a.startTime).localeCompare(b.date + b.startTime);
+/**
+ * " 台湾时间" after the clock time of an event that this device's own clock reads differently: its
+ * date and time are its group's (Ke Li 2026-12-24: 每群一个时区). Nothing where they read the same.
+ */
+function elsewhere(e: HomeEvent): string {
+  if (!e.startAt || !e.timeZone) return "";
+  const here = toLocal(e.startAt, deviceZone());
+  return here.date === e.date && here.time === e.startTime ? "" : ` ${zoneShort(e.timeZone, new Date(e.startAt))}`;
+}
 /** A page of a group: on this website without its address, so the browser stays in the web app's scope. */
 const at = (g: HomeGroup, page: string) =>
   (g.home.startsWith(`${location.origin}/`) ? g.home.slice(location.origin.length) : g.home) + page;
@@ -181,6 +199,7 @@ function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
                             {next ? (
                               <small>
                                 <b>{md(next.date)}</b> {weekday(next.date)} {next.startTime}
+                                {elsewhere(next)}
                               </small>
                             ) : (
                               <small>{m.pending ? t("已申请，等群主审核") : t("最近没有活动。")}</small>
@@ -290,6 +309,7 @@ function Events(props: { me: HomeMe; tabs: TabsAt }) {
                       {md(e.date)}
                       <small>
                         {weekday(e.date)} {e.startTime}–{e.endTime}
+                        {elsewhere(e)}
                       </small>
                     </span>
                     <span class="hub-what">
@@ -588,7 +608,10 @@ function Hero({ g, e, today }: Coming & { today: string }) {
       </span>
       <span class="sp-poster-when">
         {dayWord(e.date, today)}
-        <small>{e.startTime}</small>
+        <small>
+          {e.startTime}
+          {elsewhere(e)}
+        </small>
       </span>
       <span class="sp-poster-what">
         {e.title || e.location}
@@ -614,7 +637,8 @@ function EventLine({ g, e, when }: Coming & { when: string }) {
         <strong>{e.title || e.location}</strong>
         <small>
           <i class="rs-dot" />
-          {named(g.name)} · {t("{n} 人来", { n: e.headcount })}
+          {named(g.name)}
+          {elsewhere(e) && ` ·${elsewhere(e)}`} · {t("{n} 人来", { n: e.headcount })}
         </small>
       </span>
       <Act e={e} />
@@ -782,7 +806,12 @@ function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                             <small>
                               {m.pending
                                 ? t("已申请，等群主审核")
-                                : [next ? `${dayWord(next.date, today)} ${next.startTime}` : t("最近没有活动"), role]
+                                : [
+                                    next
+                                      ? `${dayWord(next.date, today)} ${next.startTime}${elsewhere(next)}`
+                                      : t("最近没有活动"),
+                                    role,
+                                  ]
                                     .filter(Boolean)
                                     .join(" · ")}
                             </small>
@@ -856,7 +885,8 @@ function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
         </strong>
         <small>
           <i class="rs-dot" />
-          {named(c.g.name)} · {t("{n} 人来", { n: c.e.headcount })}
+          {named(c.g.name)}
+          {elsewhere(c.e) && ` ·${elsewhere(c.e)}`} · {t("{n} 人来", { n: c.e.headcount })}
         </small>
       </span>
       <Act e={c.e} />
