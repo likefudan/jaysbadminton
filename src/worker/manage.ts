@@ -33,12 +33,13 @@ export async function manageRole(env: Env, db: D1Database, email: string): Promi
   return namedAs(db, email);
 }
 
-/** How much waits for them: the number on Rally's 管理 tab. Only the 超级管理员 handles flagged groups. */
+/** How much waits for them (new groups and new names): the number on Rally's 管理 tab. Only who runs the site handles flagged groups. */
 export async function waitingFor(db: D1Database, role: ManageRole): Promise<number> {
   if (!role) return 0;
   const count = (sql: string) => db.prepare(sql).first<number>("n");
   const counts = await Promise.all([
     count("SELECT COUNT(*) AS n FROM applications WHERE status = 'pending'"),
+    count("SELECT COUNT(*) AS n FROM renames WHERE status = 'pending'"),
     ...(runsSite(role)
       ? [
           count("SELECT COUNT(*) AS n FROM group_notes WHERE flagged = 1 AND handled_at IS NULL"),
@@ -154,6 +155,8 @@ export function noteText(v: unknown): string | null {
 export type Did =
   | "approve"
   | "reject"
+  | "rename"
+  | "keep_name"
   | "stop"
   | "resume"
   | "flag"
@@ -192,6 +195,7 @@ export async function overview(db: D1Database, by: string) {
       .prepare(
         `SELECT (SELECT COUNT(*) FROM applications WHERE status = 'pending') AS pending,
            (SELECT MIN(applied_at) FROM applications WHERE status = 'pending') AS oldest,
+           (SELECT COUNT(*) FROM renames WHERE status = 'pending') AS renames,
            (SELECT COUNT(*) FROM applications WHERE decided_by = ?) AS decided,
            (SELECT COUNT(*) FROM groups) AS groups,
            (SELECT COUNT(*) FROM groups WHERE suspended_at IS NOT NULL) AS stopped,
@@ -209,6 +213,7 @@ export async function overview(db: D1Database, by: string) {
     ...(counts!.results[0] as {
       pending: number;
       oldest: string | null;
+      renames: number;
       decided: number;
       groups: number;
       stopped: number;
@@ -321,7 +326,8 @@ export async function decidedApplications(db: D1Database, by: string | null) {
 export async function applicationDetail(db: D1Database, id: number) {
   const a = await db
     .prepare(
-      `SELECT p.*, a.name, a.email, a.created_at AS since, g.slug, CASE WHEN p.decided_by IS NOT NULL THEN ${NAMED("p.decided_by")} END AS decider,
+      // p.slug is the 群号 asked for; the group's own, once there is one, goes by another name.
+      `SELECT p.*, a.name, a.email, a.created_at AS since, g.slug AS made_slug, g.number AS made_number, CASE WHEN p.decided_by IS NOT NULL THEN ${NAMED("p.decided_by")} END AS decider,
          (SELECT COUNT(*) FROM memberships m WHERE m.account_id = a.id AND m.pending = 0) AS joined,
          (SELECT COUNT(*) FROM groups o WHERE o.owner_id = a.id) AS owns,
          (SELECT COUNT(*) FROM applications e WHERE e.account_id = a.id AND e.id < p.id) AS before,
@@ -333,7 +339,8 @@ export async function applicationDetail(db: D1Database, id: number) {
       Application &
         Pick<Account, "name" | "email"> & {
           since: string;
-          slug: string | null;
+          made_slug: string | null;
+          made_number: number | null;
           decider: string | null;
           joined: number;
           owns: number;

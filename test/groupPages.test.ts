@@ -19,8 +19,8 @@ let mails: { to: string[]; subject: string; text: string }[];
 
 beforeEach(async () => {
   await db.batch(
-    ["manage_log", "group_notes", "applications", "memberships", "groups", "accounts", "reviewers"].map((t) =>
-      db.prepare(`DELETE FROM ${t}`),
+    ["manage_log", "group_notes", "renames", "applications", "memberships", "groups", "accounts", "reviewers"].map(
+      (t) => db.prepare(`DELETE FROM ${t}`),
     ),
   );
   mails = [];
@@ -55,7 +55,17 @@ async function call(path: string, body?: unknown, cookie = "", origin = ORIGIN, 
   await Promise.all(work);
   return { status: res.status, data: (await res.json()) as any };
 }
-const FORM = { groupName: "周末羽毛球", place: "Sunnyvale", size: "10-30", intro: "每周六", agreed: true };
+const FORM = {
+  groupName: "周末羽毛球",
+  slug: "weekend-club",
+  theme: "minimal-coral",
+  approval: true,
+  username: "Kevin",
+  place: "Sunnyvale",
+  size: "10-30",
+  intro: "每周六",
+  agreed: true,
+};
 
 describe("applying to start a group, and deciding it", () => {
   it("goes from the application to the super admin's approval, each told by email", async () => {
@@ -76,15 +86,19 @@ describe("applying to start a group, and deciding it", () => {
       email: "kevin@example.com",
       applicant: { joined: 0, owns: 0, before: 0, refused: 0 },
     });
-    expect((await boss(`/applications/${a.id}/approve`, { note: " 欢迎 " })).data.status).toBe("approved");
+    // The approval makes the group (test/oneStep.test.ts follows it from there).
+    expect((await boss(`/applications/${a.id}/approve`, { note: " 欢迎 " })).data).toMatchObject({
+      status: "approved",
+      slug: "weekend-club",
+    });
     expect(mails[1]).toMatchObject({ to: ["kevin@example.com"], subject: "你的建群申请通过了" });
     expect(mails[1]!.text).toContain("审核的人说：欢迎");
     expect((await boss("/applications")).data).toEqual([]);
     expect((await boss("/applications/decided")).data).toMatchObject([
-      { status: "approved", decidedBy: "boss", note: "欢迎", slug: null },
+      { status: "approved", decidedBy: "boss", note: "欢迎", slug: "weekend-club" },
     ]);
     // What the reviewer wrote is on the applicant's own page too, not in the email alone.
-    expect((await kevin("")).data.application).toMatchObject({ status: "approved", used: false, note: "欢迎" });
+    expect((await kevin("")).data.application).toMatchObject({ status: "approved", used: true, note: "欢迎" });
   });
 
   it("lets a 审核员 decide others' applications, not their own, and nothing more", async () => {
@@ -100,7 +114,7 @@ describe("applying to start a group, and deciding it", () => {
     expect((await lily("/reviewers")).status).toBe(403);
     expect((await lily("/reviewers/add", { email: "kevin@example.com" })).status).toBe(403);
 
-    const own = (await lily("/apply", FORM)).data;
+    const own = (await lily("/apply", { ...FORM, slug: "lilys-club", username: "Lily" })).data;
     const other = (await kevin("/apply", FORM)).data;
     // Both hear of Kevin's; Lily is not asked about her own.
     expect(mails.map((m) => m.to[0]).sort()).toEqual(["boss@example.com", "boss@example.com", "lily@example.com"]);
@@ -121,8 +135,9 @@ describe("applying to start a group, and deciding it", () => {
       rally: false,
       pending: 0,
       oldest: null,
+      renames: 0,
       decided: 1,
-      groups: 0,
+      groups: 1,
     });
     expect((await boss("/reviewers")).data).toMatchObject([{ name: "lily", decided: 1 }]);
     expect((await lily("/log")).status).toBe(403);

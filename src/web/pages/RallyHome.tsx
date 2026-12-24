@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
+import { groupNo } from "../../shared/groupNumber";
 import { useApi } from "../hooks";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { addMessages, chosenLang, LANGS, type Lang, setLang, t, tk } from "../lang";
@@ -42,8 +43,16 @@ export interface HomeMe {
     status: "pending" | "approved" | "rejected";
     used: boolean;
     note?: string | null;
+    /** The 群号 it asked for, held while it waits (建群 in one step, Ke Li 2026-12-24). */
+    groupSlug?: string;
+    decidedAt?: string | null;
+    /** The group the approval made. */
+    made?: { slug: string; number: number; name: string };
   } | null;
 }
+
+/** Within a week of the approval that made the group. */
+const justMade = (decidedAt?: string | null) => !!decidedAt && Date.now() - Date.parse(decidedAt) < 7 * 86_400_000;
 
 const ROLES: Record<string, string> = { owner: tk("群主"), admin: tk("管理员"), organizer: tk("组织者") };
 const money = (cents: number) => (cents / 100).toFixed(2);
@@ -250,7 +259,9 @@ function Events(props: { me: HomeMe; tabs: TabsAt }) {
 /** 我的: the account, a group of one's own, and what is set once for Rally and every group. */
 function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const { me } = props;
-  // A group made of it: the application is done with, and one may apply for another.
+  // A group made of it: the application is done with, and one may apply for another. For a week after
+  // the approval made the group, its Owner is led to the first steps instead.
+  const made = me.application?.made && justMade(me.application.decidedAt) ? me.application.made : null;
   const a = me.application?.status === "approved" && me.application.used ? null : me.application;
   const [lang, setChosen] = useState<Lang>(chosenLang());
   const [picking, setPicking] = useState(false);
@@ -313,21 +324,36 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
         </div>
       </section>
       {/* One at a time: waiting, or approved with the group not made yet; refused, one may apply again. */}
-      {a?.status === "approved"
-        ? own("/groups/create", a.groupName, [t("申请已通过，现在可以建群")], <span class="hub-do">{t("去建群")}</span>)
-        : a?.status === "pending"
-          ? own(undefined, a.groupName, [t("申请审核中，有结果会发邮件告诉你")])
-          : own(
-              "/groups/apply",
-              t("申请创建群"),
-              a
-                ? [
-                    t("「{name}」没有通过，可以修改以后再申请", { name: a.groupName }),
-                    ...(a.note ? [t("审核的人说：{note}", { note: a.note })] : []),
-                  ]
-                : [t("想自己组织打球？申请通过后就可以建自己的群。")],
-              <Chevron />,
-            )}
+      {made
+        ? own(
+            "/groups/create",
+            t("{name} 建好了", { name: made.name }),
+            [t("编号 {no} · 群号 {slug}", { no: groupNo(made.number), slug: made.slug })],
+            <span class="hub-do">{t("邀请大家加入")}</span>,
+          )
+        : a?.status === "approved"
+          ? own(
+              "/groups/create",
+              a.groupName,
+              [t("申请已通过，现在可以建群")],
+              <span class="hub-do">{t("去建群")}</span>,
+            )
+          : a?.status === "pending"
+            ? own(undefined, a.groupName, [
+                t("申请审核中，有结果会发邮件告诉你"),
+                ...(a.groupSlug ? [t("群号 {slug} 为你留着，通过以后群自动建好。", { slug: a.groupSlug })] : []),
+              ])
+            : own(
+                "/groups/apply",
+                t("申请创建群"),
+                a
+                  ? [
+                      t("「{name}」没有通过，可以修改以后再申请", { name: a.groupName }),
+                      ...(a.note ? [t("审核的人说：{note}", { note: a.note })] : []),
+                    ]
+                  : [t("想自己组织打球？申请通过后就可以建自己的群。")],
+                <Chevron />,
+              )}
       <section class="card">
         <h2>{t("设置")}</h2>
         <div class="hub-rows">

@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { Env } from "./env";
-import { checkPassword, syncEnvPassword } from "./auth";
+import { checkPassword, noPasswordSignIn, syncEnvPassword } from "./auth";
 import { now, getSettings, setSetting } from "./db";
 import { createMember, getMember } from "./members";
 import { HttpError, readJson, str } from "./http";
@@ -50,6 +50,7 @@ developerRoutes.use("*", async (c, next) => {
 });
 developerRoutes.get("/session", async (c) => c.json({ signedIn: !!(await developerMember(c)) }));
 developerRoutes.post("/login", async (c) => {
+  await noPasswordSignIn(c.env);
   const body = await readJson(c.req.raw);
   if (!(await checkPassword(c.env, str(body.password)))) throw new HttpError(401, "wrong_password", "密码不正确");
   const settings = await getSettings(c.env.DB, ["developer_member_id"]);

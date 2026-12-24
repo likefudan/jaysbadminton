@@ -1,5 +1,5 @@
 import { sendEmail, site } from "./approvalEmail";
-import { setPassword } from "./auth";
+import { checkPassword, pinState, setPassword } from "./auth";
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
 import { HttpError, badRequest } from "./http";
@@ -10,6 +10,12 @@ import { sha256, timingSafeEqual } from "./lib/crypto";
  * their account, gets a code at that account's email address and sets a new password with it. A phone
  * left signed in is not enough, the inbox is needed too. Websites of their own reset it with their
  * ADMIN_PASSWORD secret instead.
+ *
+ * In a group under /g/ that password is the 安全 PIN (Ke Li 2026-12-24): six digits that confirm what is
+ * dangerous (收款账户, deleting for good) and nothing else, as its Owner signs in with their account. It
+ * is not called a password, which would be taken for the way in. A group made in one step starts with
+ * none, and its Owner sets the first one with the same code; a group that moved here goes on with the
+ * password it had, as its PIN, until it is set anew.
  */
 
 const MINUTES = 15;
@@ -56,16 +62,16 @@ export async function sendResetCode(env: Env): Promise<string> {
   ]);
   const status = await sendEmail(env, {
     to: owner.google_email,
-    subject: `重设群主密码的验证码：${env.SITE_NAME ?? ""}`,
-    text: `你的验证码是 ${code}，${MINUTES} 分钟内有效。\n\n在「${env.SITE_NAME ?? ""}」（${site(env, "/")}）的「设置 › 账号与安全」里填上它，设一个新的群主密码。不要把验证码告诉任何人。\n\n不是你本人操作的话，不用理会，密码不会改变。`,
+    subject: `设置安全 PIN 的验证码：${env.SITE_NAME ?? ""}`,
+    text: `你的验证码是 ${code}，${MINUTES} 分钟内有效。\n\n在「${env.SITE_NAME ?? ""}」（${site(env, "/")}）里填上它，设一个新的安全 PIN：6 位数字，改收款账户、永久删除这些危险操作要用它确认。不要把验证码告诉任何人。\n\n不是你本人操作的话，不用理会，PIN 不会改变。`,
     key: `password-reset/${env.GROUP!.id}/${hash.slice(0, 32)}`,
   });
   if (status !== "sent") throw new HttpError(502, "email", "验证码没能发出，请稍后再试");
   return masked(owner.google_email);
 }
 
-/** Sets a new password with the code. Each try is counted before the code is looked at. */
-export async function resetPassword(env: Env, code: string, next: string): Promise<void> {
+/** Takes the code, which is good once. Each try is counted before the code is looked at. */
+async function takeCode(env: Env, code: string): Promise<void> {
   groupsOnly(env);
   const tried = await env.DB.prepare(
     `UPDATE settings SET value = CAST(value AS INTEGER) + 1
@@ -82,9 +88,24 @@ export async function resetPassword(env: Env, code: string, next: string): Promi
     .bind(s.admin_reset_hash)
     .first();
   if (!mine) throw badRequest("验证码已经失效，请重新发送");
-  await setPassword(env, next);
+  await env.DB.prepare("DELETE FROM settings WHERE key IN ('admin_reset_until', 'admin_reset_tries')").run();
+}
+
+/** Sets a new one with the code: in a group under /g/, where alone there is a code, its 安全 PIN. */
+export async function resetPassword(env: Env, code: string, next: string): Promise<void> {
+  await takeCode(env, code);
+  await setPassword(env, next, !!env.GROUP);
   // The wrong guesses that led here no longer count.
-  await env.DB.prepare(
-    "DELETE FROM settings WHERE key IN ('admin_login_locked_until', 'admin_login_failures', 'admin_reset_until', 'admin_reset_tries')",
-  ).run();
+  await env.DB.prepare("DELETE FROM settings WHERE key IN ('admin_login_locked_until', 'admin_login_failures')").run();
+}
+
+/**
+ * Stops unless it is the Owner who asks for something dangerous: the 安全 PIN in a group under /g/ (which
+ * says so when it has none yet), the 群主密码 on a website of its own.
+ */
+export async function ownerConfirms(env: Env, secret: string): Promise<void> {
+  const pin = await pinState(env);
+  if (pin === "none") throw new HttpError(400, "pin_needed", "还没有设置安全 PIN，请先设置");
+  if (!(await checkPassword(env, secret)))
+    throw new HttpError(401, "wrong_password", pin ? "安全 PIN 不对" : "群主密码不正确");
 }

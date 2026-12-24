@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { api } from "../api";
 import { AppearanceChoices } from "../Appearance";
+import { groupNo } from "../../shared/groupNumber";
 import { checkPassword } from "../../shared/rules";
 import { DEFAULT_THEME, THEMES, type ThemeId } from "../../shared/themes";
 import { Field, LinkCard, useAction } from "../components";
@@ -30,9 +31,17 @@ export interface Application {
   intro: string;
   status: Status;
   appliedAt: string;
+  decidedAt?: string | null;
   used: boolean;
   /** What whoever decided it wrote to the applicant: on their own application only. */
   note?: string | null;
+  /** What the group will be, as the application said (those since 建群 is one step). */
+  groupSlug?: string;
+  theme?: string | null;
+  approval?: boolean;
+  username?: string | null;
+  /** The group its approval made, on the applicant's own. */
+  made?: { slug: string; number: number; name: string };
 }
 interface Home {
   email: string;
@@ -187,66 +196,153 @@ function Join(props: { me: Home }) {
   );
 }
 
+/**
+ * 申请创建群, all in one step (Ke Li 2026-12-24): what the group is, how one joins, who its Owner is in it,
+ * and what the reviewer wants to know. The 群号 is checked as it is typed and held while the application
+ * waits; the group is made the moment it is approved. One that was refused is there to change.
+ */
 function Apply(props: { me: Home; onDone: () => void }) {
-  const [groupName, setGroupName] = useState("");
-  const [place, setPlace] = useState("");
-  const [size, setSize] = useState("");
-  const [intro, setIntro] = useState("");
-  const [agreed, setAgreed] = useState(false);
-  const { busy, error, run } = useAction();
   const last = props.me.application;
+  const was = last?.status === "rejected" ? last : null;
+  const [groupName, setGroupName] = useState(was?.groupName ?? "");
+  // The 群号 follows the name until it is typed itself.
+  const [typed, setTyped] = useState(was?.groupSlug ?? "");
+  const [own, setOwn] = useState(!!was?.groupSlug);
+  const slug = own ? typed : addressFrom(groupName);
+  const [theme, setTheme] = useState<ThemeId>(THEMES.find((x) => x.id === was?.theme)?.id ?? DEFAULT_THEME);
+  const [approval, setApproval] = useState(was?.approval ?? true);
+  const [username, setUsername] = useState(was?.username ?? "");
+  const [place, setPlace] = useState(was?.place ?? "");
+  const [size, setSize] = useState(was?.size ?? "");
+  const [intro, setIntro] = useState(was?.intro ?? "");
+  const [agreed, setAgreed] = useState(false);
+  const problem = useAddress(slug);
+  const { busy, error, run } = useAction();
   async function submit(e: Event) {
     e.preventDefault();
-    if (await run(() => api("/api/groups/apply", { groupName, place, size, intro, agreed }))) props.onDone();
+    const form = { groupName, slug, theme, approval, username, place, size, intro, agreed };
+    if (await run(() => api("/api/groups/apply", form))) props.onDone();
   }
+  const swatch = THEMES.find((x) => x.id === theme)!.swatch;
   return (
     <Screen
       title={t("申请创建群")}
-      sub={t("通过以后，你就是这个群的群主。")}
+      sub={t("填一次就好：通过以后群自动建好，你就是群主。")}
       back={backFrom(props.me)}
       tabs={tabsOf(props.me, "me")}
     >
-      {last?.status === "rejected" && (
+      {was && (
         <div class="rl-note">
-          <p>{t("上次申请的「{name}」没有通过。", { name: last.groupName })}</p>
-          <Said a={last} />
+          <p>{t("上次申请的「{name}」没有通过，改好以后可以再提交。", { name: was.groupName })}</p>
+          <Said a={was} />
         </div>
       )}
-      <form class="rl-card" onSubmit={submit}>
-        <Field label={t("群名称")} value={groupName} onInput={setGroupName} />
-        <Field label={t("在哪里打球")} value={place} onInput={setPlace} hint={t("城市和常去的球馆")} />
-        <div class="field">
-          <span>{t("大概多少人")}</span>
-          <div class="rl-pick" role="group" aria-label={t("大概多少人")}>
-            {SIZES.map(([s]) => (
-              <button type="button" key={s} aria-pressed={size === s} onClick={() => setSize(s)}>
-                {sizeText(s)}
-              </button>
-            ))}
+      <form onSubmit={submit}>
+        <div class="rl-card">
+          <Field label={t("群名称")} value={groupName} onInput={setGroupName} hint={t("以后可以改，改了要再审核。")} />
+          <Field
+            label={t("群号")}
+            value={slug}
+            onInput={(v) => {
+              setOwn(true);
+              setTyped(v.trim().toLowerCase());
+            }}
+            hint={
+              problem === null
+                ? t("可以用，审核期间为你留着。群的网址是 {address}，大家也用这个群号加群。建好后不能再改。", {
+                    address: `${location.host}/g/${slug}`,
+                  })
+                : t("4 到 30 个字符：小写字母、数字和中间的 -，以字母开头。大家用它加群，建好后不能再改。")
+            }
+            error={slug ? problem : null}
+            verbatim
+          />
+          <div class="field">
+            <span>{t("群的颜色")}</span>
+            <div class="group-colours">
+              {THEMES.map((x) => (
+                <button
+                  type="button"
+                  key={x.id}
+                  title={t(x.name)}
+                  aria-label={t(x.name)}
+                  aria-pressed={x.id === theme}
+                  class={x.id === theme ? "swatch on" : "swatch"}
+                  style={{ background: `linear-gradient(135deg, ${x.swatch[0]}, ${x.swatch[1]})` }}
+                  onClick={() => setTheme(x.id)}
+                />
+              ))}
+            </div>
           </div>
         </div>
-        <label class="field">
-          <span>{t("介绍一下你的群")}</span>
-          <textarea
-            value={intro}
-            maxLength={300}
-            placeholder={t("比如什么时候打、都是些什么人")}
-            onInput={(e) => setIntro((e.target as HTMLTextAreaElement).value)}
+        <div class="group-preview" style={{ background: `linear-gradient(135deg, ${swatch[0]}, ${swatch[1]})` }}>
+          <i aria-hidden="true">{[...groupName.trim()][0] ?? ""}</i>
+          <strong>{groupName}</strong>
+        </div>
+        <Head title={t("入群方式")} />
+        <div class="rl-card">
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={approval}
+              onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
+            />
+            <span>{t("新成员要群主审核")}</span>
+          </label>
+          <p class="muted">{t("关掉的话，有链接的人用 Google 登录就能直接加入。")}</p>
+        </div>
+        <Head title={t("你自己")} />
+        <div class="rl-card">
+          <Field
+            label={t("你在群里的名字")}
+            value={username}
+            onInput={setUsername}
+            hint={t("报名和账单上显示的名字")}
+            verbatim
           />
-        </label>
-        <p class="muted">{t("审批结果会发到 {email}", { email: props.me.email })}</p>
-        <h3>{t("群主须知")}</h3>
-        <ul>
-          {RULES.map((r) => (
-            <li key={r}>{t(r)}</li>
-          ))}
-        </ul>
-        <label class="check">
-          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed((e.target as HTMLInputElement).checked)} />
-          <span>{t("我已读过并同意《群主须知》")}</span>
-        </label>
+        </div>
+        <Head title={t("给审核的人看")} />
+        <div class="rl-card">
+          <Field label={t("在哪里打球")} value={place} onInput={setPlace} hint={t("城市和常去的球馆")} />
+          <div class="field">
+            <span>{t("大概多少人")}</span>
+            <div class="rl-pick" role="group" aria-label={t("大概多少人")}>
+              {SIZES.map(([s]) => (
+                <button type="button" key={s} aria-pressed={size === s} onClick={() => setSize(s)}>
+                  {sizeText(s)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label class="field">
+            <span>{t("介绍一下你的群")}</span>
+            <textarea
+              value={intro}
+              maxLength={300}
+              placeholder={t("比如什么时候打、都是些什么人")}
+              onInput={(e) => setIntro((e.target as HTMLTextAreaElement).value)}
+            />
+          </label>
+          <p class="muted">{t("审批结果会发到 {email}", { email: props.me.email })}</p>
+        </div>
+        <div class="rl-card">
+          <h3>{t("群主须知")}</h3>
+          <ul>
+            {RULES.map((r) => (
+              <li key={r}>{t(r)}</li>
+            ))}
+          </ul>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed((e.target as HTMLInputElement).checked)}
+            />
+            <span>{t("我已读过并同意《群主须知》")}</span>
+          </label>
+        </div>
         <Oops error={error} />
-        <button type="submit" class="rl-big" disabled={busy}>
+        <button type="submit" class="rl-big" disabled={busy || !groupName.trim() || !slug || !!problem}>
           {busy ? t("提交中…") : t("提交申请")}
         </button>
       </form>
@@ -280,7 +376,10 @@ function useAddress(slug: string): string | null | undefined {
   return known?.slug === slug ? known.problem : undefined;
 }
 
-/** 建群, once an application is approved: the group, how one joins and who runs it, then where to go next. */
+/**
+ * 建群 for an application from before it was one step (approved, its group not made yet): the group, how
+ * one joins and who runs it. And for every new group, where to go next once it is there.
+ */
 function Create(props: { me: Home }) {
   const a = props.me.application;
   const [step, setStep] = useState(1);
@@ -291,12 +390,14 @@ function Create(props: { me: Home }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
-  const [made, setMade] = useState<{ slug: string; name: string } | null>(null);
+  const [made, setMade] = useState<{ slug: string; name: string; number?: number } | null>(null);
   const problem = useAddress(slug);
   const { busy, error, run, setError } = useAction();
 
   const tabs = tabsOf(props.me, "me");
   if (made) return <Created {...made} tabs={tabs} />;
+  // The approval made it already: its first steps.
+  if (a?.made) return <Created {...a.made} tabs={tabs} />;
   if (a?.status !== "approved" || a.used)
     return (
       <Screen title={t("建群")} tabs={tabs}>
@@ -320,7 +421,14 @@ function Create(props: { me: Home }) {
     const wrong = checkPassword(password) ?? (password !== again ? t("两次输入的密码不一致") : null);
     if (wrong) return setError(wrong);
     const group = await run(() =>
-      api<{ slug: string; name: string }>("/api/groups/create", { name, slug, theme, approval, username, password }),
+      api<{ slug: string; name: string; number?: number }>("/api/groups/create", {
+        name,
+        slug,
+        theme,
+        approval,
+        username,
+        password,
+      }),
     );
     if (!group) return;
     setMade(group);
@@ -436,7 +544,7 @@ function Create(props: { me: Home }) {
   );
 }
 
-function Created(props: { slug: string; name: string; tabs: TabsAt }) {
+function Created(props: { slug: string; name: string; number?: number; tabs: TabsAt }) {
   const at = `/g/${props.slug}`;
   const admin = `${at}/admin/google?tab=`;
   return (
@@ -446,6 +554,9 @@ function Created(props: { slug: string; name: string; tabs: TabsAt }) {
       tabs={props.tabs}
     >
       <div class="rl-card">
+        {props.number != null && (
+          <p class="muted">{t("编号 {no} · 群号 {slug}", { no: groupNo(props.number), slug: props.slug })}</p>
+        )}
         <LinkCard title={t("邀请加入")} link={`${location.origin}${at}`} />
       </div>
       <Head title={t("接下来")} />

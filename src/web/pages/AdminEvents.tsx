@@ -21,6 +21,7 @@ import type {
 import { BOOKED_COURTS_MAX, BOOKED_COURT_MAX, statusZh } from "../../shared/types";
 import { api } from "../api";
 import { Card, CopyButton, copyText, Empty, Field, Load, SettingRow, useAction } from "../components";
+import { OwnerSecret } from "./AdminPin";
 import { EventInfo, mapLink, monthDay } from "../events";
 import { faceHue, sportUi } from "../sport";
 import { type FriendSlot, FriendsEditor, fromSlots, toSlots } from "../FriendsEditor";
@@ -1124,13 +1125,7 @@ function DeleteEvent(props: { eb: string; e: EventDetail; onDone: () => void }) 
       ) : (
         <form onSubmit={submit}>
           <p class="error">{t("这次活动的报名名单、账单、付款记录和匹配到的 Venmo 收款都会被一并删除，无法恢复。")}</p>
-          <Field
-            label={t("群主密码")}
-            type="password"
-            value={password}
-            onInput={setPassword}
-            autocomplete="current-password"
-          />
+          <OwnerSecret base={props.eb.replace(/\/events\/\d+$/, "")} value={password} onInput={setPassword} />
           {error && <p class="error">{error}</p>}
           <button type="submit" class="button danger block" disabled={busy || !password}>
             {t("永久删除")}

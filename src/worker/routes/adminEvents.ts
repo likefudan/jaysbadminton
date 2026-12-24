@@ -91,7 +91,7 @@ import { endNoFeeEvent } from "../noFee";
 import { listReleases } from "../releases";
 import { SETTLE_DEADLINE_MAX_HOURS, restorable, settleDeadline } from "../settleDeadline";
 import { HttpError, badRequest, readJson, str } from "../http";
-import { checkPassword } from "../auth";
+import { ownerConfirms } from "../passwordReset";
 import { cleanRoundMin, idleAlertPct, queueAccountsView, queueAlways } from "../courtQueue";
 import type { Actor, AdminEnv } from "../access";
 import {
@@ -118,7 +118,7 @@ import {
   savePaymentProfile,
 } from "../payees";
 import { quietBills } from "../health";
-import { SITE_TITLE_MAX, appNameKey, appNames, siteGlass, siteGreeting, siteTheme } from "../site";
+import { siteTitle, SITE_TITLE_MAX, appNameKey, appNames, siteGlass, siteGreeting, siteTheme } from "../site";
 import { isTheme } from "../../shared/themes";
 import { requireMember } from "../members";
 import {
@@ -642,8 +642,7 @@ adminEventRoutes.post("/events/:id/restore", async (c) => {
  */
 adminEventRoutes.post("/events/:id/delete", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
-  if (!(await checkPassword(c.env, str((await readJson(c.req.raw)).password))))
-    throw new HttpError(401, "wrong_password", "群主密码不正确");
+  await ownerConfirms(c.env, str((await readJson(c.req.raw)).password));
   if (!isDeletable(e)) throw badRequest("只能删除已收齐归档或已取消的活动");
   await deleteEvent(c.env, e);
   await clearDeadline(c.env, e.id);
@@ -1009,6 +1008,11 @@ adminEventRoutes.get("/settings", async (c) => {
     calorieShortcut: await shortcutSetting(c.env),
     ...payment,
     siteTitle: site.title,
+    // The new name that waits for review, in a group on the website of all groups.
+    titleReviewed: !!c.env.RENAMES,
+    // What never changes about it there: its 群号 and its number.
+    group: c.env.GROUP ? { slug: c.env.GROUP.slug, number: c.env.GROUP.number ?? null } : null,
+    titleWaiting: (await c.env.RENAMES?.waiting()) ?? null,
     // Empty until set: the icon then carries Simplified's name, or the site title.
     appNames: site.names,
     theme: await siteTheme(c.env),
@@ -1041,6 +1045,8 @@ adminEventRoutes.post("/settings", async (c) => {
   const writes = [];
   // 群操作记录: what was set, in words.
   const said: string[] = [];
+  // Set where the group's new name went to review instead of being saved.
+  let titleWaiting: string | undefined;
   const onOff = (v: unknown) => (v === false ? "关" : "开");
   if (b.friendCap !== undefined) {
     const cap = num(b.friendCap);
@@ -1123,8 +1129,25 @@ adminEventRoutes.post("/settings", async (c) => {
     const t = str(b.siteTitle).trim();
     if (!t) throw badRequest("请填写网站标题");
     if ([...t].length > SITE_TITLE_MAX) throw badRequest(`网站标题最多 ${SITE_TITLE_MAX} 个字`);
-    writes.push(setSetting(c.env.DB, "site_title", t));
-    said.push(`网站标题「${t}」`);
+    if (c.env.RENAMES) {
+      // On the website of all groups a new name is reviewed first (Ke Li 2026-12-24, renames.ts).
+      const has = await siteTitle(c.env);
+      const me = c.get("actor").memberId;
+      const by = me
+        ? await c.env.DB.prepare("SELECT username AS name, google_email AS email FROM members WHERE id = ?")
+            .bind(me)
+            .first<{ name: string; email: string | null }>()
+        : null;
+      const tell = await c.env.RENAMES.ask(has, t, by ?? { name: "群主", email: null });
+      if (tell) {
+        titleWaiting = t;
+        c.executionCtx.waitUntil(tell().catch((e) => console.error(e)));
+        await groupAudit(c.env, c.get("actor"), "settings", null, `申请把群名改成「${t}」，等审核`);
+      }
+    } else {
+      writes.push(setSetting(c.env.DB, "site_title", t));
+      said.push(`网站标题「${t}」`);
+    }
   }
   if (b.greeting !== undefined) {
     const v = str(b.greeting) as Greeting;
@@ -1219,7 +1242,7 @@ adminEventRoutes.post("/settings", async (c) => {
     await groupAudit(c.env, c.get("actor"), "settings", null, `修改设置：${said.join("，")}`);
   }
   if (b.reminderEnabled !== undefined || b.reminderHours !== undefined) await syncAllDeadlines(c.env);
-  return c.json({ ok: true });
+  return c.json({ ok: true, titleWaiting });
 });
 
 /** 收款设置已修改's lines: 「Venmo 通知邮箱：old → new」, in the chat's language. */
@@ -1235,7 +1258,7 @@ const changeLines = (l: BotLang, changes: string[][]) =>
  */
 adminEventRoutes.post("/settings/payment", async (c) => {
   const b = await readJson(c.req.raw);
-  if (!(await checkPassword(c.env, str(b.password)))) throw new HttpError(401, "wrong_password", "群主密码不正确");
+  await ownerConfirms(c.env, str(b.password));
   const { venmo, mail, zelle } = readPaymentInput(b);
   // Never an organizer's account, current or recent: payments into it would be taken as the Owner's.
   // The Owner's own change takes effect at once, as before (no 60-day alias).
@@ -1811,8 +1834,7 @@ adminEventRoutes.post("/inbound/:iid/purge", async (c) => {
 
 /** 清空 已删除: needs the admin password as well as the page's confirmation. */
 adminEventRoutes.post("/inbound/trash/clear", async (c) => {
-  if (!(await checkPassword(c.env, str((await readJson(c.req.raw)).password))))
-    throw new HttpError(401, "wrong_password", "群主密码不正确");
+  await ownerConfirms(c.env, str((await readJson(c.req.raw)).password));
   const res = await c.env.DB.prepare("DELETE FROM inbound_payments WHERE state = 'deleted'").run();
   return c.json({ ok: true, removed: res.meta.changes });
 });

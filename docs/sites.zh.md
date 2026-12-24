@@ -36,7 +36,7 @@
 
 ## 所有群的网站：badminton.llmat.dev/g/…
 
-`sites.json` 里 `"groups": true` 的那一行（`groups`）不是一个群，而是装下所有新群的网站：群主申请、审批通过后自己建群，不用再加站点。
+`sites.json` 里 `"groups": true` 的那一行（`groups`）不是一个群，而是装下所有新群的网站：群主申请时把群名称、群号、颜色都填好，审批通过时群自动建好，不用再加站点。每个群有一个永久编号（Jay's 0、SBBC 1、Coco 2、Be With You 3，新群从 4 起，停用了也不给别的群用）；群名可以改，改了要审核，群号和编号不变。这里的群没有群主密码：群主用账号登录，改收款账户、永久删除这类危险操作用 6 位数字的「安全 PIN」确认，PIN 用发到群主邮箱的验证码设置和重设。
 
 - 它和「总入口」共用 `badminton.llmat.dev`。总入口（`ops/`）仍是这个域名的主人，这个 Worker 用路由排在它前面，只接 `/g/*`、`/groups*` 和自己需要的文件和接口（清单在 `scripts/site-config.mjs`），其余的照旧由总入口回答。
 - 从独立站点搬过来的群（Actions → Move group），旧网址会跳到新网址。Jay's 和 `sites.json` 里写了 `"keepsAddress": true` 的群，旧网址还能直接用：在 `<旧域名>/*` 加一条路由到这个 Worker，打开的是同一个群、同一份数据，旧的桌面图标、登录和推送都照常。发布时会保留这些路由（`scripts/worker-routes.mjs`），旧域名和旧 Worker 不要删。

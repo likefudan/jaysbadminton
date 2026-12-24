@@ -1,10 +1,14 @@
 import { checkPassword as checkPasswordRule } from "../shared/rules";
 import { isTheme, normalizeTheme } from "../shared/themes";
-import { issueAdminToken, setPassword, syncEnvPassword, takePassword } from "./auth";
+import { issueAdminToken, OWNER_PIN, setPassword, syncEnvPassword, takePassword } from "./auth";
 import { APPLE_PREFIX } from "./appleTokens";
 import { getSettings, now, setSetting } from "./db";
 import {
   type Account,
+  type Application,
+  apply,
+  approveAndPlace,
+  claim,
   createGroup,
   directory,
   type Group,
@@ -12,6 +16,7 @@ import {
   type GroupMember,
   mayCreate,
   noteMembers,
+  unclaim,
 } from "./directory";
 import type { Env } from "./env";
 import type { BackupEnv } from "./groupBackup";
@@ -25,44 +30,124 @@ import { moveWebhook } from "./telegram";
  * Making a group (the 建群 page, routes/groups.ts), and keeping the directory's copy of who is in it.
  */
 
+/** The Owner's name in the group, as both ways of making a group check it. */
+function ownerName(body: Record<string, unknown>): string {
+  const username = str(body.username).trim();
+  validateNames(username, username);
+  return username;
+}
+
 /**
- * Makes the group an approval allows: its database first, with its Owner, and then its place in the
- * directory, which is what gives it an address. When that fails (the address was just taken) the
- * database nobody can reach is removed again.
+ * A group's own database, with its settings and its Owner. With no `password` the group has no 安全 PIN
+ * yet: its Owner sets one, with a code sent to their email, when something first asks for it
+ * (passwordReset.ts).
+ */
+async function stock(
+  site: Env,
+  id: string,
+  is: { slug: string; name: string; theme: string | null; approval: boolean; username: string },
+  owner: Pick<Account, "provider" | "sub" | "email">,
+  password: string | null,
+): Promise<void> {
+  const store = site.GROUPS!.get(site.GROUPS!.idFromName(id), { locationHint: "wnam" });
+  const env = await groupEnv(site, { id, slug: is.slug, name: "" });
+  await env.DB.batch([
+    setSetting(env.DB, "site_title", is.name.replace(/\s+/g, " ").trim()),
+    setSetting(env.DB, "theme", isTheme(is.theme) ? is.theme : ""),
+    setSetting(env.DB, "auto_join", is.approval ? "0" : "1"),
+  ]);
+  await createMember(env, {
+    username: is.username,
+    wechatNickname: is.username,
+    status: "active",
+    isOwner: true,
+    googleSub: owner.provider === "apple" ? APPLE_PREFIX + owner.sub : owner.sub,
+    googleEmail: owner.email,
+  });
+  await syncEnvPassword(env); // first, or it would put its own over the Owner's later
+  if (password === null) await setSetting(env.DB, OWNER_PIN, "none").run();
+  else await setPassword(env, password);
+  await issueAdminToken(env); // the first-time setup page is not for this group
+  await store.nameIt(id);
+}
+const wipe = (site: Env, id: string) =>
+  site
+    .GROUPS!.get(site.GROUPS!.idFromName(id), { locationHint: "wnam" })
+    .wipe()
+    .catch((e) => console.error("removing a half-made group failed:", e));
+
+/** 建群 in one step (Ke Li 2026-12-24): the application says all that making the group takes. */
+export const applyForGroup = (site: Env, account: Account, body: Record<string, unknown>): Promise<Application> =>
+  apply(directory(site), account.id, body, ownerName(body));
+
+/**
+ * Approves an application and makes its group at once: the group's database first, with its Owner, then
+ * its place in the directory, which is what gives it an address and its number. When that fails the
+ * database nobody can reach is removed again, and the application waits as before.
+ */
+export async function approveGroup(
+  site: Env,
+  application: number,
+  by: string,
+  note: string | null,
+): Promise<{ application: Application; group: Group }> {
+  const db = directory(site);
+  const a = await claim(db, application);
+  if (!a) throw badRequest("这个申请已经处理过了，或者别人正在处理，请刷新页面");
+  const id = crypto.randomUUID();
+  try {
+    const owner = await db
+      .prepare("SELECT provider, sub, email FROM accounts WHERE id = ?")
+      .bind(a.account_id)
+      .first<Pick<Account, "provider" | "sub" | "email">>();
+    if (!owner || !a.slug || !a.username) throw badRequest("这个申请不完整，不能建群");
+    await stock(
+      site,
+      id,
+      { slug: a.slug, name: a.group_name, theme: a.theme, approval: a.approval !== 0, username: a.username },
+      owner,
+      null,
+    );
+    const done = await approveAndPlace(db, a, id, by, note);
+    if (!done) throw badRequest("这个申请已经处理过了，请刷新页面");
+    return done;
+  } catch (err) {
+    await wipe(site, id);
+    await unclaim(db, application);
+    throw err;
+  }
+}
+
+/**
+ * Makes the group an approval from before allows (an application that said only what was asked then):
+ * its database first, with its Owner, and then its place in the directory. When that fails (the 群号 was
+ * just taken) the database nobody can reach is removed again.
  */
 export async function makeGroup(site: Env, account: Account, body: Record<string, unknown>): Promise<Group> {
   const db = directory(site);
-  const username = str(body.username).trim();
+  const username = ownerName(body);
   const password = str(body.password);
   const weak = checkPasswordRule(password);
-  await mayCreate(db, account.id, body);
-  validateNames(username, username);
   if (weak) throw badRequest(weak);
-
+  await mayCreate(db, account.id, body);
   const id = crypto.randomUUID();
-  const store = site.GROUPS!.get(site.GROUPS!.idFromName(id), { locationHint: "wnam" });
   try {
-    const env = await groupEnv(site, { id, slug: str(body.slug).trim(), name: "" });
-    await env.DB.batch([
-      setSetting(env.DB, "site_title", str(body.name).replace(/\s+/g, " ").trim()),
-      setSetting(env.DB, "theme", isTheme(body.theme) ? body.theme : ""),
-      setSetting(env.DB, "auto_join", body.approval === false ? "1" : "0"),
-    ]);
-    await createMember(env, {
-      username,
-      wechatNickname: username,
-      status: "active",
-      isOwner: true,
-      googleSub: account.provider === "apple" ? APPLE_PREFIX + account.sub : account.sub,
-      googleEmail: account.email,
-    });
-    await syncEnvPassword(env); // first, or it would put its own over the Owner's later
-    await setPassword(env, password);
-    await issueAdminToken(env); // the first-time setup page is not for this group
-    await store.nameIt(id);
+    await stock(
+      site,
+      id,
+      {
+        slug: str(body.slug).trim(),
+        name: str(body.name),
+        theme: str(body.theme),
+        approval: body.approval !== false,
+        username,
+      },
+      account,
+      password,
+    );
     return await createGroup(db, account.id, body, id);
   } catch (err) {
-    await store.wipe().catch((e) => console.error("removing a half-made group failed:", e));
+    await wipe(site, id);
     throw err;
   }
 }
@@ -137,10 +222,18 @@ export async function adoptGroup(
     for (const enc of [s.admin_token_enc, s.telegram_bot_token_enc, ...links.map((l) => l.enc)])
       if (enc) await decryptToken(enc, env.TOKEN_KEY);
     await syncEnvPassword(env);
-    await db
-      .prepare("INSERT INTO groups (id, slug, name, theme, owner_id, created_at) VALUES (?, ?, ?, ?, NULL, ?)")
-      .bind(is.id, is.slug, s.site_title || is.name, normalizeTheme(s.theme), now())
-      .run();
+    // Its number: the one kept for it (0 to 3 are the four first groups', and one that left and comes back
+    // has its own still), or the next.
+    const at = now();
+    await db.batch([
+      db.prepare("INSERT OR IGNORE INTO group_numbers (group_id, given_at) VALUES (?, ?)").bind(is.id, at),
+      db
+        .prepare(
+          `INSERT INTO groups (id, slug, number, name, theme, owner_id, created_at)
+           VALUES (?, ?, (SELECT number FROM group_numbers WHERE group_id = ?), ?, ?, NULL, ?)`,
+        )
+        .bind(is.id, is.slug, is.id, s.site_title || is.name, normalizeTheme(s.theme), at),
+    ]);
     await noteGroup(site, env);
     const { members } = (await db
       .prepare("SELECT COUNT(*) AS members FROM memberships WHERE group_id = ?")

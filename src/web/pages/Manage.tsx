@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import type { AiPrices } from "../../shared/ai";
 import { type Activity, type AiMonth, type Figures, type FigureUse, spentOn, type Spent } from "../../shared/figures";
+import { groupNo } from "../../shared/groupNumber";
 import { toPacific } from "../../shared/time";
 import { api } from "../api";
 import { ask } from "../ask";
@@ -32,6 +33,8 @@ interface Home {
   rally: boolean;
   pending: number;
   oldest: string | null;
+  /** New names of groups that wait for review. */
+  renames: number;
   decided: number;
   groups: number;
   /** For who runs the website only. */
@@ -49,7 +52,7 @@ interface Home {
   /** The month's AI budget, and whether spending is near it (80%) or over. */
   budget?: { limit: number; level: "near" | "over" | null } | null;
 }
-const waitingIn = (h: Home) => h.pending + (h.flags?.length ?? 0) + (h.rising?.length ?? 0);
+const waitingIn = (h: Home) => h.pending + h.renames + (h.flags?.length ?? 0) + (h.rising?.length ?? 0);
 const tabsOf = (h: Home): TabsAt => ({ on: "manage", waiting: waitingIn(h) });
 interface Waiting extends Application {
   name: string;
@@ -245,6 +248,9 @@ function BossHome({ home }: At) {
                 href={`${ROOT}/applications`}
               />
             )}
+            {home.renames > 0 && (
+              <Row label={t("改群名申请")} end={<Tag tone="red">{home.renames}</Tag>} href={`${ROOT}/applications`} />
+            )}
             {flags.map((f) => (
               <Row
                 key={f.id}
@@ -316,15 +322,16 @@ function BossHome({ home }: At) {
 function ReviewerHome({ home, reload }: At) {
   return (
     <Screen title={t("全站管理")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
-      {home.pending === 0 ? (
+      {home.pending + home.renames === 0 ? (
         <Nothing title={t("没有要处理的事")}>{t("有新的建群申请，会发邮件给你，这里也会显示。")}</Nothing>
       ) : (
         <>
           <Head
             title={t("待审核")}
-            end={<a href={`${ROOT}/applications`}>{t("{n} 个 · 全部 ›", { n: home.pending })}</a>}
+            end={<a href={`${ROOT}/applications`}>{t("{n} 个 · 全部 ›", { n: home.pending + home.renames })}</a>}
           />
-          <WaitingList reload={reload} first={3} />
+          {home.renames > 0 && <RenameList reload={reload} />}
+          {home.pending > 0 && <WaitingList reload={reload} first={3} />}
         </>
       )}
       <div class="rl-list">
@@ -337,12 +344,16 @@ function ReviewerHome({ home, reload }: At) {
 
 const MINE = tk("这是你自己的申请，要由别人审核。");
 
+/** An application that says all the group needs has its group made by the approval. */
+const sureToApprove = (a: Application) =>
+  a.groupSlug ? tk("通过「{name}」的建群申请？通过后群马上建好。") : tk("通过「{name}」的建群申请？");
+
 /** The applications waiting, the oldest first, each to approve here or look into. */
 function WaitingList(props: { reload: () => void; first?: number }) {
   const [list, again] = useApi<Waiting[]>("/api/groups/applications");
   const { busy, error, run } = useAction();
   async function approve(a: Waiting) {
-    if (!(await ask(t("通过「{name}」的建群申请？", { name: a.groupName })))) return;
+    if (!(await ask(t(sureToApprove(a), { name: a.groupName })))) return;
     await run(() => api(`/api/groups/applications/${a.id}/approve`, {}));
     // Also after an error: someone else may have decided it meanwhile.
     again();
@@ -361,6 +372,7 @@ function WaitingList(props: { reload: () => void; first?: number }) {
                 <h3>{a.groupName}</h3>
                 <p>{a.name}</p>
                 <p class="muted">
+                  {a.groupSlug && `${a.groupSlug} · `}
                   {a.place} · {people(a.size)} · {t("等了 {time}", { time: waited(a.appliedAt) })}
                 </p>
                 <p>{a.intro}</p>
@@ -382,10 +394,75 @@ function WaitingList(props: { reload: () => void; first?: number }) {
   );
 }
 
+interface NewName {
+  id: number;
+  slug: string;
+  number: number | null;
+  oldName: string;
+  newName: string;
+  askedBy: string;
+  askedAt: string;
+  mine: boolean;
+}
+/**
+ * 改群名 (Ke Li 2026-12-24): the new names that wait, each to let through or not. The group keeps the name
+ * it has until then; its 群号 and number stay whatever is decided.
+ */
+function RenameList(props: { reload: () => void }) {
+  const [list, again] = useApi<NewName[]>("/api/groups/renames");
+  const { busy, error, run } = useAction();
+  async function decide(r: NewName, yes: boolean) {
+    const sure = yes
+      ? t("把「{old}」改名为「{name}」？通过后各处马上显示新名字。", { old: r.oldName, name: r.newName })
+      : t("不让「{old}」改名为「{name}」？这个群继续用现在的名字。", { old: r.oldName, name: r.newName });
+    if (!(await ask(sure))) return;
+    await run(() => api(`/api/groups/renames/${r.id}/${yes ? "approve" : "reject"}`, {}));
+    // Also after an error: someone else may have decided it meanwhile.
+    again();
+    props.reload();
+  }
+  return (
+    <>
+      <Oops error={error} />
+      <Wait result={list}>
+        {(all) =>
+          all.map((r) => (
+            <article class="rl-card" key={r.id}>
+              <p class="muted">{t("改群名")}</p>
+              <h3>
+                {r.oldName} → {r.newName}
+              </h3>
+              <p class="muted">
+                {r.number !== null && `${groupNo(r.number)} · `}
+                {r.slug} · {r.askedBy} · {t("等了 {time}", { time: waited(r.askedAt) })}
+              </p>
+              {r.mine && <p class="muted">{t("这是你自己群的改名申请，要由别人审核。")}</p>}
+              <div class="rl-two">
+                {r.mine ? (
+                  <a href={`${ROOT}/groups/${r.slug}`}>{t("看这个群")}</a>
+                ) : (
+                  <>
+                    <button type="button" disabled={busy} onClick={() => void decide(r, false)}>
+                      {t("不通过")}
+                    </button>
+                    <button type="button" class="yes" disabled={busy} onClick={() => void decide(r, true)}>
+                      {t("通过")}
+                    </button>
+                  </>
+                )}
+              </div>
+            </article>
+          ))
+        }
+      </Wait>
+    </>
+  );
+}
+
 const Both = (props: { home: Home; on: "applications" | "decided" }) => (
   <nav class="rl-seg" aria-label={t("建群申请")}>
     <a href={`${ROOT}/applications`} aria-current={props.on === "applications" ? "page" : undefined}>
-      {t("待审核")} {props.home.pending || ""}
+      {t("待审核")} {props.home.pending + props.home.renames || ""}
     </a>
     <a href={`${ROOT}/decided`} aria-current={props.on === "decided" ? "page" : undefined}>
       {t("审核过的")}
@@ -397,7 +474,8 @@ function Applications({ home, reload }: At) {
   return (
     <Screen title={t("建群申请")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       <Both home={home} on="applications" />
-      <WaitingList reload={reload} />
+      {home.renames > 0 && <RenameList reload={reload} />}
+      {(home.pending > 0 || home.renames === 0) && <WaitingList reload={reload} />}
     </Screen>
   );
 }
@@ -471,7 +549,9 @@ interface Detail extends Waiting {
   decidedAt: string | null;
   decidedBy: string | null;
   note: string | null;
+  /** The group it made, where it made one. */
   slug: string | null;
+  number?: number | null;
   nearby: OneOfAll[];
   applicant: { since: string; joined: number; owns: number; before: number; refused: number };
 }
@@ -480,7 +560,7 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
   const [note, setNote] = useState("");
   const { busy, error, run } = useAction();
   async function decide(a: Detail, what: "approve" | "reject") {
-    const sure = what === "approve" ? tk("通过「{name}」的建群申请？") : tk("拒绝「{name}」的建群申请？");
+    const sure = what === "approve" ? sureToApprove(a) : tk("拒绝「{name}」的建群申请？");
     if (!(await ask(t(sure, { name: a.groupName })))) return;
     await run(() => api(`/api/groups/applications/${a.id}/${what}`, { note }));
     again();
@@ -499,6 +579,13 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
               <p>{a.intro}</p>
             </div>
             <div class="rl-list">
+              {a.groupSlug && (
+                <>
+                  <Row label={t("群号")} end={a.groupSlug} />
+                  <Row label={t("新成员")} end={a.approval === false ? t("直接加入") : t("要群主审核")} />
+                  <Row label={t("群主在群里的名字")} end={a.username ?? ""} />
+                </>
+              )}
               <Row label={t("常打的地方")} end={a.place} />
               <Row label={t("大概人数")} end={people(a.size)} />
               <Row label={t("申请时间")} end={dayTime(a.appliedAt)} />
@@ -545,7 +632,13 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
                     })}
                   />
                   {a.note && <Row label={t("写给申请人的话")} sub={a.note} />}
-                  {a.slug && <Row label={t("看这个群")} href={`${ROOT}/groups/${a.slug}`} />}
+                  {a.slug && (
+                    <Row
+                      label={t("看这个群")}
+                      end={a.number == null ? undefined : groupNo(a.number)}
+                      href={`${ROOT}/groups/${a.slug}`}
+                    />
+                  )}
                 </div>
               </>
             ) : a.mine ? (
@@ -572,6 +665,7 @@ function OneApplication({ home, reload, id }: At & { id: string }) {
 
 interface OneOfAll {
   slug: string;
+  number?: number | null;
   name: string;
   color: string;
   place?: string | null;
@@ -761,7 +855,13 @@ function GroupRow({ g, sort }: { g: OneOfAll; sort?: Sort }) {
         <b>{g.name}</b>
         <small>
           <State g={g} />
-          {[sort !== "members" && t("{size} 人", { size: many(g.members) }), about].filter(Boolean).join(" · ")}
+          {[
+            g.number != null && groupNo(g.number),
+            sort !== "members" && t("{size} 人", { size: many(g.members) }),
+            about,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </small>
       </span>
       {sort && (
@@ -861,6 +961,7 @@ interface Note {
 }
 interface GroupDetail {
   slug: string;
+  number?: number | null;
   name: string;
   color: string;
   createdAt: string;
@@ -912,6 +1013,7 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
               {g.figures && <small>{lastAndNext(g.figures)}</small>}
               <small>{t("{date} 建群", { date: fmtDay(toPacific(g.createdAt).date) })}</small>
               <small>
+                {g.number != null && `${groupNo(g.number)} · `}
                 {location.host}/g/{g.slug}
               </small>
             </div>
@@ -1188,6 +1290,8 @@ function Reviewers({ home, reload }: At) {
 const DID: Record<string, string> = {
   approve: tk("{who} 通过了「{name}」"),
   reject: tk("{who} 拒绝了「{name}」"),
+  rename: tk("{who} 通过了改群名「{name}」"),
+  keep_name: tk("{who} 没通过改群名「{name}」"),
   stop: tk("{who} 停用了「{name}」"),
   resume: tk("{who} 恢复了「{name}」"),
   flag: tk("{who} 标记了「{name}」"),

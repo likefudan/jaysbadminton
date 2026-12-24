@@ -627,4 +627,34 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "要先申請並通過審核才能建群",
     en: "You need an approved application before starting a group",
   },
+  "这个群用账号登录，不用密码": {
+    tw: "這個群用帳號登入，不用密碼",
+    en: "This group is entered with your account, not a password",
+  },
+  "这个群号刚刚被别的群用了，请拒绝这个申请并请申请人换一个": {
+    tw: "這個群號剛剛被別的群用了，請拒絕這個申請並請申請人換一個",
+    en: "That group ID was just taken by another group. Please reject this application and ask the applicant to pick another.",
+  },
+  "这个申请已经处理过了，或者别人正在处理，请刷新页面": {
+    tw: "這個申請已經處理過了，或者別人正在處理，請重新整理頁面",
+    en: "This application has been handled, or someone else is handling it. Please refresh the page.",
+  },
+  "这个申请不完整，不能建群": {
+    tw: "這個申請不完整，不能建群",
+    en: "This application is incomplete, so the group can't be made",
+  },
+  "还没有设置安全 PIN，请先设置": {
+    tw: "還沒有設定安全 PIN，請先設定",
+    en: "No security PIN is set yet. Please set one first.",
+  },
+  "安全 PIN 不对": { tw: "安全 PIN 不對", en: "Wrong security PIN" },
+  "当前的安全 PIN 不对": { tw: "目前的安全 PIN 不對", en: "The current security PIN is wrong" },
+  "这个改名申请已经处理过了，或者群主又改了，请刷新页面": {
+    tw: "這個改名申請已經處理過了，或者群主又改了，請重新整理頁面",
+    en: "This rename request has been handled or replaced. Please refresh the page.",
+  },
+  "不能审核自己群的改名申请，请等其他人处理": {
+    tw: "不能審核自己群的改名申請，請等其他人處理",
+    en: "You can't review your own group's rename. Please wait for someone else.",
+  },
 };

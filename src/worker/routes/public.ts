@@ -3,7 +3,7 @@ import { type Context, Hono } from "hono";
 import { calendarEntry, icsFile } from "../../shared/calendar";
 import type { EventSummary, HomeResponse, PublicEvent } from "../../shared/types";
 import { summaries, type EventRow } from "../events";
-import { adminLinkExists, checkPassword, issueAdminToken, startSession } from "../auth";
+import { adminLinkExists, checkPassword, issueAdminToken, noPasswordSignIn, startSession } from "../auth";
 import type { Env } from "../env";
 import { HttpError, readJson, str } from "../http";
 import { appNames, isStaging, linkBase, siteGlass, siteTheme } from "../site";
@@ -131,6 +131,7 @@ publicRoutes.get("/admin-setup", async (c) => c.json({ needed: !(await adminLink
 
 publicRoutes.post("/admin-setup", async (c) => {
   if (await adminLinkExists(c.env)) throw new HttpError(409, "already_set_up", "管理链接已经设置过了");
+  await noPasswordSignIn(c.env);
   const body = await readJson(c.req.raw);
   if (!(await checkPassword(c.env, str(body.password)))) throw new HttpError(401, "wrong_password", "密码不正确");
 

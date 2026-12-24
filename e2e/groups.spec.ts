@@ -13,7 +13,13 @@ const application = {
   used: false,
 };
 async function serve(page: Page, role: string | null, rally = false) {
-  const state = { application: null as typeof application | null, sent: null as unknown, reviewers: [] as string[] };
+  const state = {
+    application: null as (typeof application & Record<string, unknown>) | null,
+    sent: null as unknown,
+    reviewers: [] as string[],
+    renames: [] as object[],
+    renamed: null as string | null,
+  };
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: true, email: "kevin@example.com" } }));
   // 我的群 and 活动: beside Rally it answers, which knows the sites of their own too.
   const home = {
@@ -68,6 +74,7 @@ async function serve(page: Page, role: string | null, rally = false) {
         rally: true,
         pending: state.application?.status === "pending" ? 1 : 0,
         oldest: state.application?.appliedAt ?? null,
+        renames: state.renames.length,
         decided: 0,
         groups: 1,
         ...(role === "super" && { stopped: 0, members: 12, reviewers: state.reviewers.length, flags: [] }),
@@ -87,6 +94,12 @@ async function serve(page: Page, role: string | null, rally = false) {
     state.application!.status = "approved";
     return r.fulfill({ json: state.application });
   });
+  await page.route("**/api/groups/renames", (r) => r.fulfill({ json: state.renames }));
+  await page.route("**/api/groups/renames/7/*", (r) => {
+    state.renamed = r.request().url().split("/").pop()!;
+    state.renames = [];
+    return r.fulfill({ json: { ok: true } });
+  });
   const roles: Record<string, string> = {};
   const reviewers = () =>
     state.reviewers.map((email) => ({ email, role: roles[email], name: email.split("@")[0], decided: 0 }));
@@ -100,8 +113,18 @@ async function serve(page: Page, role: string | null, rally = false) {
   return state;
 }
 
-test("someone applies to start a group and sees it waiting", async ({ page }) => {
+test("someone applies once, with all the group needs, and sees it waiting with its 群号 held", async ({ page }) => {
   const state = await serve(page, null);
+  await page.route("**/api/groups/address?slug=*", (r) =>
+    r.fulfill({
+      json: { problem: r.request().url().endsWith("=sunnyvale") ? "这个群号已经有人用了，请换一个" : null },
+    }),
+  );
+  await page.route("**/api/groups/apply", (r) => {
+    state.sent = r.request().postDataJSON();
+    state.application = { ...application, groupSlug: "sv-weekend", theme: "minimal-forest", approval: true };
+    return r.fulfill({ json: state.application });
+  });
   await page.goto("/groups");
   await expect(page.getByText("SBBC 羽毛球", { exact: true })).toBeVisible();
   await expect(page.getByText("建群申请", { exact: true })).toHaveCount(0);
@@ -109,15 +132,79 @@ test("someone applies to start a group and sees it waiting", async ({ page }) =>
   await page.getByRole("navigation").getByRole("link", { name: "我的", exact: true }).click();
   await page.getByRole("link", { name: /申请创建群/ }).click();
   await page.getByLabel("群名称").fill(application.groupName);
+  // No password anywhere: the group's Owner signs in with their account (Ke Li 2026-12-24).
+  await expect(page.getByLabel(/密码/)).toHaveCount(0);
+  await page.getByLabel("群号").fill("sunnyvale");
+  await expect(page.getByText("这个群号已经有人用了")).toBeVisible();
+  await page.getByLabel("群号").fill("SV-weekend");
+  await expect(page.getByText(/\/g\/sv-weekend，/)).toBeVisible();
+  await page.getByRole("button", { name: "森林绿" }).click();
+  await page.getByLabel("你在群里的名字").fill("Kevin");
   await page.getByLabel("在哪里打球").fill(application.place);
   await page.getByRole("button", { name: "10–30" }).click();
   await page.getByLabel("介绍一下你的群").fill(application.intro);
   await page.getByLabel("我已读过并同意《群主须知》").check();
   await page.getByRole("button", { name: "提交申请" }).click();
   await expect(page.getByText("申请审核中，有结果会发邮件告诉你")).toBeVisible();
+  await expect(page.getByText("群号 sv-weekend 为你留着，通过以后群自动建好。")).toBeVisible();
   await expect(page).toHaveURL(/\/groups\/me$/);
   await expect(page.getByRole("link", { name: /申请创建群/ })).toHaveCount(0);
-  expect(state.sent).toMatchObject({ size: "10-30", agreed: true, groupName: application.groupName });
+  expect(state.sent).toMatchObject({
+    groupName: application.groupName,
+    slug: "sv-weekend",
+    theme: "minimal-forest",
+    approval: true,
+    username: "Kevin",
+    size: "10-30",
+    agreed: true,
+  });
+  expect(state.sent).not.toHaveProperty("password");
+});
+
+test("once approved the group is there, with its number, and its Owner is led to invite people", async ({ page }) => {
+  const state = await serve(page, null);
+  state.application = {
+    ...application,
+    status: "approved",
+    used: true,
+    decidedAt: new Date().toISOString(),
+    groupSlug: "sv-weekend",
+    made: { slug: "sv-weekend", number: 4, name: application.groupName },
+  };
+  await page.goto("/groups/me");
+  await expect(page.getByText(`${application.groupName} 建好了`)).toBeVisible();
+  await expect(page.getByText("编号 #004 · 群号 sv-weekend")).toBeVisible();
+  await page.getByRole("link", { name: /邀请大家加入/ }).click();
+  await expect(page.locator("code.link")).toHaveText(/\/g\/sv-weekend$/);
+  await expect(page.getByRole("link", { name: "进入我的群" })).toHaveAttribute("href", "/g/sv-weekend/me");
+});
+
+test("a group's new name waits in 管理 for someone above the groups to let it through", async ({ page }) => {
+  const state = await serve(page, "reviewer");
+  const waiting = {
+    id: 7,
+    slug: "sv-weekend",
+    number: 4,
+    oldName: application.groupName,
+    newName: "南湾周末羽毛球",
+    askedBy: "Kevin",
+    askedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+    mine: false,
+  };
+  state.renames = [waiting];
+  await page.goto("/groups/manage/applications");
+  await expect(page.getByRole("heading", { name: `${application.groupName} → 南湾周末羽毛球` })).toBeVisible();
+  await expect(page.getByText(/#004 · sv-weekend · Kevin · 等了/)).toBeVisible();
+  await page.getByRole("button", { name: "通过", exact: true }).click();
+  await expect(page.getByText("通过后各处马上显示新名字")).toBeVisible();
+  await page.getByRole("button", { name: "确定" }).click();
+  await expect(page.getByText("没有申请")).toBeVisible();
+  expect(state.renamed).toBe("approve");
+  // Their own group's is for someone else.
+  state.renames = [{ ...waiting, mine: true }];
+  await page.reload();
+  await expect(page.getByText("这是你自己群的改名申请，要由别人审核。")).toBeVisible();
+  await expect(page.getByRole("button", { name: "通过", exact: true })).toHaveCount(0);
 });
 
 test("the super admin approves it in 管理 and names a reviewer", async ({ page }) => {
@@ -164,7 +251,8 @@ test("管理 is closed to everyone else, and asks to sign in first", async ({ pa
   );
 });
 
-test("an approved applicant makes the group in two steps and gets its invitation", async ({ page }) => {
+// An application from before 2026-12-24 said less: once approved, its applicant makes the group, as then.
+test("an approved applicant from before makes the group in two steps and gets its invitation", async ({ page }) => {
   const state = await serve(page, null);
   state.application = { ...application, status: "approved" };
   let sent: unknown;
@@ -175,7 +263,7 @@ test("an approved applicant makes the group in two steps and gets its invitation
   );
   await page.route("**/api/groups/create", (r) => {
     sent = r.request().postDataJSON();
-    return r.fulfill({ json: { slug: "sv-weekend", name: application.groupName } });
+    return r.fulfill({ json: { slug: "sv-weekend", number: 4, name: application.groupName } });
   });
   await page.goto("/groups/me");
   await page.getByRole("link", { name: /去建群/ }).click();

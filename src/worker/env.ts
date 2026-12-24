@@ -17,9 +17,29 @@ export interface Env {
   DIRECTORY?: DurableObjectNamespace<DirectoryStore>;
   /** Set while the code runs for one group of many on this website (groupEnv.ts). */
   /** `oldHost`: this request came to the address it had as a website of its own, where it is open too. */
-  GROUP?: { id: string; slug: string; suspended?: { at: string; reason: string | null }; oldHost?: string };
+  /** `number`: its number among all groups, its own for good (migrations-directory/0012_one_step.sql). */
+  GROUP?: {
+    id: string;
+    slug: string;
+    number?: number;
+    suspended?: { at: string; reason: string | null };
+    oldHost?: string;
+  };
   /** There: what the 超级管理员 set for every group, and this group's own AI limit (siteSettings.ts). */
   SITE_SETTINGS?: () => Promise<import("./siteSettings").SiteSettings>;
+  /**
+   * There: the group's name is reviewed (renames.ts). `waiting`: the new name that waits, if any. `ask`
+   * puts one up for review, or takes the request back when it is the name the group has, and gives
+   * what tells the reviewers, to run after the answer.
+   */
+  RENAMES?: {
+    waiting(): Promise<string | null>;
+    ask(
+      oldName: string,
+      newName: string,
+      by: { name: string; email: string | null },
+    ): Promise<(() => Promise<void>) | null>;
+  };
   /** There: the website's database, which knows who is signed in on a browser. */
   SESSIONS?: D1Database;
   /** The groups' backup files, and the key they are encrypted with, derived by CI from the GitHub secret
