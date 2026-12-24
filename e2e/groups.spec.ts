@@ -21,7 +21,10 @@ async function serve(page: Page, role: string | null, rally = false) {
         email: "kevin@example.com",
         role,
         rally,
-        groups: [{ slug: "jay", name: "SBBC 羽毛球", color: "#6d8fb0", next: "2026-12-28", pending: false }],
+        groups: [
+          { slug: "jay", name: "SBBC 羽毛球", color: "#6d8fb0", next: "2026-12-28", pending: false, role: "owner" },
+        ],
+        manages: true,
         application: role ? null : state.application,
         waiting: state.application?.status === "pending" ? 1 : 0,
       },
@@ -93,6 +96,10 @@ test("the super admin approves it in 管理 and names a reviewer", async ({ page
   state.application = { ...application };
   await page.goto("/groups");
   await page.getByRole("link", { name: "管理 1" }).click();
+  // 管理 is one place: the groups they run, then one row to the whole site's.
+  await expect(page.getByRole("link", { name: /SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/admin/google");
+  await page.getByRole("link", { name: /全站管理/ }).click();
+  await expect(page).toHaveURL(/\/groups\/manage\/site$/);
   await page
     .getByRole("link", { name: /建群申请/ })
     .first()
@@ -118,7 +125,7 @@ test("the super admin approves it in 管理 and names a reviewer", async ({ page
 test("管理 is closed to everyone else, and asks to sign in first", async ({ page }) => {
   let answer = { status: 403, json: { error: { code: "forbidden", message: "你没有审核的权限" } } };
   await page.route("**/api/groups/manage", (r) => r.fulfill(answer));
-  await page.goto("/groups/manage");
+  await page.goto("/groups/manage/site");
   await expect(page.getByText("这里只有超级管理员、网站管理员和审核员能看。")).toBeVisible();
   answer = { status: 401, json: { error: { code: "login_required", message: "请先用 Google 登录" } } };
   await page.goto("/groups/manage/applications/1");
@@ -208,7 +215,7 @@ test("the super admin finds a group, stops it with a reason, and opens it again"
     stopped = null;
     return r.fulfill({ json: { ok: true } });
   });
-  await page.goto("/groups/manage");
+  await page.goto("/groups/manage/site");
   await page.getByRole("link", { name: "所有的群" }).click();
   await expect(page.getByRole("button", { name: "再看 6 个" })).toBeVisible();
   await page.getByRole("searchbox").fill("sunnyvale kevin");
@@ -269,6 +276,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
     ai: { photo: { primary: choice, backup: choice }, notes: { primary: choice, backup: choice } },
     cap: 30,
     budget: null as number | null,
+    shortcut: { url: `https://www.icloud.com/shortcuts/${"0".repeat(32)}`, version: 7 },
     groups: 12,
     own: 0,
   };
@@ -283,7 +291,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
       json: { models: ["claude-sonnet-5-5"], ready: true, claudeModels: ["claude-fable-5-2"], claudeReady: true },
     }),
   );
-  await page.goto("/groups/manage");
+  await page.goto("/groups/manage/site");
   await page.getByRole("link", { name: "全站设置" }).click();
   await page.getByRole("link", { name: "AI 上限和预算" }).click();
   await page.getByLabel("每个群每天最多识别几张照片").fill("0");
@@ -305,6 +313,19 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   expect(sent[1]).toEqual({
     ai: { photo: { primary: { provider: "claude", model: "claude-fable-5-2", effort: "low" } } },
   });
+
+  // The 卡路里 Shortcut is one for every group: a new link comes with its version.
+  await page.getByRole("link", { name: "全站设置" }).click();
+  await page.getByRole("link", { name: "卡路里快捷指令 版本 7" }).click();
+  await page.getByLabel("版本号").fill("8");
+  await page.getByLabel("iCloud 链接").fill("https://example.com/x");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByText("请填 iCloud 快捷指令链接")).toBeVisible();
+  const link = `https://www.icloud.com/shortcuts/${"ab12".repeat(8)}`;
+  await page.getByLabel("iCloud 链接").fill(link);
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
+  expect(sent[2]).toEqual({ shortcut: { url: link, version: 8 } });
 
   const group = { slug: "sv-weekend", name: "Sunnyvale 周末羽毛球", aiCap: null as number | null, siteCap: 50 };
   await page.route("**/api/groups/all/sv-weekend", (r) =>
@@ -349,7 +370,7 @@ test("加群: the group with the 群号 typed is shown by name, and joined on it
 
 test("a 网站管理员 has 管理 as the super admin does, but for who is named and the record", async ({ page }) => {
   await serve(page, "admin");
-  await page.goto("/groups/manage");
+  await page.goto("/groups/manage/site");
   await expect(page.getByRole("link", { name: "全站设置" })).toBeVisible();
   await expect(page.getByRole("link", { name: "AI 用量" })).toBeVisible();
   await expect(page.getByRole("link", { name: /网站管理员和审核员/ })).toHaveCount(0);
@@ -417,4 +438,15 @@ test("加群: without a camera the page says so and the 群号 still works", asy
   await page.getByRole("button", { name: "扫二维码" }).click();
   await expect(page.getByRole("alert")).toContainText("用不了相机");
   await expect(page.getByLabel("群号")).toBeVisible();
+});
+
+test("someone who only runs a group has 管理 too, with their groups and nothing of the whole site", async ({
+  page,
+}) => {
+  await serve(page, null);
+  await page.goto("/groups");
+  await page.getByRole("link", { name: "管理", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "我管理的群" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/admin/google");
+  await expect(page.getByText("全站管理")).toHaveCount(0);
 });

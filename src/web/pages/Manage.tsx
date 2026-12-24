@@ -11,7 +11,7 @@ import { addMessages, fmtDay, t, tk } from "../lang";
 import { signInError } from "./Account";
 import { ACTIVITY, Estimate, GroupFigures, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "./Figures";
 import { type Application, sizeText } from "./Groups";
-import { GroupLimit, SiteAi, SiteLimits, SiteSettings } from "./ManageSettings";
+import { GroupLimit, SiteAi, SiteLimits, SiteSettings, SiteShortcut } from "./ManageSettings";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 
 /**
@@ -22,6 +22,8 @@ import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./Rall
 addMessages(GROUP_MESSAGES);
 
 const ROOT = "/groups/manage";
+/** 全站管理, one row down from 管理 (Ke Li 2026-12-24). */
+const SITE = `${ROOT}/site`;
 
 interface Home {
   /** A 网站管理员 ("admin") sees what the 超级管理员 does, but for who is named and the record. */
@@ -91,7 +93,79 @@ function useWide(): boolean {
 
 // ---- The pages ----
 
+/**
+ * 管理 is one place (Ke Li 2026-12-24, 方案 B): the groups this person runs, each leading to its own
+ * 管理, and one row to 全站管理 for who has a role above the groups. A group's 设置 ends with the same two
+ * (AdminBeyond.tsx), so it is the same wherever it is opened.
+ */
+interface Mine {
+  role: Home["role"] | null;
+  rally: boolean;
+  waiting: number;
+  manages: boolean;
+  groups: { slug: string; name: string; role: string; pending: boolean; stopped: boolean }[];
+}
+const RUNS: Record<string, string> = { owner: tk("群主"), admin: tk("管理员"), organizer: tk("组织者") };
+function MineHome() {
+  const [mine] = useApi<Mine>("/api/groups");
+  if (mine.state === "error" && mine.code === "login_required")
+    return (
+      <Screen title={t("管理")}>
+        <div class="rl-card">
+          <p>{t("登录以后才能管理。")}</p>
+          <Oops error={signInError()} />
+          <a class="rl-big" href={`/api/auth/google?next=${ROOT}`} rel="external">
+            {t("用 Google 登录")}
+          </a>
+        </div>
+      </Screen>
+    );
+  if (mine.state !== "ok")
+    return (
+      <Screen title={t("管理")}>
+        <Wait result={mine}>{() => null}</Wait>
+      </Screen>
+    );
+  const me = mine.data;
+  const run = me.groups.filter((g) => g.role in RUNS && !g.pending && !g.stopped);
+  const tabs: TabsAt = { on: "manage", rally: me.rally, waiting: me.role || me.manages ? me.waiting : null };
+  return (
+    <Screen title={t("管理")} tabs={tabs}>
+      {run.length === 0 && !me.role && (
+        <Nothing title={t("你还没有要管理的群")}>{t("当了群主、管理员或组织者以后，那个群会出现在这里。")}</Nothing>
+      )}
+      {run.length > 0 && (
+        <>
+          <Head title={t("我管理的群")} />
+          <div class="rl-list">
+            {run.map((g) => (
+              <Row key={g.slug} label={g.name} sub={t(RUNS[g.role]!)} href={`/g/${g.slug}/admin/google`} />
+            ))}
+          </div>
+        </>
+      )}
+      {me.role && (
+        <>
+          <Head title="Rally" />
+          <div class="rl-list">
+            <Row
+              label={t("全站管理")}
+              sub={t("建群申请、所有的群、全站设置")}
+              end={me.waiting > 0 && <Tag tone="red">{me.waiting}</Tag>}
+              href={SITE}
+            />
+          </div>
+        </>
+      )}
+    </Screen>
+  );
+}
+
 export function Manage(props: { section?: string; id?: string }) {
+  return props.section ? <SiteManage {...props} /> : <MineHome />;
+}
+
+function SiteManage(props: { section?: string; id?: string }) {
   const [home, reload] = useApi<Home>("/api/groups/manage");
   const { path } = useLocation();
   useEffect(() => window.scrollTo(0, 0), [path]);
@@ -129,7 +203,15 @@ export function Manage(props: { section?: string; id?: string }) {
   if (section === "log" && top) return <Log {...at} />;
   if (section === "settings" && boss) {
     const page = { tabs: tabsOf(home.data), reload };
-    return id === "ai" ? <SiteAi {...page} /> : id === "limits" ? <SiteLimits {...page} /> : <SiteSettings {...page} />;
+    return id === "ai" ? (
+      <SiteAi {...page} />
+    ) : id === "limits" ? (
+      <SiteLimits {...page} />
+    ) : id === "shortcut" ? (
+      <SiteShortcut {...page} />
+    ) : (
+      <SiteSettings {...page} />
+    );
   }
   if (section === "limit" && id && boss)
     return <GroupLimit key={id} tabs={tabsOf(home.data)} reload={reload} slug={id} />;
@@ -145,7 +227,7 @@ function BossHome({ home }: At) {
   const flags = home.flags ?? [];
   const waiting = waitingIn(home);
   return (
-    <Screen title={t("管理")} tabs={tabsOf(home)}>
+    <Screen title={t("全站管理")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
       {waiting === 0 ? (
         <Nothing title={t("没有要处理的事")}>{t("有新的建群申请，会发邮件给你，这里也会显示。")}</Nothing>
       ) : (
@@ -230,7 +312,7 @@ function BossHome({ home }: At) {
 
 function ReviewerHome({ home, reload }: At) {
   return (
-    <Screen title={t("管理")} tabs={tabsOf(home)}>
+    <Screen title={t("全站管理")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
       {home.pending === 0 ? (
         <Nothing title={t("没有要处理的事")}>{t("有新的建群申请，会发邮件给你，这里也会显示。")}</Nothing>
       ) : (
@@ -310,7 +392,7 @@ const Both = (props: { home: Home; on: "applications" | "decided" }) => (
 
 function Applications({ home, reload }: At) {
   return (
-    <Screen title={t("建群申请")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
+    <Screen title={t("建群申请")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       <Both home={home} on="applications" />
       <WaitingList reload={reload} />
     </Screen>
@@ -333,7 +415,7 @@ function Decided({ home }: At) {
   const [list] = useApi<Done[]>(`/api/groups/applications/decided${mine ? "?by=me" : ""}`);
   const about = (a: Done) => ({ name: a.name, date: day(a.decidedAt), who: a.decidedBy ?? "" });
   return (
-    <Screen title={mine ? t("我审核过的") : t("建群申请")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
+    <Screen title={mine ? t("我审核过的") : t("建群申请")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       {!mine && <Both home={home} on="decided" />}
       <Wait result={list}>
         {(all) => {
@@ -555,7 +637,7 @@ function AllGroups({ home }: At) {
     </button>
   );
   return (
-    <Screen title={t("所有的群")} back={[ROOT, t("管理")]} tabs={tabsOf(home)} wide>
+    <Screen title={t("所有的群")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)} wide>
       <Wait result={list}>
         {(all) => {
           const words = view.find.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -696,7 +778,7 @@ function AiUse({ home }: At) {
     "/api/groups/ai",
   );
   return (
-    <Screen title={t("AI 用量")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
+    <Screen title={t("AI 用量")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       <Wait result={result}>
         {({ months, groups }) => {
           const now = months.find((m) => m.month === toPacific(new Date()).date.slice(0, 7));
@@ -1018,7 +1100,7 @@ function Reviewers({ home, reload }: At) {
     if (await change("add", email)) setEmail("");
   }
   return (
-    <Screen title={t("网站管理员和审核员")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
+    <Screen title={t("网站管理员和审核员")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       <Wait result={list}>
         {(all) =>
           all.length === 0 ? (
@@ -1108,6 +1190,7 @@ const DID: Record<string, string> = {
   ai_cap: tk("{who} 改了 AI 上限"),
   ai_budget: tk("{who} 改了 AI 预算"),
   group_cap: tk("{who} 改了「{name}」的 AI 上限"),
+  shortcut: tk("{who} 换了卡路里快捷指令"),
 };
 function Log({ home }: At) {
   const [list] =
@@ -1115,7 +1198,7 @@ function Log({ home }: At) {
       "/api/groups/log",
     );
   return (
-    <Screen title={t("操作记录")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
+    <Screen title={t("操作记录")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       <Wait result={list}>
         {(all) =>
           all.length === 0 ? (

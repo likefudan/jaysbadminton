@@ -265,7 +265,7 @@ function AdvancedCards(props: { base: string; readOnlySheets?: boolean; openShee
             {/* On the website of all groups both are set for every group, in Rally's 管理. */}
             {!v.aiCentral && <AiCard base={props.base} initial={v.ai} />}
             {!v.aiCentral && <AiCapCard base={props.base} initial={v.aiDaily} />}
-            <ShortcutCard base={props.base} initial={v} />
+            {!v.aiCentral && <ShortcutCard base={props.base} initial={v} />}
             <DaysCard base={props.base} initial={v} />
             <LikesCard base={props.base} initial={v} />
             <ScoresCard base={props.base} initial={v} />

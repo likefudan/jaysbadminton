@@ -117,6 +117,17 @@ describe("what the website of all groups tells the 总入口", () => {
     await decide(db, id, false, "boss@x.co");
     const brief = await groups(await question("boss@x.co"), boss, "/api/hub/groups?brief=1");
     expect(brief.data).toEqual({ groups: [], manage: { role: "super", waiting: 0 } });
+    // Who runs a group has 管理 too, with nothing of the whole site's; a member of one has not.
+    await db
+      .prepare(
+        `INSERT INTO memberships (account_id, group_id, role, pending, joined_at)
+         SELECT a.id, g.id, 'owner', 0, 'now' FROM accounts a, groups g WHERE a.sub = 'boss-hub-north' AND g.slug = 'hub-north'
+         ON CONFLICT DO UPDATE SET role = 'owner', pending = 0`,
+      )
+      .run();
+    const owner = await groups(await question("hub-north@x.co", { claims: { sub: "boss-hub-north" } }), boss);
+    expect(owner.data.manage).toEqual({ role: null, waiting: 0 });
+    expect((await groups(await question("alice@x.co"), boss)).data).not.toHaveProperty("manage");
     // An Apple ID's address names nobody.
     expect((await groups(apple, boss)).data).not.toHaveProperty("manage");
     // Not on a group's own website, nor from inside one group.

@@ -117,6 +117,32 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "4 to 30 characters: lowercase letters, numbers and - in between, a letter first. People join with it, and it can't be changed later.",
   },
   加群: { tw: "加群", en: "Join a group" },
+  全站管理: { tw: "全站管理", en: "The whole site" },
+  "建群申请、所有的群、全站设置": {
+    tw: "建群申請、所有的群、全站設定",
+    en: "Applications, all groups, site settings",
+  },
+  我管理的群: { tw: "我管理的群", en: "Groups I run" },
+  管理员: { tw: "管理員", en: "Admin" },
+  组织者: { tw: "組織者", en: "Organizer" },
+  你还没有要管理的群: { tw: "你還沒有要管理的群", en: "You have no group to run yet" },
+  "当了群主、管理员或组织者以后，那个群会出现在这里。": {
+    tw: "當了群主、管理員或組織者以後，那個群會出現在這裡。",
+    en: "A group shows up here once you are its Owner, an admin or an organizer.",
+  },
+  "版本 {n}": { tw: "版本 {n}", en: "Version {n}" },
+  版本号: { tw: "版本號", en: "Version" },
+  "iCloud 链接": { tw: "iCloud 連結", en: "iCloud link" },
+  "版本号请填 1–999": { tw: "版本號請填 1–999", en: "The version must be 1–999" },
+  "请填 iCloud 快捷指令链接（https://www.icloud.com/shortcuts/…）": {
+    tw: "請填 iCloud 捷徑連結（https://www.icloud.com/shortcuts/…）",
+    en: "Enter an iCloud Shortcut link (https://www.icloud.com/shortcuts/…)",
+  },
+  "快捷指令更新后，把新的 iCloud 链接和版本号一起填在这里。所有群的成员下次读取卡路里时，会提示安装新版。": {
+    tw: "捷徑更新後，把新的 iCloud 連結和版本號一起填在這裡。所有群的成員下次讀取卡路里時，會提示安裝新版。",
+    en: "After the Shortcut changes, enter its new iCloud link and version here together. Members of every group are asked to install it the next time they read their calories.",
+  },
+  "{who} 换了卡路里快捷指令": { tw: "{who} 換了卡路里捷徑", en: "{who} changed the calories Shortcut" },
   "填群主或群友告诉你的群号。": {
     tw: "填群主或群友告訴你的群號。",
     en: "Enter the group ID someone in the group gave you.",

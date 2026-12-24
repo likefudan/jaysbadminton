@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_DEFAULTS, aiChoices, aiDailyCap, assertAiBudget } from "../src/worker/ai";
+import { SHORTCUT_INSTALL_URL, SHORTCUT_VERSION } from "../src/shared/calories";
+import { shortcutSetting } from "../src/worker/calories";
 import { accountFor, apply, createGroup, decide, directory } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
 import { withStore } from "../src/worker/groupDb";
@@ -137,5 +139,25 @@ describe("全站设置", () => {
     expect(budgetLevel(300, 300)).toBe("over");
     expect(budgetLevel(null, 999)).toBeNull();
     expect(budgetLevel(300, null)).toBeNull();
+  });
+
+  it("has one 卡路里 Shortcut for every group, changed in 全站设置 and not in a group's own 设置", async () => {
+    const boss = await signIn("boss@example.com");
+    const built = { url: SHORTCUT_INSTALL_URL, version: SHORTCUT_VERSION };
+    expect((await boss("/settings")).data.shortcut).toEqual(built);
+    expect(await shortcutSetting(north)).toEqual(built);
+    const next = { url: `https://www.icloud.com/shortcuts/${"ab12".repeat(8)}`, version: SHORTCUT_VERSION + 1 };
+    for (const wrong of [{ ...next, url: "https://example.com/x" }, { ...next, version: 0 }, { url: next.url }, null])
+      expect((await boss("/settings", { shortcut: wrong })).status, JSON.stringify(wrong)).toBe(400);
+    expect((await boss("/settings", { shortcut: next })).status).toBe(200);
+    expect((await boss("/settings")).data.shortcut).toEqual(next);
+    for (const g of [north, south]) expect(await shortcutSetting(g)).toEqual(next);
+    expect((await boss("/log")).data[0]).toMatchObject({ what: "shortcut" });
+    // What a group saved for itself before no longer counts, and a website with one group keeps its own.
+    await north.DB.prepare(
+      "INSERT OR REPLACE INTO settings (key, value) VALUES ('calorie_shortcut_version', '99')",
+    ).run();
+    expect(await shortcutSetting(north)).toEqual(next);
+    expect(await shortcutSetting(withStore(site))).toEqual(built);
   });
 });

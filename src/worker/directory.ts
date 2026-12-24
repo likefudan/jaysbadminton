@@ -274,6 +274,10 @@ export function typedSlug(typed: string): string | null {
 export const groupBySlug = (db: D1Database, slug: string) =>
   db.prepare("SELECT * FROM groups WHERE slug = ?").bind(slug).first<Group>();
 
+/** Whether this is a group the account runs: its Owner, an admin or an organizer of one that is open. */
+export const runs = (g: { role: Role; pending: number | boolean; suspended_at: string | null }) =>
+  g.role !== "member" && !g.pending && !g.suspended_at;
+
 /** The groups an account is in, as 「我的群」 lists them. */
 export async function groupsOf(
   db: D1Database,

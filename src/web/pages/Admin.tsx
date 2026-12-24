@@ -1,3 +1,4 @@
+import { Beyond } from "./AdminBeyond";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { go, herePath, SITE } from "../base";
@@ -96,6 +97,8 @@ export function Admin(props: { token?: string }) {
               ) : (
                 <OrganizerSettings base={base} sub={loc.sub} />
               ))}
+            {/* 管理 is one place (Ke Li 2026-12-24): below this group's, what else this person runs. */}
+            {tab === "settings" && !loc.sub && <Beyond />}
           </>
         )}
       </Load>
