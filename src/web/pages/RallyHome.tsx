@@ -394,10 +394,15 @@ function Me(props: { me: HomeMe; tabs: TabsAt }) {
               <span class="hub-do">{t("去建群")}</span>,
             )
           : a?.status === "pending"
-            ? own(undefined, a.groupName, [
-                t("申请审核中，有结果会发邮件告诉你"),
-                ...(a.groupSlug ? [t("群号 {slug} 为你留着，通过以后群自动建好。", { slug: a.groupSlug })] : []),
-              ])
+            ? own(
+                "/groups/apply",
+                a.groupName,
+                [
+                  t("申请审核中，有结果会发邮件告诉你"),
+                  ...(a.groupSlug ? [t("群号 {slug} 为你留着，通过以后群自动建好。", { slug: a.groupSlug })] : []),
+                ],
+                <span class="hub-do">{t("修改或撤回")}</span>,
+              )
             : own(
                 "/groups/apply",
                 t("申请创建群"),

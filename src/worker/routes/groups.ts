@@ -28,6 +28,7 @@ import {
   groupBySlug,
   typedSlug,
   suspendGroup,
+  withdraw,
 } from "../directory";
 import type { Env } from "../env";
 import { besideHub, groupEnv } from "../groupEnv";
@@ -397,16 +398,27 @@ groupRoutes.post("/apply", async (c) => {
   const { db, account } = await who(c);
   const body = await readJson(c.req.raw);
   if (body.agreed !== true) throw badRequest("请先同意《群主须知》");
-  const made = await applyForGroup(c.env, account, body);
+  // `replace`: they changed the one that waits; the reviewers are told of it as of a new one.
+  const made = await applyForGroup(c.env, account, body, body.replace === true);
   later(c, tellReviewers(c.env, db, made, account));
   return c.json(own(made));
 });
+// Taking one's own application back while it waits: its 群号 is free again, and one may apply anew.
+groupRoutes.post("/apply/withdraw", async (c) => {
+  const { db, account } = await who(c);
+  if (!(await withdraw(db, account.id))) throw badRequest("这个申请已经处理过了，请刷新页面");
+  return c.json({ ok: true });
+});
 
-/** Whether an address can be had, as it is typed: what is wrong with it, or null. */
+/** Whether an address can be had, as it is typed: what is wrong with it, or null. One's own that waits is theirs. */
 groupRoutes.get("/address", async (c) => {
-  const { db } = await who(c);
+  const { db, account } = await who(c);
   const slug = (c.req.query("slug") ?? "").trim();
-  const problem = slugProblem(slug) ?? ((await slugFree(db, slug)) ? null : "这个群号已经有人用了，请换一个");
+  const mine = await db
+    .prepare("SELECT id FROM applications WHERE account_id = ? AND status = 'pending'")
+    .bind(account.id)
+    .first<number>("id");
+  const problem = slugProblem(slug) ?? ((await slugFree(db, slug, mine)) ? null : "这个群号已经有人用了，请换一个");
   return c.json({ problem });
 });
 

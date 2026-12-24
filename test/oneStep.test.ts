@@ -90,8 +90,30 @@ describe("a group from one application", () => {
     expect((await lily("/api/groups/apply", { ...FORM, username: "Lily" })).data.error.message).toContain(
       "已经有人用了",
     );
+    // A 群号 that reads as the website's own is nobody's.
+    for (const slug of ["settings", "rally-fans", "sunnyvale-official"])
+      expect((await lily("/api/groups/address?slug=" + slug)).data.problem, slug).toContain("已经有人用了");
+    // While it waits it is theirs to change: the 群号 stays theirs, and one waits, not two.
+    expect((await kevin("/api/groups/address?slug=one-step")).data.problem).toBeNull();
+    expect((await kevin("/api/groups/apply", { ...FORM, intro: "改过的" })).status).toBe(400);
+    const changed = (await kevin("/api/groups/apply", { ...FORM, intro: "改过的", replace: true })).data;
+    expect(changed).toMatchObject({ status: "pending", groupSlug: "one-step", intro: "改过的" });
+    expect(changed.id).not.toBe(sent.id);
+    const waiting = async () => (await boss("/api/groups/applications")).data.map((a: { id: number }) => a.id);
+    expect(await waiting()).toEqual([changed.id]);
+    expect(mails.at(-1)!.text).toContain("改过的");
+    // A change that can't be taken leaves the one that waits.
+    expect((await kevin("/api/groups/apply", { ...FORM, slug: "x", replace: true })).status).toBe(400);
+    expect(await waiting()).toEqual([changed.id]);
+    // Or theirs to take back, once: the 群号 is free again and they may apply anew.
+    expect((await lily("/api/groups/apply/withdraw", {})).status).toBe(400);
+    expect((await kevin("/api/groups/apply/withdraw", {})).status).toBe(200);
+    expect((await kevin("/api/groups/apply/withdraw", {})).status).toBe(400);
+    expect(await waiting()).toEqual([]);
+    expect((await lily("/api/groups/address?slug=one-step")).data.problem).toBeNull();
+    const anew = (await kevin("/api/groups/apply", FORM)).data;
     // A refusal lets go of it; asking again takes it back.
-    expect((await boss(`/api/groups/applications/${sent.id}/reject`, { note: "写清楚一点" })).status).toBe(200);
+    expect((await boss(`/api/groups/applications/${anew.id}/reject`, { note: "写清楚一点" })).status).toBe(200);
     expect((await lily("/api/groups/address?slug=one-step")).data.problem).toBeNull();
     expect((await kevin("/api/groups/apply", { ...FORM, intro: "每周六上午，Sunnyvale 社区中心" })).status).toBe(200);
   });

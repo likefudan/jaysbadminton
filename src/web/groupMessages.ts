@@ -18,6 +18,17 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Your application is approved. You can start your group now.",
   },
   去建群: { tw: "去建群", en: "Start the group" },
+  "「{name}」的申请正在审核。可以改好重新提交，也可以撤回。": {
+    tw: "「{name}」的申請正在審核。可以改好重新提交，也可以撤回。",
+    en: 'Your application for "{name}" is being reviewed. You can change it and send it again, or withdraw it.',
+  },
+  "撤回「{name}」的建群申请？群号不再为你留着。": {
+    tw: "撤回「{name}」的建群申請？群號不再為你留著。",
+    en: 'Withdraw your application for "{name}"? Its group ID will no longer be held for you.',
+  },
+  重新提交: { tw: "重新提交", en: "Send again" },
+  撤回申请: { tw: "撤回申請", en: "Withdraw application" },
+  修改或撤回: { tw: "修改或撤回", en: "Change or withdraw" },
   "「{name}」的建群申请没有通过，可以修改以后再申请。": {
     tw: "「{name}」的建群申請沒有通過，可以修改以後再申請。",
     en: 'Your application for "{name}" was not approved. You can change it and apply again.',
