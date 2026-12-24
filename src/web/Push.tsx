@@ -476,7 +476,7 @@ export function useSitePush() {
   /** What the server is told of this browser or app: its subscription, or the app's token. */
   const mine = async (): Promise<Record<string, unknown> | null> => {
     if (appPush()) return (await appPushPermission(false)) === "granted" ? { fcmToken: await appPushToken() } : null;
-    return (await subscription())?.toJSON() ?? null;
+    return ((await subscription())?.toJSON() as Record<string, unknown> | undefined) ?? null;
   };
   const ask = async (body: Record<string, unknown>) => {
     const answer = await api<SiteAnswer>("/api/groups/push", body);
