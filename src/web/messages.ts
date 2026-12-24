@@ -1615,4 +1615,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   时区: { tw: "時區", en: "Time zone" },
   常用时区: { tw: "常用時區", en: "Common" },
   其他时区: { tw: "其他時區", en: "All others" },
+  "如果一直没有恢复，{date} 之后这个群的资料会被永久删除。": {
+    tw: "如果一直沒有恢復，{date} 之後這個群的資料會被永久刪除。",
+    en: "If it is not opened again, the group's data is deleted for good after {date}.",
+  },
 };

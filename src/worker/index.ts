@@ -30,6 +30,7 @@ import { opsRoutes } from "./groupBackup";
 import { withStore } from "./groupDb";
 import { basePath, besideHub, groupRequest, groupsOnly, mailEnv } from "./groupEnv";
 import { runJobs, startGroupJobs } from "./jobs";
+import { remindOwners } from "./groupEnd";
 import { getSettings } from "./db";
 import { timingSafeEqual } from "./lib/crypto";
 import { mailMovedTo, movedAnswer, movedTo, relayEmail } from "./moved";
@@ -323,6 +324,13 @@ export default {
         await startGroupJobs(env); // the same for the groups under /g/, each in an object of its own
       } catch (err) {
         console.error("starting the groups' jobs failed:", err);
+      }
+    }
+    if (env.DIRECTORY) {
+      try {
+        await remindOwners(env); // of groups stopped for so long that they will be deleted
+      } catch (err) {
+        console.error("reminding the Owners of stopped groups failed:", err);
       }
     }
     // Last: it may wait on Claude, and the jobs above are on the clock.

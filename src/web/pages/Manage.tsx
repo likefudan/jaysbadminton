@@ -14,6 +14,7 @@ import { signInError } from "./Account";
 import { ACTIVITY, Estimate, GroupFigures, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "./Figures";
 import { type Application, sizeText } from "./Groups";
 import { deviceZone, zoneLabel } from "../zones";
+import { KEPT_DAYS } from "../../shared/groupEnd";
 import {
   GroupLimit,
   SiteAi,
@@ -64,10 +65,13 @@ interface Home {
   rising?: { slug: string; name: string }[];
   /** How many problems the last check of all groups found (管理 › 健康). */
   trouble?: number;
+  /** Stopped for 90 days, their Owners reminded: only the 超级管理员 is told, who alone deletes. */
+  deletable?: { slug: string; name: string; stoppedAt: string }[];
   /** The month's AI budget, and whether spending is near it (80%) or over. */
   budget?: { limit: number; level: "near" | "over" | null } | null;
 }
-const waitingIn = (h: Home) => h.pending + h.renames + (h.flags?.length ?? 0) + (h.rising?.length ?? 0);
+const waitingIn = (h: Home) =>
+  h.pending + h.renames + (h.flags?.length ?? 0) + (h.rising?.length ?? 0) + (h.deletable?.length ?? 0);
 const tabsOf = (h: Home): TabsAt => ({ on: "manage", waiting: waitingIn(h) });
 interface Waiting extends Application {
   name: string;
@@ -219,6 +223,7 @@ function SiteManage(props: { section?: string; id?: string }) {
   if (section === "decided") return <Decided {...at} />;
   if (section === "groups") return id ? <OneGroup key={id} {...at} slug={id} /> : <AllGroups {...at} />;
   if (section === "stop" && id && boss) return <Stop key={id} {...at} slug={id} />;
+  if (section === "delete" && id && top) return <Delete key={id} {...at} slug={id} />;
   if (section === "ai" && boss) return <AiUse {...at} />;
   if (section === "reviewers" && top) return <Reviewers {...at} />;
   if (section === "log" && top) return <Log {...at} />;
@@ -291,6 +296,14 @@ function BossHome({ home }: At) {
                 key={g.slug}
                 label={t("AI 花销突然变多")}
                 sub={t("「{name}」比上个月多一倍以上", { name: g.name })}
+                href={`${ROOT}/groups/${g.slug}`}
+              />
+            ))}
+            {home.deletable?.map((g) => (
+              <Row
+                key={g.slug}
+                label={t("停用满 {n} 天，可以删除", { n: KEPT_DAYS })}
+                sub={t("「{name}」{date} 停用", { name: g.name, date: day(g.stoppedAt) })}
                 href={`${ROOT}/groups/${g.slug}`}
               />
             ))}
@@ -1028,7 +1041,13 @@ interface GroupDetail {
   /** Its AI cost shot up this month and nobody has said 知道了 yet (only for who runs the website). */
   rising?: boolean;
   application: { id: number; at: string; by: string | null } | null;
-  stopped: { at: string; by: string | null; reason: string | null } | null;
+  stopped: {
+    at: string;
+    by: string | null;
+    reason: string | null;
+    /** The day it can be deleted from, the days until then, and whether it can be now. */
+    end?: { on: string; daysLeft: number; ready: boolean } | null;
+  } | null;
   notes: Note[];
   /** Its own AI limit a day (0: off), or null as every group's, which is `siteCap`. */
   aiCap: number | null;
@@ -1063,6 +1082,18 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
                     ? t("{date} 由 {who} 停用", { date: day(g.stopped.at), who: g.stopped.by })
                     : t("{date} 停用", { date: day(g.stopped.at) })}
                   {g.stopped.reason && ` · ${g.stopped.reason}`}
+                </small>
+              )}
+              {g.stopped?.end && (
+                <small>
+                  {g.stopped.end.ready
+                    ? t("停用已满 {n} 天，群主已收到提醒，可以删除了", { n: KEPT_DAYS })
+                    : g.stopped.end.daysLeft > 0
+                      ? t("资料保留到 {date}（还有 {n} 天），之后可以删除", {
+                          date: day(g.stopped.end.on),
+                          n: g.stopped.end.daysLeft,
+                        })
+                      : t("停用已满 {n} 天，等最后一次提醒发出满 7 天后可以删除", { n: KEPT_DAYS })}
                 </small>
               )}
               {g.figures && <small>{lastAndNext(g.figures)}</small>}
@@ -1137,6 +1168,9 @@ function OneGroup({ home, reload, slug }: At & { slug: string }) {
                     />
                   ) : (
                     <Row bad label={t("停用这个群")} href={`${ROOT}/stop/${g.slug}`} />
+                  )}
+                  {home.role === "super" && g.stopped?.end?.ready && (
+                    <Row bad label={t("永久删除这个群")} href={`${ROOT}/delete/${g.slug}`} />
                   )}
                 </div>
               </>
@@ -1236,7 +1270,11 @@ function Stop({ home, reload, slug }: At & { slug: string }) {
               <ul>
                 <li>{t("{n} 位成员打不开这个群，也收不到通知", { n: g.members })}</li>
                 <li>{t("不再自动提醒、催款")}</li>
-                <li>{t("所有资料都留着，随时可以恢复")}</li>
+                <li>
+                  {t("资料都留着，可以恢复；一直不恢复，满 {n} 天后由超级管理员确认删除，之前会提醒群主导出", {
+                    n: KEPT_DAYS,
+                  })}
+                </li>
               </ul>
               {g.figures && (
                 <p class="muted">
@@ -1254,6 +1292,61 @@ function Stop({ home, reload, slug }: At & { slug: string }) {
             </button>
             <a class="button secondary block" href={back}>
               {t("先不停用")}
+            </a>
+          </form>
+        )}
+      </Wait>
+    </Screen>
+  );
+}
+
+/**
+ * 永久删除: a group stopped for 90 days whose Owner was reminded (Ke Li 2026-12-24: 你确认后删). Only the
+ * 超级管理员, with the 管理 PIN, and the 群号 typed again: nothing brings it back.
+ */
+function Delete({ home, reload, slug }: At & { slug: string }) {
+  const [result] = useApi<GroupDetail>(groupApi(slug));
+  const [confirm, setConfirm] = useState("");
+  const { busy, error, run } = useAction();
+  const { route } = useLocation();
+  const back = `${ROOT}/groups/${slug}`;
+  async function remove(e: Event) {
+    e.preventDefault();
+    if (!(await run(() => api(`${groupApi(slug)}/delete`, { confirm: confirm.trim() })))) return;
+    reload();
+    route(`${ROOT}/groups`, true);
+  }
+  const name = result.state === "ok" ? result.data.name : slug;
+  return (
+    <Screen title={t("永久删除「{name}」？", { name })} back={[back, name]} tabs={tabsOf(home)}>
+      <Wait result={result}>
+        {(g) => (
+          <form onSubmit={remove}>
+            <div class="card">
+              <p>{t("删除后找不回来：")}</p>
+              <ul>
+                <li>{t("这个群的成员、活动、报名、账单和设置全部删除")}</li>
+                <li>{t("它的备份也一起删除")}</li>
+                <li>{t("{n} 位成员的群组里不再有它", { n: g.members })}</li>
+                <li>{t("群号 {slug} 和编号不会再给别的群", { slug: g.slug })}</li>
+              </ul>
+              <p class="muted">{t("群主会收到一封邮件，说这个群已经删除。")}</p>
+              <label class="field">
+                <span>{t("输入群号 {slug} 确认", { slug: g.slug })}</span>
+                <input
+                  value={confirm}
+                  autocomplete="off"
+                  autocapitalize="off"
+                  onInput={(e) => setConfirm((e.target as HTMLInputElement).value)}
+                />
+              </label>
+            </div>
+            <Oops error={error} />
+            <button type="submit" class="button block danger" disabled={busy || confirm.trim() !== g.slug}>
+              {t("永久删除这个群")}
+            </button>
+            <a class="button secondary block" href={back}>
+              {t("先不删除")}
             </a>
           </form>
         )}
@@ -1366,6 +1459,7 @@ const DID: Record<string, string> = {
   keep_name: tk("{who} 没通过改群名「{name}」"),
   stop: tk("{who} 停用了「{name}」"),
   resume: tk("{who} 恢复了「{name}」"),
+  delete: tk("{who} 永久删除了「{name}」"),
   flag: tk("{who} 标记了「{name}」"),
   note: tk("{who} 给「{name}」写了备注"),
   handled: tk("{who} 处理了「{name}」的标记"),

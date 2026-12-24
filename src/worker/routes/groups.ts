@@ -33,6 +33,8 @@ import {
   withdraw,
 } from "../directory";
 import type { Env } from "../env";
+import { KEPT_DAYS } from "../../shared/groupEnd";
+import { deleteGroup, endOf, readyToDelete, tellDeleted } from "../groupEnd";
 import { besideHub, groupEnv } from "../groupEnv";
 import { accountMember, hubGroups } from "../hub";
 import { drainPushes, endpointOf, pushWelcome, subscribe, unsubscribe, vapidKeys } from "../push";
@@ -217,6 +219,7 @@ async function tellOwner(env: Env, db: D1Database, slug: string, stopped: boolea
     reason,
     contact: MAINTAINER_CONTACT,
     link: site(env, `/g/${group.slug}/me`),
+    keptDays: KEPT_DAYS,
   });
   await sendEmail(env, {
     to: facts.owner_email,
@@ -482,6 +485,8 @@ groupRoutes.get("/manage", async (c) => {
       rising: all.rising,
       // How many problems the last check of all groups found (管理 › 健康).
       trouble: await troubleCount(c.env),
+      // Stopped for 90 days, their Owners reminded: they wait for the 超级管理员 to delete them.
+      ...(role === "super" && { deletable: await readyToDelete(db) }),
       // Only a warning, at 80% and at all of it: nothing stops by itself (Ke Li 2026-12-24).
       budget: budget ? { limit: budget, level: budgetLevel(budget, spent?.cost ?? null) } : null,
     }),
@@ -636,7 +641,13 @@ groupRoutes.get("/all/:slug", async (c) => {
     aiCap: g.ai_cap,
     siteCap: siteAiCap(await allSiteSettings(db)),
     application: f.application && { id: f.application, at: f.decided_at, by: f.decided_by },
-    stopped: g.suspended_at && { at: g.suspended_at, by: f.stopped_by, reason: f.suspended_reason },
+    stopped: g.suspended_at && {
+      at: g.suspended_at,
+      by: f.stopped_by,
+      reason: f.suspended_reason,
+      // The day it can be deleted from, and whether it can be now (its Owner reminded in time).
+      end: endOf(g),
+    },
     // What is said about a group is not for its own Owner, a 审核员 or not.
     notes: (role === "super" || g.owner_id !== account.id ? notes : []).map((n) => ({
       id: n.id,
@@ -678,6 +689,17 @@ groupRoutes.post("/all/:slug/:what{stop|resume}", async (c) => {
   later(c, tellOwner(c.env, db, g.slug, stop, reason));
   // What a 网站管理员 stopped or opened again, the 超级管理员 hears of.
   if (role !== "super") later(c, tellSuper(c.env, db, account, g, stop, reason));
+  return c.json({ ok: true });
+});
+// 永久删除: only the 超级管理员, with the 管理 PIN, a group that has been stopped for 90 days and whose Owner
+// was reminded (groupEnd.ts). The 群号 typed again, as nothing brings it back.
+groupRoutes.post("/all/:slug/delete", async (c) => {
+  const { db, account } = await confirmed(c, await boss(c));
+  const g = await groupNamed(db, c.req.param("slug"));
+  if (str((await readJson(c.req.raw)).confirm).trim() !== g.slug) throw badRequest("请输入这个群的群号来确认");
+  const gone = await deleteGroup(c.env, g.slug);
+  await log(db, account.email, "delete", g.name, `群号 ${g.slug}`);
+  later(c, tellDeleted(c.env, gone));
   return c.json({ ok: true });
 });
 groupRoutes.post("/all/:slug/note", async (c) => {

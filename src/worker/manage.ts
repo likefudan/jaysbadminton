@@ -5,6 +5,7 @@ import { toLocal } from "../shared/time";
 import { ICON_COLORS, normalizeTheme, themeById } from "../shared/themes";
 import { type Account, allGroups, type Application, type Group, namedAs } from "./directory";
 import type { Env } from "./env";
+import { readyCount } from "./groupEnd";
 import { badRequest, HttpError, str } from "./http";
 import { pricesOf } from "./siteSettings";
 import { SITE_TZ } from "./zone";
@@ -47,6 +48,8 @@ export async function waitingFor(db: D1Database, role: ManageRole): Promise<numb
           risingGroups(db).then((g) => g.length),
         ]
       : []),
+    // Stopped for 90 days and waiting to be deleted: only the 超级管理员 can.
+    ...(role === "super" ? [readyCount(db)] : []),
   ]);
   return counts.reduce<number>((sum, n) => sum + (n ?? 0), 0);
 }
@@ -192,6 +195,7 @@ export type Did =
   | "keep_name"
   | "stop"
   | "resume"
+  | "delete"
   | "flag"
   | "note"
   | "handled"

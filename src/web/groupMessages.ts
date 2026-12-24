@@ -413,10 +413,47 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "its {n} members can't open it and get no notices",
   },
   "不再自动提醒、催款": { tw: "不再自動提醒、催款", en: "no more automatic reminders" },
-  "所有资料都留着，随时可以恢复": {
-    tw: "所有資料都留著，隨時可以恢復",
-    en: "all its data is kept, and it can be resumed any time",
+  "资料都留着，可以恢复；一直不恢复，满 {n} 天后由超级管理员确认删除，之前会提醒群主导出": {
+    tw: "資料都留著，可以恢復；一直不恢復，滿 {n} 天後由超級管理員確認刪除，之前會提醒群主匯出",
+    en: "its data is kept and it can be resumed; if it never is, the super admin can delete it after {n} days, and the Owner is reminded to export before that",
   },
+  "停用满 {n} 天，可以删除": { tw: "停用滿 {n} 天，可以刪除", en: "Stopped for {n} days: can be deleted" },
+  "「{name}」{date} 停用": { tw: "「{name}」{date} 停用", en: '"{name}", stopped {date}' },
+  "停用已满 {n} 天，群主已收到提醒，可以删除了": {
+    tw: "停用已滿 {n} 天，群主已收到提醒，可以刪除了",
+    en: "Stopped for {n} days and the Owner was reminded: it can be deleted now",
+  },
+  "资料保留到 {date}（还有 {n} 天），之后可以删除": {
+    tw: "資料保留到 {date}（還有 {n} 天），之後可以刪除",
+    en: "Its data is kept until {date} ({n} more days); after that it can be deleted",
+  },
+  "停用已满 {n} 天，等最后一次提醒发出满 7 天后可以删除": {
+    tw: "停用已滿 {n} 天，等最後一次提醒寄出滿 7 天後可以刪除",
+    en: "Stopped for {n} days; it can be deleted a week after the last reminder to its Owner",
+  },
+  永久删除这个群: { tw: "永久刪除這個群", en: "Delete this group for good" },
+  "永久删除「{name}」？": { tw: "永久刪除「{name}」？", en: "Delete {name} for good?" },
+  "删除后找不回来：": { tw: "刪除後找不回來：", en: "Once deleted, nothing brings it back:" },
+  "这个群的成员、活动、报名、账单和设置全部删除": {
+    tw: "這個群的成員、活動、報名、帳單和設定全部刪除",
+    en: "its members, events, sign-ups, bills and settings are all deleted",
+  },
+  它的备份也一起删除: { tw: "它的備份也一起刪除", en: "its backups are deleted with it" },
+  "{n} 位成员的群组里不再有它": {
+    tw: "{n} 位成員的群組裡不再有它",
+    en: "its {n} members no longer see it among their groups",
+  },
+  "群号 {slug} 和编号不会再给别的群": {
+    tw: "群號 {slug} 和編號不會再給別的群",
+    en: "the group ID {slug} and its number are never given to another group",
+  },
+  "群主会收到一封邮件，说这个群已经删除。": {
+    tw: "群主會收到一封郵件，說這個群已經刪除。",
+    en: "The Owner gets an email saying the group has been deleted.",
+  },
+  "输入群号 {slug} 确认": { tw: "輸入群號 {slug} 確認", en: "Type the group ID {slug} to confirm" },
+  先不删除: { tw: "先不刪除", en: "Not now" },
+  "{who} 永久删除了「{name}」": { tw: "{who} 永久刪除了「{name}」", en: "{who} deleted {name} for good" },
   "原因（会告诉群主）": { tw: "原因（會告訴群主）", en: "Why (the Owner is told)" },
   先不停用: { tw: "先不停用", en: "Not now" },
   "{date} 由 {who} 停用": { tw: "{date} 由 {who} 停用", en: "Stopped by {who}, {date}" },

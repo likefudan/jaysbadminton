@@ -83,6 +83,9 @@ export interface Group {
   ai_cap: number | null;
   /** The zone its dates and clock times are in, an IANA name; null is Pacific time (zone.ts). */
   time_zone: string | null;
+  /** Stopped: the last reminder its Owner got that it will be deleted ("30" or "7" days before), and when (groupEnd.ts). */
+  end_told: string | null;
+  end_told_at: string | null;
 }
 
 /** Another time zone for a group: its Owner's to change (zoneChange.ts, which moves its events with it). */
@@ -314,13 +317,14 @@ export function slugProblem(slug: string): string | null {
 }
 const SLUG_TAKEN = "这个群号已经有人用了，请换一个";
 
-/** Free: no group has it, and no application that waits holds it (but `mine`, the asker's own). */
+/** Free: no group has it or had it, and no application that waits holds it (but `mine`, the asker's own). */
 export async function slugFree(db: D1Database, slug: string, mine: number | null = null): Promise<boolean> {
   return (
     !slugProblem(slug) &&
     !(await db
       .prepare(
         `SELECT 1 FROM groups WHERE slug = ?1
+         UNION ALL SELECT 1 FROM deleted_groups WHERE slug = ?1
          UNION ALL SELECT 1 FROM applications WHERE slug = ?1 AND status = 'pending' AND id IS NOT ?2`,
       )
       .bind(slug, mine)
@@ -584,7 +588,9 @@ export async function suspendGroup(
 ): Promise<void> {
   const done = await db
     .prepare(
-      "UPDATE groups SET suspended_at = ?, suspended_by = ?, suspended_reason = ? WHERE slug = ? RETURNING slug, old_host",
+      // Opened again or stopped anew, its 90 days and the reminders start over (groupEnd.ts).
+      `UPDATE groups SET suspended_at = ?, suspended_by = ?, suspended_reason = ?, end_told = NULL, end_told_at = NULL
+       WHERE slug = ? RETURNING slug, old_host`,
     )
     .bind(stop ? now() : null, stop ? by : null, stop ? reason : null, slug)
     .first<{ slug: string; old_host: string | null }>();
