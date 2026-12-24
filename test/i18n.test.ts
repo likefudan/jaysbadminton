@@ -29,7 +29,7 @@ addMessages(ADMIN_MESSAGES);
 addMessages(GROUP_MESSAGES); // pages/Groups.tsx, Manage.tsx and RallyLook.tsx bring their own
 addMessages(FIGURE_MESSAGES); // 群概况, pages/Figures.tsx, in 设置 and in 管理
 // Only these download with the 管理页; every other file's texts must be in messages.ts.
-const ADMIN_ONLY = /\/pages\/Admin[A-Za-z]*\.tsx$|\/pages\/adminPages\.ts$/;
+const ADMIN_ONLY = /\/pages\/Admin[A-Za-z]*\.tsx$|\/pages\/admin\/.*\.tsx$|\/pages\/adminPages\.ts$/;
 
 afterEach(() => {
   activate("zh-CN");
