@@ -2,6 +2,7 @@ import { type Context, Hono } from "hono";
 import { sendEmail, site } from "../approvalEmail";
 import { APPLE_PREFIX } from "../appleTokens";
 import { spentOn } from "../../shared/figures";
+import { aiChoicesIn, aiMenu } from "../ai";
 import {
   type Account,
   accountFor,
@@ -34,6 +35,7 @@ import {
   groupsNear,
   handleNote,
   inShort,
+  type Did,
   log,
   logged,
   type ManageRole,
@@ -46,6 +48,18 @@ import {
   wholeSite,
 } from "../manage";
 import { makeGroup } from "../newGroup";
+import {
+  allSiteSettings,
+  BUDGET_MAX,
+  budgetLevel,
+  forgetSiteSettings,
+  readAiPicks,
+  readCap,
+  setSiteSettings,
+  siteAiCap,
+  siteBudget,
+  thisMonth,
+} from "../siteSettings";
 
 /*
  * 我的群, 申请创建群 and its 审批 (Ke Li 2026-12-23), on the website that will hold every group: the
@@ -200,7 +214,13 @@ groupRoutes.post("/create", async (c) => {
 /** 管理's first page. The figures of the whole site are the 超级管理员's. */
 groupRoutes.get("/manage", async (c) => {
   const { db, account, role } = await reviewer(c);
-  const [seen, all] = await Promise.all([overview(db, account.email), role === "super" ? wholeSite(db) : null]);
+  const [seen, all, set] = await Promise.all([
+    overview(db, account.email),
+    role === "super" ? wholeSite(db) : null,
+    role === "super" ? allSiteSettings(db) : null,
+  ]);
+  const spent = all && spentOn(all.months.find((m) => m.month === thisMonth())?.used ?? []);
+  const budget = set && siteBudget(set);
   const { pending, oldest, decided, groups, stopped, members, reviewers: n, flags } = seen;
   return c.json({
     role,
@@ -217,8 +237,10 @@ groupRoutes.get("/manage", async (c) => {
       flags,
       active: all.active,
       events: all.events,
-      ai: spentOn(all.months.at(-1)?.used ?? []),
+      ai: spent,
       rising: all.rising,
+      // Only a warning, at 80% and at all of it: nothing stops by itself (Ke Li 2026-12-24).
+      budget: budget ? { limit: budget, level: budgetLevel(budget, spent?.cost ?? null) } : null,
     }),
   });
 });
@@ -227,6 +249,64 @@ groupRoutes.get("/manage", async (c) => {
 groupRoutes.get("/ai", async (c) => {
   const { months, groups } = await wholeSite((await boss(c)).db);
   return c.json({ months, groups });
+});
+
+/** 全站设置: what every group goes by (siteSettings.ts). */
+groupRoutes.get("/settings", async (c) => {
+  const { db } = await boss(c);
+  const [set, groups, own] = await Promise.all([
+    allSiteSettings(db),
+    db.prepare("SELECT COUNT(*) AS n FROM groups WHERE suspended_at IS NULL").first<number>("n"),
+    db.prepare("SELECT COUNT(*) AS n FROM groups WHERE ai_cap IS NOT NULL").first<number>("n"),
+  ]);
+  return c.json({
+    ai: aiChoicesIn(set),
+    cap: siteAiCap(set),
+    budget: siteBudget(set),
+    groups: groups ?? 0,
+    own: own ?? 0,
+  });
+});
+groupRoutes.get("/settings/ai-models", async (c) => {
+  await boss(c);
+  return c.json(await aiMenu(c.env));
+});
+groupRoutes.post("/settings", async (c) => {
+  const { db, account } = await boss(c);
+  const b = await readJson(c.req.raw);
+  const before = await allSiteSettings(db);
+  const { values, said } = readAiPicks(b.ai);
+  const did: [Did, string][] = said.length ? [["ai_models", said.join("；")]] : [];
+  if (b.cap !== undefined) {
+    const cap = readCap(b.cap, 1);
+    if (cap !== siteAiCap(before)) did.push(["ai_cap", `每群每天 ${siteAiCap(before)} → ${cap} 张`]);
+    values.ai_daily_cap = String(cap);
+  }
+  if (b.budget !== undefined) {
+    const n = b.budget === null ? 0 : typeof b.budget === "number" ? b.budget : Number.NaN;
+    if (!Number.isInteger(n) || n < 0 || n > BUDGET_MAX)
+      throw badRequest(`每月预算请填 1–${BUDGET_MAX} 的整数，或者留空`);
+    const was = siteBudget(before);
+    if (n !== (was ?? 0)) did.push(["ai_budget", `每月 ${was ? `$${was}` : "不设"} → ${n ? `$${n}` : "不设"}`]);
+    values.ai_budget = String(n);
+  }
+  if (Object.keys(values).length) await setSiteSettings(db, values);
+  for (const [what, detail] of did) await log(db, account.email, what, "", detail);
+  forgetSiteSettings();
+  return c.json({ ok: true });
+});
+/** One group's own AI limit: as the site's (null), its own number, or the AI off (0). */
+groupRoutes.post("/all/:slug/ai-cap", async (c) => {
+  const { db, account } = await boss(c);
+  const g = await groupNamed(db, c.req.param("slug"));
+  const { cap } = await readJson(c.req.raw);
+  const own = cap === null ? null : readCap(cap, 0);
+  if (own === g.ai_cap) return c.json({ ok: true });
+  await db.prepare("UPDATE groups SET ai_cap = ? WHERE id = ?").bind(own, g.id).run();
+  const say = (n: number | null) => (n === null ? "跟全站一样" : n === 0 ? "关掉 AI" : `每天 ${n} 张`);
+  await log(db, account.email, "group_cap", g.name, `${say(g.ai_cap)} → ${say(own)}`);
+  forgetSiteSettings();
+  return c.json({ ok: true });
 });
 
 groupRoutes.get("/all", async (c) => {
@@ -262,6 +342,9 @@ groupRoutes.get("/all/:slug", async (c) => {
     helpers: f.helpers,
     activity: short.activity,
     figures,
+    // Its AI limit: its own (0 = off) or null as every group's, which is `siteCap`.
+    aiCap: g.ai_cap,
+    siteCap: siteAiCap(await allSiteSettings(db)),
     application: f.application && { id: f.application, at: f.decided_at, by: f.decided_by },
     stopped: g.suspended_at && { at: g.suspended_at, by: f.stopped_by, reason: f.suspended_reason },
     // What is said about a group is not for its own Owner, a 审核员 or not.

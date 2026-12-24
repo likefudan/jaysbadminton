@@ -1475,6 +1475,14 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "今天全站的 AI 辨識已經用完（每天最多 {n} 次），請手動填寫，明天再用",
     en: "The site has used up today's AI photo reads (at most {n} a day). Please fill it in by hand and try again tomorrow",
   },
+  "今天这个群的 AI 识别已经用完（每天最多 {n} 张），请手动填写，明天再用": {
+    tw: "今天這個群的 AI 辨識已經用完（每天最多 {n} 張），請手動填寫，明天再用",
+    en: "This group has used up today's AI photo reads (at most {n} a day). Please fill it in by hand and try again tomorrow",
+  },
+  "这个群的 AI 识别已经关闭，请手动填写": {
+    tw: "這個群的 AI 辨識已經關閉，請手動填寫",
+    en: "AI photo reading is off for this group. Please fill it in by hand",
+  },
   删除账号: { tw: "刪除帳號", en: "Delete account" },
   "确定删除账号？删除后不能恢复。": {
     tw: "確定刪除帳號？刪除後不能復原。",

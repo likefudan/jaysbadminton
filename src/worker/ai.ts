@@ -19,7 +19,8 @@ import {
 import { pacificToUtc, toPacific } from "../shared/time";
 import { getSettings } from "./db";
 import type { Env } from "./env";
-import { badRequest } from "./http";
+import { badRequest, HttpError } from "./http";
+import { aiSettingKey, siteAiCap } from "./siteSettings";
 
 /**
  * AI 模型 (Ke Li, 2026-10-27): 拍照登记 and the release notice's 发版说明 each use a model the Owner
@@ -49,17 +50,20 @@ export const AI_DEFAULTS: Record<AiUse, AiPicks> = {
 /** A deployment name as Azure allows it; anything else never reaches a URL or a request. */
 export const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/** Where a pick is kept in settings: the 首选 under the keys it had before there was a 备选. */
-export const aiSettingKey = (use: AiUse, slot: AiSlot, part: "provider" | "model" | "effort") =>
-  slot === "primary" ? `ai_${use}_${part}` : `ai_${use}_${slot}_${part}`;
 const key = aiSettingKey;
 
+/** On the website of all groups the 超级管理员 picks for every group (siteSettings.ts); else the group's own 设置. */
 export async function aiChoices(env: Env): Promise<Record<AiUse, AiPicks>> {
+  if (env.SITE_SETTINGS) return aiChoicesIn((await env.SITE_SETTINGS()).values);
   const parts = ["provider", "model", "effort"] as const;
-  const s = await getSettings(
-    env.DB,
-    AI_USES.flatMap((u) => AI_SLOTS.flatMap((slot) => parts.map((p) => key(u, slot, p)))),
+  return aiChoicesIn(
+    await getSettings(
+      env.DB,
+      AI_USES.flatMap((u) => AI_SLOTS.flatMap((slot) => parts.map((p) => key(u, slot, p)))),
+    ),
   );
+}
+export function aiChoicesIn(s: Record<string, string | undefined>): Record<AiUse, AiPicks> {
   const pick = (u: AiUse, slot: AiSlot): AiChoice => {
     const d = AI_DEFAULTS[u][slot];
     const provider = s[key(u, slot, "provider")] as AiProvider | undefined;
@@ -103,8 +107,48 @@ export async function claudeModels(env: Env): Promise<string[]> {
   return ids;
 }
 
-/** AI 每天上限 as set in 设置 (200 until changed). */
+/**
+ * The provider's lists for AI 模型's menu: what is deployed on Azure and what Claude Platform offers right
+ * now. `ready` says the provider's key is set; one that doesn't answer is named in `failed` and the other
+ * still shows.
+ */
+export async function aiMenu(env: Env) {
+  const failed: string[] = [];
+  const list = async (name: string, ready: boolean, get: () => Promise<string[]>) => {
+    if (!ready) return [];
+    try {
+      return await get();
+    } catch (err) {
+      console.error(`ai models (${name}):`, err instanceof Error ? err.message : err);
+      failed.push(name);
+      return [];
+    }
+  };
+  const ready = !!env.AZURE_FOUNDRY_API_KEY;
+  const claudeReady = !!env.ANTHROPIC_API_KEY;
+  const [models, claude] = await Promise.all([
+    list("Azure", ready, () => azureDeployments(env)),
+    list("Claude Platform", claudeReady, () => claudeModels(env)),
+  ]);
+  // Every provider with a key failed: nothing to pick from.
+  if (failed.length && failed.length === Number(ready) + Number(claudeReady))
+    throw new HttpError(
+      502,
+      "ai_models_failed",
+      claudeReady ? "没有查到 AI 模型，请稍后再试" : "没有查到 Azure 上的模型，请稍后再试",
+    );
+  return { models, ready, claudeModels: claude, claudeReady, failed };
+}
+
+/**
+ * AI 每天上限. A group on the website of all groups: its own where the 超级管理员 gave it one (0 turns its AI
+ * off), else what every group gets. A website of its own: as set in its 设置 (200 until changed).
+ */
 export async function aiDailyCap(env: Env): Promise<number> {
+  if (env.SITE_SETTINGS) {
+    const site = await env.SITE_SETTINGS();
+    return site.aiCap ?? siteAiCap(site.values);
+  }
   const n = Number((await getSettings(env.DB, ["ai_daily_cap"])).ai_daily_cap);
   return Number.isInteger(n) && n >= 1 && n <= AI_DAILY_CAP_MAX ? n : AI_DAILY_CAP_DEFAULT;
 }
@@ -124,6 +168,9 @@ export async function aiDaily(env: Env, at = new Date()): Promise<AiDaily> {
 /** Before a photo goes to a model: refused once the site has used up the day (the form still works by hand). */
 export async function assertAiBudget(env: Env): Promise<void> {
   const { cap, used } = await aiDaily(env);
+  if (cap === 0) throw badRequest("这个群的 AI 识别已经关闭，请手动填写");
+  if (env.SITE_SETTINGS && used >= cap)
+    throw badRequest(`今天这个群的 AI 识别已经用完（每天最多 ${cap} 张），请手动填写，明天再用`);
   if (used >= cap) throw badRequest(`今天全站的 AI 识别已经用完（每天最多 ${cap} 次），请手动填写，明天再用`);
 }
 

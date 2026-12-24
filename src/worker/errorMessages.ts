@@ -502,6 +502,18 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "結算期限請填 1–{max} 小時",
     en: "Please enter a finalize deadline of 1–{max} hours",
   },
+  "AI 模型和上限由网站统一设置": {
+    tw: "AI 模型和上限由網站統一設定",
+    en: "The AI models and limit are set for the whole site",
+  },
+  "每月预算请填 1–{max} 的整数，或者留空": {
+    tw: "每月預算請填 1–{max} 的整數，或者留空",
+    en: "Please enter a whole number from 1 to {max} for the monthly budget, or leave it empty",
+  },
+  "AI 每天上限请填 {min}–{max}": {
+    tw: "AI 每天上限請填 {min}–{max}",
+    en: "Please enter an AI daily limit of {min}–{max}",
+  },
   "没有查到 AI 模型，请稍后再试": {
     tw: "沒有查到 AI 模型，請稍後再試",
     en: "No AI models were found. Please try again later.",

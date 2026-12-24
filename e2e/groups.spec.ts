@@ -236,13 +236,89 @@ test("signing in that failed comes back to 我的群 and says why", async ({ pag
 
 test("Rally's own tabs are opened afresh: on badminton.llmat.dev another site answers them", async ({ page }) => {
   await serve(page, null, true);
-  await page.goto("/groups");
-  await expect(page.getByText("SBBC 羽毛球")).toBeVisible();
   await page.route(/:\d+\/$/, (r) =>
     r.request().isNavigationRequest()
       ? r.fulfill({ contentType: "text/html; charset=utf-8", body: "<h1>总入口</h1>" })
       : r.fallback(),
   );
+  await page.goto("/groups/apply");
   await page.getByRole("navigation").getByRole("link", { name: "我的群" }).click();
   await expect(page.getByRole("heading", { name: "总入口" })).toBeVisible();
+});
+
+test("beside Rally there is no second 我的群: its first page is that", async ({ page }) => {
+  await serve(page, null, true);
+  await page.route(/:\d+\/$/, (r) =>
+    r.request().isNavigationRequest()
+      ? r.fulfill({ contentType: "text/html; charset=utf-8", body: "<h1>总入口</h1>" })
+      : r.fallback(),
+  );
+  await page.goto("/groups");
+  await expect(page.getByRole("heading", { name: "总入口" })).toBeVisible();
+});
+
+test("the super admin sets the AI's models and limit for every group, and one group's own", async ({ page }) => {
+  await serve(page, "super");
+  const choice = { provider: "azure", model: "claude-sonnet-5-5", effort: "low" };
+  const site = {
+    ai: { photo: { primary: choice, backup: choice }, notes: { primary: choice, backup: choice } },
+    cap: 30,
+    budget: null as number | null,
+    groups: 12,
+    own: 0,
+  };
+  const sent: Record<string, unknown>[] = [];
+  await page.route("**/api/groups/settings", (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: site });
+    sent.push(r.request().postDataJSON());
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/groups/settings/ai-models", (r) =>
+    r.fulfill({
+      json: { models: ["claude-sonnet-5-5"], ready: true, claudeModels: ["claude-fable-5-2"], claudeReady: true },
+    }),
+  );
+  await page.goto("/groups/manage");
+  await page.getByRole("link", { name: "全站设置" }).click();
+  await page.getByRole("link", { name: "AI 上限和预算" }).click();
+  await page.getByLabel("每个群每天最多识别几张照片").fill("0");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("alert")).toHaveText("每天上限请填 1–9999 的整数");
+  await page.getByLabel("每个群每天最多识别几张照片").fill("50");
+  await page.getByLabel("每月预算（美元）").fill("300");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
+  expect(sent).toEqual([{ cap: 50, budget: 300 }]);
+
+  // Only the pick that changed is sent. Another platform brings a model of its own.
+  await page.getByRole("link", { name: "全站设置" }).click();
+  await page.getByRole("link", { name: "AI 模型" }).click();
+  await page.getByLabel("拍照登记 首选 平台").selectOption("claude");
+  await expect(page.getByLabel("拍照登记 首选 模型")).toHaveValue("claude-fable-5-2");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
+  expect(sent[1]).toEqual({
+    ai: { photo: { primary: { provider: "claude", model: "claude-fable-5-2", effort: "low" } } },
+  });
+
+  const group = { slug: "sv-weekend", name: "Sunnyvale 周末羽毛球", aiCap: null as number | null, siteCap: 50 };
+  await page.route("**/api/groups/all/sv-weekend", (r) =>
+    r.fulfill({
+      json: {
+        ...group,
+        ...{ role: "super", color: "#6f9a7e", createdAt: application.appliedAt, owner: "Kevin", members: 12 },
+        ...{ helpers: 0, activity: "active", figures: FIGURES, application: null, stopped: null, notes: [] },
+      },
+    }),
+  );
+  await page.route("**/api/groups/all/sv-weekend/ai-cap", (r) => {
+    group.aiCap = r.request().postDataJSON().cap;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/groups/manage/groups/sv-weekend");
+  await page.getByRole("link", { name: "AI 上限 每天 50 张" }).click();
+  await page.getByRole("button", { name: "关掉 AI" }).click();
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("link", { name: "AI 上限 已关掉 AI" })).toBeVisible();
+  expect(group.aiCap).toBe(0);
 });

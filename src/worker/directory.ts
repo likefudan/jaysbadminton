@@ -59,6 +59,8 @@ export interface Group {
   old_host: string | null;
   /** 群概况 as its jobs last sent it (figures.ts); null until they first run. */
   figures: string | null;
+  /** Its own AI limit, photos a day: null as the site's, 0 with the AI off (siteSettings.ts). */
+  ai_cap: number | null;
 }
 
 /** The group that had this host as a website of its own. */
