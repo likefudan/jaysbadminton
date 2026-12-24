@@ -10,7 +10,8 @@ import { hmac, sha256 } from "./lib/crypto";
  *   when the object itself is lost. Files are deleted after 90 days (the bucket's lifecycle rule).
  *   They are encrypted with GROUP_BACKUP_KEY, which CI derives from the GitHub secret BACKUP_KEY;
  *   scripts/open-group-backup.mjs opens one without the Worker.
- * CI asks for a backup, a restore or the drill at /api/ops/groups, with a request signed by that key.
+ * CI asks for a backup, a restore, the drill or the check of all groups (groupCheck.ts) at
+ * /api/ops/groups, with a request signed by that key.
  */
 
 export type Value = string | number | null | { base64: string };
@@ -168,6 +169,11 @@ opsRoutes.post("/groups", async (c) => {
   if (!GROUP.test(group) || group === DRILL) return c.json({ error: "no such group" }, 400);
   const stub = stubOf(env, group);
   try {
+    // Every group at once (groupCheck.ts). Loaded here, as the directory's code needs this file.
+    if (ask.action === "check") {
+      const { checkGroups } = await import("./groupCheck");
+      return c.json(await checkGroups(env));
+    }
     if (ask.action === "drill") return c.json(await drill(env, group));
     if (ask.action === "backup") return c.json({ name: await stub.backup(group) });
     if (ask.action === "restore" && ask.name) {

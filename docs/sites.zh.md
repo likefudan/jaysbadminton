@@ -41,6 +41,7 @@
 - 它和「总入口」共用 `badminton.llmat.dev`。总入口（`ops/`）仍是这个域名的主人，这个 Worker 用路由排在它前面，只接 `/g/*`、`/groups*` 和自己需要的文件和接口（清单在 `scripts/site-config.mjs`），其余的照旧由总入口回答。
 - 从独立站点搬过来的群（Actions → Move group），旧网址会跳到新网址。Jay's 和 `sites.json` 里写了 `"keepsAddress": true` 的群，旧网址还能直接用：在 `<旧域名>/*` 加一条路由到这个 Worker，打开的是同一个群、同一份数据，旧的桌面图标、登录和推送都照常。发布时会保留这些路由（`scripts/worker-routes.mjs`），旧域名和旧 Worker 不要删。
 - 每个群的数据在自己的 Durable Object 里，群的名单（directory）也是。它们每周自己备份到 R2 的 `jaysbadminton-groups`；恢复用 Actions → Group backups（site 选 `groups`），不用发布网站的「恢复」。D1 里只有谁登录了。
+- 每次发布之后，以及每天一次（Actions → Group check），会把所有的群检查一遍：数据库有没有升级到这个版本、每周备份有没有按时做、定时任务（催款、截止、提醒）有没有在跑。有问题时开发者的 Telegram 群会收到是哪个群、什么问题。某个群升级失败时，这次发布会显示失败：别的群照常，这个群要修好才能打开。
 - 不发更新通知，因为网站本身没有群主。
 
 第一次发布之前：
