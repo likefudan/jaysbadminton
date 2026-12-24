@@ -7,7 +7,9 @@ import { sportUi } from "./sport";
  * browser's box as before. Resolves true on 确定; 取消, Esc and a tap outside are all a no.
  */
 export function ask(question: string): Promise<boolean> {
-  if (!sportUi()) return Promise.resolve(confirm(question));
+  // 管理 is in Rally's look, whichever the browser has (rally.css).
+  const rally = document.querySelector(".rl");
+  if (!sportUi() && !rally) return Promise.resolve(confirm(question));
   return new Promise((resolve) => {
     const before = document.activeElement as HTMLElement | null;
     const scrim = document.createElement("div");
@@ -48,7 +50,7 @@ export function ask(question: string): Promise<boolean> {
     addEventListener("keydown", onKey, true);
     card.append(text, row);
     scrim.append(card);
-    document.body.append(scrim);
+    (rally ?? document.body).append(scrim);
     yes.focus();
   });
 }

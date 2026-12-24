@@ -138,6 +138,24 @@ export interface Found {
   start: string | null;
   /** The website of all groups can open its pages signed in (index.ts /enter); an older release can't. */
   enter: boolean;
+  /** For the 超级管理员 and the 审核员: the 管理 tab, with how much waits for them. */
+  manage?: { waiting: number } | null;
+  /** Their application for a group of their own, until the group is made. */
+  application?: { name: string; status: "pending" | "approved" | "rejected" } | null;
+}
+
+/** What the website of all groups said about the account itself, taken apart with the same care. */
+export function readAccount(data: unknown): Pick<Found, "manage" | "application"> {
+  const { manage, application } = (data ?? {}) as {
+    manage?: { waiting?: unknown } | null;
+    application?: { name?: unknown; status?: unknown } | null;
+  };
+  const waiting = manage?.waiting;
+  const status = (["pending", "approved", "rejected"] as const).find((s) => s === application?.status);
+  return {
+    manage: manage ? { waiting: Number.isInteger(waiting) && (waiting as number) > 0 ? (waiting as number) : 0 } : null,
+    application: status && str(application?.name) ? { name: str(application?.name, 60), status } : null,
+  };
 }
 
 /**
@@ -154,6 +172,8 @@ export async function groupsOf(
   /** Signed in with an Apple ID in the app (app.ts): the sites find the member bound to it, and are
    *  not told an address (a site from before this would go by it, and refuses the question instead). */
   apple: string | null = null,
+  /** For 我的, which shows no groups: only the website of all groups is asked, about the account. */
+  brief = false,
 ): Promise<Found> {
   const signer = await importJWK(key.privateJwk, "ES256");
   const ask = async (site: Site, path: string): Promise<unknown> => {
@@ -180,14 +200,18 @@ export async function groupsOf(
     }
   };
   const [own, many] = await Promise.all([
-    Promise.all(hubSites(env, staff).map(async (s) => readAnswer(s, await ask(s, "/api/hub/me")))),
+    Promise.all((brief ? [] : hubSites(env, staff)).map(async (s) => readAnswer(s, await ask(s, "/api/hub/me")))),
     Promise.all(
-      groupSites(env, staff).map(async (s) => {
-        const answer = (await ask(s, "/api/hub/groups")) as { groups?: unknown; enter?: unknown } | null;
+      groupSites(env, staff && !brief).map(async (s) => {
+        const answer = (await ask(s, `/api/hub/groups${brief ? "?brief=1" : ""}`)) as {
+          groups?: unknown;
+          enter?: unknown;
+        } | null;
         const list = answer?.groups;
         return {
           site: s,
           enter: answer?.enter === true,
+          account: readAccount(answer),
           groups: Array.isArray(list) ? list.slice(0, 30).map((g) => readGroup(s, g)) : null,
         };
       }),
@@ -198,5 +222,6 @@ export async function groupsOf(
     groups: [...own, ...many.flatMap((m) => m.groups ?? [])].filter((g): g is Group => g !== null),
     start: open ? `https://${open.site.domain}/groups` : null,
     enter: !!open?.enter,
+    ...open?.account,
   };
 }

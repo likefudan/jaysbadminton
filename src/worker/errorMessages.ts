@@ -554,6 +554,15 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "現在等待審核的申請太多了，請過幾天再試",
     en: "Too many applications are waiting right now. Please try again in a few days.",
   },
+  // 管理 (manage.ts)
+  "最多写 {n} 个字": { tw: "最多寫 {n} 個字", en: "At most {n} characters" },
+  请写一下原因: { tw: "請寫一下原因", en: "Please say why" },
+  请写点什么: { tw: "請寫點什麼", en: "Please write something" },
+  找不到这个申请: { tw: "找不到這個申請", en: "No such application" },
+  "这条标记已经处理过了，请刷新页面": {
+    tw: "這條標記已經處理過了，請重新整理頁面",
+    en: "This flag has already been handled. Refresh the page.",
+  },
   "这个申请已经处理过了，请刷新页面": {
     tw: "這個申請已經處理過了，請重新整理頁面",
     en: "This application has already been decided. Refresh the page.",

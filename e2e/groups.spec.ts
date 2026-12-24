@@ -30,33 +30,37 @@ async function serve(page: Page, role: string | null) {
     state.application = { ...application };
     return r.fulfill({ json: state.application });
   });
-  await page.route("**/api/groups/applications?status=*", (r) => {
+  await page.route("**/api/groups/manage", (r) =>
+    r.fulfill({
+      json: {
+        role,
+        rally: true,
+        pending: state.application?.status === "pending" ? 1 : 0,
+        oldest: state.application?.appliedAt ?? null,
+        decided: 0,
+        groups: 1,
+        ...(role === "super" && { stopped: 0, members: 12, reviewers: state.reviewers.length, flags: [] }),
+      },
+    }),
+  );
+  await page.route("**/api/groups/applications", (r) => {
     const a = state.application;
-    const shown = a && r.request().url().endsWith(`=${a.status}`);
-    const by = a?.status === "pending" ? null : "boss@example.com";
-    return r.fulfill({
-      json: shown
-        ? [
-            {
-              ...a,
-              name: "Kevin",
-              email: "kevin@example.com",
-              decidedAt: by && a.appliedAt,
-              decidedBy: by,
-              mine: false,
-            },
-          ]
-        : [],
-    });
+    return r.fulfill({ json: a?.status === "pending" ? [{ ...a, name: "Kevin", mine: false }] : [] });
+  });
+  await page.route("**/api/groups/applications/decided", (r) => {
+    const a = state.application;
+    const done = { ...a, name: "Kevin", decidedAt: a?.appliedAt, decidedBy: "Ke", note: null, slug: null };
+    return r.fulfill({ json: a && a.status !== "pending" ? [done] : [] });
   });
   await page.route("**/api/groups/applications/1/approve", (r) => {
     state.application!.status = "approved";
     return r.fulfill({ json: state.application });
   });
-  await page.route("**/api/groups/reviewers", (r) => r.fulfill({ json: state.reviewers }));
+  const reviewers = () => state.reviewers.map((email) => ({ email, name: email.split("@")[0], decided: 0 }));
+  await page.route("**/api/groups/reviewers", (r) => r.fulfill({ json: reviewers() }));
   await page.route("**/api/groups/reviewers/add", (r) => {
     state.reviewers.push(r.request().postDataJSON().email);
-    return r.fulfill({ json: state.reviewers });
+    return r.fulfill({ json: reviewers() });
   });
   return state;
 }
@@ -78,22 +82,43 @@ test("someone applies to start a group and sees it waiting", async ({ page }) =>
   expect(state.sent).toMatchObject({ size: "10-30", agreed: true, groupName: application.groupName });
 });
 
-test("the super admin approves it and names a reviewer", async ({ page }) => {
+test("the super admin approves it in 管理 and names a reviewer", async ({ page }) => {
   const state = await serve(page, "super");
   state.application = { ...application };
   await page.goto("/groups");
-  await page.getByRole("link", { name: /建群申请.*1 个待审核/ }).click();
+  await page.getByRole("link", { name: /管理.*1 件要处理/ }).click();
+  await page
+    .getByRole("link", { name: /建群申请/ })
+    .first()
+    .click();
   await expect(page.getByRole("heading", { name: application.groupName })).toBeVisible();
   await page.getByRole("button", { name: "通过", exact: true }).click();
+  await page.getByRole("button", { name: "确定" }).click();
   await expect(page.getByText("没有申请")).toBeVisible();
-  await page.getByRole("button", { name: "已通过" }).click();
-  await expect(page.getByText("boss@example.com 在")).toBeVisible();
+  await page.getByRole("link", { name: "审核过的" }).click();
+  await expect(page.getByText(/Kevin · .* 由 Ke 通过/)).toBeVisible();
+  await expect(page.getByText("还没建群")).toBeVisible();
 
+  // An address from before 管理 leads there.
   await page.goto("/groups/reviewers");
-  await page.getByLabel("加一位审核员").fill("lily@example.com");
+  await expect(page).toHaveURL(/\/groups\/manage\/reviewers$/);
+  await page.getByLabel("Google 邮箱").fill("lily@example.com");
   await page.getByRole("button", { name: "添加", exact: true }).click();
   await expect(page.getByText("lily@example.com")).toBeVisible();
   await expect(page.getByRole("button", { name: "移除" })).toBeVisible();
+});
+
+test("管理 is closed to everyone else, and asks to sign in first", async ({ page }) => {
+  let answer = { status: 403, json: { error: { code: "forbidden", message: "你没有审核的权限" } } };
+  await page.route("**/api/groups/manage", (r) => r.fulfill(answer));
+  await page.goto("/groups/manage");
+  await expect(page.getByText("这里只有超级管理员和审核员能看。")).toBeVisible();
+  answer = { status: 401, json: { error: { code: "login_required", message: "请先用 Google 登录" } } };
+  await page.goto("/groups/manage/applications/1");
+  await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveAttribute(
+    "href",
+    "/api/auth/google?next=/groups/manage/applications/1",
+  );
 });
 
 test("an approved applicant makes the group in two steps and gets its invitation", async ({ page }) => {
@@ -132,33 +157,60 @@ test("an approved applicant makes the group in two steps and gets its invitation
   expect(sent).toMatchObject({ slug: "sv-weekend", theme: "minimal-forest", approval: true, username: "Kevin" });
 });
 
-test("the super admin stops a group, after being asked", async ({ page }) => {
+test("the super admin finds a group, stops it with a reason, and opens it again", async ({ page }) => {
   await serve(page, "super");
-  let stopped = false;
+  let stopped: object | null = null;
+  const group = {
+    slug: "sv-weekend",
+    name: application.groupName,
+    color: "#6f9a7e",
+    owner: "Kevin",
+    ownerEmail: "kevin@example.com",
+    members: 12,
+    createdAt: application.appliedAt,
+  };
   await page.route("**/api/groups/all", (r) =>
     r.fulfill({
       json: [
-        {
-          slug: "sv-weekend",
-          name: application.groupName,
-          owner: "Kevin",
-          ownerEmail: "kevin@example.com",
-          members: 12,
-          createdAt: application.appliedAt,
-          stopped,
-        },
+        { ...group, place: "Sunnyvale", stopped: !!stopped },
+        ...Array.from({ length: 25 }, (_, i) => ({
+          ...group,
+          slug: `g-${i}`,
+          name: `别的群 ${i}`,
+          place: "Fremont",
+          stopped: false,
+        })),
       ],
     }),
   );
+  await page.route("**/api/groups/all/sv-weekend", (r) =>
+    r.fulfill({ json: { ...group, role: "super", helpers: 2, application: null, stopped, notes: [] } }),
+  );
+  let reason = "";
   await page.route("**/api/groups/all/sv-weekend/stop", (r) => {
-    stopped = true;
+    reason = r.request().postDataJSON().reason;
+    stopped = { at: application.appliedAt, by: "Ke", reason };
     return r.fulfill({ json: { ok: true } });
   });
-  page.on("dialog", (d) => void d.accept());
-  await page.goto("/groups");
+  await page.route("**/api/groups/all/sv-weekend/resume", (r) => {
+    stopped = null;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/groups/manage");
   await page.getByRole("link", { name: "所有的群" }).click();
-  await page.getByRole("button", { name: "停用" }).click();
-  await expect(page.getByRole("button", { name: "恢复" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "再看 6 个" })).toBeVisible();
+  await page.getByRole("searchbox").fill("sunnyvale kevin");
+  await expect(page.getByText("找到 1 个群")).toBeVisible();
+  await page.getByRole("link", { name: application.groupName }).click();
+  await page.getByRole("link", { name: "停用这个群" }).click();
+  await expect(page.getByRole("button", { name: "停用这个群" })).toBeDisabled();
+  await page.getByLabel("原因（会告诉群主）").fill("三个月没有活动");
+  await page.getByRole("button", { name: "停用这个群" }).click();
+  await expect(page.getByText(/由 Ke 停用 · 三个月没有活动/)).toBeVisible();
+  expect(reason).toBe("三个月没有活动");
+  await page.getByRole("button", { name: "恢复这个群" }).click();
+  await page.getByRole("button", { name: "确定" }).click();
+  await expect(page.getByRole("link", { name: "停用这个群" })).toBeVisible();
 });
 
 test("signing in that failed comes back to 我的群 and says why", async ({ page }) => {

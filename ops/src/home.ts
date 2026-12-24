@@ -1,9 +1,10 @@
 // Rally, the 总入口's own pages (hub.ts), in the app's look (运动风, as the app's 「我的群」 tiles; Ke Li
 // 2026-12-24): a tab bar at the bottom with 我的群 (the groups as tiles), 活动 (coming events of all of
-// them) and 我的 (language, light/dark, the account and signing out). The Release Service is not
-// reached from here: it has its own address. Drawn by the server, no script: everything a site said
+// them) and 我的 (a group of one's own, language, light/dark, the account and signing out). 管理, for
+// the 超级管理员 and the 审核员 only, is the website of all groups' (src/web/pages/Manage.tsx), in the
+// same look. The Release Service is not reached from here: it has its own address. Drawn by the server, no script: everything a site said
 // is escaped, and links go only to the known sites' own addresses.
-import type { Group, HubEvent } from "./hub";
+import type { Found, Group, HubEvent } from "./hub";
 import { LANGS, type Lang, tr } from "./i18n";
 import { esc, MARK } from "./page";
 
@@ -48,6 +49,9 @@ const ICONS: Record<Tab, string> = {
   me: `<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.3-3.7 4.2-5.5 7.5-5.5s6.2 1.8 7.5 5.5"/>`,
 };
 
+/** Also in src/web/pages/Manage.tsx, which draws the same bar. */
+const MANAGE_ICON = `<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>`;
+
 /** 周三, Wed: the event's own day, whatever the reader's time zone. */
 function weekday(lang: Lang, date: string): string {
   return new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
@@ -63,15 +67,30 @@ const money = (cents: number) => (cents / 100).toFixed(2);
 const initial = (s: string) => esc(Array.from(s.trim())[0]?.toUpperCase() ?? "?");
 
 /** Every Rally page: the big title, the page, and the tab bar (none before signing in). */
-function frame(o: { lang: Lang; mode: Mode; title: string; tab: Tab | null; body: string }): string {
+function frame(o: {
+  lang: Lang;
+  mode: Mode;
+  title: string;
+  tab: Tab | null;
+  body: string;
+  /** The 管理 tab, for those who have it. */
+  manage?: { href: string; waiting: number } | null;
+}): string {
   const t = (key: string) => tr(o.lang, key);
+  const icon = (paths: string) =>
+    `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const manage = o.manage
+    ? `<a href="${o.manage.href}">${icon(MANAGE_ICON)}<span>${t("管理")}</span>${
+        o.manage.waiting ? `<i class="dotn">${Math.min(o.manage.waiting, 99)}</i>` : ""
+      }</a>`
+    : "";
   const tabs = o.tab
-    ? `<nav class="tabs" aria-label="${esc(t("主导航"))}">${(Object.keys(TAB_PATH) as Tab[])
+    ? `<nav class="tabs${manage ? " four" : ""}" aria-label="${esc(t("主导航"))}">${(Object.keys(TAB_PATH) as Tab[])
         .map(
           (k) =>
-            `<a href="${TAB_PATH[k]}"${k === o.tab ? ' class="on" aria-current="page"' : ""}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg><span>${t(TAB_NAME[k])}</span></a>`,
+            `<a href="${TAB_PATH[k]}"${k === o.tab ? ' class="on" aria-current="page"' : ""}>${icon(ICONS[k])}<span>${t(TAB_NAME[k])}</span></a>`,
         )
-        .join("")}</nav>`
+        .join("")}${manage}</nav>`
     : "";
   return `<!doctype html><html lang="${o.lang}"${o.mode === "auto" ? "" : ` data-mode="${o.mode}"`}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -89,6 +108,8 @@ export function homePage(o: {
   groups: Group[];
   /** Where one can apply for a group of one's own; null until that website is there. */
   start: string | null;
+  manage?: Found["manage"];
+  application?: Found["application"];
   problem: string | null;
   error: string | null;
   /** The main site, whose 隐私政策 and 使用条款 cover this page too. */
@@ -103,7 +124,14 @@ export function homePage(o: {
   const t = (key: string, vars?: Record<string, string | number>) => tr(o.lang, key, vars);
   const legal = `<p class="legal"><a href="https://${o.legal}/privacy">${t("隐私政策")}</a> · <a href="https://${o.legal}/terms">${t("使用条款")}</a></p>`;
   const page = (title: string, tab: Tab | null, body: string) =>
-    frame({ lang: o.lang, mode: o.mode, title, tab, body });
+    frame({
+      lang: o.lang,
+      mode: o.mode,
+      title,
+      tab,
+      body,
+      manage: o.manage && o.start ? { href: at(`${o.start}/manage`), waiting: o.manage.waiting } : null,
+    });
 
   // Before signing in, as the app's login: Rally on its colour, and one way in.
   const welcome = (inner: string) =>
@@ -129,19 +157,45 @@ export function homePage(o: {
     const check = `<svg class="tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
     const choice = (href: string, label: string, on: boolean, lang?: string) =>
       `<a class="row" href="${href}"${lang ? ` lang="${lang}"` : ""}${on ? ' aria-current="true"' : ""}><span>${label}</span>${on ? check : ""}</a>`;
-    const start = o.start
-      ? `<p class="sect">${t("组织打球")}</p><div class="list"><a class="row" href="${at(o.start)}"><span><b>${t(
-          "申请创建群",
-        )}</b><small>${t("想自己组织打球？申请通过后就可以建自己的群。")}</small></span><i class="chev">›</i></a></div>`
-      : "";
+    // One at a time: waiting, or approved with the group not made yet; refused, one may apply again.
+    const a = o.application;
+    const own = (to: string, title: string, sub: string, end: string) =>
+      `<p class="sect">${t("我要建群")}</p><div class="list"><a class="row" href="${at(o.start + to)}"><span><b>${esc(
+        title,
+      )}</b><small>${esc(sub)}</small></span>${end}</a></div>`;
+    const chev = `<i class="chev">›</i>`;
+    const start = !o.start
+      ? ""
+      : a?.status === "approved"
+        ? own("/create", a.name, t("申请已通过，现在可以建群"), `<span class="do">${t("去建群")}</span>`)
+        : a?.status === "pending"
+          ? own("", a.name, t("申请审核中，有结果会发邮件告诉你"), chev)
+          : own(
+              "/apply",
+              t("申请创建群"),
+              a
+                ? t("「{name}」没有通过，可以修改以后再申请", { name: a.name })
+                : t("想自己组织打球？申请通过后就可以建自己的群。"),
+              chev,
+            );
+    // Opened by a tap, no script: what is chosen now, and the choices under it.
+    const setting = (label: string, now: string, choices: string) =>
+      `<details><summary class="row"><span>${label}</span><span class="now">${now}<i class="chev">›</i></span></summary>${choices}</details>`;
     return page(
       t("我的"),
       "me",
       `<main class="wrap">${head(t("我的"))}
 <div class="me"><span class="face">${initial(o.email)}</span><span class="who"><b>${esc(o.email)}</b><small>${t("Google 账号")}</small></span></div>
-<p class="sect">${t("语言")}</p><div class="list">${LANGS.map((l) => choice(`/lang/${l.id}`, l.name, l.id === o.lang, l.id)).join("")}</div>
-<p class="sect">${t("外观")}</p><div class="list">${MODES.map((m) => choice(`/mode/${m}`, t(MODE_NAME[m]), m === o.mode)).join("")}</div>
-${start}<p class="sect">${t("账号")}</p><div class="list"><form method="post" action="/logout"><button class="row out">${t("退出登录")}</button></form></div>
+${start}<p class="sect">${t("设置")}</p><div class="list">${setting(
+        t("语言"),
+        LANGS.find((l) => l.id === o.lang)?.name ?? "",
+        LANGS.map((l) => choice(`/lang/${l.id}`, l.name, l.id === o.lang, l.id)).join(""),
+      )}${setting(
+        t("外观"),
+        t(MODE_NAME[o.mode]),
+        MODES.map((m) => choice(`/mode/${m}`, t(MODE_NAME[m]), m === o.mode)).join(""),
+      )}</div>
+<p class="sect">${t("账号")}</p><div class="list"><form method="post" action="/logout"><button class="row out">${t("退出登录")}</button></form></div>
 ${legal}</main>`,
     );
   }

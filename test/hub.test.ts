@@ -105,6 +105,20 @@ describe("what the website of all groups tells the 总入口", () => {
     expect((await groups(apple)).data.groups).toMatchObject([{ slug: "hub-north" }]);
     expect((await groups(await question("nobody@x.co"))).data.groups).toEqual([]);
     expect((await groups(null)).status).toBe(401);
+
+    // 管理 for the two roles, and one's own application until the group is made.
+    const boss = { ...withHub, SUPER_ADMIN_EMAIL: "boss@x.co" };
+    expect((await groups(await question("nobody@x.co"), boss)).data).not.toHaveProperty("manage");
+    const nora = await accountFor(db, { provider: "google", sub: "g-nora", email: "nora@x.co", name: "Nora" });
+    const { id } = await apply(db, nora.id, { groupName: "Nora 的群", place: "x", size: "10-30", intro: "x" });
+    expect((await groups(await question("boss@x.co"), boss)).data.manage).toEqual({ role: "super", waiting: 1 });
+    const mine = await groups(await question("nora@x.co", { claims: { sub: "g-nora" } }), boss);
+    expect(mine.data).toMatchObject({ groups: [], application: { name: "Nora 的群", status: "pending" } });
+    await decide(db, id, false, "boss@x.co");
+    const brief = await groups(await question("boss@x.co"), boss, "/api/hub/groups?brief=1");
+    expect(brief.data).toEqual({ groups: [], manage: { role: "super", waiting: 0 } });
+    // An Apple ID's address names nobody.
+    expect((await groups(apple, boss)).data).not.toHaveProperty("manage");
     // Not on a group's own website, nor from inside one group.
     expect((await groups(await question("alice@x.co"), { ...withHub, DIRECTORY: undefined })).status).toBe(404);
     expect((await groups(await question("alice@x.co"), withHub, "/g/hub-north/api/hub/groups")).status).toBe(404);

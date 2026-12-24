@@ -351,9 +351,10 @@ export default {
     const html = (body: string) => respond(body, { type: "text/html; charset=utf-8" });
     // From the home page into a group at this same address, signed in there as the same account.
     if (path === "/enter" && !here.release) {
-      const to = /^(\/g\/[a-z0-9-]{1,40})?(\/(?:me|groups|admin\/google|e\/[\w-]+))$/.exec(
-        url.searchParams.get("to") ?? "",
-      );
+      const to =
+        /^(\/g\/[a-z0-9-]{1,40})?(\/(?:me|groups(?:\/(?:apply|create|manage))?|admin\/google|e\/[\w-]+))$/.exec(
+          url.searchParams.get("to") ?? "",
+        );
       if (!to) return redirect("/");
       const [, group = "", next] = to;
       const [sub, email] = ((await unsign(env.OPS_SESSION_KEY ?? "", readCookie(req, ACCOUNT))) ?? "").split(" ");
@@ -377,11 +378,7 @@ export default {
     const tab = Object.hasOwn(TAB_OF, path) ? TAB_OF[path] : undefined;
     if (tab && !here.release) {
       let found: Awaited<ReturnType<typeof groupsOf>> = { groups: [], start: null, enter: false };
-      // 我的 asks no group anything: only where one applies for a group of one's own.
-      const all = sites(env).find((s) => s.groups);
-      if (me && tab === "me" && all)
-        found = { groups: [], start: `https://${all.domain}/groups`, enter: `https://${all.domain}` === here.origin };
-      else if (me)
+      if (me)
         try {
           // Signed in before this cookie existed: by email until the next sign-in.
           const [sub, mail] = ((await unsign(env.OPS_SESSION_KEY!, readCookie(req, ACCOUNT))) ?? "").split(" ");
@@ -391,6 +388,8 @@ export default {
             me.email,
             me.role !== null,
             sub && mail === me.email ? sub : null,
+            null,
+            tab === "me",
           );
         } catch (err) {
           console.error("ops: groups failed:", err);

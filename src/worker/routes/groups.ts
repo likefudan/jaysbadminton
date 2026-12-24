@@ -20,21 +20,39 @@ import {
   suspendGroup,
 } from "../directory";
 import type { Env } from "../env";
+import { besideHub } from "../groupEnv";
 import { googleSessionMember, requireSameOrigin } from "../googleAuth";
 import { badRequest, HttpError, readJson, str } from "../http";
+import {
+  addNote,
+  applicationDetail,
+  decidedApplications,
+  groupColor,
+  groupDetail,
+  groupNamed,
+  handleNote,
+  log,
+  logged,
+  type ManageRole,
+  manageRole,
+  noteText,
+  overview,
+  reviewerList,
+  superAdmin,
+  waitingFor,
+} from "../manage";
 import { makeGroup } from "../newGroup";
 
 /*
  * 我的群, 申请创建群 and its 审批 (Ke Li 2026-12-23), on the website that will hold every group: the
  * test site and badminton.llmat.dev, as nothing else has the directory (404 there). Signed in as on the rest of the site.
- * Two roles above the groups, both by Google email: the 超级管理员 decides applications and names the
- * 审核员, who only decide applications (not their own) and see nothing inside any group.
+ * Two roles above the groups, both by Google email, who work in 管理 (manage.ts): the 超级管理员
+ * decides applications, stops groups and names the 审核员. A 审核员 decides applications (not their
+ * own), sees each group's figures (Ke Li 2026-12-24) and flags one for the 超级管理员. Neither sees
+ * the members or the money of a group here.
  */
 
 type C = Context<{ Bindings: Env }>;
-type Reviewing = "super" | "reviewer" | null;
-
-const superAdmin = (env: Env) => env.SUPER_ADMIN_EMAIL?.trim().toLowerCase() || null;
 
 /** Who is signed in, and what they may do. An Apple account's email names nobody: roles go by Google's. */
 async function who(c: C) {
@@ -48,11 +66,7 @@ async function who(c: C) {
     email: session.email,
     name: member?.username ?? session.email.split("@")[0]!,
   });
-  let role: Reviewing = null;
-  if (!apple) {
-    if (account.email === superAdmin(c.env)) role = "super";
-    else if ((await reviewers(db)).includes(account.email)) role = "reviewer";
-  }
+  const role: ManageRole = apple ? null : await manageRole(c.env, db, account.email);
   return { db, account, role };
 }
 
@@ -75,7 +89,7 @@ const later = (c: C, work: Promise<unknown>) => c.executionCtx.waitUntil(work.ca
 async function tellReviewers(env: Env, db: D1Database, a: Application, from: Account) {
   const all = new Set([superAdmin(env), ...(await reviewers(db))]);
   all.delete(from.email);
-  const text = `${from.name}（${from.email}）申请创建群：\n\n群名称：${a.group_name}\n在哪里打球：${a.place}\n大概人数：${a.size}\n介绍：${a.intro}\n\n去审核：\n${site(env, "/groups/review")}`;
+  const text = `${from.name}（${from.email}）申请创建群：\n\n群名称：${a.group_name}\n在哪里打球：${a.place}\n大概人数：${a.size}\n介绍：${a.intro}\n\n去审核：\n${site(env, `/groups/manage/applications/${a.id}`)}`;
   await Promise.all(
     [...all].map(
       (to, i) =>
@@ -88,13 +102,28 @@ async function tellApplicant(env: Env, db: D1Database, a: Application) {
   const to = await db.prepare("SELECT email FROM accounts WHERE id = ?").bind(a.account_id).first<string>("email");
   if (!to) return;
   const yes = a.status === "approved";
+  const said = a.decision_note ? `\n\n审核的人说：${a.decision_note}` : "";
   await sendEmail(env, {
     to,
     subject: yes ? "你的建群申请通过了" : "你的建群申请没有通过",
     text: yes
-      ? `你申请创建的「${a.group_name}」通过了，现在可以去建群：\n${site(env, "/groups/create")}`
-      : `你申请创建的「${a.group_name}」没有通过。可以修改以后再申请一次。\n${site(env, "/groups")}`,
+      ? `你申请创建的「${a.group_name}」通过了，现在可以去建群：\n${site(env, "/groups/create")}${said}`
+      : `你申请创建的「${a.group_name}」没有通过。可以修改以后再申请一次。\n${site(env, "/groups")}${said}`,
     key: `group-decision/${a.id}`,
+  });
+}
+
+/** To the Owner of a group that was stopped or opened again. */
+async function tellOwner(env: Env, db: D1Database, slug: string, stopped: boolean, reason: string | null) {
+  const { group, facts } = await groupDetail(db, slug);
+  if (!facts.owner_email) return;
+  await sendEmail(env, {
+    to: facts.owner_email,
+    subject: stopped ? `「${group.name}」已停用` : `「${group.name}」已恢复`,
+    text: stopped
+      ? `网站停用了「${group.name}」${reason ? `，原因：${reason}` : "。"}\n\n群里的人暂时打不开它，资料都留着，可以恢复。有疑问请联系网站维护者。`
+      : `「${group.name}」已经恢复，可以照常使用：\n${site(env, `/g/${group.slug}/me`)}`,
+    key: `group-stop/${group.id}/${stopped ? "stop" : "resume"}/${Date.now()}`,
   });
 }
 
@@ -121,7 +150,7 @@ groupRoutes.get("/", async (c) => {
   const [groups, application, waiting] = await Promise.all([
     groupsOf(db, account.id),
     lastApplication(db, account.id),
-    role ? applications(db, "pending") : [],
+    waitingFor(db, role),
   ]);
   return c.json({
     email: account.email,
@@ -135,7 +164,7 @@ groupRoutes.get("/", async (c) => {
       stopped: !!g.suspended_at,
     })),
     application: application && shown(application),
-    waiting: waiting.length,
+    waiting,
   });
 });
 
@@ -162,41 +191,130 @@ groupRoutes.post("/create", async (c) => {
   return c.json({ slug: group.slug, name: group.name });
 });
 
+/** 管理's first page. The figures of the whole site are the 超级管理员's. */
+groupRoutes.get("/manage", async (c) => {
+  const { db, account, role } = await reviewer(c);
+  const { pending, oldest, decided, groups, stopped, members, reviewers: n, flags } = await overview(db, account.email);
+  return c.json({
+    role,
+    // Rally's other tabs are at this address too; the test site has only its own pages.
+    rally: besideHub(c.env),
+    pending,
+    oldest,
+    decided,
+    groups,
+    ...(role === "super" && { stopped, members, reviewers: n, flags }),
+  });
+});
+
 groupRoutes.get("/all", async (c) => {
-  const list = await allGroups((await boss(c)).db);
+  const { db, role } = await reviewer(c);
+  const list = await allGroups(db);
   return c.json(
     list.map((g) => ({
       slug: g.slug,
       name: g.name,
+      color: groupColor(g),
+      place: g.place,
       owner: g.owner,
-      ownerEmail: g.owner_email,
+      ...(role === "super" && { ownerEmail: g.owner_email }),
       members: g.members,
       createdAt: g.created_at,
       stopped: !!g.suspended_at,
     })),
   );
 });
+groupRoutes.get("/all/:slug", async (c) => {
+  const { db, account, role } = await reviewer(c);
+  const { group: g, facts: f, notes } = await groupDetail(db, c.req.param("slug"));
+  return c.json({
+    role,
+    slug: g.slug,
+    name: g.name,
+    color: groupColor(g),
+    createdAt: g.created_at,
+    owner: f.owner,
+    ...(role === "super" && { ownerEmail: f.owner_email }),
+    members: f.members,
+    helpers: f.helpers,
+    application: f.application && { id: f.application, at: f.decided_at, by: f.decided_by },
+    stopped: g.suspended_at && { at: g.suspended_at, by: f.stopped_by, reason: f.suspended_reason },
+    // What is said about a group is not for its own Owner, a 审核员 or not.
+    notes: (role === "super" || g.owner_id !== account.id ? notes : []).map((n) => ({
+      id: n.id,
+      by: n.by,
+      text: n.text,
+      at: n.at,
+      flagged: !!n.flagged,
+      handled: !!n.handled_at,
+    })),
+  });
+});
 groupRoutes.post("/all/:slug/:what{stop|resume}", async (c) => {
-  const { db } = await boss(c);
-  await suspendGroup(db, c.req.param("slug"), c.req.param("what") === "stop");
+  const { db, account } = await boss(c);
+  const g = await groupNamed(db, c.req.param("slug"));
+  const stop = c.req.param("what") === "stop";
+  if (stop === !!g.suspended_at) return c.json({ ok: true }); // in another tab already
+  const reason = stop ? noteText((await readJson(c.req.raw)).reason) : null;
+  if (stop && !reason) throw badRequest("请写一下原因");
+  await suspendGroup(db, g.slug, stop, account.email, reason);
+  await log(db, account.email, stop ? "stop" : "resume", g.name, reason);
+  later(c, tellOwner(c.env, db, g.slug, stop, reason));
   return c.json({ ok: true });
 });
+groupRoutes.post("/all/:slug/note", async (c) => {
+  const { db, account } = await reviewer(c);
+  const body = await readJson(c.req.raw);
+  await addNote(db, await groupNamed(db, c.req.param("slug")), account.email, body.text, body.flagged === true);
+  return c.json({ ok: true });
+});
+groupRoutes.post("/notes/:id/handled", async (c) => {
+  const { db, account } = await boss(c);
+  await handleNote(db, Number(c.req.param("id")), account.email);
+  return c.json({ ok: true });
+});
+groupRoutes.get("/log", async (c) => c.json(await logged((await boss(c)).db)));
 
 groupRoutes.get("/applications", async (c) => {
   const { db, account, role } = await reviewer(c);
-  const asked = c.req.query("status");
-  const status = asked === "approved" || asked === "rejected" ? asked : "pending";
-  const list = await applications(db, status);
+  const list = await applications(db, "pending");
+  return c.json(
+    list.map((a) => ({ ...shown(a), name: a.name, mine: role !== "super" && a.account_id === account.id })),
+  );
+});
+/** Those decided already; ?by=me: by who asks. */
+groupRoutes.get("/applications/decided", async (c) => {
+  const { db, account } = await reviewer(c);
+  const list = await decidedApplications(db, c.req.query("by") === "me" ? account.email : null);
   return c.json(
     list.map((a) => ({
-      ...shown(a),
+      id: a.id,
+      groupName: a.group_name,
+      status: a.status,
       name: a.name,
-      email: a.email,
       decidedAt: a.decided_at,
-      decidedBy: a.decided_by,
-      mine: role !== "super" && a.account_id === account.id,
+      decidedBy: a.decider,
+      note: a.decision_note,
+      slug: a.slug,
     })),
   );
+});
+
+groupRoutes.get("/applications/:id{[0-9]+}", async (c) => {
+  const { db, account, role } = await reviewer(c);
+  const a = await applicationDetail(db, Number(c.req.param("id")));
+  return c.json({
+    ...shown(a),
+    name: a.name,
+    // Once decided it is an Owner's address, which is the 超级管理员's to see.
+    ...((role === "super" || a.status === "pending") && { email: a.email }),
+    decidedAt: a.decided_at,
+    decidedBy: a.decider,
+    note: a.decision_note,
+    slug: a.slug,
+    mine: role !== "super" && a.account_id === account.id,
+    applicant: { since: a.since, joined: a.joined, owns: a.owns, before: a.before, refused: a.refused },
+  });
 });
 
 groupRoutes.post("/applications/:id/:decision{approve|reject}", async (c) => {
@@ -209,19 +327,23 @@ groupRoutes.post("/applications/:id/:decision{approve|reject}", async (c) => {
       .first();
     if (own) throw new HttpError(403, "own_application", "不能审核自己的申请，请等其他人处理");
   }
-  const done = await decide(db, id, c.req.param("decision") === "approve", account.email);
+  const yes = c.req.param("decision") === "approve";
+  const note = noteText((await readJson(c.req.raw)).note);
+  const done = await decide(db, id, yes, account.email, note);
+  await log(db, account.email, yes ? "approve" : "reject", done.group_name, note);
   later(c, tellApplicant(c.env, db, done));
   return c.json(shown(done));
 });
 
-groupRoutes.get("/reviewers", async (c) => c.json(await reviewers((await boss(c)).db)));
-groupRoutes.post("/reviewers/add", async (c) => {
-  const { db } = await boss(c);
-  await addReviewer(db, (await readJson(c.req.raw)).email);
-  return c.json(await reviewers(db));
-});
-groupRoutes.post("/reviewers/remove", async (c) => {
-  const { db } = await boss(c);
-  await removeReviewer(db, str((await readJson(c.req.raw)).email));
-  return c.json(await reviewers(db));
+groupRoutes.get("/reviewers", async (c) => c.json(await reviewerList((await boss(c)).db)));
+groupRoutes.post("/reviewers/:what{add|remove}", async (c) => {
+  const { db, account } = await boss(c);
+  const email = str((await readJson(c.req.raw)).email)
+    .trim()
+    .toLowerCase();
+  const add = c.req.param("what") === "add";
+  if (add === (await reviewers(db)).includes(email)) return c.json(await reviewerList(db)); // so already
+  await (add ? addReviewer(db, email) : removeReviewer(db, email));
+  await log(db, account.email, add ? "add_reviewer" : "remove_reviewer", email);
+  return c.json(await reviewerList(db));
 });
