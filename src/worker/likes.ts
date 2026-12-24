@@ -16,7 +16,7 @@ import type { MemberRow } from "./members";
  */
 
 /** Who played, for a registration `r` and its member `m`: on the list themselves, not marked absent, an active member. */
-const PLAYED = (r: string, m: string) =>
+export const PLAYED = (r: string, m: string) =>
   `${r}.friend_index = 0 AND ${r}.attended = 1 AND ${m}.status = 'active' AND ${m}.deleted_at IS NULL`;
 
 /** A like that counts: both people played (as PLAYED says), the event not cancelled. */
@@ -124,7 +124,7 @@ export async function likeSummary(
 }
 
 /** Did the member play at this event: on the list themselves and not marked absent. */
-async function played(env: Env, eventId: number, memberId: string): Promise<boolean> {
+export async function played(env: Env, eventId: number, memberId: string): Promise<boolean> {
   const row = await env.DB.prepare(
     `SELECT 1 FROM registrations r JOIN members m ON m.id = r.member_id
      WHERE r.event_id = ? AND r.member_id = ? AND ${PLAYED("r", "m")}`,

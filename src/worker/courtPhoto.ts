@@ -10,7 +10,7 @@ import { aiEnabled, askAi, assertAiBudget } from "./ai";
 import { now } from "./db";
 import type { Env } from "./env";
 import type { EventRow } from "./events";
-import { badRequest, HttpError } from "./http";
+import { badRequest, HttpError, jpegBytes } from "./http";
 
 /**
  * 拍照登记: a photo of the hall's queue screen is read by a vision model, which picks out the courts
@@ -133,25 +133,12 @@ export function toPhotoResult(raw: unknown, accounts: string[]): PhotoResult {
   };
 }
 
-function jpeg(v: unknown): Uint8Array {
-  if (typeof v !== "string" || !v) throw badRequest("请选择一张照片");
-  let bytes: Uint8Array;
-  try {
-    bytes = Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
-  } catch {
-    throw badRequest("照片格式不对，请重新拍一张");
-  }
-  if (bytes.length > MAX_BYTES) throw badRequest("照片太大了，请重新拍一张");
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw badRequest("照片格式不对，请重新拍一张");
-  return bytes;
-}
-
 const failed = () => new HttpError(502, "photo_failed", "照片没有识别出来，请重拍一张或手动填写");
 
 /** 拍照登记: read the photo and return the courts with our accounts, for the form to fill in. */
 export async function readCourtPhoto(env: Env, e: EventRow, memberId: string, body: Record<string, unknown>) {
   if (!photoEnabled(env)) throw badRequest("拍照登记还没有开通，请手动填写");
-  jpeg(body.image); // checked only: it is sent on to the model as it came, never stored
+  jpegBytes(body.image, MAX_BYTES, "请重新拍一张"); // checked only: it is sent on to the model as it came, never stored
   const { results } = await env.DB.prepare("SELECT username FROM queue_accounts WHERE event_id = ? ORDER BY id")
     .bind(e.id)
     .all<{ username: string }>();

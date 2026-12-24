@@ -24,4 +24,26 @@ export async function readJson(req: Request): Promise<Record<string, unknown>> {
   }
 }
 
+/**
+ * The bytes of a JPEG that came as base64, or an error the person can read. `again` is what to do
+ * about a bad one ("请重新拍一张" for a photo just taken, "请换一张" for one picked).
+ */
+export function jpegBytes(v: unknown, maxBytes: number, again: string): Uint8Array {
+  if (typeof v !== "string" || !v) throw badRequest("请选择一张照片");
+  let bytes: Uint8Array;
+  try {
+    bytes = Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
+  } catch {
+    throw badRequest(`照片格式不对，${again}`);
+  }
+  if (bytes.length > maxBytes) throw badRequest(`照片太大了，${again}`);
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw badRequest(`照片格式不对，${again}`);
+  return bytes;
+}
+
+/** For what only a group under /g/ has: any other site answers as if the address were not there. */
+export function groupsOnly(env: { GROUP?: unknown }): void {
+  if (!env.GROUP) throw new HttpError(404, "not_found", "找不到这个地址");
+}
+
 export const str = (v: unknown): string => (typeof v === "string" ? v : "");

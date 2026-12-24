@@ -5,6 +5,7 @@ import { getSettings, now } from "./db";
 import type { Env } from "./env";
 import type { EventRow } from "./events";
 import { badRequest } from "./http";
+import { PLAYED, played } from "./likes";
 import type { MemberRow } from "./members";
 import { pushScore } from "./push";
 
@@ -27,10 +28,6 @@ async function mustBeOn(env: Env) {
   if (!(await scoresEnabled(env))) throw badRequest("比分记录没有打开");
 }
 
-/** Who played, for a registration `r` and its member `m` (as 点赞 has it). */
-const PLAYED = (r: string, m: string) =>
-  `${r}.friend_index = 0 AND ${r}.attended = 1 AND ${m}.status = 'active' AND ${m}.deleted_at IS NULL`;
-
 /** Matches may be recorded: it started, not more than SCORE_DAYS ago it ended, not cancelled. */
 export function scoreOpen(e: Pick<EventRow, "status" | "start_at" | "end_at">, at = new Date()): boolean {
   if (e.status === "cancelled") return false;
@@ -43,16 +40,6 @@ export function matchStatus(answers: ("ok" | "no" | null)[], createdAt: string, 
   if (answers.includes("no")) return "rejected";
   if (answers.every((a) => a === "ok")) return "confirmed";
   return at.getTime() > Date.parse(createdAt) + SCORE_DAYS * DAY ? "expired" : "pending";
-}
-
-async function played(env: Env, eventId: number, memberId: string): Promise<boolean> {
-  const row = await env.DB.prepare(
-    `SELECT 1 FROM registrations r JOIN members m ON m.id = r.member_id
-     WHERE r.event_id = ? AND r.member_id = ? AND ${PLAYED("r", "m")}`,
-  )
-    .bind(eventId, memberId)
-    .first();
-  return row !== null;
 }
 
 interface PlayerRow {
