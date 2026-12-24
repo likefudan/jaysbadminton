@@ -56,9 +56,9 @@ const SECRET_SETTINGS = ["admin_token_enc", "export_key_enc", "telegram_bot_toke
 /**
  * The backup (src/worker/groupBackup.ts, Dump) of an exported database, its secrets encrypted with the new
  * key. A secret the old key doesn't open was lost there already (test/tokenKeyLoss.test.ts): kept as it
- * is, and counted.
+ * is, and counted. `botToken`: the bot of a website that had it as a secret, now kept in its settings.
  */
-export async function dumpOf(sql, oldKey, newKey) {
+export async function dumpOf(sql, oldKey, newKey, botToken) {
   const { DatabaseSync } = await import("node:sqlite"); // here, as the tests load this file in the Worker
   const db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: false });
   db.exec(sql);
@@ -103,6 +103,11 @@ export async function dumpOf(sql, oldKey, newKey) {
         else if (r[k].endsWith("_enc")) throw new Error(`the setting ${r[k]} is not known here`);
       }
       rows = rows.filter((r) => !LEFT_SETTINGS.includes(r[k]) && r[v] !== null);
+      if (botToken) {
+        rows = rows.filter((r) => r[k] !== "telegram_bot_token_enc");
+        const own = { key: "telegram_bot_token_enc", value: encrypt(botToken, newKey) };
+        rows.push(columns.map((c) => own[c] ?? null));
+      }
     }
     return {
       table,
@@ -159,6 +164,9 @@ async function main(id, mode) {
   const need = rehearsal ? { LINK_ENCRYPTION_KEY_STAGING, BACKUP_KEY } : { SITES_KEY, LINK_ENCRYPTION_KEY, BACKUP_KEY };
   for (const [name, value] of Object.entries(need)) if (!value) throw new Error(`${name} is not set`);
 
+  // Jay's site has its bot from a GitHub secret, the others from their settings.
+  const botToken = id === "jays" ? process.env.TELEGRAM_BOT_TOKEN : undefined;
+  if (id === "jays" && !botToken) throw new Error("TELEGRAM_BOT_TOKEN is not set");
   const slug = site.slug ?? id;
   const group = `moved-${slug}`;
   const to = rehearsal ? "https://staging.jaysbadminton.llmat.dev" : "https://badminton.llmat.dev";
@@ -210,7 +218,7 @@ async function main(id, mode) {
   const read = async () => {
     const file = join(away, "old.sql");
     wrangler("d1", "export", site.database, "--remote", "--output", file);
-    const { dump, lost } = await dumpOf(readFileSync(file, "utf8"), oldKey, newKey);
+    const { dump, lost } = await dumpOf(readFileSync(file, "utf8"), oldKey, newKey, botToken);
     rmSync(file);
     const rows = dump.tables.reduce((n, t) => n + t.rows.length, 0);
     const count = (table) => dump.tables.find((t) => t.table === table)?.rows.length ?? 0;

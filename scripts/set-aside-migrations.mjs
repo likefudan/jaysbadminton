@@ -7,7 +7,7 @@
 // Usage: TAG=v2026.11.10.6 SITES="jays, sbbc" node scripts/set-aside-migrations.mjs
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { MAIN_SITE, plan } from "./release-plan.mjs";
+import { extraSites, MAIN_SITE, plan } from "./release-plan.mjs";
 
 const NAME = /^\d{4}_[a-z0-9_]+\.sql$/;
 
@@ -27,7 +27,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     .split("\n")
     .map((p) => p.replace(/^migrations\//, ""))
     .filter((n) => n.endsWith(".sql"));
-  const ids = [MAIN_SITE, ...JSON.parse(readFileSync("sites.json", "utf8")).map((s) => s.id)];
+  const ids = [MAIN_SITE, ...extraSites()];
   const wrangler = (args) =>
     execFileSync("npx", ["wrangler", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   let stop = false;

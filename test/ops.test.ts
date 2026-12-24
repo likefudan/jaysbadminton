@@ -71,6 +71,8 @@ describe("release site logic", () => {
     const all = sites(ENV);
     expect(all[0]).toMatchObject({ id: "jays", domain: "jaysbadminton.llmat.dev" });
     expect(all.map((s) => s.id)).toContain("sbbc");
+    // Its group moved to the website of all groups: the old Worker only leads there.
+    expect(all.map((s) => s.id)).not.toContain("bewithyou");
   });
 
   it("releases the website of all groups like a site, and never asks it as a group", () => {

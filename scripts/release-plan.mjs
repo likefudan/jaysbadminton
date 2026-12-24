@@ -10,6 +10,15 @@ import { appendFileSync, readFileSync } from "node:fs";
 export const MAIN_SITE = "jays";
 
 /**
+ * The sites in sites.json that are released. Not those that moved to /g/<id> on the website of all groups
+ * ("moved": true, scripts/move-group.mjs): their Worker only leads there, and stays as it is.
+ */
+export const extraSites = () =>
+  JSON.parse(readFileSync("sites.json", "utf8"))
+    .filter((s) => !s.moved)
+    .map((s) => s.id);
+
+/**
  * The ids `asked` names, in deploy order (Jay's site first, then sites.json order).
  * @param {string | undefined} asked
  * @param {string[]} ids every site id, MAIN_SITE first
@@ -26,7 +35,7 @@ export function plan(asked, ids) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const extra = JSON.parse(readFileSync("sites.json", "utf8")).map((s) => s.id);
+  const extra = extraSites();
   let chosen;
   try {
     chosen = plan(process.env.SITES, [MAIN_SITE, ...extra]);

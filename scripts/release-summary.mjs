@@ -53,11 +53,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const chosen = process.env.CHOSEN ? JSON.parse(process.env.CHOSEN) : null;
   const sites = [
     { id: "jays", host: new URL(base.vars.SITE_ORIGIN).host, job: "deploy-production" },
-    ...JSON.parse(readFileSync("sites.json", "utf8")).map((s) => ({
-      id: s.id,
-      host: s.domain,
-      job: `deploy-sites (${s.id})`,
-    })),
+    ...JSON.parse(readFileSync("sites.json", "utf8"))
+      .filter((s) => !s.moved)
+      .map((s) => ({
+        id: s.id,
+        host: s.domain,
+        job: `deploy-sites (${s.id})`,
+      })),
   ].map((s) => ({ ...s, chosen: !chosen || chosen.includes(s.id) }));
   console.log(
     summary({
