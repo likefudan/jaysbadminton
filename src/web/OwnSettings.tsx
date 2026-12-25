@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { AppearanceSheet } from "./Appearance";
 import { SettingRow } from "./components";
-import { LANGS, setLang, t, useLang } from "./i18n";
+import { LANGS, SYSTEM, setLang, t, useLangChoice } from "./i18n";
 
 /**
  * 外观 and 语言 as rows of a list under 我的 (Ke Li 2026-12-24: the top bar keeps neither for someone
@@ -18,13 +18,25 @@ export function LooksRow() {
 }
 
 export function LanguageRow() {
-  const lang = useLang();
+  const lang = useLangChoice();
   return (
     <SettingRow
       label={t("语言")}
-      value={LANGS.find((l) => l.id === lang)?.name}
+      value={LANGS.find((l) => l.id === lang)?.name ?? t("跟随系统")}
       panel={(close) => (
         <div class="lang-picks" role="radiogroup" aria-label={t("语言")}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={lang === SYSTEM}
+            class={lang === SYSTEM ? "button" : "button secondary"}
+            onClick={() => {
+              close();
+              setLang(SYSTEM);
+            }}
+          >
+            {t("跟随系统")}
+          </button>
           {LANGS.map((l) => (
             <button
               type="button"

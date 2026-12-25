@@ -49,11 +49,18 @@
   };
 
   /* ---- 简体 / 繁體 / English ---- */
-  // The language last picked in a group (native.ts keeps it as app-lang); before that 繁體 for a
-  // phone set to it, otherwise 简体, as on the sites.
-  let lang = /^zh-(hant|tw|hk|mo)/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "")
-    ? "zh-TW"
-    : "zh-CN";
+  // The language last picked in a group (native.ts keeps it as app-lang); before that, and for
+  // 跟随系统, the phone's own, as on the sites (src/shared/rules.ts systemLang): the first Chinese or
+  // English one of its languages, English when it has neither.
+  let lang = "zh-CN";
+  for (const tag of navigator.languages && navigator.languages.length
+    ? navigator.languages
+    : [navigator.language || ""]) {
+    const s = tag.toLowerCase();
+    if (!s) continue;
+    lang = /^zh\b/.test(s) ? (/^zh-(hant|tw|hk|mo)\b/.test(s) ? "zh-TW" : "zh-CN") : "en";
+    if (/^(zh|en)\b/.test(s)) break;
+  }
   const langReady = get("app-lang")
     .then((l) => {
       if (l === "zh-CN" || l === "zh-TW" || l === "en") lang = l;

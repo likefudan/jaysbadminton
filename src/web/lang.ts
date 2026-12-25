@@ -1,4 +1,4 @@
-import { type SiteLang, isSiteLang } from "../shared/rules";
+import { type SiteLang, isSiteLang, systemLang } from "../shared/rules";
 import { formatDateZh, toLocal } from "../shared/time";
 import { compilePatterns, fill, matchMessage, type Pattern } from "../shared/translate";
 import { siteZone } from "./zone";
@@ -23,20 +23,23 @@ export const LANG_KEY = "lang";
 
 // The browser globals this uses, typed loosely: they are absent in the Worker's types.
 const g = globalThis as {
-  localStorage?: { getItem(k: string): string | null; setItem(k: string, v: string): void };
+  localStorage?: {
+    getItem(k: string): string | null;
+    setItem(k: string, v: string): void;
+    removeItem(k: string): void;
+  };
   navigator?: { languages?: readonly string[]; language?: string };
-  document?: { documentElement: { lang: string } };
+  document?: { documentElement: { lang: string }; cookie: string };
 };
 export const isLang = isSiteLang;
 
-/**
- * Before anyone picks: Traditional Chinese for a phone set to it, otherwise Simplified. Phones set to
- * English stay on Simplified too: most of the group reads Chinese on an English-language phone.
- */
-function detect(): Lang {
-  const first = (g.navigator?.languages?.[0] ?? g.navigator?.language ?? "").toLowerCase();
-  return /^zh-(hant|tw|hk|mo)/.test(first) ? "zh-TW" : "zh-CN";
-}
+/** 跟随系统: the language the phone or browser is set to, and what a first visit gets (Ke Li 2026-12-24). */
+export const SYSTEM = "system";
+export type LangChoice = Lang | typeof SYSTEM;
+
+/** What the device is set to, as the browser tells it now. */
+const detect = (): Lang =>
+  systemLang(g.navigator?.languages?.length ? g.navigator.languages : [g.navigator?.language ?? ""]);
 
 function saved(): Lang | null {
   try {
@@ -62,25 +65,40 @@ export function addMessages(more: Record<string, { tw: string; en: string }>, un
   patterns = null;
 }
 
-let chosen: Lang = saved() ?? detect();
+/** What was picked; nothing kept in this browser is 跟随系统. */
+let choice: LangChoice = saved() ?? SYSTEM;
+let chosen: Lang = choice === SYSTEM ? detect() : choice;
 
 /** The Owner's, admins' and organizers' pages. */
 export const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
 /** What this render is in: the visitor's choice. */
 let active: Lang = chosen;
 export const listeners = new Set<(l: Lang) => void>();
+/** The language the pages are in: the one picked, or the device's when following it. */
 export const chosenLang = () => chosen;
+/** What the switch shows as picked: a language, or 跟随系统. */
+export const langChoice = () => choice;
 
-/** The visitor picks a language; save = false for a choice already saved by another tab. */
-export function setLang(lang: Lang, save = true) {
-  chosen = lang;
+/** The visitor picks a language or 跟随系统; save = false for a choice already saved by another tab. */
+export function setLang(to: LangChoice, save = true) {
+  choice = to;
+  chosen = to === SYSTEM ? detect() : to;
   if (save)
     try {
-      g.localStorage?.setItem(LANG_KEY, lang);
+      if (to === SYSTEM) {
+        g.localStorage?.removeItem(LANG_KEY);
+        // Rally's own note of a language (its sign-in page, RallyLook.tsx) would bring that one back.
+        if (g.document) g.document.cookie = "ops-lang=; Path=/; Max-Age=0; Secure; SameSite=Lax";
+      } else g.localStorage?.setItem(LANG_KEY, to);
     } catch {
       // Private mode: the choice holds for this visit.
     }
-  listeners.forEach((l) => l(lang));
+  listeners.forEach((l) => l(chosen));
+}
+
+/** The device's language changed while the page was open: someone following it reads the new one. */
+export function systemChanged() {
+  if (choice === SYSTEM && detect() !== chosen) setLang(SYSTEM, false);
 }
 
 /** Renders from now on in this language (useActiveLang in i18n.ts, and tests). */

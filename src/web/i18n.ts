@@ -1,13 +1,29 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { LANG_KEY, activate, chosenLang, isLang, listeners, lookup, setLang, type Lang } from "./lang";
+import {
+  LANG_KEY,
+  SYSTEM,
+  activate,
+  chosenLang,
+  isLang,
+  langChoice,
+  listeners,
+  lookup,
+  setLang,
+  systemChanged,
+  type Lang,
+  type LangChoice,
+} from "./lang";
 
 export * from "./lang";
 
 // A choice made in another tab of this browser.
 addEventListener("storage", (e) => {
-  if (e.key === LANG_KEY && isLang(e.newValue) && e.newValue !== chosenLang()) setLang(e.newValue, false);
+  if (e.key !== LANG_KEY) return;
+  const to = isLang(e.newValue) ? e.newValue : SYSTEM;
+  if (to !== langChoice()) setLang(to, false);
 });
+addEventListener("languagechange", systemChanged);
 
 /** The visitor's choice, for the switch. */
 export function useLang(): Lang {
@@ -18,6 +34,12 @@ export function useLang(): Lang {
     return () => void listeners.delete(setL);
   }, []);
   return l;
+}
+
+/** What is picked in the switch: a language, or 跟随系统. */
+export function useLangChoice(): LangChoice {
+  useLang();
+  return langChoice();
 }
 
 /** Sets the language the page renders in (main.tsx, before rendering the page). */

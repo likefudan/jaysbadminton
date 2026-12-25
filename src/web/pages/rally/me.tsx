@@ -4,7 +4,7 @@ import { useState } from "preact/hooks";
 import { groupNo } from "../../../shared/groupNumber";
 import { useApi } from "../../hooks";
 import { appSignOut, capApp } from "../../native";
-import { chosenLang, LANGS, type Lang, setLang, t } from "../../lang";
+import { LANGS, type LangChoice, langChoice, SYSTEM, setLang, t } from "../../lang";
 import { signOutGoogle } from "../../GoogleAccount";
 import { RallyInstallRow } from "../../Install";
 import { useSponsor } from "../../site";
@@ -22,12 +22,12 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   // the approval made the group, its Owner is led to the first steps instead.
   const made = me.application?.made && justMade(me.application.decidedAt) ? me.application.made : null;
   const a = me.application?.status === "approved" && me.application.used ? null : me.application;
-  const [lang, setChosen] = useState<Lang>(chosenLang());
+  const [lang, setChosen] = useState<LangChoice>(langChoice());
   const sponsor = useSponsor();
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  function pick(id: Lang) {
+  function pick(id: LangChoice) {
     // Rally's sign-in page follows the same choice, which it keeps itself.
     if (me.rally) void fetch(`/lang/${id}`).catch(() => {});
     setLang(id);
@@ -183,17 +183,17 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
                 <strong>{t("语言")}</strong>
               </span>
               <span class="hub-now">
-                {LANGS.find((l) => l.id === lang)?.name}
+                {LANGS.find((l) => l.id === lang)?.name ?? t("跟随系统")}
                 <Chevron />
               </span>
             </button>
             {picking &&
-              LANGS.map((l) => (
+              [{ id: SYSTEM, name: t("跟随系统") } as const, ...LANGS].map((l) => (
                 <button
                   key={l.id}
                   type="button"
                   class="menu-row hub-choice"
-                  lang={l.id}
+                  lang={l.id === SYSTEM ? undefined : l.id}
                   aria-current={l.id === lang ? "true" : undefined}
                   onClick={() => pick(l.id)}
                 >

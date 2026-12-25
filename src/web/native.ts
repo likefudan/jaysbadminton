@@ -7,7 +7,7 @@
 import { full, herePath, SITE } from "./base";
 import { api } from "./api";
 import { tk } from "./i18n";
-import { chosenLang, listeners as langListeners } from "./lang";
+import { langChoice, listeners as langListeners } from "./lang";
 import { siteZone } from "./zone";
 
 type Plugin = Record<string, ((options?: object) => Promise<unknown>) | undefined>;
@@ -184,9 +184,10 @@ function rememberLook() {
 
 export function appStart(): Promise<boolean> {
   if (!capApp()) return Promise.resolve(false);
-  // The app's own pages (「我的群」, its login) speak the language last picked in a group.
-  setPref("app-lang", chosenLang()).catch(() => {});
-  langListeners.add((l) => void setPref("app-lang", l).catch(() => {}));
+  // The app's own pages (「我的群」, its login) speak the language last picked in a group; "system"
+  // (跟随系统) leaves them to the phone's own language (launcher.js).
+  setPref("app-lang", langChoice()).catch(() => {});
+  langListeners.add(() => void setPref("app-lang", langChoice()).catch(() => {}));
   rememberLook();
   // Never a blank page: if signing in hangs, the page is drawn as it is.
   return Promise.race([appStarting(), new Promise<boolean>((r) => setTimeout(() => r(false), 10_000))]);

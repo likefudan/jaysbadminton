@@ -78,6 +78,23 @@ export const isSiteLang = (s: string | null | undefined): s is SiteLang =>
 
 /** 桌面图标名称: about what a launcher fits under an icon (Android shows ~12 letters or ~6 汉字). */
 export const APP_NAME_MAX = 12;
+/**
+ * 跟随系统: the language for a device set to these, most wanted first (navigator.languages, or
+ * Accept-Language's tags). The first Chinese or English one decides: Traditional for Taiwan, Hong Kong
+ * and Macau, Simplified for other Chinese. A device with neither reads English; one that names no
+ * language at all (a program, not a phone) gets the Simplified the texts are written in.
+ */
+export function systemLang(tags: readonly string[]): SiteLang {
+  let any = false;
+  for (const tag of tags) {
+    const s = tag.trim().toLowerCase();
+    if (/^zh\b/.test(s)) return /^zh-(hant|tw|hk|mo)\b/.test(s) ? "zh-TW" : "zh-CN";
+    if (/^en\b/.test(s)) return "en";
+    any ||= s !== "" && s !== "*";
+  }
+  return any ? "en" : "zh-CN";
+}
+
 /** 桌面图标名称 in each language, "" where not set. */
 export type AppNames = Record<SiteLang, string>;
 

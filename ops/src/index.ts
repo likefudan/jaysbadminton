@@ -348,7 +348,11 @@ export default {
       const back = ref?.startsWith(`${here.origin}/`) ? new URL(ref).pathname : "/";
       return redirect(
         !here.release && [RELEASE, ...Object.keys(TAB_OF)].includes(back) ? back : "/",
-        isLang(to) ? [`${LANG_COOKIE}=${to}; Path=/; Max-Age=${365 * DAY}; Secure; SameSite=Lax`] : [],
+        isLang(to)
+          ? [`${LANG_COOKIE}=${to}; Path=/; Max-Age=${365 * DAY}; Secure; SameSite=Lax`]
+          : to === "system" // 跟随系统: nothing kept, so the browser's language decides again
+            ? [`${LANG_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax`]
+            : [],
       );
     }
     // The public half of the key the 总入口 signs its questions to the groups' sites with.

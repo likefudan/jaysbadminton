@@ -807,6 +807,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   花费: { tw: "花費", en: "Spent" },
   "花费 {amount} · 打球 {n} 次": { tw: "花費 {amount} · 打球 {n} 次", en: "spent {amount} · played {n}" },
   "语言：{name}": { tw: "語言：{name}", en: "Language: {name}" },
+  跟随系统: { tw: "跟隨系統", en: "System language" },
   "请不要把这个链接转发给别人。": {
     tw: "請不要把這個連結轉發給別人。",
     en: "Please don't forward this link to anyone.",

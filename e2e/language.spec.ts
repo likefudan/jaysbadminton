@@ -55,6 +55,29 @@ test("a phone set to Traditional Chinese starts in 繁體", async ({ browser }) 
   await context.close();
 });
 
+// 跟随系统 (Ke Li 2026-12-24): a first visit reads the device's language, and picking it again forgets the choice.
+test("a phone set to English starts in English, and 跟随系统 goes back to the phone's language", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ locale: "en-US" });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.getByRole("button", { name: "Language: English" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "System language" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("menuitemradio", { name: "简体中文" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  expect(await page.evaluate(() => localStorage.getItem("lang"))).toBe("zh-CN");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+
+  await page.getByRole("button", { name: "语言：简体中文" }).click();
+  await page.getByRole("menuitemradio", { name: "跟随系统" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect(await page.evaluate(() => localStorage.getItem("lang"))).toBeNull();
+  await context.close();
+});
+
 // Fresh site: first-time setup; after the flows tests: the admin sign-in page.
 test("admin pages follow the chosen language too", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("lang", "en"));
