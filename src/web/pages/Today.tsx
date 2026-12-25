@@ -1,32 +1,33 @@
 import type { ComponentChildren } from "preact";
 import { dollars } from "../../shared/settle";
+import { siteCardText } from "../../shared/shareCard";
 import { weekStreak } from "../../shared/streak";
 import { toLocal } from "../../shared/time";
 import type { HomeResponse, MeResponse, MemberProfile, MyEvent, MyEventsResponse } from "../../shared/types";
 import { AppBadge } from "../badge";
 import { Empty, Load, Page } from "../components";
-import { friendCount, mineStatus, monthDay } from "../events";
+import { mineStatus, monthDay } from "../events";
 import { useApi } from "../hooks";
 import { currentLang, t, weekdayOf } from "../i18n";
 import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { LotteryCard } from "../heavy";
 import { PushPrompt } from "../Push";
+import { ShareCardButton } from "../ShareCard";
+import { shareSite } from "../site";
 import { clock } from "../Stay";
 import { siteZone } from "../zone";
+import { byTime, settledForMe } from "./Member";
+import { onIt, Section, upcoming } from "./SportEvents";
 
 const BASE = "/api/m/session";
 const DAY = 86_400_000;
 
-const byTime = (a: MyEvent, b: MyEvent) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`);
-/** On the list themselves, with friends under them, or brought by someone. */
-const onIt = (e: MyEvent) => e.selfSignedUp || friendCount(e) > 0 || !!e.broughtBy;
 const dayNumber = (date: string) => Date.parse(`${date}T12:00:00Z`) / DAY;
 
 /**
- * 今天 (方案 C, Ke Li 2026-12-15): the first tab in the new look. What a member opens the app
- * for, at a glance: the next event they are on (or the next one to sign up for), how they are
- * doing this month, what they still owe, and what else is open. Everything here is also under
- * 活动, 排行榜 and 我的; this page only gathers it.
+ * 活动, the first tab in the new look. 今天 and 活动 were two tabs that showed much the same
+ * (Ke Li 2026-12-25, one tab): the next event as the large block with the month's three numbers
+ * under it, what is owed, then the rows of what they are on and what is open. 历史活动 is under 我的.
  */
 export function Today() {
   const [me] = useApi<MeResponse>(`${BASE}/me`);
@@ -34,7 +35,7 @@ export function Today() {
   const [profile] = useApi<MemberProfile>(`${BASE}/profile`);
   const [home] = useApi<HomeResponse>("/api/public/home");
   return (
-    <Page title={t("今天")} bare oneColumn>
+    <Page title={t("活动")} bare oneColumn>
       <Load result={me}>
         {(m) => (
           <>
@@ -47,13 +48,14 @@ export function Today() {
               {(r) => (
                 <Body
                   me={m}
-                  events={r.events}
+                  res={r}
                   reload={reload}
                   profile={profile.state === "ok" ? profile.data : null}
                   home={home.state === "ok" ? home.data : null}
                 />
               )}
             </Load>
+            <ShareCardButton text={siteCardText(shareSite(), t)} />
           </>
         )}
       </Load>
@@ -63,21 +65,27 @@ export function Today() {
 
 function Body(props: {
   me: MeResponse;
-  events: MyEvent[];
+  res: MyEventsResponse;
   reload: () => void;
   profile: MemberProfile | null;
   home: HomeResponse | null;
 }) {
-  const played = justPlayedOf(props.events);
+  const events = props.res.events;
+  const played = justPlayedOf(events);
   const now = toLocal(new Date(), siteZone());
   const ahead = (e: MyEvent) => e.date > now.date || (e.date === now.date && e.endTime > now.time);
-  const mine = props.events
-    .filter((e) => onIt(e) && (e.status === "open" || e.status === "closed") && ahead(e))
-    .sort(byTime);
-  const open = props.events.filter((e) => e.status === "open" && !onIt(e)).sort(byTime);
+  // Theirs: what they are on that is still coming, sign-up closed or not.
+  const mine = events.filter((e) => onIt(e) && (upcoming(e) || (e.status === "closed" && ahead(e)))).sort(byTime);
+  const open = events.filter((e) => upcoming(e) && !onIt(e)).sort(byTime);
   const next = mine[0] ?? open[0];
-  const more = open.filter((e) => e !== next);
-  const owing = props.events.filter((e) => e.payment && e.payment.status !== "paid");
+  // The other events of today go right under the large block, theirs or not.
+  const sameDay = next?.date === now.date ? [...mine, ...open].filter((e) => e !== next && e.date === now.date) : [];
+  const rest = (list: MyEvent[]) => list.filter((e) => e !== next && !sameDay.includes(e));
+  const owing = events.filter((e) => e.payment && e.payment.status !== "paid");
+  // Over and not yet settled for them: billed and unpaid, or still waiting for the bill.
+  const due = events.filter((e) => !upcoming(e) && !mine.includes(e) && !settledForMe(e)).sort(byTime);
+  const oneOwed = owing.length === 1 && due.length === 1 && due[0] === owing[0];
+  const nothing = !next && due.length === 0 && played.length === 0;
   return (
     <div class="sp-today">
       <AppBadge count={owing.length} />
@@ -87,37 +95,24 @@ function Body(props: {
       ))}
       {/* Two halves side by side on a wide screen (a computer), one after the other on a phone. */}
       <div class="sp-half">
-        {next ? <Poster e={next} today={now.date} signedUp={next === mine[0]} /> : <Empty>{t("暂时没有活动")}</Empty>}
+        {next ? (
+          <Poster e={next} today={now.date} signedUp={next === mine[0]} />
+        ) : (
+          <Empty>
+            {nothing && events.length === 0 && props.res.history.length === 0
+              ? t("还没有报名过活动")
+              : t("暂时没有活动")}
+          </Empty>
+        )}
         <Numbers me={props.me} today={now.date} profile={props.profile} home={props.home} />
+        {owing.length > 0 && <Owing events={owing} />}
       </div>
-      {(owing.length > 0 || more.length > 0) && (
+      {(sameDay.length > 0 || mine.length + open.length > (next ? 1 : 0) || (!oneOwed && due.length > 0)) && (
         <div class="sp-half">
-          {owing.length > 0 && <Owing events={owing} />}
-          {more.length > 0 && (
-            <>
-              <h2 class="sp-h2">
-                {t("可以报名")}
-                <a href="/me">{t("全部活动")}</a>
-              </h2>
-              <div class="sp-minis">
-                {more.map((e) => (
-                  <a class="sp-mini" key={e.id} href={`/e/${e.code}`}>
-                    <span class="sp-mini-date">
-                      <b>{monthDay(e.date)}</b>
-                      <small>{weekdayOf(e.date)}</small>
-                    </span>
-                    <span class="sp-mini-what">
-                      <b>{e.title || e.location}</b>
-                      <small>
-                        {clock(e.startTime)}
-                        {e.title && ` · ${e.location}`} · {t("{n} 人", { n: e.headcount })}
-                      </small>
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </>
-          )}
+          <Section title={t("今天还有")} events={sameDay} />
+          <Section title={t("我报名的")} events={rest(mine)} />
+          <Section title={t("可以报名")} events={rest(open)} />
+          {!oneOwed && <Section id="sp-due" title={t("待付款")} events={due} />}
         </div>
       )}
     </div>
@@ -264,7 +259,16 @@ function Owing(props: { events: MyEvent[] }) {
   const due = props.events.reduce((sum, e) => sum + Math.max(0, e.payment!.amountCents - e.payment!.paidCents), 0);
   const one = props.events.length === 1 ? props.events[0]! : null;
   return (
-    <a class="sp-owing" href={one ? `/e/${one.code}` : "/me"}>
+    <a
+      class="sp-owing"
+      href={one ? `/e/${one.code}` : "#sp-due"}
+      onClick={(ev) => {
+        if (one) return;
+        // Several: the rows are further down this page.
+        ev.preventDefault();
+        document.getElementById("sp-due")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }}
+    >
       <span class="sp-owing-what">
         <b>${dollars(due)}</b>
         <small>
