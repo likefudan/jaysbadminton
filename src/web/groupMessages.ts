@@ -582,10 +582,7 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "A new group's take a while. Look again in an hour.",
   },
   管理员和组织者: { tw: "管理員和組織者", en: "Admins and organizers" },
-  "还有 {n} 场没结束的活动，{bills} 笔没付的账单。": {
-    tw: "還有 {n} 場沒結束的活動，{bills} 筆沒付的帳單。",
-    en: "Still open: {n} events, {bills} unpaid bills.",
-  },
+  "还有 {n} 场没结束的活动。": { tw: "還有 {n} 場沒結束的活動。", en: "Still open: {n} events." },
   全站设置: { tw: "全站設定", en: "Site settings" },
   "AI 模型": { tw: "AI 模型", en: "AI models" },
   "AI 上限和预算": { tw: "AI 上限和預算", en: "AI limit and budget" },

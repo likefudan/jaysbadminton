@@ -30,9 +30,8 @@ export interface Figures {
   next: string | null;
   /** Where they played in those 12 weeks, the most often first. */
   venues: { name: string; city: string; n: number }[];
-  /** Events not over yet or not settled, and bills not paid. */
+  /** Events not over yet or not settled. Nothing of bills: money is a group's own matter (Ke Li 2026-12-25). */
   going: number;
-  unpaid: number;
   /** The last 6 months, this one last. */
   ai: AiMonth[];
   /** Photos a day at most. */

@@ -27,12 +27,10 @@ export async function groupFigures(env: Env, at = new Date()): Promise<Figures> 
             WHERE r.friend_index = 0 AND r.attended = 1 AND e.status != 'cancelled' AND e.start_at <= ?1 AND e.date >= ?2) AS came,
          (SELECT MAX(date) FROM events WHERE status != 'cancelled' AND start_at <= ?1) AS last,
          (SELECT MIN(date) FROM events WHERE status != 'cancelled' AND start_at > ?1) AS next,
-         (SELECT COUNT(*) FROM events WHERE status IN ('open', 'closed', 'finalized')) AS going,
-         (SELECT COUNT(*) FROM payments p JOIN events e ON e.id = p.event_id
-            WHERE e.status = 'finalized' AND p.status != 'paid' AND p.amount_due_cents > COALESCE(p.amount_paid_cents, 0)) AS unpaid`,
+         (SELECT COUNT(*) FROM events WHERE status IN ('open', 'closed', 'finalized')) AS going`,
     )
       .bind(at.toISOString(), recent)
-      .first<Pick<Figures, "members" | "came" | "last" | "next" | "going" | "unpaid">>(),
+      .first<Pick<Figures, "members" | "came" | "last" | "next" | "going">>(),
     env.DB.prepare(
       `SELECT date, location, address,
          (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id AND r.attended = 1) AS people

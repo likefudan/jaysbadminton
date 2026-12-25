@@ -258,18 +258,8 @@ describe("making a group", () => {
     expect((await boss(applied)).data.email).toBe("kevin@example.com");
     expect(JSON.stringify((await mei("/api/groups/all")).data)).not.toContain("@");
     expect((await boss("/api/groups/all/sv-weekend")).data.ownerEmail).toBe("kevin@example.com");
-    // How many bills are open is for who can stop the group, and not for a 审核员.
-    const { figures: before } = (await groupBySlug(db, "sv-weekend"))!;
-    const figures = { members: 2, came: 0, events: 0, average: 0, weeks: [], last: null, next: null, venues: [] };
-    await db
-      .prepare("UPDATE groups SET figures = ? WHERE slug = 'sv-weekend'")
-      .bind(JSON.stringify({ ...figures, going: 1, unpaid: 3, ai: [], cap: 30 }))
-      .run();
-    const shown = (await mei("/api/groups/all/sv-weekend")).data.figures;
-    expect(shown).toMatchObject({ members: 2, going: 1 });
-    expect(shown).not.toHaveProperty("unpaid");
-    expect((await boss("/api/groups/all/sv-weekend")).data.figures.unpaid).toBe(3);
-    await db.prepare("UPDATE groups SET figures = ? WHERE slug = 'sv-weekend'").bind(before).run();
+    // Nothing of a group's bills reaches the website: not who can stop the group either.
+    expect(JSON.stringify((await boss("/api/groups/all/sv-weekend")).data)).not.toContain("unpaid");
 
     expect((await mei("/api/groups/all/sv-weekend/note", { text: " ", flagged: true })).status).toBe(400);
     expect((await mei("/api/groups/all/sv-weekend/note", { text: "AI 用得太多", flagged: true })).status).toBe(200);
