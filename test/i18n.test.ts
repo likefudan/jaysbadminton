@@ -64,7 +64,7 @@ describe("translations", () => {
     for (const [file, src] of Object.entries(sources)) {
       if (
         ADMIN_ONLY.test(file) ||
-        /\/pages\/(Groups|Manage|manage\/\w+|ManageHealth|ManagePin|ManageSettings|Figures|RallyLook|RallyHome|ScanGroup)\.tsx$/.test(
+        /\/pages\/(Groups|Manage|manage\/\w+|ManageHealth|ManagePin|ManageSettings|Figures|RallyLook|RallyHome|rally\/\w+|ScanGroup)\.tsx$/.test(
           file,
         )
       )
@@ -81,7 +81,7 @@ describe("translations", () => {
     const missing = new Set<string>();
     for (const [file, src] of Object.entries(sources))
       if (
-        /\/pages\/(Groups|Manage|manage\/\w+|ManageHealth|ManagePin|ManageSettings|Figures|RallyLook|RallyHome|ScanGroup)\.tsx$/.test(
+        /\/pages\/(Groups|Manage|manage\/\w+|ManageHealth|ManagePin|ManageSettings|Figures|RallyLook|RallyHome|rally\/\w+|ScanGroup)\.tsx$/.test(
           file,
         )
       )
