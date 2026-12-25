@@ -82,7 +82,18 @@ describe("what is kept only for a while", () => {
       logged(ago(800)),
       logged(ago(700)),
     ]);
+    const gone = await db.prepare("SELECT id FROM manage_log ORDER BY at LIMIT 1").first<number>("id");
+    const kept = await db.prepare("SELECT id FROM manage_log ORDER BY at DESC LIMIT 1").first<number>("id");
+    await db.batch(
+      [gone, kept].map((id) =>
+        db
+          .prepare("INSERT INTO announce_to (log_id, email, groups, result) VALUES (?, 'ivy@example.com', 'G', 'sent')")
+          .bind(id),
+      ),
+    );
     await tidyDirectory(db);
+    // Who an old announcement went to is forgotten with it.
+    expect((await db.prepare("SELECT log_id FROM announce_to").all()).results).toEqual([{ log_id: kept }]);
     const { results } = await db
       .prepare("SELECT account_id AS who, place, size, intro, username FROM applications ORDER BY account_id")
       .all();

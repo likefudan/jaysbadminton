@@ -2,7 +2,7 @@ import { accountAvatar, everywhere, membersOf } from "../accountAvatar";
 import { type Context, Hono } from "hono";
 import { isSiteLang } from "../../shared/rules";
 import { DEFAULT_TZ } from "../../shared/time";
-import { announce, announced, ownerEmails, SUBJECT_MAX, sentOfLate, TEXT_MAX } from "../announce";
+import { announce, announced, announcedTo, owners, SUBJECT_MAX, sentOfLate, TEXT_MAX } from "../announce";
 import { sendEmail, site } from "../approvalEmail";
 import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
@@ -926,7 +926,17 @@ groupRoutes.post("/renames/:id{[0-9]+}/:decision{approve|reject}", async (c) => 
 /** An announcement to every group's Owner (announce.ts): how many it would reach, and those sent before. */
 groupRoutes.get("/announce", async (c) => {
   const { db } = await boss(c);
-  return c.json({ owners: (await ownerEmails(db)).length, past: await announced(db) });
+  const all = await owners(db);
+  return c.json({
+    owners: all.filter((o) => o.email).length,
+    none: all.filter((o) => !o.email).map((o) => o.groups),
+    past: await announced(db),
+  });
+});
+/** Who one of them went to: every address, the Owner's groups, and whether the email went out. */
+groupRoutes.get("/announce/:id{[0-9]+}", async (c) => {
+  const { db } = await boss(c);
+  return c.json(await announcedTo(db, Number(c.req.param("id"))));
 });
 groupRoutes.post("/announce", async (c) => {
   const { db, account } = await confirmed(c, await boss(c));
@@ -937,8 +947,8 @@ groupRoutes.post("/announce", async (c) => {
   if (subject.length > SUBJECT_MAX || text.length > TEXT_MAX) throw badRequest("公告太长了");
   if (await sentOfLate(db, subject, Date.now())) throw badRequest("刚发过同样标题的公告，请过几分钟再发");
   // Noted first: a second press while the emails go out finds it, and what was said is on record.
-  await log(db, account.email, "announce", subject, text);
-  return c.json(await announce(c.env, db, subject, text));
+  const noted = await log(db, account.email, "announce", subject, text);
+  return c.json(await announce(c.env, db, noted.meta.last_row_id, subject, text));
 });
 
 groupRoutes.get("/reviewers", async (c) => c.json(await reviewerList((await boss(c)).db)));
