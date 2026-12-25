@@ -651,6 +651,10 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "报名截止 {time}": { tw: "報名截止 {time}", en: "Sign-up closes {time}" },
   推送通知: { tw: "推播通知", en: "Notifications" },
+  "打开一次，所有群通用；想关掉某个群的，在「我的 › 推送通知」里。": {
+    tw: "開啟一次，所有群通用；想關掉某個群的，在「我的 › 推播通知」裡。",
+    en: "Turn it on once for all your groups. To turn one group off, go to Me › Notifications.",
+  },
   提交入群申请: { tw: "提交入群申請", en: "Ask to join" },
   "提交后就能报名活动。": {
     tw: "提交後就能報名活動。",

@@ -114,6 +114,14 @@ const synced = {
  * localStorage is.
  */
 const APP_KEY = ownKey("app-push:");
+/** In the app: another group of this website has push on here (kept by Rally's 我的 › 推送通知). */
+const siteAppPush = () => {
+  try {
+    return Object.keys(localStorage).some((k) => /^\/g\/[^:]+:app-push:/.test(k) && !k.startsWith(APP_KEY));
+  } catch {
+    return false;
+  }
+};
 const appSaved = {
   get(memberId: string): string | null {
     try {
@@ -202,7 +210,19 @@ export function usePush(base: string, home: string, memberId: string) {
       if (appPush()) {
         const permission = await appPushPermission(false);
         if (permission === "denied") return "denied";
-        const saved = appSaved.get(memberId);
+        let saved = appSaved.get(memberId);
+        // The website's push is on in this app (Rally's 我的 › 推送通知) and this group, joined
+        // since, was not turned off there: it gets them too, as in a browser below.
+        if (permission === "granted" && !saved && BASE && base === "/api/m/session" && !turnedOff() && siteAppPush()) {
+          try {
+            const fcmToken = await appPushToken();
+            await api(`${base}/push/subscribe`, { fcmToken });
+            appSaved.set(memberId, fcmToken);
+            saved = fcmToken;
+          } catch {
+            /* offline or a hiccup: try again next visit */
+          }
+        }
         if (permission !== "granted" || !saved) return "off";
         // At most hourly: the token may have changed, or the server dropped it (a link reset).
         const key = ownKey(`push-synced:${memberId}:app`);
@@ -454,7 +474,9 @@ export function PushPrompt(props: { base: string; home: string; memberId: string
   });
   // The iPhone app's web view has no Notification at all: there the app asks for permission itself.
   const decided = typeof Notification !== "undefined" && Notification.permission !== "default";
-  if (dismissed || push.state !== "off" || decided) return null;
+  // A group of the website: asked once on Rally's 群组 page for every group (SitePushPrompt), not
+  // again in each group (Ke Li 2026-12-25). The hook above still joins this group to push that is on.
+  if (BASE || dismissed || push.state !== "off" || decided) return null;
   function dismiss() {
     try {
       localStorage.setItem(DISMISSED, "1");
@@ -621,6 +643,8 @@ export function useSitePush() {
       const body = await mine();
       if (body) await ask({ ...body, set: { on: false } });
       if (!appPush()) await (await subscription())?.unsubscribe();
+      // Turned off by hand: the offer on 群组 does not come back (in the app nothing else tells).
+      flag(DISMISSED, true);
       setState("off");
     });
 
@@ -653,4 +677,44 @@ export function useSitePush() {
     });
 
   return { state, groups, setAll, setOne, test, note, busy: action.busy, error: action.error };
+}
+
+/**
+ * Rally's 群组 page: the one-time offer for the whole website, in place of each group's own
+ * (Ke Li 2026-12-25). Gone once they turn it on, say no, or have turned it off under 我的.
+ */
+export function SitePushPrompt() {
+  const push = useSitePush();
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(DISMISSED) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const decided = typeof Notification !== "undefined" && Notification.permission !== "default";
+  if (dismissed || push.state !== "off" || decided || push.groups.length === 0) return null;
+  function dismiss() {
+    try {
+      localStorage.setItem(DISMISSED, "1");
+    } catch {
+      /* private mode: just hidden for now */
+    }
+    setDismissed(true);
+  }
+  return (
+    <Card>
+      <p>{t("开启推送，新活动开始报名、账单出来时第一时间知道。")}</p>
+      <p class="muted small">{t("打开一次，所有群通用；想关掉某个群的，在「我的 › 推送通知」里。")}</p>
+      <div class="push-actions">
+        <button type="button" class="button" disabled={push.busy} onClick={() => push.setAll(true)}>
+          {push.busy ? t("开启中…") : t("开启推送")}
+        </button>
+        <button type="button" class="button secondary" onClick={dismiss}>
+          {t("不用了")}
+        </button>
+      </div>
+      {push.error && <p class="error">{push.error}</p>}
+    </Card>
+  );
 }
