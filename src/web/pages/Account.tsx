@@ -42,7 +42,7 @@ export function signInError(): string | undefined {
   return text && t(text);
 }
 
-export function Logout() {
+export function Logout(props: { row?: boolean }) {
   const { busy, error, run } = useAction();
   // In an app signed in once for every group, signing out is of the app: every group with it.
   const [everywhere, setEverywhere] = useState(false);
@@ -57,6 +57,16 @@ export function Logout() {
       else go("/login");
     }
   }
+  // As the last row of a list (the new look's 我的): red words, no button.
+  if (props.row)
+    return (
+      <div class="set-item">
+        <button type="button" class="set-row set-out" disabled={busy} onClick={logout}>
+          {everywhere ? t("退出登录（所有群）") : t("退出登录")}
+        </button>
+        {error && <p class="error">{error}</p>}
+      </div>
+    );
   return (
     <>
       <button type="button" class="button secondary block" disabled={busy} onClick={logout}>

@@ -4,7 +4,6 @@ import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { toLocal } from "../shared/time";
 import { LanguageRow, LooksRow } from "./OwnSettings";
-import { Avatar } from "./Avatar";
 import { DeveloperSwitch } from "./DeveloperTools";
 import { SettingRow } from "./components";
 import { TAB_DATA, useApi, warm } from "./hooks";
@@ -148,11 +147,7 @@ export function SportPage(props: PageProps) {
           </>
         )}
         <span class="sp-gap" />
-        {top && session?.signedIn && tabs && (
-          <a class="sp-me" href={HREF.me} aria-label={t("我的")}>
-            <Avatar src={session.picture} size={40} />
-          </a>
-        )}
+        {/* Signed in, nothing at the bar's end (12/25): 我的 is a tab below. */}
         {session && !session.signedIn && !SIGN_IN.test(path) && !isAdminPath(path) && (
           <a class="sp-pill sp-pill-acc" href="/login">
             {t("登录 / 注册")}
@@ -174,7 +169,11 @@ export function SportPage(props: PageProps) {
           {props.children}
         </div>
         {top && (tab === "me" || !tabs) && !isAdminPath(path) && (
-          <About signedIn={!!session?.signedIn && tab === "me"} email={session?.email} />
+          <About
+            signedIn={!!session?.signedIn && tab === "me"}
+            own={!!session?.signedIn && path === "/me/profile" && !!tabs?.includes("me")}
+            email={session?.email}
+          />
         )}
       </main>
       {staging && <DeveloperSwitch />}
@@ -342,20 +341,23 @@ const ICONS: Record<Tab, ComponentChildren> = {
  * What the website keeps in its top bar and footer, as one list: under 我的 for a member, and at
  * the bottom of the pages someone not yet in the group sees.
  */
-function About(props: { signedIn: boolean; email?: string | null }) {
+function About(props: { signedIn: boolean; own?: boolean; email?: string | null }) {
   const sponsor = useSponsor();
   // Beside Rally they are under its 我的, once for every group (Ke Li 2026-12-24: 「从之前每个群的下面
   // 移到rally这里来」); someone not signed in still finds them here, before they agree to anything.
   const inRally = useRally() && props.signedIn;
   return (
     <>
-      <section class="card set-list sp-about">
-        <LooksRow />
-        <LanguageRow />
-        {!inRally && <SettingRow label={t("隐私政策")} href="/privacy" />}
-        {!inRally && <SettingRow label={t("使用条款")} href="/terms" />}
-      </section>
-      {props.signedIn && (
+      {/* A member's 我的 has 外观, 语言 and 退出登录 in its own 设置 card (Profile.tsx AppSettingsList). */}
+      {!(props.own && inRally) && (
+        <section class="card set-list sp-about">
+          {!props.own && <LooksRow />}
+          {!props.own && <LanguageRow />}
+          {!inRally && <SettingRow label={t("隐私政策")} href="/privacy" />}
+          {!inRally && <SettingRow label={t("使用条款")} href="/terms" />}
+        </section>
+      )}
+      {props.signedIn && !props.own && (
         <>
           <h2 class="section-title">{t("账号")}</h2>
           <section class="card own-account">

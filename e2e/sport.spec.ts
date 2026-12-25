@@ -319,7 +319,7 @@ test("排行榜 is a race: first place on a card, the rest as bars, the member's
   await expect(page.getByText("这段时间还没有人上榜")).toBeVisible();
 });
 
-test("我的 shows 出勤 as a map and 花费 as bars, each opening its page", async ({ page }) => {
+test("我的 shows 出勤 as a map, 花费 and 资料 as rows, each opening its page", async ({ page }) => {
   await member(page);
   await page.route("**/api/m/session/stats*", (route) =>
     route.fulfill({
@@ -341,9 +341,14 @@ test("我的 shows 出勤 as a map and 花费 as bars, each opening its page", a
   await expect(heat.locator(".sp-heat-grid > span")).toHaveCount(26);
   await expect(heat.locator("i.done")).toHaveCount(1);
   await expect(heat).toContainText("来了 1 次 · 连续 1 周");
-  const spend = page.locator(".sp-spend");
-  await expect(spend).toContainText("$14.72");
-  await expect(spend.locator("i.now")).toHaveCount(1);
+  // 花费 is a row of 我的 now (12/25): this year's total, opening the page with every bill.
+  await expect(page.getByRole("button", { name: /^我的花费/ })).toContainText("今年 $15");
+  // 资料 is one row; 头像, 名字 and the rest are behind it.
+  await expect(page.getByRole("button", { name: /^名字/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /^我的资料/ }).click();
+  const details = page.getByRole("dialog", { name: "我的资料" });
+  await expect(details.getByRole("button", { name: /^名字/ })).toBeVisible();
+  await details.locator(".panel-back").click();
   // The rows these stand for are not shown twice.
   await expect(page.getByRole("button", { name: /活动记录/ })).toHaveCount(0);
   await heat.click();
@@ -360,8 +365,12 @@ test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await expect(page.getByRole("button", { name: "语言" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: /^退出/ })).toHaveCount(1);
   await expect(page.locator(".sp-head")).toHaveCount(0);
-  await about.getByRole("button", { name: "语言" }).click();
-  await about.getByRole("radio", { name: "English" }).click();
+  // 外观, 语言 and 退出登录 close the one 设置 card; nothing sits at the top bar's end.
+  await expect(page.locator(".sp-top a")).toHaveCount(0);
+  const settings = page.locator(".set-list.no-icons");
+  await expect(settings.getByRole("button", { name: /^退出/ })).toBeVisible();
+  await settings.getByRole("button", { name: "语言" }).click();
+  await settings.getByRole("radio", { name: "English" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Me" })).toBeVisible();
 });
 
