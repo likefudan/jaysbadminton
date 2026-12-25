@@ -786,6 +786,14 @@ test("推送通知 under Rally's 我的: on for every group at once, then off fo
       },
     });
   });
+  // 群组 offers it once for the whole website (a group's own page no longer asks).
+  await page.goto("/groups");
+  const offer = page.getByText("开启推送，新活动开始报名、账单出来时第一时间知道。");
+  await expect(offer).toBeVisible();
+  await page.getByRole("button", { name: "开启推送" }).click();
+  await expect(offer).toBeHidden();
+  expect(asked.at(-1)).toMatchObject({ endpoint: /this-browser/, set: { on: true }, welcome: true });
+  on["bay-smash"] = on["wed-night"] = false;
   await page.goto("/groups/push");
   const all = page.getByRole("switch", { name: /打开推送通知/ });
   await expect(all).not.toBeChecked();

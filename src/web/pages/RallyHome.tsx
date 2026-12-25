@@ -7,6 +7,7 @@ import { GROUP_MESSAGES } from "../groupMessages";
 import { addMessages, chosenLang, LANGS, type Lang, setLang, t, tk } from "../lang";
 import { signOutGoogle } from "../GoogleAccount";
 import { InstallPrompt, RallyInstallRow } from "../Install";
+import { SitePushPrompt } from "../Push";
 import { useSponsor } from "../site";
 import { sportUi } from "../sport";
 import { toLocal } from "../../shared/time";
@@ -196,6 +197,7 @@ function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
     <Screen title={t("群组")} tabs={props.tabs} bare>
       {/* Rally is the app to add to a home screen, with every group in it (Ke Li 2026-12-24). */}
       <InstallPrompt rally />
+      <SitePushPrompt />
       <Wait result={found}>
         {({ groups, partial, more }) => {
           const bills = groups.filter((g) => g.member.unpaidCents > 0);
@@ -775,6 +777,7 @@ function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
       }
     >
       <InstallPrompt rally />
+      <SitePushPrompt />
       <Wait result={found}>
         {({ groups }) => {
           const coming = comingOf(groups);
