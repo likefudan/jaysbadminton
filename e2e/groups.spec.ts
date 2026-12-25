@@ -149,7 +149,11 @@ test("someone applies once, with all the group needs, and sees it waiting with i
   await page.getByLabel("时区").selectOption("Asia/Taipei");
   await page.getByRole("button", { name: "10–30" }).click();
   await page.getByLabel("介绍一下你的群").fill(application.intro);
-  await page.getByLabel("我已读过并同意《群主须知》").check();
+  // Under the four 群主须知, the long form of them: a page of its own, opened beside the form.
+  const full = page.getByRole("link", { name: "查看完整的《群主条款》" });
+  await expect(full).toHaveAttribute("href", "/owner-terms");
+  await expect(full).toHaveAttribute("target", "_blank");
+  await page.getByLabel("我已读过并同意《群主须知》和《群主条款》").check();
   await page.getByRole("button", { name: "提交申请" }).click();
   await expect(page.getByText("申请审核中，有结果会发邮件告诉你")).toBeVisible();
   await expect(page.getByText("群号 sv-weekend 为你留着，通过以后群自动建好。")).toBeVisible();
@@ -1048,6 +1052,11 @@ test("in the new look 群组 leads with the next event: one group reads as that 
   await expect(page.getByRole("link", { name: /Kevin.*SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/me/profile");
   await expect(page.getByRole("link", { name: "使用条款" })).toHaveAttribute("href", "/terms");
   await expect(page.getByRole("link", { name: "隐私政策" })).toHaveAttribute("href", "/privacy");
+  // The Owners' terms, for who started a group before they were written.
+  await page.getByRole("link", { name: "群主条款" }).click();
+  await expect(page).toHaveURL(/\/owner-terms$/);
+  await expect(page.getByRole("heading", { name: "五、收款" })).toBeVisible();
+  await expect(page.getByText("群主须年满 18 岁。")).toBeVisible();
 });
 
 test("in the new look, several groups: the day's other events follow the poster, then the groups", async ({ page }) => {

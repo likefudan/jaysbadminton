@@ -432,6 +432,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Your account is deactivated and can't sign up for events. If you still owe anything, you can pay it below.",
   },
   使用条款: { tw: "使用條款", en: "Terms of Use" },
+  群主条款: { tw: "群主條款", en: "Owner Terms" },
   保存: { tw: "儲存", en: "Save" },
   "保存中…": { tw: "儲存中…", en: "Saving…" },
   保存修改: { tw: "儲存修改", en: "Save changes" },

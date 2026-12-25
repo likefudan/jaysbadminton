@@ -23,7 +23,7 @@ const OWN_CODE: [page: RegExp, source: string][] = [
   [/^\/groups\/manage(\/|$)/, "pages/Manage.tsx"],
   [/^\/groups(\/|$)/, "pages/Groups.tsx"],
   [/^\/admin(\/|$)/, "pages/adminPages.ts"],
-  [/^\/(privacy|terms)$/, "pages/Legal.tsx"],
+  [/^\/(privacy|terms|owner-terms)$/, "pages/Legal.tsx"],
 ];
 type Chunks = Record<string, { file?: string; css?: string[]; imports?: string[]; isEntry?: boolean }>;
 // For the isolate's life: a release starts new ones. Not kept when it could not be read.

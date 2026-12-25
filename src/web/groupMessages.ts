@@ -98,10 +98,11 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "發現違規的群，網站可以停用。",
     en: "The site may suspend a group that breaks these rules.",
   },
-  "我已读过并同意《群主须知》": {
-    tw: "我已讀過並同意《群主須知》",
-    en: "I have read and agree to the Owner's guidelines",
+  "我已读过并同意《群主须知》和《群主条款》": {
+    tw: "我已讀過並同意《群主須知》和《群主條款》",
+    en: "I have read and agree to the Owner's guidelines and the Owner Terms",
   },
+  "查看完整的《群主条款》": { tw: "查看完整的《群主條款》", en: "Read the full Owner Terms" },
   "提交中…": { tw: "提交中…", en: "Sending…" },
   没有申请: { tw: "沒有申請", en: "No applications" },
   "{size} 人": { tw: "{size} 人", en: "{size} people" },

@@ -2,7 +2,7 @@ import { Card, Page } from "../components";
 import { BASE } from "../base";
 import { currentLang, t } from "../i18n";
 import { useSiteTitle } from "../site";
-import { type LegalDoc, PRIVACY, TERMS } from "./legalText";
+import { type LegalDoc, OWNER_TERMS, PRIVACY, TERMS } from "./legalText";
 
 function LegalPage(props: { title: string; doc: LegalDoc }) {
   const site = useSiteTitle();
@@ -39,3 +39,6 @@ function LegalPage(props: { title: string; doc: LegalDoc }) {
 export const Privacy = () => <LegalPage title={t("隐私政策")} doc={PRIVACY[currentLang()]} />;
 
 export const Terms = () => <LegalPage title={t("使用条款")} doc={TERMS[currentLang()]} />;
+
+/** 群主条款: what the application to start a group links to; Rally's own, the same under every address. */
+export const OwnerTerms = () => <LegalPage title={t("群主条款")} doc={OWNER_TERMS[currentLang()]} />;

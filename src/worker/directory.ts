@@ -1,3 +1,4 @@
+import { OWNER_TERMS_VERSION } from "../shared/ownerTerms";
 import type { SiteLang } from "../shared/rules";
 import { isZone } from "../shared/time";
 import { isTheme } from "../shared/themes";
@@ -58,6 +59,8 @@ export interface Application {
   username: string | null;
   /** The zone they play in, an IANA name; null (none said) is Pacific time. */
   time_zone: string | null;
+  /** The 群主条款 they agreed to, by its date (shared/ownerTerms.ts); null on one from before those were written. */
+  terms_version: string | null;
   /** Since when an approval is making its group (claim). */
   making_at: string | null;
 }
@@ -248,8 +251,8 @@ export async function apply(
   try {
     const insert = db
       .prepare(
-        `INSERT INTO applications (account_id, group_name, place, size, intro, applied_at, slug, theme, approval, username, time_zone)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM applications WHERE status = 'pending') < ?
+        `INSERT INTO applications (account_id, group_name, place, size, intro, applied_at, slug, theme, approval, username, time_zone, terms_version)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM applications WHERE status = 'pending') < ?
          RETURNING *`,
       )
       .bind(
@@ -264,6 +267,7 @@ export async function apply(
         username ? (body.approval === false ? 0 : 1) : null,
         username ?? null,
         zone,
+        OWNER_TERMS_VERSION,
         MAX_WAITING,
       );
     if (old === null) sent = await insert.first<Application>();

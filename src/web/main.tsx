@@ -45,6 +45,7 @@ const Groups = page(groupPages, (m) => m.Groups);
 const Manage = page(managePages, (m) => m.Manage);
 const Privacy = page(legalPages, (m) => m.Privacy);
 const Terms = page(legalPages, (m) => m.Terms);
+const OwnerTerms = page(legalPages, (m) => m.OwnerTerms);
 
 // Messages from the server are translated from the same tables (tm), and a few a member can get are
 // worded in the admin pages' file: in 繁體 and English, fetch that too once the page is up.
@@ -116,6 +117,7 @@ function Pages() {
       <Route path="/me/boards" component={AccountBoards} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
+      <Route path="/owner-terms" component={OwnerTerms} />
       <Route path="/groups" component={Groups} />
       <Route path="/groups/manage/:section?/:id?" component={Manage} />
       <Route path="/groups/:page" component={Groups} />

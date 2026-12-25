@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { OWNER_TERMS_VERSION } from "../src/shared/ownerTerms";
 import { directory } from "../src/worker/directory";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
@@ -85,6 +86,10 @@ describe("a group from one application", () => {
     const sent = (await kevin("/api/groups/apply", FORM)).data;
     expect(sent).toMatchObject({ status: "pending", groupSlug: "one-step", theme: "minimal-forest", approval: false });
     expect(mails.at(-1)!.text).toContain("群号：one-step");
+    // Which 群主条款 they agreed to stays with the application.
+    expect(
+      await db.prepare("SELECT terms_version FROM applications WHERE id = ?").bind(sent.id).first("terms_version"),
+    ).toBe(OWNER_TERMS_VERSION);
     // Nobody else can ask for it, or take it for a group, meanwhile.
     expect((await lily("/api/groups/address?slug=one-step")).data.problem).toContain("已经有人用了");
     expect((await lily("/api/groups/apply", { ...FORM, username: "Lily" })).data.error.message).toContain(

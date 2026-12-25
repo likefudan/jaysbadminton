@@ -9,7 +9,7 @@ import { FIGURE_MESSAGES } from "../src/web/figureMessages";
 import { GROUP_MESSAGES } from "../src/web/groupMessages";
 import { activate, addMessages, fmtDate, MESSAGES, t, tm } from "../src/web/lang";
 import { MEMBER_MESSAGES } from "../src/web/messages";
-import { PRIVACY, TERMS } from "../src/web/pages/legalText";
+import { OWNER_TERMS, PRIVACY, TERMS } from "../src/web/pages/legalText";
 
 const sources = import.meta.glob("../src/web/**/*.{ts,tsx}", {
   query: "?raw",
@@ -132,7 +132,7 @@ describe("privacy policy and terms", () => {
     // Same sections, same paragraphs and list lengths: a sentence added in one language only fails here.
     const shape = (doc: (typeof PRIVACY)["en"]) =>
       doc.sections.map((s) => s.body.map((b) => (typeof b === "string" ? "p" : b.length)));
-    for (const doc of [PRIVACY, TERMS]) {
+    for (const doc of [PRIVACY, TERMS, OWNER_TERMS]) {
       expect(shape(doc["zh-TW"])).toEqual(shape(doc["zh-CN"]));
       expect(shape(doc.en)).toEqual(shape(doc["zh-CN"]));
     }

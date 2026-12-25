@@ -14,7 +14,7 @@ export interface LegalDoc {
 
 export const PRIVACY: Record<Lang, LegalDoc> = {
   "zh-CN": {
-    updated: "最后更新：2026 年 12 月 24 日",
+    updated: "最后更新：2026 年 12 月 25 日",
     sections: [
       {
         h: "这个网站是谁的",
@@ -31,7 +31,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Google 登录：Google 账号编号、邮箱和头像链接。网站只请求最基本的登录信息，读不到你的 Gmail 邮件、通讯录、云端硬盘或其他 Google 数据。",
             "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 里登录一次，App 就用这个账号进入你所有的群。Apple 登录时，网站得到 Apple 账号编号和邮箱（你可以选择隐藏邮箱，用 Apple 转发的地址）；Google 登录同上。App 在手机上保存一张登录凭证，90 天内打开过 App 就自动续期，最长一年后要重新登录。",
             "Rally约球 的账号：群在 Rally约球 上时，网站在各群之外另存一份账号记录：你的 Google 或 Apple 账号编号、邮箱和名字，你在哪些群、在每个群里是什么身份，以及你选的外观和你用的语言。靠它，你登录一次就能进自己所有的群，「群组」也是照它列出来的。",
-            "申请建群（Rally约球）：你填的群名、群号、主题色、入群要不要审核、你在群里用的名字、打球的地方、大概人数和介绍，连同你的账号邮箱；还有审核的结果、审核的人写给你的话和时间。群建好以后有人申请改群名时，也会记下新旧群名、申请人的名字和邮箱，以及审核结果。",
+            "申请建群（Rally约球）：你填的群名、群号、主题色、入群要不要审核、你在群里用的名字、打球的地方、大概人数和介绍，连同你的账号邮箱；还有你同意的是哪一版《群主条款》、审核的结果、审核的人写给你的话和时间。群建好以后有人申请改群名时，也会记下新旧群名、申请人的名字和邮箱，以及审核结果。",
             "群的概况（Rally约球）：每个群会把一组只关于整个群的数字交给 Rally约球：成员人数、最近来打球的人数、活动场数和平均人数、常去的球馆、还没结束的活动数、没付清的账单数和 AI 用量。里面没有任何成员的名字，也没有谁该付多少钱。",
             "头像：默认用你 Google 账号的头像；你也可以上传一张照片（在手机上裁成小方图后再上传保存），或者选择不用头像。群在 Rally约球 上时，头像跟着账号走：你换头像或选不用，你所在的每个群都一起换。头像只给登录的成员看（排行榜和「最常一起打球」），没登录的访客看不到。",
             "活动记录：报名和取消、带的朋友（人数和你填的名字）、你填的到场和离开时间、出勤、应付金额和付款状态。",
@@ -112,7 +112,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   "zh-TW": {
-    updated: "最後更新：2026 年 12 月 24 日",
+    updated: "最後更新：2026 年 12 月 25 日",
     sections: [
       {
         h: "這個網站是誰的",
@@ -129,7 +129,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Google 登入：Google 帳號編號、電子郵件和頭像連結。網站只請求最基本的登入資訊，讀不到你的 Gmail 郵件、聯絡人、雲端硬碟或其他 Google 資料。",
             "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 裡登入一次，App 就用這個帳號進入你所有的群。Apple 登入時，網站得到 Apple 帳號編號和電子郵件（你可以選擇隱藏郵件，用 Apple 轉寄的地址）；Google 登入同上。App 在手機上保存一張登入憑證，90 天內打開過 App 就自動續期，最長一年後要重新登入。",
             "Rally約球 的帳號：群在 Rally約球 上時，網站在各群之外另存一份帳號記錄：你的 Google 或 Apple 帳號編號、電子郵件和名字，你在哪些群、在每個群裡是什麼身分，以及你選的外觀和你用的語言。靠它，你登入一次就能進自己所有的群，「群組」也是照它列出來的。",
-            "申請建群（Rally約球）：你填的群名、群號、主題色、入群要不要審核、你在群裡用的名字、打球的地方、大概人數和介紹，連同你的帳號電子郵件；還有審核的結果、審核的人寫給你的話和時間。群建好以後有人申請改群名時，也會記下新舊群名、申請人的名字和電子郵件，以及審核結果。",
+            "申請建群（Rally約球）：你填的群名、群號、主題色、入群要不要審核、你在群裡用的名字、打球的地方、大概人數和介紹，連同你的帳號電子郵件；還有你同意的是哪一版《群主條款》、審核的結果、審核的人寫給你的話和時間。群建好以後有人申請改群名時，也會記下新舊群名、申請人的名字和電子郵件，以及審核結果。",
             "群的概況（Rally約球）：每個群會把一組只關於整個群的數字交給 Rally約球：成員人數、最近來打球的人數、活動場數和平均人數、常去的球館、還沒結束的活動數、沒付清的帳單數和 AI 用量。裡面沒有任何成員的名字，也沒有誰該付多少錢。",
             "頭像：預設用你 Google 帳號的頭像；你也可以上傳一張照片（在手機上裁成小方圖後再上傳儲存），或者選擇不用頭像。群在 Rally約球 上時，頭像跟著帳號走：你換頭像或選不用，你所在的每個群都一起換。頭像只給登入的成員看（排行榜和「最常一起打球」），沒登入的訪客看不到。",
             "活動記錄：報名和取消、帶的朋友（人數和你填的名字）、你填的到場和離開時間、出席、應付金額和付款狀態。",
@@ -210,7 +210,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   en: {
-    updated: "Last updated: December 24, 2026",
+    updated: "Last updated: December 25, 2026",
     sections: [
       {
         h: "Who runs this site",
@@ -227,7 +227,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "When you sign in with Google: your Google account ID, email address and profile photo link. The site asks only for basic sign-in information and cannot read your Gmail, contacts, Drive or any other Google data.",
             "Badminton Rally app (iPhone and Android): you can sign in once in the app with Apple or Google, and the app opens all your groups with that account. With Apple, the site gets your Apple account ID and email address (you may hide your email and use Apple's relay address); with Google, the same as above. The app keeps a sign-in pass on your phone, renewed whenever you open the app within 90 days, and asks you to sign in again after a year at most.",
             'Your Badminton Rally account: for groups on Badminton Rally, the site keeps an account record beside the groups: your Google or Apple account ID, email address and name, which groups you are in and your role in each, and the appearance and language you chose. With it you sign in once for all your groups, and "My groups" is listed from it.',
-            "Applying to start a group (Badminton Rally): the group name, Group ID, colour, whether joining needs approval, the name you use in the group, where you play, the rough size and the introduction you enter, together with your account's email address; and the decision, what the person who decided wrote to you, and when. When someone later asks to rename a group, the old and new names, the name and email address of who asked, and the decision are recorded too.",
+            "Applying to start a group (Badminton Rally): the group name, Group ID, colour, whether joining needs approval, the name you use in the group, where you play, the rough size and the introduction you enter, together with your account's email address; and which version of the Owner Terms you agreed to, the decision, what the person who decided wrote to you, and when. When someone later asks to rename a group, the old and new names, the name and email address of who asked, and the decision are recorded too.",
             "A group's overview (Badminton Rally): each group hands Badminton Rally a set of figures about the group as a whole: number of members, how many played recently, number of events and average turnout, the venues it uses most, events not yet over, the number of unpaid bills, and AI usage. It holds no member's name and nothing about who owes how much.",
             "Profile photo: your Google account's photo by default; you can instead upload a photo (cropped to a small square on your phone before it is uploaded and stored), or choose none. For groups on Badminton Rally the photo goes with your account: a new photo, or the choice of none, is applied in every group you are in. Only signed-in members see it (on the leaderboards and in Played with most); visitors who aren't signed in don't.",
             "Event records: sign-ups and cancellations, friends you bring (how many, and any names you enter), the arrival and leaving times you enter, attendance, amounts owed and payment status.",
@@ -313,7 +313,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
 
 export const TERMS: Record<Lang, LegalDoc> = {
   "zh-CN": {
-    updated: "最后更新：2026 年 12 月 24 日",
+    updated: "最后更新：2026 年 12 月 25 日",
     sections: [
       {
         h: "服务是什么",
@@ -337,6 +337,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         h: "建群和群主的责任（Rally约球）",
         body: [
           [
+            "这一节的详细版是《群主条款》（badminton.llmat.dev/owner-terms），申请建群时要一并同意。",
             "建群要先申请，由 Rally约球 的超级管理员、网站管理员或审核员批准。请如实填写；群名和群号不能冒用别的群、球馆或 Rally约球 的名义。",
             "群号和编号建好以后不能改，也不会再给别的群用。群名可以申请改，批准之前用原来的名字。",
             "群主对自己的群负责：活动、收款和成员审核，以及群主任命的管理员和组织者做的事。",
@@ -390,7 +391,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
     ],
   },
   "zh-TW": {
-    updated: "最後更新：2026 年 12 月 24 日",
+    updated: "最後更新：2026 年 12 月 25 日",
     sections: [
       {
         h: "服務是什麼",
@@ -414,6 +415,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         h: "建群和群主的責任（Rally約球）",
         body: [
           [
+            "這一節的詳細版是《群主條款》（badminton.llmat.dev/owner-terms），申請建群時要一併同意。",
             "建群要先申請，由 Rally約球 的超級管理員、網站管理員或審核員核准。請如實填寫；群名和群號不能冒用別的群、球館或 Rally約球 的名義。",
             "群號和編號建好以後不能改，也不會再給別的群用。群名可以申請改，核准之前用原來的名字。",
             "群主對自己的群負責：活動、收款和成員審核，以及群主任命的管理員和組織者做的事。",
@@ -467,7 +469,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
     ],
   },
   en: {
-    updated: "Last updated: December 24, 2026",
+    updated: "Last updated: December 25, 2026",
     sections: [
       {
         h: "What the service is",
@@ -491,6 +493,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         h: "Starting a group and what its owner answers for (Badminton Rally)",
         body: [
           [
+            "The long form of this section is the Owner Terms (badminton.llmat.dev/owner-terms), which an application to start a group also agrees to.",
             "A group is started by an application, approved by Badminton Rally's super admin, a site admin or a reviewer. Fill it in truthfully; a group's name and Group ID must not pass it off as another group, a venue or Badminton Rally itself.",
             "A group's Group ID and number never change once it is made and are never given to another group. A new name can be applied for; the group keeps its name until the new one is approved.",
             "The owner answers for their group: its events, payments and who may join, and what the admins and organizers they appoint do.",
@@ -542,6 +545,502 @@ export const TERMS: Record<Lang, LegalDoc> = {
       {
         h: "Contact",
         body: [`For questions about these terms, contact the site maintainer: ${CONTACT}.`],
+      },
+    ],
+  },
+};
+
+/**
+ * 群主条款: the long form of the four 群主须知 on the application to start a group, and of the terms'
+ * own section on it. It says only what the site does; change OWNER_TERMS_VERSION (shared/ownerTerms.ts)
+ * with the text, which is the version an application records.
+ */
+export const OWNER_TERMS: Record<Lang, LegalDoc> = {
+  "zh-CN": {
+    updated: "最后更新：2026 年 12 月 25 日",
+    sections: [
+      {
+        h: "一、这份条款管什么",
+        body: [
+          [
+            "这份条款适用于在 Rally约球（badminton.llmat.dev）上申请建群的人，以及每个群的群主。它是《使用条款》里「建群和群主的责任」一节的详细版，要和《使用条款》《隐私政策》一起读；这里没写到的，按那两份来。",
+            "提交建群申请时勾选同意，就表示你同意这份条款。群建好以后，只要你还是群主，它就一直适用；你把群交给别人之后，由新群主遵守。",
+            "群主须年满 18 岁。",
+            "Rally约球 的程序和服务器由网站维护者免费提供。每个群由它自己的群主个人运营，Rally约球 不参与群里的活动、收款和成员的事，也不为任何一个群担保。",
+            "本网站不向华盛顿州提供服务。如果你住在华盛顿州，请不要申请建群。",
+          ],
+        ],
+      },
+      {
+        h: "二、申请和审核",
+        body: [
+          [
+            "请如实填写申请：群名、群号、你在群里用的名字、在哪里打球、大概多少人和群的介绍。",
+            "申请由 Rally约球 的超级管理员、网站管理员或审核员审核，可以批准，也可以不批准。结果会发到你登录账号的邮箱。",
+            "同一时间只能有一个待审核的申请。等待期间你可以修改它，也可以撤回；撤回或没通过时，你占着的群号会放出来。",
+            "30 天内有两次申请没通过的，要在最后一次没通过的 3 天之后才能再申请。",
+            "申请通过只表示这个群可以在 Rally约球 上建起来，不表示网站为群主或这个群做担保。",
+            "审核的人能看到你在申请里填的内容和你的名字，待审核期间还能看到你的邮箱。申请、审核结果、审核的人写给你的话和你同意的是哪一版条款会一直保存，用来说明这个群是怎么建的、谁批准的。",
+          ],
+        ],
+      },
+      {
+        h: "三、群名、群号和编号",
+        body: [
+          [
+            "群名和群号不能冒用别的群、球馆或 Rally约球 的名义。",
+            "群号（群网址里的那一段）和编号在群建好以后不能改，也不会再给别的群用；群被停用或删除以后也一样。",
+            "群名可以申请改。改名要经过审核，批准之前用原来的名字。",
+          ],
+        ],
+      },
+      {
+        h: "四、群里的事由群主负责",
+        body: [
+          [
+            "群主对自己的群负责：办什么活动、谁能入群、收多少钱，以及群主任命的管理员和组织者做的事。",
+            "成员对活动、名单或费用有疑问或争议时，由群主（或那场活动的组织者）处理。Rally约球 不裁决群里的争议。",
+            "群里的活动要遵守球馆的规定和当地的法律。活动开了球场排队时，成员共享球馆账号是否符合球馆的规定，由填账号的人和群主自己负责。",
+            "羽毛球有受伤的风险。网站只是报名和记账的工具，不对活动中的受伤、财物丢失或损坏承担责任。",
+            "群主不能用群做和组织打球无关的事，比如做广告、推销，或者收集成员的资料另作他用。",
+          ],
+        ],
+      },
+      {
+        h: "五、收款",
+        body: [
+          [
+            "网站不经手任何钱。成员按账单用 Venmo 或 Zelle 直接付给那场活动的收款人，也就是发起这场活动的群主、管理员或组织者；钱进收款人自己的账户。",
+            "只收大家分摊的场地费和球费，不借群营利。账目要让成员看得到：每场活动结算后，成员能在网站上看到自己的账单。",
+            "自动对账（读 Venmo 收款通知邮件）可能出错。是否付清以收款人的确认为准；付错、多付和退款由收款人和成员自己处理。",
+            "收款人使用 Venmo 和 Zelle 时，要遵守它们各自的条款。收款产生的任何税务或法律上的义务，由收款人自己负责。",
+            "活动结束后请及时结算。超过群里设置的结算期限仍没有结算的活动，网站会自动归档。",
+          ],
+        ],
+      },
+      {
+        h: "六、成员的资料",
+        body: [
+          [
+            "成员的资料（名字、昵称、邮箱、头像、报名和出勤、账单和付款）只用来组织打球，不外传，不卖，也不拿来做广告。",
+            "群主、管理员和组织者各自能看到哪些资料，写在《隐私政策》的「谁能看到」里。群主要让自己任命的人也只把资料用在组织打球上。",
+            "群主打开 Google 表格同步时，群里的数据每天会复制一份到群主自己的 Google 表格。这份表格和群主导出的数据由群主自己保管，不要分享给不需要的人。",
+            "Telegram 通知里有成员的名字和金额，请只绑定自己的聊天，不要把通知转到公开的群里。",
+            "成员要求查看、更正或删除自己的资料时，请群主配合。成员可以自己删除账号；群主删除成员时，网站按《隐私政策》的办法处理：个人资料立即删除，过去活动的账目留着，但只显示「已删除成员」。",
+            "是否把排行榜公开给没登录的人看，由群主或管理员决定，这个开关默认关闭；打开之前请想清楚成员是否愿意。",
+          ],
+        ],
+      },
+      {
+        h: "七、管理员和组织者",
+        body: [
+          [
+            "群主可以任命管理员和组织者，也可以随时撤销。管理员能像群主一样管理整个群，只有任命管理员、清空数据、密钥和备份、永久删除这几件事仍然只有群主能做。组织者能发起活动，并负责自己那几场活动的收款。",
+            "任命之前，请确认对方值得信任：他们能看到成员的资料，组织者和管理员发起的活动，钱进他们自己的账户。",
+            "他们在群里做的事，由群主一起负责。谁通过了申请、改了设置、导出了数据，网站会记在「群操作记录」里，群主可以查看。",
+          ],
+        ],
+      },
+      {
+        h: "八、账号和安全 PIN",
+        body: [
+          [
+            "群主用 Google 账号登录。能登录这个 Google 账号的人，就能以群主的身份管理群，请保管好。",
+            "安全 PIN 只用来确认危险操作：改收款账户、永久删除活动、清空已删除的收款和清空所有数据。它不能用来登录。",
+            "安全 PIN 由群主自己设置；忘了可以用发到账号邮箱的验证码重设。请不要把 PIN 告诉别人。",
+            "发现账号或 PIN 可能被别人用了，请马上重设 PIN，并联系网站维护者。",
+          ],
+        ],
+      },
+      {
+        h: "九、更换群主",
+        body: [
+          [
+            "群主可以把群交给一位管理员。交出时要输入安全 PIN，对方接受之后才生效；14 天内没有接受，这次交接就作废。",
+            "交接生效后，原来的群主成为管理员；他负责的活动和收款仍然归他。安全 PIN 会清空，由新群主重新设置。",
+            "群主联系不上时，超级管理员可以指定这个群的一位管理员接任。",
+            "从交接生效起，这份条款里群主的责任由新群主承担；之前的活动和收款，仍由当时负责的人负责。",
+          ],
+        ],
+      },
+      {
+        h: "十、AI 功能和用量",
+        body: [
+          [
+            "拍照登记球场和识别球场图用到 AI 模型，费用由网站承担。所以每个群每天有用量上限，目前默认是每天 30 张照片。",
+            "网站可以调整某个群或所有群的上限，也可以暂停某个群的 AI 功能。到了上限，当天就不能再拍照识别，其他功能不受影响。",
+            "AI 识别的结果可能出错，请在保存之前核对。",
+            "球场图的照片每个球馆、每个人每月各有次数上限，只有群主和管理员可以拍。",
+          ],
+        ],
+      },
+      {
+        h: "十一、网站能看到什么、能做什么",
+        body: [
+          [
+            "每个群会把一组只关于整个群的数字交给 Rally约球：成员人数、最近来打球的人数、活动场数和平均人数、常去的球馆、还没结束的活动数、没付清的账单数和 AI 用量。里面没有成员的名字，也没有谁该付多少钱。群主和管理员自己也能看到本群的这组数字。",
+            "审核员能看到每个群的群名、群号、群主的名字、成员人数和这组数字（不含没付清的账单数），可以把有问题的群连同原因报给网站管理员。网站管理员和超级管理员还能看到群主的邮箱、没付清的账单数和全站的 AI 花销。",
+            "这几种身份在「管理」里看不到群里的成员、名单、账单和付款，也不能删除任何群的数据。他们可以给一个群写备注，备注只有他们自己看得到。",
+            "网站维护者为了维护网站，能接触到网站的全部数据，只用于维护网站。",
+            "网站可以给所有群主发邮件公告，比如功能或条款有重要变化的时候。",
+          ],
+        ],
+      },
+      {
+        h: "十二、停用、恢复和删除",
+        body: [
+          [
+            "违反这份条款或《使用条款》的群，网站管理员或超级管理员可以停用，停用时要写明原因。",
+            "停用期间，成员打不开群的页面，只看到停用的日期和网站维护者的联系方式；群的资料原样保留。停用的原因只给群主和管理员看。",
+            "群主会收到写明原因的邮件。有异议可以联系网站维护者；问题解决后，网站管理员或超级管理员可以恢复这个群。",
+            "停用满 90 天仍没有恢复的群，超级管理员确认后会被永久删除，包括它的备份。停用时、到期前 30 天和前 7 天，网站会发邮件提醒群主导出资料。",
+            "删除之后不能恢复，只留下群号和编号，不再给别的群使用。",
+          ],
+        ],
+      },
+      {
+        h: "十三、服务按现状提供",
+        body: [
+          [
+            "Rally约球 免费提供，可能有错误，也可能临时中断；网站不保证一直可用，也不保证数据永远不丢。重要的数据请群主自己留一份，比如打开 Google 表格同步或定期导出。",
+            "网站维护者可以调整功能，也可以停止 Rally约球；停止之前会尽量提前通知各群的群主。",
+            "在法律允许的范围内，网站维护者不对群里的活动、收款、成员之间的争议，以及网站出错或中断造成的损失承担责任。",
+          ],
+        ],
+      },
+      {
+        h: "十四、条款变更",
+        body: ["这份条款更新时，会修改上面的日期；重要变化会发邮件通知群主。更新后继续当群主，即表示你同意新的条款。"],
+      },
+      {
+        h: "十五、联系我们",
+        body: [`对这份条款有疑问，或对停用有异议，请联系网站维护者：${CONTACT}。`],
+      },
+    ],
+  },
+  "zh-TW": {
+    updated: "最後更新：2026 年 12 月 25 日",
+    sections: [
+      {
+        h: "一、這份條款管什麼",
+        body: [
+          [
+            "這份條款適用於在 Rally約球（badminton.llmat.dev）上申請建群的人，以及每個群的群主。它是《使用條款》裡「建群和群主的責任」一節的詳細版，要和《使用條款》《隱私政策》一起讀；這裡沒寫到的，按那兩份來。",
+            "提交建群申請時勾選同意，就表示你同意這份條款。群建好以後，只要你還是群主，它就一直適用；你把群交給別人之後，由新群主遵守。",
+            "群主須年滿 18 歲。",
+            "Rally約球 的程式和伺服器由網站維護者免費提供。每個群由它自己的群主個人營運，Rally約球 不參與群裡的活動、收款和成員的事，也不為任何一個群擔保。",
+            "本網站不向華盛頓州提供服務。如果你住在華盛頓州，請不要申請建群。",
+          ],
+        ],
+      },
+      {
+        h: "二、申請和審核",
+        body: [
+          [
+            "請如實填寫申請：群名、群號、你在群裡用的名字、在哪裡打球、大概多少人和群的介紹。",
+            "申請由 Rally約球 的超級管理員、網站管理員或審核員審核，可以核准，也可以不核准。結果會寄到你登入帳號的電子郵件。",
+            "同一時間只能有一個待審核的申請。等待期間你可以修改它，也可以撤回；撤回或沒通過時，你佔著的群號會放出來。",
+            "30 天內有兩次申請沒通過的，要在最後一次沒通過的 3 天之後才能再申請。",
+            "申請通過只表示這個群可以在 Rally約球 上建起來，不表示網站為群主或這個群做擔保。",
+            "審核的人能看到你在申請裡填的內容和你的名字，待審核期間還能看到你的電子郵件。申請、審核結果、審核的人寫給你的話和你同意的是哪一版條款會一直保存，用來說明這個群是怎麼建的、誰核准的。",
+          ],
+        ],
+      },
+      {
+        h: "三、群名、群號和編號",
+        body: [
+          [
+            "群名和群號不能冒用別的群、球館或 Rally約球 的名義。",
+            "群號（群網址裡的那一段）和編號在群建好以後不能改，也不會再給別的群用；群被停用或刪除以後也一樣。",
+            "群名可以申請改。改名要經過審核，核准之前用原來的名字。",
+          ],
+        ],
+      },
+      {
+        h: "四、群裡的事由群主負責",
+        body: [
+          [
+            "群主對自己的群負責：辦什麼活動、誰能入群、收多少錢，以及群主任命的管理員和組織者做的事。",
+            "成員對活動、名單或費用有疑問或爭議時，由群主（或那場活動的組織者）處理。Rally約球 不裁決群裡的爭議。",
+            "群裡的活動要遵守球館的規定和當地的法律。活動開了球場排隊時，成員共享球館帳號是否符合球館的規定，由填帳號的人和群主自己負責。",
+            "羽毛球有受傷的風險。網站只是報名和記帳的工具，不對活動中的受傷、財物遺失或損壞承擔責任。",
+            "群主不能用群做和組織打球無關的事，比如做廣告、推銷，或者收集成員的資料另作他用。",
+          ],
+        ],
+      },
+      {
+        h: "五、收款",
+        body: [
+          [
+            "網站不經手任何錢。成員按帳單用 Venmo 或 Zelle 直接付給那場活動的收款人，也就是發起這場活動的群主、管理員或組織者；錢進收款人自己的帳戶。",
+            "只收大家分攤的場地費和球費，不藉群營利。帳目要讓成員看得到：每場活動結算後，成員能在網站上看到自己的帳單。",
+            "自動對帳（讀 Venmo 收款通知郵件）可能出錯。是否付清以收款人的確認為準；付錯、多付和退款由收款人和成員自己處理。",
+            "收款人使用 Venmo 和 Zelle 時，要遵守它們各自的條款。收款產生的任何稅務或法律上的義務，由收款人自己負責。",
+            "活動結束後請及時結算。超過群裡設定的結算期限仍沒有結算的活動，網站會自動歸檔。",
+          ],
+        ],
+      },
+      {
+        h: "六、成員的資料",
+        body: [
+          [
+            "成員的資料（名字、暱稱、電子郵件、頭像、報名和出勤、帳單和付款）只用來組織打球，不外傳，不賣，也不拿來做廣告。",
+            "群主、管理員和組織者各自能看到哪些資料，寫在《隱私政策》的「誰能看到」裡。群主要讓自己任命的人也只把資料用在組織打球上。",
+            "群主打開 Google 表格同步時，群裡的資料每天會複製一份到群主自己的 Google 表格。這份表格和群主匯出的資料由群主自己保管，不要分享給不需要的人。",
+            "Telegram 通知裡有成員的名字和金額，請只綁定自己的聊天，不要把通知轉到公開的群裡。",
+            "成員要求查看、更正或刪除自己的資料時，請群主配合。成員可以自己刪除帳號；群主刪除成員時，網站按《隱私政策》的辦法處理：個人資料立即刪除，過去活動的帳目留著，但只顯示「已刪除成員」。",
+            "是否把排行榜公開給沒登入的人看，由群主或管理員決定，這個開關預設關閉；打開之前請想清楚成員是否願意。",
+          ],
+        ],
+      },
+      {
+        h: "七、管理員和組織者",
+        body: [
+          [
+            "群主可以任命管理員和組織者，也可以隨時撤銷。管理員能像群主一樣管理整個群，只有任命管理員、清空資料、金鑰和備份、永久刪除這幾件事仍然只有群主能做。組織者能發起活動，並負責自己那幾場活動的收款。",
+            "任命之前，請確認對方值得信任：他們能看到成員的資料，組織者和管理員發起的活動，錢進他們自己的帳戶。",
+            "他們在群裡做的事，由群主一起負責。誰通過了申請、改了設定、匯出了資料，網站會記在「群操作記錄」裡，群主可以查看。",
+          ],
+        ],
+      },
+      {
+        h: "八、帳號和安全 PIN",
+        body: [
+          [
+            "群主用 Google 帳號登入。能登入這個 Google 帳號的人，就能以群主的身分管理群，請保管好。",
+            "安全 PIN 只用來確認危險操作：改收款帳戶、永久刪除活動、清空已刪除的收款和清空所有資料。它不能用來登入。",
+            "安全 PIN 由群主自己設定；忘了可以用寄到帳號電子郵件的驗證碼重設。請不要把 PIN 告訴別人。",
+            "發現帳號或 PIN 可能被別人用了，請馬上重設 PIN，並聯絡網站維護者。",
+          ],
+        ],
+      },
+      {
+        h: "九、更換群主",
+        body: [
+          [
+            "群主可以把群交給一位管理員。交出時要輸入安全 PIN，對方接受之後才生效；14 天內沒有接受，這次交接就作廢。",
+            "交接生效後，原來的群主成為管理員；他負責的活動和收款仍然歸他。安全 PIN 會清空，由新群主重新設定。",
+            "群主聯絡不上時，超級管理員可以指定這個群的一位管理員接任。",
+            "從交接生效起，這份條款裡群主的責任由新群主承擔；之前的活動和收款，仍由當時負責的人負責。",
+          ],
+        ],
+      },
+      {
+        h: "十、AI 功能和用量",
+        body: [
+          [
+            "拍照登記球場和辨識球場圖用到 AI 模型，費用由網站負擔。所以每個群每天有用量上限，目前預設是每天 30 張照片。",
+            "網站可以調整某個群或所有群的上限，也可以暫停某個群的 AI 功能。到了上限，當天就不能再拍照辨識，其他功能不受影響。",
+            "AI 辨識的結果可能出錯，請在儲存之前核對。",
+            "球場圖的照片每個球館、每個人每月各有次數上限，只有群主和管理員可以拍。",
+          ],
+        ],
+      },
+      {
+        h: "十一、網站能看到什麼、能做什麼",
+        body: [
+          [
+            "每個群會把一組只關於整個群的數字交給 Rally約球：成員人數、最近來打球的人數、活動場數和平均人數、常去的球館、還沒結束的活動數、沒付清的帳單數和 AI 用量。裡面沒有成員的名字，也沒有誰該付多少錢。群主和管理員自己也能看到本群的這組數字。",
+            "審核員能看到每個群的群名、群號、群主的名字、成員人數和這組數字（不含沒付清的帳單數），可以把有問題的群連同原因報給網站管理員。網站管理員和超級管理員還能看到群主的電子郵件、沒付清的帳單數和全站的 AI 花費。",
+            "這幾種身分在「管理」裡看不到群裡的成員、名單、帳單和付款，也不能刪除任何群的資料。他們可以給一個群寫備註，備註只有他們自己看得到。",
+            "網站維護者為了維護網站，能接觸到網站的全部資料，只用於維護網站。",
+            "網站可以給所有群主寄郵件公告，比如功能或條款有重要變化的時候。",
+          ],
+        ],
+      },
+      {
+        h: "十二、停用、恢復和刪除",
+        body: [
+          [
+            "違反這份條款或《使用條款》的群，網站管理員或超級管理員可以停用，停用時要寫明原因。",
+            "停用期間，成員打不開群的頁面，只看到停用的日期和網站維護者的聯絡方式；群的資料原樣保留。停用的原因只給群主和管理員看。",
+            "群主會收到寫明原因的郵件。有異議可以聯絡網站維護者；問題解決後，網站管理員或超級管理員可以恢復這個群。",
+            "停用滿 90 天仍沒有恢復的群，超級管理員確認後會被永久刪除，包括它的備份。停用時、到期前 30 天和前 7 天，網站會寄信提醒群主匯出資料。",
+            "刪除之後不能恢復，只留下群號和編號，不再給別的群使用。",
+          ],
+        ],
+      },
+      {
+        h: "十三、服務按現狀提供",
+        body: [
+          [
+            "Rally約球 免費提供，可能有錯誤，也可能臨時中斷；網站不保證一直可用，也不保證資料永遠不遺失。重要的資料請群主自己留一份，比如打開 Google 表格同步或定期匯出。",
+            "網站維護者可以調整功能，也可以停止 Rally約球；停止之前會盡量提前通知各群的群主。",
+            "在法律允許的範圍內，網站維護者不對群裡的活動、收款、成員之間的爭議，以及網站出錯或中斷造成的損失承擔責任。",
+          ],
+        ],
+      },
+      {
+        h: "十四、條款變更",
+        body: ["這份條款更新時，會修改上面的日期；重要變化會寄郵件通知群主。更新後繼續當群主，即表示你同意新的條款。"],
+      },
+      {
+        h: "十五、聯絡我們",
+        body: [`對這份條款有疑問，或對停用有異議，請聯絡網站維護者：${CONTACT}。`],
+      },
+    ],
+  },
+  en: {
+    updated: "Last updated: December 25, 2026",
+    sections: [
+      {
+        h: "1. What these terms cover",
+        body: [
+          [
+            "These terms apply to anyone who applies to start a group on Badminton Rally (badminton.llmat.dev) and to every group's owner. They are the long form of the section “Starting a group and what its owner answers for” in the Terms of Use, and are read together with the Terms of Use and the Privacy Policy; those two apply to anything not written here.",
+            "Ticking the box when you send an application means you agree to these terms. Once the group is made they apply for as long as you are its owner; after you hand the group over, the new owner keeps to them.",
+            "An owner must be at least 18 years old.",
+            "Badminton Rally's software and servers are provided for free by the site maintainer. Each group is run by its own owner as an individual; Badminton Rally takes no part in a group's events, payments or members' matters and does not vouch for any group.",
+            "This site is not offered in Washington State. If you live in Washington State, please do not apply to start a group.",
+          ],
+        ],
+      },
+      {
+        h: "2. Applying and review",
+        body: [
+          [
+            "Fill in the application truthfully: the group's name, its Group ID, your name in the group, where you play, roughly how many people, and the introduction.",
+            "Applications are reviewed by Badminton Rally's super admin, a site admin or a reviewer, who may approve or decline them. The result is sent to the email of the account you sign in with.",
+            "You can have one application waiting at a time. While it waits you can change it or take it back; when it is taken back or declined, the Group ID it held is free again.",
+            "After two applications are declined within 30 days, you can apply again 3 days after the last one was declined.",
+            "An approval only means the group can be made on Badminton Rally. It does not mean the site vouches for the owner or the group.",
+            "Whoever reviews it sees what you wrote in the application and your name, and your email while it waits. The application, the result, what the reviewer wrote to you and which version of these terms you agreed to are kept, to show how the group was started and who approved it.",
+          ],
+        ],
+      },
+      {
+        h: "3. Name, Group ID and number",
+        body: [
+          [
+            "A group's name and Group ID must not pass it off as another group, a venue or Badminton Rally itself.",
+            "The Group ID (the part in the group's address) and the number never change once the group is made and are never given to another group, also after the group is stopped or deleted.",
+            "A new name can be applied for. It is reviewed, and the group keeps its name until the new one is approved.",
+          ],
+        ],
+      },
+      {
+        h: "4. The owner answers for the group",
+        body: [
+          [
+            "The owner answers for their group: which events it holds, who may join, how much is collected, and what the admins and organizers they appoint do.",
+            "Members' questions and disputes about events, rosters or costs are handled by the owner (or that event's organizer). Badminton Rally does not settle disputes inside a group.",
+            "A group's events must follow the venue's rules and local law. When an event uses the court queue, whether sharing venue accounts is allowed by the venue is up to whoever enters the account and the owner.",
+            "Badminton carries a risk of injury. The site is only a tool for sign-ups and accounts, and is not responsible for injuries, or for lost or damaged belongings, at events.",
+            "The owner must not use the group for anything other than organizing games, such as advertising, selling, or collecting members' details for another purpose.",
+          ],
+        ],
+      },
+      {
+        h: "5. Collecting money",
+        body: [
+          [
+            "The site never handles money. Members pay their bill by Venmo or Zelle straight to that event's payee: the owner, admin or organizer who started the event. The money goes to the payee's own account.",
+            "Collect only each person's share of courts and shuttles, and do not run the group for profit. Members must be able to see the accounts: once an event is settled, each member sees their own bill on the site.",
+            "Automatic matching (reading Venmo's payment emails) can be wrong. Whether a bill is paid is the payee's call; wrong payments, overpayments and refunds are between the payee and the member.",
+            "Payees must follow Venmo's and Zelle's own terms. Any tax or legal duty that comes from collecting money is the payee's own.",
+            "Please settle events soon after they end. An event still not settled after the group's settlement deadline is archived by the site.",
+          ],
+        ],
+      },
+      {
+        h: "6. Members' details",
+        body: [
+          [
+            "Members' details (name, nickname, email, picture, sign-ups and attendance, bills and payments) are for organizing games only: never passed on, never sold, never used for ads.",
+            "What the owner, admins and organizers each see is set out under “Who can see it” in the Privacy Policy. The owner makes sure the people they appoint also use the details only for organizing games.",
+            "When the owner turns on Google Sheets sync, the group's data is copied to the owner's own Google Sheet every day. The owner looks after that sheet and anything they export, and does not share them with people who do not need them.",
+            "Telegram notices contain members' names and amounts. Bind only your own chat, and do not forward the notices to public groups.",
+            "When a member asks to see, correct or delete their details, the owner should help. Members can delete their own account; when the owner deletes a member, the site does what the Privacy Policy says: personal details are deleted at once, and the accounts of past events stay but show only “deleted member”.",
+            "Whether leaderboards are shown to people who are not signed in is up to the owner or an admin, and is off by default; think about whether members would want it before turning it on.",
+          ],
+        ],
+      },
+      {
+        h: "7. Admins and organizers",
+        body: [
+          [
+            "The owner may appoint admins and organizers, and remove them at any time. An admin can manage the whole group as the owner does, except appointing admins, clearing data, keys and backups, and deleting for good, which stay with the owner. An organizer can start events and collects the money for their own events.",
+            "Before appointing someone, be sure you trust them: they can see members' details, and the money for events that organizers and admins start goes to their own accounts.",
+            "The owner answers for what they do in the group together with them. The site records who approved applications, changed settings or exported data in the Group activity log, which the owner can read.",
+          ],
+        ],
+      },
+      {
+        h: "8. Account and Security PIN",
+        body: [
+          [
+            "The owner signs in with a Google account. Anyone who can sign in to that Google account can manage the group as its owner, so keep it safe.",
+            "The Security PIN only confirms dangerous actions: changing the payment account, deleting an event for good, emptying deleted payments, and clearing all data. It does not sign anyone in.",
+            "The owner sets the Security PIN; a forgotten one is reset with a code sent to the account's email. Do not tell anyone your PIN.",
+            "If someone else may have used your account or PIN, reset the PIN at once and contact the site maintainer.",
+          ],
+        ],
+      },
+      {
+        h: "9. Changing the owner",
+        body: [
+          [
+            "The owner may hand the group to one of its admins. It asks for the Security PIN and takes effect only when that admin accepts; an offer not accepted within 14 days lapses.",
+            "After that the former owner becomes an admin, and the events and payments they are in charge of stay theirs. The Security PIN is cleared for the new owner to set.",
+            "When an owner cannot be reached, the super admin may name one of the group's admins as the new owner.",
+            "From then on the new owner carries the owner's duties under these terms; earlier events and payments stay with whoever was in charge of them.",
+          ],
+        ],
+      },
+      {
+        h: "10. AI features and limits",
+        body: [
+          [
+            "Registering courts by photo and reading court maps use an AI model, which the site pays for. So each group has a daily limit, currently 30 photos a day by default.",
+            "The site may change the limit for one group or for all, and may pause a group's AI features. Once the limit is reached, no more photos are read that day; everything else works as usual.",
+            "What the AI reads can be wrong. Check it before saving.",
+            "Court map photos are limited per venue and per person each month, and only the owner and admins can take them.",
+          ],
+        ],
+      },
+      {
+        h: "11. What the site can see and do",
+        body: [
+          [
+            "Each group gives Badminton Rally a set of figures about the group as a whole: how many members, how many played recently, how many events and their average size, the venues it uses most, events not yet over, unpaid bills, and AI use. They contain no member's name and nobody's amount. The owner and admins see the same figures for their own group.",
+            "A reviewer sees each group's name, Group ID, owner's name, number of members and these figures (without the unpaid bills), and can report a group with a reason to the site admins. Site admins and the super admin also see the owner's email, the unpaid bills and the whole site's AI spending.",
+            "None of these roles sees a group's members, rosters, bills or payments in Manage, and none can delete any group's data. They can write notes about a group, which only they see.",
+            "The site maintainer can reach all of the site's data in order to maintain the site, and uses it only for that.",
+            "The site may email announcements to all owners, for example when features or these terms change in an important way.",
+          ],
+        ],
+      },
+      {
+        h: "12. Stopping, resuming and deleting a group",
+        body: [
+          [
+            "A site admin or the super admin may stop a group that breaks these terms or the Terms of Use, and must give the reason.",
+            "While a group is stopped, members cannot open its pages and see only the date it was stopped and how to reach the site maintainer; its data is kept as it is. The reason is shown only to the owner and admins.",
+            "The owner is emailed the reason and may contact the site maintainer to object. Once the problem is solved, a site admin or the super admin can resume the group.",
+            "A group that has been stopped for 90 days is deleted for good, with its backups, once the super admin confirms it. The site emails the owner a reminder to export the data when the group is stopped, and 30 days and 7 days before that date.",
+            "A deleted group cannot be brought back. Only its Group ID and number remain, and they are not given to another group.",
+          ],
+        ],
+      },
+      {
+        h: "13. The service is provided as is",
+        body: [
+          [
+            "Badminton Rally is free and may have mistakes or be unavailable for a while; the site does not promise to be always available or never to lose data. Owners should keep their own copy of data that matters, for example with Google Sheets sync or regular exports.",
+            "The site maintainer may change features or stop Badminton Rally, and will try to tell owners in advance before stopping it.",
+            "To the extent the law allows, the site maintainer is not liable for a group's events, payments or disputes between members, or for loss caused by the site's mistakes or downtime.",
+          ],
+        ],
+      },
+      {
+        h: "14. Changes to these terms",
+        body: [
+          "When these terms change, the date above changes, and owners are emailed about important changes. Staying on as an owner after a change means you agree to the new terms.",
+        ],
+      },
+      {
+        h: "15. Contact",
+        body: [`Questions about these terms, or an objection to a stop: contact the site maintainer at ${CONTACT}.`],
       },
     ],
   },

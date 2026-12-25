@@ -46,7 +46,7 @@ const config = {
 // among them on purpose: it is the 总入口's own.
 if (site.groups === true) {
   const zone = site.domain.split(".").slice(-2).join(".");
-  const pages = ["/g/*", "/groups*", "/privacy", "/terms"];
+  const pages = ["/g/*", "/groups*", "/privacy", "/terms", "/owner-terms"];
   const files = ["/assets/*", "/splash/*", "/site-icons/*", "/theme-init.js", "/favicon*", "/icon*"];
   files.push("/apple-touch-icon.png", "/og-image.jpg", "/manifest.webmanifest", "/sw.js");
   const api = ["/api/auth/*", "/api/public/*", "/api/groups*", "/api/hub/*", "/api/telegram/webhook", "/api/health"];
