@@ -50,11 +50,11 @@ test("管理页: back goes up one level, reload stays, tabs replace", async ({ p
   await tabs.getByRole("button", { name: "设置" }).click();
   await expect(page).toHaveURL(/\?tab=settings$/);
 
-  // Down two levels, then the browser's back twice: one level each.
+  // 高级设置 is a menu of its own. Down two levels, then the browser's back twice: one level each.
   await page.getByRole("button", { name: /^高级设置/ }).click();
   await expect(page).toHaveURL(/\?tab=settings&sub=advanced$/);
-  await page.getByRole("button", { name: /Google 表格同步/ }).click();
-  await expect(page).toHaveURL(/sub=sheets$/);
+  await page.getByRole("button", { name: /^球场排队/ }).click();
+  await expect(page).toHaveURL(/sub=queue$/);
   await expect(page.locator(".sub-bar").getByRole("button", { name: "高级设置" })).toBeVisible();
 
   // A reload keeps the page, and 「‹」 still goes back through the same entries.

@@ -25,6 +25,7 @@ import { Card, Load, SettingRow } from "../components";
 import { OwnerOfferCard } from "./AdminOwner";
 import { signOutGoogle } from "../GoogleAccount";
 import { type Loaded, useApi, useWide } from "../hooks";
+import type { ComponentChildren } from "preact";
 import { BoardsPage } from "./AdminBoards";
 import { ExportCard, SheetsCard } from "./AdminExport";
 import { AdminGuide, OrganizerGuide } from "./AdminGuide";
@@ -36,7 +37,7 @@ import { CourtMapsPage, CourtMapsRow, MapIcon } from "./AdminCourtMaps";
 import { GroupFiguresPage } from "./Figures";
 import { VersionRow, VersionsPage } from "./AdminVersions";
 import { GiftIcon, LotteryPage } from "./AdminLottery";
-import { GroupLogPage, GroupLogRow } from "./AdminGroupLog";
+import { GroupLogPage } from "./AdminGroupLog";
 
 const SUBS = [
   "figures",
@@ -53,6 +54,13 @@ const SUBS = [
   "lottery",
   "tools",
   "log",
+  "notify",
+  "remind",
+  "queue",
+  "play",
+  "scores",
+  "export",
+  "ai",
 ] as const;
 type Sub = (typeof SUBS)[number];
 /** An admin's 设置 has all but 账号与安全. */
@@ -65,8 +73,15 @@ const ADMIN_SUBS = SUBS.filter((s) => s !== "security");
  * value; it reloads on the way back.
  */
 const PARENT: Partial<Record<Sub, Sub>> = {
-  sheets: "advanced",
+  sheets: "export",
   log: "advanced",
+  notify: "advanced",
+  remind: "advanced",
+  queue: "advanced",
+  play: "advanced",
+  scores: "advanced",
+  export: "advanced",
+  ai: "advanced",
   appNames: "looks",
   boards: "looks",
   courtMaps: "tools",
@@ -86,7 +101,8 @@ function useSubPages(from: string | undefined, has: readonly Sub[], reload: () =
     else goDown({ tab: "settings", sub: s });
   };
   // The menu row to highlight: the page open, or the one it belongs under.
-  const top = sub && (PARENT[sub] ?? sub);
+  const up = (x: Sub): Sub => (PARENT[x] ? up(PARENT[x]!) : x);
+  const top = sub && up(sub);
   return [sub, open, top] as const;
 }
 
@@ -224,32 +240,98 @@ function SettingsSubPage(props: { base: string; sub: "looks" | "join" | "appName
   );
 }
 
-/** 高级设置's group cards after Telegram: 群操作记录, reminders, Sheets, export, AI, calories, past events. */
-function AdvancedCards(props: { base: string; readOnlySheets?: boolean; openSheets: () => void; openLog: () => void }) {
+const ADVANCED = ["notify", "remind", "queue", "play", "scores", "export", "ai"] as const;
+type Adv = (typeof ADVANCED)[number];
+const isAdv = (s: Sub | null): s is Adv => ADVANCED.includes(s as Adv);
+
+/**
+ * 高级设置 (12/25, page rearrangement): a menu like 设置's own, one row a subject, in place of fifteen
+ * cards down one page. The AI row is only for a site that sets its own (not on the website of all groups).
+ */
+function AdvancedMenu(props: { base: string; telegram: Loaded<TelegramStatus>; open: (s: Sub) => void }) {
   const [s] = useApi<GeneralSettings>(`${props.base}/settings`);
+  const v = s.state === "ok" ? s.data : null;
+  const row = (sub: Sub, label: string, value?: ComponentChildren) => (
+    <SettingRow label={label} value={value} onClick={() => props.open(sub)} />
+  );
   return (
-    <>
-      <GroupLogRow open={props.openLog} />
-      <RemindersCard base={props.base} />
-      <SheetsRow readOnly={props.readOnlySheets} open={props.openSheets} />
-      <ExportCard base={props.base} />
-      <Load result={s}>
-        {(v) => (
+    <section class="card set-list">
+      {row("notify", t("通知"), telegramValue(props.telegram))}
+      {row("remind", t("提醒设置"))}
+      {row("queue", t("球场排队"))}
+      {row("play", t("活动和点赞"), v && t("补建 {n} 天", { n: v.pastEventDays }))}
+      {row("scores", t("比分记录"), v && (v.scoresOn ? t("开") : t("关")))}
+      {v && !v.aiCentral && row("ai", t("AI 和快捷指令"))}
+      {row("export", t("导出数据"))}
+      {row("log", t("群操作记录"))}
+    </section>
+  );
+}
+
+/** One page of 高级设置. */
+function AdvancedPage(props: {
+  base: string;
+  sub: Adv;
+  organizer?: boolean;
+  telegram: Loaded<TelegramStatus>;
+  reloadTelegram: () => void;
+  open: (s: Sub) => void;
+}) {
+  const [s] = useApi<GeneralSettings>(`${props.base}/settings`);
+  const { base, sub } = props;
+  const title = {
+    notify: t("通知"),
+    remind: t("提醒设置"),
+    queue: t("球场排队"),
+    play: t("活动和点赞"),
+    scores: t("比分记录"),
+    export: t("导出数据"),
+    ai: t("AI 和快捷指令"),
+  }[sub];
+  const loaded = (draw: (v: GeneralSettings) => ComponentChildren) => <Load result={s}>{draw}</Load>;
+  return (
+    <SubPage title={title} back={() => props.open("advanced")} backLabel={t("高级设置")}>
+      {sub === "notify" && (
+        <TelegramCard
+          base={base}
+          organizer={props.organizer}
+          admin={props.organizer}
+          status={props.telegram}
+          reload={props.reloadTelegram}
+        />
+      )}
+      {sub === "remind" && <RemindersCard base={base} />}
+      {sub === "queue" &&
+        loaded((v) => (
           <>
-            <IdleAlertCard base={props.base} initial={v} />
-            <QueueViewCard base={props.base} initial={v} />
-            <QueueDayCard base={props.base} initial={v} />
-            {/* On the website of all groups both are set for every group, in Rally's 管理. */}
-            {!v.aiCentral && <AiCard base={props.base} initial={v.ai} />}
-            {!v.aiCentral && <AiCapCard base={props.base} initial={v.aiDaily} />}
-            {!v.aiCentral && <ShortcutCard base={props.base} initial={v} />}
-            <DaysCard base={props.base} initial={v} />
-            <LikesCard base={props.base} initial={v} />
-            <ScoresCard base={props.base} initial={v} />
+            <IdleAlertCard base={base} initial={v} />
+            <QueueViewCard base={base} initial={v} />
+            <QueueDayCard base={base} initial={v} />
           </>
-        )}
-      </Load>
-    </>
+        ))}
+      {sub === "play" &&
+        loaded((v) => (
+          <>
+            <DaysCard base={base} initial={v} />
+            <LikesCard base={base} initial={v} />
+          </>
+        ))}
+      {sub === "scores" && loaded((v) => <ScoresCard base={base} initial={v} />)}
+      {sub === "ai" &&
+        loaded((v) => (
+          <>
+            <AiCard base={base} initial={v.ai} />
+            <AiCapCard base={base} initial={v.aiDaily} />
+            <ShortcutCard base={base} initial={v} />
+          </>
+        ))}
+      {sub === "export" && (
+        <>
+          <ExportCard base={base} />
+          <SheetsRow readOnly={props.organizer} open={() => props.open("sheets")} />
+        </>
+      )}
+    </SubPage>
   );
 }
 
@@ -292,7 +374,7 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
       );
     if (sub === "sheets")
       return (
-        <SubPage title={t("Google 表格同步")} back={() => open("advanced")} backLabel={t("高级设置")}>
+        <SubPage title={t("Google 表格同步")} back={() => open("export")} backLabel={t("导出数据")}>
           <SheetsCard base={props.base} />
         </SubPage>
       );
@@ -307,9 +389,19 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
     if (sub === "advanced")
       return (
         <SubPage title={t("高级设置")} back={home}>
-          <TelegramCard base={props.base} status={telegram} reload={reloadTelegram} />
-          <AdvancedCards base={props.base} openSheets={() => open("sheets")} openLog={() => open("log")} />
+          <AdvancedMenu base={props.base} telegram={telegram} open={open} />
         </SubPage>
+      );
+    if (isAdv(sub))
+      return (
+        <AdvancedPage
+          key={sub}
+          base={props.base}
+          sub={sub}
+          telegram={telegram}
+          reloadTelegram={reloadTelegram}
+          open={open}
+        />
       );
     if (sub === "security") return <SecurityPage base={props.base} viaGoogle={props.viaGoogle} back={home} />;
     if (sub === "figures") return <FiguresSubPage base={props.base} back={home} />;
@@ -447,7 +539,7 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
       );
     if (sub === "sheets")
       return (
-        <SubPage title={t("Google 表格同步")} back={() => open("advanced")} backLabel={t("高级设置")}>
+        <SubPage title={t("Google 表格同步")} back={() => open("export")} backLabel={t("导出数据")}>
           <SheetsCard base={props.base} readOnly />
         </SubPage>
       );
@@ -463,14 +555,20 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
     if (sub === "advanced")
       return (
         <SubPage title={t("高级设置")} back={home}>
-          <TelegramCard base={props.base} organizer admin status={telegram} reload={reloadTelegram} />
-          <AdvancedCards
-            base={props.base}
-            readOnlySheets
-            openSheets={() => open("sheets")}
-            openLog={() => open("log")}
-          />
+          <AdvancedMenu base={props.base} telegram={telegram} open={open} />
         </SubPage>
+      );
+    if (isAdv(sub))
+      return (
+        <AdvancedPage
+          key={sub}
+          base={props.base}
+          sub={sub}
+          organizer
+          telegram={telegram}
+          reloadTelegram={reloadTelegram}
+          open={open}
+        />
       );
     if (sub === "figures") return <FiguresSubPage base={props.base} back={home} />;
     if (sub === "versions") return <VersionsSubPage base={props.base} back={home} />;
