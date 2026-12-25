@@ -32,7 +32,7 @@ export function useAppTabs(): Tab[] | null {
 export function tabOf(path: string): Tab | null {
   if (isAdminPath(path)) return "manage";
   if (path === "/me/boards") return "boards";
-  if (path === "/me/profile" || path === "/privacy" || path === "/terms") return "me";
+  if (path === "/me/profile" || path === "/privacy" || path === "/terms" || path === "/owner-terms") return "me";
   if (path === "/" || path === "/me" || path.startsWith("/e/")) return "events";
   return null;
 }

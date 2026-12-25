@@ -371,13 +371,18 @@ function Apply(props: { me: Home; onDone: () => void }) {
               <li key={r}>{t(r)}</li>
             ))}
           </ul>
+          <p>
+            <a href="/owner-terms" target="_blank" rel="noopener">
+              {t("查看完整的《群主条款》")}
+            </a>
+          </p>
           <label class="check">
             <input
               type="checkbox"
               checked={agreed}
               onChange={(e) => setAgreed((e.target as HTMLInputElement).checked)}
             />
-            <span>{t("我已读过并同意《群主须知》")}</span>
+            <span>{t("我已读过并同意《群主须知》和《群主条款》")}</span>
           </label>
         </div>
         <Oops error={error} />

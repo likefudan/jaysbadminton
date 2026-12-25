@@ -22,7 +22,11 @@ export const GROUPS_PAGES = /^\/groups([/?#]|$)/;
  * groups' (one for all of them, as a browser has one address for pushes). Null on 我的群 and the
  * other pages beside which the 总入口's own pages are.
  */
-export const SW_SCOPE = BASE ? "/g/" : /^\/(groups|privacy|terms)(\/|$)/.test(at?.pathname ?? "") ? null : "/";
+export const SW_SCOPE = BASE
+  ? "/g/"
+  : /^\/(groups|privacy|terms|owner-terms)(\/|$)/.test(at?.pathname ?? "")
+    ? null
+    : "/";
 
 /** This group's address, to show or share: "https://…" with no slash at the end. */
 export const SITE = `${at?.origin ?? ""}${BASE}`;

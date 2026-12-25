@@ -229,6 +229,12 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
             </span>
             <Chevron />
           </a>
+          <a class="menu-row" href="/owner-terms">
+            <span>
+              <strong>{t("群主条款")}</strong>
+            </span>
+            <Chevron />
+          </a>
           <a class="menu-row" href="/privacy">
             <span>
               <strong>{t("隐私政策")}</strong>
