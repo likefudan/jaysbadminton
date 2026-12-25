@@ -1,0 +1,804 @@
+/* ---- 抽奖 (Lottery.tsx, pages/AdminLottery.tsx) ---- */
+/* 抽奖 on 我的活动: an event's card, the whole top a button. */
+.card.lot-ev {
+  margin: 0 0 12px;
+}
+.lot-ev-head {
+  display: block;
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lot-ev-head .hero-what {
+  padding-right: 84px;
+}
+.lot-opt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 0.88rem;
+  color: var(--text-2);
+}
+.lot-opt .text-button {
+  min-height: 32px;
+  margin-left: auto;
+}
+.lot-card-go {
+  font-size: 22px;
+  opacity: 0.8;
+}
+.lot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lot .card {
+  margin: 0;
+}
+.lot-rehearsal {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+  text-align: center;
+}
+.lot-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 14px 14px;
+  border-radius: 22px;
+  color: #fff;
+  text-align: center;
+}
+.lot-hero h2 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: 0.02em;
+}
+.lot-hero p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  opacity: 0.95;
+}
+.lot-hero-icon {
+  font-size: 34px;
+  line-height: 1.1;
+}
+.lot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lot-chips li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.lot-chips b {
+  margin-left: 2px;
+  opacity: 0.85;
+}
+.lot-hero .lot-ticket {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--acc-ink);
+  font-size: 15px;
+  font-weight: 800;
+  opacity: 1;
+  font-variant-numeric: tabular-nums;
+}
+.lot-hero .lot-ticket.out {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-weight: 600;
+}
+.lot-landed {
+  animation: lot-pop 0.5s ease-out;
+}
+.lot-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.lot-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  animation: lot-blink 1s infinite;
+}
+.lot-count {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.lot-count span {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 60px;
+  justify-content: center;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+}
+.lot-count b {
+  font-size: 24px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.lot-soon {
+  font-size: 18px !important;
+  font-weight: 700;
+}
+.lot-wall-card {
+  padding: 10px;
+}
+.lot-online {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: -2px 2px 6px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lot-online-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3fae6a;
+}
+.lot-wall {
+  position: relative;
+  display: grid;
+  gap: 4px;
+}
+/* A short list: faces no bigger than a thumb, in the middle. */
+.lot-wall.few {
+  max-width: 320px;
+  margin: 0 auto;
+  gap: 10px;
+}
+.lot-face.cheer {
+  z-index: 2;
+  opacity: 1;
+  filter: none;
+  animation: lot-jump 0.7s ease-out 2;
+}
+@keyframes lot-jump {
+  30% {
+    transform: translateY(-22%) scale(1.18);
+  }
+  60% {
+    transform: translateY(0) scale(0.96);
+  }
+}
+.lot-horn {
+  position: absolute;
+  top: -30%;
+  right: -18%;
+  z-index: 3;
+  font-size: clamp(11px, 3.2vw, 20px);
+  font-style: normal;
+  pointer-events: none;
+  animation: lot-horn 1.4s ease-out forwards;
+}
+@keyframes lot-horn {
+  0% {
+    opacity: 0;
+    transform: translateY(40%) scale(0.4) rotate(-20deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) scale(1.15) rotate(-12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90%) scale(1) rotate(-12deg);
+  }
+}
+.lot-cheer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+.lot-heat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lot-heat-row strong,
+.lot-heat-n {
+  flex: none;
+}
+.lot-heat-n {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.lot-heat-n b {
+  color: var(--text);
+  font-size: 18px;
+}
+.lot-heat {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+.lot-heat span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #e6a76c, #e0483e);
+  min-width: 10px;
+  transition: width 0.4s ease-out;
+}
+.lot-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+}
+.lot-top-label {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--acc-soft, var(--surface-2));
+  color: var(--acc);
+  font-size: 12px;
+  font-weight: 700;
+}
+.lot-top-one {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lot-top-one b {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.lot-cheer {
+  position: relative;
+  width: 100%;
+  padding: 11px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.12)), var(--acc);
+  box-shadow: 0 4px 0 var(--acc-ink);
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.lot-cheer:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--acc-ink);
+}
+.lot-cheer:disabled {
+  opacity: 0.55;
+}
+.lot-cheer b {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.lot-cheer i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  font-style: normal;
+  pointer-events: none;
+  animation: lot-fly 0.9s ease-out forwards;
+}
+@keyframes lot-fly {
+  from {
+    opacity: 1;
+    transform: translate(var(--x), 0) scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.6), -90px) scale(1.5) rotate(-18deg);
+  }
+}
+.lot-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lot-history li + li {
+  border-top: 1px solid var(--line);
+}
+.lot-history button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lot-history button > span:first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+/* 夜场 (Ke Li 2026-11-16 chose B): a night stage, deep purple with gold, in light and dark mode alike. */
+.lot-hero {
+  background:
+    radial-gradient(circle at 50% -10%, rgba(255, 214, 120, 0.35), transparent 55%),
+    radial-gradient(circle at 8% 90%, rgba(211, 138, 108, 0.35), transparent 40%),
+    linear-gradient(160deg, #2a2440, #45294a 60%, #6b3a4a);
+  box-shadow: 0 10px 24px -14px rgba(42, 36, 64, 0.9);
+}
+.lot-hero h2 {
+  color: #ffe2a6;
+}
+.lot-count span {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 226, 166, 0.35);
+}
+.lot-count b {
+  color: #ffe2a6;
+}
+.lot-hero .lot-ticket {
+  background: #ffe2a6;
+  color: #45294a;
+}
+.lot-cheer {
+  background: linear-gradient(135deg, #45294a, #6b3a4a);
+  box-shadow: 0 4px 0 #2a2440;
+  color: #ffe2a6;
+}
+.lot-cheer:active:not(:disabled) {
+  box-shadow: 0 1px 0 #2a2440;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lot-face.cheer,
+  .lot-horn,
+  .lot-cheer i {
+    animation: none;
+  }
+}
+.lot-face {
+  position: relative;
+  display: flex;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  transition:
+    opacity 0.4s,
+    filter 0.4s,
+    transform 0.3s;
+}
+.lot-face .avatar {
+  width: 100% !important;
+  height: 100% !important;
+}
+.lot-initial {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.lot-face small {
+  position: absolute;
+  right: -2px;
+  bottom: -3px;
+  min-width: 15px;
+  padding: 0 2px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 12px;
+  text-align: center;
+}
+.lot-face.away {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.lot-face.me {
+  outline: 3px solid #e6a23c;
+  outline-offset: 1px;
+}
+/* The shuttle is coming down on them: the face grows. */
+.lot-face.hover {
+  z-index: 3;
+  opacity: 1;
+  filter: none;
+  transform: scale(1.9);
+  outline: 2px solid #e0483e;
+  outline-offset: 1px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.lot-face.hit {
+  z-index: 2;
+  transform: scale(1.35);
+  outline: 3px solid #e0483e;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px rgba(224, 72, 62, 0.18);
+}
+.lot-face.won {
+  opacity: 1;
+  filter: none;
+  outline: 3px solid #c9952b;
+  outline-offset: 1px;
+}
+.lot-prize {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  z-index: 1;
+  max-width: 64px;
+  overflow: hidden;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #c9952b;
+  color: #fff;
+  font-size: 8.5px;
+  font-style: normal;
+  line-height: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+}
+/* The shuttle: this point is its head (cork). It slides to the head it was hit to (left/top),
+   rises and falls on the way (.lot-arc), and points the way it flies (.lot-rot). */
+.lot-shuttle {
+  position: absolute;
+  z-index: 5;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transition-property: left, top;
+  transition-timing-function: linear;
+}
+.lot-arc {
+  display: block;
+  animation: lot-arc-low ease-in-out both;
+}
+.lot-shuttle.high .lot-arc {
+  animation-name: lot-arc-high;
+}
+@keyframes lot-arc-high {
+  45% {
+    transform: translateY(-70px);
+  }
+}
+@keyframes lot-arc-low {
+  50% {
+    transform: translateY(-22px);
+  }
+}
+.lot-rot {
+  position: absolute;
+  top: -45px;
+  left: -24px;
+  display: block;
+  width: 48px;
+  height: 48px;
+  transform-origin: 24px 45px;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.35));
+}
+.lot-shuttle.landed .lot-arc {
+  animation: lot-stick 0.45s ease-out;
+}
+@keyframes lot-stick {
+  0% {
+    transform: translateY(-10px) scale(1.25);
+  }
+  55% {
+    transform: translateY(3px) scale(0.94);
+  }
+}
+/* Whoever the shuttle was coming down on: their face, grown big as it came (.hover), shrinks back
+   as their racket comes out and whacks it away. */
+.lot-face.whack {
+  z-index: 3;
+  opacity: 1;
+  filter: none;
+  animation: lot-whack 0.5s ease-out both;
+}
+@keyframes lot-whack {
+  0% {
+    transform: scale(1.9);
+  }
+  25% {
+    transform: scale(2.1) rotate(-6deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.lot-racket {
+  position: absolute;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  animation: lot-racket-out 0.6s ease-in forwards;
+}
+.lot-racket svg {
+  position: absolute;
+  top: -78px;
+  left: 2px;
+  width: 50px;
+  height: 90px;
+  transform-origin: 25px 86px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+  animation: lot-swing 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes lot-swing {
+  from {
+    transform: rotate(80deg) scale(0.6);
+  }
+  to {
+    transform: rotate(-45deg) scale(1);
+  }
+}
+@keyframes lot-racket-out {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.lot-burst {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.lot-burst i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  background: #c9952b;
+  opacity: 0;
+  animation: lot-burst 1.2s ease-out var(--d) forwards;
+}
+.lot-burst i:nth-child(3n) {
+  background: #e0483e;
+}
+.lot-burst i:nth-child(3n + 1) {
+  background: var(--acc);
+}
+@keyframes lot-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-70px);
+  }
+}
+@keyframes lot-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+}
+@keyframes lot-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lot-arc,
+  .lot-face.whack,
+  .lot-racket svg,
+  .lot-burst i,
+  .lot-landed,
+  .lot-dot {
+    animation: none;
+  }
+}
+.lot-winners,
+.lot-list,
+.lot-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lot-winners li,
+.lot-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.lot-winners li:first-child,
+.lot-list li:first-child {
+  border-top: none;
+}
+.lot-winners li.wait {
+  color: var(--faint);
+}
+.lot-list input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--acc);
+}
+.lot-list li.out > :not(input):not(.lot-out) {
+  opacity: 0.45;
+}
+.lot-out {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.lot-no {
+  width: 34px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.lot-blank {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.lot-name {
+  flex: 1;
+  font-weight: 600;
+}
+.lot-tag {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lot-winners li.wait .lot-tag {
+  background: var(--surface-2);
+  color: var(--faint);
+}
+.lot-code {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  word-break: break-all;
+}
+.lot-ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+.lot-checks li {
+  padding: 5px 0;
+}
+.lot-prize-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.lot-prize-row input[type="text"] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.lot-prize-row input[type="number"] {
+  flex: 0 0 72px;
+  width: 72px;
+}
+.field .lot-prize-row span {
+  flex: none;
+  margin: 0;
+}
+.lot-prize-row .link-button {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 8px;
+}
+.lot-when {
+  display: flex;
+  gap: 10px;
+}
+.lot-when .field {
+  flex: 1;
+  min-width: 0;
+}
+.lot-faces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0;
+}
+.lot-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lot-status.done {
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+}
+.lot-status.locked {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+/* 成员 tab: how many 待审核 applications wait (Ke Li 2026-11-18, they moved into 成员). */
+.tabs .tab-count {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  vertical-align: 2px;
+}

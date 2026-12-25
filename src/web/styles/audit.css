@@ -1,0 +1,293 @@
+/* ---- 操作记录 ---- */
+ul.audit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+ul.audit li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+ul.audit li:first-child {
+  border-top: none;
+}
+
+.profile-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.profile-switch:hover {
+  background: var(--acc-soft);
+}
+
+/* 我的活动 → 开启推送 / 不用了, side by side. */
+.push-actions {
+  display: flex;
+  gap: 8px;
+}
+.push-actions .button {
+  flex: 1;
+}
+
+/* 我的活动 → 把羽毛球添加到主屏幕: stands out from the event cards. */
+.install-offer {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+.install-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.install-head img {
+  flex: none;
+  border-radius: 12px;
+}
+.install-head strong {
+  font-size: 16px;
+}
+.install-head p {
+  margin: 4px 0 0;
+}
+.install-steps {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.install-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+.install-steps li:first-child {
+  border-top: 0;
+}
+.install-steps li::before {
+  content: counter(step);
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+}
+.install-steps svg {
+  flex: none;
+  color: var(--acc-ink);
+}
+
+/* iPhone guide with a drawing under each step (InstallArt.tsx). */
+.install-safari {
+  margin: 0 0 4px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font-size: 14px;
+}
+.install-steps.illustrated li {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  padding: 12px 0;
+}
+.install-steps.illustrated li > span {
+  flex: 1;
+  min-width: 0;
+  line-height: 22px;
+}
+.install-steps svg.ig-art {
+  flex: 0 0 100%;
+  width: 100%;
+  height: auto;
+  font-family: var(--font);
+}
+.ig-bg {
+  fill: var(--surface-2);
+}
+.ig-card {
+  fill: var(--surface-raised);
+  stroke: var(--line);
+}
+.ig-ghost {
+  fill: var(--faint);
+  opacity: 0.35;
+}
+.ig-rule {
+  stroke: var(--line);
+}
+.ig-ink {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ig-fill {
+  fill: var(--text-2);
+}
+.ig-text {
+  fill: var(--text);
+  font-size: 12.5px;
+}
+.ig-bold {
+  font-weight: 600;
+}
+.ig-small {
+  fill: var(--text-2);
+  font-size: 9.5px;
+}
+.ig-hl {
+  fill: var(--acc-soft);
+  stroke: var(--acc);
+  stroke-width: 2;
+}
+.ig-ring {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 2;
+}
+.ig-tap {
+  fill: var(--acc);
+}
+.ig-badge circle {
+  fill: var(--acc);
+}
+.ig-badge text {
+  fill: var(--on-acc);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.ig-app {
+  fill: var(--acc);
+}
+.ig-blue {
+  fill: #3478f6;
+}
+.ig-on-blue {
+  fill: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ig-green {
+  fill: #34c759;
+}
+.ig-knob {
+  fill: #fff;
+}
+
+/* 下拉刷新 in the home-screen app (PullToRefresh.tsx). */
+.pull-refresh {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 60;
+  margin-left: -50px;
+  width: 100px;
+  padding: 6px 0;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* The 文A language button in the top bar, right of the Google avatar: the avatar's panel reaches past it. */
+.topbar-actions:has(.lang-switch) .google-account-panel {
+  right: -44px;
+}
+.lang-switch {
+  position: relative;
+  flex: none;
+}
+.lang-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.lang-btn:hover,
+.lang-btn[aria-expanded="true"] {
+  color: var(--text);
+  background: var(--acc-soft);
+}
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 132px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--account-menu-bg);
+  box-shadow: 0 12px 32px #0003;
+}
+.lang-menu button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font: 500 14px / 1.2 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.lang-menu button:hover {
+  background: var(--acc-soft);
+}
+.lang-menu button.on {
+  color: var(--acc-ink);
+  font-weight: 600;
+}
+.lang-menu button.on::after {
+  content: " ✓";
+}
+
+.event-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Payment diagnostics are text-only and may contain long transaction IDs or notes. */
+.diagnostic-value {
+  overflow-wrap: anywhere;
+}
+.diagnostic-steps {
+  padding-left: 1.4rem;
+}
+.diagnostic-steps li {
+  margin: 0.8rem 0;
+}
+.diagnostic-steps p {
+  margin: 0.25rem 0;
+}

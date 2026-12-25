@@ -1,0 +1,421 @@
+/* 年度回顾 (option P): the year's numbers on one card, then the badges and 最常一起打球. */
+.year-switch {
+  display: inline-flex;
+  gap: 6px;
+}
+.year-switch button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.year-switch button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.year-card {
+  position: relative;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--acc), var(--acc-ink));
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+.year-card h3 {
+  margin: 2px 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.year-card .share-icon {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  box-shadow: none;
+}
+.year-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.year-tiles div {
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.year-tiles b {
+  display: block;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.year-tiles span {
+  font-size: 12px;
+  opacity: 0.9;
+}
+.year-tiles .wide {
+  grid-column: 1 / 3;
+}
+.year-tiles .wide b {
+  font-size: 16px;
+}
+.card.medals {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 12px 6px;
+}
+.medal {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  text-align: center;
+}
+.medal-svg {
+  width: 42px;
+  height: 49px;
+  margin-bottom: 2px;
+}
+.medal-svg .hex {
+  fill: var(--surface-2);
+  stroke: var(--edge);
+}
+.medal-svg .ribbon {
+  fill: var(--edge);
+}
+.medal-svg .glyph {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.medal.locked .glyph {
+  stroke: var(--faint);
+}
+.medal-name {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--text-2);
+  word-break: keep-all;
+}
+.medal small {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.medal.locked .medal-name {
+  color: var(--faint);
+}
+.card.buddies {
+  display: flex;
+  padding: 14px 8px;
+}
+.buddy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.buddy b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.buddy small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 个人信息 top card: who they are, the year (年度回顾) inside the same card. */
+.me-top .grow {
+  flex: 1;
+  min-width: 0;
+}
+.year-card.me-year {
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.me-year-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.me-year-head h3 {
+  flex: 1;
+  margin: 0;
+}
+.year-card.me-year .share-icon {
+  position: static;
+  margin: 0;
+}
+.me-year .year-switch button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.me-year .year-tiles b {
+  font-size: 20px;
+}
+/* 我的数据: what's inside, under the row's name; the value on the right keeps its width */
+.set-row:has(.set-sub) .set-label {
+  flex: 1;
+  min-width: 0;
+}
+.set-row:has(.set-sub) .set-value {
+  flex: none;
+}
+.set-sub {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.switch-card.kcal-board {
+  margin: 12px 0 0;
+}
+.panel-body .kcal-card + .set-list {
+  margin-top: 12px;
+}
+
+/* 里程碑: a badge explained, a small card in the middle */
+.badge-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.36);
+}
+.badge-info {
+  width: 100%;
+  max-width: 250px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--account-menu-bg);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.badge-info .medal-svg {
+  width: 46px;
+  height: 54px;
+}
+.badge-info h3 {
+  margin: 2px 0 2px;
+  font-size: 16px;
+}
+.badge-desc {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.badge-now {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.badge-now small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.badge-tiers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.badge-tiers li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 2px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.badge-tiers b {
+  font-size: 13px;
+}
+.badge-tiers .got {
+  color: #fff;
+}
+.badge-tiers .got.tier-1 {
+  background: #b87444;
+}
+.badge-tiers .got.tier-2 {
+  background: #8d97a4;
+}
+.badge-tiers .got.tier-3 {
+  background: #c99320;
+}
+.badge-next {
+  margin: 0;
+  color: var(--acc-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* 头像 (Ke Li 2026-11-10): a photo, the Google picture, or an empty face. */
+.avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--muted);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar svg {
+  fill: currentColor;
+  opacity: 0.75;
+}
+.podium .podium-av {
+  margin-bottom: 2px;
+}
+.podium .p1 .podium-av {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--acc);
+}
+.board-rows .avatar {
+  margin-right: -2px;
+}
+.avatar-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.avatar-form .avatar-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.avatar-form label.button.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.avatar-crop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.crop-frame {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+  touch-action: none;
+}
+.crop-frame canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.crop-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.5);
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+.crop-zoom {
+  width: min(260px, 100%);
+}
+.crop-zoom {
+  accent-color: var(--acc);
+}
+
+/* A page one level down on the 管理页 (SubBar.tsx, Ke Li 2026-11-11 option B): the bar of a
+   full-screen panel instead of the site's top bar and the tabs. */
+:root.sub-open .topbar,
+:root.sub-open .hero,
+:root.sub-open .tabs {
+  display: none;
+}
+.sub-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: minmax(84px, auto) 1fr minmax(84px, auto);
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  margin: 0 -16px 14px;
+  padding: env(safe-area-inset-top) 8px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+.page:has(.env-banner) .sub-bar {
+  padding-top: 0;
+}
+[data-style="aurora"] .sub-bar {
+  border-color: var(--edge);
+}
+.sub-bar .panel-back {
+  justify-self: start;
+}
+.sub-bar-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sub-bar + .set-head {
+  margin-top: 0;
+}

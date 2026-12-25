@@ -1,0 +1,266 @@
+/* ======================================================================================
+ * Appearance: data-style (minimal | aurora) × data-accent × data-mode (light | dark) on <html>.
+ * 简约 is flat warm paper with thin lines; 极光 is frosted glass over soft colour glows.
+ * Every colour below is a plain value or rgba(var(--triplet), a) — no color-mix(), so older
+ * WeChat browsers render it too.
+ * ====================================================================================== */
+
+/* ---- 简约 · light (also the fallback when nothing is set) ---- */
+:root {
+  --font:
+    "Geist Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --bg: #f7f4ef;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --account-menu-bg: #ffffff;
+  --surface-2: #f3efe9;
+  --line: #e9e3da;
+  --edge: #e9e3da;
+  --shine: transparent;
+  --field: #ffffff;
+  --text: #1f1d1a;
+  --text-2: #55504a;
+  /* 4.7:1 or better on the page, cards and soft fills (was #8a847c, 3.2 to 3.7:1). */
+  --muted: #6f6962;
+  --faint: #a8a29a;
+  --shadow: 0 1px 2px rgba(60, 40, 20, 0.04);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --btn-radius: 10px;
+  --blur: none;
+  --topbar: rgba(247, 244, 239, 0.86);
+  --seg-on: #ffffff;
+  --ok: #3f8f5c;
+  --ok-dot: #4f9a69;
+  --ok-soft: rgba(79, 154, 105, 0.13);
+  --cq-stripe-a: #e6e1d9;
+  --cq-stripe-b: #cfc8be;
+  --warn: #a65a14;
+  --warn-dot: #e09a2d;
+  --warn-soft: rgba(224, 154, 45, 0.15);
+  --warn-line: #f0d6b4;
+  --danger: #c2483e;
+  --danger-soft: rgba(194, 72, 62, 0.1);
+  --on-acc: #ffffff;
+  /* accent: 珊瑚橙 */
+  --acc: #d38a6c;
+  --acc-ink: #ad5c3e;
+  --acc-soft: #f7ece6;
+  --acc-line: #ecd6cb;
+  --acc-2: var(--acc);
+  --acc-ink-2: var(--acc-ink);
+  --btn-glow: none;
+  color-scheme: light;
+}
+[data-mode="dark"] {
+  --bg: #171513;
+  --surface: #211e1b;
+  --surface-raised: #2a2622;
+  --account-menu-bg: #2a2622;
+  --surface-2: #2b2723;
+  --line: #332f2a;
+  --edge: #332f2a;
+  --field: #1b1917;
+  --text: #f3efe9;
+  --text-2: #cfc8bf;
+  --muted: #a19a90;
+  --faint: #7d776f;
+  --shadow: none;
+  --topbar: rgba(23, 21, 19, 0.86);
+  --seg-on: #3a3530;
+  --ok: #7cc495;
+  --ok-dot: #6dbb88;
+  --ok-soft: rgba(109, 187, 136, 0.15);
+  --cq-stripe-a: #2f2b27;
+  --cq-stripe-b: #4a443d;
+  --warn: #f2b562;
+  --warn-dot: #e8a640;
+  --warn-soft: rgba(224, 154, 45, 0.14);
+  --warn-line: rgba(224, 154, 45, 0.38);
+  --danger: #f08a80;
+  --danger-soft: rgba(240, 138, 128, 0.12);
+  color-scheme: dark;
+}
+[data-accent="coral"] {
+  --acc: #d38a6c;
+  --acc-ink: #ad5c3e;
+  --acc-soft: #f7ece6;
+  --acc-line: #ecd6cb;
+}
+[data-accent="ocean"] {
+  --acc: #6d8fb0;
+  --acc-ink: #4a6a8a;
+  --acc-soft: #e9eef4;
+  --acc-line: #d3dde8;
+}
+[data-accent="forest"] {
+  --acc: #6f9a7e;
+  --acc-ink: #4a725a;
+  --acc-soft: #e9f0eb;
+  --acc-line: #d1e0d6;
+}
+[data-accent="grape"] {
+  --acc: #9686b8;
+  --acc-ink: #6f6196;
+  --acc-soft: #eeebf4;
+  --acc-line: #ddd7e9;
+}
+[data-mode="dark"][data-accent="coral"] {
+  --acc: #c08068;
+  --acc-ink: #dfa892;
+  --acc-soft: rgba(211, 138, 108, 0.16);
+  --acc-line: rgba(211, 138, 108, 0.36);
+}
+[data-mode="dark"][data-accent="ocean"] {
+  --acc: #6888a8;
+  --acc-ink: #a6bdd5;
+  --acc-soft: rgba(109, 143, 176, 0.17);
+  --acc-line: rgba(109, 143, 176, 0.38);
+}
+[data-mode="dark"][data-accent="forest"] {
+  --acc: #69917a;
+  --acc-ink: #a3c6ae;
+  --acc-soft: rgba(111, 154, 126, 0.17);
+  --acc-line: rgba(111, 154, 126, 0.38);
+}
+[data-mode="dark"][data-accent="grape"] {
+  --acc: #8a7daf;
+  --acc-ink: #bfb5db;
+  --acc-soft: rgba(150, 134, 184, 0.19);
+  --acc-line: rgba(150, 134, 184, 0.4);
+}
+
+/* ---- 极光 ---- */
+[data-style="aurora"] {
+  --cq-stripe-a: rgba(22, 20, 31, 0.04);
+  --cq-stripe-b: rgba(22, 20, 31, 0.13);
+  --font:
+    "Geist Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  --bg: #f7f6fb;
+  --surface: rgba(255, 255, 255, 0.62);
+  --surface-raised: rgba(255, 255, 255, 0.92);
+  --account-menu-bg: #ffffff;
+  --surface-2: rgba(22, 20, 31, 0.05);
+  --line: rgba(22, 20, 31, 0.08);
+  --edge: rgba(255, 255, 255, 0.92);
+  --shine: #ffffff;
+  --field: rgba(255, 255, 255, 0.78);
+  --text: #16141f;
+  --text-2: #3d3a4d;
+  --muted: #6b6780;
+  --faint: #8f8ba0;
+  --shadow: 0 1px 2px rgba(30, 20, 60, 0.04), 0 10px 30px -12px rgba(40, 30, 90, 0.18);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --btn-radius: 14px;
+  --blur: blur(20px) saturate(1.4);
+  --topbar: rgba(247, 246, 251, 0.62);
+  --seg-on: #ffffff;
+  --glow: 0.42;
+  --acc: rgb(var(--a1));
+  --acc-2: rgb(var(--a2));
+  --acc-soft: rgba(var(--a1), 0.14);
+  --acc-line: rgba(var(--a1), 0.3);
+  --btn-glow: 0 10px 26px -8px rgba(var(--a1), 0.5);
+  --ok: #2f7a5c;
+  --ok-dot: #3fae84;
+  --ok-soft: rgba(63, 174, 132, 0.14);
+}
+[data-style="aurora"][data-mode="dark"] {
+  --cq-stripe-a: rgba(255, 255, 255, 0.04);
+  --cq-stripe-b: rgba(255, 255, 255, 0.14);
+  --bg: #08080e;
+  --surface: rgba(255, 255, 255, 0.05);
+  --surface-raised: rgba(32, 32, 44, 0.94);
+  --account-menu-bg: #20202c;
+  --surface-2: rgba(255, 255, 255, 0.06);
+  --line: rgba(255, 255, 255, 0.08);
+  --edge: rgba(255, 255, 255, 0.09);
+  --shine: rgba(255, 255, 255, 0.08);
+  --field: rgba(255, 255, 255, 0.06);
+  --text: #f4f4f6;
+  --text-2: rgba(244, 244, 246, 0.82);
+  --muted: rgba(244, 244, 246, 0.58);
+  --faint: rgba(244, 244, 246, 0.42);
+  --shadow: none;
+  --topbar: rgba(8, 8, 14, 0.55);
+  --seg-on: rgba(255, 255, 255, 0.12);
+  --glow: 0.5;
+  --ok: #8fdcb9;
+  --ok-dot: #6fd0a6;
+  --ok-soft: rgba(111, 208, 166, 0.13);
+}
+/* Glow colours as r,g,b triplets so they can be used at any opacity. */
+[data-accent="violet"] {
+  --a1: 150, 128, 214;
+  --a2: 96, 172, 196;
+  --a3: 206, 140, 176;
+  --a4: 116, 142, 210;
+  --acc-ink: #64559e;
+  --acc-ink-2: #3f7f90;
+}
+[data-accent="sunset"] {
+  --a1: 222, 146, 104;
+  --a2: 210, 126, 158;
+  --a3: 222, 190, 120;
+  --a4: 206, 118, 128;
+  --acc-ink: #a8613f;
+  --acc-ink-2: #a65477;
+}
+[data-accent="sea"] {
+  --a1: 106, 142, 204;
+  --a2: 88, 166, 162;
+  --a3: 128, 128, 196;
+  --a4: 96, 162, 190;
+  --acc-ink: #40639f;
+  --acc-ink-2: #33746f;
+}
+[data-accent="mint"] {
+  --a1: 96, 170, 140;
+  --a2: 104, 180, 196;
+  --a3: 160, 192, 118;
+  --a4: 90, 162, 150;
+  --acc-ink: #357558;
+  --acc-ink-2: #3d7887;
+}
+[data-mode="dark"][data-accent="violet"] {
+  --acc-ink: #c6bde8;
+  --acc-ink-2: #a6d1dc;
+}
+[data-mode="dark"][data-accent="sunset"] {
+  --acc-ink: #ecc0a4;
+  --acc-ink-2: #e6b5c9;
+}
+[data-mode="dark"][data-accent="sea"] {
+  --acc-ink: #adc3e6;
+  --acc-ink-2: #a0d3cc;
+}
+[data-mode="dark"][data-accent="mint"] {
+  --acc-ink: #acd8c3;
+  --acc-ink-2: #a8d6e0;
+}
+
+/* ---- Names the component rules below use ---- */
+:root {
+  --page: var(--bg);
+  --glass: var(--surface);
+  --glass-strong: var(--surface-raised);
+  --glass-edge: var(--edge);
+  --glass-shine: var(--shine);
+  --border: var(--line);
+  --accent: var(--acc-ink);
+  --accent-text: var(--on-acc);
+  --fill-1: var(--acc);
+  /* Small tags with white text on the accent (chips, leaderboard tabs, number dots). Same as the
+     accent, except light 简约 珊瑚橙, whose #d38a6c is too pale under white text (2.76:1), so tags
+     use a deeper coral (about 4.4:1) while buttons and the rest keep the original (Ke Li 2026-11-19). */
+  --acc-tag: var(--acc);
+  --fill-2: var(--acc-2);
+}
+
+html:not([data-mode="dark"]):not([data-style="aurora"]):is([data-accent="coral"], :not([data-accent])) {
+  --acc-tag: #b4633f;
+}

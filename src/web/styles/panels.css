@@ -1,0 +1,446 @@
+/* ---- Panels (Panel.tsx): full screen on a phone, a centred card on a wide screen ---- */
+.panel-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.32);
+  animation: fade 0.18s ease;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  animation: slide-in 0.22s ease;
+  transition: transform 0.16s ease;
+}
+html.panel-open,
+html.panel-open body {
+  overflow: hidden;
+}
+.panel-bar {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) 1fr minmax(84px, auto);
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: env(safe-area-inset-top) 8px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+[data-style="aurora"] .panel-bar {
+  border-color: var(--edge);
+}
+.panel-title {
+  overflow: hidden;
+  font-size: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-back,
+.panel-action > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--acc-ink);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.panel-back {
+  justify-self: start;
+}
+.panel-action {
+  display: flex;
+  justify-self: end;
+}
+.panel-action > button {
+  font-size: 15px;
+}
+.panel-action > button[aria-expanded="true"] {
+  font-weight: 600;
+}
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+}
+/* 抽奖's bar slides away while reading down, back in going up, like the site's top bar
+   (Panel barAway, Ke Li 2026-11-19). It lies over the body, which starts below it. */
+.panel.bar-slides .panel-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  transition: transform 0.7s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.panel.bar-slides .panel-body {
+  padding-top: calc(14px + var(--panel-bar-h, 51px));
+}
+.panel.bar-away .panel-bar {
+  transform: translateY(calc(-100% - 2px));
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel.bar-slides .panel-bar {
+    transition: none;
+  }
+}
+/* Below the wide query (phones, an unfolded Android foldable upright) a panel is a whole page, as
+ * on an iPhone; wide screens give it the right half (below). Was a card in the middle from 640px,
+ * which felt different on Android (Ke Li 2026-11-19). Keep in step with WIDE_QUERY. */
+@media (min-width: 800px) {
+  .panel {
+    position: relative;
+    inset: auto;
+    width: min(560px, calc(100vw - 32px));
+    max-height: min(760px, calc(100vh - 64px));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--surface-raised);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+    animation: rise 0.22s ease;
+  }
+  .panel-body {
+    padding-bottom: 22px;
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(40%);
+    opacity: 0.4;
+  }
+}
+.sheet-label {
+  margin: 12px 0 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.accents {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.accent-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.accent-pick i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+.accent-pick.on {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+.sheet-note {
+  margin-top: 14px;
+}
+.text-button {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc-ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+}
+
+/* ---- Settings: default appearance ---- */
+.theme-row {
+  margin-bottom: 10px;
+}
+.theme-label {
+  flex: none;
+  width: 3em;
+  margin-right: 4px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.swatch.on {
+  outline-color: var(--text);
+}
+
+/* Cards fade in on load. */
+@media (prefers-reduced-motion: no-preference) {
+  main > .card,
+  main > .next-card {
+    animation: enter 0.35s ease both;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+[data-style="aurora"] .card .button.secondary {
+  border-color: var(--line);
+}
+/* Event rows inside an ordinary card (admin lists) already sit in the card's padding. */
+.card:not(.list) .event-link {
+  padding: 14px 0;
+}
+.card:not(.list) h2 + .event-link {
+  border-top: 0;
+}
+/* Row actions in admin lists stay compact. */
+.actions .button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.logo {
+  color: var(--acc-ink);
+}
+[data-style="aurora"] .logo {
+  color: #ffffff;
+}
+
+/* ---- 加入日历 · 分享名片: one row of pills on each event card ---- */
+.calendar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.calendar-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.calendar-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.ok + .calendar {
+  margin-top: 4px;
+}
+.roster-fold + .inline,
+.calendar + .inline,
+.calendar + .button {
+  margin-top: 14px;
+}
+button.calendar-link {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* 加入日历: one button (a pill in the action row, or a calendar icon in a card's top corner) opening a short menu */
+.cal-box {
+  position: relative;
+  display: inline-flex;
+}
+.cal-pill {
+  gap: 6px;
+}
+.cal-pill svg,
+.cal-corner svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cal-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: 260px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--account-menu-bg);
+  box-shadow: 0 12px 32px #0003;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+.cal-corner .cal-menu {
+  left: auto;
+  right: 0;
+}
+.cal-menu a {
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: var(--text);
+  text-decoration: none;
+}
+.cal-menu a:hover {
+  background: var(--acc-soft);
+}
+.cal-menu .calendar-note {
+  padding: 4px 12px 6px;
+  font-weight: 400;
+}
+/* The calendar and share icons side by side in an event card's top right corner */
+.corner-icons {
+  display: flex;
+  gap: 8px;
+  margin: -4px -6px -4px auto;
+}
+.corner-icons .share-icon {
+  margin: 0;
+}
+
+/* ---- 名单 on the member's event card ---- */
+.roster-fold {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.roster-fold summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.roster-fold summary::-webkit-details-marker {
+  display: none;
+}
+.roster-fold summary::after {
+  content: "›";
+  color: var(--faint);
+  transition: transform 0.2s;
+}
+.roster-fold[open] summary::after {
+  transform: rotate(90deg);
+}
+.roster-fold .names {
+  margin-top: 10px;
+}
+.names li {
+  font-size: 13.5px;
+  color: var(--text);
+}
+.names li small {
+  margin-left: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.names li.friend {
+  color: var(--text-2);
+  border-style: dashed;
+}
+.names li.mine {
+  border-color: var(--acc-line);
+  background: var(--acc-soft);
+}
+.names li.absent {
+  opacity: 0.55;
+}
+
+/* ---- Test site (staging) ---- */
+.env-banner {
+  margin: 0 -16px;
+  padding: calc(6px + env(safe-area-inset-top)) 16px 6px;
+  background: repeating-linear-gradient(135deg, #f3c44f 0 12px, #f0b93a 12px 24px);
+  color: #3a2a00;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
+.env-banner + .topbar {
+  padding-top: 10px;
+}
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1.5rem 1rem 2rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.legal-links a {
+  color: inherit;
+}
+
+.legal-looks {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.legal-links .sponsor {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.legal-list {
+  margin: 0.4rem 0 0.9rem;
+  padding-left: 1.2rem;
+}
+
+.legal-list li {
+  margin: 0.35rem 0;
+  line-height: 1.6;
+}

@@ -1,0 +1,648 @@
+/* ---- Bottom tab bar of the app added to the home screen (AppTabs.tsx, Ke Li 2026-11-14, option A) ---- */
+.has-app-tabs {
+  --app-tabs-h: 54px;
+  padding-bottom: calc(var(--app-tabs-h) + 32px + env(safe-area-inset-bottom));
+}
+/* The tabs at the top give way to the ones at the bottom; 排行榜 has a tab of its own. */
+.has-app-tabs .page-tabs,
+.has-app-tabs .board-block,
+.has-app-tabs:not(.tab-me) .legal-links {
+  display: none;
+}
+.has-app-tabs .cq-legend {
+  bottom: calc(var(--app-tabs-h) + 18px + env(safe-area-inset-bottom));
+  padding-bottom: 9px;
+  transition: bottom 0.7s cubic-bezier(0.32, 0.72, 0, 1);
+}
+html.bars-away .has-app-tabs .cq-legend {
+  bottom: 0;
+  padding-bottom: calc(9px + env(safe-area-inset-bottom));
+}
+.has-app-tabs .developer-tools {
+  bottom: calc(var(--app-tabs-h) + 20px + env(safe-area-inset-bottom));
+}
+/* A floating capsule, as in iOS (Ke Li 2026-11-18): very see-through glass with only a light blur
+   (more blur would look less clear), sliding away down while the finger pushes the page up and back
+   in when it pulls the page down (barsAway.ts sets html.bars-away). The slide is slow enough to follow. */
+/* 导航栏透明度 (设置 › 外观和公共页面, Ke Li 2026-11-19): how much white (or dark) is in the glass
+   and how much it blurs, from 1 = clearest (the default) to 4 = frosted. */
+:root {
+  --glass-fill: 0.08;
+  --glass-fill-dark: 0.12;
+  --glass-blur: 2.5px;
+}
+[data-glass="1"] {
+  --glass-fill: 0.08;
+  --glass-fill-dark: 0.12;
+  --glass-blur: 2.5px;
+}
+[data-glass="2"] {
+  --glass-fill: 0.2;
+  --glass-fill-dark: 0.26;
+  --glass-blur: 5px;
+}
+[data-glass="3"] {
+  --glass-fill: 0.38;
+  --glass-fill-dark: 0.45;
+  --glass-blur: 9px;
+}
+[data-glass="4"] {
+  --glass-fill: 0.62;
+  --glass-fill-dark: 0.68;
+  --glass-blur: 16px;
+}
+.app-tabs {
+  --tabs-glass: rgba(255, 255, 255, var(--glass-fill));
+  --tabs-rim: rgba(255, 255, 255, 0.7);
+  --tabs-edge: rgba(0, 0, 0, 0.08);
+  --tabs-pill: rgba(255, 255, 255, 0.62);
+  --tabs-halo: rgba(255, 255, 255, 0.85);
+  --tabs-gap: max(10px, calc(env(safe-area-inset-bottom) - 12px));
+  position: fixed;
+  left: 50%;
+  bottom: var(--tabs-gap);
+  z-index: 40;
+  width: min(calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)), 420px);
+  display: flex;
+  justify-content: space-around;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--tabs-glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+  border: 0.5px solid var(--tabs-edge);
+  box-shadow:
+    inset 0 1px 0 var(--tabs-rim),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 22px rgba(0, 0, 0, 0.1);
+  transform: translateX(-50%);
+  transition:
+    transform 0.7s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.7s ease;
+}
+/* The sample in 设置 › 外观和公共页面: the tab bar's glass over the colours of an event card. */
+.glass-sample {
+  position: relative;
+  height: 104px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--acc), var(--acc-soft));
+}
+.glass-sample-text {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--acc-ink);
+  white-space: nowrap;
+}
+.glass-sample-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, var(--glass-fill));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+  border: 0.5px solid rgba(0, 0, 0, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 4px 14px rgba(0, 0, 0, 0.1);
+}
+[data-mode="dark"] .glass-sample-bar {
+  background: rgba(28, 28, 32, var(--glass-fill-dark));
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 14px rgba(0, 0, 0, 0.1);
+}
+.glass-sample-bar span {
+  flex: 1;
+  padding: 9px 0;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.glass-sample-bar span.on {
+  color: var(--acc);
+  background: rgba(255, 255, 255, 0.62);
+}
+[data-mode="dark"] .glass-sample-bar span.on {
+  background: rgba(255, 255, 255, 0.2);
+}
+[data-mode="dark"] .app-tabs {
+  --tabs-glass: rgba(28, 28, 32, var(--glass-fill-dark));
+  --tabs-rim: rgba(255, 255, 255, 0.16);
+  --tabs-edge: rgba(255, 255, 255, 0.1);
+  --tabs-pill: rgba(255, 255, 255, 0.2);
+  --tabs-halo: rgba(0, 0, 0, 0.7);
+}
+[data-mode="dark"] .app-tabs a.on {
+  color: color-mix(in srgb, var(--acc) 40%, white);
+}
+html.bars-away .app-tabs {
+  transform: translate(-50%, calc(100% + var(--tabs-gap) + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-tabs {
+    transition: opacity 0.3s ease;
+  }
+  html.bars-away .app-tabs {
+    transform: translateX(-50%);
+  }
+}
+.app-tabs a {
+  flex: 1;
+  max-width: 120px;
+  height: var(--app-tabs-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  /* A faint halo keeps the labels readable over whatever passes underneath the clear glass. */
+  text-shadow: 0 0 6px var(--tabs-halo);
+  transition: background 0.2s ease;
+}
+/* What waits there, on the tab (Rally's 管理). */
+.app-tabs a {
+  position: relative;
+}
+.app-tabs .tab-dot {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 8px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 18px;
+  text-align: center;
+  text-shadow: none;
+}
+.app-tabs a svg {
+  filter: drop-shadow(0 0 4px var(--tabs-halo));
+}
+.app-tabs a.on {
+  color: var(--acc);
+  background: var(--tabs-pill);
+}
+.boards-page {
+  margin-top: 4px;
+}
+
+/* 球场图: the venue's floor plan, as large as the panel allows; turned a quarter on an upright phone. */
+.panel.cm-panel .panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (min-width: 800px) {
+  .panel.cm-panel {
+    width: min(1040px, calc(100vw - 32px));
+    height: min(760px, calc(100vh - 64px));
+  }
+}
+.cm-stage {
+  position: relative;
+  flex: 1;
+  min-height: 220px;
+  overflow: hidden;
+}
+.cm-sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.cm-sheet.turned {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.cm-plan {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 2px solid var(--muted);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.cm-item {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  line-height: 1;
+  white-space: nowrap;
+}
+.cm-item > span,
+.cm-item > button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+/* Drawn like a posted plan (Ke Li 2026-11-15): white courts with a clear edge and dark numbers. */
+.cm-item.court {
+  border: 1.5px solid var(--faint);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cm-item.court.play {
+  border-color: transparent;
+  background: var(--ok-dot);
+  color: #fff;
+}
+.cm-item.court.soon {
+  border-color: transparent;
+  background: var(--warn-dot);
+  color: #fff;
+}
+/* Queued and not playing: grey, as 排队 is on the card (Ke Li 2026-11-15), darker here to show among white courts. */
+.cm-item.court.queue {
+  border-color: var(--muted);
+  background: var(--cq-stripe-b);
+  color: var(--text);
+}
+.cm-item.area {
+  border: 1.5px dashed var(--faint);
+  border-radius: 4px;
+  background: var(--cq-stripe-a);
+  color: var(--text-2);
+  font-weight: 600;
+}
+/* A label is always drawn in full, over the edge of its own box when the box is short. */
+.cm-item.text {
+  color: var(--text-2);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.cm-item.text > span,
+.cm-item.text > button {
+  overflow: visible;
+}
+.cm-item > button {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cm-key {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 12px;
+}
+.cm-key li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cm-key i {
+  width: 14px;
+  height: 9px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+}
+.cm-key i.play {
+  border-color: transparent;
+  background: var(--ok-dot);
+}
+.cm-key i.soon {
+  border-color: transparent;
+  background: var(--warn-dot);
+}
+.cm-key i.queue {
+  border-color: var(--muted);
+  background: var(--cq-stripe-b);
+}
+.cm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cm-actions.row {
+  flex-direction: row;
+}
+.cm-actions.row .cq-photo-row {
+  flex: 1;
+}
+.cm-note,
+.cm-empty p {
+  margin: 0;
+}
+.cm-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* A phone held sideways is wide but short: the plan takes the whole screen, not a card. */
+@media (min-width: 640px) and (max-height: 520px) {
+  .panel.cm-panel {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .panel.cm-panel .cm-stage {
+    min-height: 140px;
+  }
+  /* Setting the plan is done upright; sideways the plan gets all the room. */
+  .panel.cm-panel .cm-manage {
+    display: none;
+  }
+}
+/* The address and 旋转 above the plan. */
+.cm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cm-bar > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-bar .cm-turn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 12px;
+  font-size: 14px;
+}
+/* 裁剪: the range dragged out over the plan; what is outside it goes dim. */
+.cm-crop {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden;
+  border-radius: 10px;
+  cursor: crosshair;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cm-crop > i {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+}
+/* 编辑球场图: a picked box, and the tools under the plan. */
+.cm-plan.editing .cm-item > button {
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cm-item.picked {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* As tall as the plan itself, so the tools sit right under it. */
+.cm-stage.editing {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: 56vh;
+}
+.cm-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cm-tools p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.cm-tools .button {
+  margin: 0;
+  min-height: 40px;
+  padding: 0 12px;
+}
+.cm-number {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.cm-number input {
+  width: 72px;
+  min-height: 40px;
+  margin: 0;
+  text-align: center;
+}
+.cm-arrows {
+  display: flex;
+  gap: 4px;
+}
+.cm-tools .cm-arrow {
+  min-width: 40px;
+  padding: 0;
+  font-size: 17px;
+}
+.cm-tools .cm-add {
+  margin-left: auto;
+}
+.cm-actions.row .button {
+  flex: 1;
+  margin: 0;
+}
+.cm-actions .button {
+  white-space: nowrap;
+}
+.cm-where {
+  margin: 0;
+}
+.cm-intro {
+  margin: 0 4px 12px;
+}
+.cm-old {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-old li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.cm-old li > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cm-old .button {
+  margin: 0;
+  min-height: 36px;
+}
+
+/* ---- 没网也能打开 (offline.ts): the line saying the page shows what was kept ---- */
+.offline-banner {
+  margin: 0 -16px;
+  padding: calc(6px + env(safe-area-inset-top)) 16px 6px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
+.offline-banner + .topbar,
+.env-banner + .offline-banner {
+  padding-top: 10px;
+}
+.env-banner + .offline-banner {
+  padding-top: 6px;
+}
+/* Nothing can be saved without the network: the main buttons step back (a tap still says why). */
+.is-offline main .button:not(.secondary) {
+  opacity: 0.45;
+}
+
+/* ---- As in an app: no double-tap zoom, no menu on holding a button or a tab ---- */
+a,
+button,
+label {
+  touch-action: manipulation;
+}
+button,
+.button,
+.tabs a,
+.app-tabs a {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---- Page to page (transitions.ts): an event's page slides in, the rest cross-fade; the bars stay ---- */
+/* .topbar and .app-tabs get their view-transition-name from transitions.ts: one each, never two. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.16s;
+}
+html[data-nav="in"]::view-transition-old(root) {
+  animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both nav-out;
+}
+html[data-nav="in"]::view-transition-new(root) {
+  animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both nav-in;
+}
+/* Back from a page one level down (the new look's back button): it leaves to the right, over the page before. */
+html[data-nav="out"]::view-transition-old(root) {
+  z-index: 1;
+  animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both nav-away;
+}
+html[data-nav="out"]::view-transition-new(root) {
+  animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both nav-under;
+}
+@keyframes nav-away {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes nav-under {
+  from {
+    transform: translateX(-25%);
+    opacity: 0.6;
+  }
+}
+@keyframes nav-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes nav-out {
+  to {
+    transform: translateX(-25%);
+    opacity: 0;
+  }
+}
+/* What the venue's last photo came to: being read, ready to check, or not read. */
+.cm-read {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.9rem;
+}
+.cm-read p {
+  margin: 0;
+}
+.cm-read.ready {
+  background: var(--ok-soft);
+}
+.cm-read.none,
+.cm-read.failed {
+  background: var(--warn-soft);
+}
+.cm-saved {
+  margin: 6px 0 0;
+  text-align: center;
+}
+.cm-add-venue {
+  margin-top: 12px;
+}
+.cm-add-title {
+  margin: 14px 4px 8px;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}

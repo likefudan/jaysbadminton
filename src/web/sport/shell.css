@@ -1,0 +1,290 @@
+/* ======================================================================================
+ * 运动风 (方案 C, Ke Li 2026-12-15): the new look, on while <html> has class "sport" (sport.ts).
+ * Everything here is under html.sport or a class that only the new shell and pages use (.sp…),
+ * so the website's own look is untouched. Colours come from the same variables as the rest, so
+ * the eight accents and light/dark follow by themselves.
+ * ====================================================================================== */
+html.sport {
+  /* The phone's own font, as apps use; times and amounts in it too, with even-width digits. */
+  --font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, "Segoe UI", Roboto,
+    "Microsoft YaHei", sans-serif;
+  --mono: var(--font);
+  /* The dark card (and the dark button): black on a light page, near-white on a dark one. */
+  --sp-inv: #111113;
+  --sp-inv-text: #ffffff;
+  /* The big block of the group's colour: lighter at the top left, deeper at the bottom right, so
+     white text reads on every accent. */
+  --sp-colour:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 40%, rgba(40, 14, 0, 0.3) 100%),
+    linear-gradient(135deg, var(--fill-1), var(--fill-2));
+}
+/* The new look's type and corner scale (12/24 component standard). Every text size and corner in
+   sport.css and rally.css comes from here; only the few very large numerals (40px and up) are set
+   on their own. A pill is 999px. */
+:root {
+  --fs-tab: 11.5px; /* tab labels, tiny captions */
+  --fs-label: 13px; /* section titles, tags */
+  --fs-sub: 14.5px; /* second lines */
+  --fs-body: 16px; /* rows, body text */
+  --fs-title: 17px; /* titles, buttons */
+  --fs-head: 22px; /* sheet and page headings */
+  --fs-date: 26px; /* dates and amounts on cards */
+  --fs-num: 32px; /* big numbers */
+  --r-s: 12px;
+  --r-m: 16px;
+  --r-l: 20px;
+  --r-xl: 26px;
+}
+html.sport[data-mode="dark"] {
+  --sp-inv: #f4f3f0;
+  --sp-inv-text: #0c0c0d;
+}
+
+/* As in an app: holding a finger on the page doesn't select its text or open a link's preview.
+   What is typed, and what is there to be copied, still selects. */
+html.sport body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.sport :is(input, textarea, select, [contenteditable], code, pre, .pay-note, .selectable) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* A touch answers at once: what is pressed dims and gives a little. */
+html.sport :is(a, button, .button):active {
+  opacity: 0.62;
+}
+html.sport :is(.sp-poster, .sp-owing, .sp-mini, .sp-num, .sp-pill, .sp-cir):active {
+  opacity: 1;
+  transform: scale(0.975);
+}
+html.sport :is(.sp-poster, .sp-owing, .sp-mini, .sp-num, .sp-pill, .sp-cir) {
+  transition: transform 0.12s ease;
+}
+
+/* ---- The shell ---- */
+/* Under the clock and battery: the page's own colour, so what scrolls up doesn't run through them. */
+.sp-scrim {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+  pointer-events: none;
+}
+.sp-top {
+  --sp-top-pad: calc(env(safe-area-inset-top) + 8px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: var(--sp-top-pad) 0 6px;
+}
+.sp-top.after-banner {
+  --sp-top-pad: 10px;
+}
+/* Clear of the soft blur iOS lays under the clock (sport.ts underClock): about 30px below the safe area. */
+html.under-clock .sp-top:not(.after-banner) {
+  --sp-top-pad: calc(env(safe-area-inset-top) + 30px);
+}
+.sp-gap {
+  flex: 1;
+}
+.sp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 72vw;
+  height: 38px;
+  padding: 0 14px 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sub);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sp-group i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.sp-group span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-group svg {
+  flex: none;
+}
+/* The name as the menu of one's groups (GroupSwitch.tsx): the menu hangs under the pill, as an app's does. */
+.sp-group .brand-caret {
+  margin-left: 0;
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+.sp .group-menu {
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(320px, calc(100vw - 32px));
+  padding: 6px;
+  border: 0;
+  border-radius: var(--r-l);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 18px 44px rgba(0, 0, 0, 0.18);
+  transform-origin: 20px 0;
+  animation: sp-menu-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.sp .group-menu-row {
+  padding: 9px 10px;
+  border-radius: var(--r-m);
+}
+.sp .group-menu-what strong {
+  font-weight: 700;
+}
+@keyframes sp-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp .group-menu {
+    animation: none;
+  }
+}
+.sp-pill-acc {
+  background: var(--sp-inv);
+  box-shadow: none;
+  color: var(--sp-inv-text);
+}
+.sp-cir {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+}
+.sp-top-title {
+  position: absolute;
+  top: var(--sp-top-pad);
+  left: 54px;
+  right: 54px;
+  overflow: hidden;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 42px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.sp-head {
+  margin: 4px 4px 14px;
+}
+.sp-eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.sp-head h1 {
+  margin: 1px 0 0;
+  background: none;
+  color: var(--text);
+  -webkit-text-fill-color: currentColor;
+  font-size: var(--fs-num);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+.sp-head .subtitle {
+  margin: 6px 0 0;
+}
+/* The old look's own page tabs and the two buttons under an event's page: the tab bar and the back
+   button do that here. */
+.sp .page-tabs,
+.sp .page-body > a.button.block[href="/me"],
+.sp .page-body > a.button.block[href="/"] {
+  display: none;
+}
+.sp-about {
+  margin-top: 18px;
+}
+.sp-sponsor {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  text-align: center;
+}
+.sp-sponsor a {
+  color: inherit;
+}
+
+/* ---- The tab bar: a dark capsule, the tab that is open filled with the group's colour ---- */
+.app-tabs.sp-tabs {
+  width: auto;
+  max-width: calc(100% - 24px);
+  gap: 0;
+  padding: 5px;
+  border: 0;
+  /* Frosted glass, as iOS's own tab bars (Ke Li 2026-12-17): the page shows through, blurred. */
+  background: rgba(250, 250, 252, 0.62);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+[data-mode="dark"] .app-tabs.sp-tabs {
+  background: rgba(40, 40, 44, 0.58);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.app-tabs.sp-tabs a {
+  flex: none;
+  width: 74px;
+  max-width: none;
+  gap: 2px;
+  color: rgba(20, 20, 24, 0.62);
+  font-weight: 700;
+  text-shadow: none;
+}
+[data-mode="dark"] .app-tabs.sp-tabs a {
+  color: rgba(255, 255, 255, 0.66);
+}
+.app-tabs.sp-tabs a svg {
+  filter: none;
+}
+.app-tabs.sp-tabs a.on {
+  background: var(--sp-colour);
+  color: #ffffff;
+}
+/* Five tabs (with 管理) on a narrow phone. */
+@media (max-width: 400px) {
+  .app-tabs.sp-tabs a {
+    width: 66px;
+  }
+}

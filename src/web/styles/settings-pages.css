@@ -1,0 +1,386 @@
+/* 微信里打开: the strip under the top bar and the 「⋯」 chip inside it (WeChat.tsx). */
+.wechat-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 8px 0 4px;
+  padding: 11px 12px 11px 14px;
+  border: 1px solid var(--acc-line);
+  border-radius: var(--radius-sm);
+  background: var(--acc-soft);
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.wechat-banner > div {
+  flex: 1;
+}
+.wechat-banner strong {
+  color: var(--acc-ink);
+}
+.wechat-banner-close {
+  flex: none;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.wechat-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 20px;
+  margin: 0 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  vertical-align: -4px;
+}
+.wechat-more svg {
+  width: 16px;
+  height: 16px;
+}
+.sheet-lead {
+  margin: 4px 0 6px;
+  color: var(--text-2);
+}
+
+/* 桌面图标名称: room between the notes and the fields and button. */
+.app-names p {
+  margin-bottom: 14px;
+}
+
+/* 设置's second-level pages: the group's name under ‹ 设置. */
+.sub-title {
+  margin: 2px 2px 14px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* 外观和公共页面 / 名称 (Ke Li 2026-11-05): lists like the 设置 menu, a small heading above each */
+.set-head {
+  margin: 18px 6px 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sub-title + .set-head {
+  margin-top: 0;
+}
+.set-list.bare .set-item + .set-item::before {
+  left: 18px;
+}
+.set-label.grow {
+  flex: 1;
+}
+label.set-row,
+.set-row.static {
+  cursor: default;
+}
+/* Lined up with the values of the rows that have a chevron. */
+.set-row.static .set-value {
+  margin-right: 28px;
+}
+.set-seg {
+  padding: 10px 12px;
+}
+.set-seg .seg {
+  margin: 0;
+}
+.theme-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px 12px 18px;
+}
+.theme-line .theme-label {
+  flex: none;
+  min-width: 44px;
+  margin-right: 0;
+  font-size: 15.5px;
+  font-weight: 400;
+}
+.set-input,
+.set-value-input {
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.set-input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 18px;
+  box-sizing: border-box;
+}
+.set-value-input {
+  flex: 1;
+  padding: 0;
+  text-align: right;
+}
+.set-input::placeholder,
+.set-value-input::placeholder {
+  color: var(--faint);
+}
+.set-foot {
+  margin: 6px 6px 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 在场时间 (Ke Li 2026-11-06): 到 / 走 on the sign-up form, my time, tags and the 各时段人数 chart. */
+.stay-picker {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.stay-picker + .friends-editor {
+  border-top: 0;
+  margin-top: 4px;
+  padding-top: 0;
+}
+.stay-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.stay-range .field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.stay-dash {
+  color: var(--muted);
+}
+.stay-picker select {
+  width: 100%;
+}
+.stay-picker select:disabled {
+  opacity: 0.45;
+}
+.stay-tag {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.names li.mine .stay-tag {
+  color: var(--acc-ink);
+}
+.stay-chart {
+  position: relative;
+  margin: 4px 0 12px;
+  /* Room for the tapped bar's bubble, so it never covers the bars or 名单. */
+  padding-top: 30px;
+}
+.stay-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 64px;
+  border-bottom: 1px solid var(--line);
+}
+.stay-bars i {
+  flex: 1;
+  min-width: 0;
+  background: var(--acc-line);
+  border-radius: 2px 2px 0 0;
+}
+.stay-bars i.me {
+  background: var(--acc);
+}
+.stay-bars {
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stay-bars i.on {
+  background: var(--text);
+}
+.stay-tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.stay-axis {
+  position: relative;
+  height: 16px;
+  margin-top: 4px;
+}
+.stay-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.cq-add-x {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 46px 46px;
+  margin: 4px 0 10px;
+}
+.cq-add-close {
+  min-height: 46px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--muted);
+  font-size: 15px;
+}
+.cq-picked + .cq-find {
+  margin: 4px 0 10px;
+}
+
+/* 「＋ 新账号」 beside a shorter search (Ke Li, option 2): light coral with a thin border, as tall
+   and as round as the search box. */
+.cq-find .cq-search {
+  flex: 0 1 58%;
+}
+.cq-find .cq-new-btn {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--acc);
+  border-radius: var(--radius-sm);
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 管理页「排行榜」: one row per board with its top three and the 公开 switch. */
+.section-title:has(.period-seg) {
+  align-items: center;
+}
+.boards-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 2px 8px;
+}
+.board-list {
+  padding: 0;
+  overflow: hidden;
+}
+.board-list .board-item + .board-item {
+  border-top: 1px solid var(--line);
+}
+.board-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.board-handle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: -8px 0 -8px -8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.board-handle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.board-item {
+  position: relative;
+  transition:
+    background-color 150ms,
+    box-shadow 150ms;
+}
+.board-item.sorting {
+  z-index: 1;
+  background: var(--surface-raised);
+  box-shadow:
+    inset 3px 0 var(--accent),
+    0 6px 18px rgb(0 0 0 / 0.16);
+}
+.board-item.sorting .board-handle {
+  color: var(--accent);
+  cursor: grabbing;
+}
+.board-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.board-open .name {
+  flex: none;
+  width: 68px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.board-open .top3 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-open .top3 b {
+  color: var(--text);
+  font-weight: 600;
+}
+.board-open .set-chev {
+  flex: none;
+}
+.board-item .board-desc {
+  margin: 0 14px 8px;
+}
+.board-item .card.board,
+.board-item .empty {
+  margin: 0 12px 12px;
+}
+.board-public {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
