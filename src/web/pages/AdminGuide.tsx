@@ -196,7 +196,7 @@ export function AdminGuide(props: {
   base: string;
   telegram: Loaded<TelegramStatus>;
   /** Opens one of 设置's sub-pages. */
-  go: (sub: "pay" | "advanced" | "sheets") => void;
+  go: (sub: "pay" | "notify" | "sheets") => void;
 }) {
   const s = useStatus(props.base, props.telegram);
   const organizers = props.telegram.state === "ok" && props.telegram.data.organizers;
@@ -220,7 +220,7 @@ export function AdminGuide(props: {
           done={s?.telegram}
           name={t("连接 Telegram")}
           why={t("提醒和收款异常发到这里，忘了管理链接也靠它找回")}
-          go={() => props.go("advanced")}
+          go={() => props.go("notify")}
         />
         <Step
           done={s ? !!s.email.lastAt : undefined}
@@ -349,7 +349,7 @@ export function OrganizerGuide(props: {
   telegram?: boolean | null;
   /** 给管理员的说明: they run the whole group, and their settings are one level down (`go`). */
   admin?: boolean;
-  go?: (sub: "pay" | "advanced") => void;
+  go?: (sub: "pay" | "notify") => void;
 }) {
   const { payment, forwarding, telegram, go } = props;
   const known = payment !== undefined && forwarding !== undefined && telegram !== undefined;
@@ -378,7 +378,7 @@ export function OrganizerGuide(props: {
             why={
               props.admin ? t("你的活动的提醒和新成员申请发给你") : t("在上面的「我的 Telegram」，没连接时提醒发给群主")
             }
-            go={go && (() => go("advanced"))}
+            go={go && (() => go("notify"))}
           />
         )}
       </ol>

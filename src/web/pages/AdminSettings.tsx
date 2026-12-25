@@ -61,6 +61,7 @@ const SUBS = [
   "scores",
   "export",
   "ai",
+  "guide",
 ] as const;
 type Sub = (typeof SUBS)[number];
 /** An admin's 设置 has all but 账号与安全. */
@@ -403,6 +404,12 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
           open={open}
         />
       );
+    if (sub === "guide")
+      return (
+        <SubPage title={t("使用指南")} back={home}>
+          <AdminGuide base={props.base} telegram={telegram} go={open} />
+        </SubPage>
+      );
     if (sub === "security") return <SecurityPage base={props.base} viaGoogle={props.viaGoogle} back={home} />;
     if (sub === "figures") return <FiguresSubPage base={props.base} back={home} />;
     if (sub === "versions") return <VersionsSubPage base={props.base} back={home} />;
@@ -466,7 +473,10 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
         />
       </section>
       <VersionRow base={props.base} current={top === "versions"} onClick={() => open("versions")} />
-      <AdminGuide base={props.base} telegram={telegram} go={open} />
+      {/* 使用指南 is a row and a page of its own (12/25): the menu stays one screen. */}
+      <section class="card set-list bare">
+        <SettingRow label={t("使用指南")} current={top === "guide"} onClick={() => open("guide")} />
+      </section>
       <button type="button" class="button secondary block" onClick={logout}>
         {t("退出登录")}
       </button>
@@ -570,6 +580,18 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
           open={open}
         />
       );
+    if (sub === "guide")
+      return (
+        <SubPage title={t("给管理员的说明")} back={home}>
+          <OrganizerGuide
+            admin
+            go={open}
+            payment={done(profile, (d) => !!d.venmoUsername && !!d.venmoEmail)}
+            forwarding={done(profile, (d) => !!d.lastVenmoEmailAt)}
+            telegram={done(telegram, (d) => (d.botReady ? d.connected : null))}
+          />
+        </SubPage>
+      );
     if (sub === "figures") return <FiguresSubPage base={props.base} back={home} />;
     if (sub === "versions") return <VersionsSubPage base={props.base} back={home} />;
     if (sub === "tools") return <ToolsSubPage open={open} back={home} />;
@@ -627,13 +649,9 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
         />
       </section>
       <VersionRow base={props.base} current={top === "versions"} onClick={() => open("versions")} />
-      <OrganizerGuide
-        admin
-        go={open}
-        payment={done(profile, (d) => !!d.venmoUsername && !!d.venmoEmail)}
-        forwarding={done(profile, (d) => !!d.lastVenmoEmailAt)}
-        telegram={done(telegram, (d) => (d.botReady ? d.connected : null))}
-      />
+      <section class="card set-list bare">
+        <SettingRow label={t("给管理员的说明")} current={top === "guide"} onClick={() => open("guide")} />
+      </section>
       <RetireCard base={props.base} title={tk("管理员")} />
       <button type="button" class="button secondary block" onClick={() => signOutGoogle().catch(() => go("/login"))}>
         {t("退出登录")}

@@ -129,6 +129,8 @@ export function PaymentsBoard(props: { base: string; e: EventDetail; view: Settl
   const v = props.view;
   const { busy, error, run } = useAction();
   const settled = props.e.status === "settled";
+  const [shown, setShown] = useState<Set<number>>(new Set());
+  const show = (id: number) => setShown((was) => new Set(was).add(id));
 
   async function mark(p: PaymentRow) {
     const owed = p.amountDueCents - p.amountPaidCents;
@@ -182,59 +184,76 @@ export function PaymentsBoard(props: { base: string; e: EventDetail; view: Settl
         )}
         {error && <p class="error">{error}</p>}
         {v.payments.length === 0 && <Empty>{t("没有应付款")}</Empty>}
-        {v.payments.map((p) => (
-          <div class="pay-row" key={p.id}>
-            <div class="row">
-              <div class="who">
-                <div class="pay-name">
+        {v.payments.map((p) => {
+          // Paid in full with nothing to give back: one line; a tap shows the code and the receipts
+          // (12/25: a board of twenty people was mostly rows that need nothing).
+          const quiet = p.status === "paid" && !(p.refundCents > 0) && !shown.has(p.id);
+          if (quiet)
+            return (
+              <div class="pay-row" key={p.id}>
+                <button type="button" class="pay-name pay-fold" aria-expanded="false" onClick={() => show(p.id)}>
                   <span>
                     {p.memberName}
                     {p.isPayee && <span class="badge">{v.payeeIsMe ? t("我") : t("收款人")}</span>}
                   </span>
-                  <span class={`pay-status ${p.status}`}>
-                    {p.status === "paid"
-                      ? t("✓ 已付 {dollars}", { dollars: usd(p.amountDueCents) })
-                      : p.status === "partial"
-                        ? t("部分付款 {dollars} / {dollars2}", {
-                            dollars: usd(p.amountPaidCents),
-                            dollars2: usd(p.amountDueCents),
-                          })
-                        : t("未付 {dollars}", { dollars: usd(p.amountDueCents) })}
-                  </span>
+                  <span class="pay-status paid">{t("✓ 已付 {dollars}", { dollars: usd(p.amountDueCents) })}</span>
+                </button>
+              </div>
+            );
+          return (
+            <div class="pay-row" key={p.id}>
+              <div class="row">
+                <div class="who">
+                  <div class="pay-name">
+                    <span>
+                      {p.memberName}
+                      {p.isPayee && <span class="badge">{v.payeeIsMe ? t("我") : t("收款人")}</span>}
+                    </span>
+                    <span class={`pay-status ${p.status}`}>
+                      {p.status === "paid"
+                        ? t("✓ 已付 {dollars}", { dollars: usd(p.amountDueCents) })
+                        : p.status === "partial"
+                          ? t("部分付款 {dollars} / {dollars2}", {
+                              dollars: usd(p.amountPaidCents),
+                              dollars2: usd(p.amountDueCents),
+                            })
+                          : t("未付 {dollars}", { dollars: usd(p.amountDueCents) })}
+                    </span>
+                  </div>
+                  <small>{p.paymentCode}</small>
+                  {p.status === "partial" && (
+                    <small class="refund">
+                      {t("还差 {amount}", { amount: usd(p.amountDueCents - p.amountPaidCents) })}
+                    </small>
+                  )}
+                  {p.status === "paid" && p.refundCents > 0 && (
+                    <small class="refund">{t("多付 {amount}，需要退款", { amount: usd(p.refundCents) })}</small>
+                  )}
                 </div>
-                <small>{p.paymentCode}</small>
-                {p.status === "partial" && (
-                  <small class="refund">
-                    {t("还差 {amount}", { amount: usd(p.amountDueCents - p.amountPaidCents) })}
-                  </small>
-                )}
-                {p.status === "paid" && p.refundCents > 0 && (
-                  <small class="refund">{t("多付 {amount}，需要退款", { amount: usd(p.refundCents) })}</small>
+                {!settled && !p.isPayee && p.status !== "paid" && (
+                  <div class="actions">
+                    <button type="button" class="button" disabled={busy} onClick={() => mark(p)}>
+                      {p.status === "partial" ? t("补齐已付") : t("标记已付")}
+                    </button>
+                  </div>
                 )}
               </div>
-              {!settled && !p.isPayee && p.status !== "paid" && (
-                <div class="actions">
-                  <button type="button" class="button" disabled={busy} onClick={() => mark(p)}>
-                    {p.status === "partial" ? t("补齐已付") : t("标记已付")}
-                  </button>
-                </div>
+              {!p.isPayee && (
+                <ReceiptList
+                  receipts={p.receipts}
+                  busy={busy}
+                  onRemove={(r) => remove(p, r)}
+                  // Archived: only an extra Venmo payment can come off, so the bill stays paid.
+                  canRemove={
+                    settled
+                      ? (r) => r.method === "venmo" && p.amountPaidCents - r.amountCents >= p.amountDueCents
+                      : undefined
+                  }
+                />
               )}
             </div>
-            {!p.isPayee && (
-              <ReceiptList
-                receipts={p.receipts}
-                busy={busy}
-                onRemove={(r) => remove(p, r)}
-                // Archived: only an extra Venmo payment can come off, so the bill stays paid.
-                canRemove={
-                  settled
-                    ? (r) => r.method === "venmo" && p.amountPaidCents - r.amountCents >= p.amountDueCents
-                    : undefined
-                }
-              />
-            )}
-          </div>
-        ))}
+          );
+        })}
         {!settled && v.totals.unpaidCount > 0 && (
           <button type="button" class="link-button" disabled={busy} onClick={toggleDunning}>
             {props.e.dunningStopped ? t("已停止账单提醒 · 点此恢复") : t("停止账单提醒")}

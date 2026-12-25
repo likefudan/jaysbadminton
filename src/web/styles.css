@@ -9231,3 +9231,16 @@ html.no-zoom body {
   margin-bottom: 2px;
   overflow-wrap: anywhere;
 }
+
+/* 收款看板: someone paid in full is one line; a tap opens the code and the receipts. */
+.pay-fold {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
