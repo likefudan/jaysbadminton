@@ -1,0 +1,205 @@
+/* ---- 卡路里: read from iPhone 「健康」 by a Shortcut ---- */
+:root {
+  --flame: #e0703f;
+}
+/* 卡路里 at the foot of an event card, under a line like the bill's. */
+.kcal-foot {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.kcal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 11px 14px;
+  border-radius: var(--radius);
+  background: var(--acc-soft);
+  border: 1px solid var(--acc-line);
+}
+.kcal-row .flame,
+.kcal-privacy .flame,
+.mini-kcal .flame {
+  flex: none;
+  color: var(--flame);
+}
+.kcal-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.kcal-text small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.kcal-num {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.kcal-row .button {
+  width: auto;
+  min-height: 0;
+  padding: 7px 14px;
+  font-size: 14px;
+}
+.kcal-row .link-button {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.mini-kcal {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  color: var(--flame);
+  font-weight: 650;
+}
+.kcal-intro {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.kcal-steps {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.kcal-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.kcal-steps small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.kcal-steps .n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--acc-tag);
+  color: var(--on-acc);
+  font-size: 13px;
+  font-weight: 700;
+}
+.panel .button.block + .button.block {
+  margin-top: 10px;
+}
+.kcal-privacy {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.board .value {
+  white-space: nowrap;
+}
+.kcal-card .switch-card {
+  margin-top: 12px;
+}
+.spend-detail td.kcal-del {
+  width: 1%;
+  padding: 3px 0 3px 6px;
+  vertical-align: middle;
+}
+.kcal-del .link-button {
+  width: auto;
+  margin: 0;
+  padding: 4px 6px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.set-value .set-new {
+  color: var(--accent);
+}
+.link-button.kcal-update {
+  margin: 4px 0 0;
+  color: var(--accent);
+  font-size: 13.5px;
+  text-align: left;
+}
+.link-button.kcal-del-all {
+  margin: 14px 0 0;
+  color: var(--danger);
+  font-size: 13.5px;
+}
+/* 设置 → AI 模型: one block per use. */
+.ai-model {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+/* 首选 / 备选: 平台 and 思考强度 side by side, the model on its own row with room for its whole name. */
+.ai-slot {
+  margin-top: 8px;
+}
+.ai-slot-name {
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.ai-slot .inline {
+  margin-top: 4px;
+  /* Room for 「Claude Platform」 on a phone. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+.ai-slot-model {
+  grid-column: 1 / -1;
+}
+
+/* 拍照登记用量 on the admin event page: three tiles, then one row per model. */
+.usage-tiles {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.usage-tiles > div {
+  flex: 1;
+  min-width: 0;
+  background: var(--line);
+  border-radius: 12px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.usage-tiles b {
+  display: block;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.usage-tiles span {
+  font-size: 12.5px;
+  opacity: 0.7;
+}
+.usage-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  font-size: 14px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.usage-row > span:nth-child(3) {
+  font-size: 13px;
+}
+.usage-row > span:nth-child(even) {
+  text-align: right;
+}

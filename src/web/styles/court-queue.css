@@ -1,0 +1,773 @@
+/* ---- 球场排队 (CourtQueue.tsx) ---- */
+.cq {
+  margin: 14px 0 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.cq-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+/* The two buttons stay under the top bar while the courts scroll by (Ke Li). */
+.cq-bar {
+  position: sticky;
+  top: var(--topbar-h, 58px);
+  transition: top 0.7s cubic-bezier(0.32, 0.72, 0, 1);
+  z-index: 5;
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px 12px;
+  padding: 8px 16px;
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+/* 空闲账号提醒: a strip along the bottom of the sticky bar, so it stays on screen too (Ke Li). */
+.cq-bar {
+  flex-wrap: wrap;
+}
+.cq-idle {
+  flex: 0 0 calc(100% + 32px);
+  margin: 0 -16px -8px;
+  padding: 7px 16px;
+  background: var(--warn-soft);
+  border-bottom: 1px solid var(--warn-line);
+  color: var(--warn);
+  font-size: 14.5px;
+}
+/* Nothing under the buttons (no courts yet): no gap of their own on top of the card's padding. */
+.cq-bar:last-child {
+  margin-bottom: 0;
+}
+.cq:last-child .cq-bar:last-child {
+  margin-bottom: -8px;
+}
+.cq-bar .button {
+  flex: 1;
+  margin: 0;
+  min-height: 42px;
+}
+.cq-sub {
+  margin: 4px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* Three buttons on a phone: the two beside 登记球场 take only the room their words need. */
+.cq-bar .button {
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+.cq-bar .cq-map-button {
+  flex: 0 1 auto;
+}
+.cq-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 7px;
+  margin-bottom: 12px;
+}
+.cq-court {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cq-court-head {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  margin-bottom: 4px;
+}
+.cq-court-head b {
+  font-size: 13.5px;
+}
+.cq-court-head small {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.cq-court.play .cq-court-head small {
+  color: var(--ok);
+}
+.cq-court.soon .cq-court-head small {
+  color: var(--warn);
+}
+/* The estimated clock time under the minutes stays quiet grey, whatever the court's colour. */
+.cq-court .cq-court-head small.cq-at {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.cq-block {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  aspect-ratio: 1 / 1.35;
+  border-radius: 8px;
+  overflow: hidden;
+}
+/* A quarter without one of our accounts: someone else's or empty, the screen doesn't say (Ke Li). */
+.cq-q {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 1px;
+  background: repeating-linear-gradient(135deg, var(--cq-stripe-a) 0 5px, var(--cq-stripe-b) 5px 10px);
+}
+.cq-court.play .cq-q.ours {
+  background: var(--ok-dot);
+}
+.cq-court.soon .cq-q.ours {
+  background: var(--warn-dot);
+}
+.cq-court.queue .cq-q.ours {
+  background: var(--surface-2);
+}
+.cq-net,
+.cq-mid {
+  position: absolute;
+  pointer-events: none;
+}
+.cq-net {
+  left: 0;
+  right: 0;
+  top: 50%;
+  margin-top: -1px;
+  border-top: 2px dashed rgba(255, 255, 255, 0.95);
+}
+.cq-mid {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px solid rgba(255, 255, 255, 0.75);
+}
+/* The muted text colour stays visible on the grey block in both light and dark mode. */
+.cq-court.queue .cq-net {
+  border-top-color: var(--muted);
+}
+.cq-court.queue .cq-mid {
+  border-left-color: var(--muted);
+}
+/* A quarter is narrow on a phone (four courts a row): tight chips so five-letter names still fit. */
+.cq-q span {
+  max-width: 100%;
+  padding: 1px 2px;
+  letter-spacing: -0.2px;
+  border-radius: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.22);
+}
+.cq-court.queue .cq-q span {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+/* The colour key stays at the bottom of the screen while the courts are on it. */
+.cq-legend {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 -16px;
+  padding: 9px 16px calc(9px + env(safe-area-inset-bottom));
+  font-size: 12px;
+  color: var(--text-2);
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-top: 1px solid var(--line);
+}
+.cq-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.cq-legend i.play {
+  background: var(--ok-dot);
+}
+.cq-legend i.soon {
+  background: var(--warn-dot);
+}
+.cq-legend i.queue {
+  background: var(--surface-2);
+  border: 1px solid var(--muted);
+}
+.cq-pick-start {
+  margin-left: auto;
+  font-weight: 600;
+}
+/* 选择 (群主 and 管理员): the key's bar turns into the delete bar; ticked courts get a ring. */
+.cq-pickbar {
+  font-size: 14px;
+  color: var(--text);
+}
+.cq-pickbar .text-button {
+  margin-left: 0;
+}
+.cq-pickbar-end {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.cq-pickbar .button {
+  margin: 0;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.cq-court-head {
+  position: relative;
+}
+/* The tick sits beside the court number, clear of the names. */
+.cq-check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted);
+  background: var(--surface);
+}
+.cq-court.picked .cq-check {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+.cq-court.picked .cq-check::after {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+/* Over the quarters, which would hide an inset shadow on the block itself. */
+.cq-court.picked .cq-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--danger);
+  pointer-events: none;
+}
+.cq-court-no {
+  display: block;
+}
+.cq-court-no input,
+.cq-search {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+}
+.cq-court-no input {
+  font-size: 20px;
+  font-weight: 600;
+}
+.cq-combo {
+  display: flex;
+  gap: 6px;
+}
+.cq-combo input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.cq-combo-toggle {
+  flex: none;
+  width: 46px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font-size: 18px;
+}
+.cq-court-list {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  max-height: 196px;
+  overflow-y: auto;
+  margin-top: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.cq-court-list button {
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+.cq-court-list button.held {
+  border-color: #3a9b5c;
+  color: #2e7d4a;
+}
+.cq-court-list button.on {
+  background: var(--acc-tag);
+  border-color: var(--acc-tag);
+  color: #fff;
+}
+.cq-search {
+  min-height: 40px;
+  margin: 4px 0 10px;
+}
+.cq-count {
+  margin-left: 8px;
+  color: var(--acc-ink);
+}
+/* Four places in one row (Ke Li, option P2); the empty ones dashed. */
+.cq-picked {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--acc);
+  border-radius: 12px;
+  background: var(--acc-soft);
+}
+.cq-picked .chip.on {
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(173, 92, 62, 0.25);
+}
+.chip.cq-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  line-height: 1.25;
+}
+.cq-pick-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+}
+/* A small round ✕ on the corner, off the name (names filled the whole chip). */
+.cq-pick-x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--acc);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--acc-ink);
+  font-size: 9px;
+  line-height: 1;
+}
+.cq-slot {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1.5px dashed var(--acc);
+  border-radius: 12px;
+  color: var(--acc-ink);
+  font-size: 13px;
+  opacity: 0.45;
+}
+.cq-picked .chip.cq-pick small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.9;
+  user-select: text;
+}
+.chip.cq-busy {
+  color: var(--muted);
+}
+.chip small,
+.cq-on {
+  margin-left: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.chip.on small {
+  color: inherit;
+}
+/* 场号 and the status side by side; the 场号 dropdown opens across the whole row. */
+.cq-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 10px;
+  align-items: start;
+}
+.cq-row .sheet-label {
+  display: block;
+  margin-top: 0;
+}
+.cq-row .cq-court-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.cq-row .cq-combo-toggle {
+  width: 36px;
+}
+.seg.cq-status button {
+  min-height: 40px;
+  padding-left: 0;
+  padding-right: 0;
+  white-space: nowrap;
+}
+/* The minutes: a small box with the slider right beside it. */
+.cq-minutes {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cq-minutes-box {
+  flex: none;
+  width: 150px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  padding: 0 10px;
+}
+.cq-minutes input[type="number"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+/* 场号's placeholder and 剩余/分钟 in the minutes box: one size (Ke Li). */
+.cq-minutes-box > span,
+.cq-row .cq-combo input::placeholder {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.cq-slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--acc);
+}
+/* Thirty to fifty accounts: the list scrolls inside its own box, under the picked row and search. */
+.chips.cq-chips {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-bottom: 14px;
+}
+.cq-sheet .chips.cq-chips {
+  max-height: 212px;
+  overflow-y: auto;
+  align-content: flex-start;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overscroll-behavior: contain;
+}
+/* 「列在登记球场里」 (设置): each account with its password under the name, as the picked ones show it. */
+.cq-sheet .chips.cq-chips-pw {
+  max-height: 260px;
+}
+.cq-chips-pw .chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  line-height: 1.25;
+}
+.cq-chips-pw .chip small {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.cq-add-inline {
+  flex: 0 0 100%;
+}
+/* 「分成两个标签」 (设置): 登记球场 | 球馆账号 at the top of the panel. */
+.seg.cq-tabs {
+  display: flex;
+  margin-bottom: 12px;
+}
+.seg.cq-tabs button {
+  flex: 1;
+}
+.cq-accounts {
+  list-style: none;
+  margin: 8px 0 4px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.cq-accounts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.cq-accounts li:first-child {
+  border-top: 0;
+}
+/* On a court or queued: below the free ones, greyed out (Ke Li). */
+.cq-accounts li.on .cq-account {
+  color: var(--muted);
+}
+.cq-accounts li.on .cq-on {
+  color: var(--muted);
+}
+/* 搜索 and the sort button on one row. */
+.cq-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 2px;
+}
+.cq-find .cq-search {
+  flex: 1;
+  margin: 0;
+}
+.panel-action > .cq-sort-icon {
+  padding: 0 6px;
+}
+.cq-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.cq-account {
+  font-family: var(--mono);
+  font-size: 14px;
+  word-break: break-all;
+}
+.cq-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 46px;
+  gap: 8px;
+  margin: 0;
+}
+.cq-add input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+}
+.cq-add-plus {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--acc);
+  color: var(--on-acc);
+  cursor: pointer;
+}
+.cq-add-plus:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 拍照登记: the photo button, the photo to check against, and yellow for what the photo left unsure. */
+.cq-photo {
+  margin: 4px 0 6px;
+}
+.cq-photo-row {
+  display: flex;
+  gap: 8px;
+}
+.cq-photo-camera {
+  flex: 1;
+}
+.cq-photo-album {
+  flex: none;
+}
+.cq-photo-button {
+  position: relative;
+  cursor: pointer;
+}
+.cq-photo-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cq-photo-button.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.cq-found {
+  margin: 4px 0 8px;
+}
+.cq-photo-view {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  cursor: zoom-in;
+}
+.cq-photo-view img {
+  display: block;
+  width: 100%;
+  max-height: 140px;
+  object-fit: cover;
+}
+.cq-photo-view.big {
+  cursor: zoom-out;
+}
+.cq-photo-view.big img {
+  max-height: none;
+  object-fit: contain;
+}
+.cq-found-list {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.cq-found-list .chip.cq-skipped {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+  box-shadow: none;
+}
+.cq-found-list .chip.cq-skipped .cq-found-name {
+  text-decoration: line-through;
+}
+.cq-found-list .chip.cq-done:not(.on) {
+  color: var(--muted);
+}
+.cq-picked .chip.on.cq-unsure,
+.chip.cq-unsure {
+  background: #ffd84d;
+  border-color: #d9a800;
+  color: #3d3000;
+  box-shadow: 0 0 0 2px rgba(255, 200, 0, 0.35);
+}
+.cq-minutes.cq-unsure .cq-minutes-box {
+  background: #fff3bf;
+  border-color: #d9a800;
+  color: #3d3000;
+}
+.cq-unsure-note {
+  margin: 4px 0 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff3bf;
+  color: #5c4700;
+}
+
+/* 预定场地: the courts on a player's card, and the editor on the admin page. */
+.ev-courts b {
+  color: var(--text);
+  font-weight: 700;
+}
+.booked-courts {
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.booked-add .button {
+  margin-top: 8px;
+}
+/* On the coral 下一场活动 card, in the card's own white like the headcount above it. */
+.next-card .ev-courts,
+.next-card .ev-courts b {
+  color: inherit;
+}
+.next-card .ev-courts {
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+/* Signed out: the one 登录 / 注册, in the top bar where the avatar goes once signed in (Ke Li). */
+.signin-pill {
+  background: var(--acc);
+  border-color: transparent;
+  color: #fff;
+}
+
+.cq-clear {
+  width: 100%;
+  margin-top: 12px;
+}
+/* 批量添加: the paste box and what it will do. */
+.cq-batch {
+  margin: 10px 0 4px;
+}
+.cq-batch textarea {
+  font-family: var(--mono);
+  font-size: 14px;
+}
+.cq-batch-preview p {
+  margin: 4px 0;
+  word-break: break-word;
+}

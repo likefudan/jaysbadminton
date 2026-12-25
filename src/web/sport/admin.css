@@ -1,0 +1,628 @@
+/* ---- 管理页 ---- */
+/* The four parts as one segmented control, like 即将开始 / 历史 (12/24 component standard). */
+.sp .tabs.admin-tabs {
+  gap: 4px;
+  margin: 2px 0 16px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--sp-seg, rgba(120, 120, 128, 0.14));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.sp .tabs.admin-tabs button {
+  flex: 1;
+  min-height: 36px;
+  padding: 0;
+  border-radius: var(--r-s);
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+.sp .tabs.admin-tabs button.active {
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  color: var(--text);
+}
+[data-mode="dark"] .sp .tabs.admin-tabs button.active {
+  background: rgba(255, 255, 255, 0.16);
+}
+/* 新建活动 is the dark button, the one thing to press on this page. */
+.sp .md-list > .button.block:first-child,
+.sp .page-body > .button.block:first-child {
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sp-inv);
+  box-shadow: none;
+  color: var(--sp-inv-text);
+  font-weight: 700;
+}
+/* A row of the 活动 list: one line of time and place, the count as a small pill. */
+.sp .event-link {
+  padding: 13px 14px;
+}
+.sp .event-link .event-name {
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+.sp .event-link .ev-line {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-sub);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp .event-link .ev-body {
+  min-width: 0;
+}
+.sp .event-link .ev-foot {
+  margin-top: 6px;
+}
+.sp .event-link .ev-foot .count {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: var(--fs-label);
+}
+.sp .event-link > .chevron {
+  display: none;
+}
+
+/* A page one level down (an event, a member, a 设置 page): its own bar is the top of the screen,
+   so the group pill, the big title and the tab bar step aside. */
+html.sport.sub-open .sp :is(.sp-top, .sp-head),
+html.sport.sub-open .sp .app-tabs.sp-tabs {
+  display: none;
+}
+html.sport.sub-open .sp .sub-bar {
+  top: env(safe-area-inset-top);
+  min-height: 54px;
+  margin-bottom: 10px;
+  padding-top: 0;
+  border-bottom: 0;
+  background: var(--bg);
+}
+html.sport.sub-open .sp:not(:has(.env-banner, .offline-banner)) main {
+  padding-top: env(safe-area-inset-top);
+}
+/* One back button everywhere (12/24 component standard): the round ‹ of the event page, with the
+   page's name in the middle of the bar. The words (「设置」, 「返回」) stay for screen readers only. */
+html.sport .panel-back {
+  justify-content: center;
+  gap: 0;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 2px 0 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  font-size: 0;
+}
+html.sport .panel-back svg {
+  flex: none;
+}
+html.sport .panel-bar {
+  padding-left: 12px;
+  border-bottom: 0;
+  background: var(--bg);
+}
+.sp .sub-bar-title {
+  font-size: var(--fs-title);
+  font-weight: 800;
+}
+
+/* 收款看板: what has come in, big, on the dark card, with a bar that fills. */
+.sp-collected {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 16px 18px 18px;
+  border-radius: var(--r-l);
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
+}
+.sp-collected small {
+  opacity: 0.72;
+  font-size: var(--fs-label);
+}
+.sp-collected strong {
+  font-size: 40px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.sp-collected strong span {
+  opacity: 0.6;
+  font-size: var(--fs-head);
+  font-weight: 700;
+}
+.sp-collected-bar {
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sp-inv-text) 18%, transparent);
+}
+.sp-collected-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sp-colour);
+}
+
+/* An event on the 管理页: a block of the group's colour with the date big, then the everyday jobs
+   in one row. */
+.sp-adm-hero {
+  position: relative;
+  margin-bottom: 10px;
+  padding: 16px 18px 18px;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--sp-colour);
+  color: #ffffff;
+}
+.sp-adm-status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+.sp-adm-when {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 10px 0 2px;
+}
+.sp-adm-when b {
+  font-size: 44px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.sp-adm-when span {
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+.sp-adm-where {
+  margin: 0;
+  overflow: hidden;
+  opacity: 0.92;
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 修改 sits in the block's top right corner. */
+.sp-adm-hero > .button,
+.sp-adm-hero > button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: none;
+  color: #1c1c1e;
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+.sp-adm-acts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sp-adm-acts button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-height: 70px;
+  padding: 11px 4px 9px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.sp-adm-acts button svg {
+  color: var(--acc-ink);
+}
+/* 名单: a round face with the first letter before each name; a friend's is an outline. */
+.sp-rface {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: hsl(var(--h) 42% 58%);
+  color: #ffffff;
+  font-size: var(--fs-sub);
+  font-style: normal;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.sp-rface.friend {
+  background: none;
+  box-shadow: inset 0 0 0 2px hsl(var(--h) 42% 58%);
+  color: hsl(var(--h) 42% 48%);
+}
+[data-mode="dark"] .sp-rface.friend {
+  color: hsl(var(--h) 50% 70%);
+}
+.sp-adm-addr {
+  display: block;
+  margin-top: 4px;
+  color: inherit;
+  font-size: var(--fs-sub);
+  font-weight: 700;
+  /* As on the member's event page: bold with ↗, no underline. */
+  text-decoration: none;
+}
+.sp-adm-notes {
+  margin: 8px 0 0;
+  opacity: 0.92;
+  font-size: var(--fs-sub);
+  white-space: pre-wrap;
+}
+.sp-adm-count {
+  margin: 10px 0 0;
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+
+/* 成员: a face before each name; the one waiting for approval has a dark 通过 and a quiet 拒绝. */
+.sp .member-row > .sp-rface,
+.sp .pending-card .row > .sp-rface {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-right: 4px;
+  font-size: var(--fs-body);
+}
+.sp .member-row {
+  padding: 12px 0;
+}
+.sp .member-row > .chevron {
+  display: none;
+}
+.sp .pending-card .row {
+  align-items: center;
+}
+.sp .pending-card .row > div:not(.actions) {
+  flex: 1;
+  min-width: 0;
+}
+.sp .pending-card .actions {
+  flex-direction: row-reverse;
+  gap: 6px;
+}
+.sp .pending-card .actions .button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sp-inv);
+  box-shadow: none;
+  color: var(--sp-inv-text);
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+.sp .pending-card .actions .button.danger {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* 结算: the amounts typed big, the total on the dark card, one button in the group's colour. */
+.sp .sp-settle .field input {
+  min-height: 54px;
+  border-radius: var(--r-m);
+  font-size: var(--fs-head);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+html.sport .sp-settle-sum {
+  margin-top: 12px;
+}
+html.sport .sp-settle > .button.block:not(.secondary) {
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sp-colour);
+  box-shadow: none;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+/* English: "Leaderboard" is the long one; the labels a little smaller so it stays inside its pill. */
+@media (max-width: 999.98px) {
+  html[lang="en"] .app-tabs.sp-tabs a {
+    font-size: var(--fs-tab);
+    letter-spacing: -0.02em;
+  }
+}
+
+/* 「确定吗？」 (ask.ts): the app's own card over the dimmed page, in place of the browser's box. */
+.sp-ask-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.42);
+  animation: sp-fade 0.18s ease;
+}
+.sp-ask {
+  width: min(100%, 320px);
+  border-radius: var(--r-l);
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  color: var(--text);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  animation: sp-ask-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes sp-ask-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+.sp-ask p {
+  margin: 0;
+  padding: 22px 20px 18px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sp-ask-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+}
+.sp-ask-row button {
+  min-height: 50px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+.sp-ask-row .sp-ask-yes {
+  border-left: 1px solid var(--line);
+  color: var(--acc);
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-ask-scrim,
+  .sp-ask {
+    animation: none;
+  }
+}
+
+/* While a page's content is on its way: grey shapes of what is coming, not the word 加载中. */
+.sp-skel {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0;
+}
+.sp-skel i {
+  display: block;
+  height: 64px;
+  border-radius: var(--r-m);
+  background: linear-gradient(100deg, var(--line) 30%, transparent 50%, var(--line) 70%) 0 0 / 300% 100%;
+  opacity: 0.6;
+  animation: sp-skel 1.4s linear infinite;
+}
+.sp-skel i:first-child {
+  height: 120px;
+}
+.sp-skel i:last-child {
+  width: 60%;
+}
+@keyframes sp-skel {
+  to {
+    background-position: -150% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-skel i {
+    animation: none;
+  }
+}
+
+/* ---- SportSheet: a sheet from the bottom for anything (我的群, 结算), as 报名 has ---- */
+.sp-bsheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 40px);
+  padding: 26px 18px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  color: var(--text);
+  animation: sp-sheet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sp-bsheet::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 38px;
+  height: 5px;
+  margin-left: -19px;
+  border-radius: 999px;
+  background: var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-bsheet {
+    animation: none;
+  }
+}
+@media (min-width: 800px) {
+  .sp-bsheet {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100vh - 64px);
+    padding-bottom: 18px;
+    border-radius: var(--r-xl);
+    transform: translate(-50%, -50%);
+    animation: none;
+  }
+  .sp-bsheet::before {
+    display: none;
+  }
+}
+.sp-groups {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.sp-groups button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.sp-groups button[aria-current="true"] {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.sp-groups i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.sp-groups span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-groups b {
+  color: var(--acc);
+}
+.sp-bsheet .sp-settle {
+  display: grid;
+  gap: 12px;
+}
+.sp-bsheet .sp-settle .bills {
+  width: 100%;
+  margin: 0;
+}
+
+/* 刚打完 in the new look: a rounded card like the others, above everything. */
+html.sport .jp-card {
+  margin: 0 0 12px;
+  padding: 14px 14px 12px;
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+html.sport .jp-kicker {
+  background: var(--sp-colour, var(--acc));
+}
+html.sport .jp-card .kcal-row {
+  border-radius: var(--r-m);
+}
+
+/* Filter chips on the admin pages: the chosen one is the dark chip, as on 排行榜. */
+.sp .att-chips .chip.on {
+  border-color: transparent;
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
+}
+
+/* 管理 › 活动 (12/25): the member list's row as a button. */
+button.sp-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.sp-row.on {
+  background: var(--acc-soft);
+}
+
+/* 我的 (12/25): the year in one line on the top card, and 退出登录 as the last row of 设置, in red. */
+.me-year-big {
+  margin: 6px 0 0;
+  font-size: var(--fs-num);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.me-year-line {
+  margin: 4px 0 0;
+  font-size: var(--fs-sub);
+  opacity: 0.9;
+}
+.set-row.set-out {
+  color: #c8372d;
+  font-weight: 600;
+}
+[data-mode="dark"] .set-row.set-out {
+  color: #ff8a7d;
+}
+.set-list.no-icons .set-icon {
+  display: none;
+}
+.set-list.no-icons .set-item + .set-item::before {
+  left: 18px;
+}
+.sp-about .set-item + .set-item::before {
+  left: 18px;
+}

@@ -1,7 +1,7 @@
 /**
  * Appearance = a style (简约 or 极光) plus one of its four accents. The Owner picks the site default
  * in settings; each visitor can override it (and light/dark) on their own phone. The palettes
- * themselves live in styles.css, keyed by data-style / data-accent on <html>.
+ * themselves live in styles/themes.css, keyed by data-style / data-accent on <html>.
  */
 export const STYLES = [
   {
