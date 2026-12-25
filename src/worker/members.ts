@@ -53,8 +53,6 @@ export const toSummary = (m: MemberRow): MemberSummary => ({
   googleEmail: m.google_sub ? m.google_email : null,
   email: m.email,
   adminNote: m.admin_note ?? "",
-  applicantName: m.applicant_name ?? "",
-  wechatAccount: m.wechat_account ?? "",
   applicationMessage: m.application_message ?? "",
   approvalEmailStatus: m.approval_email_status ?? null,
   owingCents: 0,

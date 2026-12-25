@@ -79,6 +79,7 @@ import m0057 from "../../migrations/0057_board_optouts.sql";
 import m0058 from "../../migrations/0058_apple_sign_in.sql";
 import m0059 from "../../migrations/0059_apple_tokens.sql";
 import m0060 from "../../migrations/0060_push_old_address.sql";
+import m0061 from "../../migrations/0061_less_kept.sql";
 
 export type Migration = [name: string, sql: string];
 
@@ -143,6 +144,7 @@ export const MIGRATIONS: Migration[] = [
   ["0058_apple_sign_in.sql", m0058],
   ["0059_apple_tokens.sql", m0059],
   ["0060_push_old_address.sql", m0060],
+  ["0061_less_kept.sql", m0061],
 ];
 
 export const DIRECTORY_MIGRATIONS: Migration[] = [

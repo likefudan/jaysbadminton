@@ -27,7 +27,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         h: "我们收集的信息",
         body: [
           [
-            "申请入群：你填写的用户名、昵称和给群主的留言（选填）；以前用邮箱注册的成员还有邮箱。",
+            "申请入群：你填写的用户名、昵称和给群主的留言（选填，申请通过或被拒绝后删除）；以前用邮箱注册的成员还有邮箱。",
             "Google 登录：Google 账号编号、邮箱和头像链接。网站只请求最基本的登录信息，读不到你的 Gmail 邮件、通讯录、云端硬盘或其他 Google 数据。",
             "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 里登录一次，App 就用这个账号进入你所有的群。Apple 登录时，网站得到 Apple 账号编号和邮箱（你可以选择隐藏邮箱，用 Apple 转发的地址）；Google 登录同上。App 在手机上保存一张登录凭证，90 天内打开过 App 就自动续期，最长一年后要重新登录。",
             "Rally约球 的账号：群在 Rally约球 上时，网站在各群之外另存一份账号记录：你的 Google 或 Apple 账号编号、邮箱和名字，你在哪些群、在每个群里是什么身份，以及你选的外观和你用的语言。靠它，你登录一次就能进自己所有的群，「群组」也是照它列出来的。",
@@ -36,7 +36,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "头像：默认用你 Google 账号的头像；你也可以上传一张照片（在手机上裁成小方图后再上传保存），或者选择不用头像。群在 Rally约球 上时，头像跟着账号走：你换头像或选不用，你所在的每个群都一起换。头像只给登录的成员看（排行榜和「最常一起打球」），没登录的访客看不到。",
             "活动记录：报名和取消、带的朋友（人数和你填的名字）、你填的到场和离开时间、出勤、应付金额和付款状态。",
             "球场排队（活动开了排队时）：成员填的球馆账号用户名和密码、登记的球场和排队情况，以及拍照登记时上传的球馆屏幕照片。照片会交给微软 Azure 上的 AI 模型识别，同时发过去的还有这场的球馆账号用户名（不含密码）；照片里可能有其他人的球馆用户名。照片本身不保存：识别完只留在你的手机网页上，直到你保存球场。",
-            "付款通知：活动的收款人把 Venmo 收款通知邮件转发给网站，网站从中读出付款人名字、金额、备注和时间，用来自动对账，并保存邮件文字供收款人核对。付款人可能不是成员，例如替别人付款的人。Zelle 付款由收款人手动标记。网站碰不到你的银行或 Venmo 账户，也不保存你的银行卡号或 Venmo 密码。",
+            "付款通知：活动的收款人把 Venmo 收款通知邮件转发给网站，网站从中读出付款人名字、金额、备注和时间，用来自动对账；邮件的原文不保存。付款人可能不是成员，例如替别人付款的人。Zelle 付款由收款人手动标记。网站碰不到你的银行或 Venmo 账户，也不保存你的银行卡号或 Venmo 密码。",
             "推送通知：你开启推送时，保存浏览器提供的推送地址和密钥。在 Rally约球 的「我的」里打开推送时，这个推送地址会交给你所在的每个群，你可以一个群一个群地关掉。",
             "卡路里（自愿）：你在 iPhone 上点「读取」时，快捷指令从「健康」读出这场活动时间段内的活动能量，网站只保存一个总数，只有你自己看得到；你选择加入能量榜后，首页会显示你的名字和今年的总数。网站读不到「健康」里的其他数据。你可以在「个人信息」里删除某一场或全部卡路里记录。",
             "点赞：活动结束后，来打球的成员可以给一起打球的人点赞。网站保存谁给谁点了赞；收到赞的人和其他成员只看得到数量，看不到是谁点的。",
@@ -85,8 +85,9 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         body: [
           [
             "成员资料和活动记录：在你是成员期间一直保存。",
+            "群里的记录：群操作记录和活动操作记录保存 2 年；每次使用 AI 的记录（时间、模型和用量，不含照片）保存 1 年。",
             "Rally约球 的账号记录：只要你还是某个群的成员，或者提交过建群申请，就一直保存；你不再属于任何一个群、也没有申请记录时，账号记录随之删除；登录后一直没有加入任何群、也没有申请过建群的，90 天后删除。",
-            "建群申请、改名申请、对群的备注和「管理」里的操作记录（Rally约球）：一直保存，用来说明一个群是怎么建的、谁批准的、为什么被停用。被停用的群，资料原样保留，可以恢复；停用满 90 天仍没有恢复的，超级管理员确认后永久删除，包括它的备份。停用时、到期前 30 天和前 7 天会发邮件提醒群主导出资料。删除后只留下群号和编号，不再给别的群使用。",
+            "建群申请、改名申请、对群的备注和「管理」里的操作记录（Rally约球）：没通过的建群申请 90 天后删除；通过的，90 天后只留下群名、群号、打球的地方、大概人数和审核的记录（谁批准的、时间、写给你的话、你同意的条款版本），介绍和你在群里用的名字会删掉。改名申请留着新旧群名、申请人的名字和审核结果，申请人的邮箱在审核结果发出后删除。「管理」里的操作记录保存 2 年；对群的备注一直保存。这些用来说明一个群是怎么建的、谁批准的、为什么被停用。被停用的群，资料原样保留，可以恢复；停用满 90 天仍没有恢复的，超级管理员确认后永久删除，包括它的备份。停用时、到期前 30 天和前 7 天会发邮件提醒群主导出资料。删除后只留下群号和编号，不再给别的群使用。",
             "卡路里：保存到你自己删除为止，删除后立即从网站移除。",
             "球场排队：球馆账号（用户名和密码）、登记的球场和照片识别结果只在这场活动期间保存，活动结束 3 小时后（排队卡片消失时）全部删除。",
             "删除账号后（你自己删除，或群主删除成员）：登录、名字、昵称、邮箱、头像、申请留言、备注、推送订阅、卡路里、点赞和自付费用记录立即删除，你带的朋友的名字也一并删除。过去活动的名单、账单和收到的付款记录会留着，因为账目需要完整，但上面只显示「已删除成员」和成员编号。已经做好的数据库备份里的内容会随备份在 90 天内删除。",
@@ -125,7 +126,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         h: "我們收集的資訊",
         body: [
           [
-            "申請入群：你填寫的使用者名稱、暱稱和給群主的留言（選填）；以前用電子郵件註冊的成員還有電子郵件。",
+            "申請入群：你填寫的使用者名稱、暱稱和給群主的留言（選填，申請通過或被拒絕後刪除）；以前用電子郵件註冊的成員還有電子郵件。",
             "Google 登入：Google 帳號編號、電子郵件和頭像連結。網站只請求最基本的登入資訊，讀不到你的 Gmail 郵件、聯絡人、雲端硬碟或其他 Google 資料。",
             "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 裡登入一次，App 就用這個帳號進入你所有的群。Apple 登入時，網站得到 Apple 帳號編號和電子郵件（你可以選擇隱藏郵件，用 Apple 轉寄的地址）；Google 登入同上。App 在手機上保存一張登入憑證，90 天內打開過 App 就自動續期，最長一年後要重新登入。",
             "Rally約球 的帳號：群在 Rally約球 上時，網站在各群之外另存一份帳號記錄：你的 Google 或 Apple 帳號編號、電子郵件和名字，你在哪些群、在每個群裡是什麼身分，以及你選的外觀和你用的語言。靠它，你登入一次就能進自己所有的群，「群組」也是照它列出來的。",
@@ -134,7 +135,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "頭像：預設用你 Google 帳號的頭像；你也可以上傳一張照片（在手機上裁成小方圖後再上傳儲存），或者選擇不用頭像。群在 Rally約球 上時，頭像跟著帳號走：你換頭像或選不用，你所在的每個群都一起換。頭像只給登入的成員看（排行榜和「最常一起打球」），沒登入的訪客看不到。",
             "活動記錄：報名和取消、帶的朋友（人數和你填的名字）、你填的到場和離開時間、出席、應付金額和付款狀態。",
             "球場排隊（活動開了排隊時）：成員填的球館帳號使用者名稱和密碼、登記的球場和排隊情況，以及拍照登記時上傳的球館螢幕照片。照片會交給微軟 Azure 上的 AI 模型辨識，同時傳過去的還有這場的球館帳號使用者名稱（不含密碼）；照片裡可能有其他人的球館使用者名稱。照片本身不保存：辨識完只留在你的手機網頁上，直到你儲存球場。",
-            "付款通知：活動的收款人把 Venmo 收款通知郵件轉寄給網站，網站從中讀出付款人名字、金額、備註和時間，用來自動對帳，並保存郵件文字供收款人核對。付款人可能不是成員，例如替別人付款的人。Zelle 付款由收款人手動標記。網站碰不到你的銀行或 Venmo 帳戶，也不保存你的銀行卡號或 Venmo 密碼。",
+            "付款通知：活動的收款人把 Venmo 收款通知郵件轉寄給網站，網站從中讀出付款人名字、金額、備註和時間，用來自動對帳；郵件的原文不保存。付款人可能不是成員，例如替別人付款的人。Zelle 付款由收款人手動標記。網站碰不到你的銀行或 Venmo 帳戶，也不保存你的銀行卡號或 Venmo 密碼。",
             "推播通知：你開啟推播時，保存瀏覽器提供的推播位址和金鑰。在 Rally約球 的「我的」裡開啟推播時，這個推播位址會交給你所在的每個群，你可以一個群一個群地關掉。",
             "卡路里（自願）：你在 iPhone 上點「讀取」時，捷徑從「健康」讀出這場活動時間段內的活動能量，網站只保存一個總數，只有你自己看得到；你選擇加入能量榜後，首頁會顯示你的名字和今年的總數。網站讀不到「健康」裡的其他資料。你可以在「個人資訊」裡刪除某一場或全部卡路里記錄。",
             "按讚：活動結束後，來打球的成員可以給一起打球的人按讚。網站保存誰給誰按了讚；收到讚的人和其他成員只看得到數量，看不到是誰按的。",
@@ -183,8 +184,9 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         body: [
           [
             "成員資料和活動記錄：在你是成員期間一直保存。",
+            "群裡的記錄：群操作記錄和活動操作記錄保存 2 年；每次使用 AI 的記錄（時間、模型和用量，不含照片）保存 1 年。",
             "Rally約球 的帳號記錄：只要你還是某個群的成員，或者提交過建群申請，就一直保存；你不再屬於任何一個群、也沒有申請記錄時，帳號記錄隨之刪除；登入後一直沒有加入任何群、也沒有申請過建群的，90 天後刪除。",
-            "建群申請、改名申請、對群的備註和「管理」裡的操作記錄（Rally約球）：一直保存，用來說明一個群是怎麼建的、誰核准的、為什麼被停用。被停用的群，資料原樣保留，可以恢復；停用滿 90 天仍沒有恢復的，超級管理員確認後永久刪除，包括它的備份。停用時、到期前 30 天和前 7 天會寄信提醒群主匯出資料。刪除後只留下群號和編號，不再給別的群使用。",
+            "建群申請、改名申請、對群的備註和「管理」裡的操作記錄（Rally約球）：沒通過的建群申請 90 天後刪除；通過的，90 天後只留下群名、群號、打球的地方、大概人數和審核的記錄（誰核准的、時間、寫給你的話、你同意的條款版本），介紹和你在群裡用的名字會刪掉。改名申請留著新舊群名、申請人的名字和審核結果，申請人的電子郵件在審核結果寄出後刪除。「管理」裡的操作記錄保存 2 年；對群的備註一直保存。這些用來說明一個群是怎麼建的、誰核准的、為什麼被停用。被停用的群，資料原樣保留，可以恢復；停用滿 90 天仍沒有恢復的，超級管理員確認後永久刪除，包括它的備份。停用時、到期前 30 天和前 7 天會寄信提醒群主匯出資料。刪除後只留下群號和編號，不再給別的群使用。",
             "卡路里：保存到你自己刪除為止，刪除後立即從網站移除。",
             "球場排隊：球館帳號（使用者名稱和密碼）、登記的球場和照片辨識結果只在這場活動期間保存，活動結束 3 小時後（排隊卡片消失時）全部刪除。",
             "刪除帳號後（你自己刪除，或群主刪除成員）：登入、名字、暱稱、電子郵件、頭像、申請留言、備註、推播訂閱、卡路里、按讚和自付費用記錄立即刪除，你帶的朋友的名字也一併刪除。過去活動的名單、帳單和收到的付款記錄會留著，因為帳目需要完整，但上面只顯示「已刪除成員」和成員編號。已經做好的資料庫備份裡的內容會隨備份在 90 天內刪除。",
@@ -223,7 +225,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         h: "Information we collect",
         body: [
           [
-            "When you apply to join: the username, nickname and optional note to the group owner that you enter, plus the email address of members who signed up by email before.",
+            "When you apply to join: the username, nickname and optional note to the group owner that you enter (the note is deleted once the application is approved or refused), plus the email address of members who signed up by email before.",
             "When you sign in with Google: your Google account ID, email address and profile photo link. The site asks only for basic sign-in information and cannot read your Gmail, contacts, Drive or any other Google data.",
             "Badminton Rally app (iPhone and Android): you can sign in once in the app with Apple or Google, and the app opens all your groups with that account. With Apple, the site gets your Apple account ID and email address (you may hide your email and use Apple's relay address); with Google, the same as above. The app keeps a sign-in pass on your phone, renewed whenever you open the app within 90 days, and asks you to sign in again after a year at most.",
             'Your Badminton Rally account: for groups on Badminton Rally, the site keeps an account record beside the groups: your Google or Apple account ID, email address and name, which groups you are in and your role in each, and the appearance and language you chose. With it you sign in once for all your groups, and "My groups" is listed from it.',
@@ -232,7 +234,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Profile photo: your Google account's photo by default; you can instead upload a photo (cropped to a small square on your phone before it is uploaded and stored), or choose none. For groups on Badminton Rally the photo goes with your account: a new photo, or the choice of none, is applied in every group you are in. Only signed-in members see it (on the leaderboards and in Played with most); visitors who aren't signed in don't.",
             "Event records: sign-ups and cancellations, friends you bring (how many, and any names you enter), the arrival and leaving times you enter, attendance, amounts owed and payment status.",
             "Court queue (when an event uses it): the gym account usernames and passwords members enter, the courts and queue places recorded, and photos of the gym's screen taken with Read from photo. Photos are read by an AI model on Microsoft Azure, together with the event's gym account usernames (never the passwords); a photo may show other people's gym usernames. The photo itself is never stored: after it is read it stays only on your phone's page until you save the courts.",
-            "Payment notices: an event's payee forwards their Venmo payment notification emails to the site, which reads the payer's name, the amount, the note and the time to match payments automatically, and keeps the email text so the payee can check it. A payer may not be a member, for example someone paying on another person's behalf. Zelle payments are marked by hand by the payee. The site never touches your bank or Venmo account and stores no card numbers or Venmo passwords.",
+            "Payment notices: an event's payee forwards their Venmo payment notification emails to the site, which reads the payer's name, the amount, the note and the time to match payments automatically; the email's text is not kept. A payer may not be a member, for example someone paying on another person's behalf. Zelle payments are marked by hand by the payee. The site never touches your bank or Venmo account and stores no card numbers or Venmo passwords.",
             'Push notifications: if you turn them on, the push address and keys your browser provides. When you turn notifications on under "Me" in Badminton Rally, that push address is given to each group you are in; you can turn any single group off.',
             'Calories (optional): when you tap "Read" on an iPhone, a shortcut reads the active energy during that event from Apple Health and the site keeps only the total, visible only to you. If you join the Energy board, the home page shows your name and this year\'s total. The site can\'t read anything else in Apple Health. You can delete one event\'s calories or all of them under "Profile".',
             "Likes: after an event, members who played can like others who played with them. The site keeps who liked whom; the person liked and other members only see the count, never who gave it.",
@@ -281,8 +283,9 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         body: [
           [
             "Member details and event records: for as long as you are a member.",
+            "A group's records: the group's log and each event's log are kept for 2 years; the record of each use of AI (time, model and usage, no photo) for 1 year.",
             "Your Badminton Rally account record: for as long as you are a member of any group or have applied to start one; once you are in no group and have no application on record, it is deleted, and one that never joined a group or applied for one is deleted after 90 days.",
-            'Applications to start or rename a group, memos on groups and the record of what was done under "Manage" (Badminton Rally): kept, to show how a group came to be, who approved it and why it was stopped. A stopped group\'s data stays as it is and the group can be opened again; one that has been stopped for 90 days is deleted for good, backups included, once the super admin confirms it. The owner is emailed to export the data when the group is stopped and again 30 and 7 days before the 90 days are up. After that only its group ID and number remain, and they are never given to another group.',
+            'Applications to start or rename a group, memos on groups and the record of what was done under "Manage" (Badminton Rally): an application to start a group that was refused is deleted after 90 days; of one that was approved, after 90 days only the group\'s name, Group ID, where it plays, its rough size and the record of the review (who approved it, when, what they wrote to you, which version of the terms you agreed to) remain, and the introduction and your name in the group are deleted. A rename keeps the old and new names, the name of who asked and the result; their email address is deleted once the result has been sent. The record of what was done under "Manage" is kept for 2 years; memos on groups are kept. These show how a group came to be, who approved it and why it was stopped. A stopped group\'s data stays as it is and the group can be opened again; one that has been stopped for 90 days is deleted for good, backups included, once the super admin confirms it. The owner is emailed to export the data when the group is stopped and again 30 and 7 days before the 90 days are up. After that only its group ID and number remain, and they are never given to another group.',
             "Calories: until you delete them; deleting removes them from the site at once.",
             "Court queue: gym accounts (usernames and passwords), recorded courts and what photos showed are kept only for the event, and all deleted 3 hours after it ends (when the queue card goes away).",
             'When an account is deleted (by you, or by the group owner): the sign-in, name, nickname, email address, avatar, application message, notes, push subscriptions, calories, likes and own-cost records are removed at once, and so are the names of friends you brought. Past rosters, bills and records of payments received stay, because the accounts must stay complete, but they show only "Deleted member" and the member number. What is already in a database backup goes when that backup is deleted, within 90 days.',
@@ -580,7 +583,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
             "同一时间只能有一个待审核的申请。等待期间你可以修改它，也可以撤回；撤回或没通过时，你占着的群号会放出来。",
             "30 天内有两次申请没通过的，要在最后一次没通过的 3 天之后才能再申请。",
             "申请通过只表示这个群可以在 Rally约球 上建起来，不表示网站为群主或这个群做担保。",
-            "审核的人能看到你在申请里填的内容和你的名字，待审核期间还能看到你的邮箱。申请、审核结果、审核的人写给你的话和你同意的是哪一版条款会一直保存，用来说明这个群是怎么建的、谁批准的。",
+            "审核的人能看到你在申请里填的内容和你的名字，待审核期间还能看到你的邮箱。没通过的申请 90 天后删除。通过的申请，90 天后只留下群名、群号、打球的地方、大概人数、审核结果、审核的人写给你的话和你同意的是哪一版条款，用来说明这个群是怎么建的、谁批准的。",
           ],
         ],
       },
@@ -637,7 +640,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
           [
             "群主可以任命管理员和组织者，也可以随时撤销。管理员能像群主一样管理整个群，只有任命管理员、清空数据、密钥和备份、永久删除这几件事仍然只有群主能做。组织者能发起活动，并负责自己那几场活动的收款。",
             "任命之前，请确认对方值得信任：他们能看到成员的资料，组织者和管理员发起的活动，钱进他们自己的账户。",
-            "他们在群里做的事，由群主一起负责。谁通过了申请、改了设置、导出了数据，网站会记在「群操作记录」里，群主可以查看。",
+            "他们在群里做的事，由群主一起负责。谁通过了申请、改了设置、导出了数据，网站会记在「群操作记录」里，群主可以查看；记录保存 2 年。",
           ],
         ],
       },
@@ -742,7 +745,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
             "同一時間只能有一個待審核的申請。等待期間你可以修改它，也可以撤回；撤回或沒通過時，你佔著的群號會放出來。",
             "30 天內有兩次申請沒通過的，要在最後一次沒通過的 3 天之後才能再申請。",
             "申請通過只表示這個群可以在 Rally約球 上建起來，不表示網站為群主或這個群做擔保。",
-            "審核的人能看到你在申請裡填的內容和你的名字，待審核期間還能看到你的電子郵件。申請、審核結果、審核的人寫給你的話和你同意的是哪一版條款會一直保存，用來說明這個群是怎麼建的、誰核准的。",
+            "審核的人能看到你在申請裡填的內容和你的名字，待審核期間還能看到你的電子郵件。沒通過的申請 90 天後刪除。通過的申請，90 天後只留下群名、群號、打球的地方、大概人數、審核結果、審核的人寫給你的話和你同意的是哪一版條款，用來說明這個群是怎麼建的、誰核准的。",
           ],
         ],
       },
@@ -799,7 +802,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
           [
             "群主可以任命管理員和組織者，也可以隨時撤銷。管理員能像群主一樣管理整個群，只有任命管理員、清空資料、金鑰和備份、永久刪除這幾件事仍然只有群主能做。組織者能發起活動，並負責自己那幾場活動的收款。",
             "任命之前，請確認對方值得信任：他們能看到成員的資料，組織者和管理員發起的活動，錢進他們自己的帳戶。",
-            "他們在群裡做的事，由群主一起負責。誰通過了申請、改了設定、匯出了資料，網站會記在「群操作記錄」裡，群主可以查看。",
+            "他們在群裡做的事，由群主一起負責。誰通過了申請、改了設定、匯出了資料，網站會記在「群操作記錄」裡，群主可以查看；記錄保存 2 年。",
           ],
         ],
       },
@@ -904,7 +907,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
             "You can have one application waiting at a time. While it waits you can change it or take it back; when it is taken back or declined, the Group ID it held is free again.",
             "After two applications are declined within 30 days, you can apply again 3 days after the last one was declined.",
             "An approval only means the group can be made on Badminton Rally. It does not mean the site vouches for the owner or the group.",
-            "Whoever reviews it sees what you wrote in the application and your name, and your email while it waits. The application, the result, what the reviewer wrote to you and which version of these terms you agreed to are kept, to show how the group was started and who approved it.",
+            "Whoever reviews it sees what you wrote in the application and your name, and your email while it waits. An application that was refused is deleted after 90 days. Of one that was approved, after 90 days only the group's name, Group ID, where it plays, its rough size, the result, what the reviewer wrote to you and which version of these terms you agreed to remain, to show how the group was started and who approved it.",
           ],
         ],
       },
@@ -961,7 +964,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
           [
             "The owner may appoint admins and organizers, and remove them at any time. An admin can manage the whole group as the owner does, except appointing admins, clearing data, keys and backups, and deleting for good, which stay with the owner. An organizer can start events and collects the money for their own events.",
             "Before appointing someone, be sure you trust them: they can see members' details, and the money for events that organizers and admins start goes to their own accounts.",
-            "The owner answers for what they do in the group together with them. The site records who approved applications, changed settings or exported data in the Group activity log, which the owner can read.",
+            "The owner answers for what they do in the group together with them. The site records who approved applications, changed settings or exported data in the Group activity log, which the owner can read; the log is kept for 2 years.",
           ],
         ],
       },

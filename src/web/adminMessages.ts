@@ -274,7 +274,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   管理员: { tw: "管理員", en: "Admin" },
   组织者: { tw: "組織者", en: "Organizer" },
   "昵称：{name}": { tw: "暱稱：{name}", en: "Nickname: {name}" },
-  " · 身份：{applicantName}": { tw: " · 身份：{applicantName}", en: " · Identity: {applicantName}" },
   " · 邮箱：{email}": { tw: " · 電子郵件：{email}", en: " · Email: {email}" },
   专属链接: { tw: "專屬連結", en: "personal link" },
   审核通知: { tw: "審核通知", en: "approval notice" },

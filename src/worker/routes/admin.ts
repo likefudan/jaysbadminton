@@ -202,7 +202,7 @@ adminRoutes.post("/:token/members/:id/approve", async (c) => {
   const m = await requireMember(c.env, c.req.param("id"));
   if (m.status !== "pending") throw badRequest("这个申请已经处理过了");
   const updated = await c.env.DB.prepare(
-    "UPDATE members SET status = 'active', approved_at = ? WHERE id = ? AND status = 'pending'",
+    "UPDATE members SET status = 'active', approved_at = ?, application_message = NULL WHERE id = ? AND status = 'pending'",
   )
     .bind(now(), m.id)
     .run();
