@@ -12,7 +12,7 @@ import { useApi } from "../hooks";
 import { t, weekdayOf } from "../i18n";
 import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { HeartIcon } from "../Likes";
-import { LotteryCard } from "../Lottery";
+import { LotteryCard } from "../heavy";
 import { buzz } from "../native";
 import { PushPrompt } from "../Push";
 import { ShareCardButton } from "../ShareCard";

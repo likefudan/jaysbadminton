@@ -1,7 +1,6 @@
 import { type SiteLang, isSiteLang } from "../shared/rules";
 import { formatDateZh, toLocal } from "../shared/time";
 import { compilePatterns, fill, matchMessage, type Pattern } from "../shared/translate";
-import { MEMBER_MESSAGES } from "./messages";
 import { siteZone } from "./zone";
 
 /**
@@ -51,13 +50,15 @@ function saved(): Lang | null {
 let patterns: Pattern[] | null = null;
 
 /**
- * Every text loaded so far: the member and public pages' from the start, the admin pages' once
- * their code has downloaded (addMessages).
+ * Every text loaded so far. None at the start: the code holds the Simplified, and the member and public
+ * pages' 繁體 and English (messages.ts) arrive only for someone who reads one of them (main.tsx), the
+ * admin pages' once their code has downloaded.
  */
-export const MESSAGES: Record<string, { tw: string; en: string }> = { ...MEMBER_MESSAGES };
+export const MESSAGES: Record<string, { tw: string; en: string }> = {};
 
-export function addMessages(more: Record<string, { tw: string; en: string }>) {
-  Object.assign(MESSAGES, more);
+/** `under`: for texts that arrive after others did, as if they had been there first (a text in both keeps the other's). */
+export function addMessages(more: Record<string, { tw: string; en: string }>, under = false) {
+  Object.assign(MESSAGES, under ? { ...more, ...MESSAGES } : more);
   patterns = null;
 }
 

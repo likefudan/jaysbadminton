@@ -24,7 +24,9 @@ const NOT_PAGES =
   /messages\.ts|adminMessages\.ts|groupMessages\.ts|figureMessages\.ts|lang\.ts|site\.ts|LangSwitch|legalText\.ts/;
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
-// As on the 管理页, whose code brings its texts along (pages/adminPages.ts).
+// As in a browser that reads 繁體 or English (main.tsx fetches them), and then
+// as on the 管理页, whose code brings its texts along (pages/adminPages.ts).
+addMessages(MEMBER_MESSAGES);
 addMessages(ADMIN_MESSAGES);
 addMessages(GROUP_MESSAGES); // pages/Groups.tsx, Manage.tsx and RallyLook.tsx bring their own
 addMessages(FIGURE_MESSAGES); // 群概况, pages/Figures.tsx, in 设置 and in 管理
