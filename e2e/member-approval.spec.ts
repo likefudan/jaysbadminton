@@ -16,13 +16,11 @@ test("the admin reviews application details, sees email failure and retries with
     adminNote: "",
     owingCents: 0,
   };
-  // Applied before the form was simplified: still shows what they filled in then.
+  // Applied before the form was simplified: 身份 and 微信号 are no longer kept, the 昵称 is what shows.
   const older = {
     id: "M998",
     username: "Bob",
-    wechatNickname: "Bob 身份",
-    applicantName: "Bob 身份",
-    wechatAccount: "bob_wechat",
+    wechatNickname: "bob_wechat",
     applicationMessage: "",
     googleEmail: "bob@gmail.com",
     hasLink: false,
@@ -61,7 +59,9 @@ test("the admin reviews application details, sees email failure and retries with
   const alice = page.locator(".row", { hasText: "Alice" });
   await expect(alice).toContainText("昵称：alice_wx");
   await expect(alice).toContainText("留言：小明介绍的");
-  await expect(page.locator(".row", { hasText: "Bob" })).toContainText("昵称：bob_wechat · 身份：Bob 身份");
+  const bob = page.locator(".row", { hasText: "Bob" });
+  await expect(bob).toContainText("昵称：bob_wechat");
+  await expect(bob).not.toContainText("身份");
   await alice.getByRole("button", { name: "通过", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("邮件发送失败");
   // Approving leaves the result on 成员 itself: the list below already has her.
