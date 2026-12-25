@@ -5,6 +5,9 @@ import type { ActivityDay, MeResponse, MemberProfile } from "../shared/types";
 import { checkNickname, checkUsername } from "../shared/rules";
 import { api } from "./api";
 import { Avatar, AvatarForm } from "./Avatar";
+import { sportUi } from "./sport";
+import { LanguageRow, LooksRow } from "./OwnSettings";
+import { Logout } from "./pages/Account";
 import { Card, Field, SettingRow, useAction } from "./components";
 import { InstallRow } from "./Install";
 import { PushRow } from "./Push";
@@ -331,11 +334,16 @@ export function AppSettingsList(props: {
   onChange: () => void;
   /** 隐私 opens straight away (from 「我的上榜设置」 under the boards). */
   boards?: boolean;
+  /**
+   * The new look, for whoever has the tabs: 外观, 语言 and 退出登录 in the same card, instead of a
+   * second list and an 账号 card under the page (SportShell About leaves them out then).
+   */
+  own?: boolean;
 }) {
   const many = useManyGroups();
   const rally = useRally();
   return (
-    <section class="card set-list">
+    <section class={sportUi() ? "card set-list no-icons" : "card set-list"}>
       <InstallRow home={props.home} />
       <PushRow base={props.base} home={props.home} memberId={props.me.id} />
       <PrivacyRow base={props.base} active={props.me.active} startOpen={props.boards} onChange={props.onChange} />
@@ -343,6 +351,9 @@ export function AppSettingsList(props: {
       {many && (
         <SettingRow icon={<UserIcon />} label={t("群组")} href={`${location.origin}/${rally ? "" : "groups"}`} />
       )}
+      {props.own && <LooksRow />}
+      {props.own && <LanguageRow />}
+      {props.own && <Logout row />}
     </section>
   );
 }

@@ -255,7 +255,7 @@ function AdvancedMenu(props: { base: string; telegram: Loaded<TelegramStatus>; o
     <SettingRow label={label} value={value} onClick={() => props.open(sub)} />
   );
   return (
-    <section class="card set-list">
+    <section class="card set-list bare">
       {row("notify", t("通知"), telegramValue(props.telegram))}
       {row("remind", t("提醒设置"))}
       {row("queue", t("球场排队"))}

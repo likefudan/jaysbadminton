@@ -4,7 +4,7 @@ import { MILESTONES, type MilestoneKey } from "../shared/milestones";
 import { shareColours } from "../shared/themes";
 import type { YearReview } from "../shared/types";
 import { kcalText } from "./Calories";
-import { SectionTitle } from "./components";
+import { SectionTitle, SettingRow } from "./components";
 import { type Loaded, useApi } from "./hooks";
 import { t, tk } from "./i18n";
 import { Panel } from "./Panel";
@@ -82,7 +82,13 @@ function Medal(props: { k: MilestoneKey; tier: number }) {
  * the badges in one row and the members they played with most (only here, never in the image).
  * Earlier the year was a card of its own under the profile card, whose counts didn't match it.
  */
-export function YearReviewTop(props: { base: string; me: MeCardProps; thisYear: Loaded<YearReview> }) {
+export function YearReviewTop(props: {
+  base: string;
+  me: MeCardProps;
+  thisYear: Loaded<YearReview>;
+  /** The new look (12/25): the year as one line, the badges as one row; 最常一起打球 is a row of the page. */
+  compact?: boolean;
+}) {
   const [year, setYear] = useState<number | null>(null);
   // This year comes with the page (个人信息 waits for it, so nothing jumps in later); another year
   // from the arrows is loaded here, and the year shown stays until it is in.
@@ -95,14 +101,16 @@ export function YearReviewTop(props: { base: string; me: MeCardProps; thisYear: 
   const r = res.state === "ok" ? res.data : shown;
   return (
     <>
-      <MeCard {...props.me}>{r && <YearInCard review={r} name={props.me.name} pick={setYear} />}</MeCard>
-      {r && <Milestones review={r} />}
-      {r && r.buddies.length > 0 && <Buddies review={r} />}
+      <MeCard {...props.me}>
+        {r && <YearInCard review={r} name={props.me.name} pick={setYear} compact={props.compact} />}
+      </MeCard>
+      {r && (props.compact ? <MilestoneRow review={r} /> : <Milestones review={r} />)}
+      {r && r.buddies.length > 0 && !props.compact && <Buddies review={r} />}
     </>
   );
 }
 
-function YearInCard(props: { review: YearReview; name: string; pick: (y: number) => void }) {
+function YearInCard(props: { review: YearReview; name: string; pick: (y: number) => void; compact?: boolean }) {
   const r = props.review;
   const [sharing, setSharing] = useState(false);
   const i = r.years.indexOf(r.year);
@@ -136,31 +144,40 @@ function YearInCard(props: { review: YearReview; name: string; pick: (y: number)
           <ShareGlyph />
         </button>
       </div>
-      <div class="year-tiles">
-        {yearTiles(r).map((x) => (
-          <div key={x.label}>
-            <b>{x.value}</b>
-            <span>{x.label}</span>
-          </div>
-        ))}
-        {r.venue && (
-          <div class="wide">
-            <b>{r.venue.name}</b>
-            <span>{t("最常去的球馆 · {n} 次", { n: r.venue.count })}</span>
-          </div>
-        )}
-      </div>
+      {props.compact ? (
+        <>
+          <p class="me-year-big">{t("{n} 场 · {h} 小时", { n: r.count, h: r.hours })}</p>
+          {r.venue && (
+            <p class="me-year-line">{t("最常去 {name} · {n} 次", { name: r.venue.name, n: r.venue.count })}</p>
+          )}
+        </>
+      ) : (
+        <div class="year-tiles">
+          {yearTiles(r).map((x) => (
+            <div key={x.label}>
+              <b>{x.value}</b>
+              <span>{x.label}</span>
+            </div>
+          ))}
+          {r.venue && (
+            <div class="wide">
+              <b>{r.venue.name}</b>
+              <span>{t("最常去的球馆 · {n} 次", { n: r.venue.count })}</span>
+            </div>
+          )}
+        </div>
+      )}
       {sharing && <YearShare review={r} name={props.name} onClose={() => setSharing(false)} />}
     </div>
   );
 }
 
 /** The six badges in one row: the colour is the level, underneath the way to the next one. Tap one for what it means. */
-function Milestones(props: { review: YearReview }) {
+function Milestones(props: { review: YearReview; bare?: boolean }) {
   const [open, setOpen] = useState<YearReview["milestones"][number] | null>(null);
   return (
     <>
-      <SectionTitle>{t("里程碑")}</SectionTitle>
+      {!props.bare && <SectionTitle>{t("里程碑")}</SectionTitle>}
       <section class="card medals">
         {props.review.milestones.map((m) => {
           const tiers = MILESTONES.find((x) => x.key === m.key)!.tiers;
@@ -185,6 +202,54 @@ function Milestones(props: { review: YearReview }) {
         })}
       </section>
       {open && <BadgeInfo m={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+/**
+ * The badges as one row (the new look): the one furthest along and what it takes next; the six open
+ * underneath in a page of their own.
+ */
+function MilestoneRow(props: { review: YearReview }) {
+  const [open, setOpen] = useState(false);
+  const all = props.review.milestones;
+  // The highest level reached, then the one closest to its next.
+  const lead = [...all].sort((a, b) => b.tier - a.tier || b.value - a.value)[0];
+  if (!lead) return null;
+  const b = BADGES[lead.key];
+  const next = MILESTONES.find((x) => x.key === lead.key)!.tiers[lead.tier];
+  return (
+    <>
+      <SectionTitle>{t("里程碑")}</SectionTitle>
+      <section class="card set-list bare">
+        <SettingRow
+          label={`${t(b.name)} ${lead.value} ${t(b.unit)}`.trim()}
+          value={next === undefined ? undefined : t("下一个 {amount}", { amount: `${next} ${t(b.unit)}`.trim() })}
+          onClick={() => setOpen(true)}
+        />
+      </section>
+      {open && (
+        <Panel title={t("里程碑")} label={t("里程碑")} onClose={() => setOpen(false)}>
+          <Milestones review={props.review} bare />
+        </Panel>
+      )}
+    </>
+  );
+}
+
+/** 最常一起打球 as a row of 我的 (the new look), the faces one tap away. */
+export function BuddiesRow(props: { review: YearReview }) {
+  const [open, setOpen] = useState(false);
+  const first = props.review.buddies[0];
+  if (!first) return null;
+  return (
+    <>
+      <SettingRow label={t("最常一起打球")} value={first.name} onClick={() => setOpen(true)} />
+      {open && (
+        <Panel title={t("最常一起打球")} label={t("最常一起打球")} onClose={() => setOpen(false)}>
+          <Buddies review={props.review} bare />
+        </Panel>
+      )}
     </>
   );
 }
@@ -255,10 +320,10 @@ const BADGE_DESC: Record<MilestoneKey, string> = {
 };
 
 /** 最常一起打球: up to five members side by side. */
-function Buddies(props: { review: YearReview }) {
+function Buddies(props: { review: YearReview; bare?: boolean }) {
   return (
     <>
-      <SectionTitle>{t("最常一起打球")}</SectionTitle>
+      {!props.bare && <SectionTitle>{t("最常一起打球")}</SectionTitle>}
       <section class="card buddies">
         {props.review.buddies.map((b, i) => (
           <div key={`${i}-${b.name}`} class="buddy">

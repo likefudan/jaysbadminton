@@ -52,6 +52,7 @@ import { AppBadge } from "../badge";
 import { SIGNUP_HASH, buzz } from "../native";
 import { faceHue, sportUi } from "../sport";
 import { SportHeat, SportSpend } from "../SportMe";
+import { BuddiesRow } from "../YearReview";
 import { toLocal } from "../../shared/time";
 import { InstallPrompt } from "../Install";
 import { PushPrompt } from "../Push";
@@ -188,8 +189,8 @@ export function MemberProfilePage(props: { token?: string }) {
     if (boardsLink) history.replaceState(history.state, "", location.pathname);
   }, [boardsLink]);
   const tabs = useAppTabs();
-  const [session] = useApi<{ email: string | null }>("/api/auth/session");
-  const [open, setOpen] = useState<"spend" | "activity" | "calories" | "avatar" | null>(null);
+  const [session] = useApi<{ email: string | null; hasMember?: boolean; pending?: boolean }>("/api/auth/session");
+  const [open, setOpen] = useState<"spend" | "activity" | "calories" | "avatar" | "details" | null>(null);
   const close = () => setOpen(null);
   const p = profile.state === "ok" ? profile.data : null;
   const s = stats.state === "ok" && stats.data.history.length > 0 ? stats.data : null;
@@ -212,69 +213,121 @@ export function MemberProfilePage(props: { token?: string }) {
         return (
           <Page title={t("个人信息")} bare>
             <MemberNav token={props.token} current="profile" />
-            {m.active ? <YearReviewTop base={base} me={card} thisYear={year} /> : <MeCard {...card} />}
-            {/* The new look: 出勤 and 花费 as cards to look at, each opening the page its row opened. */}
-            {sportUi() && (p || s) && (
-              <div class="sp-me-cards">
-                {p && (
-                  <SportHeat
-                    activity={p.activity}
-                    today={toLocal(new Date(), siteZone()).date}
-                    onOpen={() => setOpen("activity")}
-                  />
-                )}
-                {s && <SportSpend stats={s} onOpen={() => setOpen("spend")} />}
-              </div>
-            )}
-            {(sportUi() ? c : s || p || c) && (
+            {sportUi() ? (
               <>
-                <SectionTitle>{t("我的数据")}</SectionTitle>
-                <section class="card set-list">
-                  {spent && !sportUi() && (
-                    <SettingRow
-                      icon={<ChartIcon />}
-                      label={t("我的花费")}
-                      sub={
-                        spent.avgCents === null
-                          ? t("今年 {n} 次", { n: spent.count })
-                          : t("今年 {n} 次 · 平均 {avg}", { n: spent.count, avg: `$${dollars(spent.avgCents)}` })
-                      }
-                      value={wholeDollars(spent.cents)}
-                      onClick={() => setOpen("spend")}
+                {/* The new look (12/25, page rearrangement): the year in one line, the badges in one row,
+                    出勤 to look at, then two short lists. */}
+                {m.active ? <YearReviewTop base={base} me={card} thisYear={year} compact /> : <MeCard {...card} />}
+                {p && (
+                  <div class="sp-me-cards">
+                    <SportHeat
+                      activity={p.activity}
+                      today={toLocal(new Date(), siteZone()).date}
+                      onOpen={() => setOpen("activity")}
                     />
-                  )}
-                  {days && !sportUi() && (
+                  </div>
+                )}
+                <SectionTitle>{t("我的")}</SectionTitle>
+                <section class="card set-list bare">
+                  <SettingRow label={t("我的资料")} value={m.username} onClick={() => setOpen("details")} />
+                  {spent && (
                     <SettingRow
-                      icon={<CalendarIcon />}
-                      label={t("活动记录")}
-                      sub={days.absent ? t("今年 · 缺席 {n} 次", { n: days.absent }) : t("今年")}
-                      value={t("{n} 次", { n: days.done })}
-                      onClick={() => setOpen("activity")}
+                      label={t("我的花费")}
+                      value={t("今年 {amount}", { amount: wholeDollars(spent.cents) })}
+                      onClick={() => setOpen("spend")}
                     />
                   )}
                   {c && (
                     <SettingRow
-                      icon={<FlameOutline />}
                       label={t("我的卡路里")}
-                      sub={
-                        c.yearCount > 0
-                          ? `${t("{year} 年 {n} 场", { year: c.year, n: c.yearCount })}${c.board ? ` · ${t("已加入能量榜")}` : ""}`
-                          : c.board
-                            ? t("已加入能量榜")
-                            : undefined
-                      }
                       value={c.yearCount > 0 ? t("{n} 千卡", { n: kcalText(c.yearKcal) }) : undefined}
                       onClick={() => setOpen("calories")}
                     />
                   )}
+                  {m.active && year.state === "ok" && <BuddiesRow review={year.data} />}
                 </section>
+                <SectionTitle>{t("设置")}</SectionTitle>
+                <AppSettingsList
+                  me={m}
+                  base={base}
+                  home={home}
+                  boards={boardsLink}
+                  onChange={reload}
+                  own={!props.token && session.state === "ok" && !!session.data.hasMember && !session.data.pending}
+                />
+                {open === "details" && (
+                  <Panel title={t("我的资料")} label={t("我的资料")} onClose={close}>
+                    <AccountList me={m} profile={p} base={base} onChange={reload} />
+                  </Panel>
+                )}
+              </>
+            ) : (
+              <>
+                {m.active ? <YearReviewTop base={base} me={card} thisYear={year} /> : <MeCard {...card} />}
+                {/* The new look: 出勤 and 花费 as cards to look at, each opening the page its row opened. */}
+                {sportUi() && (p || s) && (
+                  <div class="sp-me-cards">
+                    {p && (
+                      <SportHeat
+                        activity={p.activity}
+                        today={toLocal(new Date(), siteZone()).date}
+                        onOpen={() => setOpen("activity")}
+                      />
+                    )}
+                    {s && <SportSpend stats={s} onOpen={() => setOpen("spend")} />}
+                  </div>
+                )}
+                {(sportUi() ? c : s || p || c) && (
+                  <>
+                    <SectionTitle>{t("我的数据")}</SectionTitle>
+                    <section class="card set-list">
+                      {spent && !sportUi() && (
+                        <SettingRow
+                          icon={<ChartIcon />}
+                          label={t("我的花费")}
+                          sub={
+                            spent.avgCents === null
+                              ? t("今年 {n} 次", { n: spent.count })
+                              : t("今年 {n} 次 · 平均 {avg}", { n: spent.count, avg: `$${dollars(spent.avgCents)}` })
+                          }
+                          value={wholeDollars(spent.cents)}
+                          onClick={() => setOpen("spend")}
+                        />
+                      )}
+                      {days && !sportUi() && (
+                        <SettingRow
+                          icon={<CalendarIcon />}
+                          label={t("活动记录")}
+                          sub={days.absent ? t("今年 · 缺席 {n} 次", { n: days.absent }) : t("今年")}
+                          value={t("{n} 次", { n: days.done })}
+                          onClick={() => setOpen("activity")}
+                        />
+                      )}
+                      {c && (
+                        <SettingRow
+                          icon={<FlameOutline />}
+                          label={t("我的卡路里")}
+                          sub={
+                            c.yearCount > 0
+                              ? `${t("{year} 年 {n} 场", { year: c.year, n: c.yearCount })}${c.board ? ` · ${t("已加入能量榜")}` : ""}`
+                              : c.board
+                                ? t("已加入能量榜")
+                                : undefined
+                          }
+                          value={c.yearCount > 0 ? t("{n} 千卡", { n: kcalText(c.yearKcal) }) : undefined}
+                          onClick={() => setOpen("calories")}
+                        />
+                      )}
+                    </section>
+                  </>
+                )}
+                {/* Everything about the account in one place, at the bottom (Ke Li 2026-11-22, option A). */}
+                <SectionTitle>{t("我的资料")}</SectionTitle>
+                <AccountList me={m} profile={p} base={base} onChange={reload} />
+                <SectionTitle>{t("设置")}</SectionTitle>
+                <AppSettingsList me={m} base={base} home={home} boards={boardsLink} onChange={reload} />
               </>
             )}
-            {/* Everything about the account in one place, at the bottom (Ke Li 2026-11-22, option A). */}
-            <SectionTitle>{t("我的资料")}</SectionTitle>
-            <AccountList me={m} profile={p} base={base} onChange={reload} />
-            <SectionTitle>{t("设置")}</SectionTitle>
-            <AppSettingsList me={m} base={base} home={home} boards={boardsLink} onChange={reload} />
             {/* What the top bar's picture and 文A held (Ke Li 2026-12-24): one's own look and language,
                 the account and the way out, for whoever has the tabs at the bottom. */}
             {/* In the new look the shell ends 我的 with the same rows (SportShell About): not twice. */}

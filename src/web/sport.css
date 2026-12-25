@@ -198,14 +198,6 @@ html.under-clock .sp-top:not(.after-banner) {
   white-space: nowrap;
   pointer-events: none;
 }
-.sp-me {
-  flex: none;
-  display: block;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border-radius: 50%;
-}
 .sp-head {
   margin: 4px 4px 14px;
 }
@@ -2216,4 +2208,31 @@ button.sp-row {
 }
 button.sp-row.on {
   background: var(--acc-soft);
+}
+
+/* 我的 (12/25): the year in one line on the top card, and 退出登录 as the last row of 设置, in red. */
+.me-year-big {
+  margin: 6px 0 0;
+  font-size: var(--fs-num);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.me-year-line {
+  margin: 4px 0 0;
+  font-size: var(--fs-sub);
+  opacity: 0.9;
+}
+.set-row.set-out {
+  color: #c8372d;
+  font-weight: 600;
+}
+[data-mode="dark"] .set-row.set-out {
+  color: #ff8a7d;
+}
+.set-list.no-icons .set-icon {
+  display: none;
+}
+.set-list.no-icons .set-item + .set-item::before {
+  left: 18px;
 }
