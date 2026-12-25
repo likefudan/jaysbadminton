@@ -12,6 +12,8 @@ import { SwipeSection } from "../Swipe";
 import { t, tx } from "../i18n";
 import { sportUi } from "../sport";
 import { Today } from "./Today";
+import { Row } from "./SportEvents";
+import { clock } from "../Stay";
 
 /** An event as one big card; 报名 (or 查看 once they're on it) sits in its corner. */
 function NextEvent(props: {
@@ -52,6 +54,13 @@ function NextEvent(props: {
 /** 排行榜、历史活动 and 分享: the bottom of the public home page. */
 function BoardAndPast(props: { data: HomeResponse }) {
   const data = props.data;
+  if (sportUi())
+    return (
+      <>
+        {data.leaderboard && <Leaders board={data.leaderboard} />}
+        <ShareCardButton text={siteCardText(shareSite(), t)} />
+      </>
+    );
   return (
     <>
       {data.leaderboard && <Leaders board={data.leaderboard} />}
@@ -101,6 +110,7 @@ function PublicHome(props: { pending: boolean }) {
         {(data) => {
           const next = data.currentEvents.find((e) => e.status === "open") ?? data.currentEvents[0];
           const others = data.currentEvents.filter((e) => e !== next);
+          const open = others.filter((e) => e.status === "open");
           return (
             <>
               {next ? (
@@ -116,16 +126,39 @@ function PublicHome(props: { pending: boolean }) {
                   <Empty>{t("暂时没有活动")}</Empty>
                 </>
               )}
-              {others.length > 0 && (
-                <>
-                  <SectionTitle>{t("近期活动")}</SectionTitle>
-                  <div class="card list">
-                    {others.map((e) => (
-                      <EventLink key={e.id} e={e} href={`/e/${e.code}`} publicView />
-                    ))}
-                  </div>
-                </>
-              )}
+              {sportUi()
+                ? // The new look (12/25): under the cover card only what can be signed up for, as the
+                  // member list's rows; what is closed or over is not a visitor's business.
+                  open.length > 0 && (
+                    <>
+                      <h2 class="sp-sec">{t("可以报名")}</h2>
+                      <div class="sp-rows">
+                        {open.map((e) => (
+                          <Row
+                            key={e.id}
+                            e={e}
+                            line={
+                              <>
+                                {clock(e.startTime)}
+                                {e.title && ` · ${e.location}`} · {t("{n} 人", { n: e.headcount })}
+                              </>
+                            }
+                            tag={<span class="sp-tag ok">{t("报名中")}</span>}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )
+                : others.length > 0 && (
+                    <>
+                      <SectionTitle>{t("近期活动")}</SectionTitle>
+                      <div class="card list">
+                        {others.map((e) => (
+                          <EventLink key={e.id} e={e} href={`/e/${e.code}`} publicView />
+                        ))}
+                      </div>
+                    </>
+                  )}
               <BoardAndPast data={data} />
             </>
           );
