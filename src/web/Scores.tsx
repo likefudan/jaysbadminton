@@ -272,7 +272,7 @@ function RecordForm(props: {
       );
     return (
       <button type="button" key={k} class="score-slot" onClick={() => tapSlot(k)} aria-label={t("换人")}>
-        <Avatar src={props.people.find((p) => p.id === s.id)?.avatar ?? null} size={26} />
+        <Avatar src={props.people.find((p) => p.id === s.id)?.avatar ?? null} name={s.name} size={26} />
         {s.name}
         <span class="score-x" aria-hidden="true">
           ×

@@ -128,32 +128,108 @@ export function EventsTab(props: {
       <Load result={shown}>
         {(l) => (
           <>
-            <Card title={t("进行中")}>
-              {l.current.length === 0 && <Empty>{t("没有进行中的活动")}</Empty>}
-              {l.current.map((e) => (
-                <EventRow key={e.id} e={e} on={mode === e.id} onOpen={() => openEvent(e.id)} />
-              ))}
-            </Card>
-            {l.past.length > 0 && (
-              <Card title={t("已结束")}>
-                {l.past.map((e) => (
-                  <EventRow key={e.id} e={e} on={mode === e.id} onOpen={() => openEvent(e.id)} />
-                ))}
-                {l.morePast && (
-                  <button
-                    type="button"
-                    class="button secondary block"
-                    onClick={() => setPastShown((n) => n + PAST_PAGE)}
-                  >
-                    {t("显示更早的活动")}
-                  </button>
+            {sportUi() ? (
+              <SportList
+                l={l}
+                on={mode}
+                onOpen={openEvent}
+                more={l.morePast ? () => setPastShown((n) => n + PAST_PAGE) : undefined}
+              />
+            ) : (
+              <>
+                <Card title={t("进行中")}>
+                  {l.current.length === 0 && <Empty>{t("没有进行中的活动")}</Empty>}
+                  {l.current.map((e) => (
+                    <EventRow key={e.id} e={e} on={mode === e.id} onOpen={() => openEvent(e.id)} />
+                  ))}
+                </Card>
+                {l.past.length > 0 && (
+                  <Card title={t("已结束")}>
+                    {l.past.map((e) => (
+                      <EventRow key={e.id} e={e} on={mode === e.id} onOpen={() => openEvent(e.id)} />
+                    ))}
+                    {l.morePast && (
+                      <button
+                        type="button"
+                        class="button secondary block"
+                        onClick={() => setPastShown((n) => n + PAST_PAGE)}
+                      >
+                        {t("显示更早的活动")}
+                      </button>
+                    )}
+                  </Card>
                 )}
-              </Card>
+              </>
             )}
           </>
         )}
       </Load>
     </MasterDetail>
+  );
+}
+
+/**
+ * The new look's list (12/25, batch 3): the member list's row (date tile, name, one line, status tag),
+ * in 进行中, 待收款 and 已结束.
+ */
+function SportList(props: {
+  l: { current: AdminEventSummary[]; past: AdminEventSummary[] };
+  on: number | "list" | "create";
+  onOpen: (id: number) => void;
+  more?: () => void;
+}) {
+  const l = props.l;
+  const live = l.current.filter((e) => e.status !== "finalized");
+  const due = l.current.filter((e) => e.status === "finalized");
+  const rows = (title: string, events: AdminEventSummary[], quiet = false) =>
+    events.length > 0 && (
+      <>
+        <h2 class="sp-sec">{title}</h2>
+        <div class="sp-rows">
+          {events.map((e) => (
+            <SportRow key={e.id} e={e} quiet={quiet} on={props.on === e.id} onOpen={() => props.onOpen(e.id)} />
+          ))}
+        </div>
+      </>
+    );
+  return (
+    <>
+      {l.current.length === 0 && <Empty>{t("没有进行中的活动")}</Empty>}
+      {rows(t("进行中"), live)}
+      {rows(t("待收款"), due)}
+      {rows(t("已结束"), l.past, true)}
+      {props.more && (
+        <button type="button" class="button secondary block" onClick={props.more}>
+          {t("显示更早的活动")}
+        </button>
+      )}
+    </>
+  );
+}
+
+function SportRow(props: { e: AdminEventSummary; quiet: boolean; on: boolean; onOpen: () => void }) {
+  const e = props.e;
+  const tag = e.status === "open" ? "ok" : e.status === "finalized" ? "due" : "none";
+  return (
+    <button
+      type="button"
+      class={`sp-row${props.quiet ? " quiet" : ""}${props.on ? " on" : ""}`}
+      aria-current={props.on ? "page" : undefined}
+      onClick={props.onOpen}
+    >
+      <span class="sp-date">
+        <b>{monthDay(e.date)}</b>
+        <small>{weekdayOf(e.date)}</small>
+      </span>
+      <span class="sp-row-what">
+        <b>{e.title || e.location}</b>
+        <small>
+          {e.startTime}
+          {e.title && ` · ${e.location}`} · {t("{n} 人", { n: e.headcount })}
+        </small>
+      </span>
+      <span class={`sp-tag ${tag}`}>{t(statusZh(e))}</span>
+    </button>
   );
 }
 

@@ -1236,10 +1236,8 @@ html.sport .sp-chips button:active {
   flex: none;
   border-radius: 50%;
 }
-.sp-face.letter {
-  display: grid;
-  place-items: center;
-  background: var(--sp-colour);
+.avatar.letter {
+  background: hsl(var(--h) 42% 58%);
   color: #ffffff;
   font-weight: 800;
 }
@@ -2205,4 +2203,17 @@ html.sport .jp-card .kcal-row {
   border-color: transparent;
   background: var(--sp-inv);
   color: var(--sp-inv-text);
+}
+
+/* 管理 › 活动 (12/25): the member list's row as a button. */
+button.sp-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.sp-row.on {
+  background: var(--acc-soft);
 }

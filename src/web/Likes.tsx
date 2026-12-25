@@ -118,7 +118,7 @@ function LikePicker(props: { url: string; initial: EventLikes }) {
                   onClick={() => toggle(p.id, !p.liked)}
                 >
                   <span class="like-face">
-                    <Avatar src={p.avatar} size={56} />
+                    <Avatar src={p.avatar} name={p.name} size={56} />
                     <span class="like-badge">
                       <HeartIcon size={14} filled={p.liked} />
                     </span>
