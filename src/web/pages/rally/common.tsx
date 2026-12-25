@@ -1,0 +1,169 @@
+import { useEffect, useState } from "preact/hooks";
+import { type Loaded, onRefresh, refreshAll, useApi } from "../../hooks";
+import { appHome, capApp, enterAppGroup } from "../../native";
+import { chosenLang, t, tk } from "../../lang";
+import { toLocal } from "../../../shared/time";
+import { deviceZone, zoneShort } from "../../zones";
+
+export interface HomeEvent {
+  code: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  title: string;
+  status: "open" | "closed";
+  headcount: number;
+  signedUp: boolean;
+  /** The moment it starts and its group's time zone (a site from before 2026-12-24 says neither). */
+  startAt?: string;
+  timeZone?: string;
+}
+export interface HomeGroup {
+  name: string;
+  color: string;
+  /** Where the group is: below this website (/g/…), or a site of its own. */
+  home: string;
+  member: {
+    name: string;
+    pending: boolean;
+    role: string;
+    unpaidCents: number;
+    /** One's own 昵称 and picture in this group; the picture is a path under the group's address or a whole address. */
+    nickname?: string;
+    avatar?: string | null;
+  };
+  events: HomeEvent[];
+}
+export interface HomeMe {
+  email: string;
+  rally: boolean;
+  application: {
+    groupName: string;
+    status: "pending" | "approved" | "rejected";
+    used: boolean;
+    note?: string | null;
+    /** The 群号 it asked for, held while it waits (建群 in one step, Ke Li 2026-12-24). */
+    groupSlug?: string;
+    decidedAt?: string | null;
+    /** The group the approval made. */
+    made?: { slug: string; number: number; name: string };
+  } | null;
+}
+
+/** Within a week of the approval that made the group. */
+export const justMade = (decidedAt?: string | null) =>
+  !!decidedAt && Date.now() - Date.parse(decidedAt) < 7 * 86_400_000;
+
+export const ROLES: Record<string, string> = { owner: tk("群主"), admin: tk("管理员"), organizer: tk("组织者") };
+export const money = (cents: number) => (cents / 100).toFixed(2);
+export const initial = (s: string) => Array.from(s.trim())[0]?.toUpperCase() ?? "?";
+export const md = (date: string) => {
+  const [, month, day] = date.split("-").map(Number);
+  return `${month}/${day}`;
+};
+export const weekday = (date: string) =>
+  new Intl.DateTimeFormat(chosenLang(), { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+/** Group names end in 羽毛球, which English shows as Badminton. */
+export const named = (name: string) =>
+  chosenLang() === "en" ? name.replace(/\s*\u7fbd\u6bdb\u7403$/, " Badminton") : name;
+// By the moment each starts: two groups' clocks can be hours apart.
+export const byTime = (a: HomeEvent, b: HomeEvent) =>
+  a.startAt && b.startAt
+    ? a.startAt.localeCompare(b.startAt)
+    : (a.date + a.startTime).localeCompare(b.date + b.startTime);
+/**
+ * " 台湾时间" after the clock time of an event that this device's own clock reads differently: its
+ * date and time are its group's (Ke Li 2026-12-24: 每群一个时区). Nothing where they read the same.
+ */
+export function elsewhere(e: HomeEvent): string {
+  if (!e.startAt || !e.timeZone) return "";
+  const here = toLocal(e.startAt, deviceZone());
+  return here.date === e.date && here.time === e.startTime ? "" : ` ${zoneShort(e.timeZone, new Date(e.startAt))}`;
+}
+/** A page of a group: on this website without its address, so the browser stays in the web app's scope. */
+export const at = (g: HomeGroup, page: string) =>
+  (g.home.startsWith(`${location.origin}/`) ? g.home.slice(location.origin.length) : g.home) + page;
+
+/**
+ * The groups and their coming events, as this website knows them: every group is on it since the last
+ * ones moved here (2026-12-24), so Rally, which asks this website in turn, is only asked when this
+ * browser is signed in to Rally alone.
+ */
+export function useGroups(rally: boolean) {
+  // In the app Rally is asked with the app's pass (native.ts appHome): no browser is signed in to it there.
+  const app = capApp();
+  const [mine, setMine] = useState<Loaded<Groups>>({ state: "loading" });
+  // Asked again at each refreshAll(), as what useApi loads is: 下拉刷新, and 再试一次 below.
+  const [turn, setTurn] = useState(0);
+  useEffect(() => (app ? onRefresh(() => setTurn((n) => n + 1)) : undefined), [app]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `turn` is what asks again
+  useEffect(() => {
+    if (!app) return;
+    let alive = true;
+    appHome<Groups>().then(
+      (data) => alive && setMine({ state: "ok", data, path: "app" }),
+      (e: Error) => alive && setMine({ state: "error", message: e.message, code: "", path: "app" }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [app, turn]);
+  const byApp = app && mine.state !== "error";
+  const [here] = useApi<Groups>(byApp ? "" : "/api/groups/home");
+  const byRally = rally && !app && here.state === "error";
+  const [there] = useApi<Groups>(byRally ? "/home.json" : "");
+  return byApp ? mine : byRally ? there : here;
+}
+/** `partial`: a site didn't answer in time, so some groups may be missing. */
+export type Groups = { groups: HomeGroup[]; partial?: boolean; more?: number };
+
+/** Said instead of leaving groups out silently: without it, a slow moment reads as "you have no groups". */
+export function Partial() {
+  return (
+    <section class="card" role="status">
+      <p class="muted">{t("有的群暂时读不到，下面可能不全。")}</p>
+      <button type="button" class="button secondary block" onClick={() => refreshAll()}>
+        {t("再试一次")}
+      </button>
+    </section>
+  );
+}
+
+/** Someone in more groups than the page is given: said, with the way to the others. */
+export function More({ n }: { n: number }) {
+  return (
+    <p class="muted" role="status">
+      {t("你的群很多，这里只显示其中一部分，还有 {n} 个没有显示。别的群请从它自己的链接打开。", { n })}
+    </p>
+  );
+}
+
+/** In the app a group is entered through the app's first page, which signs it in and remembers it as the one open last. */
+export const enter = (g: HomeGroup) => (e: Event) => {
+  if (!capApp()) return;
+  e.preventDefault();
+  enterAppGroup(g.home.replace(/\/$/, ""));
+};
+
+export function Status({ e }: { e: HomeEvent }) {
+  return e.signedUp ? (
+    <span class="hub-chip">
+      <i class="ok" />
+      {t("已报名")}
+    </span>
+  ) : e.status === "open" ? (
+    <span class="hub-chip">
+      <i class="open" />
+      {t("报名中")}
+    </span>
+  ) : (
+    <span class="hub-chip">{t("报名已截止")}</span>
+  );
+}
+
+export const Chevron = () => (
+  <span class="chevron" aria-hidden="true">
+    ›
+  </span>
+);
