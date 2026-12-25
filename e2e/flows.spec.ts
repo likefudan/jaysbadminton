@@ -748,15 +748,19 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
   // 设置: a menu without 账号与安全; his own payment in 收款设置, his Telegram, the group's reminders and
   // export in 高级设置; none of the Owner's own things anywhere.
   await tabs.getByRole("button", { name: "设置" }).click();
-  await expect(page.getByRole("heading", { name: "给管理员的说明" })).toBeVisible();
+  await page.getByRole("button", { name: /^给管理员的说明/ }).click();
+  await expect(page.locator(".card h2", { hasText: "给管理员的说明" })).toBeVisible();
   // A step that isn't done has a button straight to its setting.
-  const adminGuide = page.locator(".card", { has: page.getByRole("heading", { name: "给管理员的说明" }) });
+  const adminGuide = page.locator(".card", { has: page.locator("h2", { hasText: "给管理员的说明" }) });
   await expect(adminGuide.locator(".checklist li.done")).toHaveCount(1); // his Venmo, filled in as organizer
   await adminGuide
     .locator("li", { hasText: "设置 Venmo 邮件转发" })
     .getByRole("button", { name: /看步骤/ })
     .click();
   await expect(page.getByRole("heading", { name: "我的收款设置" })).toBeVisible();
+  // Back is to the guide, where the next step is, and from there to the menu.
+  await page.locator(".sub-bar").getByRole("button", { name: "设置" }).click();
+  await expect(adminGuide.locator(".checklist")).toBeVisible();
   await page.locator(".sub-bar").getByRole("button", { name: "设置" }).click();
   await expect(page.getByRole("button", { name: "不再当管理员" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^账号与安全/ })).toHaveCount(0);
