@@ -157,12 +157,13 @@ export function SportPage(props: PageProps) {
       <main>
         {/* A tab's page is named by the bar below, so not again in large (Ke Li 2026-12-24: 「群里的页面
             这个大标题也要去掉」); a page outside the tabs still says what it is. */}
-        {top && !named ? (
+        {top && !named && !(path === "/" && !tabs) ? (
           <div class="sp-head">
             <h1>{props.title}</h1>
             {props.subtitle && <p class="subtitle">{props.subtitle}</p>}
           </div>
         ) : (
+          // A visitor's first page: the group's name is in the pill above, so not again in large.
           <h1 class="sr-only">{named ?? props.title}</h1>
         )}
         <div key={props.oneColumn ? "one" : "two"} class={props.oneColumn ? "page-body one-col" : "page-body"}>

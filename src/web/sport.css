@@ -2236,3 +2236,6 @@ button.sp-row.on {
 .set-list.no-icons .set-item + .set-item::before {
   left: 18px;
 }
+.sp-about .set-item + .set-item::before {
+  left: 18px;
+}

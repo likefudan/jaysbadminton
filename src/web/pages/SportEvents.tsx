@@ -222,7 +222,8 @@ function History(props: { r: MyEventsResponse }) {
   );
 }
 
-function Row(props: {
+/** One event as a row: a date tile, its name, one line and a tag. Also the public home's and 管理's. */
+export function Row(props: {
   e: { code: string; date: string; title: string; location: string };
   line: ComponentChildren;
   tag: ComponentChildren;
