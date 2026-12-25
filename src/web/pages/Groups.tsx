@@ -612,7 +612,7 @@ function Created(props: { slug: string; name: string; number?: number; tabs: Tab
         <Row
           label={t("连接 Telegram")}
           sub={t("报名截止、催款这些提醒会发到那里")}
-          href={`${admin}settings&sub=advanced`}
+          href={`${admin}settings&sub=notify`}
         />
         <Row label={t("请人帮忙管理")} sub={t("成员加入后，可以指定管理员、组织者")} href={`${admin}members`} />
       </div>

@@ -83,6 +83,7 @@ test("the Owner sets up the site and the payment details", async ({ page }) => {
   await page.locator(".sub-bar").getByRole("button", { name: "设置" }).click();
   await expect(page.getByRole("button", { name: /^收款设置/ })).toContainText("@Jays-Badminton");
   await page.getByRole("button", { name: /^高级设置/ }).click();
+  await page.getByRole("button", { name: /^AI 和快捷指令/ }).click();
   const shortcut = page.locator(".card", { has: page.getByRole("heading", { name: "卡路里快捷指令" }) });
   const link = shortcut.getByLabel("iCloud 链接");
   await expect(link).toHaveValue(/^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/);
@@ -766,12 +767,14 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
     await expect(page.getByRole("heading", { name: heading, exact: true })).toHaveCount(0);
   await page.locator(".sub-bar").getByRole("button", { name: "设置" }).click();
   await page.getByRole("button", { name: /^高级设置/ }).click();
-  await expect(page.getByRole("heading", { name: "导出数据" })).toBeVisible();
+  await page.getByRole("button", { name: /^导出数据/ }).click();
+  await expect(page.locator(".card h2", { hasText: "导出数据" })).toBeVisible();
   for (const heading of ownerOnly)
     await expect(page.getByRole("heading", { name: heading, exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /Google 表格同步/ }).click();
   await expect(page.getByText("开启、关闭同步和查看脚本只有群主能做。")).toBeVisible();
   await expect(page.getByRole("button", { name: "开启同步" })).toHaveCount(0);
+  await page.locator(".sub-bar").getByRole("button", { name: "导出数据" }).click();
   await page.locator(".sub-bar").getByRole("button", { name: "高级设置" }).click();
   await page.locator(".sub-bar").getByRole("button", { name: "设置" }).click();
 

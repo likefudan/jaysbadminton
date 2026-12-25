@@ -496,6 +496,11 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   "群主（{name}）": { tw: "群主（{name}）", en: "Owner ({name})" },
   "{name}（已卸任）": { tw: "{name}（已卸任）", en: "{name} (stepped down)" },
   进行中: { tw: "進行中", en: "Current" },
+  活动和点赞: { tw: "活動和點讚", en: "Events and likes" },
+  "补建 {n} 天": { tw: "補建 {n} 天", en: "Back {n} days" },
+  开: { tw: "開", en: "On" },
+  关: { tw: "關", en: "Off" },
+  "AI 和快捷指令": { tw: "AI 和捷徑", en: "AI and Shortcut" },
   没有进行中的活动: { tw: "沒有進行中的活動", en: "No current events" },
   已结束: { tw: "已結束", en: "Ended" },
   结算期限: { tw: "結算期限", en: "Settlement deadline" },
@@ -598,9 +603,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "大家在活動頁的「球館帳號」裡加自己的帳號，在球場上登記在打或排隊。",
     en: 'People add their accounts under "Venue accounts" on the event page and mark themselves as playing or queuing on a court.',
   },
-  "空着的账号太多时页面会提醒，比例在「设置 › 高级设置 › 空闲账号提醒」里改。": {
-    tw: "空著的帳號太多時頁面會提醒，比例在「設定 › 進階設定 › 空閒帳號提醒」裡改。",
-    en: 'The page warns when too many accounts sit idle; change the share under "Settings › Advanced › Idle account alert".',
+  "空着的账号太多时页面会提醒，比例在「设置 › 高级设置 › 球场排队」里改。": {
+    tw: "空著的帳號太多時頁面會提醒，比例在「設定 › 進階設定 › 球場排隊」裡改。",
+    en: 'The page warns when too many accounts sit idle; change the share under "Settings › Advanced › Court queue".',
   },
   "空着的账号太多时页面会提醒你。": {
     tw: "空著的帳號太多時頁面會提醒你。",
@@ -1057,10 +1062,10 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
       en: '{b}. Opening the admin page takes both the admin link and the owner password. If you signed in with the initial password, change it to your own under "Settings → Account & security → Change owner password".',
     },
   收藏管理链接: { tw: "收藏管理連結", en: "Bookmark the admin link" },
-  "{b}（「设置 → 高级设置 → Telegram 通知」→ 连接，然后发送测试消息）。所有提醒、账单提醒、收款异常都发到这里{x}；以后忘了管理链接也能在这里找回。":
+  "{b}（「设置 → 高级设置 → 通知」→ 连接，然后发送测试消息）。所有提醒、账单提醒、收款异常都发到这里{x}；以后忘了管理链接也能在这里找回。":
     {
-      tw: "{b}（「設定 → 進階設定 → Telegram 通知」→ 連線，然後傳送測試訊息）。所有提醒、帳單提醒、收款異常都發到這裡{x}；以後忘了管理連結也能在這裡找回。",
-      en: '{b} ("Settings → Advanced → Telegram notifications" → connect, then send a test message). All reminders, bill reminders and payment problems come here{x}; if you forget the admin link you can get it back here too.',
+      tw: "{b}（「設定 → 進階設定 → 通知」→ 連線，然後傳送測試訊息）。所有提醒、帳單提醒、收款異常都發到這裡{x}；以後忘了管理連結也能在這裡找回。",
+      en: '{b} ("Settings → Advanced → Notifications" → connect, then send a test message). All reminders, bill reminders and payment problems come here{x}; if you forget the admin link you can get it back here too.',
     },
   "连接 Telegram": { tw: "連線 Telegram", en: "Connect Telegram" },
   "（组织者负责的活动的提醒发给组织者，见第四部分）": {
@@ -1083,9 +1088,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: '{b} ("Settings → Advanced" and "Settings → Payment settings"): the reminder a few hours before sign-up closes, and what time bill reminders go out each day.',
   },
   检查提醒设置: { tw: "檢查提醒設定", en: "Check reminder settings" },
-  "{b}（「设置 → 高级设置 → Google 表格同步」）：每天把数据备份到你自己的 Google 表格。": {
-    tw: "{b}（「設定 → 進階設定 → Google 表格同步」）：每天把資料備份到你自己的 Google 表格。",
-    en: '{b} ("Settings → Advanced → Google Sheets sync"): back up the data to your own Google Sheet every day.',
+  "{b}（「设置 → 高级设置 → 导出数据 → Google 表格同步」）：每天把数据备份到你自己的 Google 表格。": {
+    tw: "{b}（「設定 → 進階設定 → 匯出資料 → Google 表格同步」）：每天把資料備份到你自己的 Google 表格。",
+    en: '{b} ("Settings → Advanced → Export data → Google Sheets sync"): back up the data to your own Google Sheet every day.',
   },
   "{b}（「设置 → 外观和公共页面」）：网站标题和配色。": {
     tw: "{b}（「設定 → 外觀和公共頁面」）：網站標題和配色。",
@@ -1276,9 +1281,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: '{b}: everyone adds accounts under "Venue accounts" and marks courts as playing or queued; you get an alert when too many accounts sit idle. {x}',
   },
   球场排队: { tw: "球場排隊", en: "Court queue" },
-  "提醒比例在「设置 › 高级设置 › 空闲账号提醒」；你还能批量删除球场、清空账号。": {
-    tw: "提醒比例在「設定 › 進階設定 › 空閒帳號提醒」；你還能批次刪除球場、清空帳號。",
-    en: 'Set the alert level in "Settings › Advanced › Idle account alert". You can also delete courts in bulk and remove all accounts.',
+  "提醒比例在「设置 › 高级设置 › 球场排队」；你还能批量删除球场、清空账号。": {
+    tw: "提醒比例在「設定 › 進階設定 › 球場排隊」；你還能批次刪除球場、清空帳號。",
+    en: 'Set the alert level in "Settings › Advanced › Court queue". You can also delete courts in bulk and remove all accounts.',
   },
   "{b}：活动结束后填场地费和用球数，预览后点「结算费用」，成员就能看到账单付钱给你。没结算前每 30 分钟提醒一次，超过结算期限（{x}默认 48 小时）自动归档，不再收费。":
     {
