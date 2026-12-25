@@ -139,17 +139,7 @@ function Moved(props: { e: RankEntry }) {
   );
 }
 
-/** Their 头像, or the first letter of the name on the group's colour when they have none. */
+/** Their 头像, or the first letter of the name on their own colour when they have none. */
 function Face(props: { e: RankEntry; size: number }) {
-  return props.e.avatar ? (
-    <Avatar src={props.e.avatar} size={props.size} class="sp-face" />
-  ) : (
-    <span
-      class="sp-face letter"
-      style={{ width: `${props.size}px`, height: `${props.size}px`, fontSize: `${Math.round(props.size * 0.42)}px` }}
-      aria-hidden="true"
-    >
-      {[...props.e.name][0]?.toUpperCase()}
-    </span>
-  );
+  return <Avatar src={props.e.avatar} name={props.e.name} size={props.size} class="sp-face" />;
 }

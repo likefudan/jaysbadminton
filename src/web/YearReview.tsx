@@ -262,7 +262,7 @@ function Buddies(props: { review: YearReview }) {
       <section class="card buddies">
         {props.review.buddies.map((b, i) => (
           <div key={`${i}-${b.name}`} class="buddy">
-            <Avatar src={b.avatar} size={46} class="buddy-av" />
+            <Avatar src={b.avatar} name={b.name} size={46} class="buddy-av" />
             <b>{b.name}</b>
             <small>{t("{n} 次", { n: b.count })}</small>
           </div>

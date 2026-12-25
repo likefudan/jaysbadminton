@@ -186,7 +186,10 @@ test("运动风: the Owner's event page shows the event as a coloured block with
 }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await openAdmin(page);
-  await page.locator(".event-link").first().click();
+  // The list is the member list's rows: date tile, name, one line, status tag.
+  const first = page.locator("button.sp-row").first();
+  await expect(first.locator(".sp-tag")).toHaveText("报名中");
+  await first.click();
   const hero = page.locator(".sp-adm-hero");
   await expect(hero).toContainText(VENUE);
   await expect(hero).toContainText("报名中");
