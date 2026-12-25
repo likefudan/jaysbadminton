@@ -16,6 +16,7 @@ import { runScheduled } from "./notify";
 import { purgePaymentDiagnostics } from "./paymentDiagnostics";
 import { sendReleaseNotices } from "./releaseNotice";
 import { archiveUnsettled } from "./settleDeadline";
+import { tidyGroup } from "./tidy";
 import { upgradeCommands, upgradeWebhookSecret } from "./telegram";
 
 /**
@@ -38,6 +39,11 @@ export async function runJobs(env: Env): Promise<void> {
     await rekeyCourtMaps(env); // and plans kept under an address as it used to be told apart
   } catch (err) {
     console.error("court queue cleanup failed:", err);
+  }
+  try {
+    await tidyGroup(env); // what is kept only for a while: old records, messages of applications decided
+  } catch (err) {
+    console.error("tidying what is kept failed:", err);
   }
   try {
     await eraseOldDeleted(env); // members deleted before deleting removed everything about them

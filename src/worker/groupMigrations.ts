@@ -18,6 +18,7 @@ import d0016 from "../../migrations-directory/0016_time_zone.sql";
 import d0017 from "../../migrations-directory/0017_group_end.sql";
 import d0018 from "../../migrations-directory/0018_account_told.sql";
 import d0019 from "../../migrations-directory/0019_terms_version.sql";
+import d0020 from "../../migrations-directory/0020_no_unpaid_figure.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -78,6 +79,7 @@ import m0057 from "../../migrations/0057_board_optouts.sql";
 import m0058 from "../../migrations/0058_apple_sign_in.sql";
 import m0059 from "../../migrations/0059_apple_tokens.sql";
 import m0060 from "../../migrations/0060_push_old_address.sql";
+import m0061 from "../../migrations/0061_less_kept.sql";
 
 export type Migration = [name: string, sql: string];
 
@@ -142,6 +144,7 @@ export const MIGRATIONS: Migration[] = [
   ["0058_apple_sign_in.sql", m0058],
   ["0059_apple_tokens.sql", m0059],
   ["0060_push_old_address.sql", m0060],
+  ["0061_less_kept.sql", m0061],
 ];
 
 export const DIRECTORY_MIGRATIONS: Migration[] = [
@@ -164,4 +167,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0017_group_end.sql", d0017],
   ["0018_account_told.sql", d0018],
   ["0019_terms_version.sql", d0019],
+  ["0020_no_unpaid_figure.sql", d0020],
 ];

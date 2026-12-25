@@ -707,9 +707,7 @@ groupRoutes.get("/all/:slug", async (c) => {
     members: figures?.members ?? f.members,
     helpers: f.helpers,
     activity: short.activity,
-    // How many bills are open is for who can stop a group (the page says what stopping leaves open); a
-    // 审核员 is told nothing of payments.
-    figures: figures && (runsSite(role) ? figures : { ...figures, unpaid: undefined }),
+    figures,
     // Its AI cost shot up this month and nobody has said 知道了: for who runs the website.
     ...(runsSite(role) && { rising: (await risingGroups(db)).some((r) => r.slug === g.slug) }),
     // Its AI limit: its own (0 = off) or null as every group's, which is `siteCap`.

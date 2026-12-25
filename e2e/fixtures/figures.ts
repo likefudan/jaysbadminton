@@ -15,7 +15,6 @@ export const FIGURES: Figures = {
     { name: "City Gym", city: "", n: 7 },
   ],
   going: 1,
-  unpaid: 2,
   ai: [
     {
       month: toLocal(new Date(), DEFAULT_TZ).date.slice(0, 7),

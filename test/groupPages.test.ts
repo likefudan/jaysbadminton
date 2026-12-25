@@ -180,7 +180,6 @@ describe("applying to start a group, and deciding it", () => {
               last,
               next: null,
               going: 1,
-              unpaid: 2,
               cap: 30,
             },
             venues: [{ name: "Smash Center", city: "Milpitas", n: 3 }],
@@ -217,11 +216,8 @@ describe("applying to start a group, and deciding it", () => {
 
     const list = (await lily("/all")).data as { slug: string }[];
     expect(list.find((g) => g.slug === "calm")).toMatchObject({ activity: "quiet", members: 9, events: 4, ai: 1 });
-    // A 审核员 is told nothing of payments; who can stop a group, how many bills that would leave open.
     const busy = (await lily("/all/busy")).data;
     expect(busy).toMatchObject({ activity: "active", figures: { came: 5 } });
-    expect(busy.figures).not.toHaveProperty("unpaid");
-    expect((await boss("/all/busy")).data.figures).toMatchObject({ came: 5, unpaid: 2 });
     // 管理 › 健康 is for who runs the website. Where the tests run nothing has been checked yet.
     expect((await lily("/health")).status).toBe(403);
     expect((await lily("/health/check", {})).status).toBe(403);

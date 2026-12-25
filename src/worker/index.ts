@@ -33,6 +33,7 @@ import { runJobs, startGroupJobs } from "./jobs";
 import { remindOwners } from "./groupEnd";
 import { directory, forgetIdleAccounts } from "./directory";
 import { tellRunners } from "./siteAlerts";
+import { tidyDirectory } from "./tidy";
 import { getSettings } from "./db";
 import { timingSafeEqual } from "./lib/crypto";
 import { mailMovedTo, movedAnswer, movedTo, relayEmail } from "./moved";
@@ -350,6 +351,11 @@ export default {
         await tellRunners(env); // a group's AI cost shot up, or the month's budget is nearly spent
       } catch (err) {
         console.error("telling those who run the website failed:", err);
+      }
+      try {
+        await tidyDirectory(directory(env)); // refused applications and old records, kept only for a while
+      } catch (err) {
+        console.error("tidying the directory failed:", err);
       }
       try {
         // Signed in once, never in a group, never applied: gone after 90 days.

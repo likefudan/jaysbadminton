@@ -127,5 +127,13 @@ export async function tellAsker(env: Env, r: WaitingRename): Promise<void> {
     note: r.decision_note,
     link: site(env, `/g/${r.slug}`),
   });
-  await sendEmail(env, { to: r.asked_email, ...mail, key: `group-rename-decided/${r.id}` });
+  try {
+    await sendEmail(env, { to: r.asked_email, ...mail, key: `group-rename-decided/${r.id}` });
+  } finally {
+    // The address was kept to send this; a failed send is not tried again.
+    await directory(env)
+      .prepare("UPDATE renames SET asked_email = NULL WHERE id = ? AND status != 'pending'")
+      .bind(r.id)
+      .run();
+  }
 }

@@ -275,14 +275,7 @@ export function Stop({ home, reload, slug }: At & { slug: string }) {
                   })}
                 </li>
               </ul>
-              {g.figures && (
-                <p class="muted">
-                  {t("还有 {n} 场没结束的活动，{bills} 笔没付的账单。", {
-                    n: g.figures.going,
-                    bills: g.figures.unpaid,
-                  })}
-                </p>
-              )}
+              {g.figures && <p class="muted">{t("还有 {n} 场没结束的活动。", { n: g.figures.going })}</p>}
               <Words label={t("原因（会告诉群主）")} value={reason} onInput={setReason} />
             </div>
             <Oops error={error} />

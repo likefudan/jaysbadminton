@@ -19,8 +19,6 @@ export interface MemberSummary {
   googleEmail: string | null;
   /** The email they registered with or entered in 个人信息; links are sent here. */
   email?: string | null;
-  applicantName?: string;
-  wechatAccount?: string;
   /** 给群主的留言, written with the application; "" when none. */
   applicationMessage?: string;
   approvalEmailStatus?: string | null;
