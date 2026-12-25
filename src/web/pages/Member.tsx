@@ -37,7 +37,6 @@ import { AccountList, AppSettingsList, Heatmap, MeCard, activityCounts } from ".
 import { AvatarForm } from "../Avatar";
 import { RosterList } from "../Roster";
 import { StayPicker } from "../Stay";
-import { CourtQueue } from "../CourtQueue";
 import { useApi } from "../hooks";
 import { CardCornerIcons, ShareCardButton } from "../ShareCard";
 import { siteCardText } from "../../shared/shareCard";
@@ -59,7 +58,7 @@ import { PushPrompt } from "../Push";
 import { GoogleLink, Logout } from "./Account";
 import { useAppTabs } from "../AppTabs";
 import { LanguageRow, LooksRow } from "../OwnSettings";
-import { LotteryCard } from "../Lottery";
+import { CourtQueue, LotteryCard } from "../heavy";
 import { t, tk, tx } from "../i18n";
 import { ask } from "../ask";
 import { siteZone } from "../zone";

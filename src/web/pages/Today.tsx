@@ -9,7 +9,7 @@ import { friendCount, mineStatus, monthDay } from "../events";
 import { useApi } from "../hooks";
 import { currentLang, t, weekdayOf } from "../i18n";
 import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
-import { LotteryCard } from "../Lottery";
+import { LotteryCard } from "../heavy";
 import { PushPrompt } from "../Push";
 import { clock } from "../Stay";
 import { siteZone } from "../zone";

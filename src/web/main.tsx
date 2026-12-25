@@ -1,4 +1,4 @@
-import { Fragment, h, render, type ComponentChildren, type ComponentType } from "preact";
+import { Fragment, render, type ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { LocationProvider, Route, Router, useLocation } from "preact-iso";
 import { EventPage } from "./pages/EventPage";
@@ -16,6 +16,7 @@ import { BASE, full, GROUPS_PAGES, inner, SCOPE, startBase } from "./base";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
 import { addMessages, chosenLang, listeners, t, useActiveLang } from "./i18n";
+import { later, page } from "./later";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./styles.css";
@@ -34,52 +35,10 @@ import monoFont from "@fontsource-variable/geist-mono/files/geist-mono-latin-wgh
   document.head.append(link);
 }
 
-/**
- * Pages most visitors never open download when first opened: the 管理页 with its texts (over half
- * of all the code), and the privacy policy and terms. After a new release the old files are gone,
- * so a page left open since before it fails to fetch them: load the site afresh, once.
- */
-function later<T>(load: () => Promise<T>): () => Promise<T> {
-  return () =>
-    load().catch((err) => {
-      const KEY = "reloaded-for-code";
-      let last = 0;
-      try {
-        last = Number(sessionStorage.getItem(KEY)) || 0;
-        if (Date.now() - last > 60_000) sessionStorage.setItem(KEY, String(Date.now()));
-      } catch {
-        last = Date.now(); // no storage to remember the reload in: don't risk reloading for ever
-      }
-      if (Date.now() - last > 60_000) location.reload();
-      throw err;
-    });
-}
 const adminPages = later(() => import("./pages/adminPages"));
 const groupPages = later(() => import("./pages/Groups"));
 const managePages = later(() => import("./pages/Manage"));
 const legalPages = later(() => import("./pages/Legal"));
-/**
- * The page once its code is here, nothing until then. Not preact-iso's lazy(): a route that
- * suspends keeps the page before it on screen as well, and going back through the 管理页's own
- * levels left two of them showing.
- */
-function page<M, P>(load: () => Promise<M>, pick: (m: M) => ComponentType<P>) {
-  let Loaded: ComponentType<P> | null = null;
-  return function Page(props: P) {
-    const [, redraw] = useState(0);
-    useEffect(() => {
-      if (!Loaded)
-        void load().then(
-          (m) => {
-            Loaded = pick(m);
-            redraw((n) => n + 1);
-          },
-          () => {}, // later() is reloading the site
-        );
-    }, []);
-    return Loaded ? h(Loaded as ComponentType<object>, props as object) : null;
-  };
-}
 const Admin = page(adminPages, (m) => m.Admin);
 const AdminSetup = page(adminPages, (m) => m.AdminSetup);
 const Groups = page(groupPages, (m) => m.Groups);
@@ -94,9 +53,37 @@ const allMessages = () =>
 setTimeout(allMessages, 3000);
 listeners.add(allMessages);
 
-/** Renders the page in the chosen language, afresh when it changes. */
+// The pages' own texts in 繁體 and English (messages.ts) download only for someone who reads one of them:
+// most of the group reads Simplified, which is what the code holds. Asked for right away, alongside
+// the rest of the start.
+const memberTexts = later(() => import("./messages"));
+let haveTexts = false;
+const fetchTexts = () =>
+  memberTexts().then((m) => {
+    if (!haveTexts) addMessages(m.MEMBER_MESSAGES, true);
+    haveTexts = true;
+  });
+if (chosenLang() !== "zh-CN") void fetchTexts().catch(() => {});
+
+/** Renders the page in the chosen language, afresh when it changes; in 繁體 and English once their texts are here. */
 function Localized(props: { children: ComponentChildren }) {
   const lang = useActiveLang();
+  const [, redraw] = useState(0);
+  const waiting = lang !== "zh-CN" && !haveTexts;
+  useEffect(() => {
+    if (!waiting) return;
+    let alive = true;
+    // Without them (the network went): the page in Simplified is better than none.
+    const show = () => {
+      haveTexts = true;
+      if (alive) redraw((n) => n + 1);
+    };
+    void fetchTexts().then(show, show);
+    return () => {
+      alive = false;
+    };
+  }, [waiting]);
+  if (waiting) return null;
   return <Fragment key={lang}>{props.children}</Fragment>;
 }
 
