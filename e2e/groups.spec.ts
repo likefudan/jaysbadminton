@@ -391,7 +391,8 @@ test("the super admin finds a group, stops it with a reason, and opens it again"
   await page.getByRole("link", { name: application.groupName }).click();
   await expect(page.getByText("本月 $5.00")).toBeVisible();
   await page.getByRole("link", { name: "停用这个群" }).click();
-  await expect(page.getByText("还有 1 场没结束的活动，2 笔没付的账单。")).toBeVisible();
+  await expect(page.getByText("还有 1 场没结束的活动。")).toBeVisible();
+  await expect(page.getByText("账单")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "停用这个群" })).toBeDisabled();
   await page.getByLabel("原因（会告诉群主）").fill("三个月没有活动");
   await page.getByRole("button", { name: "停用这个群" }).click();
