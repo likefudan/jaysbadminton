@@ -748,6 +748,56 @@ const joinGroup = (e: Event) => {
 };
 
 /**
+ * What is owed, in one card at the top of 群组 (12/25): the total and 去付款. One group's bill goes
+ * straight to that group; with more, the card opens to a line a group.
+ */
+function Owing(props: { bills: HomeGroup[] }) {
+  const [open, setOpen] = useState(false);
+  const bills = props.bills;
+  if (bills.length === 0) return null;
+  const total = bills.reduce((n, g) => n + g.member.unpaidCents, 0);
+  const what = (
+    <>
+      <span class="sp-owing-what">
+        <b>${money(total)}</b>
+        <small>
+          {t("待付款")} · {bills.length === 1 ? named(bills[0]!.name) : t("{n} 个群", { n: bills.length })}
+        </small>
+      </span>
+      <span class="sp-owing-go">{t("去付款")}</span>
+    </>
+  );
+  if (bills.length === 1) {
+    const g = bills[0]!;
+    return (
+      <a class="sp-owing rs-owe" href={at(g, "/me")} rel="external" onClick={enter(g)}>
+        {what}
+      </a>
+    );
+  }
+  return (
+    <>
+      <button type="button" class="sp-owing rs-owe" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {what}
+      </button>
+      {open && (
+        <div class="sp-rows rs-owe-list">
+          {bills.map((g) => (
+            <a key={g.home} class="rs-row" href={at(g, "/me")} rel="external" onClick={enter(g)}>
+              <span class="rs-x">
+                <strong>{named(g.name)}</strong>
+              </span>
+              <span class="rs-chip due">${money(g.member.unpaidCents)}</span>
+              <Chevron />
+            </a>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
  * 群组 in the new look. The next event of any group is the large block; the rest of that day's are
  * lines under it, three at most, then the way to 活动 (Ke Li 2026-12-24: 「群多了之后，每天都有好几场活动」).
  * With one group the page is that group's: its name as the title, its figures and what comes next.
@@ -762,20 +812,7 @@ function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
     new Date(),
   );
   return (
-    <Screen
-      title={t("群组")}
-      heading={only ? named(only.name) : undefined}
-      eyebrow={date}
-      tabs={props.tabs}
-      bare
-      end={
-        <a class="sp-cir" href="/groups/join" aria-label={t("加群")} onClick={joinGroup}>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-          </svg>
-        </a>
-      }
-    >
+    <Screen title={t("群组")} heading={only ? named(only.name) : undefined} eyebrow={date} tabs={props.tabs} bare>
       <InstallPrompt rally />
       <SitePushPrompt />
       <Wait result={found}>
@@ -792,6 +829,7 @@ function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
           const bills = groups.filter((g) => g.member.unpaidCents > 0);
           return (
             <>
+              <Owing bills={bills} />
               {first && <Hero {...first} today={today} />}
               {only ? (
                 <>
@@ -833,24 +871,10 @@ function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                   </div>
                 )
               )}
-              {bills.map((g) => (
-                <a key={g.home} class="rs-row rs-owe" href={at(g, "/me")} rel="external" onClick={enter(g)}>
-                  <span class="rs-x">
-                    <strong>
-                      {t("待付款")} ${money(g.member.unpaidCents)}
-                    </strong>
-                    <small>{named(g.name)}</small>
-                  </span>
-                  <span class="rs-do">{t("去付款")}</span>
-                </a>
-              ))}
               {!only && groups.length > 0 && (
                 <>
                   <h2 class="sp-sec rs-sec">
                     {t("群组")} · {groups.length}
-                    <a href="/groups/join" onClick={joinGroup}>
-                      {t("加群")}
-                    </a>
                   </h2>
                   <div class="sp-rows">
                     {listed.map(([g]) => {
@@ -895,6 +919,14 @@ function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                     })}
                   </div>
                 </>
+              )}
+              {!only && groups.length > 0 && (
+                <a class="rs-row rs-enter rs-add" href="/groups/join" onClick={joinGroup}>
+                  <span class="rs-x">
+                    <strong>{t("加群")}</strong>
+                  </span>
+                  <Chevron />
+                </a>
               )}
               {groups.length === 0 && (
                 <section class="card">
