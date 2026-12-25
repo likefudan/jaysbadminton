@@ -904,8 +904,7 @@ button.hub-choice {
   color: var(--acc-ink);
   text-decoration: none;
 }
-.rs-enter,
-.rs-owe {
+.rs-enter {
   margin-top: 12px;
   border-radius: var(--r-xl);
   background: var(--surface);
@@ -939,8 +938,24 @@ html.sport :is(.rs-row, .rs-join):active {
 .rl-sp .sp-top a.sp-cir {
   color: var(--acc-ink);
 }
-.rl-sp a.rs-do {
+.rl-sp a.rs-do,
+.rl-sp a.sp-owing {
   color: var(--sp-inv-text);
+}
+[data-mode="dark"] .rl-sp a.sp-owing {
+  color: #ffffff;
+}
+/* 群组 (12/25): what is owed in every group as one card, the group's own; with several it opens. */
+.rs-owe {
+  width: 100%;
+  margin: 0 0 12px;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rs-owe-list {
+  margin: -4px 0 12px;
 }
 
 /* 我的: the account's picture, and what one typed for each group. */
