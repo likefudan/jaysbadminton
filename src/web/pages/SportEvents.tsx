@@ -1,120 +1,40 @@
-import { shareSite } from "../site";
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
 import { dollars } from "../../shared/settle";
-import { siteCardText } from "../../shared/shareCard";
-import type { MeResponse, MyEvent, MyEventsResponse, MyHistoryEvent } from "../../shared/types";
-import { AppBadge } from "../badge";
+import type { MyEvent, MyEventsResponse, MyHistoryEvent } from "../../shared/types";
 import { FlameIcon, kcalText } from "../Calories";
-import { Empty, Load, Page } from "../components";
+import { Empty, Load } from "../components";
 import { friendCount, monthDay } from "../events";
 import { useApi } from "../hooks";
 import { t, weekdayOf } from "../i18n";
-import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { HeartIcon } from "../Likes";
-import { LotteryCard } from "../heavy";
-import { buzz } from "../native";
-import { PushPrompt } from "../Push";
-import { ShareCardButton } from "../ShareCard";
 import { clock } from "../Stay";
 import { byTime, settledForMe } from "./Member";
 
 const BASE = "/api/m/session";
-/** Which half was showing, so coming back from an event's page lands on the same one. */
-const SEG = "sp-events-seg";
-type Seg = "next" | "past";
 type Past = MyHistoryEvent & { startTime?: string };
 
-function savedSeg(): Seg {
-  try {
-    return sessionStorage.getItem(SEG) === "past" ? "past" : "next";
-  } catch {
-    return "next";
-  }
-}
-
 /**
- * 活动 in the new look (方案 C, Ke Li 2026-12-15): the same events as 我的活动 (Member.tsx), as a
- * list of rows instead of whole cards. 即将开始 holds what they are on, what is open and what is
- * still to pay; 历史 the ones that are over and paid. A row opens the event's own page, where
- * signing up, the roster and paying are.
+ * 历史活动, a page under 我的 in the new look (Ke Li 2026-12-25; it was the second half of the
+ * 活动 tab): the events they took part in that are over and settled, by year, each with what it
+ * cost, the calories and the likes.
  */
-export function SportEvents() {
-  const [me] = useApi<MeResponse>(`${BASE}/me`);
-  const [res, reload] = useApi<MyEventsResponse>(`${BASE}/events`);
-  const [seg, setSeg] = useState<Seg>(savedSeg);
-  function pick(next: Seg) {
-    if (next === seg) return;
-    buzz();
-    setSeg(next);
-    try {
-      sessionStorage.setItem(SEG, next);
-    } catch {
-      // Storage is blocked: it only means the list opens on 即将开始 next time.
-    }
-  }
-  return (
-    <Page title={t("活动")} bare oneColumn>
-      <Load result={me}>
-        {(m) => (
-          <>
-            {!m.active && (
-              <p class="hint">{t("你的账号已停用，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。")}</p>
-            )}
-            {m.active && <PushPrompt base={BASE} home="/me" memberId={m.id} />}
-            <LotteryCard base={BASE} />
-            <div class="sp-seg" role="tablist">
-              <button type="button" role="tab" aria-selected={seg === "next"} onClick={() => pick("next")}>
-                {t("即将开始")}
-              </button>
-              <button type="button" role="tab" aria-selected={seg === "past"} onClick={() => pick("past")}>
-                {t("历史")}
-              </button>
-            </div>
-            <Load result={res}>{(r) => (seg === "next" ? <Next r={r} reload={reload} /> : <History r={r} />)}</Load>
-            <ShareCardButton text={siteCardText(shareSite(), t)} />
-          </>
-        )}
-      </Load>
-    </Page>
-  );
+export function SportHistory() {
+  const [res] = useApi<MyEventsResponse>(`${BASE}/events`);
+  return <Load result={res}>{(r) => <History r={r} />}</Load>;
 }
 
 /** 无需收款: nothing to pay, so after the deadline it stays with the coming ones until it ends. */
-const upcoming = (e: MyEvent) => e.status === "open" || (e.noFee && e.status === "closed");
-const onIt = (e: MyEvent) => e.selfSignedUp || friendCount(e) > 0 || !!e.broughtBy;
+export const upcoming = (e: MyEvent) => e.status === "open" || (e.noFee && e.status === "closed");
+/** On the list themselves, with friends under them, or brought by someone. */
+export const onIt = (e: MyEvent) => e.selfSignedUp || friendCount(e) > 0 || !!e.broughtBy;
 
-function Next(props: { r: MyEventsResponse; reload: () => void }) {
-  const r = props.r;
-  const played = justPlayedOf(r.events);
-  const coming = r.events.filter(upcoming).sort(byTime);
-  const mine = coming.filter(onIt);
-  const open = coming.filter((e) => !onIt(e));
-  const owing = r.events.filter((e) => !upcoming(e) && !settledForMe(e)).sort(byTime);
-  return (
-    <>
-      <AppBadge count={r.events.filter((e) => e.payment && e.payment.status !== "paid").length} />
-      {/* 刚打完 (Ke Li 2026-12-17): 卡路里 and 点赞 right here, before what is coming. */}
-      {played.map((e) => (
-        <JustPlayedCard key={e.id} base={BASE} e={e} onChange={props.reload} />
-      ))}
-      {coming.length === 0 && owing.length === 0 && played.length === 0 && (
-        <Empty>
-          {r.events.length === 0 && r.history.length === 0 ? t("还没有报名过活动") : t("暂时没有可以报名的活动")}
-        </Empty>
-      )}
-      <Section title={t("我报名的")} events={mine} />
-      <Section title={t("可以报名")} events={open} />
-      <Section title={t("待付款")} events={owing} />
-    </>
-  );
-}
-
-function Section(props: { title: string; events: MyEvent[] }) {
+export function Section(props: { title: string; events: MyEvent[]; id?: string }) {
   if (props.events.length === 0) return null;
   return (
     <>
-      <h2 class="sp-sec">{props.title}</h2>
+      <h2 class="sp-sec" id={props.id}>
+        {props.title}
+      </h2>
       <div class="sp-rows">
         {props.events.map((e) => (
           <Row

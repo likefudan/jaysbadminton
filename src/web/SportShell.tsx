@@ -37,7 +37,7 @@ export interface PageProps {
   children: ComponentChildren;
 }
 
-type Tab = "today" | "events" | "boards" | "me" | "manage";
+type Tab = "events" | "boards" | "me" | "manage";
 type Session = {
   signedIn: boolean;
   hasMember?: boolean;
@@ -48,14 +48,12 @@ type Session = {
 };
 
 const HREF: Record<Tab, string> = {
-  today: "/",
-  events: "/me",
+  events: "/",
   boards: "/me/boards",
   me: "/me/profile",
   manage: "/admin/google",
 };
 const LABEL: Record<Tab, string> = {
-  today: tk("今天"),
   events: tk("活动"),
   boards: tk("排行榜"),
   me: tk("我的"),
@@ -65,10 +63,9 @@ const LABEL: Record<Tab, string> = {
 /** The tab a page belongs to: an event's page to 活动, the legal pages to 我的. */
 export function sportTabOf(path: string): Tab | null {
   if (isAdminPath(path)) return "manage";
-  if (path === "/") return "today";
   if (path === "/me/boards") return "boards";
   if (path === "/me/profile" || path === "/privacy" || path === "/terms") return "me";
-  if (path === "/me" || path.startsWith("/e/")) return "events";
+  if (path === "/" || path === "/me" || path.startsWith("/e/")) return "events";
   return null;
 }
 
@@ -79,7 +76,7 @@ const SIGN_IN = /^\/(me|login|join|recover|m)(\/|$)/;
 
 function useSportTabs(session: Session | null): Tab[] | null {
   if (!session?.signedIn) return null;
-  const tabs: Tab[] = session.hasMember && !session.pending ? ["today", "events", "boards", "me"] : [];
+  const tabs: Tab[] = session.hasMember && !session.pending ? ["events", "boards", "me"] : [];
   if (session.role && session.role !== "member") tabs.push("manage");
   return tabs.length > 1 ? tabs : null;
 }
@@ -105,7 +102,7 @@ export function SportPage(props: PageProps) {
   const named = top && tabs && tab ? t(LABEL[tab]) : null;
   useEffect(() => notePage(), [path]);
   // The other tabs' answers, asked for once this page is up: each tab then opens with its content.
-  const member = !!tabs?.includes("today");
+  const member = !!tabs?.includes("events");
   useEffect(() => {
     if (!member) return;
     const id = setTimeout(() => warm(TAB_DATA), 400);
@@ -309,7 +306,6 @@ function SportTabs(props: { tabs: Tab[]; current: Tab | null }) {
 }
 
 const ICONS: Record<Tab, ComponentChildren> = {
-  today: <path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" />,
   events: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="3" />

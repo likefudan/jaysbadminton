@@ -13,7 +13,7 @@ import { useApi } from "../hooks";
 import { inWeChat, WeChatSheet } from "../WeChat";
 import { Member, MemberBoardsPage, MemberProfilePage } from "./Member";
 import { SportBoards } from "./SportBoards";
-import { SportEvents } from "./SportEvents";
+import { Today } from "./Today";
 import { t, tk, tm } from "../i18n";
 import { AppleNoMatchCard, AppSignInCard, OtherGoogleCard } from "../AppShell";
 import { appAccount, appProfile, appSignOut, capApp, rememberAppProfile } from "../native";
@@ -205,7 +205,7 @@ export function Account(props: { page?: "profile" | "boards" }) {
               <MemberBoardsPage />
             )
           ) : sportUi() ? (
-            <SportEvents />
+            <Today />
           ) : (
             <Member />
           );

@@ -47,6 +47,7 @@ import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { HeartIcon, LikeRow } from "../Likes";
 import { CalorieRow, CaloriesPage, FlameIcon, FlameOutline, caloriesShown, kcalText } from "../Calories";
 import { Panel } from "../Panel";
+import { SportHistory } from "./SportEvents";
 import { AppBadge } from "../badge";
 import { SIGNUP_HASH, buzz } from "../native";
 import { faceHue, sportUi } from "../sport";
@@ -189,7 +190,7 @@ export function MemberProfilePage(props: { token?: string }) {
   }, [boardsLink]);
   const tabs = useAppTabs();
   const [session] = useApi<{ email: string | null; hasMember?: boolean; pending?: boolean }>("/api/auth/session");
-  const [open, setOpen] = useState<"spend" | "activity" | "calories" | "avatar" | "details" | null>(null);
+  const [open, setOpen] = useState<"spend" | "activity" | "calories" | "avatar" | "details" | "past" | null>(null);
   const close = () => setOpen(null);
   const p = profile.state === "ok" ? profile.data : null;
   const s = stats.state === "ok" && stats.data.history.length > 0 ? stats.data : null;
@@ -229,6 +230,7 @@ export function MemberProfilePage(props: { token?: string }) {
                 <SectionTitle>{t("我的")}</SectionTitle>
                 <section class="card set-list bare">
                   <SettingRow label={t("我的资料")} value={m.username} onClick={() => setOpen("details")} />
+                  <SettingRow label={t("历史活动")} onClick={() => setOpen("past")} />
                   {spent && (
                     <SettingRow
                       label={t("我的花费")}
@@ -254,6 +256,11 @@ export function MemberProfilePage(props: { token?: string }) {
                   onChange={reload}
                   own={!props.token && session.state === "ok" && !!session.data.hasMember && !session.data.pending}
                 />
+                {open === "past" && (
+                  <Panel title={t("历史活动")} label={t("历史活动")} onClose={close}>
+                    <SportHistory />
+                  </Panel>
+                )}
                 {open === "details" && (
                   <Panel title={t("我的资料")} label={t("我的资料")} onClose={close}>
                     <AccountList me={m} profile={p} base={base} onChange={reload} />

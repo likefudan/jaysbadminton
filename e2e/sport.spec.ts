@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * 运动风 (方案 C, Ke Li 2026-12-15): the new look, while this phone's switch is on (sport.ts).
- * No website header or footer, 今天 as the first of four tabs, a back button on an event's page.
+ * No website header or footer, 活动 as the first of three tabs, a back button on an event's page.
  * With the switch off everything is as before (the other specs).
  */
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
@@ -118,16 +118,17 @@ async function member(page: Page, sport = true) {
   if (sport) await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
 }
 
-test("the visit begins on 今天, with four tabs and no website header", async ({ page }) => {
+test("the visit begins on 活动, with three tabs and no website header", async ({ page }) => {
   await member(page);
   await page.goto("/me");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1, name: "今天" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();
   await expect(page.locator(".topbar")).toHaveCount(0);
   await expect(page.locator(".legal-links")).toHaveCount(0);
   const tabs = page.getByRole("navigation", { name: "主导航" });
-  await expect(tabs.getByRole("link")).toHaveText(["今天", "活动", "排行榜", "我的"]);
-  await expect(tabs.getByRole("link", { name: "今天" })).toHaveAttribute("aria-current", "page");
+  // 今天 and 活动 are one tab (Ke Li 2026-12-25).
+  await expect(tabs.getByRole("link")).toHaveText(["活动", "排行榜", "我的"]);
+  await expect(tabs.getByRole("link", { name: "活动" })).toHaveAttribute("aria-current", "page");
   // The next event they are on, this month's count and week run, what they owe, what else is open.
   const poster = page.locator(".sp-poster");
   await expect(poster).toContainText("已报名");
@@ -136,10 +137,14 @@ test("the visit begins on 今天, with four tabs and no website header", async (
   await expect(page.locator(".sp-num").nth(1)).toContainText("1周连续出勤");
   await expect(page.locator(".sp-owing")).toContainText("$14.72");
   await expect(page.locator(".sp-owing")).toContainText("11/1 周六早场 · 付给 Jay");
-  await expect(page.locator(".sp-mini")).toContainText("周三加场");
+  // The one thing owed is on the dark card, so no 待付款 rows repeat it; what else is open is a row.
+  await expect(page.locator(".sp-sec")).toHaveText(["可以报名"]);
+  await expect(page.locator(".sp-row")).toContainText("周三加场");
+  await expect(page.locator(".sp-row .sp-tag")).toHaveText("报名");
+  await expect(page.getByRole("tab")).toHaveCount(0);
 });
 
-test("an event's page has a back button that returns to 今天; 活动 stays at /me", async ({ page }) => {
+test("an event's page has a back button that returns to 活动", async ({ page }) => {
   await member(page);
   await page.goto("/");
   await page.locator(".sp-poster").click();
@@ -156,37 +161,35 @@ test("an event's page has a back button that returns to 今天; 活动 stays at 
     );
   });
   await page.getByRole("button", { name: "返回" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "今天" })).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { navSeen: string[] }).navSeen)).toContain("out");
-  await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "活动" }).click();
-  await expect(page).toHaveURL(/\/me$/);
   await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  expect(await page.evaluate(() => (window as unknown as { navSeen: string[] }).navSeen)).toContain("out");
 });
 
 test("opened straight on an event's page, back goes to 活动", async ({ page }) => {
   await member(page);
   await page.goto("/e/30-1118");
   await page.getByRole("button", { name: "返回" }).click();
-  await expect(page).toHaveURL(/\/me$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();
 });
 
-test("活动 lists the events as rows in two halves", async ({ page }) => {
+test("活动 lists several owed events as rows; 历史活动 is a page under 我的", async ({ page }) => {
   await member(page);
+  const second = { ...owed, id: 8, code: "26-1025", date: "2026-10-25", title: "周五夜场" };
+  await page.route("**/api/m/session/events", (route) =>
+    route.fulfill({
+      json: { events: [event, open, owed, second], history: [], friendCap: 2 },
+    }),
+  );
   await page.goto("/");
-  await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "活动" }).click();
-  const rows = page.locator(".sp-row");
-  await expect(page.locator(".sp-sec")).toHaveText(["我报名的", "可以报名", "待付款"]);
-  await expect(rows.nth(0)).toContainText("快乐星期二");
-  await expect(rows.nth(0).locator(".sp-tag")).toHaveText("已报名");
-  await expect(rows.nth(1).locator(".sp-tag")).toHaveText("报名");
-  await expect(rows.nth(2).locator(".sp-tag")).toHaveText("$14.72");
-  await page.getByRole("tab", { name: "历史" }).click();
+  await expect(page.locator(".sp-owing")).toContainText("2 场活动待付款");
+  await expect(page.locator(".sp-sec")).toHaveText(["可以报名", "待付款"]);
+  await expect(page.locator(".sp-row .sp-tag")).toHaveText(["报名", "$14.72", "$14.72"]);
+  // What is over and paid is no longer here but under 我的.
+  await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "我的" }).click();
+  await page.getByRole("button", { name: "历史活动" }).click();
   await expect(page.getByText("还没有历史活动")).toBeVisible();
-  // A row opens the event's own page; coming back, the half that was showing is still showing.
-  await page.getByRole("tab", { name: "即将开始" }).click();
-  await rows.nth(0).click();
-  await expect(page).toHaveURL(/\/e\/30-1118$/);
 });
 
 test("a tab gone back to shows its content at once, never 加载中", async ({ page }) => {
@@ -194,19 +197,19 @@ test("a tab gone back to shows its content at once, never 加载中", async ({ p
   await page.goto("/");
   await expect(page.locator(".sp-poster")).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "主导航" });
-  await tabs.getByRole("link", { name: "活动" }).click();
-  await expect(page.locator(".sp-row").first()).toBeVisible();
+  await tabs.getByRole("link", { name: "排行榜" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "排行榜" })).toBeVisible();
   // From here on the answers are slow: what was shown before must be there without them.
   await page.route("**/api/**", async (route) => {
     await new Promise((r) => setTimeout(r, 3000));
     await route.fallback();
   });
-  await tabs.getByRole("link", { name: "今天" }).click();
+  await tabs.getByRole("link", { name: "活动" }).click();
   await expect(page.locator(".sp-poster")).toBeVisible({ timeout: 1000 });
   await expect(page.getByText("加载中…")).toHaveCount(0);
   await expect(tabs).toBeVisible();
-  await tabs.getByRole("link", { name: "活动" }).click();
-  await expect(page.locator(".sp-row").first()).toBeVisible({ timeout: 1000 });
+  await tabs.getByRole("link", { name: "排行榜" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "排行榜" })).toBeVisible({ timeout: 1000 });
   await expect(page.getByText("加载中…")).toHaveCount(0);
 });
 
@@ -255,9 +258,9 @@ test("on a computer the tabs stand down the left side", async ({ page }) => {
   await member(page);
   await page.goto("/");
   const tabs = page.getByRole("navigation", { name: "主导航" });
-  await expect(tabs.getByRole("link")).toHaveText(["今天", "活动", "排行榜", "我的"]);
-  const first = (await tabs.getByRole("link", { name: "今天" }).boundingBox())!;
-  const second = (await tabs.getByRole("link", { name: "活动" }).boundingBox())!;
+  await expect(tabs.getByRole("link")).toHaveText(["活动", "排行榜", "我的"]);
+  const first = (await tabs.getByRole("link", { name: "活动" }).boundingBox())!;
+  const second = (await tabs.getByRole("link", { name: "排行榜" }).boundingBox())!;
   expect(second.y).toBeGreaterThan(first.y + 30);
   expect(Math.abs(second.x - first.x)).toBeLessThan(2);
   // The page stands beside them, not under.
@@ -502,8 +505,8 @@ test("in the app, the group's name opens 我的群 as a sheet on the page; anoth
   await left;
 });
 
-/** 刚打完 (Ke Li 2026-12-17): on top of 今天 and of 活动 › 即将开始, with 点个赞 at hand. */
-test("a just-played event stays on top of 今天 and 活动 with 点赞", async ({ page }) => {
+/** 刚打完 (Ke Li 2026-12-17): on top of 活动, with 点个赞 at hand. */
+test("a just-played event stays on top of 活动 with 点赞", async ({ page }) => {
   await member(page);
   const played = {
     ...event,
@@ -521,7 +524,8 @@ test("a just-played event stays on top of 今天 and 活动 with 点赞", async 
   const card = page.locator(".jp-card");
   await expect(card).toContainText("刚打完");
   await expect(card.getByRole("button", { name: "点个赞" })).toBeVisible();
-  await page.locator('a[href="/me"]').last().click();
-  await expect(page.getByRole("tab", { name: "即将开始" })).toHaveAttribute("aria-selected", "true");
+  await expect(card).toContainText("下午场");
+  // The old address of the 活动 tab shows the same page.
+  await page.goto("/me");
   await expect(page.locator(".jp-card")).toContainText("下午场");
 });
