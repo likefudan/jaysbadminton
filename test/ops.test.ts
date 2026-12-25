@@ -1,3 +1,4 @@
+import { systemLang } from "../src/shared/rules";
 import { decodeProtectedHeader, exportJWK, generateKeyPair, importJWK, type JWK, jwtVerify, SignJWT } from "jose";
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -513,12 +514,23 @@ describe("简 / 繁 / English", () => {
     expect(() => new Function(APP_JS)).not.toThrow();
   });
 
-  it("picks the saved language, else 繁體 for Traditional Chinese browsers and 简体 for the rest", () => {
+  it("picks the saved language, else follows the browser's own (跟随系统)", () => {
     const req = (h: Record<string, string>) => new Request("https://x/", { headers: h });
     expect(langOf(req({ Cookie: "a=b; ops-lang=en" }))).toBe("en");
     expect(langOf(req({ "Accept-Language": "zh-TW,zh;q=0.9" }))).toBe("zh-TW");
-    expect(langOf(req({ "Accept-Language": "en-US,en;q=0.9" }))).toBe("zh-CN");
+    expect(langOf(req({ "Accept-Language": "en-US,en;q=0.9" }))).toBe("en");
+    expect(langOf(req({ "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8" }))).toBe("zh-CN");
+    expect(langOf(req({ "Accept-Language": "ja-JP,ja;q=0.9,zh-HK;q=0.8" }))).toBe("zh-TW");
+    expect(langOf(req({ "Accept-Language": "fr-FR,fr;q=0.9,*;q=0.5" }))).toBe("en");
     expect(langOf(req({ Cookie: "ops-lang=xx" }))).toBe("zh-CN");
+    // The device's languages, most wanted first; a program that names none gets the texts as written.
+    expect(systemLang(["zh-Hant-HK", "en"])).toBe("zh-TW");
+    expect(systemLang(["zh-Hans-US"])).toBe("zh-CN");
+    expect(systemLang(["zh-SG"])).toBe("zh-CN");
+    expect(systemLang(["en-GB", "zh-CN"])).toBe("en");
+    expect(systemLang(["ko-KR"])).toBe("en");
+    expect(systemLang([""])).toBe("zh-CN");
+    expect(systemLang([])).toBe("zh-CN");
     expect(tr("en", "落后 {n}", { n: 2 })).toBe("2 behind");
   });
 

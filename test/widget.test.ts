@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { HomeResponse, MeResponse, MemberProfile, MyEvent } from "../src/shared/types";
 import { widgetSnapshot } from "../src/web/widget";
 import { DEFAULT_TZ } from "../src/shared/time";
+import { activate } from "../src/web/lang";
+
+// The test runtime says its language is English, which a first visit now follows (跟随系统).
+activate("zh-CN");
 
 const event = (over: Partial<MyEvent>): MyEvent =>
   ({

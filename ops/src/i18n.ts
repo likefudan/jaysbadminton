@@ -3,6 +3,8 @@
 // cookie, so the server-drawn page, the API's errors and app.js all speak the same language.
 // Telegram notices to the developers' group stay in Chinese.
 
+import { systemLang } from "../../src/shared/rules";
+
 export type Lang = "zh-CN" | "zh-TW" | "en";
 export const LANGS: { id: Lang; name: string }[] = [
   { id: "zh-CN", name: "简体中文" },
@@ -12,14 +14,14 @@ export const LANGS: { id: Lang; name: string }[] = [
 export const LANG_COOKIE = "ops-lang";
 export const isLang = (s: unknown): s is Lang => LANGS.some((l) => l.id === s);
 
-/** The saved choice, else like the badminton sites: Traditional Chinese browsers get 繁體, the rest 简体. */
+/** The saved choice, else 跟随系统 like the badminton sites: the browser's own language (src/shared/rules.ts). */
 export function langOf(req: Request): Lang {
   for (const part of (req.headers.get("Cookie") ?? "").split(/;\s*/)) {
     const [k, v] = part.split("=");
     if (k === LANG_COOKIE && isLang(v)) return v;
   }
-  const first = (req.headers.get("Accept-Language") ?? "").split(",")[0]!.trim().toLowerCase();
-  return /^zh-(hant|tw|hk|mo)/.test(first) ? "zh-TW" : "zh-CN";
+  // Browsers list the tags most wanted first; "*" and the weights after ";" say nothing more.
+  return systemLang((req.headers.get("Accept-Language") ?? "").split(",").map((tag) => tag.split(";")[0]!));
 }
 
 export const MESSAGES: Record<string, { tw: string; en: string }> = {

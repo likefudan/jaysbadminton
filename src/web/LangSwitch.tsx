@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { LANGS, setLang, t, useLang } from "./i18n";
+import { LANGS, SYSTEM, setLang, t, useLang, useLangChoice } from "./i18n";
 
-/** The language button in the top bar: a 文A icon, the same in every language, opening a short menu of the three. */
+/** The language button in the top bar: a 文A icon, the same in every language, opening a short menu: 跟随系统 and the three. */
 export function LangSwitch() {
   const lang = useLang();
+  const choice = useLangChoice();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -39,13 +40,25 @@ export function LangSwitch() {
       </button>
       {open && (
         <div class="lang-menu" role="menu">
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={choice === SYSTEM}
+            class={choice === SYSTEM ? "on" : ""}
+            onClick={() => {
+              setOpen(false);
+              setLang(SYSTEM);
+            }}
+          >
+            {t("跟随系统")}
+          </button>
           {LANGS.map((l) => (
             <button
               type="button"
               role="menuitemradio"
-              aria-checked={l.id === lang}
+              aria-checked={l.id === choice}
               key={l.id}
-              class={l.id === lang ? "on" : ""}
+              class={l.id === choice ? "on" : ""}
               lang={l.id}
               onClick={() => {
                 setOpen(false);
