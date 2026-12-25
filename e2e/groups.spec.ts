@@ -1377,15 +1377,25 @@ test("the super admin writes an announcement to every Owner, after being asked o
   const past: unknown[] = [];
   const sent: unknown[] = [];
   await page.route("**/api/groups/announce", (r) => {
-    if (r.request().method() === "GET") return r.fulfill({ json: { owners: 4, past } });
+    if (r.request().method() === "GET") return r.fulfill({ json: { owners: 4, none: ["老球友"], past } });
     const said = r.request().postDataJSON();
     sent.push(said);
-    past.unshift({ id: 1, at: "2026-12-24T10:00:00.000Z", ...said });
-    return r.fulfill({ json: { to: 4, sent: 4 } });
+    past.unshift({ id: 1, at: "2026-12-24T10:00:00.000Z", listed: 3, ...said });
+    return r.fulfill({ json: { to: 4, sent: 4, none: 1 } });
   });
+  await page.route("**/api/groups/announce/1", (r) =>
+    r.fulfill({
+      json: [
+        { email: "", groups: "老球友", result: "none" },
+        { email: "ben@example.com", groups: "East", result: "failed" },
+        { email: "ann@example.com", groups: "North、South", result: "sent" },
+      ],
+    }),
+  );
   await page.goto("/groups/manage/site");
   await page.getByRole("link", { name: "给群主发公告" }).click();
   await expect(page.getByText(/一共 4 位/)).toBeVisible();
+  await expect(page.getByText("这些群的群主没有可用的邮箱，收不到：老球友")).toBeVisible();
   const send = page.getByRole("button", { name: "发送", exact: true });
   await expect(send).toBeDisabled();
   await page.getByLabel("标题").fill("条款更新");
@@ -1402,4 +1412,12 @@ test("the super admin writes an announcement to every Owner, after being asked o
   // The form is empty again, and what was sent shows below.
   await expect(page.getByLabel("标题")).toHaveValue("");
   await expect(page.getByRole("heading", { name: "条款更新" })).toBeVisible();
+  // Who it went to is asked for only when the list is opened.
+  await page.getByText("发给了谁").click();
+  await expect(page.getByText(/1 位已发出，2 位没有/)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "ann@example.com" })).toContainText(
+    "North、South · 已发出",
+  );
+  await expect(page.getByRole("listitem").filter({ hasText: "ben@example.com" })).toContainText("没发出去");
+  await expect(page.getByRole("listitem").filter({ hasText: "老球友" })).toContainText("没有可用的邮箱，没发");
 });

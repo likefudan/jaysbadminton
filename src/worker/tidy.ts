@@ -47,5 +47,7 @@ export async function tidyDirectory(db: D1Database, at = new Date()): Promise<vo
       )
       .bind(before(at, 1)),
     db.prepare("DELETE FROM manage_log WHERE at < ?").bind(before(at, RECORD_DAYS)),
+    // Who an announcement went to goes with the announcement.
+    db.prepare("DELETE FROM announce_to WHERE log_id NOT IN (SELECT id FROM manage_log)"),
   ]);
 }

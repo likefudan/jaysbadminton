@@ -22,6 +22,7 @@ beforeEach(async () => {
   await db.batch(
     [
       "manage_log",
+      "announce_to",
       "manage_confirmed",
       "group_notes",
       "renames",
@@ -86,10 +87,16 @@ describe("an announcement to every Owner", () => {
     await group("west", "cho@example.com", "zh-TW", true); // a stopped group's Owner hears it too
     const boss = await signIn("boss@example.com");
 
-    expect((await boss("/announce")).data).toEqual({ owners: 3, past: [] });
+    // A group whose Owner has no address to write to is named, not passed over in silence.
+    await db
+      .prepare(
+        "INSERT INTO groups (id, slug, name, theme, owner_id, created_at) VALUES ('g-lost', 'lost', 'LOST', 'coral', NULL, '2026-02-01')",
+      )
+      .run();
+    expect((await boss("/announce")).data).toEqual({ owners: 3, none: ["LOST"], past: [] });
     const said = { subject: "  条款  更新 ", text: "1 月 1 日起条款有变化。\n请看 /terms。" };
     const sent = await boss("/announce", said);
-    expect(sent).toEqual({ status: 200, data: { to: 3, sent: 3 } });
+    expect(sent).toEqual({ status: 200, data: { to: 3, sent: 3, none: 1 } });
 
     expect(mails.map((m) => m.to[0]).sort()).toEqual([
       "ann@example.com",
@@ -104,7 +111,14 @@ describe("an announcement to every Owner", () => {
     for (const m of mails) expect(m.text.startsWith("1 月 1 日起条款有变化。\n请看 /terms。\n\n")).toBe(true);
 
     const { past } = (await boss("/announce")).data;
-    expect(past).toMatchObject([{ subject: "条款 更新", text: said.text }]);
+    expect(past).toMatchObject([{ subject: "条款 更新", text: said.text, listed: 4 }]);
+    // Who it went to, with each Owner's groups: the sender's own copy is not among them.
+    expect((await boss(`/announce/${past[0].id}`)).data).toEqual([
+      { email: "", groups: "LOST", result: "none" },
+      { email: "ann@example.com", groups: "NORTH、SOUTH", result: "sent" },
+      { email: "ben@example.com", groups: "EAST", result: "sent" },
+      { email: "cho@example.com", groups: "WEST", result: "sent" },
+    ]);
     expect((await boss("/log")).data[0]).toMatchObject({ what: "announce", subject: "条款 更新" });
   });
 
@@ -118,6 +132,7 @@ describe("an announcement to every Owner", () => {
     const admin = await signIn("admin@example.com");
     expect((await admin("/announce")).status).toBe(403);
     expect((await admin("/announce", said)).status).toBe(403);
+    expect((await admin("/announce/1")).status).toBe(403);
     const owner = await signIn("ann@example.com");
     expect((await owner("/announce", said)).status).toBe(403);
 
@@ -132,5 +147,23 @@ describe("an announcement to every Owner", () => {
     const count = mails.length;
     expect((await boss("/announce", said)).status).toBe(400);
     expect(mails.length).toBe(count);
+  });
+
+  it("says which emails the email service refused", async () => {
+    await group("north", "ann@example.com");
+    await group("east", "ben@example.com");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) =>
+      JSON.parse(String(init?.body)).to[0] === "ben@example.com"
+        ? new Response("no", { status: 422 })
+        : Response.json({}),
+    );
+    const boss = await signIn("boss@example.com");
+    const sent = await boss("/announce", { subject: "维护", text: "周日凌晨维护一小时。" });
+    expect(sent.data).toEqual({ to: 2, sent: 1, none: 0 });
+    const { past } = (await boss("/announce")).data;
+    expect((await boss(`/announce/${past[0].id}`)).data).toEqual([
+      { email: "ben@example.com", groups: "EAST", result: "failed" },
+      { email: "ann@example.com", groups: "NORTH", result: "sent" },
+    ]);
   });
 });

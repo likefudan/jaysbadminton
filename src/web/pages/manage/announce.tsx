@@ -4,11 +4,56 @@ import { api } from "../../api";
 import { ask } from "../../ask";
 import { useAction } from "../../components";
 import { useApi } from "../../hooks";
-import { t } from "../../lang";
+import { t, tk } from "../../lang";
 import { Head, Oops, Screen, Wait } from "../RallyLook";
 
 /** A long detail (an announcement's words) as its beginning: the whole is on the page it came from. */
 export const brief = (words: string) => (words.length > 120 ? `${words.slice(0, 120)}…` : words);
+
+type To = { email: string; groups: string; result: "sent" | "failed" | "unknown" | "none" };
+const RESULT = {
+  sent: tk("已发出"),
+  failed: tk("没发出去"),
+  unknown: tk("不确定，发送中断了"),
+  none: tk("没有可用的邮箱，没发"),
+};
+
+/** Who one announcement went to, fetched when the list is opened: the addresses are not sent with the page. */
+function SentTo({ id }: { id: number }) {
+  const [to, setTo] = useState<To[] | null>(null);
+  const { error, run } = useAction();
+  async function open(e: Event) {
+    if (!(e.currentTarget as HTMLDetailsElement).open || to) return;
+    const list = await run(() => api<To[]>(`/api/groups/announce/${id}`));
+    if (list) setTo(list);
+  }
+  return (
+    <details class="rl-to" onToggle={open}>
+      <summary>{t("发给了谁")}</summary>
+      <Oops error={error} />
+      {to && (
+        <>
+          <p class="muted">
+            {t("{sent} 位已发出，{other} 位没有。「已发出」是邮件服务已经接收，不代表对方已读。", {
+              sent: to.filter((r) => r.result === "sent").length,
+              other: to.filter((r) => r.result !== "sent").length,
+            })}
+          </p>
+          <ul>
+            {to.map((r) => (
+              <li key={r.email + r.groups}>
+                <span class="rl-to-who">{r.email || t("（没有邮箱）")}</span>
+                <span class="muted">
+                  {r.groups} · {t(RESULT[r.result] ?? RESULT.unknown)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </details>
+  );
+}
 
 /** As the server has them (src/worker/announce.ts). */
 export const SUBJECT_MAX = 100;
@@ -20,7 +65,8 @@ export const TEXT_MAX = 4000;
 export function Announce({ home }: At) {
   const [result, again] = useApi<{
     owners: number;
-    past: { id: number; at: string; subject: string; text: string | null }[];
+    none: string[];
+    past: { id: number; at: string; subject: string; text: string | null; listed: number }[];
   }>("/api/groups/announce");
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
@@ -48,6 +94,9 @@ export function Announce({ home }: At) {
                     n: a.owners,
                   })}
                 </p>
+                {a.none.length > 0 && (
+                  <p class="muted">{t("这些群的群主没有可用的邮箱，收不到：{names}", { names: a.none.join("、") })}</p>
+                )}
                 <label class="field">
                   <span>{t("标题")}</span>
                   <input
@@ -93,6 +142,11 @@ export function Announce({ home }: At) {
                       <h3>{p.subject}</h3>
                       <p class="muted">{dayTime(p.at)}</p>
                       <p class="rl-said rl-lines">{p.text}</p>
+                      {p.listed > 0 ? (
+                        <SentTo id={p.id} />
+                      ) : (
+                        <p class="muted">{t("这封公告发出时还没有记录收件人。")}</p>
+                      )}
                     </div>
                   ))}
                 </>

@@ -132,6 +132,28 @@
 .rl-past p {
   margin: 0 0 4px;
 }
+.rl-to {
+  margin-top: 8px;
+  font-size: var(--fs-sub);
+}
+.rl-to summary {
+  cursor: pointer;
+  color: var(--rl-link);
+}
+.rl-to ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rl-to li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  border-top: 1px solid var(--rl-edge);
+}
+.rl-to-who {
+  overflow-wrap: anywhere;
+}
 .rl-lock {
   margin: 16px 0 0;
   padding: 14px 16px;
