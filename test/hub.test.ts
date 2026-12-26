@@ -73,7 +73,7 @@ describe("what the website of all groups tells the 总入口", () => {
       const a = await accountFor(db, { provider: "google", sub: `boss-${slug}`, email: `${slug}@x.co`, name: slug });
       const form = { groupName: slug, place: "x", size: "10-30", intro: "x" };
       await decide(db, (await apply(db, a.id, form)).id, true, "boss@x.co");
-      const g = await createGroup(db, a.id, { name: slug, slug, theme: "minimal-ocean" });
+      const g = await createGroup(db, a.id, { name: slug, slug, theme: "court-blue" });
       made[slug] = await groupEnv(root, g);
       if (slug === "hub-south") continue; // Alice is in the other two
       const m = await createMember(made[slug]!, { username: "Alice", wechatNickname: "alice-wx", status: "active" });
@@ -82,7 +82,7 @@ describe("what the website of all groups tells the 总入口", () => {
       )
         .bind(m.id)
         .run();
-      await setSetting(made[slug]!.DB, "theme", "minimal-ocean").run();
+      await setSetting(made[slug]!.DB, "theme", "court-blue").run();
       await noteGroup(root, made[slug]!);
       if (slug === "hub-shut") await suspendGroup(db, slug, true);
     }
@@ -235,7 +235,7 @@ describe("someone in more groups than one answer holds", () => {
         db
           .prepare(
             `INSERT INTO groups (id, slug, name, theme, created_at, suspended_at)
-             VALUES (?1, ?1, ?1, 'minimal-coral', '2026-01-01T00:00:00Z', ?2)`,
+             VALUES (?1, ?1, ?1, 'court-coral', '2026-01-01T00:00:00Z', ?2)`,
           )
           .bind(`many-${i}`, i === 0 ? "2026-12-01T00:00:00Z" : null),
         db

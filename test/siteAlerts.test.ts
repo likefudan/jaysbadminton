@@ -66,7 +66,7 @@ const add = (slug: string, dollars: number, last = month) =>
   db
     .prepare(
       `INSERT INTO groups (id, slug, name, theme, created_at, figures)
-       VALUES (?1, ?1, ?1, 'minimal-coral', '2026-01-01T00:00:00Z', ?2)
+       VALUES (?1, ?1, ?1, 'court-coral', '2026-01-01T00:00:00Z', ?2)
        ON CONFLICT (id) DO UPDATE SET figures = ?2`,
     )
     .bind(

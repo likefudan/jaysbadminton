@@ -363,18 +363,25 @@ describe("tab bar transparency", () => {
 });
 
 describe("default appearance", () => {
-  it("defaults to 简约·珊瑚橙, accepts the eight looks and nothing else", async () => {
-    expect((await anon.call("/api/public/site")).data.theme).toBe("minimal-coral");
+  it("defaults to 夜场, accepts the eight schemes and nothing else", async () => {
+    expect((await anon.call("/api/public/site")).data.theme).toBe("court-night");
     const { admin, base } = await setUpAdmin();
-    expect((await admin.call(`${base}/settings`, { theme: "aurora-violet" })).status).toBe(200);
-    expect((await anon.call("/api/public/site")).data.theme).toBe("aurora-violet");
+    expect((await admin.call(`${base}/settings`, { theme: "court-berry" })).status).toBe(200);
+    expect((await anon.call("/api/public/site")).data.theme).toBe("court-berry");
     expect((await admin.call(`${base}/settings`, { theme: "lagoon" })).status).toBe(400);
-    expect((await admin.call(`${base}/settings`, { theme: "aurora-coral" })).status).toBe(400);
+    expect((await admin.call(`${base}/settings`, { theme: "minimal-ocean" })).status).toBe(400);
   });
 
-  it("maps a palette saved before styles existed to its nearest look", async () => {
+  it("maps a look saved before the eight schemes to its nearest one", async () => {
     await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('theme', 'sakura')").run();
-    expect((await anon.call("/api/public/site")).data.theme).toBe("aurora-sunset");
+    expect((await anon.call("/api/public/site")).data.theme).toBe("court-flame");
+    await env.DB.prepare("UPDATE settings SET value = 'minimal-forest' WHERE key = 'theme'").run();
+    expect((await anon.call("/api/public/site")).data.theme).toBe("court-green");
+  });
+
+  it("takes the old default, which nobody picked, as today's default", async () => {
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('theme', 'minimal-coral')").run();
+    expect((await anon.call("/api/public/site")).data.theme).toBe("court-night");
   });
 });
 

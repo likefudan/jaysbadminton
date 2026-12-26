@@ -42,7 +42,7 @@ beforeAll(async () => {
     const a = await accountFor(db, { provider: "google", sub: `owner-${slug}`, email: `${slug}@x.co`, name: slug });
     const form = { groupName: slug, place: "x", size: "10-30", intro: "x" };
     await decide(db, (await apply(db, a.id, form)).id, true, "boss@x.co");
-    const g = await createGroup(db, a.id, { name: `群 ${slug}`, slug, theme: "minimal-coral" });
+    const g = await createGroup(db, a.id, { name: `群 ${slug}`, slug, theme: "court-coral" });
     groups[slug] = { id: g.id, env: await groupEnv(root, g) };
   }
 });
@@ -249,7 +249,7 @@ describe("groups on one website", () => {
       true,
       "b",
     );
-    await createGroup(db, a.id, { name: "群 east", slug: "east", theme: "minimal-coral" });
+    await createGroup(db, a.id, { name: "群 east", slug: "east", theme: "court-coral" });
     expect((await groupRequest(new Request(`${ORIGIN}/g/east/me`), root))?.env.GROUP).toMatchObject({ slug: "east" });
     // Stopped, it is stopped at once.
     await suspendGroup(db, "east", true, "boss@x.co", "x");

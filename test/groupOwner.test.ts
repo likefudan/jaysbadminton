@@ -26,7 +26,7 @@ beforeAll(async () => {
   const body = {
     name: "G",
     slug: "my-group",
-    theme: "minimal-coral",
+    theme: "court-coral",
     username: "Owner",
     password: "the-first-password-1",
   };

@@ -178,12 +178,12 @@ a.ev-meta {
 .next-card.tone-hero,
 .board .p1 .step {
   color: #fff;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.12)), var(--acc);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.12)), var(--acc-block);
 }
 [data-mode="dark"] .tone-hero .ev-head,
 [data-mode="dark"] .next-card.tone-hero,
 [data-mode="dark"] .board .p1 .step {
-  background: linear-gradient(145deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5)), var(--acc);
+  background: linear-gradient(145deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5)), var(--acc-block);
 }
 [data-style="aurora"] .tone-hero .ev-head,
 [data-style="aurora"] .next-card.tone-hero,
@@ -532,7 +532,7 @@ a.ev-meta {
 .board-tabs button.on {
   border-color: var(--acc-tag);
   background: var(--acc-tag);
-  color: #fff;
+  color: var(--on-acc);
   font-weight: 600;
 }
 .board-desc {

@@ -873,16 +873,18 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
 
 test("a visitor's appearance choice survives a reload", async ({ page }) => {
   await page.goto(memberPath);
-  await expect(page.locator("html")).toHaveAttribute("data-style", "minimal");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "night");
   // 外观 left the top bar for the footer (and the avatar's menu), Ke Li 2026-11-13.
   await expect(page.locator(".topbar").getByRole("button", { name: "外观" })).toHaveCount(0);
   await page.locator("footer").getByRole("button", { name: "外观" }).click();
   const sheet = page.getByRole("dialog", { name: "外观" });
-  await sheet.getByRole("button", { name: "极光" }).click();
+  // Eight schemes, each drawn as the app's icon (Ke Li 2026-12-25).
+  await expect(sheet.getByRole("radio")).toHaveCount(8);
+  await expect(sheet.getByRole("radio", { name: "夜场" })).toBeChecked();
+  await sheet.getByRole("radio", { name: "青绿" }).click();
   await sheet.getByRole("button", { name: "深色" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-style", "aurora");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "teal");
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-style", "aurora");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "teal");
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
-  await expect(page.locator("html")).toHaveAttribute("data-accent", "violet");
 });

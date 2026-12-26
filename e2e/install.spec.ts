@@ -127,7 +127,7 @@ test.describe("WeChat", () => {
 test("a group at its old address adds Rally from the same group beside it", async ({ page }) => {
   await member(page);
   await page.route("**/api/public/site", (route) =>
-    route.fulfill({ json: { title: "SBBC", theme: "minimal-forest", rallyAt: "https://rally.example.com/g/sbbc" } }),
+    route.fulfill({ json: { title: "SBBC", theme: "court-green", rallyAt: "https://rally.example.com/g/sbbc" } }),
   );
   await page.goto("/m/tok");
   await offerInstall(page, "dismissed");

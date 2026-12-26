@@ -1,11 +1,11 @@
 /* ======================================================================================
- * Appearance: data-style (minimal | aurora) × data-accent × data-mode (light | dark) on <html>.
- * 简约 is flat warm paper with thin lines; 极光 is frosted glass over soft colour glows.
- * Every colour below is a plain value or rgba(var(--triplet), a) — no color-mix(), so older
- * WeChat browsers render it too.
+ * Appearance: data-accent (one of the eight schemes of shared/themes.ts) × data-mode (light | dark)
+ * on <html>. The page itself is flat warm paper with thin lines in every scheme; a scheme sets the
+ * accent (buttons, the chosen tab, links), the big colour blocks and the app's mark.
+ * Every colour below is a plain value — no color-mix(), so older WeChat browsers render it too.
  * ====================================================================================== */
 
-/* ---- 简约 · light (also the fallback when nothing is set) ---- */
+/* ---- Light (also the fallback when nothing is set: 夜场) ---- */
 :root {
   --font:
     "Geist Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
@@ -44,13 +44,20 @@
   --danger: #c2483e;
   --danger-soft: rgba(194, 72, 62, 0.1);
   --on-acc: #ffffff;
-  /* accent: 珊瑚橙 */
-  --acc: #d38a6c;
-  --acc-ink: #ad5c3e;
-  --acc-soft: #f7ece6;
-  --acc-line: #ecd6cb;
+  /* accent: 夜场 */
+  --acc: #17181d;
+  --acc-ink: #17181d;
+  --acc-soft: #ebe7e0;
+  --acc-line: #d6d1c7;
+  /* The two ends of a big colour block (--fill-1, --fill-2 below); a scheme without them uses --acc. */
+  --acc-1: var(--acc);
   --acc-2: var(--acc);
   --acc-ink-2: var(--acc-ink);
+  /* The app's mark (CourtMark): its tile, its lines and its shuttle. */
+  --icon-a: #23262e;
+  --icon-b: #0b0c10;
+  --icon-line: #ffffff;
+  --icon-ball: #c9f227;
   --btn-glow: none;
   color-scheme: light;
 }
@@ -83,164 +90,169 @@
   --danger-soft: rgba(240, 138, 128, 0.12);
   color-scheme: dark;
 }
+/* ---- The eight schemes. 夜场 and 荧光 are black with the shuttle's fluorescent yellow-green: black is
+   the accent on a light page and the yellow-green on a dark one (white text does not read on it, so
+   their big colour blocks stay charcoal there). ---- */
+[data-accent="night"] {
+  --acc: #17181d;
+  --acc-ink: #17181d;
+  --acc-soft: #ebe7e0;
+  --acc-line: #d6d1c7;
+  --acc-1: #2c303a;
+  --acc-2: #0b0c10;
+  --on-acc: #ffffff;
+  --icon-a: #23262e;
+  --icon-b: #0b0c10;
+  --icon-line: #ffffff;
+  --icon-ball: #c9f227;
+}
+[data-accent="volt"] {
+  --acc: #17181d;
+  --acc-ink: #17181d;
+  --acc-soft: #ebe7e0;
+  --acc-line: #d6d1c7;
+  --acc-1: #2c303a;
+  --acc-2: #0b0c10;
+  --on-acc: #c9f227;
+  --icon-a: #23262e;
+  --icon-b: #0b0c10;
+  --icon-line: #c9f227;
+  --icon-ball: #c9f227;
+}
+[data-mode="dark"]:is([data-accent="night"], [data-accent="volt"], :not([data-accent])) {
+  --acc: #c9f227;
+  --acc-ink: #d4f25a;
+  --acc-soft: rgba(201, 242, 39, 0.13);
+  --acc-line: rgba(201, 242, 39, 0.32);
+  --acc-1: #5a6172;
+  --acc-2: #383d4a;
+  --on-acc: #14150f;
+}
+[data-accent="flame"] {
+  --acc: #f4511e;
+  --acc-ink: #c2390b;
+  --acc-soft: #fdebe4;
+  --acc-line: #f8cdbd;
+  --acc-1: #ff7038;
+  --acc-2: #e8431a;
+  --on-acc: #ffffff;
+  --icon-a: #ff7a3d;
+  --icon-b: #f0401f;
+  --icon-line: #ffffff;
+  --icon-ball: #ffffff;
+}
 [data-accent="coral"] {
   --acc: #d38a6c;
   --acc-ink: #ad5c3e;
   --acc-soft: #f7ece6;
   --acc-line: #ecd6cb;
+  --acc-1: #d38a6c;
+  --acc-2: #d38a6c;
+  --on-acc: #ffffff;
+  --icon-a: #e8a588;
+  --icon-b: #c9785a;
+  --icon-line: #ffffff;
+  --icon-ball: #ffffff;
 }
-[data-accent="ocean"] {
-  --acc: #6d8fb0;
-  --acc-ink: #4a6a8a;
-  --acc-soft: #e9eef4;
-  --acc-line: #d3dde8;
+[data-accent="berry"] {
+  --acc: #e0286a;
+  --acc-ink: #b8154f;
+  --acc-soft: #fde8ef;
+  --acc-line: #f7c5d6;
+  --acc-1: #f5487f;
+  --acc-2: #cf1d5c;
+  --on-acc: #ffffff;
+  --icon-a: #ff5c8a;
+  --icon-b: #d81e5b;
+  --icon-line: #ffffff;
+  --icon-ball: #ffffff;
 }
-[data-accent="forest"] {
-  --acc: #6f9a7e;
-  --acc-ink: #4a725a;
-  --acc-soft: #e9f0eb;
-  --acc-line: #d1e0d6;
+[data-accent="green"] {
+  --acc: #0c9f66;
+  --acc-ink: #087a50;
+  --acc-soft: #e2f5ec;
+  --acc-line: #bfe6d3;
+  --acc-1: #17b873;
+  --acc-2: #078557;
+  --on-acc: #ffffff;
+  --icon-a: #1cc47a;
+  --icon-b: #06875a;
+  --icon-line: #ffffff;
+  --icon-ball: #ffffff;
 }
-[data-accent="grape"] {
-  --acc: #9686b8;
-  --acc-ink: #6f6196;
-  --acc-soft: #eeebf4;
-  --acc-line: #ddd7e9;
+[data-accent="teal"] {
+  --acc: #0e9aa0;
+  --acc-ink: #0b7a80;
+  --acc-soft: #e0f4f4;
+  --acc-line: #bce4e5;
+  --acc-1: #17b5ae;
+  --acc-2: #0a7f86;
+  --on-acc: #ffffff;
+  --icon-a: #19c2b8;
+  --icon-b: #0a7f86;
+  --icon-line: #ffffff;
+  --icon-ball: #ffffff;
+}
+[data-accent="blue"] {
+  --acc: #2b5cf0;
+  --acc-ink: #2448c8;
+  --acc-soft: #e6ecfe;
+  --acc-line: #c5d2fb;
+  --acc-1: #3d7dff;
+  --acc-2: #1f47dc;
+  --on-acc: #ffffff;
+  --icon-a: #3d7dff;
+  --icon-b: #1b3fd6;
+  --icon-line: #ffffff;
+  --icon-ball: #ffffff;
+}
+[data-mode="dark"][data-accent="flame"] {
+  --acc: #f05a2a;
+  --acc-ink: #ff9a76;
+  --acc-soft: rgba(244, 81, 30, 0.16);
+  --acc-line: rgba(244, 81, 30, 0.38);
+  --acc-1: #ff7038;
+  --acc-2: #e8431a;
 }
 [data-mode="dark"][data-accent="coral"] {
   --acc: #c08068;
   --acc-ink: #dfa892;
   --acc-soft: rgba(211, 138, 108, 0.16);
-  --acc-line: rgba(211, 138, 108, 0.36);
+  --acc-line: rgba(211, 138, 108, 0.38);
+  --acc-1: #c08068;
+  --acc-2: #c08068;
 }
-[data-mode="dark"][data-accent="ocean"] {
-  --acc: #6888a8;
-  --acc-ink: #a6bdd5;
-  --acc-soft: rgba(109, 143, 176, 0.17);
-  --acc-line: rgba(109, 143, 176, 0.38);
+[data-mode="dark"][data-accent="berry"] {
+  --acc: #e63c79;
+  --acc-ink: #ff8fb3;
+  --acc-soft: rgba(224, 40, 106, 0.16);
+  --acc-line: rgba(224, 40, 106, 0.38);
+  --acc-1: #f5487f;
+  --acc-2: #cf1d5c;
 }
-[data-mode="dark"][data-accent="forest"] {
-  --acc: #69917a;
-  --acc-ink: #a3c6ae;
-  --acc-soft: rgba(111, 154, 126, 0.17);
-  --acc-line: rgba(111, 154, 126, 0.38);
+[data-mode="dark"][data-accent="green"] {
+  --acc: #12a86e;
+  --acc-ink: #6ddba9;
+  --acc-soft: rgba(12, 159, 102, 0.16);
+  --acc-line: rgba(12, 159, 102, 0.38);
+  --acc-1: #17b873;
+  --acc-2: #078557;
 }
-[data-mode="dark"][data-accent="grape"] {
-  --acc: #8a7daf;
-  --acc-ink: #bfb5db;
-  --acc-soft: rgba(150, 134, 184, 0.19);
-  --acc-line: rgba(150, 134, 184, 0.4);
+[data-mode="dark"][data-accent="teal"] {
+  --acc: #14aeb0;
+  --acc-ink: #74d9d8;
+  --acc-soft: rgba(14, 154, 160, 0.16);
+  --acc-line: rgba(14, 154, 160, 0.38);
+  --acc-1: #17b5ae;
+  --acc-2: #0a7f86;
 }
-
-/* ---- 极光 ---- */
-[data-style="aurora"] {
-  --cq-stripe-a: rgba(22, 20, 31, 0.04);
-  --cq-stripe-b: rgba(22, 20, 31, 0.13);
-  --font:
-    "Geist Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", sans-serif;
-  --bg: #f7f6fb;
-  --surface: rgba(255, 255, 255, 0.62);
-  --surface-raised: rgba(255, 255, 255, 0.92);
-  --account-menu-bg: #ffffff;
-  --surface-2: rgba(22, 20, 31, 0.05);
-  --line: rgba(22, 20, 31, 0.08);
-  --edge: rgba(255, 255, 255, 0.92);
-  --shine: #ffffff;
-  --field: rgba(255, 255, 255, 0.78);
-  --text: #16141f;
-  --text-2: #3d3a4d;
-  --muted: #6b6780;
-  --faint: #8f8ba0;
-  --shadow: 0 1px 2px rgba(30, 20, 60, 0.04), 0 10px 30px -12px rgba(40, 30, 90, 0.18);
-  --radius: 22px;
-  --radius-sm: 14px;
-  --btn-radius: 14px;
-  --blur: blur(20px) saturate(1.4);
-  --topbar: rgba(247, 246, 251, 0.62);
-  --seg-on: #ffffff;
-  --glow: 0.42;
-  --acc: rgb(var(--a1));
-  --acc-2: rgb(var(--a2));
-  --acc-soft: rgba(var(--a1), 0.14);
-  --acc-line: rgba(var(--a1), 0.3);
-  --btn-glow: 0 10px 26px -8px rgba(var(--a1), 0.5);
-  --ok: #2f7a5c;
-  --ok-dot: #3fae84;
-  --ok-soft: rgba(63, 174, 132, 0.14);
-}
-[data-style="aurora"][data-mode="dark"] {
-  --cq-stripe-a: rgba(255, 255, 255, 0.04);
-  --cq-stripe-b: rgba(255, 255, 255, 0.14);
-  --bg: #08080e;
-  --surface: rgba(255, 255, 255, 0.05);
-  --surface-raised: rgba(32, 32, 44, 0.94);
-  --account-menu-bg: #20202c;
-  --surface-2: rgba(255, 255, 255, 0.06);
-  --line: rgba(255, 255, 255, 0.08);
-  --edge: rgba(255, 255, 255, 0.09);
-  --shine: rgba(255, 255, 255, 0.08);
-  --field: rgba(255, 255, 255, 0.06);
-  --text: #f4f4f6;
-  --text-2: rgba(244, 244, 246, 0.82);
-  --muted: rgba(244, 244, 246, 0.58);
-  --faint: rgba(244, 244, 246, 0.42);
-  --shadow: none;
-  --topbar: rgba(8, 8, 14, 0.55);
-  --seg-on: rgba(255, 255, 255, 0.12);
-  --glow: 0.5;
-  --ok: #8fdcb9;
-  --ok-dot: #6fd0a6;
-  --ok-soft: rgba(111, 208, 166, 0.13);
-}
-/* Glow colours as r,g,b triplets so they can be used at any opacity. */
-[data-accent="violet"] {
-  --a1: 150, 128, 214;
-  --a2: 96, 172, 196;
-  --a3: 206, 140, 176;
-  --a4: 116, 142, 210;
-  --acc-ink: #64559e;
-  --acc-ink-2: #3f7f90;
-}
-[data-accent="sunset"] {
-  --a1: 222, 146, 104;
-  --a2: 210, 126, 158;
-  --a3: 222, 190, 120;
-  --a4: 206, 118, 128;
-  --acc-ink: #a8613f;
-  --acc-ink-2: #a65477;
-}
-[data-accent="sea"] {
-  --a1: 106, 142, 204;
-  --a2: 88, 166, 162;
-  --a3: 128, 128, 196;
-  --a4: 96, 162, 190;
-  --acc-ink: #40639f;
-  --acc-ink-2: #33746f;
-}
-[data-accent="mint"] {
-  --a1: 96, 170, 140;
-  --a2: 104, 180, 196;
-  --a3: 160, 192, 118;
-  --a4: 90, 162, 150;
-  --acc-ink: #357558;
-  --acc-ink-2: #3d7887;
-}
-[data-mode="dark"][data-accent="violet"] {
-  --acc-ink: #c6bde8;
-  --acc-ink-2: #a6d1dc;
-}
-[data-mode="dark"][data-accent="sunset"] {
-  --acc-ink: #ecc0a4;
-  --acc-ink-2: #e6b5c9;
-}
-[data-mode="dark"][data-accent="sea"] {
-  --acc-ink: #adc3e6;
-  --acc-ink-2: #a0d3cc;
-}
-[data-mode="dark"][data-accent="mint"] {
-  --acc-ink: #acd8c3;
-  --acc-ink-2: #a8d6e0;
+[data-mode="dark"][data-accent="blue"] {
+  --acc: #4b7dff;
+  --acc-ink: #a3bcff;
+  --acc-soft: rgba(43, 92, 240, 0.16);
+  --acc-line: rgba(43, 92, 240, 0.38);
+  --acc-1: #3d7dff;
+  --acc-2: #1f47dc;
 }
 
 /* ---- Names the component rules below use ---- */
@@ -253,14 +265,31 @@
   --border: var(--line);
   --accent: var(--acc-ink);
   --accent-text: var(--on-acc);
-  --fill-1: var(--acc);
+  --fill-1: var(--acc-1);
   /* Small tags with white text on the accent (chips, leaderboard tabs, number dots). Same as the
-     accent, except light 简约 珊瑚橙, whose #d38a6c is too pale under white text (2.76:1), so tags
-     use a deeper coral (about 4.4:1) while buttons and the rest keep the original (Ke Li 2026-11-19). */
+     accent, except where the accent is too pale under small white text on a light page: there tags
+     use a deeper tone while buttons and the rest keep the accent (Ke Li 2026-11-19, for 珊瑚). */
   --acc-tag: var(--acc);
   --fill-2: var(--acc-2);
+  /* The accent as a block under white text (a poster's head, the podium's first step). */
+  --acc-block: var(--acc);
 }
 
-html:not([data-mode="dark"]):not([data-style="aurora"]):is([data-accent="coral"], :not([data-accent])) {
+/* 夜场 and 荧光 on a dark page: the accent is the shuttle's yellow-green, which white text can't sit on. */
+html[data-mode="dark"]:is([data-accent="night"], [data-accent="volt"], :not([data-accent])) {
+  --acc-block: var(--acc-1);
+  --acc-block-2: var(--acc-2);
+}
+
+html[data-accent="coral"]:not([data-mode="dark"]) {
   --acc-tag: #b4633f;
+}
+html[data-accent="flame"]:not([data-mode="dark"]) {
+  --acc-tag: #d8410f;
+}
+html[data-accent="green"]:not([data-mode="dark"]) {
+  --acc-tag: #0a8a59;
+}
+html[data-accent="teal"]:not([data-mode="dark"]) {
+  --acc-tag: #0c868b;
 }

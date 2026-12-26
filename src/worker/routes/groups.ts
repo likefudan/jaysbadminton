@@ -11,7 +11,7 @@ import { MAINTAINER_CONTACT } from "../../shared/contact";
 import { groupNo } from "../../shared/groupNumber";
 import { spentOn } from "../../shared/figures";
 import { isGroupColor } from "../../shared/groupColors";
-import { isTheme, type ThemeId } from "../../shared/themes";
+import { isTheme, LEGACY_THEMES, normalizeTheme, type ThemeId } from "../../shared/themes";
 import { aiChoicesIn, aiMenu } from "../ai";
 import {
   type Account,
@@ -451,12 +451,14 @@ groupRoutes.post("/look", async (c) => {
   const { db, account } = await who(c);
   const body = await readJson(c.req.raw);
   const mode = body.mode === "light" || body.mode === "dark" ? body.mode : "auto";
-  if (body.theme !== null && !isTheme(body.theme)) throw badRequest("没有这个外观");
+  // A page loaded before the eight schemes still sends a look of its day: kept as its nearest.
+  const theme = typeof body.theme === "string" && body.theme in LEGACY_THEMES ? normalizeTheme(body.theme) : body.theme;
+  if (theme !== null && !isTheme(theme)) throw badRequest("没有这个外观");
   const at = typeof body.at === "number" && Number.isFinite(body.at) ? Math.min(body.at, Date.now()) : Date.now();
   const kept = await lookOf(db, account.id);
   // An older pick, sent late by another phone, changes nothing.
   if (kept && kept.at > at) return c.json({ look: kept });
-  const look: Look = { theme: body.theme, mode, at };
+  const look: Look = { theme, mode, at };
   await db.prepare("UPDATE accounts SET look = ? WHERE id = ?").bind(JSON.stringify(look), account.id).run();
   return c.json({ look });
 });

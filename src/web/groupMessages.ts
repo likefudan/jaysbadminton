@@ -744,9 +744,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "新活動、帳單出來時通知你，可以選接收哪些群的",
     en: "New events and your bills, from the groups you choose",
   },
-  "风格、强调色、深浅色，Rally 和每个群都一样": {
-    tw: "風格、強調色、深淺色，Rally 和每個群都一樣",
-    en: "Style, accent and light or dark: the same in Rally and every group",
+  "配色、深浅色，Rally 和每个群都一样": {
+    tw: "配色、深淺色，Rally 和每個群都一樣",
+    en: "Colours and light or dark: the same in Rally and every group",
   },
   账号: { tw: "帳號", en: "Account" },
   "点「加群」填群号，或者扫群的二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。": {

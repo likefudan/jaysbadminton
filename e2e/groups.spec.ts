@@ -455,7 +455,7 @@ test("beside Rally a sign-in that ran out goes through Rally once, and asks only
   page,
 }) => {
   await page.route("**/api/public/site", (r) =>
-    r.fulfill({ json: { title: "Rally约球", theme: "minimal-coral", groups: true, rally: true } }),
+    r.fulfill({ json: { title: "Rally约球", theme: "court-coral", groups: true, rally: true } }),
   );
   await page.route("**/api/groups", (r) =>
     r.fulfill({ status: 401, json: { error: { code: "login_required", message: "请先用 Google 登录" } } }),
@@ -732,20 +732,20 @@ test("外观 chosen on Rally's page is the look of 管理 and of every group", a
   await serve(page, null, true);
   await page.goto("/groups/looks");
   await expect(page.getByRole("button", { name: "我的", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "海蓝" }).click();
+  await page.getByRole("radio", { name: "电光蓝" }).click();
   await page.getByRole("button", { name: "深色" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-accent", "ocean");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
   // Kept once for the whole website, not per group.
   expect(await page.evaluate(() => [localStorage.getItem("my-theme"), localStorage.getItem("my-mode")])).toEqual([
-    "minimal-ocean",
+    "court-blue",
     "dark",
   ]);
   // The groups' own top bar and tab bar, on every page that is Rally's.
   await page.goto("/groups/join");
   await expect(page.locator("header.topbar .brand-name")).toHaveText("Rally约球");
   await expect(page.locator("nav.app-tabs a")).toHaveText(["群组", "活动", "我的", "管理"]);
-  await expect(page.locator("html")).toHaveAttribute("data-accent", "ocean");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
 });
 
 test("我的 › 群的颜色: one's own colour for a group shows at once and is kept with the account", async ({ page }) => {
@@ -857,19 +857,19 @@ test("外观 goes with the account: the newer pick holds, here or on another pho
     if (r.request().method() === "POST") kept = r.request().postDataJSON();
     return r.fulfill({ json: { look: kept } });
   });
-  // A new phone: the look picked elsewhere arrives by itself.
+  // A new phone: the look picked elsewhere arrives by itself (one from before the eight schemes, as its nearest).
   await page.goto("/groups/looks");
-  await expect(page.locator("html")).toHaveAttribute("data-accent", "mint");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "teal");
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
   // A pick here goes to the account, with its time.
   await page.getByRole("button", { name: "浅色" }).click();
-  await expect.poll(() => kept).toMatchObject({ theme: "aurora-mint", mode: "light" });
+  await expect.poll(() => kept).toMatchObject({ theme: "court-teal", mode: "light" });
   expect(kept!.at).toBeGreaterThan(5);
   // An older one on the account doesn't take it back; this phone's is sent again instead.
   const mine = kept!.at;
-  kept = { theme: "minimal-coral", mode: "dark", at: 6 };
+  kept = { theme: "court-coral", mode: "dark", at: 6 };
   await page.reload();
-  await expect.poll(() => kept).toMatchObject({ theme: "aurora-mint", mode: "light", at: mine });
+  await expect.poll(() => kept).toMatchObject({ theme: "court-teal", mode: "light", at: mine });
   await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
 });
 
@@ -1229,7 +1229,7 @@ test("in the new look 群组 leads with the next event, and one group is drawn l
   await expect(page.getByText("群主须年满 18 岁。")).toBeVisible();
   // Opened as the visit's first page (a link in an email, a reload): 返回 is Rally's 我的, not a group's.
   await page.route("**/api/public/site", (r) =>
-    r.fulfill({ json: { title: "Rally约球", theme: "minimal-coral", groups: true, rally: true } }),
+    r.fulfill({ json: { title: "Rally约球", theme: "court-coral", groups: true, rally: true } }),
   );
   await page.reload();
   await expect(page.getByRole("heading", { name: "五、收款" })).toBeVisible();
@@ -1257,7 +1257,7 @@ test("whoever runs a group has its invitation under 我的 and 新建活动 on �
   await page.route("**/home.json", (r) => r.fulfill({ json: { groups } }));
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.route("**/g/jay/api/public/site", (r) =>
-    r.fulfill({ json: { title: "SBBC 羽毛球", theme: "minimal-ocean" } }),
+    r.fulfill({ json: { title: "SBBC 羽毛球", theme: "court-blue" } }),
   );
 
   // One group to run: 新建活动 goes straight to its form, also when nothing is coming.
@@ -1593,7 +1593,7 @@ test("refused twice of late, the form says from when one may apply again and sen
     ...application,
     status: "rejected",
     groupSlug: "sv-weekend",
-    theme: "minimal-forest",
+    theme: "court-green",
     approval: true,
     username: "Kevin",
   };

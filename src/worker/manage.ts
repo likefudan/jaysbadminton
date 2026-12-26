@@ -2,7 +2,7 @@ import type { AiPrices } from "../shared/ai";
 import { now } from "./db";
 import { type AiMonth, activityOf, type Figures, rising, spentOn } from "../shared/figures";
 import { toLocal } from "../shared/time";
-import { ICON_COLORS, normalizeTheme, themeById } from "../shared/themes";
+import { ICON_COLORS, normalizeSiteTheme, themeById } from "../shared/themes";
 import { type Account, allGroups, type Application, type Group, namedAs } from "./directory";
 import type { Env } from "./env";
 import { readyCount } from "./groupEnd";
@@ -179,7 +179,7 @@ export async function groupsNear(db: D1Database, place: string) {
 
 /** The colour a group goes by in Rally: its icon's if it moved from a website of its own, else its look's. */
 export const groupColor = (g: { theme: string; icon: string | null }) =>
-  ICON_COLORS[g.icon ?? ""] ?? themeById(normalizeTheme(g.theme)).swatch[0];
+  ICON_COLORS[g.icon ?? ""] ?? themeById(normalizeSiteTheme(g.theme)).swatch[0];
 
 /** The name an email signs in under, else the part before the @. */
 const NAMED = (email: string) =>

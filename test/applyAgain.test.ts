@@ -46,7 +46,7 @@ async function signIn(name: string) {
 const FORM = {
   groupName: "Try Again",
   slug: "try-again",
-  theme: "minimal-forest",
+  theme: "court-green",
   approval: false,
   username: "Ivy",
   place: "San Jose",
@@ -133,7 +133,7 @@ describe("accounts nobody uses", () => {
       account("new", ago(IDLE_DAYS - 1)),
       db
         .prepare(
-          "INSERT INTO groups (id, slug, number, name, theme, owner_id, created_at) VALUES ('g1', 'kept', 90, 'Kept', 'minimal-forest', 'owner', ?)",
+          "INSERT INTO groups (id, slug, number, name, theme, owner_id, created_at) VALUES ('g1', 'kept', 90, 'Kept', 'court-green', 'owner', ?)",
         )
         .bind(old),
       db

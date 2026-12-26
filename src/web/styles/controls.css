@@ -129,12 +129,27 @@ html.bars-away .cq-bar {
   align-items: center;
   justify-content: center;
   font-size: 15px;
-  background: var(--acc-soft);
+  /* The app's icon in the chosen scheme's colours (themes.css); a site with its own icon colour
+     and the test site set their own tile and draw the shuttle in the lines' colour (profile.css). */
+  background: linear-gradient(135deg, var(--icon-a), var(--icon-b));
+  color: var(--icon-line);
+  --mark-ball: var(--icon-ball);
 }
-[data-style="aurora"] .logo {
-  border-radius: 9px;
-  background: linear-gradient(135deg, rgb(var(--a1)), rgb(var(--a2)));
-  box-shadow: 0 4px 14px rgba(var(--a1), 0.4);
+/* On a dark page a black tile would melt into it. */
+[data-mode="dark"] .logo {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+/* The app's mark (CourtMark.tsx) fills the tile that holds it. */
+.court-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The mark runs off its tile on purpose; it is cut to the tile's corners here, as overflow: hidden
+     on the tile would move the baseline of the bar's first line. */
+  border-radius: inherit;
+}
+.court-mark-ball {
+  fill: var(--mark-ball, currentColor);
 }
 .hero {
   padding: 22px 2px 18px;

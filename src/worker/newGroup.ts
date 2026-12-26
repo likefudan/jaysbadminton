@@ -1,5 +1,5 @@
 import { checkPassword as checkPasswordRule } from "../shared/rules";
-import { isTheme, normalizeTheme } from "../shared/themes";
+import { isTheme, normalizeSiteTheme } from "../shared/themes";
 import { issueAdminToken, OWNER_PIN, setPassword, syncEnvPassword, takePassword } from "./auth";
 import { APPLE_PREFIX } from "./appleTokens";
 import { getSettings, now, setSetting } from "./db";
@@ -179,7 +179,7 @@ export async function noteGroup(site: Env, env: Env): Promise<void> {
     role: GroupMember["role"];
   }>();
   const s = await getSettings(env.DB, ["site_title", "theme", "directory_noted"]);
-  const now = { name: s.site_title || env.SITE_NAME || "", theme: normalizeTheme(s.theme), members: results };
+  const now = { name: s.site_title || env.SITE_NAME || "", theme: normalizeSiteTheme(s.theme), members: results };
   // `v`: what the directory is told changed (an Apple ID bound here is a way in, not an account), so
   // every group tells it once more.
   const digest = await sha256(JSON.stringify({ ...now, v: 2 }));
@@ -240,7 +240,7 @@ export async function adoptGroup(
           `INSERT INTO groups (id, slug, number, name, theme, owner_id, created_at)
            VALUES (?, ?, (SELECT number FROM group_numbers WHERE group_id = ?), ?, ?, NULL, ?)`,
         )
-        .bind(is.id, is.slug, is.id, s.site_title || is.name, normalizeTheme(s.theme), at),
+        .bind(is.id, is.slug, is.id, s.site_title || is.name, normalizeSiteTheme(s.theme), at),
     ]);
     await noteGroup(site, env);
     const { members } = (await db

@@ -2,7 +2,8 @@ import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { useEffect } from "preact/hooks";
 import { GROUPS_ICON, ICONS, TabBar, type TabItem } from "../AppTabs";
-import { BridgeMark, TopBar } from "../components";
+import { TopBar } from "../components";
+import { CourtMark } from "../CourtMark";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tm } from "../lang";
 import { LangSwitch } from "../LangSwitch";
@@ -146,7 +147,7 @@ export function Screen(props: {
           ) : (
             <a class="rl-brand" href={RALLY.groups}>
               <span class={test ? "logo logo-staging" : "logo"}>
-                <BridgeMark />
+                <CourtMark />
               </span>
               <span>{t("Rally约球")}</span>
             </a>

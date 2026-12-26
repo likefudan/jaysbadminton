@@ -142,7 +142,8 @@
   padding: 20px;
   border-radius: 26px;
   background:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)), linear-gradient(var(--acc), var(--acc));
+    linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)),
+    linear-gradient(var(--acc-block), var(--acc-block));
   color: #fff;
 }
 .fg-hero b {

@@ -23,7 +23,7 @@
   position: relative;
   padding: 16px;
   border-radius: 20px;
-  background: linear-gradient(160deg, var(--acc), var(--acc-ink));
+  background: linear-gradient(160deg, var(--acc-block), var(--acc-block-2, var(--acc-ink)));
   color: #fff;
   box-shadow: var(--shadow);
 }

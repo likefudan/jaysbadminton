@@ -630,8 +630,9 @@ p.center a {
   white-space: nowrap;
 }
 
-/* Staging keeps the same bridge geometry and dimensions, in a distinct violet palette. */
+/* The test site keeps the same mark, in a violet of its own so nobody takes it for the real one. */
 .logo.logo-staging {
+  --mark-ball: currentColor;
   color: #7052b5;
   background: #eee8fc;
 }
@@ -641,6 +642,7 @@ p.center a {
 }
 /* An extra site with blue icons (sites.json "icon": "blue"): the top-bar logo matches them. */
 .logo.logo-blue {
+  --mark-ball: currentColor;
   color: #3f74b8;
   background: #e3edfa;
 }
@@ -656,6 +658,7 @@ p.center a {
 
 /* An extra site with green icons (sites.json "icon": "green"). */
 .logo.logo-green {
+  --mark-ball: currentColor;
   color: #2f8a52;
   background: #e2f4e8;
 }
@@ -672,6 +675,7 @@ p.center a {
 /* An extra site with muted purple icons (sites.json "icon": "purple"); deliberately greyer and redder than
    staging's blue-violet so the two never look alike. */
 .logo.logo-purple {
+  --mark-ball: currentColor;
   color: #84598a;
   background: #f2eaf3;
 }

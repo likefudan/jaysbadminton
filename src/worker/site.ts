@@ -9,7 +9,7 @@ import {
 } from "../shared/rules";
 import { getSettings } from "./db";
 import type { Env } from "./env";
-import { normalizeTheme, type ThemeId } from "../shared/themes";
+import { normalizeSiteTheme, type ThemeId } from "../shared/themes";
 
 export const DEFAULT_SITE_TITLE = "Jay's 羽毛球";
 export const SITE_TITLE_MAX = 30;
@@ -35,7 +35,7 @@ export async function appNames(env: Env): Promise<{ names: AppNames; title: stri
 
 export async function siteTheme(env: Env): Promise<ThemeId> {
   const s = await getSettings(env.DB, ["theme"]);
-  return normalizeTheme(s.theme); // a pre-2026 palette name maps to its nearest new look
+  return normalizeSiteTheme(s.theme); // an older look maps to its nearest scheme, the old default to today's
 }
 
 /** How see-through the app's floating tab bar is (设置 › 外观和公共页面). */

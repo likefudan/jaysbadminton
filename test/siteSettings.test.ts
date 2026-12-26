@@ -53,9 +53,7 @@ beforeEach(async () => {
   for (const slug of ["north", "south"]) {
     const a = await accountFor(db, { provider: "google", sub: `owner-${slug}`, email: `${slug}@x.co`, name: slug });
     await decide(db, (await apply(db, a.id, { groupName: slug, place: "x", size: "10-30", intro: "x" })).id, true, "b");
-    made.push(
-      await groupEnv(withStore(site), await createGroup(db, a.id, { name: slug, slug, theme: "minimal-coral" })),
-    );
+    made.push(await groupEnv(withStore(site), await createGroup(db, a.id, { name: slug, slug, theme: "court-coral" })));
   }
   [north, south] = made as [Env, Env];
 });

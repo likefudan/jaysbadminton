@@ -43,7 +43,7 @@ html.no-zoom body {
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--acc-tag, var(--acc));
-  color: #ffffff;
+  color: var(--on-acc);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -97,6 +97,8 @@ html.no-zoom body {
 /* The group's name as the way to one's other groups and to Rally (GroupSwitch.tsx, Ke Li 2026-12-24). */
 .group-switch {
   position: relative;
+  /* Flex, so the button is as tall as itself: on a text line its height followed the mark's baseline. */
+  display: flex;
   min-width: 0;
 }
 .brand-switch {
@@ -164,7 +166,7 @@ html.no-zoom body {
   height: 36px;
   border-radius: 50%;
   background: var(--acc);
-  color: #fff;
+  color: var(--on-acc);
   font-weight: 700;
 }
 .group-menu-face.plain {

@@ -1,3 +1,4 @@
+import { courtMarkSvg } from "../../src/shared/courtMark";
 import { LANGS, type Lang, MESSAGES, tr } from "./i18n";
 import { TAG } from "./logic";
 import { MAX_NOTE, type Role, type User } from "./users";
@@ -49,8 +50,8 @@ function langSwitch(lang: Lang): string {
   return `<details class="lang-switch"><summary class="lang-btn" aria-label="${esc(tr(lang, "语言：{name}", { name: now.name }))}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><text x="1" y="13" font-size="12" font-weight="600">文</text><text x="12.5" y="21.5" font-size="12" font-weight="700">A</text></svg></summary><div class="lang-menu" role="menu">${items}</div></details>`;
 }
 
-/** The groups' sites' mark (src/web/components.tsx BridgeMark): the bridge and a shuttlecock. */
-export const MARK = `<svg viewBox="0 0 512 512" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M0 300 Q70 210 132 120 Q256 420 380 120 Q442 210 512 300" fill="none" stroke="currentColor" stroke-width="30" stroke-linejoin="round"/><path d="M99 92L119 92L110 470L90 470ZM165 92L145 92L154 470L174 470Z"/><path d="M347 92L367 92L358 470L338 470ZM413 92L393 92L402 470L422 470Z"/><rect x="99" y="92" width="66" height="20"/><rect x="98" y="141" width="68" height="14"/><rect x="97" y="194" width="71" height="14"/><rect x="95" y="255" width="73" height="14"/><rect x="103" y="74" width="12" height="20"/><rect x="149" y="74" width="12" height="20"/><rect x="347" y="92" width="66" height="20"/><rect x="346" y="141" width="68" height="14"/><rect x="345" y="194" width="71" height="14"/><rect x="343" y="255" width="73" height="14"/><rect x="351" y="74" width="12" height="20"/><rect x="397" y="74" width="12" height="20"/><rect x="0" y="356" width="512" height="34"/><g transform="translate(256 140) scale(.82)"><path d="M-26 22 L-66 -78 Q-50 -94 -33 -80 Q-16 -96 0 -82 Q16 -96 33 -80 Q50 -94 66 -78 L26 22 Z"/><path d="M-30 30 H30 V40 A30 30 0 0 1 -30 40 Z"/></g></svg>`;
+/** The groups' sites' mark (src/web/CourtMark.tsx): a corner of the court and a shuttle. */
+export const MARK = `<svg class="court-mark" viewBox="0 0 512 512" aria-hidden="true">${courtMarkSvg("currentColor", "currentColor", "court-mark-ball")}</svg>`;
 
 /**
  * Every page's frame: the top bar (a way back, the title, 文A, 退出) around `body`. `title` and
@@ -129,7 +130,8 @@ body{margin:0;font-family:"Geist Variable",-apple-system,BlinkMacSystemFont,"SF 
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));min-height:55px;background:var(--topbar);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
 .top b{font-size:15px;font-weight:600}
 .lead{display:flex;align-items:center;gap:9px;min-width:0}.lead b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.logo{flex:none;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--hero);color:var(--ink)}
+.logo{flex:none;width:28px;height:28px;border-radius:8px;display:inline-flex;background:linear-gradient(135deg,#23262e,#0b0c10);color:#fff}
+.court-mark{display:block;width:100%;height:100%;border-radius:inherit}.court-mark-ball{fill:#c9f227}
 .backlink{color:var(--accent);text-decoration:none;font-size:15px;white-space:nowrap}
 .devlink{color:var(--muted);text-decoration:none;font-size:14px;white-space:nowrap}
 .card.ev{display:block;padding:0;overflow:hidden;border-radius:22px;color:inherit;text-decoration:none}

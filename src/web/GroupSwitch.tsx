@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { BASE } from "./base";
-import { BridgeMark } from "./components";
+import { CourtMark } from "./CourtMark";
 import { chosenLang, t } from "./i18n";
 import { appHome, capApp, enterAppGroup, openAppGroups } from "./native";
 import { groupsHref, toGroups } from "./AppTabs";
@@ -135,7 +135,7 @@ export function GroupSwitch(props: { name: string; logo?: string; pill?: boolean
           <i aria-hidden="true" />
         ) : (
           <span class={props.logo ?? "logo"}>
-            <BridgeMark />
+            <CourtMark />
           </span>
         )}
         <span class={props.pill ? undefined : "brand-name"}>{props.name}</span>

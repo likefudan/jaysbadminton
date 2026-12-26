@@ -25,7 +25,7 @@ const who = (name: string) => ({ provider: "google", sub: `sub-${name}`, email: 
 const account = (name: string) => accountFor(db, who(name));
 const BY = "boss@example.com";
 const FORM = { groupName: " Sunnyvale  周末羽毛球 ", place: "Sunnyvale", size: "10-30", intro: "每周六下午" };
-const GROUP = { name: "Sunnyvale 周末羽毛球", slug: "sv-weekend", theme: "minimal-coral" };
+const GROUP = { name: "Sunnyvale 周末羽毛球", slug: "sv-weekend", theme: "court-coral" };
 const approved = async (name: string) => {
   const a = await account(name);
   await decide(db, (await apply(db, a.id, FORM)).id, true, BY);
@@ -125,7 +125,7 @@ describe("the directory of all groups", () => {
     const now = (members: Partial<GroupMember>[]) =>
       noteMembers(db, g.id, {
         name: "新名字",
-        theme: "minimal-ocean",
+        theme: "court-blue",
         members: [{ ...who("kevin"), role: "owner", pending: 0 }, ...(members as GroupMember[])],
       });
     await now([{ ...who("lily"), role: "member", pending: 1 }]);
@@ -137,7 +137,7 @@ describe("the directory of all groups", () => {
     expect(await groupsOf(db, lily.id)).toMatchObject([{ role: "admin", pending: 0 }]);
     expect(await groupBySlug(db, "sv-weekend")).toMatchObject({
       name: "新名字",
-      theme: "minimal-ocean",
+      theme: "court-blue",
       owner_id: kevin.id,
     });
     await now([]);

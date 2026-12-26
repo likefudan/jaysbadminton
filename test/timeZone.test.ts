@@ -45,7 +45,7 @@ async function signIn(name: string) {
 const FORM = {
   groupName: "Taipei Smash",
   slug: "tz-taipei",
-  theme: "minimal-forest",
+  theme: "court-green",
   approval: false,
   username: "Erin",
   place: "Taipei",

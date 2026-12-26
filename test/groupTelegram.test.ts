@@ -36,7 +36,7 @@ beforeAll(async () => {
     await decide(db, (await apply(db, a.id, form)).id, true, "boss@x.co");
     groups[slug] = await groupEnv(
       site,
-      await createGroup(db, a.id, { name: `<${slug.slice(0, 9)}>`, slug, theme: "minimal-coral" }),
+      await createGroup(db, a.id, { name: `<${slug.slice(0, 9)}>`, slug, theme: "court-coral" }),
     );
   }
 });

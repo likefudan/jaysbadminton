@@ -11,7 +11,8 @@ import {
   MAX_AUTO_JOINS_PER_DAY,
   checkAutoJoinCap,
 } from "../../../../shared/rules";
-import { STYLES, type ThemeId } from "../../../../shared/themes";
+import type { ThemeId } from "../../../../shared/themes";
+import { SchemePicker } from "../../../Appearance";
 import { api } from "../../../api";
 import { Card, Field, SettingRow, useAction } from "../../../components";
 import { OwnerSecret } from "../../AdminPin";
@@ -587,26 +588,8 @@ export function ThemeCard(props: { base: string }) {
   return (
     <>
       <h3 class="set-head">{t("默认外观")}</h3>
-      <section class="card set-list bare">
-        {STYLES.map((s) => (
-          <div key={s.id} class="set-item theme-line">
-            <span class="theme-label">{t(s.name)}</span>
-            {s.accents.map((x) => {
-              const id = `${s.id}-${x.id}` as ThemeId;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  title={t(x.name)}
-                  aria-label={`${t(s.name)} ${t(x.name)}`}
-                  class={id === a.site ? "swatch on" : "swatch"}
-                  style={{ background: `linear-gradient(135deg, ${x.swatch[0]}, ${x.swatch[1]})` }}
-                  onClick={() => choose(id)}
-                />
-              );
-            })}
-          </div>
-        ))}
+      <section class="card theme-card">
+        <SchemePicker value={a.site} onPick={choose} />
       </section>
       {a.mine && <p class="set-foot">{t("（你自己选了别的外观，所以这里换了你看不到变化。）")}</p>}
       {error && <p class="error">{error}</p>}

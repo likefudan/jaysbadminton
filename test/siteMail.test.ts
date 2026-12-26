@@ -61,7 +61,7 @@ async function signIn(name: string, lang?: string) {
 const FORM = {
   groupName: "Weekend Smash",
   slug: "mail-lang",
-  theme: "minimal-forest",
+  theme: "court-green",
   approval: false,
   username: "Erin",
   place: "Sunnyvale",
