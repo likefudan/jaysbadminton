@@ -314,11 +314,11 @@ test("beside the 总入口, the group's name opens the way to one's other groups
   await expect(bar.getByRole("link")).toHaveCount(0);
   expect((await bar.boundingBox())!.height).toBe(56);
   // The tabs are at the bottom in a browser too, as on Rally's own pages.
-  await expect(page.getByRole("navigation", { name: "主导航" }).getByRole("link")).toHaveText([
-    "活动",
-    "排行榜",
-    "我的",
-  ]);
+  // 群组 stays in them, first as in Rally (Ke Li 2026-12-25): the way to another group without the menu.
+  const tabs = page.getByRole("navigation", { name: "主导航" }).getByRole("link");
+  await expect(tabs).toHaveText(["群组", "活动", "排行榜", "我的"]);
+  await expect(tabs.first()).toHaveAttribute("href", new URL("/", page.url()).href);
+  await expect(tabs.first()).not.toHaveAttribute("aria-current");
   // The website is asked for the groups only once the menu opens.
   expect(asked).toBe(0);
   await name.click();
@@ -354,6 +354,13 @@ test("beside the 总入口, the group's name opens the way to one's other groups
   await page.goto(`${G}/me/profile`);
   const pill = page.locator("button.sp-group");
   await expect(pill).toHaveText("Sunnyvale 周末羽毛球");
+  // The new look's tabs begin with 群组 as well, and all of them are on a phone's screen.
+  const capsule = page.locator("nav.app-tabs.sp-tabs");
+  await expect(capsule.getByRole("link")).toHaveText(["群组", "活动", "排行榜", "我的"]);
+  await expect(capsule.getByRole("link", { name: "群组" })).toHaveAttribute("href", new URL("/", page.url()).href);
+  const strip = (await capsule.boundingBox())!;
+  expect(strip.x).toBeGreaterThanOrEqual(0);
+  expect(strip.x + strip.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await pill.click();
   await expect(rows).toHaveText([
     /Sunnyvale 周末羽毛球/,

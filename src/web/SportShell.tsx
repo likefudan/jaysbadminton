@@ -9,7 +9,7 @@ import { DeveloperSwitch } from "./DeveloperTools";
 import { SettingRow } from "./components";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { fmtDate, isAdminPath, t, tk, tx } from "./i18n";
-import { tabLabel } from "./AppTabs";
+import { GROUPS_ICON, groupsHref, groupsTab, tabLabel, toGroups } from "./AppTabs";
 import { type AppGroup, appGroups, buzz, capApp, enterAppGroup, openAppGroups, rememberAppGroupName } from "./native";
 import { SportSheet } from "./SportSheet";
 import { useStaleAt } from "./offline";
@@ -38,7 +38,7 @@ export interface PageProps {
   children: ComponentChildren;
 }
 
-type Tab = "events" | "boards" | "me" | "manage";
+type Tab = "groups" | "events" | "boards" | "me" | "manage";
 type Session = {
   signedIn: boolean;
   hasMember?: boolean;
@@ -48,13 +48,14 @@ type Session = {
   email?: string | null;
 };
 
-const HREF: Record<Tab, string> = {
+const HREF: Record<Exclude<Tab, "groups">, string> = {
   events: "/",
   boards: "/me/boards",
   me: "/me/profile",
   manage: "/admin/google",
 };
 const LABEL: Record<Tab, string> = {
+  groups: tk("群组"),
   events: tk("活动"),
   boards: tk("排行榜"),
   me: tk("我的"),
@@ -62,7 +63,7 @@ const LABEL: Record<Tab, string> = {
 };
 
 /** The tab a page belongs to: an event's page to 活动, the legal pages to 我的. */
-export function sportTabOf(path: string): Tab | null {
+export function sportTabOf(path: string): Exclude<Tab, "groups"> | null {
   if (isAdminPath(path)) return "manage";
   if (path === "/me/boards") return "boards";
   if (path === "/me/profile" || path === "/privacy" || path === "/terms" || path === "/owner-terms") return "me";
@@ -76,10 +77,13 @@ const isTop = (path: string) =>
 const SIGN_IN = /^\/(me|login|join|recover|m)(\/|$)/;
 
 function useSportTabs(session: Session | null): Tab[] | null {
+  const rally = useRally();
   if (!session?.signedIn) return null;
   const tabs: Tab[] = session.hasMember && !session.pending ? ["events", "boards", "me"] : [];
   if (session.role && session.role !== "member") tabs.push("manage");
-  return tabs.length > 1 ? tabs : null;
+  if (tabs.length < 2) return null;
+  // 群组 first, as in Rally's own bar: the way to one's other groups without the menu at the top left.
+  return groupsTab(rally) ? ["groups", ...tabs] : tabs;
 }
 
 // The page this visit began on: 返回 there has nothing behind it but what opened the site (in the
@@ -275,19 +279,21 @@ function Chevron(props: { d: string; size: number }) {
   );
 }
 
-/** 今天 · 活动 · 排行榜 · 我的, and 管理 for the Owner, admins and organizers: a dark capsule at the bottom. */
+/** 群组 (beside Rally) · 活动 · 排行榜 · 我的, and 管理 for the Owner, admins and organizers: a dark capsule at the bottom. */
 function SportTabs(props: { tabs: Tab[]; current: Tab | null }) {
   return (
     <nav class="app-tabs sp-tabs" aria-label={t("主导航")}>
       {props.tabs.map((k) => (
         <a
           key={k}
-          href={HREF[k]}
+          href={k === "groups" ? groupsHref() : HREF[k]}
+          rel={k === "groups" ? "external" : undefined}
           class={k === props.current ? "on" : ""}
           aria-current={k === props.current ? "page" : undefined}
-          onClick={() => {
+          onClick={(e) => {
             buzz();
-            if (k === props.current) window.scrollTo({ top: 0, behavior: "smooth" });
+            if (k === "groups") toGroups(e);
+            else if (k === props.current) window.scrollTo({ top: 0, behavior: "smooth" });
           }}
         >
           <svg
@@ -311,6 +317,7 @@ function SportTabs(props: { tabs: Tab[]; current: Tab | null }) {
 }
 
 const ICONS: Record<Tab, ComponentChildren> = {
+  groups: GROUPS_ICON,
   events: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="3" />

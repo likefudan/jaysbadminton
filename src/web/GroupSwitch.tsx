@@ -3,6 +3,7 @@ import { BASE } from "./base";
 import { BridgeMark } from "./components";
 import { chosenLang, t } from "./i18n";
 import { appHome, capApp, enterAppGroup, openAppGroups } from "./native";
+import { groupsHref, toGroups } from "./AppTabs";
 import { useRally } from "./site";
 
 /** A group as Rally lists it (ops /home.json, or this website's /api/groups/home). */
@@ -183,18 +184,7 @@ export function GroupSwitch(props: { name: string; logo?: string; pill?: boolean
             })
           )}
           <hr />
-          <a
-            role="menuitem"
-            class="group-menu-row"
-            href={`${location.origin}/`}
-            rel="external"
-            onClick={(e) => {
-              if (!app) return;
-              // Rally's pages in the app, signed in by the app's first page.
-              e.preventDefault();
-              openAppGroups();
-            }}
-          >
+          <a role="menuitem" class="group-menu-row" href={groupsHref()} rel="external" onClick={toGroups}>
             <span class="group-menu-face plain">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                 <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2" />

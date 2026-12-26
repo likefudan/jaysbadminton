@@ -6,8 +6,23 @@ import { useRally } from "./site";
 import { useEffect } from "preact/hooks";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { currentLang, isAdminPath, t, tk } from "./i18n";
+import { capApp, openAppGroups } from "./native";
 
-type Tab = "events" | "boards" | "me" | "manage";
+type Tab = "groups" | "events" | "boards" | "me" | "manage";
+
+/**
+ * Rally's 群组, from a page of a group: the 总入口's own address, which is another page load (and in
+ * the app its first page, which signs in there). The tab below and the last row of the group's menu
+ * (GroupSwitch.tsx) both lead here.
+ */
+export const groupsHref = () => `${location.origin}/`;
+export function toGroups(e: Event) {
+  if (!capApp()) return;
+  e.preventDefault();
+  openAppGroups();
+}
+/** Whether a group's tab bar begins with 群组: beside the 总入口, where one's other groups are. */
+export const groupsTab = (rally: boolean) => rally && !!BASE;
 
 type Session = { signedIn: boolean; hasMember?: boolean; pending?: boolean; role?: string };
 
@@ -25,7 +40,9 @@ export function useAppTabs(): Tab[] | null {
   const s = session.data;
   const tabs: Tab[] = s.hasMember && !s.pending ? ["events", "boards", "me"] : [];
   if (s.role && s.role !== "member") tabs.push("manage");
-  return tabs.length > 1 ? tabs : null;
+  if (tabs.length < 2) return null;
+  // 群组 stays in the bar inside a group (Ke Li 2026-12-25: 「下方导航栏始终保留“群组”这一栏」), first as in Rally.
+  return groupsTab(rally) ? ["groups", ...tabs] : tabs;
 }
 
 /** The tab a page belongs to: an event's page to 活动, the legal pages to 我的. */
@@ -37,8 +54,19 @@ export function tabOf(path: string): Tab | null {
   return null;
 }
 
-const HREF: Record<Tab, string> = { events: "/me", boards: "/me/boards", me: "/me/profile", manage: "/admin/google" };
-const LABEL: Record<Tab, string> = { events: tk("活动"), boards: tk("排行榜"), me: tk("我的"), manage: tk("管理") };
+const HREF: Record<Exclude<Tab, "groups">, string> = {
+  events: "/me",
+  boards: "/me/boards",
+  me: "/me/profile",
+  manage: "/admin/google",
+};
+const LABEL: Record<Tab, string> = {
+  groups: tk("群组"),
+  events: tk("活动"),
+  boards: tk("排行榜"),
+  me: tk("我的"),
+  manage: tk("管理"),
+};
 
 /**
  * A tab's label. In English 排行榜 is "Ranks" here: "Leaderboard" is twice as long as the other labels
@@ -61,10 +89,11 @@ export function AppTabs(props: { tabs: Tab[] }) {
     <TabBar
       items={props.tabs.map((k) => ({
         key: k,
-        href: HREF[k],
+        href: k === "groups" ? groupsHref() : HREF[k],
         label: tabLabel(k, LABEL[k]),
         icon: ICONS[k],
         on: k === current,
+        ...(k === "groups" ? { away: toGroups } : {}),
       }))}
     />
   );
@@ -79,6 +108,8 @@ export interface TabItem {
   on: boolean;
   /** A red count on the tab (Rally's 管理). */
   count?: number;
+  /** A tab that leaves this web app (a group's 群组): a page load, which the app may take over. */
+  away?: (e: Event) => void;
 }
 /**
  * The bar itself: a group's tabs and Rally's (pages/RallyLook.tsx) are this one component, so that the
@@ -93,7 +124,8 @@ export function TabBar(props: { items: TabItem[] }) {
           href={i.href}
           class={i.on ? "on" : ""}
           aria-current={i.on ? "page" : undefined}
-          onClick={() => i.on && window.scrollTo({ top: 0, behavior: "smooth" })}
+          rel={i.away ? "external" : undefined}
+          onClick={(e) => (i.away ? i.away(e) : i.on && window.scrollTo({ top: 0, behavior: "smooth" }))}
         >
           <TabIcon>{i.icon}</TabIcon>
           <span>{i.label}</span>
@@ -122,7 +154,7 @@ function TabIcon(props: { children: ComponentChildren }) {
   );
 }
 
-/** Rally's 我的群, which a group has no tab for. */
+/** 群组: Rally's first tab, and a group's way back to it. */
 export const GROUPS_ICON = (
   <>
     <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2" />
@@ -132,6 +164,7 @@ export const GROUPS_ICON = (
   </>
 );
 export const ICONS: Record<Tab, ComponentChildren> = {
+  groups: GROUPS_ICON,
   events: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
