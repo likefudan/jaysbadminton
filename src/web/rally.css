@@ -932,21 +932,7 @@ button.hub-choice {
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
 }
-.rs-join {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 56px;
-  margin-top: 14px;
-  border: 2px dashed var(--line);
-  border-radius: var(--r-xl);
-  color: var(--acc-ink);
-  font-size: var(--fs-sub);
-  font-weight: 700;
-  text-decoration: none;
-}
-html.sport :is(.rs-row, .rs-join):active {
+html.sport .rs-row:active {
   opacity: 0.75;
 }
 /* Over the pages' own rule for links (the top of this file). */
@@ -954,7 +940,6 @@ html.sport :is(.rs-row, .rs-join):active {
   color: #ffffff;
 }
 .rl-sp a.rs-all,
-.rl-sp a.rs-join,
 .rl-sp .rs-sec a,
 .rl-sp a.rs-mng,
 .rl-sp .sp-top a.sp-cir {

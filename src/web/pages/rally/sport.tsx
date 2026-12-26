@@ -17,16 +17,13 @@ import {
   weekday,
 } from "./common";
 import { useState } from "preact/hooks";
-import { useApi } from "../../hooks";
-import { chosenLang, t } from "../../lang";
-import { capApp } from "../../native";
+import { t } from "../../lang";
 import { InstallPrompt } from "../../Install";
 import { SitePushPrompt } from "../../Push";
 import { Carousel } from "../../Carousel";
 import { useEventCards } from "../../eventCards";
-import { weekStreak } from "../../../shared/streak";
 import { Screen, type TabsAt, Wait } from "../RallyLook";
-import { Arrow, CourtLines, Stat, Tick } from "../Today";
+import { Arrow, CourtLines, Tick } from "../Today";
 
 /** The device's own day, as the events' dates are written. */
 export const todayIs = () => {
@@ -188,40 +185,6 @@ export function EventCard({ g, e, today, poster }: Coming & { today: string; pos
   );
 }
 
-/** With one group only, its own figures, as its 今天 has them: Rally is then that group's app. */
-export function OwnFigures({ g, today }: { g: HomeGroup; today: string }) {
-  const local = g.home.startsWith(`${location.origin}/`) || g.home.startsWith("/");
-  const [res] = useApi<{ activity: { date: string; status: string }[] }>(
-    local && !capApp() ? at(g, "/api/m/session/profile") : "",
-  );
-  if (res.state !== "ok") return null;
-  const came = res.data.activity.filter((a) => a.status === "done").map((a) => a.date);
-  return (
-    <div class="sp-trio">
-      <Stat
-        value={came.filter((d) => d.slice(0, 7) === today.slice(0, 7)).length}
-        unit={t("次")}
-        label={t("本月出勤")}
-        icon={<path d="M5 12.5l4.5 4.5L19 7.5" />}
-      />
-      <Stat
-        value={weekStreak(came, today)}
-        unit={t("周")}
-        label={t("连续出勤")}
-        icon={
-          <path d="M12 3c1 3.5 4.5 5 4.5 9.2A4.5 4.5 0 0 1 12 17a4.500 4.500 0 0 1-4.500-4.800c0-1.700.8-2.700 1.700-3.700.3 1.300 1 2 1.800 2.200C10.500 8 11 5.500 12 3zM7.500 20.500h9" />
-        }
-      />
-      <Stat
-        value={came.filter((d) => d.slice(0, 4) === today.slice(0, 4)).length}
-        unit={t("次")}
-        label={t("今年出勤")}
-        icon={<path d="M5 20V11M12 20V4M19 20v-6" />}
-      />
-    </div>
-  );
-}
-
 /**
  * What is owed, in one card at the top of 群组 (12/25): the total and 去付款. One group's bill goes
  * straight to that group; with more, the card opens to a line a group.
@@ -275,19 +238,15 @@ export function Owing(props: { bills: HomeGroup[] }) {
 /**
  * 群组 in the new look. The coming events of every group are large cards to swipe through, the soonest
  * first (Ke Li 2026-12-26: 「我只能看到一个活动，但是有可能有很多活动」); beyond six they are in 活动.
- * With one group the page is that group's: its name as the title and its figures.
- * With more, the groups are a list, today's and the ones opened lately first.
+ * The groups are a list, today's and the ones opened lately first; with one group the page is
+ * the same (Ke Li 2026-12-26: 「一个群跟多个群得完全一样」).
  */
 export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   const today = todayIs();
   const groups = found.state === "ok" ? found.data.groups : [];
-  const only = groups.length === 1 && !groups[0]!.member.pending ? groups[0]! : null;
-  const date = new Intl.DateTimeFormat(chosenLang(), { month: "long", day: "numeric", weekday: "short" }).format(
-    new Date(),
-  );
   return (
-    <Screen title={t("群组")} heading={only ? named(only.name) : undefined} eyebrow={date} tabs={props.tabs} bare>
+    <Screen title={t("群组")} tabs={props.tabs} bare>
       <InstallPrompt rally />
       <SitePushPrompt />
       <Wait result={found}>
@@ -304,24 +263,7 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
             <>
               <Owing bills={bills} />
               {coming.length > 0 && <Heroes coming={coming} today={today} />}
-              {only && (
-                <>
-                  <OwnFigures g={only} today={today} />
-                  {coming.length === 0 && (
-                    <section class="card">
-                      <p class="muted">{t("最近没有活动。")}</p>
-                    </section>
-                  )}
-                  <a class="rs-row rs-enter" href={at(only, "/me")} rel="external" onClick={enter(only)}>
-                    <span class="rs-x">
-                      <strong>{t("进入 {name}", { name: named(only.name) })}</strong>
-                      <small>{t("排行榜、我的数据、付款")}</small>
-                    </span>
-                    <Chevron />
-                  </a>
-                </>
-              )}
-              {!only && groups.length > 0 && (
+              {groups.length > 0 && (
                 <>
                   <h2 class="sp-sec rs-sec">
                     {t("群组")} · {groups.length}
@@ -368,15 +310,13 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                       );
                     })}
                   </div>
+                  <a class="rs-row rs-enter rs-add" href="/groups/join">
+                    <span class="rs-x">
+                      <strong>{t("加群")}</strong>
+                    </span>
+                    <Chevron />
+                  </a>
                 </>
-              )}
-              {!only && groups.length > 0 && (
-                <a class="rs-row rs-enter rs-add" href="/groups/join">
-                  <span class="rs-x">
-                    <strong>{t("加群")}</strong>
-                  </span>
-                  <Chevron />
-                </a>
               )}
               {groups.length === 0 && (
                 <section class="card">
@@ -390,12 +330,6 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                     {t("加群")}
                   </a>
                 </section>
-              )}
-              {only && (
-                <a class="rs-join" href="/groups/join">
-                  <span aria-hidden="true">＋</span>
-                  {t("加入别的群")}
-                </a>
               )}
             </>
           );
