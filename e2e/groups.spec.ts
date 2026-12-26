@@ -1183,22 +1183,22 @@ test("管理 › 健康 says what the check of all groups found, names the group
   expect(checks).toBe(1);
 });
 
-test("in the new look 群组 leads with the next event: one group reads as that group's own app", async ({ page }) => {
+test("in the new look 群组 leads with the next event, and one group is drawn like several", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
   );
   await page.goto("/groups");
-  // One group: its name is the page's heading, and its next event the poster.
-  await expect(page.getByRole("heading", { level: 1, name: "SBBC 羽毛球" })).toBeVisible();
+  // One group: the same page as with several, under Rally's own name, its next event the poster.
+  await expect(page.locator(".rs-sec")).toHaveText("群组 · 1");
   const poster = page.locator("a.sp-poster");
   await expect(poster).toHaveAttribute("href", "/g/jay/e/26-1228");
   await expect(poster).toContainText("19:00");
   await expect(poster).toContainText("Bay Badminton");
-  await expect(page.getByRole("link", { name: /进入 SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/me");
+  await expect(page.locator(".rs-g").getByRole("link", { name: "SBBC 羽毛球" })).toHaveAttribute("href", "/g/jay/me");
   await expect(page.getByRole("link", { name: /\$23\.92.*去付款/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "加入别的群" })).toHaveAttribute("href", "/groups/join");
+  await expect(page.getByRole("link", { name: "加群" })).toHaveAttribute("href", "/groups/join");
   // The tabs are the new look's, under the same names.
   const bar = page.locator("nav.app-tabs.sp-tabs");
   await expect(bar.getByRole("link")).toHaveText(["群组", "活动", "我的", "管理"]);
