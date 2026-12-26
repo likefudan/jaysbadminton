@@ -71,6 +71,13 @@ test("signed in, 群组 is Rally's own page, opened signed in", async ({ page })
   await expect(page).toHaveURL(/\/g\/sv-weekend\/me/);
 });
 
+test("a tab on a group's page opens that page of Rally's, and nothing but one of its tabs", async ({ page }) => {
+  await open(page, "?groups=1&page=%2Fboards", { "app-pass": "p" });
+  await expect(page).toHaveURL(/^https:\/\/badminton\.llmat\.dev\/groups\/boards#sso=a\.b\.c&n=\w+$/);
+  await open(page, `?groups=1&page=${encodeURIComponent("/../x")}`, { "app-pass": "p" });
+  await expect(page).toHaveURL(/^https:\/\/badminton\.llmat\.dev\/groups#sso=a\.b\.c&n=\w+$/);
+});
+
 test("not signed in, the app opens the website's page for signing in", async ({ page }) => {
   const entered = await open(page, "", {});
   await expect(page).toHaveURL(`${HUB}/groups`);

@@ -295,7 +295,9 @@
   const show = (auto, page) => home(auto, page).catch(offline);
   // A website from before 加群 was its own page there still asks for the app's.
   if (query.has("add")) return show(false, "/join");
-  if (query.has("groups")) return show(false);
+  // One of Rally's pages, asked for by a tab on a group's page (the site's AppTabs.tsx); else its first.
+  const tab = /^\/(events|boards|me|manage)$/.test(query.get("page") || "") ? query.get("page") : undefined;
+  if (query.has("groups")) return show(false, tab);
   // Opened by tapping a notification: its page (any group's), else the group open last time
   // (群组 when there is none).
   let tapped = null;

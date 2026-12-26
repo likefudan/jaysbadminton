@@ -857,6 +857,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   近期活动: { tw: "近期活動", en: "Upcoming events" },
   返回: { tw: "返回", en: "Back" },
+  "返回 {name}": { tw: "返回 {name}", en: "Back to {name}" },
   返回活动管理页面: { tw: "返回活動管理頁面", en: "Back to event admin" },
   还没有历史活动: { tw: "還沒有歷史活動", en: "No past events yet" },
   还没有报名过活动: { tw: "還沒有報名過活動", en: "No sign-ups yet" },

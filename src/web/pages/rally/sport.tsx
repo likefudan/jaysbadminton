@@ -8,13 +8,11 @@ import {
   type HomeEvent,
   type HomeGroup,
   type HomeMe,
-  ROLES,
   at,
   byTime,
   colourOf,
   elsewhere,
   enter,
-  initial,
   md,
   money,
   named,
@@ -113,32 +111,15 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
   );
 }
 
-/** How many events 群组 shows as large cards; the rest are behind the last card, in 活动. */
+/** How many events are large cards on top; every one is in the list below. */
 export const LARGE = 6;
 /** The coming events as large cards to swipe through, the soonest first. */
-export function Heroes({ coming, today, all = true }: { coming: Coming[]; today: string; all?: boolean }) {
-  // On 活动 itself every event is below, so there is no card leading to them.
-  const rest = all ? coming.length - LARGE : 0;
+export function Heroes({ coming, today }: { coming: Coming[]; today: string }) {
   return (
     <Carousel label={t("接下来的活动")}>
       {coming.slice(0, LARGE).map((c) => (
         <Hero key={c.g.home + c.e.code} {...c} today={today} />
       ))}
-      {rest > 0 && (
-        <a class="sp-poster rs-rest" href="/groups/events">
-          <CourtLines />
-          <span class="sp-poster-when">
-            +{rest}
-            <small>{t("场活动")}</small>
-          </span>
-          <span class="sp-poster-foot">
-            <span class="sp-go">
-              {t("全部活动")}
-              <Arrow />
-            </span>
-          </span>
-        </a>
-      )}
     </Carousel>
   );
 }
@@ -254,7 +235,7 @@ export function Owing(props: { bills: HomeGroup[] }) {
   );
 }
 
-/** Someone in no group yet: what to do, on 群组 and on 活动 alike. */
+/** Someone in no group yet: what to do. */
 function NoGroup({ me }: { me: HomeMe }) {
   return (
     <AppleFirstTime me={me}>
@@ -274,98 +255,6 @@ function NoGroup({ me }: { me: HomeMe }) {
 }
 
 /**
- * 群组 in the new look. The coming events of every group are large cards to swipe through, the soonest
- * first (Ke Li 2026-12-26: 「我只能看到一个活动，但是有可能有很多活动」); beyond six they are in 活动.
- * The groups are a list, today's and the ones opened lately first; with one group the page is
- * the same (Ke Li 2026-12-26: 「一个群跟多个群得完全一样」).
- */
-export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
-  const found = useGroups(props.me.rally);
-  const today = todayIs();
-  const groups = found.state === "ok" ? found.data.groups : [];
-  return (
-    <Screen title={t("群组")} tabs={props.tabs} bare>
-      <InstallPrompt rally />
-      <SitePushPrompt />
-      <Wait result={found}>
-        {({ groups }) => {
-          const coming = comingOf(groups);
-          const order = lately();
-          const rank = (g: HomeGroup) => {
-            const at = order.indexOf(new URL(g.home, location.origin).href.replace(/\/$/, ""));
-            return (g.events.some((e) => e.date === today) ? 0 : 1000) + (at < 0 ? 500 : at);
-          };
-          const listed = groups.map((g, i) => [g, rank(g), i] as const).sort((a, b) => a[1] - b[1] || a[2] - b[2]);
-          const bills = groups.filter((g) => g.member.unpaidCents > 0);
-          return (
-            <>
-              <Owing bills={bills} />
-              {coming.length > 0 && <Heroes coming={coming} today={today} />}
-              {groups.length > 0 && (
-                <>
-                  <h2 class="sp-sec rs-sec">
-                    {t("群组")} · {groups.length}
-                  </h2>
-                  <div class="sp-rows">
-                    {listed.map(([g]) => {
-                      const m = g.member;
-                      const next = m.pending ? undefined : [...g.events].sort(byTime)[0];
-                      const role = ROLES[m.role] ? t(ROLES[m.role]!) : "";
-                      return (
-                        <div key={g.home} class="rs-row rs-g" style={{ "--g": colourOf(g) }}>
-                          <span class="rs-face">{initial(named(g.name))}</span>
-                          <span class="rs-x">
-                            <a class="hub-go" href={at(g, "/me")} rel="external" onClick={enter(g)}>
-                              <strong>{named(g.name)}</strong>
-                            </a>
-                            <small>
-                              {m.pending
-                                ? t("已申请，等群主审核")
-                                : [
-                                    next
-                                      ? `${dayWord(next.date, today)} ${next.startTime}${elsewhere(next)}`
-                                      : t("最近没有活动"),
-                                    role,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                            </small>
-                          </span>
-                          {m.pending ? (
-                            <span class="rs-chip">{t("等待审核")}</span>
-                          ) : next?.signedUp ? (
-                            <span class="rs-chip ok">{t("已报名")}</span>
-                          ) : next?.status === "open" ? (
-                            <span class="rs-chip open">{t("报名中")}</span>
-                          ) : null}
-                          {role && !m.pending && (
-                            <a class="rs-chip rs-mng" href={at(g, "/admin/google")} rel="external">
-                              {t("管理")}
-                            </a>
-                          )}
-                          <Chevron />
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <a class="rs-row rs-enter rs-add" href="/groups/join">
-                    <span class="rs-x">
-                      <strong>{t("加群")}</strong>
-                    </span>
-                    <Chevron />
-                  </a>
-                </>
-              )}
-              {groups.length === 0 && <NoGroup me={props.me} />}
-            </>
-          );
-        }}
-      </Wait>
-    </Screen>
-  );
-}
-
-/**
  * 活动 in the new look: every group's events by day, a low card each (Ke Li 2026-12-26: 「不要用纯文本」).
  * It is the first page of the one bar (Ke Li 2026-12-26: 活动 / 排行榜 / 我的 / 管理), so what 群组 led with is
  * here too: what is owed, the soonest events as large cards to swipe, and one's numbers.
@@ -379,6 +268,9 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   const years = useYears(found.state === "ok" ? found.data.groups : []);
   return (
     <Screen title={t("活动")} tabs={props.tabs} bare>
+      {/* Rally is the app to add to a home screen, with every group in it (Ke Li 2026-12-24). */}
+      <InstallPrompt rally />
+      <SitePushPrompt />
       <Wait result={found}>
         {({ groups }) => {
           const coming = comingOf(groups);
@@ -387,7 +279,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
           const top = (
             <>
               <Owing bills={groups.filter((g) => g.member.unpaidCents > 0)} />
-              {coming.length > 0 && <Heroes coming={coming} today={today} all={false} />}
+              {coming.length > 0 && <Heroes coming={coming} today={today} />}
               <MyNumbers groups={groups} years={years} today={today} />
             </>
           );

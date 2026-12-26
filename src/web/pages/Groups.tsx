@@ -72,7 +72,7 @@ interface Home {
   applyAfter?: string | null;
   waiting: number;
 }
-const tabsOf = (me: Home, on: "groups" | "events" | "boards" | "me"): TabsAt => ({
+const tabsOf = (me: Home, on: "events" | "boards" | "me"): TabsAt => ({
   on,
   waiting: me.role || me.manages ? me.waiting : null,
 });
@@ -190,8 +190,8 @@ export function Groups(props: { page?: string }) {
         </div>
       </Screen>
     );
-  // Rally's own tabs (RallyHome.tsx): 我的群, 活动 and 我的.
-  const tab = props.page === "events" || props.page === "boards" || props.page === "me" ? props.page : "groups";
+  // Rally's own tabs (RallyHome.tsx): 活动, 排行榜 and 我的. /groups itself is 活动, the first of them.
+  const tab = props.page === "boards" || props.page === "me" ? props.page : "events";
   return <RallyHome page={tab} me={me} tabs={tabsOf(me, tab)} />;
 }
 
@@ -233,7 +233,7 @@ function Join(props: { me: Home }) {
       throw new Error(tk("这不是这里的群的二维码。请扫群主或群友分享的群二维码、活动二维码。"));
     });
   return (
-    <Screen title={t("加群")} back={["/groups", t("群组")]} tabs={tabsOf(props.me, "groups")}>
+    <Screen title={t("加群")} back={["/groups/me", t("我的")]} tabs={tabsOf(props.me, "me")}>
       <form onSubmit={find}>
         <div class="card">
           <Field label={t("群号")} value={name} onInput={(v) => setName(v.trim())} verbatim />

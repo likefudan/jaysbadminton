@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { useEffect } from "preact/hooks";
-import { GROUPS_ICON, ICONS, TabBar, type TabItem, tabLabel } from "../AppTabs";
+import { ICONS, TabBar, type TabItem, tabLabel, keepManages } from "../AppTabs";
 import { TopBar } from "../components";
 import { CourtMark } from "../CourtMark";
 import type { Loaded } from "../hooks";
@@ -29,13 +29,12 @@ let followed = false;
 
 /** The tab bar's: which tab this page is under, and what the others are for this person. */
 export interface TabsAt {
-  on: "groups" | "events" | "boards" | "me" | "manage";
+  on: "events" | "boards" | "me" | "manage";
   /** How much waits for them in 管理; null without that tab. */
   waiting: number | null;
 }
 /** Where Rally's tabs are: pages of this web app, so a tap switches without loading a page. */
 export const RALLY = {
-  groups: "/groups",
   events: "/groups/events",
   boards: "/groups/boards",
   me: "/groups/me",
@@ -51,8 +50,10 @@ function Tabs({ on, waiting }: TabsAt) {
     on: key === on,
     count,
   });
+  // The same four for everyone, whichever group is looked at (Ke Li 2026-12-26: no 群组 tab, nothing to "enter").
+  // Kept for a group's pages, whose bar is this one too (AppTabs.tsx rallyManages).
+  keepManages(waiting !== null);
   const items = [
-    item("groups", t("群组"), GROUPS_ICON),
     item("events", t("活动"), ICONS.events),
     // 排行榜 is a tab of Rally's own (Ke Li 2026-12-26): one bar for everyone, whichever group is looked at.
     item("boards", tabLabel("boards", tk("排行榜")), ICONS.boards),
@@ -153,7 +154,7 @@ export function Screen(props: {
               <span class="sp-top-title">{props.title}</span>
             </>
           ) : (
-            <a class="rl-brand" href={RALLY.groups}>
+            <a class="rl-brand" href={RALLY.events}>
               <span class={test ? "logo logo-staging" : "logo"}>
                 <CourtMark />
               </span>
@@ -184,7 +185,7 @@ export function Screen(props: {
   return (
     <div class={`page rl${props.tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}>
       {test && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}
-      <TopBar name={t("Rally约球")} logo={test ? "logo logo-staging" : "logo"} home={RALLY.groups}>
+      <TopBar name={t("Rally约球")} logo={test ? "logo logo-staging" : "logo"} home={RALLY.events}>
         <LangSwitch />
       </TopBar>
       <main>

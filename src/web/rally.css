@@ -1086,19 +1086,6 @@ img.hub-face {
     cursor: grab;
   }
 }
-/* The last card when there are more events than cards: how many, and the way to 活动. */
-.rl-sp a.rs-rest {
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  color: var(--text);
-}
-.rs-rest .sp-poster-when {
-  margin-top: 40px;
-}
-.rs-rest .sp-go {
-  background: var(--sp-inv);
-  color: var(--sp-inv-text);
-}
 /* 活动 (12/26): an event as a low card, in one of two ways (eventCards.ts). */
 .ec-list {
   display: grid;
