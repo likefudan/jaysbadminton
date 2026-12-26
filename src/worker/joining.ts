@@ -3,6 +3,7 @@ import { groupAudit } from "./audit";
 import { getSettings } from "./db";
 import type { Env } from "./env";
 import { assertPendingRoom, createMember, type MemberRow } from "./members";
+import { DEFAULT_INVITE_DAYS, isInviteDays } from "../shared/invite";
 import { DEFAULT_AUTO_JOINS_PER_DAY, checkAutoJoinCap } from "../shared/rules";
 import type { ApprovalEmailStatus } from "../shared/types";
 
@@ -18,6 +19,12 @@ export async function autoJoinEnabled(env: Env): Promise<boolean> {
 export async function autoJoinCap(env: Env): Promise<number> {
   const n = Number((await getSettings(env.DB, ["auto_join_cap"])).auto_join_cap);
   return checkAutoJoinCap(n) ? DEFAULT_AUTO_JOINS_PER_DAY : n;
+}
+
+/** 邀请码有效期 (高级设置): how many days after its own day one of the group's invite codes still works. */
+export async function inviteDays(env: Env): Promise<number> {
+  const n = Number((await getSettings(env.DB, ["invite_days"])).invite_days);
+  return isInviteDays(n) ? n : DEFAULT_INVITE_DAYS;
 }
 
 async function autoJoinNow(env: Env): Promise<boolean> {

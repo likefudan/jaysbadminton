@@ -58,8 +58,10 @@ import {
 } from "../push";
 import {
   appleSignInEnabled,
+  googleSession,
   googleSessionMember,
   MEMBER_COOKIE,
+  registerMember,
   nativeSignInEnabled,
   requireSameOrigin,
   switchSession,
@@ -94,6 +96,9 @@ import {
   wholeSite,
 } from "../manage";
 import { applyForGroup, approveGroup, makeGroup, noteGroup } from "../newGroup";
+import { groupByInvite, inviteOf, revokeInvites } from "../invites";
+import { autoJoinEnabled, inviteDays } from "../joining";
+import { typedInvite } from "../../shared/invite";
 import { decideRename, tellAsker, waitingRenames } from "../renames";
 import { tellFlagged } from "../siteAlerts";
 import { applicationMail, decisionMail, langOf, stoppedByMail, stoppedMail, toEach } from "../siteMail";
@@ -348,6 +353,72 @@ groupRoutes.get("/find", async (c) => {
     "Access-Control-Allow-Origin": "*",
     "Cache-Control": "no-store",
   });
+});
+
+/**
+ * 邀请 (Ke Li 2026-12-26: 「所有在群里面的人他都能够分享」): the group's invite code of today, for anyone
+ * in the group; the QR code is the join address with it. Its Owner and admins can have a new one now,
+ * or end every code given so far (invites.ts).
+ */
+async function inviting(c: C, slug: unknown) {
+  const me = await who(c);
+  const group = (await groupsOf(me.db, me.account.id)).find((g) => g.slug === slug && !g.pending && !g.suspended_at);
+  if (!group) throw new HttpError(403, "forbidden", "只有这个群的成员能邀请");
+  return { ...me, group, days: await inviteDays(await groupEnv(c.env, group)) };
+}
+const invitation = (group: { role: string }, invite: { code: string; endsOn: string }, days: number) => ({
+  ...invite,
+  days,
+  manages: group.role === "owner" || group.role === "admin",
+});
+groupRoutes.get("/invite", async (c) => {
+  const { db, group, days } = await inviting(c, c.req.query("group"));
+  return c.json(invitation(group, await inviteOf(db, group, days), days));
+});
+groupRoutes.post("/invite/:what{new|revoke}", async (c) => {
+  const { db, group, days, account } = await inviting(c, (await readJson(c.req.raw)).group);
+  if (group.role !== "owner" && group.role !== "admin")
+    throw new HttpError(403, "forbidden", "只有群主和管理员能更换邀请码");
+  const all = c.req.param("what") === "revoke";
+  if (all) await revokeInvites(db, group.id);
+  const invite = await inviteOf(db, group, days, true);
+  console.log(`invite codes of ${group.slug}: ${all ? "all ended" : "a new one"} by account ${account.id}`);
+  return c.json(invitation(group, invite, days));
+});
+
+/** The group an invite code leads to, as its join page shows it; one's own place in it, if any. */
+async function invited(c: C) {
+  const me = await who(c);
+  const body = await readJson(c.req.raw);
+  const code = typedInvite(str(body.code));
+  if (!code) throw badRequest("邀请码是 8 位字母和数字");
+  const group = await groupByInvite(me.db, me.account.id, code);
+  return { ...me, body, group, env: await groupEnv(c.env, group) };
+}
+groupRoutes.post("/invite/open", async (c) => {
+  const { db, account, group, env } = await invited(c);
+  const mine = (await groupsOf(db, account.id)).find((g) => g.id === group.id);
+  const members = await db
+    .prepare("SELECT COUNT(*) AS n FROM memberships WHERE group_id = ? AND pending = 0")
+    .bind(group.id)
+    .first<number>("n");
+  return c.json({
+    name: group.name,
+    color: groupColor(group),
+    members: members ?? 0,
+    // 入群不需要审核: the page says 加入, not 申请加入.
+    review: !(await autoJoinEnabled(env)),
+    mine: mine ? { slug: group.slug, pending: !!mine.pending } : null,
+  });
+});
+groupRoutes.post("/invite/join", async (c) => {
+  const session = await googleSession(c);
+  if (!session) throw new HttpError(401, "login_required", "请先用 Google 登录");
+  const { body, group, env } = await invited(c);
+  const { pending } = await registerMember(env, session, body);
+  // 群组 shows the group at once, waiting or joined.
+  await noteGroup(c.env, env);
+  return c.json({ slug: group.slug, name: group.name, pending });
 });
 
 /**

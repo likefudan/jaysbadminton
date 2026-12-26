@@ -41,6 +41,8 @@ export interface GeneralSettings {
   publicBoards: number;
   autoJoin: boolean;
   autoJoinCap: number;
+  /** 邀请码有效期: 1, 3 or 7 days. */
+  inviteDays: number;
   friendCap: number;
   pastEventDays: number;
   calorieReadDays: number;

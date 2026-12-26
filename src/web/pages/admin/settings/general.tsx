@@ -1,3 +1,4 @@
+import { INVITE_DAYS } from "../../../../shared/invite";
 import type { GeneralSettings } from "./common";
 import { useState } from "preact/hooks";
 import { SHORTCUT_NAME, SHORTCUT_URL_RE } from "../../../../shared/calories";
@@ -413,6 +414,34 @@ export function QueueDayCard(props: { base: string; initial: GeneralSettings }) 
           {t("一直显示")}
         </button>
       </div>
+      {error && <p class="error">{error}</p>}
+    </Card>
+  );
+}
+
+/**
+ * 邀请码有效期 (Ke Li 2026-12-26: 「群主可以在高级设置里面设置…时间限制是多少」): how long each day's
+ * invite code and QR code go on working. For the codes made from now on.
+ */
+export function InviteDaysCard(props: { base: string; initial: GeneralSettings }) {
+  const [days, setDays] = useState(props.initial.inviteDays);
+  const { busy, error, run } = useAction();
+  async function pick(n: number) {
+    const was = days;
+    setDays(n);
+    if (!(await run(() => api(`${props.base}/settings`, { inviteDays: n })))) setDays(was);
+  }
+  return (
+    <Card title={t("邀请码有效期")}>
+      <p class="muted small">{t("邀请码和二维码每天换一个新的。每个码出来以后还能用几天：")}</p>
+      <div class="seg" role="group" aria-label={t("邀请码有效期")}>
+        {INVITE_DAYS.map((n) => (
+          <button key={n} type="button" class={days === n ? "on" : ""} disabled={busy} onClick={() => pick(n)}>
+            {t("{n} 天", { n })}
+          </button>
+        ))}
+      </div>
+      <p class="muted small">{t("改了以后只影响新出的码，已经发出去的按原来的日期到期。")}</p>
       {error && <p class="error">{error}</p>}
     </Card>
   );

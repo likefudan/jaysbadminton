@@ -3,6 +3,18 @@
 // and then read over by hand. Kept apart from messages.ts only to keep each file a readable size.
 
 export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
+  邀请码有效期: {
+    tw: "邀請碼有效期",
+    en: "Invite code validity",
+  },
+  "邀请码和二维码每天换一个新的。每个码出来以后还能用几天：": {
+    tw: "邀請碼和 QR Code 每天換一個新的。每個碼出來以後還能用幾天：",
+    en: "The invite code and its QR code change every day. How many more days each one keeps working:",
+  },
+  "改了以后只影响新出的码，已经发出去的按原来的日期到期。": {
+    tw: "改了以後只影響新出的碼，已經發出去的按原來的日期到期。",
+    en: "This applies to new codes only; those already given out end on their original day.",
+  },
   "超过期限没结算的活动自动归档，不出账单。": {
     tw: "超過期限沒結算的活動自動歸檔，不出帳單。",
     en: "Events not settled by the deadline are archived, with no bills.",

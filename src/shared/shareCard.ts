@@ -17,6 +17,11 @@ export function siteCardText(origin: string, tr: Words = zh): CardText {
   return { heading: "", lines: [], hint: tr("扫码查看活动、报名"), url: `${origin}/` };
 }
 
+/** A group's invitation: its name is the card's own heading (the caller's `site`); the code and its last day. */
+export function inviteCardText(link: string, code: string, until: string, tr: Words = zh): CardText {
+  return { heading: "", lines: [code, until], hint: tr("扫码加入"), url: link };
+}
+
 export function eventCardText(
   origin: string,
   e: EventSummary,

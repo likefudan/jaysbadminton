@@ -42,9 +42,9 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這個 App 版本還不能這樣登入。",
     en: "This version of the app can't sign in this way yet.",
   },
-  "这台设备不能扫码，请直接填群号。": {
-    tw: "這台裝置不能掃碼，請直接填群號。",
-    en: "This device can't scan codes. Enter the group ID instead.",
+  "这台设备不能扫码，请直接填邀请码。": {
+    tw: "這台裝置不能掃碼，請直接填邀請碼。",
+    en: "This device can't scan codes. Enter the invite code instead.",
   },
   "登录没有完成，可以再试一次。": {
     tw: "登入沒有完成，可以再試一次。",

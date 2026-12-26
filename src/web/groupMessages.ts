@@ -2,6 +2,126 @@
 // texts other pages have too are in messages.ts. Keyed by the Simplified Chinese in the code.
 
 export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
+  以前的码照常用到各自的到期日: {
+    tw: "以前的碼照常用到各自的到期日",
+    en: "Earlier codes keep working until their own last day",
+  },
+  "你已加入「{name}」": {
+    tw: "你已加入「{name}」",
+    en: "You have joined {name}",
+  },
+  "你已经在这个群里了。": {
+    tw: "你已經在這個群裡了。",
+    en: "You are already in this group.",
+  },
+  "你的入群申请已经提交，请等待审核。": {
+    tw: "你的入群申請已經送出，請等待審核。",
+    en: "Your request to join has been sent and is waiting for approval.",
+  },
+  加入: {
+    tw: "加入",
+    en: "Join",
+  },
+  复制邀请: {
+    tw: "複製邀請",
+    en: "Copy invitation",
+  },
+  "对准邀请二维码或活动的二维码。": {
+    tw: "對準邀請 QR Code 或活動的 QR Code。",
+    en: "Point at an invitation's or an event's QR code.",
+  },
+  "已申请加入「{name}」": {
+    tw: "已申請加入「{name}」",
+    en: "You have asked to join {name}",
+  },
+  "扫群友给的邀请二维码，或者填邀请码。": {
+    tw: "掃群友給的邀請 QR Code，或者填邀請碼。",
+    en: "Scan the invitation QR code someone in the group gave you, or type the invite code.",
+  },
+  有人邀请你加入一个群: {
+    tw: "有人邀請你加入一個群",
+    en: "You are invited to join a group",
+  },
+  "有效期至 {date}": {
+    tw: "有效期至 {date}",
+    en: "Valid until {date}",
+  },
+  每天自动换新码: {
+    tw: "每天自動換新碼",
+    en: "a new code every day",
+  },
+  "点「加群」填群友给的邀请码，或者扫邀请二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。": {
+    tw: "點「加群」填群友給的邀請碼，或者掃邀請 QR Code。用這個帳號（{email}）加入以後，群和活動就會出現在這裡。",
+    en: "Tap Join a group to enter the invite code someone in the group gave you, or scan the invitation's QR code. Once you have joined with this account ({email}), the group and its events appear here.",
+  },
+  现在换一个新码: {
+    tw: "現在換一個新碼",
+    en: "Get a new code now",
+  },
+  "用不了相机。请在浏览器的设置里允许使用相机，或者直接填邀请码。": {
+    tw: "用不了相機。請在瀏覽器的設定裡允許使用相機，或者直接填邀請碼。",
+    en: "The camera can't be used. Allow it in the browser's settings, or type the invite code.",
+  },
+  "由群主或群友给你，8 位字母和数字，不分大小写": {
+    tw: "由群主或群友給你，8 位字母和數字，不分大小寫",
+    en: "Given to you by someone in the group: 8 letters and digits, in either case",
+  },
+  "登录或注册后就能加入，不用再扫一次。": {
+    tw: "登入或註冊後就能加入，不用再掃一次。",
+    en: "Sign in or sign up to join. You won't need to scan again.",
+  },
+  "群主审核通过后，你会收到通知。": {
+    tw: "群主審核通過後，你會收到通知。",
+    en: "You will be told once the group approves it.",
+  },
+  "群里的活动已经出现在「活动」里。": {
+    tw: "群裡的活動已經出現在「活動」裡。",
+    en: "The group's events now show under Events.",
+  },
+  "让以前发出去的邀请码和二维码全部失效？已经加入的人不受影响。": {
+    tw: "讓以前發出去的邀請碼和 QR Code 全部失效？已經加入的人不受影響。",
+    en: "End every invite code and QR code given out so far? People who have already joined are not affected.",
+  },
+  让所有旧码立刻失效: {
+    tw: "讓所有舊碼立刻失效",
+    en: "End all earlier codes now",
+  },
+  "这不是这里的二维码。请扫群友分享的邀请二维码、活动二维码。": {
+    tw: "這不是這裡的 QR Code。請掃群友分享的邀請 QR Code、活動 QR Code。",
+    en: "This isn't a QR code from here. Scan an invitation's or an event's code shared by someone in the group.",
+  },
+  "这个浏览器不能扫码，请直接填邀请码。": {
+    tw: "這個瀏覽器不能掃碼，請直接填邀請碼。",
+    en: "This browser can't scan codes. Type the invite code.",
+  },
+  "邀请你加入「{name}」": {
+    tw: "邀請你加入「{name}」",
+    en: "You are invited to join {name}",
+  },
+  邀请码: {
+    tw: "邀請碼",
+    en: "Invite code",
+  },
+  "邀请码传到外面去了就点这个；已经加入的人不受影响": {
+    tw: "邀請碼傳到外面去了就點這個；已經加入的人不受影響",
+    en: "Use this if a code got out; people who have already joined are not affected",
+  },
+  "邀请码是 8 位字母和数字": {
+    tw: "邀請碼是 8 位字母和數字",
+    en: "An invite code is 8 letters and digits",
+  },
+  "可以用。群的网址是 {address}。建好后不能再改。": {
+    tw: "可以用。群的網址是 {address}。建好後不能再改。",
+    en: "It's free. The group's address is {address}. It can't be changed later.",
+  },
+  "可以用，审核期间为你留着。群的网址是 {address}。建好后不能再改。": {
+    tw: "可以用，審核期間為你留著。群的網址是 {address}。建好後不能再改。",
+    en: "Available, and held for you during the review. The group's address is {address}. It can't be changed afterwards.",
+  },
+  扫码加入: {
+    tw: "掃碼加入",
+    en: "Scan to join",
+  },
   "登录以后，可以看到你在的群，也可以申请创建自己的群。": {
     tw: "登入以後，可以看到你在的群，也可以申請建立自己的群。",
     en: "Sign in to see your groups, or apply to start one of your own.",

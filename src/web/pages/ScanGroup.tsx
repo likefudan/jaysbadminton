@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { scannedGroup } from "../../shared/groupLink";
+import { scannedInvite } from "../../shared/invite";
 import { t } from "../lang";
 
 interface Detector {
@@ -32,7 +33,7 @@ async function reader(): Promise<(video: HTMLVideoElement) => Promise<string | n
  * 加群 by a group's QR code, in the page (Ke Li 2026-12-24): the phone's own camera app would open the
  * group in the browser, outside the web app on the home screen. The picture never leaves the phone.
  */
-export function ScanGroup(props: { onClose: () => void }) {
+export function ScanGroup(props: { onClose: () => void; onInvite: (code: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [problem, setProblem] = useState<string>();
   useEffect(() => {
@@ -43,23 +44,26 @@ export function ScanGroup(props: { onClose: () => void }) {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
       } catch {
-        return setProblem(t("用不了相机。请在浏览器的设置里允许使用相机，或者直接填群号。"));
+        return setProblem(t("用不了相机。请在浏览器的设置里允许使用相机，或者直接填邀请码。"));
       }
       const el = video.current;
       if (over || !el) return stream.getTracks().forEach((track) => track.stop());
       el.srcObject = stream;
       await el.play().catch(() => {});
       const read = await reader().catch(() => null);
-      if (!read) return setProblem(t("这个浏览器不能扫码，请直接填群号。"));
+      if (!read) return setProblem(t("这个浏览器不能扫码，请直接填邀请码。"));
       const look = async () => {
         if (over) return;
         const text = el.videoWidth ? await read(el).catch(() => null) : null;
         if (over) return;
         if (text) {
+          // An invitation: the code goes into the form, as if typed.
+          const code = scannedInvite(text, location.origin);
+          if (code) return props.onInvite(code);
           const to = scannedGroup(text, location.origin);
           // A full load: the group's pages are another part of the website (base.ts).
           if (to) return location.assign(to);
-          setProblem(t("这不是这里的群的二维码。请扫群主或群友分享的群二维码、活动二维码。"));
+          setProblem(t("这不是这里的二维码。请扫群友分享的邀请二维码、活动二维码。"));
         }
         timer = setTimeout(look, 250);
       };
@@ -76,7 +80,7 @@ export function ScanGroup(props: { onClose: () => void }) {
       {/* muted + playsinline: iOS plays it in the page, without asking. */}
       <video ref={video} muted playsInline aria-label={t("相机画面")} />
       <p class={problem ? "bad" : undefined} role={problem ? "alert" : undefined}>
-        {problem ?? t("对准群的二维码或活动的二维码。")}
+        {problem ?? t("对准邀请二维码或活动的二维码。")}
       </p>
       <button type="button" class="button secondary block" onClick={props.onClose}>
         {t("不扫了")}

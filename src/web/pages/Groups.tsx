@@ -18,6 +18,10 @@ import { useApi } from "../hooks";
 import { addMessages, fmtInstant, t, tk } from "../lang";
 import { appAccount, appRallyBounce, appScan, capApp, enterAppGroup } from "../native";
 import { scannedGroup } from "../../shared/groupLink";
+import { scannedInvite, shownInvite, typedInvite } from "../../shared/invite";
+import { ApplicationFields } from "../ApplicationFields";
+import { dropInvite, keepInvite, keptInvite } from "../invite";
+import type { ComponentChildren } from "preact";
 import { AppAccountSignIn } from "../AppShell";
 import { useRally } from "../site";
 import { signInError } from "./Account";
@@ -141,7 +145,15 @@ export function Groups(props: { page?: string }) {
     return (
       <Screen title={t("群组")}>
         <div class="card">
-          <p>{t("登录以后，可以看到你在的群，也可以申请创建自己的群。")}</p>
+          {props.page === "join" && keptInvite() ? (
+            // Came with an invitation (InviteLink): which group shows once they are signed in.
+            <>
+              <h3>{t("有人邀请你加入一个群")}</h3>
+              <p>{t("登录或注册后就能加入，不用再扫一次。")}</p>
+            </>
+          ) : (
+            <p>{t("登录以后，可以看到你在的群，也可以申请创建自己的群。")}</p>
+          )}
           {capApp() ? (
             // The app signs in once for all of it, with the phone's own Apple / Google sheet.
             <AppAccountSignIn />
@@ -179,7 +191,7 @@ export function Groups(props: { page?: string }) {
       />
     );
   if (props.page === "create") return <Create me={me} />;
-  if (props.page === "join") return <Join me={me} />;
+  if (props.page === "join") return <Join me={me} reload={reload} />;
   if (props.page === "push") return <PushPage me={me} />;
   // Rally's 我的 › 外观 (ops/src/home.ts): the groups' own choice, one for Rally and every group.
   if (props.page === "looks")
@@ -200,70 +212,178 @@ function Said({ a }: { a: Application }) {
   return a.status !== "pending" && a.note ? <p class="rl-said">{t("审核的人说：{note}", { note: a.note })}</p> : null;
 }
 
+/** A tapped or scanned join address (/j/K7MP-4XQ9): the code is kept while they sign in, then 加群 opens it. */
+export function InviteLink(props: { code?: string }) {
+  const { route } = useLocation();
+  useEffect(() => {
+    if (typedInvite(props.code ?? "")) keepInvite(props.code!);
+    route("/groups/join", true);
+  }, []);
+  return null;
+}
+
+/** The group an invite code leads to, as 加群 shows it before they join. */
+interface Invited {
+  name: string;
+  color: string;
+  members: number;
+  /** The group looks at who joins: an application, not an entry. */
+  review: boolean;
+  /** Theirs already: in it, or waiting. */
+  mine: { slug: string; pending: boolean } | null;
+}
+
 /**
- * 加群 (Ke Li 2026-12-24): the 群号 someone in the group gave, or a link to the group; its QR code opens
- * the group by itself. Joining is the group's own page, where this account is signed in already.
+ * 加群 (Ke Li 2026-12-26): only with the invite code someone in the group gave, typed here or scanned.
+ * A QR code is the join address with the code in it, so both are one thing. With the right code the
+ * group shows, and the same two names as ever join it; whether someone looks at the application first
+ * is the group's own setting.
  */
-function Join(props: { me: Home }) {
-  const [name, setName] = useState("");
-  const [found, setFound] = useState<{ slug: string; name: string; color: string }>();
+function Join(props: { me: Home; reload: () => void }) {
+  const [code, setCode] = useState(() => shownInvite(keptInvite() ?? ""));
+  const [found, setFound] = useState<Invited>();
+  const [joined, setJoined] = useState<{ name: string; pending: boolean }>();
+  const [username, setUsername] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [message, setMessage] = useState("");
   const [scanning, setScanning] = useState(false);
-  const { busy, error, run } = useAction();
+  const { busy, error, run, setError } = useAction();
   const scanned = useAction();
-  async function find(e: Event) {
-    e.preventDefault();
+  async function open(typed: string) {
     setFound(undefined);
-    setFound(
-      await run(() =>
-        api<{ slug: string; name: string; color: string }>(`/api/groups/find?name=${encodeURIComponent(name)}`),
-      ),
-    );
+    if (!typedInvite(typed)) return setError(t("邀请码是 8 位字母和数字"));
+    const group = await run(() => api<Invited>("/api/groups/invite/open", { code: typed }));
+    // One that is wrong or over is not tried again by itself on the next visit.
+    if (!group) dropInvite();
+    setFound(group);
   }
-  /** In the app: the phone's own scanner, and the group opens through the app's first page, signed in. */
+  // Came with a code (InviteLink): straight to its group.
+  useEffect(() => {
+    if (keptInvite()) void open(code);
+  }, []);
+  async function join(e: Event) {
+    e.preventDefault();
+    const done = await run(() =>
+      api<{ name: string; pending: boolean }>("/api/groups/invite/join", {
+        code,
+        username,
+        wechatNickname: nickname,
+        message,
+      }),
+    );
+    if (!done) return;
+    dropInvite();
+    setJoined(done);
+    props.reload();
+  }
+  const take = (c: string) => {
+    setScanning(false);
+    setCode(shownInvite(c));
+    void open(c);
+  };
+  /** In the app: the phone's own scanner. An event's code still opens its group's page. */
   const scan = () =>
     scanned.run(async () => {
-      const text = await appScan(t("对准群的二维码或活动的二维码。"));
+      const text = await appScan(t("对准邀请二维码或活动的二维码。"));
       if (!text) return;
+      const invite = scannedInvite(text, location.origin);
+      if (invite) return take(invite);
       const to = scannedGroup(text, location.origin);
       const at = /^(\/g\/[^/]+)(\/.*)$/.exec(to ?? "");
       if (at) return enterAppGroup(location.origin + at[1], at[2]);
       // A code from before its group moved to this website: the app's first page knows where it is now.
       if (/^https:\/\/[a-z0-9-]+\.llmat\.dev\//.test(text.trim()) && !text.trim().startsWith(`${location.origin}/`))
         return enterAppGroup(text.trim(), "");
-      throw new Error(tk("这不是这里的群的二维码。请扫群主或群友分享的群二维码、活动二维码。"));
+      throw new Error(tk("这不是这里的二维码。请扫群友分享的邀请二维码、活动二维码。"));
     });
-  return (
+  const screen = (inside: ComponentChildren) => (
     <Screen title={t("加群")} back={["/groups/me", t("我的")]} tabs={tabsOf(props.me, "me")}>
-      <form onSubmit={find}>
+      {inside}
+    </Screen>
+  );
+  const face = found && (
+    <div class="rs-row rl-invited">
+      <span class="rs-face" style={`--g:${found.color}`}>
+        {[...found.name][0]}
+      </span>
+      <span class="rs-x">
+        <strong>{found.name}</strong>
+        <small>{t("{n} 人", { n: found.members })}</small>
+      </span>
+    </div>
+  );
+  if (joined)
+    return screen(
+      <div class="card">
+        <h3>
+          {joined.pending
+            ? t("已申请加入「{name}」", { name: joined.name })
+            : t("你已加入「{name}」", { name: joined.name })}
+        </h3>
+        <p>{joined.pending ? t("群主审核通过后，你会收到通知。") : t("群里的活动已经出现在「活动」里。")}</p>
+        <a class="button block" href={joined.pending ? "/groups" : "/groups/events"}>
+          {t("好")}
+        </a>
+      </div>,
+    );
+  if (found?.mine)
+    return screen(
+      <div class="card">
+        {face}
+        <p>{found.mine.pending ? t("你的入群申请已经提交，请等待审核。") : t("你已经在这个群里了。")}</p>
+        <a class="button block" href="/groups">
+          {t("好")}
+        </a>
+      </div>,
+    );
+  if (found)
+    return screen(
+      <form onSubmit={join}>
         <div class="card">
-          <Field label={t("群号")} value={name} onInput={(v) => setName(v.trim())} verbatim />
+          {face}
+          <ApplicationFields
+            username={username}
+            setUsername={setUsername}
+            nickname={nickname}
+            setNickname={setNickname}
+            message={message}
+            setMessage={setMessage}
+          />
           <Oops error={error} />
-          <button class="button block" type="submit" disabled={busy || !name}>
-            {t("查找")}
+          <button class="button block" type="submit" disabled={busy || !username.trim() || !nickname.trim()}>
+            {found.review ? t("申请加入") : t("加入")}
+          </button>
+          <p class="muted small">
+            {found.review ? t("提交后需要审核，通过后才能报名活动。") : t("提交后就能报名活动。")}
+          </p>
+        </div>
+      </form>,
+    );
+  return screen(
+    <>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void open(code);
+        }}
+      >
+        <div class="card">
+          <Field
+            label={t("邀请码")}
+            value={code}
+            onInput={setCode}
+            hint={t("由群主或群友给你，8 位字母和数字，不分大小写")}
+            verbatim
+          />
+          <Oops error={error} />
+          <button class="button block" type="submit" disabled={busy || !code.trim()}>
+            {t("下一步")}
           </button>
         </div>
       </form>
-      {found && (
-        <div class="card">
-          <h3>{found.name}</h3>
-          <p>{t("进去以后填写资料，申请加入。")}</p>
-          <a
-            class="button block"
-            href={`/g/${found.slug}/me`}
-            rel="external"
-            onClick={(e) => {
-              if (!capApp()) return;
-              e.preventDefault();
-              enterAppGroup(`${location.origin}/g/${found.slug}`);
-            }}
-          >
-            {t("进入这个群")}
-          </a>
-        </div>
-      )}
-      {/* In the page: the phone's own camera would open the group outside the web app on the home screen. */}
+      {/* In the page: the phone's own camera would open the address outside the web app on the home screen. */}
       {scanning ? (
-        <ScanGroup onClose={() => setScanning(false)} />
+        <ScanGroup onClose={() => setScanning(false)} onInvite={take} />
       ) : (
         <button
           type="button"
@@ -275,7 +395,7 @@ function Join(props: { me: Home }) {
         </button>
       )}
       <Oops error={scanned.error} />
-    </Screen>
+    </>,
   );
 }
 
@@ -342,7 +462,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
             }}
             hint={
               problem === null
-                ? t("可以用，审核期间为你留着。群的网址是 {address}，大家也用这个群号加群。建好后不能再改。", {
+                ? t("可以用，审核期间为你留着。群的网址是 {address}。建好后不能再改。", {
                     address: `${location.host}/g/${slug}`,
                   })
                 : t("4 到 30 个字符：小写字母、数字和中间的 -，以字母开头。大家用它加群，建好后不能再改。")
@@ -565,7 +685,7 @@ function Create(props: { me: Home }) {
                 onInput={(v) => setSlug(v.trim().toLowerCase())}
                 hint={
                   problem === null
-                    ? t("可以用。群的网址是 {address}，大家也用这个群号加群。建好后不能再改。", {
+                    ? t("可以用。群的网址是 {address}。建好后不能再改。", {
                         address: `${location.host}/g/${slug}`,
                       })
                     : t("4 到 30 个字符：小写字母、数字和中间的 -，以字母开头。大家用它加群，建好后不能再改。")

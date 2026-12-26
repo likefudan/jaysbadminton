@@ -183,7 +183,7 @@ app.get("/robots.txt", (c) =>
     isStaging(c.env)
       ? "User-agent: *\nDisallow: /\n"
       : c.env.DIRECTORY && besideHub(c.env)
-        ? "User-agent: *\nDisallow: /api/\nDisallow: /groups\nDisallow: /g/*/m/\nDisallow: /g/*/admin\nDisallow: /g/*/api/\n"
+        ? "User-agent: *\nDisallow: /api/\nDisallow: /groups\nDisallow: /j/\nDisallow: /g/*/m/\nDisallow: /g/*/admin\nDisallow: /g/*/api/\n"
         : "User-agent: *\nDisallow: /m/\nDisallow: /admin\nDisallow: /api/\n",
   ),
 );

@@ -5,6 +5,31 @@
 // English terms as on the pages: 活动 event, 球馆 venue, 球场 court, 群主 Owner, 结算 finalize.
 
 export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
+  "邀请码是 8 位字母和数字": { tw: "邀請碼是 8 位字母和數字", en: "An invite code is 8 letters and digits" },
+  "邀请码不对，请核对后再试": {
+    tw: "邀請碼不對，請核對後再試",
+    en: "That invite code isn't right. Please check it and try again.",
+  },
+  "这个邀请码已经过期，请向邀请你的人要一个新的": {
+    tw: "這個邀請碼已經過期，請向邀請你的人要一個新的",
+    en: "This invite code has expired. Ask whoever invited you for a new one.",
+  },
+  "试的次数太多了，请一小时后再试": {
+    tw: "試的次數太多了，請一小時後再試",
+    en: "Too many tries. Please try again in an hour.",
+  },
+  "邀请码有效期请选 1、3 或 7 天": {
+    tw: "邀請碼有效期請選 1、3 或 7 天",
+    en: "Choose 1, 3 or 7 days for the invite code",
+  },
+  只有这个群的成员能邀请: {
+    tw: "只有這個群的成員能邀請",
+    en: "Only members of this group can invite people",
+  },
+  只有群主和管理员能更换邀请码: {
+    tw: "只有群主和管理員能更換邀請碼",
+    en: "Only the Owner and admins can change the invite code",
+  },
   // Anyone
   "正在搬到新网址，请几分钟后再试": {
     tw: "正在搬到新網址，請幾分鐘後再試",

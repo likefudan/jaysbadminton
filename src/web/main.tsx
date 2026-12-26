@@ -42,6 +42,7 @@ const legalPages = later(() => import("./pages/Legal"));
 const Admin = page(adminPages, (m) => m.Admin);
 const AdminSetup = page(adminPages, (m) => m.AdminSetup);
 const Groups = page(groupPages, (m) => m.Groups);
+const InviteLink = page(groupPages, (m) => m.InviteLink);
 const Manage = page(managePages, (m) => m.Manage);
 const Privacy = page(legalPages, (m) => m.Privacy);
 const Terms = page(legalPages, (m) => m.Terms);
@@ -121,6 +122,7 @@ function Pages() {
       <Route path="/groups" component={Groups} />
       <Route path="/groups/manage/:section?/:id?" component={Manage} />
       <Route path="/groups/:page" component={Groups} />
+      <Route path="/j/:code?" component={InviteLink} />
       <Route path="/e/:code" component={EventPage} />
       <Route path="/m/:token" component={Member} />
       <Route path="/m/:token/profile" component={MemberProfilePage} />
