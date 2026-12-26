@@ -704,6 +704,14 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   // Rally's own tabs (pages/RallyHome.tsx).
   报名已截止: { tw: "報名已截止", en: "Sign-up closed" },
   "已申请，等群主审核": { tw: "已申請，等群主審核", en: "Applied, waiting for the Owner" },
+  今年时长: { tw: "今年時長", en: "Hours this year" },
+  今年合计: { tw: "今年合計", en: "This year in total" },
+  "{n} 个群的合计，共 {all} 个群": { tw: "{n} 個群的合計，共 {all} 個群", en: "Total of {n} of your {all} groups" },
+  "{n} 个群的合计": { tw: "{n} 個群的合計", en: "Total of your {n} groups" },
+  "待付 {amount}": { tw: "待付 {amount}", en: "{amount} to pay" },
+  我的群: { tw: "我的群", en: "My groups" },
+  资料和昵称: { tw: "資料和暱稱", en: "Profile and nickname" },
+  "花费、历史活动和我的数据": { tw: "花費、歷史活動和我的數據", en: "Spending, past events and my stats" },
   选择群: { tw: "選擇群", en: "Choose a group" },
   还没有排行榜: { tw: "還沒有排行榜", en: "No leaderboard yet" },
   "加入一个群之后，这里显示群里的排行榜。": {

@@ -1214,12 +1214,15 @@ test("in the new look 群组 leads with the next event, and one group is drawn l
   );
   // 我的 holds what every group's pages used to end with: the terms, the privacy policy and the sponsor.
   await bar.getByRole("link", { name: "我的", exact: true }).click();
-  // The account is one for every group; the name typed for each group is listed, and changed in that group.
+  // The account is one for every group; the name typed for each group is a page in from 我的群, and changed in that group.
   await page.getByRole("button", { name: "更换头像" }).click();
   await expect(page.getByText("头像在所有群通用，换了以后每个群一起变。")).toBeVisible();
   await expect(page.getByText("上传照片")).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("link", { name: /Kevin.*SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/me/profile");
+  const mine = page.locator("section.card", { has: page.getByRole("heading", { name: "我的群" }) });
+  await mine.getByRole("button", { name: /SBBC 羽毛球.*Kevin/ }).click();
+  await expect(page.getByRole("link", { name: /资料和昵称.*Kevin/ })).toHaveAttribute("href", "/g/jay/me/profile");
+  await page.goBack();
   await expect(page.getByRole("link", { name: "使用条款" })).toHaveAttribute("href", "/terms");
   await expect(page.getByRole("link", { name: "隐私政策" })).toHaveAttribute("href", "/privacy");
   // The Owners' terms, for who started a group before they were written.
@@ -1288,7 +1291,7 @@ test("whoever runs a group has its invitation under 我的 and 新建活动 on �
   await expect(page.getByText("最近没有活动。")).toBeVisible();
   await expect(page.getByText("新建活动")).toHaveCount(0);
   await page.goto("/groups/me");
-  await expect(page.getByRole("heading", { name: "我在各群的资料" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "我的群" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "邀请加入" })).toHaveCount(0);
 });
 
@@ -1950,4 +1953,68 @@ test("报名 on Rally's cards: a sheet over the card signs up, changes and cance
   await sheet.getByRole("button", { name: "返回" }).click();
   // Past its deadline: no sheet, the card leads to the event's page in its group.
   await expect(posters.nth(1)).toHaveAttribute("href", "/g/two/e/26-1229");
+});
+
+test("我的 is one page for every group: the year added up, 我的群 with who waits and 加群, a group's own a page in", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await serve(page, null, true);
+  await page.route("**/api/groups/avatar", (r) =>
+    r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
+  );
+  const group = (name: string, slug: string, member: object) => ({
+    name,
+    color: "#6d8fb0",
+    home: `/g/${slug}`,
+    member: { name: "Kevin", pending: false, role: "member", unpaidCents: 0, ...member },
+    events: [],
+  });
+  const groups = {
+    groups: [
+      group("SBBC 羽毛球", "jay", { role: "owner", unpaidCents: 2392, nickname: "小凯" }),
+      group("Coco 羽毛球", "coco", {}),
+      group("周三夜场", "wed", { pending: true }),
+    ],
+  };
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: groups }));
+  await page.route("**/home.json", (r) => r.fulfill({ json: groups }));
+  const year = (slug: string, yearCount: number, hours: number, yearSpendCents: number) =>
+    Promise.all([
+      page.route(`**/g/${slug}/api/m/session/stats`, (r) => r.fulfill({ json: { yearCount, yearSpendCents } })),
+      page.route(`**/g/${slug}/api/m/session/year`, (r) => r.fulfill({ json: { hours } })),
+    ]);
+  await year("jay", 41, 82.5, 32000);
+  await year("coco", 27, 49.5, 22000);
+  let asked = 0;
+  await page.route("**/g/wed/api/**", (r) => {
+    asked++;
+    return r.fulfill({ status: 403, json: {} });
+  });
+
+  await page.goto("/groups/me");
+  // What adds up, over the two groups one is in.
+  const totals = page.getByRole("region", { name: "今年合计" });
+  await expect(totals.locator(".sp-num")).toHaveText([/68\s*次\s*今年出勤/, /132\s*h\s*今年时长/, /\$540\s*今年花费/]);
+  await expect(totals).toContainText("2 个群的合计");
+  // 我的群: each group, the one still waiting, and the way to another.
+  const mine = page.locator("section.card", { has: page.getByRole("heading", { name: "我的群" }) });
+  await expect(mine.getByRole("button", { name: /SBBC 羽毛球.*群主 · Kevin · 待付 \$23\.92/ })).toBeVisible();
+  await expect(mine.locator("div.rs-row")).toContainText("周三夜场");
+  await expect(mine.locator("div.rs-row")).toContainText("待审核");
+  await expect(mine.getByRole("link", { name: "加群" })).toHaveAttribute("href", "/groups/join");
+  expect(asked).toBe(0);
+  // One group's own: its year, and the pages it keeps.
+  await mine.getByRole("button", { name: /SBBC 羽毛球/ }).click();
+  const one = page.getByRole("dialog", { name: "SBBC 羽毛球" });
+  await expect(one.locator(".sp-num").first()).toContainText("41");
+  await expect(one.getByRole("link", { name: /去付款.*\$23\.92/ })).toHaveAttribute("href", "/g/jay/me");
+  await expect(one.getByRole("link", { name: /资料和昵称.*Kevin · 昵称 小凯/ })).toHaveAttribute(
+    "href",
+    "/g/jay/me/profile",
+  );
+  // 排行榜 opens on this group.
+  await one.getByRole("link", { name: "排行榜" }).click();
+  await expect(page).toHaveURL(/\/groups\/boards$/);
+  expect(await page.evaluate(() => localStorage.getItem("boards-group"))).toMatch(/\/g\/jay$/);
 });

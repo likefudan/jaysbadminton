@@ -1,4 +1,4 @@
-import { Chevron, type HomeMe, at, enter, initial, justMade, useGroups } from "./common";
+import { Chevron, type HomeMe, initial, justMade, useGroups } from "./common";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { groupNo } from "../../../shared/groupNumber";
@@ -22,6 +22,7 @@ import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
 import { SignInsRow } from "./SignIns";
 import { InviteCard } from "./Run";
+import { MyGroups, Totals, useYears } from "./mine";
 
 /** The tick beside the choice that holds. */
 const Picked = () => (
@@ -79,7 +80,9 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
     }
   }
   const home = useGroups(me.rally);
-  const mine = home.state === "ok" ? home.data.groups.filter((g) => !g.member.pending) : [];
+  const joined = home.state === "ok" ? home.data.groups : [];
+  const mine = joined.filter((g) => !g.member.pending);
+  const years = useYears(joined);
   // 头像 is the account's, one for every group (Ke Li 2026-12-24); changed here or in any group.
   const [pic, reloadPic] = useApi<Pick<MeResponse, "avatar" | "avatarMode" | "googlePicture">>("/api/groups/avatar");
   const [facing, setFacing] = useState(false);
@@ -147,27 +150,10 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           <AvatarForm base="/api/groups" me={pic.data} onDone={reloadPic} />
         </Panel>
       )}
-      {/* What one typed for each group, which may differ from group to group (Ke Li 2026-12-24); the
-          account above is the same in all of them. */}
-      {mine.length > 0 && (
-        <section class="card rs-own">
-          <h2>{t("我在各群的资料")}</h2>
-          <div class="sp-rows">
-            {mine.map((g) => (
-              <a key={g.home} class="rs-row" href={at(g, "/me/profile")} rel="external" onClick={enter(g)}>
-                <span class="rs-face" style={`--g:${g.color}`}>
-                  {initial(g.name)}
-                </span>
-                <span class="rs-x">
-                  <strong>{g.member.name}</strong>
-                  <small>{g.member.nickname ? `${t("昵称")} ${g.member.nickname} · ${g.name}` : g.name}</small>
-                </span>
-                <Arrow />
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* What adds up across one's groups, then the groups themselves: what differs from group to
+          group (昵称, its own numbers) is a page further in (Ke Li 2026-12-26). */}
+      <Totals groups={joined} years={years} />
+      {home.state === "ok" && <MyGroups groups={joined} years={years} />}
       <InviteCard groups={mine} />
       {colouring && (
         <Panel title={t("群的颜色")} label={t("群的颜色")} onClose={() => setColouring(false)}>

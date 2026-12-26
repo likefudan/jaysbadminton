@@ -25,7 +25,7 @@ function kept(): string | null {
     return null;
   }
 }
-function keep(g: HomeGroup) {
+export function keepBoardsGroup(g: HomeGroup) {
   try {
     localStorage.setItem(KEPT, where(g));
   } catch {
@@ -88,7 +88,7 @@ function Boards({ groups }: { groups: HomeGroup[] }) {
         groups={groups}
         on={g}
         pick={(x) => {
-          keep(x);
+          keepBoardsGroup(x);
           setChosen(x);
         }}
       />
