@@ -7,15 +7,21 @@ const newSession = () =>
   typeof crypto.randomUUID === "function" ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now();
 
 /**
- * US address field with suggestions as you type, Northern California first. Lookups go through
- * our server (Google Places when configured, otherwise Photon). Picking a business also offers
- * its name, so a new venue can be filled from one search.
+ * A text field with place suggestions as you type, Northern California first. Lookups go through
+ * our server (Google Places when configured, otherwise Photon). The venue's name and its address
+ * are both this one field, so they look and behave the same.
  */
-export function AddressInput(props: {
+function PlaceInput(props: {
   base: string; // /api/admin/<token>
+  label: string;
+  placeholder: string;
+  autocomplete?: string;
   value: string;
   onInput: (v: string) => void;
-  onPlace?: (name: string) => void;
+  /** Which suggestions this field offers (the name field: only places that have a name). */
+  keep?: (s: AddressSuggestion) => boolean;
+  /** A suggestion was tapped. `address` is its full street address, once looked up. */
+  onPick: (s: AddressSuggestion, address: string | null) => void;
 }) {
   const [list, setList] = useState<AddressSuggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -45,10 +51,11 @@ export function AddressInput(props: {
         const r = await api<{ suggestions: AddressSuggestion[] }>(
           `${props.base}/places?q=${encodeURIComponent(q)}&s=${session.current}`,
         );
-        cache.current.set(q.toLowerCase(), r.suggestions);
+        const found = props.keep ? r.suggestions.filter(props.keep) : r.suggestions;
+        cache.current.set(q.toLowerCase(), found);
         if (!live) return;
-        setList(r.suggestions);
-        setOpen(r.suggestions.length > 0);
+        setList(found);
+        setOpen(found.length > 0);
       } catch {
         // Offline or the lookup failed: the field still works as plain text.
       } finally {
@@ -64,13 +71,12 @@ export function AddressInput(props: {
   async function pick(s: AddressSuggestion) {
     typed.current = false;
     setOpen(false);
-    if (s.place) props.onPlace?.(s.place);
-    props.onInput(s.label);
+    props.onPick(s, null);
     if (s.id) {
       const r = await api<{ address: string | null }>(
         `${props.base}/places/${encodeURIComponent(s.id)}?s=${session.current}`,
       ).catch(() => null);
-      if (r?.address) props.onInput(r.address);
+      if (r?.address) props.onPick(s, r.address);
     }
     session.current = newSession();
   }
@@ -78,13 +84,13 @@ export function AddressInput(props: {
   return (
     <label class="field suggest">
       <span>
-        {t("地址")}
+        {props.label}
         {searching && <em class="searching">{t("搜索中…")}</em>}
       </span>
       <input
         value={props.value}
-        placeholder={t("输入地址或球馆名，会自动联想")}
-        autocomplete="street-address"
+        placeholder={props.placeholder}
+        autocomplete={props.autocomplete ?? "off"}
         onInput={(e) => {
           typed.current = true;
           props.onInput((e.target as HTMLInputElement).value);
@@ -105,5 +111,54 @@ export function AddressInput(props: {
         </ul>
       )}
     </label>
+  );
+}
+
+/**
+ * US address field. Picking a business also offers its name, so a new venue can be filled from
+ * one search.
+ */
+export function AddressInput(props: {
+  base: string;
+  value: string;
+  onInput: (v: string) => void;
+  onPlace?: (name: string) => void;
+}) {
+  return (
+    <PlaceInput
+      base={props.base}
+      label={t("地址")}
+      placeholder={t("输入地址或球馆名，会自动联想")}
+      autocomplete="street-address"
+      value={props.value}
+      onInput={props.onInput}
+      onPick={(s, address) => {
+        if (address === null && s.place) props.onPlace?.(s.place);
+        props.onInput(address ?? s.label);
+      }}
+    />
+  );
+}
+
+/** The venue's name, with the same suggestions: picking a place fills its name and its address. */
+export function VenueInput(props: {
+  base: string;
+  value: string;
+  onInput: (v: string) => void;
+  onAddress: (address: string) => void;
+}) {
+  return (
+    <PlaceInput
+      base={props.base}
+      label={t("场馆")}
+      placeholder={t("输入球馆名，会自动联想")}
+      value={props.value}
+      onInput={props.onInput}
+      keep={(s) => !!s.place}
+      onPick={(s, address) => {
+        if (address === null) props.onInput(s.place);
+        props.onAddress(address ?? s.label);
+      }}
+    />
   );
 }

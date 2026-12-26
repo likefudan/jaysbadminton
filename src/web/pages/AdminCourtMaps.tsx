@@ -1,8 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { type CourtMapPastVenue, type CourtMapVenue, courtMapPlace } from "../../shared/courtMap";
 import { toLocal } from "../../shared/time";
-import { AddressInput } from "../AddressInput";
-import { Field, Load, SettingRow } from "../components";
+import { AddressInput, VenueInput } from "../AddressInput";
+import { Load, SettingRow } from "../components";
 import { CourtMapManager } from "../CourtMap";
 import { Panel } from "../Panel";
 import { useApi } from "../hooks";
@@ -179,7 +179,7 @@ function AddVenue(props: {
           <h3 class="cm-add-title">{t("或者自己填写")}</h3>
         </>
       )}
-      <Field label={t("场馆")} value={venue} onInput={setVenue} />
+      <VenueInput base={props.base} value={venue} onInput={setVenue} onAddress={setAddress} />
       <AddressInput
         base={props.base}
         value={address}

@@ -142,7 +142,24 @@ test("the Owner creates an event and is signed up for it", async ({ page }) => {
   await expect(page.getByRole("switch", { name: /我自己也报名/ })).toBeChecked();
   await page.getByLabel("日期", { exact: true }).fill(inAWeek());
   // One screen: a new venue, and the title and notes, are each on a panel a tap away.
+  await page.route("**/places?*", (r) =>
+    r.fulfill({
+      json: {
+        suggestions: [
+          { id: null, place: "Bay Badminton Center", label: "1404 San Mateo Ave, South San Francisco, CA" },
+          { id: null, place: "", label: "1404 San Mateo Ave, San Bruno, CA" },
+        ],
+      },
+    }),
+  );
   await page.getByRole("button", { name: /^场馆/ }).click();
+  // The venue's name suggests places like the address does: one tap fills the name and the address.
+  await field(page, "场馆").pressSequentially("Bay Bad");
+  await expect(page.locator(".suggestions li")).toHaveCount(1); // only places that have a name
+  await page.locator(".suggestions button").click();
+  await expect(field(page, "场馆")).toHaveValue("Bay Badminton Center");
+  await expect(field(page, "地址")).toHaveValue("1404 San Mateo Ave, South San Francisco, CA");
+  await field(page, "地址").fill("");
   await field(page, "场馆").fill(VENUE);
   await page.getByRole("button", { name: "完成" }).click();
   await expect(page.getByRole("button", { name: /^场馆/ })).toContainText(VENUE);
@@ -212,6 +229,8 @@ test("the Owner forgets a venue from 最近的场馆 with its ✕", async ({ pag
   await openAdmin(page);
   await page.getByRole("button", { name: "＋ 新建活动" }).click();
   await expect(page.getByRole("button", { name: VENUE, exact: true })).toBeVisible();
+  // The last venue is offered, not filled in: a new venue needs nothing cleared first.
+  await expect(page.getByRole("button", { name: /^场馆/ })).toContainText("填写");
   // 排队系统 goes with the venue: picking it sets the switch the way its last event had it (off).
   const queue = page.getByRole("switch", { name: "排队系统" });
   await expect(queue).not.toBeChecked();
