@@ -10,7 +10,9 @@ import {
   SITE_LANGS,
   type AppNames,
   MAX_AUTO_JOINS_PER_DAY,
+  MAX_LEAVE_DAYS,
   checkAutoJoinCap,
+  checkLeaveDays,
 } from "../../../../shared/rules";
 import type { ThemeId } from "../../../../shared/themes";
 import { SchemePicker } from "../../../Appearance";
@@ -288,6 +290,40 @@ export function JoinCard(props: { base: string; initial: GeneralSettings }) {
           </button>
         </>
       )}
+      {error && <p class="error">{error}</p>}
+    </Card>
+  );
+}
+
+/** 退群 (Ke Li 2026-12-26): after how many days someone who left owing nothing is deleted by itself. */
+export function LeaveCard(props: { base: string; initial: GeneralSettings }) {
+  const [days, setDays] = useState(String(props.initial.leaveDays));
+  const [saved, setSaved] = useState(false);
+  const { busy, error, run, setError } = useAction();
+  async function save() {
+    const n = Number(days);
+    const err = days.trim() === "" ? checkLeaveDays(Number.NaN) : checkLeaveDays(n);
+    if (err) return setError(err);
+    if (await run(() => api(`${props.base}/settings`, { leaveDays: n }))) setSaved(true);
+  }
+  return (
+    <Card title={t("退群设置")}>
+      <Field
+        label={t("退群后几天自动归档")}
+        type="number"
+        value={days}
+        onInput={(v) => {
+          setDays(v);
+          setSaved(false);
+        }}
+        hint={t(
+          "1–{n}。成员可以自己退群：没有欠款的，到期自动归档（删除资料，名单和账单保留），这之前可以回来；有欠款的不会自动归档，在「成员 › 已退群」等你处理。",
+          { n: MAX_LEAVE_DAYS },
+        )}
+      />
+      <button type="button" class="button block" disabled={busy} onClick={save}>
+        {saved ? t("已保存") : t("保存")}
+      </button>
       {error && <p class="error">{error}</p>}
     </Card>
   );

@@ -153,7 +153,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
       {/* What adds up across one's groups, then the groups themselves: what differs from group to
           group (昵称, its own numbers) is a page further in (Ke Li 2026-12-26). */}
       <Totals groups={joined} years={years} />
-      {home.state === "ok" && <MyGroups groups={joined} years={years} />}
+      {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} years={years} />}
       <InviteCard groups={mine} />
       {colouring && (
         <Panel title={t("群的颜色")} label={t("群的颜色")} onClose={() => setColouring(false)}>

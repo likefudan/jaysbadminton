@@ -1811,4 +1811,102 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這場活動的分享連結已被負責人關閉。",
     en: "Sharing has been turned off for this event by its organizer.",
   },
+  // 退群 (Leave.tsx, pages/rally/mine.tsx, worker/leaving.ts)
+  "确定退出「{name}」吗？": {
+    tw: "確定退出「{name}」嗎？",
+    en: "Leave {name}?",
+  },
+  "退群马上生效：你看不到这个群的活动，也不再收到它的通知。": {
+    tw: "退群馬上生效：你看不到這個群的活動，也不再收到它的通知。",
+    en: "Leaving takes effect right away: you no longer see this group's events or get its notifications.",
+  },
+  "你在这些活动的报名会取消，带的朋友也一起：{list}": {
+    tw: "你在這些活動的報名會取消，帶的朋友也一起：{list}",
+    en: "Your sign-ups for these events are cancelled, along with anyone you brought: {list}",
+  },
+  "这些活动已经截止报名或还在收款，你仍在名单上，费用照常算：{list}": {
+    tw: "這些活動已經截止報名或還在收款，你仍在名單上，費用照常算：{list}",
+    en: "Sign-up has closed or payment is still being collected for these events. You stay on the list and are billed as usual: {list}",
+  },
+  "你的管理员或组织者身份会同时取消。": {
+    tw: "你的管理員或組織者身分會同時取消。",
+    en: "Your admin or organizer role ends at the same time.",
+  },
+  "你还有 {amount} 没付清。退群后这笔费用会一直显示在「我的」里，每周提醒你一次，付清之前不会消失。": {
+    tw: "你還有 {amount} 沒付清。退群後這筆費用會一直顯示在「我的」裡，每週提醒你一次，付清之前不會消失。",
+    en: "You still owe {amount}. After you leave, it stays under Me with a reminder once a week until it is paid.",
+  },
+  "{days} 天后，你在这个群的资料会自动删除，以前活动的名单和账单只显示为「已删除成员」。这之前想回来，可以直接重新加入，记录都还在。":
+    {
+      tw: "{days} 天後，你在這個群的資料會自動刪除，以前活動的名單和帳單只顯示為「已刪除成員」。這之前想回來，可以直接重新加入，記錄都還在。",
+      en: 'After {days} days your details in this group are deleted automatically, and past rosters and bills show only "Deleted member". Until then you can rejoin and keep your history.',
+    },
+  确认退群: {
+    tw: "確認退群",
+    en: "Leave group",
+  },
+  "已申请重新加入，等这个群的管理员同意。": {
+    tw: "已申請重新加入，等這個群的管理員同意。",
+    en: "You asked to rejoin. Waiting for the group's admins to agree.",
+  },
+  重新加入: {
+    tw: "重新加入",
+    en: "Rejoin",
+  },
+  "你已退出这个群，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。": {
+    tw: "你已退出這個群，不能再報名活動。如果還有沒付清的費用，可以在下面繼續付款。",
+    en: "You have left this group and can no longer sign up for events. If you still owe anything, you can pay it below.",
+  },
+  已退出的群: {
+    tw: "已退出的群",
+    en: "Groups you left",
+  },
+  还有活动没结算: {
+    tw: "還有活動沒結算",
+    en: "An event is not finalized yet",
+  },
+  "你已退出这个群，还有 {amount} 没付清。付清以后，这个群就不再显示在这里。": {
+    tw: "你已退出這個群，還有 {amount} 沒付清。付清以後，這個群就不再顯示在這裡。",
+    en: "You have left this group and still owe {amount}. Once it is paid, the group no longer shows here.",
+  },
+  "你已退出这个群，但还在一场没结算的活动名单上。结算、付清以后，这个群就不再显示在这里。": {
+    tw: "你已退出這個群，但還在一場沒結算的活動名單上。結算、付清以後，這個群就不再顯示在這裡。",
+    en: "You have left this group but are still on the list of an event that is not finalized. Once it is finalized and paid, the group no longer shows here.",
+  },
+  查看账单: {
+    tw: "查看帳單",
+    en: "View bills",
+  },
+  退出这个群: {
+    tw: "退出這個群",
+    en: "Leave this group",
+  },
+  "群主不能退群，请先把群主转交给别人": {
+    tw: "群主不能退群，請先把群主轉交給別人",
+    en: "The owner cannot leave the group. Hand the group over to someone else first",
+  },
+  你已经退出这个群了: {
+    tw: "你已經退出這個群了",
+    en: "You have already left this group",
+  },
+  "你的账号已停用，不用再退群": {
+    tw: "你的帳號已停用，不用再退群",
+    en: "Your account is deactivated, so there is nothing to leave",
+  },
+  "你负责的 {date} 活动还没收齐归档。请等它收齐归档，或者转交给别人，再退群": {
+    tw: "你負責的 {date} 活動還沒收齊歸檔。請等它收齊歸檔，或者轉交給別人，再退群",
+    en: "The {date} event you run is not fully paid and archived yet. Wait for that, or hand it to someone else, then leave",
+  },
+  请先确认要退群: {
+    tw: "請先確認要退群",
+    en: "Please confirm that you want to leave",
+  },
+  "刚才有别的操作改了你的身份或状态，请刷新页面后再试": {
+    tw: "剛才有別的操作改了你的身分或狀態，請重新整理頁面後再試",
+    en: "Something else just changed your role or status. Refresh the page and try again",
+  },
+  你没有退出这个群: {
+    tw: "你沒有退出這個群",
+    en: "You have not left this group",
+  },
 };

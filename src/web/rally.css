@@ -1339,3 +1339,29 @@ div.rs-row {
 .rl-invited {
   margin-bottom: 12px;
 }
+/* 退群 (Leave.tsx, pages/rally/mine.tsx): the row at the end of a group's own page, what leaving does, and a group one left. */
+.rm-leave strong {
+  color: var(--danger, #c0392b);
+  font-weight: 600;
+}
+.rs-face.rm-left {
+  background: var(--line);
+  color: var(--muted);
+}
+.rm-back {
+  margin-top: 12px;
+}
+.leave-what {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+.leave-what li {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.left-notice p {
+  margin: 0 0 8px;
+}
+.rm-note {
+  margin: 0 2px 24px;
+}

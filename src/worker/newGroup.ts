@@ -169,7 +169,8 @@ export async function noteGroup(site: Env, env: Env): Promise<void> {
   const { results } = await env.DB.prepare(
     `SELECT google_sub AS sub, apple_sub AS apple, google_email AS email, username AS name, status,
        CASE WHEN is_owner = 1 THEN 'owner' ELSE role END AS role
-     FROM members WHERE google_sub IS NOT NULL AND deleted_at IS NULL AND status IN ('active', 'pending') ORDER BY id`,
+     FROM members WHERE google_sub IS NOT NULL AND deleted_at IS NULL
+       AND (status IN ('active', 'pending') OR left_at IS NOT NULL) ORDER BY id`,
   ).all<{
     sub: string;
     apple: string | null;
@@ -192,6 +193,8 @@ export async function noteGroup(site: Env, env: Env): Promise<void> {
         name: m.name,
         role: m.role,
         pending: m.status === "pending" ? 1 : 0,
+        // 退群: listed until the group lets go of them, for what they may still owe (hub.ts leftAnswer).
+        ...(m.status === "inactive" && { left: 1 }),
       };
       if (m.sub.startsWith(APPLE_PREFIX)) return { ...is, provider: "apple", sub: m.sub.slice(APPLE_PREFIX.length) };
       // The Apple ID they bound here is another way in to the same account (logins.ts).

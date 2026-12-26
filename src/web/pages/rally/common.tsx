@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { type Loaded, onRefresh, refreshAll, useApi } from "../../hooks";
 import { appHome, capApp, enterAppGroup } from "../../native";
 import { chosenLang, t, tk } from "../../lang";
@@ -36,6 +36,8 @@ export interface HomeGroup {
     avatar?: string | null;
     /** For 群主 and 管理员: how many people wait to be let in. */
     waiting?: number;
+    /** 退群: they left this group, and it is here only for what they still owe or a list not settled. */
+    left?: boolean;
   };
   events: HomeEvent[];
 }
@@ -126,10 +128,25 @@ export function useGroups(rally: boolean) {
   const [here] = useApi<Groups>(byApp ? "" : "/api/groups/home");
   const byRally = rally && !app && here.state === "error";
   const [there] = useApi<Groups>(byRally ? "/home.json" : "");
-  return byApp ? mine : byRally ? there : here;
+  const found = byApp ? mine : byRally ? there : here;
+  // A group they left (退群) is no group of theirs on any page: it is listed apart, for what is owed there.
+  return useMemo(
+    (): Loaded<Groups> =>
+      found.state !== "ok"
+        ? found
+        : {
+            ...found,
+            data: {
+              ...found.data,
+              groups: found.data.groups.filter((g) => !g.member.left),
+              left: found.data.groups.filter((g) => g.member.left),
+            },
+          },
+    [found],
+  );
 }
-/** `partial`: a site didn't answer in time, so some groups may be missing. */
-export type Groups = { groups: HomeGroup[]; partial?: boolean; more?: number };
+/** `partial`: a site didn't answer in time, so some groups may be missing. `left`: the groups they left and still owe. */
+export type Groups = { groups: HomeGroup[]; left?: HomeGroup[]; partial?: boolean; more?: number };
 
 /** Said instead of leaving groups out silently: without it, a slow moment reads as "you have no groups". */
 export function Partial() {

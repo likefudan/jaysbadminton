@@ -45,6 +45,8 @@ export interface GeneralSettings {
   inviteDays: number;
   /** 成员可以把活动分享到群外. */
   shareOut: boolean;
+  /** 退群: someone who left owing nothing is deleted after so many days. */
+  leaveDays: number;
   friendCap: number;
   pastEventDays: number;
   calorieReadDays: number;

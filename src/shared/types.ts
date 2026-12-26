@@ -26,6 +26,10 @@ export interface MemberSummary {
   adminNote: string;
   /** Still owed across all bills (only filled in for the admin's member list). */
   owingCents: number;
+  /** 退群: when they left of their own accord (they are 已停用 from then on); null for anyone else. */
+  leftAt?: string | null;
+  /** They asked to come back, and the group reviews who joins: 恢复 lets them. */
+  rejoinAskedAt?: string | null;
   /** A current 组织者 (only on the admin member list, and only while the feature is on). */
   isOrganizer?: boolean;
   /** A current 管理员 (likewise). */
@@ -78,7 +82,9 @@ export interface RevokeImpact {
 export interface MembersResponse {
   pending: MemberSummary[];
   active: MemberSummary[];
-  inactive: MemberSummary[]; // 已停用: can pay, cannot sign up
+  inactive: MemberSummary[]; // 已停用: can pay, cannot sign up; with leftAt, 已退群
+  /** 退群: someone who left owing nothing is deleted after so many days. */
+  leaveDays?: number;
   deleted: MemberSummary[]; // 已删除: link gone, history kept
   /** Null while the 组织者 feature is off. */
   organizers: OrganizersBlock | null;
@@ -183,12 +189,30 @@ export interface MeResponse {
   canAdmin: boolean;
   /** False for a disabled member: the page only shows bills. */
   active: boolean;
+  /** 退群: they left of their own accord, and may ask to come back; `rejoinAsked` once they have. */
+  left?: boolean;
+  rejoinAsked?: boolean;
   /** 头像: the URL to show (null: the empty one), where it comes from, and whether Google has one. */
   avatar: string | null;
   avatarMode: AvatarMode;
   googlePicture: boolean;
   /** 「你好，名字」 at the top of 我的活动, as the Owner or an admin set it. */
   greeting: Greeting;
+}
+
+/** What 退群 would do, for the page that asks before it. */
+export interface LeavePreview {
+  /** Why they can't leave now (the Owner, or an event they run isn't settled), or null. */
+  refused: string | null;
+  /** Events still open that they come off, with whoever they brought. */
+  cancels: { date: string; title: string }[];
+  /** Events past their deadline or not paid up: they stay on these, and a bill may still come. */
+  stays: { date: string; title: string }[];
+  owingCents: number;
+  /** With nothing owed, they are deleted after so many days. */
+  days: number;
+  /** An organizer or admin: leaving gives that up too. */
+  staff: boolean;
 }
 
 /** 头像: their own photo, their Google account's picture (the default), or none. */

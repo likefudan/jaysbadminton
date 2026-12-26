@@ -120,6 +120,17 @@ export function checkAutoJoinCap(n: number): string | null {
     : ek(`每天最多自动通过的人数请填 1–${MAX_AUTO_JOINS_PER_DAY}`);
 }
 
+/** 退群 (Ke Li 2026-12-26): someone who left owing nothing is deleted after this many days, as 设置 says. */
+export const DEFAULT_LEAVE_DAYS = 30;
+export const MAX_LEAVE_DAYS = 365;
+
+/** The 退群后几天自动归档 number as typed: an error, or null when it is a whole number 1–365. */
+export function checkLeaveDays(n: number): string | null {
+  return Number.isInteger(n) && n >= 1 && n <= MAX_LEAVE_DAYS
+    ? null
+    : ek(`退群后自动归档的天数请填 1–${MAX_LEAVE_DAYS}`);
+}
+
 /** 点赞 (Ke Li 2026-11-11): from the end of the event for this many hours, as 设置 says. */
 export const DEFAULT_LIKE_HOURS = 24;
 export const LIKE_HOURS_MAX = 720;

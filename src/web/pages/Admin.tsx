@@ -22,6 +22,7 @@ import { AdminRoleSettings, OrganizerSettings, Settings } from "./AdminSettings"
 import { ProfileCard } from "../Profile";
 import { has, revokeSummary } from "../organizers";
 import { t, fmtInstant } from "../i18n";
+import { chosenLang } from "../lang";
 import { type AdminTab, goDown, goRoot, goSide, goUp, useAdminLoc } from "../adminNav";
 import { MasterDetail } from "../MasterDetail";
 import { SubBar } from "../SubBar";
@@ -629,6 +630,56 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       )}
     </div>
   );
+  // 已退群 are 已停用 by their own doing (leaving.ts): listed apart, with when they left and what happens next.
+  const left = props.data.inactive.filter((m) => m.leftAt);
+  const stopped = props.data.inactive.filter((m) => !m.leftAt);
+  const dayOf = (at: number) => new Date(at).toLocaleDateString(chosenLang(), { month: "numeric", day: "numeric" });
+  const leftLine = (m: MemberSummary) => {
+    const at = Date.parse(m.leftAt!);
+    return m.owingCents > 0
+      ? t("{day} 退群 · 有欠款，等你处理", { day: dayOf(at) })
+      : t("{day} 退群 · {due} 自动归档", {
+          day: dayOf(at),
+          due: dayOf(at + (props.data.leaveDays ?? 30) * 86_400_000),
+        });
+  };
+  const gone = (m: MemberSummary) => (
+    <div class="row" key={m.id}>
+      <div class="who">
+        <button type="button" class="who-link" onClick={() => openMember(m)}>
+          <span class="who-name">{m.username}</span>
+          {m.adminNote && <span class="note">{t("备注：{note}", { note: m.adminNote })}</span>}
+        </button>
+        <small>
+          {m.id} · {m.wechatNickname}
+          {m.owingCents > 0 && <span class="error"> · {t("欠 {amount}", { amount: usd(m.owingCents) })}</span>}
+        </small>
+        {m.leftAt && <small>{leftLine(m)}</small>}
+        {m.leftAt && m.rejoinAskedAt && <small class="error">{t("想重新加入，同意请点「恢复」")}</small>}
+      </div>
+      {!readOnly && (
+        <div class="actions">
+          {m.googleEmail ? null : m.hasLink ? (
+            <button type="button" class="button secondary" disabled={busy} onClick={() => view(m)}>
+              {t("链接")}
+            </button>
+          ) : (
+            <button type="button" class="button secondary" disabled={busy} onClick={() => newLink(m)}>
+              {t("生成链接")}
+            </button>
+          )}
+          <button type="button" class="button secondary" disabled={busy} onClick={() => reactivate(m)}>
+            {t("恢复")}
+          </button>
+          {ownerView && (
+            <button type="button" class="button danger" disabled={busy || m.owingCents > 0} onClick={() => remove(m)}>
+              {t("删除")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
   const linkCard = shown && (
     <Card>
       <LinkCard
@@ -721,53 +772,27 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
           </button>
         ))}
       </Card>
-      {props.data.inactive.length > 0 && (
+      {left.length > 0 && (
+        <Card>
+          {/* 退群 (Ke Li 2026-12-26): open, as some of these wait for whoever runs the group. */}
+          <details class="fold" open>
+            <summary>{t("已退群（{n}）", { n: left.length })}</summary>
+            <p class="muted small">
+              {t(
+                "自己退群的成员。没有欠款的，{days} 天后自动归档（删除资料，名单和账单保留）；有欠款的不会自动归档，收齐或标记已付之后请手动删除。想让他回来，点「恢复」。",
+                { days: props.data.leaveDays ?? 30 },
+              )}
+            </p>
+            {left.map(gone)}
+          </details>
+        </Card>
+      )}
+      {stopped.length > 0 && (
         <Card>
           <details class="fold">
-            <summary>{t("已停用（{n}）", { n: props.data.inactive.length })}</summary>
+            <summary>{t("已停用（{n}）", { n: stopped.length })}</summary>
             <p class="muted small">{t("已停用的成员不能报名，但还能打开专属链接付清欠款。")}</p>
-            {props.data.inactive.map((m) => (
-              <div class="row" key={m.id}>
-                <div class="who">
-                  <button type="button" class="who-link" onClick={() => openMember(m)}>
-                    <span class="who-name">{m.username}</span>
-                    {m.adminNote && <span class="note">{t("备注：{note}", { note: m.adminNote })}</span>}
-                  </button>
-                  <small>
-                    {m.id} · {m.wechatNickname}
-                    {m.owingCents > 0 && (
-                      <span class="error"> · {t("欠 {amount}", { amount: usd(m.owingCents) })}</span>
-                    )}
-                  </small>
-                </div>
-                {!readOnly && (
-                  <div class="actions">
-                    {m.googleEmail ? null : m.hasLink ? (
-                      <button type="button" class="button secondary" disabled={busy} onClick={() => view(m)}>
-                        {t("链接")}
-                      </button>
-                    ) : (
-                      <button type="button" class="button secondary" disabled={busy} onClick={() => newLink(m)}>
-                        {t("生成链接")}
-                      </button>
-                    )}
-                    <button type="button" class="button secondary" disabled={busy} onClick={() => reactivate(m)}>
-                      {t("恢复")}
-                    </button>
-                    {ownerView && (
-                      <button
-                        type="button"
-                        class="button danger"
-                        disabled={busy || m.owingCents > 0}
-                        onClick={() => remove(m)}
-                      >
-                        {t("删除")}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
+            {stopped.map(gone)}
           </details>
         </Card>
       )}

@@ -257,7 +257,7 @@ export async function overview(db: D1Database, by: string) {
            (SELECT COUNT(*) FROM applications WHERE decided_by = ?) AS decided,
            (SELECT COUNT(*) FROM groups) AS groups,
            (SELECT COUNT(*) FROM groups WHERE suspended_at IS NOT NULL) AS stopped,
-           (SELECT COUNT(DISTINCT account_id) FROM memberships WHERE pending = 0) AS members,
+           (SELECT COUNT(DISTINCT account_id) FROM memberships WHERE pending = 0 AND has_left = 0) AS members,
            (SELECT COUNT(*) FROM reviewers WHERE role = 'reviewer') AS reviewers,
            (SELECT COUNT(*) FROM reviewers WHERE role = 'admin') AS admins`,
       )
@@ -298,7 +298,7 @@ export async function groupDetail(db: D1Database, slug: string) {
     db
       .prepare(
         `SELECT a.name AS owner, a.email AS owner_email,
-           (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.pending = 0) AS members,
+           (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.pending = 0 AND m.has_left = 0) AS members,
            (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.role IN ('admin', 'organizer')) AS helpers,
            p.id AS application, p.decided_at, ${NAMED("p.decided_by")} AS decided_by,
            CASE WHEN g.suspended_by IS NOT NULL THEN ${NAMED("g.suspended_by")} END AS stopped_by, g.suspended_reason
@@ -386,7 +386,7 @@ export async function applicationDetail(db: D1Database, id: number) {
     .prepare(
       // p.slug is the 群号 asked for; the group's own, once there is one, goes by another name.
       `SELECT p.*, a.name, a.email, a.created_at AS since, g.slug AS made_slug, g.number AS made_number, CASE WHEN p.decided_by IS NOT NULL THEN ${NAMED("p.decided_by")} END AS decider,
-         (SELECT COUNT(*) FROM memberships m WHERE m.account_id = a.id AND m.pending = 0) AS joined,
+         (SELECT COUNT(*) FROM memberships m WHERE m.account_id = a.id AND m.pending = 0 AND m.has_left = 0) AS joined,
          (SELECT COUNT(*) FROM groups o WHERE o.owner_id = a.id) AS owns,
          (SELECT COUNT(*) FROM applications e WHERE e.account_id = a.id AND e.id < p.id) AS before,
          (SELECT COUNT(*) FROM applications e WHERE e.account_id = a.id AND e.id < p.id AND e.status = 'rejected') AS refused

@@ -68,6 +68,8 @@ export interface HubAnswer {
     avatar?: string | null;
     /** For who lets people in here (群主, 管理员): how many applications wait, for Rally's 管理. */
     waiting?: number;
+    /** 退群: they left, and something of theirs is still open here: a bill, or a list not settled. */
+    left?: boolean;
   } | null;
   events: HubEvent[];
 }
@@ -133,6 +135,43 @@ export const accountMember = (env: Env, email: string, sub: string | null, apple
         .bind(sub ?? email)
         .first<MemberRow>();
 
+/** The same account as someone who left the group (退群) and has not been deleted yet. */
+const leftMember = (env: Env, email: string, sub: string | null, apple: string | null) =>
+  apple
+    ? env.DB.prepare(
+        `SELECT * FROM members WHERE (apple_sub = ?1 OR google_sub = ?2)
+           AND deleted_at IS NULL AND status = 'inactive' AND left_at IS NOT NULL LIMIT 1`,
+      )
+        .bind(apple, APPLE_PREFIX + apple)
+        .first<MemberRow>()
+    : env.DB.prepare(
+        `SELECT * FROM members WHERE ${sub ? "google_sub = ?" : "lower(google_email) = ? AND google_sub IS NOT NULL"}
+           AND deleted_at IS NULL AND status = 'inactive' AND left_at IS NOT NULL`,
+      )
+        .bind(sub ?? email)
+        .first<MemberRow>();
+
+const OWED_SQL = `SELECT COALESCE(SUM(p.amount_due_cents - p.amount_paid_cents), 0) AS cents FROM payments p
+       JOIN events e ON e.id = p.event_id
+       WHERE p.member_id = ? AND p.status != 'paid' AND e.status = 'finalized' AND p.amount_due_cents > p.amount_paid_cents`;
+
+/**
+ * Someone who left: the group is theirs to see only for what is still open between them, the bill they
+ * owe or a list they are on that is not settled. With neither, the group is gone from their pages.
+ */
+async function leftAnswer(env: Env, m: MemberRow): Promise<HubAnswer["member"]> {
+  const [owed, listed] = await env.DB.batch([
+    env.DB.prepare(OWED_SQL).bind(m.id),
+    env.DB.prepare(
+      `SELECT 1 FROM registrations r JOIN events e ON e.id = r.event_id
+       WHERE (r.member_id = ?1 OR r.paid_by = ?1) AND e.status IN ('closed', 'finalized') LIMIT 1`,
+    ).bind(m.id),
+  ]);
+  const unpaidCents = (owed!.results[0] as { cents: number } | undefined)?.cents ?? 0;
+  if (unpaidCents <= 0 && listed!.results.length === 0) return null;
+  return { name: m.username, pending: false, role: "member", unpaidCents, left: true };
+}
+
 export async function hubAnswer(
   env: Env,
   email: string,
@@ -143,7 +182,10 @@ export async function hubAnswer(
   // the number can't. By email only for a 总入口 from before it did. Side by side with the group's name.
   const [name, m] = await Promise.all([siteTitle(env), accountMember(env, email, sub, apple)]);
   const site = { name };
-  if (!m) return { site, member: null, events: [] };
+  if (!m) {
+    const left = await leftMember(env, email, sub, apple);
+    return { site, member: left && (await leftAnswer(env, left)), events: [] };
+  }
   const pending = m.status === "pending";
   // Someone still waiting to be let in sees the group, not what it is doing.
   const own = { nickname: m.wechat_nickname ?? "", avatar: avatarUrl(m) };
@@ -159,11 +201,7 @@ export async function hubAnswer(
            (SELECT 1 FROM registrations r WHERE r.event_id = e.id AND (r.member_id = ?1 OR r.paid_by = ?1)))
        ORDER BY e.start_at LIMIT 30`,
     ).bind(m.id, new Date().toISOString()),
-    env.DB.prepare(
-      `SELECT COALESCE(SUM(p.amount_due_cents - p.amount_paid_cents), 0) AS cents FROM payments p
-       JOIN events e ON e.id = p.event_id
-       WHERE p.member_id = ? AND p.status != 'paid' AND e.status = 'finalized' AND p.amount_due_cents > p.amount_paid_cents`,
-    ).bind(m.id),
+    env.DB.prepare(OWED_SQL).bind(m.id),
   ]);
   type Row = {
     id: number;

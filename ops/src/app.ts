@@ -206,16 +206,19 @@ export async function appGroups(env: Env, key: HubKey, a: AppAccount, staff: boo
     a.provider === "google" ? a.sub : null,
     a.provider === "apple" ? a.sub : null,
   );
-  return groups.map((g) => {
-    const e = g.events[0];
-    return {
-      origin: `https://${g.site.domain}`,
-      name: g.name,
-      color: g.site.color,
-      member: g.member,
-      next: e ? { date: e.date, startTime: e.startTime, signedUp: e.signedUp } : null,
-    };
-  });
+  // Not a group they left (退群): Rally's pages show that one by what is owed there.
+  return groups
+    .filter((g) => !g.member.left)
+    .map((g) => {
+      const e = g.events[0];
+      return {
+        origin: `https://${g.site.domain}`,
+        name: g.name,
+        color: g.site.color,
+        member: g.member,
+        next: e ? { date: e.date, startTime: e.startTime, signedUp: e.signedUp } : null,
+      };
+    });
 }
 
 /**

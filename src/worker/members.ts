@@ -38,6 +38,10 @@ export interface MemberRow {
   google_picture: string | null;
   /** NULL: the Google picture; 'none': no avatar; else their own photo's id (avatars.ts). */
   avatar: string | null;
+  /** 退群 (leaving.ts): when they left, when they asked to come back, and the last reminder of what they owe. */
+  left_at?: string | null;
+  rejoin_asked_at?: string | null;
+  left_reminded_at?: string | null;
 }
 
 export const toSummary = (m: MemberRow): MemberSummary => ({
@@ -56,6 +60,8 @@ export const toSummary = (m: MemberRow): MemberSummary => ({
   applicationMessage: m.application_message ?? "",
   approvalEmailStatus: m.approval_email_status ?? null,
   owingCents: 0,
+  leftAt: m.left_at ?? null,
+  rejoinAskedAt: m.rejoin_asked_at ?? null,
 });
 
 export const memberLink = (origin: string, token: string) => `${origin}/m/${token}`;

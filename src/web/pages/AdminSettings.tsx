@@ -9,6 +9,7 @@ import {
   GlassCard,
   IdleAlertCard,
   JoinCard,
+  LeaveCard,
   LikesCard,
   NamesPage,
   PublicPageCard,
@@ -237,6 +238,7 @@ function SettingsSubPage(props: { base: string; sub: "looks" | "join" | "appName
         {(v) => (
           <>
             <JoinCard base={props.base} initial={v} />
+            <LeaveCard base={props.base} initial={v} />
             <SignupCard base={props.base} initial={v} />
           </>
         )}

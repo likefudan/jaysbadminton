@@ -32,6 +32,7 @@ import {
 import { now } from "../db";
 import { closeExpired } from "../events";
 import { actorId, audit, groupAudit, groupAuditRows } from "../audit";
+import { leaveDays } from "../leaving";
 import type { Env } from "../env";
 import { linkBase } from "../site";
 import { HttpError, badRequest, readJson, str } from "../http";
@@ -100,6 +101,7 @@ adminRoutes.get("/:token/members", async (c) => {
     active: all.filter((m) => m.status === "active"),
     inactive: all.filter((m) => m.status === "inactive" && !m.deletedAt),
     deleted: all.filter((m) => !!m.deletedAt),
+    leaveDays: await leaveDays(c.env),
     organizers,
     viewer: { id: actor.memberId, role: actor.role, caps: [...ROLE_CAPABILITIES[actor.role]] },
   });
@@ -464,7 +466,10 @@ adminRoutes.post("/:token/settings/telegram-bot", async (c) =>
 adminRoutes.post("/:token/members/:id/reactivate", async (c) => {
   const m = await target(c);
   if (m.status !== "inactive" || m.deleted_at) throw badRequest("只能恢复已停用的成员");
-  const back = c.env.DB.prepare("UPDATE members SET status = 'active' WHERE id = ? AND status = 'inactive'").bind(m.id);
+  // Someone who left (退群) is back as they were: no longer due to be deleted.
+  const back = c.env.DB.prepare(
+    "UPDATE members SET status = 'active', left_at = NULL, rejoin_asked_at = NULL, left_reminded_at = NULL WHERE id = ? AND status = 'inactive'",
+  ).bind(m.id);
   let restored = false;
   // Back as a plain member: an organizer disabled without being revoked (before 停用 did that) is
   // revoked now, so being one again takes a new appointment.
