@@ -480,7 +480,7 @@ export async function appAccountSignIn(provider: "apple" | "google"): Promise<vo
   if (code) await setPref("apple-code", JSON.stringify({ code, at: Date.now() }));
   else await plugin("Preferences")?.remove?.({ key: "apple-code" });
   sessionStorage.removeItem(SSO_TRIED);
-  // The app's first page goes on from here: the group open last, or Rally's 群组, signed in.
+  // The app's first page goes on from here: Rally's 活动, signed in.
   location.assign(launcher());
 }
 

@@ -251,9 +251,9 @@
   /* ---- Where to ---- */
 
   /**
-   * `auto` (the app was opened, or has just signed in): the group that was open last (Ke Li 2026-12-16),
-   * if this phone knows it or the account is in it. Otherwise Rally's pages: signed in, 群组 (`page`:
-   * 加群); not signed in, the website's page for signing in.
+   * `auto`: the group that was open last, if this phone knows it or the account is in it. Nothing asks
+   * for that now: the app opens on Rally's pages (Ke Li 2026-12-26), signed in on 活动 (`page`: another
+   * of its pages); not signed in, on the website's page for signing in.
    */
   function home(auto, page) {
     const signIn = () => leave(`${C.hub}/groups`);
@@ -298,8 +298,7 @@
   // One of Rally's pages, asked for by a tab on a group's page (the site's AppTabs.tsx); else its first.
   const tab = /^\/(events|boards|me|manage)$/.test(query.get("page") || "") ? query.get("page") : undefined;
   if (query.has("groups")) return show(false, tab);
-  // Opened by tapping a notification: its page (any group's), else the group open last time
-  // (群组 when there is none).
+  // Opened by tapping a notification: its page (any group's).
   let tapped = null;
   const push = P().FirebaseMessaging;
   // addListener may return the handle itself or a promise of it: never let it stop the launcher.
@@ -321,5 +320,6 @@
       })
       .catch(() => {});
   } catch {}
-  return new Promise((r) => setTimeout(r, 200)).then(() => (tapped ? location.replace(tapped) : show(true)));
+  // Else Rally's 活动, every group's (Ke Li 2026-12-26: no group is "entered"; before, the group open last).
+  return new Promise((r) => setTimeout(r, 200)).then(() => (tapped ? location.replace(tapped) : show(false)));
 })();

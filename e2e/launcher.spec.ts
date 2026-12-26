@@ -66,9 +66,10 @@ test("signed in, 群组 is Rally's own page, opened signed in", async ({ page })
   });
   await expect(page).toHaveURL(/^https:\/\/badminton\.llmat\.dev\/groups#sso=a\.b\.c&n=\w+$/);
   expect(entered).toEqual([{ origin: `${HUB}/g/any` }]);
-  // Opening the app again still goes to the group open last (Ke Li 2026-12-16).
+  // Opening the app again is Rally's first page too, 活动 of every group, not the group open last
+  // (Ke Li 2026-12-26: no group is "entered").
   await page.goto("https://localhost/");
-  await expect(page).toHaveURL(/\/g\/sv-weekend\/me/);
+  await expect(page).toHaveURL(/^https:\/\/badminton\.llmat\.dev\/groups#sso=a\.b\.c&n=\w+$/);
 });
 
 test("a tab on a group's page opens that page of Rally's, and nothing but one of its tabs", async ({ page }) => {
@@ -89,15 +90,9 @@ test("a pass the 总入口 refuses signs the app out, and the website's page for
   await expect(page).toHaveURL(`${HUB}/groups`);
 });
 
-test("just signed in again, the app goes back to the group open before, if the account is in it", async ({ page }) => {
+test("just signed in again, the app opens Rally's first page, whichever group was open before", async ({ page }) => {
   const entered = await open(page, "", { "app-pass": "p", "last-group": GROUP });
-  await expect(page).toHaveURL(/\/g\/sv-weekend\/me#sso=a\.b\.c&n=\w+$/);
-  expect(entered).toEqual([{ origin: GROUP }]);
-});
-
-test("and to 群组 when the account is not in that group any more", async ({ page }) => {
-  const entered = await open(page, "", { "app-pass": "p", "last-group": `${HUB}/g/left-it` });
-  await expect(page).toHaveURL(/\/groups#sso=/);
+  await expect(page).toHaveURL(/\/groups#sso=a\.b\.c&n=\w+$/);
   expect(entered).toEqual([{ origin: `${HUB}/g/any` }]);
 });
 
@@ -141,7 +136,8 @@ test("the 总入口 itself is no group", async ({ page }) => {
 
 test("a group that moved is known by its new address, and signed in there", async ({ page }) => {
   const old = "https://jaysbadminton.llmat.dev";
-  const entered = await open(page, "", {
+  // Asked for by its old address, as a page kept from before the move would.
+  const entered = await open(page, `?enter=${encodeURIComponent(old)}`, {
     "app-pass": "p",
     current: old,
     "last-group": old,
