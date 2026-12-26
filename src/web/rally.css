@@ -319,7 +319,8 @@
 .rl-hero,
 .rl .rl-tile:not(.add) {
   background:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)), linear-gradient(var(--acc-block), var(--acc-block));
+    linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)),
+    linear-gradient(var(--acc-block), var(--acc-block));
   color: #fff;
 }
 .rl-face {
@@ -1131,7 +1132,11 @@ html.sport .ec:active {
   align-items: center;
   justify-content: center;
   width: 76px;
-  background: linear-gradient(135deg, var(--g, var(--acc-block)), color-mix(in srgb, var(--g, var(--acc-block)) 72%, #ffffff));
+  background: linear-gradient(
+    135deg,
+    var(--g, var(--acc-block)),
+    color-mix(in srgb, var(--g, var(--acc-block)) 72%, #ffffff)
+  );
   color: #ffffff;
 }
 .ec-date b {
