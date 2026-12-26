@@ -5,6 +5,7 @@ import { settle } from "../../shared/settle";
 import {
   BOARD_KEYS,
   type BoardKey,
+  type LeavePreview,
   type MeResponse,
   type MyBoards,
   type MyEvent,
@@ -64,6 +65,8 @@ import { avatarMode, avatarUrl, setAvatarMode, uploadAvatar } from "../avatars";
 import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
+import { leaveGroup, leavePreview, rejoin } from "../leaving";
+import { errorText, requestLang } from "../errorText";
 import { eventLikes, justPlayed, likeCounts, likeOpen, likeSettings, likeSummary, setLike } from "../likes";
 import { zoneOf } from "../zone";
 import {
@@ -125,6 +128,7 @@ memberRoutes.get("/:token/me", async (c) => {
       m.status === "active" &&
       memberRole(c.env, m) !== "member",
     active: m.status === "active",
+    ...(m.status === "inactive" && m.left_at && { left: true, rejoinAsked: !!m.rejoin_asked_at }),
     avatar: avatarUrl(m),
     avatarMode: avatarMode(m),
     googlePicture: !!m.google_picture,
@@ -217,6 +221,20 @@ memberRoutes.post("/:token/account/delete", async (c) => {
     await groupAudit(c.env, { memberId: m.id }, "delete", m.id, `${erasedName(m)} 自己删除了账号`);
   return c.json({ ok: true });
 });
+
+// 退群 (leaving.ts): what it would do, then the leaving itself, asked twice on the page; and back again
+// before the group has let go of them.
+memberRoutes.get("/:token/leave", async (c) => {
+  const p = await leavePreview(c.env, c.get("member"));
+  const refused = p.refused && errorText(requestLang(c.req.header("X-Lang")), p.refused);
+  return c.json<LeavePreview>({ ...p, refused }, 200, { "Cache-Control": "no-store" });
+});
+memberRoutes.post("/:token/leave", async (c) => {
+  const body = await readJson(c.req.raw);
+  if (body.confirm !== true) throw badRequest("请先确认要退群");
+  return c.json({ ok: true, ...(await leaveGroup(c.env, c.get("member"))) });
+});
+memberRoutes.post("/:token/rejoin", async (c) => c.json({ ok: true, ...(await rejoin(c.env, c.get("member"))) }));
 
 // 举报 under 设置 › 隐私: by email to the Owner and the site maintainer (report.ts).
 memberRoutes.post("/:token/report", async (c) => {

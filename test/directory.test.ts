@@ -75,7 +75,9 @@ describe("the directory of all groups", () => {
     await expect(apply(db, a.id, FORM)).rejects.toThrow("你已经有一个建群申请了");
     const g = await createGroup(db, a.id, GROUP);
     expect(await groupBySlug(db, "sv-weekend")).toEqual(g);
-    expect(await groupsOf(db, a.id)).toEqual([{ ...g, role: "owner", pending: 0, picked: null, mine: "#d38a6c" }]);
+    expect(await groupsOf(db, a.id)).toEqual([
+      { ...g, role: "owner", pending: 0, has_left: 0, picked: null, mine: "#d38a6c" },
+    ]);
     await expect(createGroup(db, a.id, { ...GROUP, slug: "second" })).rejects.toThrow("要先申请并通过审核");
     expect(await groupBySlug(db, "second")).toBeNull();
     expect((await applications(db, "approved"))[0]).toMatchObject({ group_id: g.id });
@@ -134,7 +136,18 @@ describe("the directory of all groups", () => {
       { ...who("lily"), role: "admin", pending: 0 },
       { ...who("newcomer"), role: "member", pending: 0 },
     ]);
-    expect(await groupsOf(db, lily.id)).toMatchObject([{ role: "admin", pending: 0 }]);
+    expect(await groupsOf(db, lily.id)).toMatchObject([{ role: "admin", pending: 0, has_left: 0 }]);
+    // 退群: listed as having left until the group lets go of them, and back as before when they rejoin.
+    await now([
+      { ...who("lily"), role: "member", pending: 0, left: 1 },
+      { ...who("newcomer"), role: "member", pending: 0 },
+    ]);
+    expect(await groupsOf(db, lily.id)).toMatchObject([{ role: "member", has_left: 1 }]);
+    await now([
+      { ...who("lily"), role: "admin", pending: 0 },
+      { ...who("newcomer"), role: "member", pending: 0 },
+    ]);
+    expect(await groupsOf(db, lily.id)).toMatchObject([{ role: "admin", has_left: 0 }]);
     expect(await groupBySlug(db, "sv-weekend")).toMatchObject({
       name: "新名字",
       theme: "court-blue",

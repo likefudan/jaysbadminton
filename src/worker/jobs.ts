@@ -10,6 +10,7 @@ import { closeExpired } from "./events";
 import { noteFigures } from "./figures";
 import { pruneEmailLog, recordCronError } from "./health";
 import { purgeDeletedInbound, purgeGmailConfirmations } from "./inbound";
+import { tendLeft } from "./leaving";
 import { lotteryCron } from "./lottery";
 import { endDueNoFeeEvents } from "./noFee";
 import { runScheduled } from "./notify";
@@ -49,6 +50,12 @@ export async function runJobs(env: Env): Promise<void> {
     await eraseOldDeleted(env); // members deleted before deleting removed everything about them
   } catch (err) {
     console.error("erasing old deleted members failed:", err);
+  }
+  try {
+    await tendLeft(env); // 退群: deleted once their days are up, reminded weekly while they owe
+  } catch (err) {
+    console.error("tending those who left failed:", err);
+    await recordCronError(env, err);
   }
   try {
     await endDueNoFeeEvents(env); // 无需收款 events an hour past their end go to history

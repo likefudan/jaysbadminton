@@ -2221,4 +2221,43 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "活動只有群裡的人能看到；已經發出去的活動連結都打不開。",
     en: "Only members can see events; event links already given out no longer open.",
   },
+  // 退群: 成员 › 已退群, 退群设置
+  "{day} 退群 · 有欠款，等你处理": {
+    tw: "{day} 退群 · 有欠款，等你處理",
+    en: "Left {day} · owes money, needs you",
+  },
+  "{day} 退群 · {due} 自动归档": {
+    tw: "{day} 退群 · {due} 自動歸檔",
+    en: "Left {day} · archived automatically {due}",
+  },
+  "想重新加入，同意请点「恢复」": {
+    tw: "想重新加入，同意請點「恢復」",
+    en: "Wants to rejoin. Tap Restore to agree",
+  },
+  "已退群（{n}）": {
+    tw: "已退群（{n}）",
+    en: "Left ({n})",
+  },
+  "自己退群的成员。没有欠款的，{days} 天后自动归档（删除资料，名单和账单保留）；有欠款的不会自动归档，收齐或标记已付之后请手动删除。想让他回来，点「恢复」。":
+    {
+      tw: "自己退群的成員。沒有欠款的，{days} 天後自動歸檔（刪除資料，名單和帳單保留）；有欠款的不會自動歸檔，收齊或標記已付之後請手動刪除。想讓他回來，點「恢復」。",
+      en: "Members who left by themselves. Those who owe nothing are archived automatically after {days} days (details deleted, rosters and bills kept). Those who owe money are never archived automatically: once it is collected or marked paid, delete them by hand. To let someone back in, tap Restore.",
+    },
+  退群设置: {
+    tw: "退群設定",
+    en: "Leaving",
+  },
+  退群后几天自动归档: {
+    tw: "退群後幾天自動歸檔",
+    en: "Days after leaving until archived",
+  },
+  "1–{n}。成员可以自己退群：没有欠款的，到期自动归档（删除资料，名单和账单保留），这之前可以回来；有欠款的不会自动归档，在「成员 › 已退群」等你处理。":
+    {
+      tw: "1–{n}。成員可以自己退群：沒有欠款的，到期自動歸檔（刪除資料，名單和帳單保留），這之前可以回來；有欠款的不會自動歸檔，在「成員 › 已退群」等你處理。",
+      en: "1–{n}. Members can leave by themselves. Those who owe nothing are archived when the days are up (details deleted, rosters and bills kept) and can come back before then. Those who owe money are never archived automatically and wait for you under Members › Left.",
+    },
+  "退群后自动归档的天数请填 1–{n}": {
+    tw: "退群後自動歸檔的天數請填 1–{n}",
+    en: "Enter 1–{n} days until someone who left is archived",
+  },
 };

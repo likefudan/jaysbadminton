@@ -34,6 +34,7 @@ import {
   reviewers,
   slugFree,
   runs,
+  within,
   slugProblem,
   groupBySlug,
   typedSlug,
@@ -492,7 +493,7 @@ groupRoutes.post("/push", async (c) => {
   const body = await readJson(c.req.raw);
   const set = body.set && typeof body.set === "object" ? (body.set as Record<string, unknown>) : null;
   const endpoint = endpointOf(body);
-  const mine = (await groupsOf(db, account.id)).filter((g) => !g.suspended_at && !g.pending).slice(0, 30);
+  const mine = (await groupsOf(db, account.id)).filter(within).slice(0, 30);
   let welcome = body.welcome === true;
   const groups = [];
   for (const g of mine) {
@@ -527,7 +528,7 @@ groupRoutes.post("/push", async (c) => {
 groupRoutes.post("/push/test", async (c) => {
   const { db, account, known } = await who(c);
   const endpoint = endpointOf(await readJson(c.req.raw));
-  const mine = (await groupsOf(db, account.id)).filter((g) => !g.suspended_at && !g.pending).slice(0, 30);
+  const mine = (await groupsOf(db, account.id)).filter(within).slice(0, 30);
   for (const g of mine) {
     const env = await groupEnv(c.env, g);
     const m = await accountMember(env, known.email, known.sub, known.apple);
@@ -690,16 +691,19 @@ groupRoutes.get("/", async (c) => {
     rally: besideHub(c.env),
     // 管理 is theirs with a role above the groups, or with a group to run (Ke Li 2026-12-24).
     manages: groups.some(runs),
-    groups: groups.map((g) => ({
-      slug: g.slug,
-      number: g.number,
-      name: g.name,
-      color: g.mine,
-      next: inShort(g).next,
-      role: g.role,
-      pending: !!g.pending,
-      stopped: !!g.suspended_at,
-    })),
+    // Not a group they left (退群): that one shows only by what is owed there (/home).
+    groups: groups
+      .filter((g) => !g.has_left)
+      .map((g) => ({
+        slug: g.slug,
+        number: g.number,
+        name: g.name,
+        color: g.mine,
+        next: inShort(g).next,
+        role: g.role,
+        pending: !!g.pending,
+        stopped: !!g.suspended_at,
+      })),
     application: await ownWithGroup(db, application),
     // Refused twice of late: from when they may apply again.
     applyAfter: after,

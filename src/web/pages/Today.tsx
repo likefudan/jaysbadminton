@@ -7,6 +7,7 @@ import type { HomeResponse, MeResponse, MemberProfile, MyEvent, MyEventsResponse
 import { AppBadge } from "../badge";
 import { Empty, Load, Page } from "../components";
 import { mineStatus, monthDay } from "../events";
+import { LeftNotice } from "../Leave";
 import { useApi } from "../hooks";
 import { currentLang, t, weekdayOf } from "../i18n";
 import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
@@ -40,9 +41,12 @@ export function Today() {
       <Load result={me}>
         {(m) => (
           <>
-            {!m.active && (
-              <p class="hint">{t("你的账号已停用，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。")}</p>
-            )}
+            {!m.active &&
+              (m.left ? (
+                <LeftNotice base={BASE} me={m} />
+              ) : (
+                <p class="hint">{t("你的账号已停用，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。")}</p>
+              ))}
             {m.active && <PushPrompt base={BASE} home="/me" memberId={m.id} />}
             {/* Whoever runs the group makes an event from here, not only from 管理 (Ke Li 2026-12-26). */}
             {m.canAdmin && (

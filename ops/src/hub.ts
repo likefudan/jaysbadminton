@@ -59,6 +59,7 @@ export interface HubMember {
   /** The member's own 昵称 and picture in this group, from a site that says them. */
   nickname?: string;
   avatar?: string | null;
+  left?: boolean;
 }
 /** One group this account belongs to, as its site answered. */
 export interface Group {
@@ -116,6 +117,8 @@ export function readAnswer(site: Site, data: unknown): Group | null {
       unpaidCents: Number.isInteger(m.unpaidCents) && (m.unpaidCents as number) > 0 ? (m.unpaidCents as number) : 0,
       ...(str(m.nickname, 60) && { nickname: str(m.nickname, 60) }),
       ...(PICTURE.test(str(m.avatar, 300)) && { avatar: str(m.avatar, 300) }),
+      // 退群: they left the group, which shows only for what they still owe there.
+      ...(m.left === true && { left: true }),
     },
     events,
   };

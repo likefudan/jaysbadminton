@@ -349,4 +349,21 @@ export const BOT_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這次沒有大家看得到的變化，只是內部改進。",
     en: "Nothing you'll notice this time, only behind-the-scenes improvements.",
   },
+  // 退群 (leaving.ts)
+  "{name} 退群了。": {
+    tw: "{name} 退群了。",
+    en: "{name} left the group.",
+  },
+  "还有 {amount} 没付清：不会自动归档，收齐或标记已付之后，请在管理页「成员 › 已退群」处理。": {
+    tw: "還有 {amount} 沒付清：不會自動歸檔，收齊或標記已付之後，請在管理頁「成員 › 已退群」處理。",
+    en: "They still owe {amount}, so nothing is archived automatically. Once it is collected or marked paid, see to them under Members › Left on the admin pages.",
+  },
+  "没有欠款：{days} 天后自动归档，不用处理。想提前处理，可以在管理页「成员 › 已退群」删除或恢复。": {
+    tw: "沒有欠款：{days} 天後自動歸檔，不用處理。想提前處理，可以在管理頁「成員 › 已退群」刪除或恢復。",
+    en: "They owe nothing and are archived automatically after {days} days; there is nothing to do. To act sooner, delete or restore them under Members › Left on the admin pages.",
+  },
+  "{name} 退群后想重新加入。同意的话，请在管理页「成员 › 已退群」点「恢复」。": {
+    tw: "{name} 退群後想重新加入。同意的話，請在管理頁「成員 › 已退群」點「恢復」。",
+    en: "{name} left and wants to rejoin. To agree, tap Restore under Members › Left on the admin pages.",
+  },
 };

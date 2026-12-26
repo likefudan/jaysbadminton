@@ -592,6 +592,18 @@ async function pushTo(env: Env, memberId: string, kind: string, e: EventRow, msg
   return res.meta.changes > 0;
 }
 
+/** 退群 with money owed: the weekly reminder, to each phone they had pushes on (leaving.ts). */
+export async function pushLeftOwing(env: Env, memberId: string, msg: PushMessage): Promise<boolean> {
+  const res = await env.DB.prepare(
+    `INSERT INTO push_outbox (endpoint, member_id, kind, payload, created_at)
+     SELECT s.endpoint, s.member_id, 'left', ?, ? FROM push_subscriptions s JOIN members m ON m.id = s.member_id
+     WHERE s.member_id = ? AND m.deleted_at IS NULL`,
+  )
+    .bind(JSON.stringify(msg), now(), memberId)
+    .run();
+  return res.meta.changes > 0;
+}
+
 /** 比分: a match to confirm, or one someone said is wrong; to each of these members. */
 export async function pushScore(
   env: Env,

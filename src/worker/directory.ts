@@ -540,8 +540,12 @@ export const groupBySlug = (db: D1Database, slug: string) =>
   db.prepare("SELECT * FROM groups WHERE slug = ?").bind(slug).first<Group>();
 
 /** Whether this is a group the account runs: its Owner, an admin or an organizer of one that is open. */
-export const runs = (g: { role: Role; pending: number | boolean; suspended_at: string | null }) =>
-  g.role !== "member" && !g.pending && !g.suspended_at;
+export const runs = (g: { role: Role; pending: number | boolean; suspended_at: string | null; has_left?: number }) =>
+  g.role !== "member" && !g.pending && !g.suspended_at && !g.has_left;
+
+/** A group they are in now: let in, and not one they left (退群) that only keeps a bill of theirs. */
+export const within = (g: { pending: number | boolean; suspended_at: string | null; has_left: number }) =>
+  !g.suspended_at && !g.pending && !g.has_left;
 
 /**
  * The groups an account is in, as 「我的群」 lists them, each with the colour it goes by for this person
@@ -550,14 +554,14 @@ export const runs = (g: { role: Role; pending: number | boolean; suspended_at: s
 export async function groupsOf(
   db: D1Database,
   accountId: string,
-): Promise<(Group & { role: Role; pending: number; picked: string | null; mine: string })[]> {
+): Promise<(Group & { role: Role; pending: number; has_left: number; picked: string | null; mine: string })[]> {
   const { results } = await db
     .prepare(
-      `SELECT g.*, m.role, m.pending, m.color AS picked FROM memberships m JOIN groups g ON g.id = m.group_id
+      `SELECT g.*, m.role, m.pending, m.has_left, m.color AS picked FROM memberships m JOIN groups g ON g.id = m.group_id
        WHERE m.account_id = ? ORDER BY m.joined_at, g.id`,
     )
     .bind(accountId)
-    .all<Group & { role: Role; pending: number; picked: string | null }>();
+    .all<Group & { role: Role; pending: number; has_left: number; picked: string | null }>();
   return results.map((g, nth) => ({ ...g, mine: ownGroupColor(g.picked, nth) }));
 }
 
@@ -580,6 +584,8 @@ export async function pickGroupColor(
 export interface GroupMember extends SignedIn {
   role: Role;
   pending: number;
+  /** 1: they left the group (退群) and it has not let go of them yet. */
+  left?: number;
   /** The Apple ID a member with a Google account bound in the group (members.apple_sub). */
   apple?: string;
 }
@@ -594,7 +600,8 @@ export async function noteMembers(
   is: { name: string; theme: string; members: GroupMember[] },
 ): Promise<void> {
   const list = JSON.stringify(is.members);
-  const HERE = `SELECT a.id, j.value ->> 'role' AS role, j.value ->> 'pending' AS pending
+  const HERE = `SELECT a.id, j.value ->> 'role' AS role, j.value ->> 'pending' AS pending,
+      COALESCE(j.value ->> 'left', 0) AS has_left
     FROM json_each(?) j JOIN accounts a ON a.provider = j.value ->> 'provider' AND a.sub = j.value ->> 'sub'`;
   const [, , , , gone] = await db.batch<{ account_id: string }>([
     db.prepare("UPDATE groups SET name = ?, theme = ? WHERE id = ?").bind(is.name, is.theme, groupId),
@@ -607,9 +614,10 @@ export async function noteMembers(
       .bind(now(), list),
     db
       .prepare(
-        `INSERT INTO memberships (account_id, group_id, role, pending, joined_at)
-         SELECT id, ?, role, pending, ? FROM (${HERE}) WHERE true
-         ON CONFLICT (account_id, group_id) DO UPDATE SET role = excluded.role, pending = excluded.pending`,
+        `INSERT INTO memberships (account_id, group_id, role, pending, has_left, joined_at)
+         SELECT id, ?, role, pending, has_left, ? FROM (${HERE}) WHERE true
+         ON CONFLICT (account_id, group_id) DO UPDATE
+           SET role = excluded.role, pending = excluded.pending, has_left = excluded.has_left`,
       )
       .bind(groupId, now(), list),
     db
@@ -656,7 +664,7 @@ export async function allGroups(db: D1Database) {
     .prepare(
       `SELECT g.slug, g.number, g.name, g.theme, g.icon, g.created_at, g.suspended_at, g.figures, a.name AS owner, a.email AS owner_email,
          (SELECT place FROM applications p WHERE p.group_id = g.id LIMIT 1) AS place,
-         (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.pending = 0) AS members
+         (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.pending = 0 AND m.has_left = 0) AS members
        FROM groups g LEFT JOIN accounts a ON a.id = g.owner_id ORDER BY g.created_at DESC, g.id`,
     )
     .all<{

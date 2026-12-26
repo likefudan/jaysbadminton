@@ -59,6 +59,7 @@ import { CourtQueue, LotteryCard } from "../heavy";
 import { t, tk, tx } from "../i18n";
 import { SheetClose, SignupForm } from "../Signup";
 import { siteZone } from "../zone";
+import { LeftNotice } from "../Leave";
 
 /** On your own page a settled event shows where your bill stands, not the group's. */
 const BILL_STATUS: Record<PaymentStatus, { cls: string; label: string }> = {
@@ -83,9 +84,12 @@ export function Member(props: { token?: string }) {
           <Page title={t("你好，{name}", { name: m.username })} bare>
             <MemberNav token={props.token} current="events" />
             {props.token && <p class="hint">{t("请不要把这个链接转发给别人。")}</p>}
-            {!m.active && (
-              <p class="hint">{t("你的账号已停用，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。")}</p>
-            )}
+            {!m.active &&
+              (m.left ? (
+                <LeftNotice base={base} me={m} />
+              ) : (
+                <p class="hint">{t("你的账号已停用，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。")}</p>
+              ))}
             <InstallPrompt onShown={setInstallShown} />
             {m.active && !installShown && (
               <PushPrompt base={base} home={props.token ? `/m/${props.token}` : "/me"} memberId={m.id} />

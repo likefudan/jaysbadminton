@@ -33,6 +33,7 @@ import { AI_DAILY_CAP_MAX } from "../../shared/ai";
 import { autoJoinCap, autoJoinEnabled, inviteDays } from "../joining";
 import { isInviteDays } from "../../shared/invite";
 import { shareOut } from "../eventShares";
+import { leaveDays } from "../leaving";
 import { zoneOf } from "../zone";
 import {
   APP_NAME_MAX,
@@ -43,6 +44,7 @@ import {
   LIKE_HOURS_MAX,
   SITE_LANGS,
   checkAutoJoinCap,
+  checkLeaveDays,
   type Glass,
   type Greeting,
 } from "../../shared/rules";
@@ -93,6 +95,7 @@ adminSettingsRoutes.get("/settings", async (c) => {
     autoJoinCap: await autoJoinCap(c.env),
     inviteDays: await inviteDays(c.env),
     shareOut: await shareOut(c.env),
+    leaveDays: await leaveDays(c.env),
     ...(await notifySettings(c.env)),
     settleDeadlineHours: (await settleDeadline(c.env)).hours,
     ai: await aiChoices(c.env),
@@ -277,6 +280,13 @@ adminSettingsRoutes.post("/settings", async (c) => {
   if (typeof b.shareOut === "boolean") {
     writes.push(setSetting(c.env.DB, "share_out", b.shareOut ? "1" : "0"));
     said.push(b.shareOut ? "允许成员把活动分享到群外" : "不允许成员把活动分享到群外");
+  }
+  if (b.leaveDays !== undefined) {
+    const n = num(b.leaveDays);
+    const err = checkLeaveDays(n);
+    if (err) throw badRequest(err);
+    writes.push(setSetting(c.env.DB, "leave_days", String(n)));
+    said.push(`退群后 ${n} 天自动归档`);
   }
   if (b.theme !== undefined) {
     if (!isTheme(b.theme)) throw badRequest("没有这个配色");

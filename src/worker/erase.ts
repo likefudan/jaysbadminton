@@ -64,7 +64,7 @@ export async function eraseMember(env: Env, m: MemberRow, again = false): Promis
            token_hash = NULL, token_enc = NULL, google_sub = NULL, google_email = NULL, google_picture = NULL, apple_sub = NULL,
            avatar = NULL, email = NULL, applicant_name = NULL, wechat_account = NULL, application_message = NULL,
            admin_note = NULL, approval_email_status = NULL, approval_email_sent_at = NULL, link_resent_at = NULL,
-           calorie_board = 0, calorie_shortcut_v = NULL
+           calorie_board = 0, calorie_shortcut_v = NULL, left_at = NULL, rejoin_asked_at = NULL, left_reminded_at = NULL
          WHERE id = ?3 AND (deleted_at IS NULL OR ?4)`,
       )
       .bind(now(), name, m.id, again ? 1 : 0),

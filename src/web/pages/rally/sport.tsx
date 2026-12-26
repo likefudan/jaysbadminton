@@ -272,13 +272,13 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
       <InstallPrompt rally />
       <SitePushPrompt />
       <Wait result={found}>
-        {({ groups }) => {
+        {({ groups, left = [] }) => {
           const coming = comingOf(groups);
           const week = coming.filter((c) => c.e.date < soon);
           const after = coming.filter((c) => c.e.date >= soon);
           const top = (
             <>
-              <Owing bills={groups.filter((g) => g.member.unpaidCents > 0)} />
+              <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />
               {coming.length > 0 && <Heroes coming={coming} today={today} />}
               <MyNumbers groups={groups} years={years} today={today} />
             </>

@@ -2252,3 +2252,81 @@ test("an event's share link shows that event alone, and 报名 joins the group a
   await page.goto("/e/AAAAAAAAAAAA");
   await expect(page.getByRole("heading", { name: "这个链接已经失效" })).toBeVisible();
 });
+/** 退群 (Ke Li 2026-12-26): asked with what it does, done at once, and a group one left stays for what is owed there. */
+test("退群 is at the end of a group's own page; a group one left shows what is still owed there", async ({ page }) => {
+  const SHOTS = process.env.LEAVE_SHOTS;
+  // For the pictures only: once a panel has slid in.
+  const shot = async (name: string, fullPage = false) => {
+    if (!SHOTS) return;
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
+  };
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await serve(page, null, true);
+  await page.route("**/api/groups/avatar", (r) =>
+    r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
+  );
+  await page.route("**/g/*/api/m/session/stats", (r) => r.fulfill({ json: { yearCount: 12, yearSpendCents: 18000 } }));
+  await page.route("**/g/*/api/m/session/year", (r) => r.fulfill({ json: { hours: 24 } }));
+  const group = (name: string, home: string, member: object) => ({
+    name,
+    color: "#6d8fb0",
+    home,
+    member: { name: "Kevin", pending: false, role: "member", unpaidCents: 0, ...member },
+    events: [],
+  });
+  let left = false;
+  await page.route("**/api/groups/home", (r) =>
+    r.fulfill({
+      json: {
+        groups: [
+          ...(left ? [] : [group("SBBC 羽毛球", "/g/jay", {})]),
+          group("周末羽毛球", "/g/weekend", { left: true, unpaidCents: 1250 }),
+        ],
+      },
+    }),
+  );
+  let asked = 0;
+  await page.route("**/g/jay/api/m/session/leave", (r) => {
+    if (r.request().method() === "GET")
+      return r.fulfill({
+        json: {
+          refused: null,
+          cancels: [{ date: "2026-12-28", title: "Bay Badminton" }],
+          stays: [],
+          owingCents: 0,
+          days: 30,
+          staff: false,
+        },
+      });
+    asked++;
+    left = true;
+    return r.fulfill({ json: { ok: true, owingCents: 0 } });
+  });
+  await page.goto("/groups/me");
+  // A group they left is no group of theirs: not under 我的群, but listed for what is owed.
+  const mine = page.locator("section.card", { has: page.getByRole("heading", { name: "我的群" }) });
+  await expect(mine.getByRole("button", { name: /周末羽毛球/ })).toHaveCount(0);
+  const gone = page.locator("section.card", { has: page.getByRole("heading", { name: "已退出的群" }) });
+  await expect(gone.getByRole("button", { name: /周末羽毛球.*待付 \$12\.50/ })).toBeVisible();
+  await shot("1-me", true);
+  await gone.getByRole("button", { name: /周末羽毛球/ }).click();
+  await expect(page.getByRole("link", { name: /去付款.*\$12\.50/ })).toHaveAttribute("href", "/g/weekend/me");
+  await expect(page.getByRole("button", { name: "重新加入" })).toBeVisible();
+  await shot("4-left-group");
+  await page.goBack();
+
+  await mine.getByRole("button", { name: /SBBC 羽毛球/ }).click();
+  await page.getByRole("button", { name: "退出这个群" }).click();
+  await expect(page.getByText("退群马上生效：你看不到这个群的活动，也不再收到它的通知。")).toBeVisible();
+  await expect(page.getByText("你在这些活动的报名会取消，带的朋友也一起：12/28 Bay Badminton")).toBeVisible();
+  await expect(page.getByText(/30 天后，你在这个群的资料会自动删除/)).toBeVisible();
+  await shot("2-leave");
+  await page.getByRole("button", { name: "确认退群" }).click();
+  await shot("3-confirm");
+  // Asked once more before it is done.
+  await page.getByRole("button", { name: "确定" }).click();
+  await expect.poll(() => asked).toBe(1);
+  await expect(mine.getByRole("button", { name: /SBBC 羽毛球/ })).toHaveCount(0);
+  await expect(gone.getByRole("button", { name: /周末羽毛球/ })).toBeVisible();
+});
