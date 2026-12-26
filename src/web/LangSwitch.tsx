@@ -1,10 +1,22 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { LANGS, SYSTEM, setLang, t, useLang, useLangChoice } from "./i18n";
+import { LANGS, type LangChoice, SYSTEM, setLang, t, useLang, useLangChoice } from "./i18n";
+import { useRally } from "./site";
 
-/** The language button in the top bar: a 文A icon, the same in every language, opening a short menu: 跟随系统 and the three. */
+/** A language picked on any page. Rally's sign-in page follows the same choice, which it keeps itself. */
+export function pickLang(to: LangChoice, rally: boolean) {
+  if (rally) void fetch(`/lang/${to}`).catch(() => {});
+  setLang(to);
+}
+
+/**
+ * The language button at the end of the top bar, signed in or not, on a group's pages and Rally's
+ * (Ke Li 2026-12-26: 「语言切换还是像以前那样放在右上角」): a 文A icon, the same in every language,
+ * opening a short menu: 跟随系统 and the three.
+ */
 export function LangSwitch() {
   const lang = useLang();
   const choice = useLangChoice();
+  const rally = useRally();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -47,7 +59,7 @@ export function LangSwitch() {
             class={choice === SYSTEM ? "on" : ""}
             onClick={() => {
               setOpen(false);
-              setLang(SYSTEM);
+              pickLang(SYSTEM, rally);
             }}
           >
             {t("跟随系统")}
@@ -62,7 +74,7 @@ export function LangSwitch() {
               lang={l.id}
               onClick={() => {
                 setOpen(false);
-                setLang(l.id);
+                pickLang(l.id, rally);
               }}
             >
               {l.name}

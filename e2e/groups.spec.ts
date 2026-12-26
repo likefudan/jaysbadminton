@@ -497,8 +497,8 @@ test("Rally's tabs are pages of this web app: a tap switches without loading a p
   await expect(page.getByRole("link", { name: /推送通知/ })).toHaveAttribute("href", "/groups/push");
   await expect(page.getByRole("link", { name: /外观/ })).toHaveAttribute("href", "/groups/looks");
   // 语言 changes the page where it stands.
-  await page.getByRole("button", { name: /语言/ }).click();
-  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("main").getByRole("button", { name: /语言/ }).click();
+  await page.getByRole("main").getByRole("button", { name: "English" }).click();
   await expect(bar.getByRole("link", { name: "Groups" })).toBeVisible();
   await bar.getByRole("link", { name: "Groups" }).click();
   await expect(row).toBeVisible();

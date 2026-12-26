@@ -177,12 +177,13 @@ test("those who run events get a 管理 tab instead of 切换为管理员", asyn
  * With the tabs, the top bar has nothing at its end (Ke Li 2026-12-24: no Google picture, 「我的」 is
  * where the account is): 外观, 语言, the account and the way out are rows under 我的.
  */
-test("with the tabs the top bar is bare, and 我的 has 外观, 语言 and the way out", async ({ page }) => {
+test("with the tabs the top bar has only 文A, and 我的 has 外观, 语言 and the way out", async ({ page }) => {
   await signedIn(page, { app: true });
   await page.goto("/me");
   await expect(page.locator(".ev-card").first()).toBeVisible();
   const bar = page.getByRole("banner");
-  await expect(bar.getByRole("button")).toHaveCount(0);
+  await expect(bar.getByRole("button")).toHaveCount(1);
+  await expect(bar.getByRole("button", { name: /语言/ })).toBeVisible();
   await expect(bar.getByRole("link")).toHaveCount(1);
   expect((await bar.boundingBox())!.height).toBe(56);
 
@@ -192,9 +193,9 @@ test("with the tabs the top bar is bare, and 我的 has 外观, 语言 and the w
   await page.getByRole("button", { name: "外观" }).click();
   await expect(page.getByRole("dialog", { name: "外观" })).toBeVisible();
   await page.goBack();
-  await page.getByRole("button", { name: "语言" }).click();
+  await page.getByRole("main").getByRole("button", { name: "语言" }).click();
   await page.getByRole("radio", { name: "English" }).click();
-  await expect(page.getByRole("button", { name: "Language" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("button", { name: "Language" })).toBeVisible();
   // The footer under 我的 no longer repeats 外观.
   await expect(page.locator(".legal-links").getByRole("button")).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/me-account.png` });
