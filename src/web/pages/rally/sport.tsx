@@ -6,6 +6,7 @@ import {
   ROLES,
   at,
   byTime,
+  colourOf,
   elsewhere,
   enter,
   initial,
@@ -21,6 +22,8 @@ import { capApp, openAppJoin } from "../../native";
 import { chosenLang, t } from "../../lang";
 import { InstallPrompt } from "../../Install";
 import { SitePushPrompt } from "../../Push";
+import { Carousel } from "../../Carousel";
+import { useEventCards } from "../../eventCards";
 import { weekStreak } from "../../../shared/streak";
 import { Screen, type TabsAt, Wait } from "../RallyLook";
 import { Arrow, CourtLines, Stat, Tick } from "../Today";
@@ -64,10 +67,10 @@ export const Act = ({ e }: { e: HomeEvent }) =>
     <span class="rs-chip">{t("已截止")}</span>
   );
 
-/** The next event of any group as the one large block, as 今天 has it in a group (Today.tsx). */
+/** An event of any group as a large block, as 今天 has it in a group (Today.tsx), in its group's colour. */
 export function Hero({ g, e, today }: Coming & { today: string }) {
   return (
-    <a class="sp-poster" href={at(g, `/e/${e.code}`)} rel="external">
+    <a class="sp-poster rs-hero" style={{ "--g": colourOf(g) }} href={at(g, `/e/${e.code}`)} rel="external">
       <CourtLines />
       <span class="sp-poster-top">
         <span class="sp-chip">
@@ -98,18 +101,87 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
   );
 }
 
-/** One more event, a line: when, where, whose, and the way in. */
-export function EventLine({ g, e, when }: Coming & { when: string }) {
+/** How many events 群组 shows as large cards; the rest are behind the last card, in 活动. */
+export const LARGE = 6;
+/** The coming events as large cards to swipe through, the soonest first. */
+export function Heroes({ coming, today }: { coming: Coming[]; today: string }) {
+  const rest = coming.length - LARGE;
   return (
-    <a class="rs-row" style={{ "--g": g.color }} href={at(g, `/e/${e.code}`)} rel="external">
-      <b class="rs-when">{when}</b>
+    <Carousel label={t("接下来的活动")}>
+      {coming.slice(0, LARGE).map((c) => (
+        <Hero key={c.g.home + c.e.code} {...c} today={today} />
+      ))}
+      {rest > 0 && (
+        <a class="sp-poster rs-rest" href="/groups/events">
+          <CourtLines />
+          <span class="sp-poster-when">
+            +{rest}
+            <small>{t("场活动")}</small>
+          </span>
+          <span class="sp-poster-foot">
+            <span class="sp-go">
+              {t("全部活动")}
+              <Arrow />
+            </span>
+          </span>
+        </a>
+      )}
+    </Carousel>
+  );
+}
+
+/**
+ * An event of 活动, as a low card, in the way picked under 我的 (eventCards.ts): the date as a block
+ * of its group's colour, or the large card made small, in colour once one has signed up.
+ */
+export function EventCard({ g, e, today, poster }: Coming & { today: string; poster: boolean }) {
+  const day = e.date === today ? t("今天") : md(e.date);
+  const whose = (
+    <small>
+      <i class="rs-dot" />
+      {named(g.name)}
+      {elsewhere(e) && ` ·${elsewhere(e)}`} · {t("{n} 人", { n: e.headcount })}
+    </small>
+  );
+  const what = e.title || e.location;
+  return poster ? (
+    <a
+      class={e.signedUp ? "ec ec-post on" : "ec ec-post"}
+      style={{ "--g": colourOf(g) }}
+      href={at(g, `/e/${e.code}`)}
+      rel="external"
+    >
+      <CourtLines />
       <span class="rs-x">
-        <strong>{e.title || e.location}</strong>
-        <small>
-          <i class="rs-dot" />
-          {named(g.name)}
-          {elsewhere(e) && ` ·${elsewhere(e)}`} · {t("{n} 人", { n: e.headcount })}
-        </small>
+        <b class="ec-when">
+          {day}
+          <span>
+            {weekday(e.date)} {e.startTime}
+          </span>
+        </b>
+        <strong>{what}</strong>
+        {whose}
+      </span>
+      {e.signedUp ? (
+        <span class="sp-chip">
+          <Tick />
+          {t("已报名")}
+        </span>
+      ) : (
+        <Act e={e} />
+      )}
+    </a>
+  ) : (
+    <a class="ec ec-cal" style={{ "--g": colourOf(g) }} href={at(g, `/e/${e.code}`)} rel="external">
+      <span class="ec-date">
+        <b>{day}</b>
+        <span>{weekday(e.date)}</span>
+      </span>
+      <span class="rs-x">
+        <strong>
+          {e.startTime} {what}
+        </strong>
+        {whose}
       </span>
       <Act e={e} />
     </a>
@@ -208,9 +280,9 @@ export function Owing(props: { bills: HomeGroup[] }) {
 }
 
 /**
- * 群组 in the new look. The next event of any group is the large block; the rest of that day's are
- * lines under it, three at most, then the way to 活动 (Ke Li 2026-12-24: 「群多了之后，每天都有好几场活动」).
- * With one group the page is that group's: its name as the title, its figures and what comes next.
+ * 群组 in the new look. The coming events of every group are large cards to swipe through, the soonest
+ * first (Ke Li 2026-12-26: 「我只能看到一个活动，但是有可能有很多活动」); beyond six they are in 活动.
+ * With one group the page is that group's: its name as the title and its figures.
  * With more, the groups are a list, today's and the ones opened lately first.
  */
 export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
@@ -228,8 +300,6 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
       <Wait result={found}>
         {({ groups }) => {
           const coming = comingOf(groups);
-          const [first, ...later] = coming;
-          const sameDay = first ? later.filter((c) => c.e.date === first.e.date) : [];
           const order = lately();
           const rank = (g: HomeGroup) => {
             const at = order.indexOf(new URL(g.home, location.origin).href.replace(/\/$/, ""));
@@ -240,21 +310,11 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
           return (
             <>
               <Owing bills={bills} />
-              {first && <Hero {...first} today={today} />}
-              {only ? (
+              {coming.length > 0 && <Heroes coming={coming} today={today} />}
+              {only && (
                 <>
                   <OwnFigures g={only} today={today} />
-                  {later.length > 0 && (
-                    <>
-                      <h2 class="sp-sec">{t("接下来")}</h2>
-                      <div class="sp-rows">
-                        {later.slice(0, 3).map((c) => (
-                          <EventLine key={c.e.code} {...c} when={dayWord(c.e.date, today)} />
-                        ))}
-                      </div>
-                    </>
-                  )}
-                  {!first && (
+                  {coming.length === 0 && (
                     <section class="card">
                       <p class="muted">{t("最近没有活动。")}</p>
                     </section>
@@ -267,19 +327,6 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                     <Chevron />
                   </a>
                 </>
-              ) : (
-                sameDay.length > 0 && (
-                  <div class="sp-rows rs-more">
-                    {sameDay.slice(0, 3).map((c) => (
-                      <EventLine key={c.g.home + c.e.code} {...c} when={c.e.startTime} />
-                    ))}
-                    {sameDay.length > 3 && (
-                      <a class="rs-all" href="/groups/events">
-                        {t("这一天还有 {n} 场 · 全部活动", { n: sameDay.length - 3 })}
-                      </a>
-                    )}
-                  </div>
-                )
               )}
               {!only && groups.length > 0 && (
                 <>
@@ -292,7 +339,7 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                       const next = m.pending ? undefined : [...g.events].sort(byTime)[0];
                       const role = ROLES[m.role] ? t(ROLES[m.role]!) : "";
                       return (
-                        <div key={g.home} class="rs-row rs-g" style={{ "--g": g.color }}>
+                        <div key={g.home} class="rs-row rs-g" style={{ "--g": colourOf(g) }}>
                           <span class="rs-face">{initial(named(g.name))}</span>
                           <span class="rs-x">
                             <a class="hub-go" href={at(g, "/me")} rel="external" onClick={enter(g)}>
@@ -365,36 +412,13 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
   );
 }
 
-/** 活动 in the new look: every group's events by day, the day as a block at the start of the line. */
+/** 活动 in the new look: every group's events by day, a low card each (Ke Li 2026-12-26: 「不要用纯文本」). */
 export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   const today = todayIs();
   const soon = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * DAY_MS).toISOString().slice(0, 10);
-  const line = (c: Coming) => (
-    <a
-      key={c.g.home + c.e.code}
-      class="rs-row"
-      style={{ "--g": c.g.color }}
-      href={at(c.g, `/e/${c.e.code}`)}
-      rel="external"
-    >
-      <span class="sp-date">
-        <b>{c.e.date === today ? t("今天") : md(c.e.date)}</b>
-        <small>{weekday(c.e.date)}</small>
-      </span>
-      <span class="rs-x">
-        <strong>
-          {c.e.startTime} {c.e.title || c.e.location}
-        </strong>
-        <small>
-          <i class="rs-dot" />
-          {named(c.g.name)}
-          {elsewhere(c.e) && ` ·${elsewhere(c.e)}`} · {t("{n} 人", { n: c.e.headcount })}
-        </small>
-      </span>
-      <Act e={c.e} />
-    </a>
-  );
+  const poster = useEventCards() === "poster";
+  const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} poster={poster} />;
   return (
     <Screen title={t("活动")} tabs={props.tabs} bare>
       <Wait result={found}>
@@ -407,13 +431,13 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
               {week.length > 0 && (
                 <>
                   <h2 class="sp-sec">{t("这一周")}</h2>
-                  <div class="sp-rows">{week.map(line)}</div>
+                  <div class="ec-list">{week.map(card)}</div>
                 </>
               )}
               {after.length > 0 && (
                 <>
                   <h2 class="sp-sec">{t("之后")}</h2>
-                  <div class="sp-rows">{after.map(line)}</div>
+                  <div class="ec-list">{after.map(card)}</div>
                 </>
               )}
             </>

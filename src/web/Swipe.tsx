@@ -3,44 +3,11 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "./i18n";
 
 /**
- * A heading over a row of small cards that scrolls sideways. Fingers and trackpads scroll it
- * natively; with a mouse, ‹ › beside the heading turn a page and the row can be dragged
- * (Ke Li's pick for desktop). The arrows show only with a fine pointer, and only when the row overflows.
+ * A row that scrolls sideways, dragged with the mouse: what its element takes (fingers and trackpads
+ * scroll it themselves). While dragged it has the class `dragging`.
  */
-export function SwipeSection(props: {
-  title: ComponentChildren;
-  /** Shown beside the arrows, e.g. the leaderboard's tabs. */
-  extra?: ComponentChildren;
-  /** Shown instead of the row, with no arrows, when there is nothing to list. */
-  empty?: ComponentChildren;
-  ordered?: boolean;
-  /** On a wide screen the row runs across both columns (我的活动's 已结清) instead of one. */
-  span?: boolean;
-  class?: string;
-  children?: ComponentChildren;
-}) {
-  const row = useRef<HTMLElement>(null);
-  const [edges, setEdges] = useState({ start: true, end: true });
+export function useMouseDrag(row: { current: HTMLElement | null }) {
   const moved = useRef(false);
-
-  function measure() {
-    const el = row.current;
-    if (!el) return;
-    const start = el.scrollLeft <= 2;
-    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
-    setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
-  }
-  useEffect(() => {
-    measure();
-    addEventListener("resize", measure);
-    return () => removeEventListener("resize", measure);
-  });
-
-  function page(dir: 1 | -1) {
-    const el = row.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
-  }
-
   function drag(e: PointerEvent) {
     const el = row.current;
     if (!el || e.pointerType !== "mouse" || e.button !== 0) return;
@@ -68,6 +35,57 @@ export function SwipeSection(props: {
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
   }
+  return {
+    onPointerDown: drag,
+    onDragStart: (e: Event) => e.preventDefault(),
+    onClickCapture: (e: Event) => {
+      // A drag that ends on a card isn't a tap on it.
+      if (moved.current) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+  };
+}
+
+/**
+ * A heading over a row of small cards that scrolls sideways. Fingers and trackpads scroll it
+ * natively; with a mouse, ‹ › beside the heading turn a page and the row can be dragged
+ * (Ke Li's pick for desktop). The arrows show only with a fine pointer, and only when the row overflows.
+ */
+export function SwipeSection(props: {
+  title: ComponentChildren;
+  /** Shown beside the arrows, e.g. the leaderboard's tabs. */
+  extra?: ComponentChildren;
+  /** Shown instead of the row, with no arrows, when there is nothing to list. */
+  empty?: ComponentChildren;
+  ordered?: boolean;
+  /** On a wide screen the row runs across both columns (我的活动's 已结清) instead of one. */
+  span?: boolean;
+  class?: string;
+  children?: ComponentChildren;
+}) {
+  const row = useRef<HTMLElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
+  function measure() {
+    const el = row.current;
+    if (!el) return;
+    const start = el.scrollLeft <= 2;
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
+  }
+  useEffect(() => {
+    measure();
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  });
+
+  function page(dir: 1 | -1) {
+    const el = row.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+  }
+
+  const dragging = useMouseDrag(row);
 
   const Row = props.ordered ? "ol" : "div";
   const arrows = !props.empty && !(edges.start && edges.end);
@@ -96,15 +114,7 @@ export function SwipeSection(props: {
           ref={row as never}
           class={`swipe${props.class ? ` ${props.class}` : ""}${props.span ? " span-all" : ""}`}
           onScroll={measure}
-          onPointerDown={drag}
-          onDragStart={(e) => e.preventDefault()}
-          onClickCapture={(e) => {
-            // A drag that ends on a card isn't a tap on it.
-            if (moved.current) {
-              e.preventDefault();
-              e.stopPropagation();
-            }
-          }}
+          {...dragging}
         >
           {props.children}
         </Row>
