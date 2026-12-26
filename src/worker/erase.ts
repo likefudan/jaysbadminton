@@ -5,6 +5,7 @@ import { LIVE_SQL } from "./events";
 import { badRequest } from "./http";
 import type { MemberRow } from "./members";
 import { isStaff } from "./organizers";
+import { reportKey } from "./report";
 
 /**
  * What a deleted member is called from then on. Their rows on old rosters and bills stay, so the
@@ -103,6 +104,7 @@ export async function eraseMember(env: Env, m: MemberRow, again = false): Promis
     gone("DELETE FROM telegram_langs WHERE chat_id IN (SELECT chat_id FROM telegram_bindings WHERE member_id = ?)"),
     gone("DELETE FROM telegram_bindings WHERE member_id = ?"),
     gone("DELETE FROM payment_aliases WHERE member_id = ?"),
+    db.prepare("DELETE FROM settings WHERE key = ?").bind(reportKey(m.id)),
     // A former organizer's row stays for 历史收款人, without the accounts.
     gone(
       "UPDATE payment_profiles SET venmo_username = NULL, venmo_email = NULL, zelle_account = NULL, gmail_confirm = NULL WHERE member_id = ?",

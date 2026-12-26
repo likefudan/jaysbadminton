@@ -55,10 +55,89 @@ export function PrivacyRow(props: { base: string; active: boolean; startOpen?: b
                 />
               )}
             />
+            <SettingRow
+              icon={<FlagIcon />}
+              label={t("举报不当内容")}
+              panel={(close) => <ReportForm base={props.base} close={close} />}
+            />
           </section>
         </Panel>
       )}
     </>
+  );
+}
+
+/** What a report can be about; the same keys as the server's (src/worker/report.ts). */
+const REPORT_ABOUT = ["member", "event", "group", "other"] as const;
+const REPORT_MAX = 500;
+const aboutLabel = (k: (typeof REPORT_ABOUT)[number]) =>
+  ({
+    member: t("成员的名字、昵称或头像"),
+    event: t("活动或球场排队里的内容"),
+    group: t("这个群或群主"),
+    other: t("其他内容"),
+  })[k];
+
+/**
+ * 举报不当内容 (Ke Li 2026-12-26): what is wrong, in a few words, sent to the group's Owner and the site
+ * maintainer; about the group or its Owner, to the maintainer alone. The same form on the web and in the app.
+ */
+function ReportForm(props: { base: string; close: () => void }) {
+  const { busy, error, run } = useAction();
+  const [about, setAbout] = useState<(typeof REPORT_ABOUT)[number]>("member");
+  const [text, setText] = useState("");
+  const [sent, setSent] = useState(false);
+  if (sent)
+    return (
+      <div>
+        <p>{t("已经发出去了。群主和网站维护者会尽快查看处理。")}</p>
+        <button class="button secondary" type="button" onClick={props.close}>
+          {t("好")}
+        </button>
+      </div>
+    );
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await run(() => api(`${props.base}/report`, { about, text }))) setSent(true);
+      }}
+    >
+      <p class="muted small">
+        {t(
+          "看到不合适的名字、头像或其他内容，可以在这里告诉群主和网站维护者，邮件里会带上你的名字。举报这个群或群主时，只发给网站维护者。",
+        )}
+      </p>
+      <label class="field">
+        <span>{t("举报的是")}</span>
+        <select value={about} onChange={(e) => setAbout((e.target as HTMLSelectElement).value as typeof about)}>
+          {REPORT_ABOUT.map((k) => (
+            <option key={k} value={k}>
+              {aboutLabel(k)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label class="field">
+        <span>{t("哪里不合适")}</span>
+        <textarea
+          value={text}
+          maxLength={REPORT_MAX}
+          required
+          placeholder={t("比如是谁的名字或头像、哪一场活动")}
+          onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
+        />
+      </label>
+      {error && <p class="error">{error}</p>}
+      <div class="inline">
+        <button type="submit" class="button" disabled={busy || !text.trim()}>
+          {t("发送")}
+        </button>
+        <button class="button secondary" type="button" onClick={props.close}>
+          {t("取消")}
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -106,6 +185,11 @@ export function DeleteAccountForm(props: {
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+  </svg>
+);
+const FlagIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M6 21V4M6 4h11l-2 4 2 4H6" />
   </svg>
 );
 const LockIcon = () => (

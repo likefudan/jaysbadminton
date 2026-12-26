@@ -347,6 +347,18 @@ test("the member sees their 个人信息 and the Owner adds a 备注名", async 
   await settings.getByRole("button", { name: "保存" }).click();
   await expect(wechat).toContainText("小明🏸");
 
+  // 隐私 › 举报不当内容: said in a few words. This test website sends no email, and the form says so
+  // rather than look sent.
+  await page.getByRole("button", { name: "隐私" }).click();
+  const privacy = page.getByRole("dialog", { name: "隐私" });
+  await privacy.getByRole("button", { name: "举报不当内容" }).click();
+  await expect(privacy.getByRole("button", { name: "发送" })).toBeDisabled();
+  await privacy.getByLabel("举报的是").selectOption({ label: "这个群或群主" });
+  await privacy.getByLabel("哪里不合适").fill("测试举报");
+  await privacy.getByRole("button", { name: "发送" }).click();
+  await expect(privacy).toContainText("举报没有发出去，请直接写邮件给网站维护者");
+  await privacy.getByRole("button", { name: "返回" }).click();
+
   await openAdmin(page);
   await page.locator(".tabs").getByRole("button", { name: "成员" }).click();
   await page.locator(".member-row", { hasText: "小明" }).click();

@@ -1,3 +1,4 @@
+import { report } from "../report";
 import { Hono } from "hono";
 import { settle } from "../../shared/settle";
 import {
@@ -213,6 +214,13 @@ memberRoutes.post("/:token/account/delete", async (c) => {
   await assertMayEraseSelf(c.env, m);
   if (await eraseMember(c.env, m))
     await groupAudit(c.env, { memberId: m.id }, "delete", m.id, `${erasedName(m)} 自己删除了账号`);
+  return c.json({ ok: true });
+});
+
+// 举报 under 设置 › 隐私: by email to the Owner and the site maintainer (report.ts).
+memberRoutes.post("/:token/report", async (c) => {
+  const body = await readJson(c.req.raw);
+  await report(c.env, c.get("member"), body.about, body.text);
   return c.json({ ok: true });
 });
 
