@@ -27,6 +27,7 @@ function PlaceInput(props: {
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const typed = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
   // One Google billing session per address picked: keystrokes plus the final lookup.
   const session = useRef(newSession());
   const cache = useRef(new Map<string, AddressSuggestion[]>());
@@ -87,17 +88,38 @@ function PlaceInput(props: {
         {props.label}
         {searching && <em class="searching">{t("搜索中…")}</em>}
       </span>
-      <input
-        value={props.value}
-        placeholder={props.placeholder}
-        autocomplete={props.autocomplete ?? "off"}
-        onInput={(e) => {
-          typed.current = true;
-          props.onInput((e.target as HTMLInputElement).value);
-        }}
-        onFocus={() => setOpen(list.length > 0)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-      />
+      <span class="clearable">
+        <input
+          ref={input}
+          value={props.value}
+          placeholder={props.placeholder}
+          autocomplete={props.autocomplete ?? "off"}
+          onInput={(e) => {
+            typed.current = true;
+            props.onInput((e.target as HTMLInputElement).value);
+          }}
+          onFocus={() => setOpen(list.length > 0)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+        />
+        {/* A wrong venue or address goes in one tap (Ke Li 2026-12-25), not by holding backspace. */}
+        {props.value && (
+          <button
+            type="button"
+            class="field-clear"
+            aria-label={t("清空{field}", { field: props.label })}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.preventDefault();
+              typed.current = false;
+              setOpen(false);
+              props.onInput("");
+              input.current?.focus();
+            }}
+          >
+            ✕
+          </button>
+        )}
+      </span>
       {open && (
         <ul class="suggestions">
           {list.map((s) => (
