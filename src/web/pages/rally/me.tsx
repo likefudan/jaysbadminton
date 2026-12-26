@@ -21,6 +21,7 @@ import { Panel } from "../../Panel";
 import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
 import { SignInsRow } from "./SignIns";
+import { InviteCard } from "./Run";
 
 /** The tick beside the choice that holds. */
 const Picked = () => (
@@ -167,6 +168,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           </div>
         </section>
       )}
+      <InviteCard groups={mine} />
       {colouring && (
         <Panel title={t("群的颜色")} label={t("群的颜色")} onClose={() => setColouring(false)}>
           <p class="muted small">

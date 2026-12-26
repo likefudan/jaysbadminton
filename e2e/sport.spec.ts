@@ -144,6 +144,24 @@ test("the visit begins on 活动, with three tabs and no website header", async 
   await expect(page.getByRole("tab")).toHaveCount(0);
 });
 
+test("活动 has 新建活动 for whoever runs the group, and not for a member", async ({ page }) => {
+  await member(page);
+  await page.goto("/");
+  await expect(page.locator(".sp-poster")).toBeVisible();
+  await expect(page.getByRole("link", { name: "新建活动" })).toHaveCount(0);
+
+  await page.route("**/api/m/session/me", (route) =>
+    route.fulfill({
+      json: { id: "M007", username: "小明", wechatNickname: "xm", active: true, isOwner: false, canAdmin: true },
+    }),
+  );
+  await page.reload();
+  await expect(page.getByRole("link", { name: "新建活动" })).toHaveAttribute(
+    "href",
+    "/admin/google?tab=events&event=new",
+  );
+});
+
 test("an event's page has a back button that returns to 活动", async ({ page }) => {
   await member(page);
   await page.goto("/");

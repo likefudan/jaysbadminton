@@ -149,11 +149,13 @@ export function More({ n }: { n: number }) {
 }
 
 /** In the app a group is entered through the app's first page, which signs it in and remembers it as the one open last. */
-export const enter = (g: HomeGroup) => (e: Event) => {
-  if (!capApp()) return;
-  e.preventDefault();
-  enterAppGroup(g.home.replace(/\/$/, ""));
-};
+export const enter =
+  (g: HomeGroup, path = "/me") =>
+  (e: Event) => {
+    if (!capApp()) return;
+    e.preventDefault();
+    enterAppGroup(g.home.replace(/\/$/, ""), path);
+  };
 
 export function Status({ e }: { e: HomeEvent }) {
   return e.signedUp ? (

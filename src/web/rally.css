@@ -1225,3 +1225,13 @@ html.sport .ec:active {
   gap: 12px;
   padding: 12px 4px 4px;
 }
+
+/* A row that opens something over the page is a button, drawn as the rows that are links. */
+button.rs-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}

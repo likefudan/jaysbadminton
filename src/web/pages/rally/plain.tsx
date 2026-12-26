@@ -1,4 +1,5 @@
 import { AppleFirstTime } from "./SignIns";
+import { NewEvent } from "./Run";
 import {
   Chevron,
   type HomeMe,
@@ -142,6 +143,7 @@ export function Events(props: { me: HomeMe; tabs: TabsAt }) {
             <>
               {partial && <Partial />}
               {!!more && <More n={more} />}
+              <NewEvent groups={groups} />
               <h2 class="section-title">{t("近期活动")}</h2>
               {events.length ? (
                 events.map(({ g, e }) => (

@@ -1,4 +1,5 @@
 import { AppleFirstTime } from "./SignIns";
+import { NewEvent } from "./Run";
 import {
   Chevron,
   type HomeEvent,
@@ -359,6 +360,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
           const after = coming.filter((c) => c.e.date >= soon);
           return coming.length ? (
             <>
+              <NewEvent groups={groups} />
               {week.length > 0 && (
                 <>
                   <h2 class="sp-sec">{t("这一周")}</h2>
@@ -373,9 +375,12 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
               )}
             </>
           ) : (
-            <section class="card">
-              <p class="muted">{t("最近没有活动。")}</p>
-            </section>
+            <>
+              <NewEvent groups={groups} />
+              <section class="card">
+                <p class="muted">{t("最近没有活动。")}</p>
+              </section>
+            </>
           );
         }}
       </Wait>

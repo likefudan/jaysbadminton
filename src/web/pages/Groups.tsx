@@ -4,14 +4,13 @@ import { api } from "../api";
 import { AppearanceChoices } from "../Appearance";
 import { groupNo } from "../../shared/groupNumber";
 import { checkPassword } from "../../shared/rules";
-import { DEFAULT_THEME, normalizeTheme, themeById, type ThemeId } from "../../shared/themes";
-import { siteCardText } from "../../shared/shareCard";
-import { ShareCardView } from "../ShareCard";
+import { DEFAULT_THEME, themeById } from "../../shared/themes";
+import { Invite } from "./rally/Run";
 
 // No colour is asked for (Ke Li 2026-12-26): a group starts in the app's own coral, and everyone
 // gives their groups colours of their own in 我的.
 const swatch = themeById(DEFAULT_THEME).swatch;
-import { CopyButton, Field, useAction } from "../components";
+import { Field, useAction } from "../components";
 import { ask } from "../ask";
 import { go } from "../base";
 import { GROUP_MESSAGES } from "../groupMessages";
@@ -635,36 +634,6 @@ function Create(props: { me: Home }) {
   );
 }
 
-/**
- * The invitation of a group just made: the group's own 分享 picture (ShareCard.tsx), in the look its
- * Owner set as the group's default, so what is sent from here and from inside the group is the same
- * (Ke Li 2026-12-26). Where the phone's share sheet is missing, the link can be copied.
- */
-function Invite(props: { slug: string; name: string }) {
-  const at = `${location.origin}/g/${props.slug}`;
-  const [site, setSite] = useState<{ title: string; theme: ThemeId }>();
-  useEffect(() => {
-    const plain = { title: props.name, theme: DEFAULT_THEME };
-    fetch(`/g/${props.slug}/api/public/site`)
-      .then((r) => (r.ok ? (r.json() as Promise<{ title?: string; theme?: string }>) : null))
-      .then(
-        (r) => setSite(r ? { title: r.title || props.name, theme: normalizeTheme(r.theme) } : plain),
-        () => setSite(plain),
-      );
-  }, [props.slug]);
-  if (!site) return <p class="muted">{t("正在生成…")}</p>;
-  return (
-    <>
-      <ShareCardView site={site.title} text={siteCardText(at, t)} theme={site.theme} />
-      {!("share" in navigator) && (
-        <div class="share-actions">
-          <CopyButton text={at} label={t("复制链接")} />
-        </div>
-      )}
-    </>
-  );
-}
-
 function Created(props: { slug: string; name: string; number?: number; tabs: TabsAt }) {
   const at = `/g/${props.slug}`;
   const admin = `${at}/admin/google?tab=`;
@@ -675,7 +644,7 @@ function Created(props: { slug: string; name: string; number?: number; tabs: Tab
         {props.number != null && (
           <p class="muted">{t("编号 {no} · 群号 {slug}", { no: groupNo(props.number), slug: props.slug })}</p>
         )}
-        <Invite slug={props.slug} name={props.name} />
+        <Invite home={at} name={props.name} />
       </div>
       <Head title={t("接下来")} />
       <div class="card set-list bare">

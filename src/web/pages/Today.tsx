@@ -18,6 +18,7 @@ import { clock } from "../Stay";
 import { siteZone } from "../zone";
 import { byTime, settledForMe } from "./Member";
 import { onIt, Section, upcoming } from "./SportEvents";
+import { NEW_EVENT, Plus } from "../newEvent";
 
 const BASE = "/api/m/session";
 const DAY = 86_400_000;
@@ -43,6 +44,15 @@ export function Today() {
               <p class="hint">{t("你的账号已停用，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。")}</p>
             )}
             {m.active && <PushPrompt base={BASE} home="/me" memberId={m.id} />}
+            {/* Whoever runs the group makes an event from here, not only from 管理 (Ke Li 2026-12-26). */}
+            {m.canAdmin && (
+              <div class="new-event">
+                <a href={NEW_EVENT}>
+                  <Plus />
+                  {t("新建活动")}
+                </a>
+              </div>
+            )}
             <LotteryCard base={BASE} />
             <Load result={events}>
               {(r) => (

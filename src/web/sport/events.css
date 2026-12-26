@@ -839,3 +839,30 @@ html.sport .sp-row:active {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 }
+
+/* 新建活动 over the events, for whoever runs a group (Ke Li 2026-12-26): a pill at the end of its own
+   line, on Rally's 活动 and on a group's. */
+.new-event {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 10px;
+}
+.new-event + .sp-sec {
+  margin-top: 0;
+}
+.new-event > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font: inherit;
+  font-size: var(--fs-sub);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
