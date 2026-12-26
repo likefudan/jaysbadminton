@@ -1303,3 +1303,28 @@ div.rs-row {
 .rm-one .sp-rows {
   margin-top: -12px;
 }
+
+/* 我的数据 on 活动 (pages/rally/numbers.tsx): the card's name, the menu of whose numbers at its end, three tiles. */
+.rn {
+  margin: 14px 0;
+}
+.rn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.rn-head h2 {
+  margin: 0;
+}
+.rn-head .rb-pick {
+  margin: 0;
+}
+.rn-head .rb-pick .group-menu {
+  left: auto;
+  right: 0;
+}
+.rn .sp-trio {
+  margin: 0;
+}
