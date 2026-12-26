@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test("staging offers developer login, a recolored logo and a floating role switch", async ({ page }, testInfo) => {
   let signedIn = false;
   await page.route("**/api/public/site", (route) =>
-    route.fulfill({ json: { title: "Jay's 羽毛球", theme: "minimal-coral", staging: true } }),
+    route.fulfill({ json: { title: "Jay's 羽毛球", theme: "court-coral", staging: true } }),
   );
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({ json: { enabled: true, signedIn, hasMember: signedIn, email: null } }),
@@ -69,7 +69,7 @@ test("staging offers developer login, a recolored logo and a floating role switc
 
 test("production has neither developer login nor staging logo", async ({ page }) => {
   await page.route("**/api/public/site", (route) =>
-    route.fulfill({ json: { title: "Jay's 羽毛球", theme: "minimal-coral", staging: false } }),
+    route.fulfill({ json: { title: "Jay's 羽毛球", theme: "court-coral", staging: false } }),
   );
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({ json: { enabled: true, signedIn: false, hasMember: false } }),

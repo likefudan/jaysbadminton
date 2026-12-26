@@ -1,6 +1,14 @@
 import { useEffect, useState } from "preact/hooks";
 import { full, ownKey, SITE } from "./base";
-import { DEFAULT_THEME, isTheme, normalizeTheme, themeById, type ThemeId } from "../shared/themes";
+import {
+  DEFAULT_THEME,
+  LEGACY_THEMES,
+  isTheme,
+  normalizeSiteTheme,
+  normalizeTheme,
+  themeById,
+  type ThemeId,
+} from "../shared/themes";
 import { DEFAULT_GLASS, type AppNames, appNameFor, normalizeGlass } from "../shared/rules";
 import { api } from "./api";
 import { chosenLang, listeners as langListeners } from "./lang";
@@ -302,9 +310,13 @@ export interface Appearance {
   mode: Mode;
 }
 
+/** One's own pick as stored, here or with the account: a look of today, an older one as its nearest, else none. */
+const ownTheme = (v: unknown): ThemeId | null =>
+  isTheme(v) || (typeof v === "string" && v in LEGACY_THEMES) ? normalizeTheme(v) : null;
+
 let look: Appearance = {
-  site: normalizeTheme(read(SITE_THEME_KEY, DEFAULT_THEME)),
-  mine: isTheme(read(MY_THEME_KEY, "")) ? (read(MY_THEME_KEY, "") as ThemeId) : null,
+  site: normalizeSiteTheme(read(SITE_THEME_KEY, DEFAULT_THEME)),
+  mine: ownTheme(read(MY_THEME_KEY, "")),
   mode: (["light", "dark"].includes(read(MY_MODE_KEY, "")) ? read(MY_MODE_KEY, "") : "auto") as Mode,
 };
 const lookListeners = new Set<(a: Appearance) => void>();
@@ -370,7 +382,7 @@ export async function syncLook() {
     const mine = lookAt();
     if (theirs && theirs.at > mine) {
       update({
-        mine: isTheme(theirs.theme) ? theirs.theme : null,
+        mine: ownTheme(theirs.theme),
         mode: theirs.mode === "light" || theirs.mode === "dark" ? theirs.mode : "auto",
       });
       write(LOOK_AT_KEY, String(theirs.at));
@@ -400,7 +412,7 @@ setSiteGlass(read(SITE_GLASS_KEY, ""));
 
 /** The Owner's default, from the server or from a change in settings. */
 export function setSiteTheme(theme: string) {
-  update({ site: normalizeTheme(theme) });
+  update({ site: normalizeSiteTheme(theme) });
 }
 /** This visitor's own look; null goes back to the site default. */
 export function setMyTheme(theme: ThemeId | null) {

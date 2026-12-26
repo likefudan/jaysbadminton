@@ -50,7 +50,7 @@ async function approve(name: string) {
 const FORM = {
   name: "Sunnyvale 周末羽毛球",
   slug: "sv-weekend",
-  theme: "minimal-coral",
+  theme: "court-coral",
   approval: true,
   username: "Kevin",
   password: "kevins-own-password",
@@ -102,7 +102,7 @@ describe("making a group", () => {
       expect((await kevin(`/api/groups/find?name=${encodeURIComponent(typed)}`)).status, typed).toBe(404);
 
     const G = "/g/sv-weekend";
-    expect((await kevin(`${G}/api/public/site`)).data).toMatchObject({ title: FORM.name, theme: "minimal-coral" });
+    expect((await kevin(`${G}/api/public/site`)).data).toMatchObject({ title: FORM.name, theme: "court-night" });
     expect((await kevin(`${G}/api/auth/session`)).data).toMatchObject({ hasMember: true, role: "owner" });
     expect((await kevin(`${G}/api/public/admin-setup`)).data).toEqual({ needed: false });
     expect((await kevin(`${G}/api/admin/google/members`)).data.active[0]).toMatchObject({
@@ -243,7 +243,7 @@ describe("making a group", () => {
 
   it("keeps the account's 外观, the newest pick of any phone", async () => {
     expect((await lily("/api/groups/look")).data).toEqual({ look: null });
-    const first = { theme: "minimal-ocean", mode: "dark", at: 1000 };
+    const first = { theme: "court-blue", mode: "dark", at: 1000 };
     expect((await lily("/api/groups/look", first)).data.look).toEqual(first);
     // A pick made earlier on another phone, arriving late, changes nothing.
     expect((await lily("/api/groups/look", { theme: null, mode: "light", at: 999 })).data.look).toEqual(first);

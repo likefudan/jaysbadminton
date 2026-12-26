@@ -113,7 +113,7 @@ beforeAll(async () => {
     {
       name: "登录方式羽毛球",
       slug: "ways-club",
-      theme: "minimal-coral",
+      theme: "court-coral",
       approval: false,
       username: "Kevin",
       password: "kevins-own-password",

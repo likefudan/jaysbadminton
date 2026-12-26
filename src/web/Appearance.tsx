@@ -1,10 +1,11 @@
 import { Panel } from "./Panel";
-import { STYLES, themeById, type ThemeId } from "../shared/themes";
+import { THEMES, type ThemeId } from "../shared/themes";
+import { CourtMark } from "./CourtMark";
 import { setMyMode, setMyTheme, useAppearance, type Mode } from "./site";
 import { t, tk } from "./i18n";
 
 const MODES: { id: Mode; label: string }[] = [
-  { id: "auto", label: tk("自动") },
+  { id: "auto", label: tk("随系统") },
   { id: "light", label: tk("浅色") },
   { id: "dark", label: tk("深色") },
 ];
@@ -21,46 +22,48 @@ export function AppearanceSheet(props: { onClose: () => void }) {
   );
 }
 
+/**
+ * The eight schemes, each shown as the app's icon in its colours (Ke Li 2026-12-25); used for one's
+ * own look here and for a group's default in its 设置.
+ */
+export function SchemePicker(props: { value: ThemeId; onPick: (id: ThemeId) => void }) {
+  return (
+    <div class="schemes" role="radiogroup">
+      {THEMES.map((x) => (
+        // biome-ignore lint/a11y/useSemanticElements: a tile with a picture; a radio input can't hold one
+        <button
+          type="button"
+          key={x.id}
+          role="radio"
+          aria-checked={x.id === props.value}
+          class={x.id === props.value ? "scheme-pick on" : "scheme-pick"}
+          onClick={() => props.onPick(x.id)}
+        >
+          <i
+            class="scheme-icon"
+            style={{
+              "--icon-a": x.swatch[0],
+              "--icon-b": x.swatch[1],
+              "--icon-line": x.line,
+              "--icon-ball": x.ball,
+            }}
+          >
+            <CourtMark />
+          </i>
+          <span>{t(x.name)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The choices themselves: also Rally's 我的 › 外观 (pages/Groups.tsx), one look for Rally and every group. */
 export function AppearanceChoices() {
   const a = useAppearance();
-  const now = themeById(a.mine ?? a.site);
-  const style = STYLES.find((s) => s.id === now.style)!;
-
-  // Switching style keeps the accent in the same position (珊瑚橙 ↔ 紫青, 海蓝 ↔ 日落 …).
-  function pickStyle(id: string) {
-    const s = STYLES.find((x) => x.id === id)!;
-    const i = Math.max(
-      0,
-      style.accents.findIndex((x) => x.id === now.accent),
-    );
-    setMyTheme(`${s.id}-${s.accents[i]!.id}` as ThemeId);
-  }
-
   return (
     <>
-      <p class="sheet-label">{t("风格")}</p>
-      <div class="seg">
-        {STYLES.map((s) => (
-          <button type="button" key={s.id} class={s.id === now.style ? "on" : ""} onClick={() => pickStyle(s.id)}>
-            {t(s.name)}
-          </button>
-        ))}
-      </div>
-      <p class="sheet-label">{t("强调色")}</p>
-      <div class="accents">
-        {style.accents.map((x) => (
-          <button
-            type="button"
-            key={x.id}
-            class={x.id === now.accent ? "accent-pick on" : "accent-pick"}
-            onClick={() => setMyTheme(`${style.id}-${x.id}` as ThemeId)}
-          >
-            <i style={{ background: `linear-gradient(135deg, ${x.swatch[0]}, ${x.swatch[1]})` }} />
-            {t(x.name)}
-          </button>
-        ))}
-      </div>
+      <p class="sheet-label">{t("配色")}</p>
+      <SchemePicker value={a.mine ?? a.site} onPick={setMyTheme} />
       <p class="sheet-label">{t("模式")}</p>
       <div class="seg">
         {MODES.map((m) => (

@@ -66,7 +66,7 @@ beforeAll(async () => {
     const a = await accountFor(db, { provider: "google", sub: slug, email: `${slug}@x.co`, name: slug });
     const form = { groupName: slug, place: "x", size: "10-30", intro: "x" };
     await decide(db, (await apply(db, a.id, form)).id, true, "boss@x.co");
-    groups[slug] = await groupEnv(site, await createGroup(db, a.id, { name: slug, slug, theme: "minimal-coral" }));
+    groups[slug] = await groupEnv(site, await createGroup(db, a.id, { name: slug, slug, theme: "court-coral" }));
     // Its Owner's chat with the website's bot.
     const code = new URL(await startBinding(groups[slug]!, null)).searchParams.get("start")!;
     await say(`/start ${code}`, CHATS[slug]!);

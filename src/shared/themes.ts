@@ -1,27 +1,22 @@
 /**
- * Appearance = a style (简约 or 极光) plus one of its four accents. The Owner picks the site default
- * in settings; each visitor can override it (and light/dark) on their own phone. The palettes
- * themselves live in styles/themes.css, keyed by data-style / data-accent on <html>.
+ * Appearance = one of eight colour schemes (Ke Li 2026-12-26), each shown as the app's icon in its
+ * colours. The Owner picks the group's default in settings; each visitor can override it (and
+ * light/dark) on their own phone. The palettes live in styles/themes.css, keyed by data-accent on
+ * <html>; `icon` is what the picker and the top bar's mark draw (shared/courtMark.ts).
  */
 export const STYLES = [
   {
-    id: "minimal",
-    name: "简约",
+    id: "court",
+    name: "配色",
     accents: [
-      { id: "coral", name: "珊瑚橙", swatch: ["#d38a6c", "#d38a6c"] },
-      { id: "ocean", name: "海蓝", swatch: ["#6d8fb0", "#6d8fb0"] },
-      { id: "forest", name: "森林绿", swatch: ["#6f9a7e", "#6f9a7e"] },
-      { id: "grape", name: "葡萄紫", swatch: ["#9686b8", "#9686b8"] },
-    ],
-  },
-  {
-    id: "aurora",
-    name: "极光",
-    accents: [
-      { id: "violet", name: "紫青", swatch: ["#9680d6", "#60acc4"] },
-      { id: "sunset", name: "日落", swatch: ["#de9268", "#d27e9e"] },
-      { id: "sea", name: "海洋", swatch: ["#6a8ecc", "#58a6a2"] },
-      { id: "mint", name: "薄荷", swatch: ["#60aa8c", "#68b4c4"] },
+      { id: "night", name: "夜场", swatch: ["#23262e", "#0b0c10"], line: "#ffffff", ball: "#c9f227" },
+      { id: "volt", name: "荧光", swatch: ["#23262e", "#0b0c10"], line: "#c9f227", ball: "#c9f227" },
+      { id: "flame", name: "烈焰橙", swatch: ["#ff7a3d", "#f0401f"], line: "#ffffff", ball: "#ffffff" },
+      { id: "coral", name: "珊瑚", swatch: ["#e8a588", "#c9785a"], line: "#ffffff", ball: "#ffffff" },
+      { id: "berry", name: "莓红", swatch: ["#ff5c8a", "#d81e5b"], line: "#ffffff", ball: "#ffffff" },
+      { id: "green", name: "球场绿", swatch: ["#1cc47a", "#06875a"], line: "#ffffff", ball: "#ffffff" },
+      { id: "teal", name: "青绿", swatch: ["#19c2b8", "#0a7f86"], line: "#ffffff", ball: "#ffffff" },
+      { id: "blue", name: "电光蓝", swatch: ["#3d7dff", "#1b3fd6"], line: "#ffffff", ball: "#ffffff" },
     ],
   },
 ] as const;
@@ -35,7 +30,11 @@ export interface Theme {
   style: StyleId;
   accent: string;
   name: string;
+  /** The icon's background, top left to bottom right. */
   swatch: readonly [string, string];
+  /** The icon's court lines and its shuttle. */
+  line: string;
+  ball: string;
 }
 
 export const THEMES: Theme[] = STYLES.flatMap((s) =>
@@ -45,28 +44,51 @@ export const THEMES: Theme[] = STYLES.flatMap((s) =>
     accent: a.id,
     name: a.name,
     swatch: a.swatch,
+    line: a.line,
+    ball: a.ball,
   })),
 );
 
-export const DEFAULT_THEME: ThemeId = "minimal-coral";
+export const DEFAULT_THEME: ThemeId = "court-night";
 export const isTheme = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
 
-/** The seven palettes before styles existed, mapped to the nearest new look (lagoon was the default). */
+/**
+ * Looks from before the eight schemes, mapped to the nearest one: the 简约 / 极光 pairs of 2026, and
+ * the seven palette names before those. There is no purple scheme (the test site's mark is purple),
+ * so the purples go to blue.
+ */
 export const LEGACY_THEMES: Record<string, ThemeId> = {
-  lagoon: "minimal-coral",
-  ocean: "minimal-ocean",
-  grape: "minimal-grape",
-  sunset: "minimal-coral",
-  sakura: "aurora-sunset",
-  forest: "minimal-forest",
-  graphite: "minimal-ocean",
+  "minimal-coral": "court-coral",
+  "minimal-ocean": "court-blue",
+  "minimal-forest": "court-green",
+  "minimal-grape": "court-blue",
+  "aurora-violet": "court-blue",
+  "aurora-sunset": "court-flame",
+  "aurora-sea": "court-blue",
+  "aurora-mint": "court-teal",
+  lagoon: "court-coral",
+  ocean: "court-blue",
+  grape: "court-blue",
+  sunset: "court-coral",
+  sakura: "court-flame",
+  forest: "court-green",
+  graphite: "court-blue",
 };
 
-/** Any stored value, old or new, to a valid theme. */
+/** Any stored value, old or new, to a valid theme: a look somebody picked for themselves. */
 export function normalizeTheme(v: unknown): ThemeId {
   if (isTheme(v)) return v;
   if (typeof v === "string" && v in LEGACY_THEMES) return LEGACY_THEMES[v]!;
   return DEFAULT_THEME;
+}
+
+/**
+ * A group's stored default look. Coral was what every group got without anyone picking it, so an old
+ * coral is read as "no pick" and becomes today's default; any other old look was the Owner's choice.
+ */
+export function normalizeSiteTheme(v: unknown): ThemeId {
+  if (v === "minimal-coral" || v === "lagoon" || v === "sunset") return DEFAULT_THEME;
+  return normalizeTheme(v);
 }
 
 export const themeById = (id: ThemeId): Theme => THEMES.find((t) => t.id === id)!;
@@ -88,13 +110,13 @@ export interface ShareColours {
   ink: readonly [string, string, string];
 }
 export const SHARE_COLOURS: Record<string, ShareColours> = {
+  night: { from: "#2c303a", to: "#0b0c10", link: "#23262e", ink: ["#0b0c10", "#23262e", "#3a3f4b"] },
+  volt: { from: "#2c303a", to: "#0b0c10", link: "#23262e", ink: ["#0b0c10", "#23262e", "#3a3f4b"] },
+  flame: { from: "#ff7a3d", to: "#d2330f", link: "#c93a0c", ink: ["#5e1703", "#8a2607", "#b0340c"] },
   coral: { from: "#e29a7b", to: "#b5634a", link: "#bf6f52", ink: ["#5a2214", "#7e3a24", "#9c4a2c"] },
-  ocean: { from: "#8aa9c8", to: "#4a6a8a", link: "#4a6a8a", ink: ["#1d2f44", "#2c4560", "#3d5a7a"] },
-  forest: { from: "#8db59a", to: "#4a725a", link: "#4a725a", ink: ["#1c3326", "#2a4a37", "#3a6249"] },
-  grape: { from: "#ad9fcd", to: "#6f6196", link: "#6f6196", ink: ["#2c2245", "#40325f", "#56497e"] },
-  violet: { from: "#9a84da", to: "#4f8fa6", link: "#64559e", ink: ["#2a2050", "#3d3270", "#3f6f80"] },
-  sunset: { from: "#e39a6f", to: "#b85d82", link: "#a8613f", ink: ["#5a2214", "#7e3a3a", "#8c3f5f"] },
-  sea: { from: "#6f93d0", to: "#3f8480", link: "#40639f", ink: ["#1a2a4a", "#284068", "#2a5f5c"] },
-  mint: { from: "#66b092", to: "#4a8e9e", link: "#357558", ink: ["#173a2c", "#24543f", "#2d5e68"] },
+  berry: { from: "#ff5c8a", to: "#bd164d", link: "#c21858", ink: ["#580a25", "#851238", "#a8174a"] },
+  green: { from: "#1cc47a", to: "#06754e", link: "#087a50", ink: ["#04321f", "#064d31", "#086843"] },
+  teal: { from: "#19c2b8", to: "#086d74", link: "#0b7a80", ink: ["#043437", "#064f54", "#086a70"] },
+  blue: { from: "#3d7dff", to: "#1735b8", link: "#2448c8", ink: ["#0b1a5c", "#132a8a", "#1c3cb4"] },
 };
-export const shareColours = (id: ThemeId): ShareColours => SHARE_COLOURS[themeById(id).accent] ?? SHARE_COLOURS.coral!;
+export const shareColours = (id: ThemeId): ShareColours => SHARE_COLOURS[themeById(id).accent] ?? SHARE_COLOURS.night!;

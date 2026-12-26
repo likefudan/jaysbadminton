@@ -116,7 +116,7 @@ describe("translations", () => {
   it("covers the words shared code hands to the pages", () => {
     const shared = [
       ...Object.values(STATUS_ZH),
-      ...STYLES.flatMap((s) => [s.name, ...s.accents.map((a) => a.name)]),
+      ...STYLES.flatMap((s) => s.accents.map((a) => a.name)),
       ...siteCardText("").lines,
       siteCardText("").hint,
     ];

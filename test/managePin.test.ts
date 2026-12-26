@@ -62,7 +62,7 @@ beforeEach(async () => {
   );
   const a = await accountFor(db, { provider: "google", sub: "o", email: "owner@x.co", name: "o" });
   await decide(db, (await apply(db, a.id, { groupName: "g", place: "x", size: "10-30", intro: "x" })).id, true, "b");
-  await createGroup(db, a.id, { name: "North", slug: "north", theme: "minimal-coral" });
+  await createGroup(db, a.id, { name: "North", slug: "north", theme: "court-coral" });
 });
 afterEach(() => vi.restoreAllMocks());
 

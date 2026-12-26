@@ -85,7 +85,7 @@ if ("sponsor" in site) {
   if (site.sponsor?.url) config.vars.SPONSOR_URL = site.sponsor.url;
 }
 // Its own icon colour, "icon": "blue": the Worker serves the icons in public/site-icons/blue/ under the
-// usual names (scripts/site-icons.cjs makes them), so those paths go through the Worker first.
+// usual names (scripts/app-icons.mjs makes them), so those paths go through the Worker first.
 if (site.icon) {
   if (!/^[a-z0-9-]+$/.test(site.icon)) throw new Error(`site ${id}: bad icon ${site.icon}`);
   const files = readdirSync(`src/web/public/site-icons/${site.icon}`);

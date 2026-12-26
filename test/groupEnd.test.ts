@@ -54,7 +54,7 @@ async function signIn(name: string, lang?: string) {
 const FORM = {
   groupName: "Quiet Club",
   slug: "quiet-club",
-  theme: "minimal-forest",
+  theme: "court-green",
   approval: false,
   username: "Erin",
   place: "Sunnyvale",

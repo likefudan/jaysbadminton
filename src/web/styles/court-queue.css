@@ -340,7 +340,7 @@
 .cq-court-list button.on {
   background: var(--acc-tag);
   border-color: var(--acc-tag);
-  color: #fff;
+  color: var(--on-acc);
 }
 .cq-search {
   min-height: 40px;
@@ -752,7 +752,7 @@
 .signin-pill {
   background: var(--acc);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-acc);
 }
 
 .cq-clear {

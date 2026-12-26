@@ -59,7 +59,7 @@ beforeAll(async () => {
     const a = await accountFor(db, { provider: "google", sub: slug, email: `${slug}@x.co`, name: slug });
     const form = { groupName: slug, place: "x", size: "10-30", intro: "x" };
     await decide(db, (await apply(db, a.id, form)).id, true, "boss@x.co");
-    const g = await createGroup(db, a.id, { name: slug, slug, theme: "minimal-coral" });
+    const g = await createGroup(db, a.id, { name: slug, slug, theme: "court-coral" });
     groups[slug] = { id: g.id, env: await groupEnv(site, g) };
   }
   await overdue(groups.busy!.env);

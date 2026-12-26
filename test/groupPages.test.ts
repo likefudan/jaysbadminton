@@ -60,7 +60,7 @@ async function call(path: string, body?: unknown, cookie = "", origin = ORIGIN, 
 const FORM = {
   groupName: "周末羽毛球",
   slug: "weekend-club",
-  theme: "minimal-coral",
+  theme: "court-coral",
   approval: true,
   username: "Kevin",
   place: "Sunnyvale",
@@ -165,7 +165,7 @@ describe("applying to start a group, and deciding it", () => {
     const add = (slug: string, input: number, stopped: string | null, last: string) =>
       db
         .prepare(
-          `INSERT INTO groups (id, slug, name, theme, created_at, suspended_at, figures) VALUES (?1, ?1, ?1, 'minimal-coral', '2026-01-01T00:00:00Z', ?2, ?3)`,
+          `INSERT INTO groups (id, slug, name, theme, created_at, suspended_at, figures) VALUES (?1, ?1, ?1, 'court-coral', '2026-01-01T00:00:00Z', ?2, ?3)`,
         )
         .bind(
           slug,

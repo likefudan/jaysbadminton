@@ -84,7 +84,7 @@ describe("a group's Owner changes", () => {
     await erin("/api/groups/apply", {
       groupName: "Hand Over",
       slug: "hand-over",
-      theme: "minimal-forest",
+      theme: "court-green",
       approval: false,
       username: "Erin",
       place: "San Jose",

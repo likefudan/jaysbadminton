@@ -1,4 +1,5 @@
 import { useAppGroupName } from "./AppShell";
+import { CourtMark } from "./CourtMark";
 import { BASE } from "./base";
 import { GroupSwitch } from "./GroupSwitch";
 import { appWidgets, capApp } from "./native";
@@ -174,46 +175,13 @@ export function TopBar(props: {
       ) : (
         <a href={props.home ?? "/"} class="brand">
           <span class={props.logo ?? "logo"}>
-            <BridgeMark />
+            <CourtMark />
           </span>
           <span class="brand-name">{props.name}</span>
         </a>
       )}
       <div class="topbar-actions">{props.children}</div>
     </header>
-  );
-}
-
-export function BridgeMark() {
-  return (
-    <svg viewBox="0 0 512 512" width="22" height="22" aria-hidden="true" fill="currentColor">
-      <path
-        d="M0 300 Q70 210 132 120 Q256 420 380 120 Q442 210 512 300"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="30"
-        stroke-linejoin="round"
-      />
-      <path d="M99 92L119 92L110 470L90 470ZM165 92L145 92L154 470L174 470Z" />
-      <path d="M347 92L367 92L358 470L338 470ZM413 92L393 92L402 470L422 470Z" />
-      <rect x="99" y="92" width="66" height="20" />
-      <rect x="98" y="141" width="68" height="14" />
-      <rect x="97" y="194" width="71" height="14" />
-      <rect x="95" y="255" width="73" height="14" />
-      <rect x="103" y="74" width="12" height="20" />
-      <rect x="149" y="74" width="12" height="20" />
-      <rect x="347" y="92" width="66" height="20" />
-      <rect x="346" y="141" width="68" height="14" />
-      <rect x="345" y="194" width="71" height="14" />
-      <rect x="343" y="255" width="73" height="14" />
-      <rect x="351" y="74" width="12" height="20" />
-      <rect x="397" y="74" width="12" height="20" />
-      <rect x="0" y="356" width="512" height="34" />
-      <g transform="translate(256 140) scale(.82)">
-        <path d="M-26 22 L-66 -78 Q-50 -94 -33 -80 Q-16 -96 0 -82 Q16 -96 33 -80 Q50 -94 66 -78 L26 22 Z" />
-        <path d="M-30 30 H30 V40 A30 30 0 0 1 -30 40 Z" />
-      </g>
-    </svg>
   );
 }
 

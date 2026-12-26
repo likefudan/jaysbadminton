@@ -39,7 +39,7 @@ test("a group's pages stay below its address, and ask only there", async ({ page
   await expect(page.getByRole("banner").getByRole("link", { name: "Sunnyvale 周末羽毛球" })).toBeVisible();
   // As tall as Rally's (groups.spec.ts), whatever buttons it has at its end.
   expect((await page.getByRole("banner").boundingBox())!.height).toBe(56);
-  await expect(page.locator("html")).toHaveAttribute("data-accent", "forest");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "green");
   expect(await page.locator('link[rel="manifest"]').getAttribute("href")).toContain(`${G}/manifest.webmanifest`);
 
   // Every link on the page is the group's own, and tapping one does not load the site again.
@@ -73,7 +73,7 @@ test("signing in goes through the group's own address", async ({ page }) => {
 test("what a browser remembers of a group is not the next group's", async ({ page }) => {
   await serve(page, false);
   await page.goto(`${G}/`);
-  await expect(page.locator("html")).toHaveAttribute("data-accent", "forest");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "green");
   const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("site-")));
   expect(kept.length).toBeGreaterThan(0);
   for (const key of kept) expect(key).toMatch(/^\/g\/sv-weekend:/);

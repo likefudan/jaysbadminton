@@ -72,7 +72,7 @@ describe("what is kept only for a while", () => {
     await db.batch([
       ...["refused", "lately", "owner"].map(account),
       db.prepare(
-        "INSERT INTO groups (id, slug, number, name, theme, owner_id, created_at) VALUES ('tg', 'tidy', 91, 'Tidy', 'minimal-forest', 'owner', '2026-01-01')",
+        "INSERT INTO groups (id, slug, number, name, theme, owner_id, created_at) VALUES ('tg', 'tidy', 91, 'Tidy', 'court-green', 'owner', '2026-01-01')",
       ),
       applied("refused", "rejected", old, null),
       applied("lately", "rejected", recent, null),

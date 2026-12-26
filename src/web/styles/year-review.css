@@ -27,6 +27,10 @@
   color: #fff;
   box-shadow: var(--shadow);
 }
+/* 夜场 and 荧光 on a dark page: the accent is the shuttle's yellow-green, which white text can't sit on. */
+[data-mode="dark"]:is([data-accent="night"], [data-accent="volt"], :not([data-accent])) .year-card {
+  background: linear-gradient(160deg, var(--acc-1), var(--acc-2));
+}
 .year-card h3 {
   margin: 2px 0 12px;
   font-size: 17px;

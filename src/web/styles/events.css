@@ -532,7 +532,7 @@ a.ev-meta {
 .board-tabs button.on {
   border-color: var(--acc-tag);
   background: var(--acc-tag);
-  color: #fff;
+  color: var(--on-acc);
   font-weight: 600;
 }
 .board-desc {

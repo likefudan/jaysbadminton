@@ -1,7 +1,7 @@
 import { type HomeGroup, ROLES, at, colourOf, enter, initial, named } from "./common";
 import { useEffect, useState } from "preact/hooks";
 import { siteCardText } from "../../../shared/shareCard";
-import { DEFAULT_THEME, normalizeTheme, type ThemeId } from "../../../shared/themes";
+import { DEFAULT_THEME, normalizeSiteTheme, type ThemeId } from "../../../shared/themes";
 import { CopyButton } from "../../components";
 import { t } from "../../lang";
 import { NEW_EVENT, Plus } from "../../newEvent";
@@ -26,7 +26,7 @@ export function Invite(props: { home: string; name: string }) {
     fetch(`${home}/api/public/site`)
       .then((r) => (r.ok ? (r.json() as Promise<{ title?: string; theme?: string }>) : null))
       .then(
-        (r) => setSite(r ? { title: r.title || props.name, theme: normalizeTheme(r.theme) } : plain),
+        (r) => setSite(r ? { title: r.title || props.name, theme: normalizeSiteTheme(r.theme) } : plain),
         () => setSite(plain),
       );
   }, [home]);
