@@ -27,9 +27,15 @@ describe("creating events", () => {
     const e = await createTestEvent(ctx, { date, deadlineDays: 1, deadlineHours: 2 });
     // Year, month and day: month and day alone came round again every year.
     expect(e.code).toBe(`${date.slice(2, 4)}-${date.slice(5, 7)}${date.slice(8)}`);
-    expect(Date.parse(e.deadlineAt)).toBe(
-      Date.parse(`${date}T19:00:00-07:00`) - 26 * 3600_000 + (date >= "2026-11-01" ? 3600_000 : 0),
-    );
+    // 19:00 in California that day, summer time or not (a fixed "winter from 2026-11-01" here would
+    // have failed every run from March 2027 on).
+    const pacificHour = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Los_Angeles",
+      hour: "numeric",
+      hourCycle: "h23",
+    }).format(new Date(`${date}T20:00:00Z`));
+    const start = Date.parse(`${date}T19:00:00Z`) + (20 - Number(pacificHour)) * 3600_000;
+    expect(Date.parse(e.deadlineAt)).toBe(start - 26 * 3600_000);
     const second = await createTestEvent(ctx, { date });
     expect(second.code).toBe(`${e.code}B`);
   });
