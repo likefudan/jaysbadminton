@@ -128,6 +128,7 @@ test("导出数据: every file is a download from the group's own address; Googl
 
   await page.goto(at("export"));
   const links = page.locator(".card", { hasText: "导出数据" }).locator(".downloads a");
+  await expect(links).toHaveCount(8);
   expect(
     await links.evaluateAll((all) =>
       all.map((a) => [a.textContent, a.getAttribute("href"), a.hasAttribute("download")]),
@@ -295,7 +296,7 @@ test("排行榜: 首页公开 for each board and 没登录也能看 are saved, a
   // A save that fails puts the switch back and says so.
   fail = true;
   const second = page.locator(".board-item").nth(1).getByRole("switch");
-  await second.uncheck();
+  await second.click(); // not uncheck(): it is back on before that could see it off
   await expect(page.getByRole("alert")).toHaveText("保存失败");
   await expect(second).toBeChecked();
   await expect(first).not.toBeChecked();
