@@ -13,21 +13,35 @@ export function pickLang(to: LangChoice, rally: boolean) {
  * (Ke Li 2026-12-26: 「语言切换还是像以前那样放在右上角」): a 文A icon, the same in every language,
  * opening a short menu: 跟随系统 and the three.
  */
+/**
+ * Whether the menu is open, kept outside the button: a page that draws its top bar afresh while the menu
+ * is open (the home page does, when it hears who is signed in) used to shut it under the finger.
+ */
+let openNow = false;
+
 export function LangSwitch() {
   const lang = useLang();
   const choice = useLangChoice();
   const rally = useRally();
-  const [open, setOpen] = useState(false);
+  const [open, show] = useState(openNow);
+  const setOpen = (to: boolean) => {
+    openNow = to;
+    show(to);
+  };
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // Going back or forward leaves the page the menu was opened on.
+    const away = () => setOpen(false);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", onKey);
+    addEventListener("popstate", away);
     return () => {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", onKey);
+      removeEventListener("popstate", away);
     };
   }, [open]);
   const now = LANGS.find((l) => l.id === lang)!;
