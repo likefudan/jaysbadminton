@@ -67,10 +67,10 @@ export const Act = ({ e }: { e: HomeEvent }) =>
     <span class="rs-chip">{t("已截止")}</span>
   );
 
-/** The next event of any group as the one large block, as 今天 has it in a group (Today.tsx). */
+/** An event of any group as a large block, as 今天 has it in a group (Today.tsx), in its group's colour. */
 export function Hero({ g, e, today }: Coming & { today: string }) {
   return (
-    <a class="sp-poster" href={at(g, `/e/${e.code}`)} rel="external">
+    <a class="sp-poster rs-hero" style={{ "--g": colourOf(g) }} href={at(g, `/e/${e.code}`)} rel="external">
       <CourtLines />
       <span class="sp-poster-top">
         <span class="sp-chip">

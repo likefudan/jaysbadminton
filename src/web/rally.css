@@ -1168,7 +1168,7 @@ html.sport .ec:active {
   top: -40px;
   right: 30px;
   width: 150px;
-  color: var(--acc);
+  color: var(--g, var(--acc));
   opacity: 0.12;
 }
 .ec-post .rs-x,
@@ -1193,7 +1193,7 @@ html.sport .ec:active {
   font-weight: 600;
 }
 .ec-post.on {
-  background: var(--sp-colour);
+  background: var(--rs-colour);
   box-shadow: none;
 }
 .rl-sp a.ec-post.on {
@@ -1208,4 +1208,19 @@ html.sport .ec:active {
 }
 .ec-post.on .rs-dot {
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+/* A card in its group's colour (colourOf in pages/rally/common.tsx), so whose event it is shows at a
+   glance (Ke Li 2026-12-26): the large cards of 群组 and a signed-up 迷你海报. */
+.rs-hero,
+.ec-post {
+  --rs-colour: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--g, var(--acc)) 84%, #ffffff),
+    var(--g, var(--acc)) 55%,
+    color-mix(in srgb, var(--g, var(--acc)) 78%, #000000)
+  );
+}
+.rs-hero {
+  background: var(--rs-colour);
+  box-shadow: 0 14px 30px -10px var(--g, var(--acc));
 }
