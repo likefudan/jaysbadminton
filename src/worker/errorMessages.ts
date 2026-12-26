@@ -23,6 +23,10 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這個邀請碼已經過期，請向邀請你的人要一個新的",
     en: "This invite code has expired. Ask whoever invited you for a new one.",
   },
+  "加入这个群需要邀请码，请向群里的朋友要一个": {
+    tw: "加入這個群需要邀請碼，請向群裡的朋友要一個",
+    en: "Joining this group takes an invite code. Ask a friend in the group for one.",
+  },
   "试的次数太多了，请一小时后再试": {
     tw: "試的次數太多了，請一小時後再試",
     en: "Too many tries. Please try again in an hour.",

@@ -58,24 +58,30 @@ async function ownCode(env: Env, url: string, path: string): Promise<string> {
   ].join("");
 }
 
+const NO_GROUP = /^\/g\/[^/]+(\/|$)/;
+
 export async function withBoot<E extends { Bindings: Env }>(c: Context<E>, page: Response): Promise<Response> {
   if (c.req.header(PLAIN_PAGE_HEADER) || !page.ok || !(page.headers.get("content-type") ?? "").includes("text/html"))
     return page;
   let json: string;
   let links = "";
-  try {
-    const [site, session, own] = await Promise.all([
-      siteInfo(c.env),
-      sessionInfo(c),
-      ownCode(c.env, c.req.url, c.req.path).catch(() => ""),
-    ]);
-    links = own;
-    json = JSON.stringify({ "/api/public/site": site, "/api/auth/session": session });
-  } catch (err) {
-    // The page still works without it: it asks as before.
-    console.error("boot data failed:", err);
-    return page;
-  }
+  // Under a 群号 that is no group's, or one this visitor is not in (gate.ts): the page says so at once.
+  if (!c.env.GROUP && c.env.DIRECTORY && NO_GROUP.test(c.req.path))
+    json = JSON.stringify({ "/api/public/site": { nogroup: true } });
+  else
+    try {
+      const [site, session, own] = await Promise.all([
+        siteInfo(c.env),
+        sessionInfo(c),
+        ownCode(c.env, c.req.url, c.req.path).catch(() => ""),
+      ]);
+      links = own;
+      json = JSON.stringify({ "/api/public/site": site, "/api/auth/session": session });
+    } catch (err) {
+      // The page still works without it: it asks as before.
+      console.error("boot data failed:", err);
+      return page;
+    }
   // Never a closing tag or a comment opener inside the script element.
   const safe = json
     .replace(/</g, "\\u003c")

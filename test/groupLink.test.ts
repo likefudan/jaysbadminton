@@ -11,6 +11,9 @@ describe("a QR code scanned on 加群", () => {
     expect(scannedGroup(` ${HERE}/g/sv-weekend `, HERE)).toBe("/g/sv-weekend/me");
     expect(scannedGroup(`${HERE}/g/sv-weekend/join?x=1`, HERE)).toBe("/g/sv-weekend/me");
     expect(scannedGroup(`${HERE}/g/sv-weekend/e/26-1105B`, HERE)).toBe("/g/sv-weekend/e/26-1105B");
+    // An event's share link is a page of the website's own.
+    expect(scannedGroup(`${HERE}/e/k7mp4xq9ab2c`, HERE)).toBe("/e/K7MP4XQ9AB2C");
+    expect(scannedGroup(`${HERE}/e/26-1105`, HERE)).toBeNull();
     for (const not of [
       "sv-weekend",
       `${HERE}/`,

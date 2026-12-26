@@ -165,7 +165,16 @@ describe("the website of all groups", () => {
     const name = await file(groupKey(all.TOKEN_KEY, ID));
     const { status, data } = await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name });
     expect({ status, data }).toEqual({ status: 200, data: { rows: 5, members: 1, owner: true, ownBot: false } });
-    const site_ = await (await ask(all, "/g/sbbc/api/public/site")).json();
+    // The group answers who is in it (gate.ts): Ann, signed in.
+    await all.DB.prepare(
+      "INSERT OR REPLACE INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES (?, 'g-ann', 'Ann@x.co', '2099')",
+    )
+      .bind(await sha256("ann-here"))
+      .run();
+    expect((await ask(all, "/g/sbbc/api/public/site")).status).toBe(404);
+    const site_ = await (
+      await ask(all, "/g/sbbc/api/public/site", { headers: { Cookie: "jb_member=ann-here" } })
+    ).json();
     expect(site_).toMatchObject({ title: "南湾" });
     expect((site_ as { address?: string }).address).toBeUndefined();
     const ann = await db.prepare("SELECT id FROM accounts WHERE sub = 'g-ann'").first<{ id: string }>();
@@ -273,7 +282,8 @@ describe("the website of all groups", () => {
         body: "From: a@x.co\r\n\r\nhi",
         headers: { "X-Relay-Key": key, "Content-Length": "22" },
       });
-    expect((await mail("wrong")).status).toBe(403);
+    // Refused, it answers as an address with no group does (gate.ts).
+    expect((await mail("wrong")).status).toBe(404);
     expect((await mail("relay")).status).toBe(200);
 
     expect((await ops({ action: "disown" })).data.before).toMatch(/^moved-sbbc\//);

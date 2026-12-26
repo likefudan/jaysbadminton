@@ -5,6 +5,39 @@
 // en: an empty string means nothing is shown (units such as 人 / 次 that English leaves out).
 
 export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
+  // No group at this address for this visitor (pages/NoGroup.tsx), and joining by invite (Account.tsx)
+  打不开这个页面: { tw: "打不開這個頁面", en: "This page can't be opened" },
+  "没有这个群，或者你还不是它的成员。": {
+    tw: "沒有這個群，或者你還不是它的成員。",
+    en: "There is no such group, or you aren't a member of it.",
+  },
+  "加群需要邀请码或二维码，请向群里的朋友要一个。": {
+    tw: "加群需要邀請碼或二維碼，請向群裡的朋友要一個。",
+    en: "Joining a group takes an invite code or QR code. Ask a friend in the group for one.",
+  },
+  "还不是成员？加群需要邀请码或二维码，请向群里的朋友要一个。": {
+    tw: "還不是成員？加群需要邀請碼或二維碼，請向群裡的朋友要一個。",
+    en: "Not a member yet? Joining takes an invite code or QR code. Ask a friend in the group for one.",
+  },
+  "加入这个群需要邀请码或二维码，请向群里的朋友要一个。": {
+    tw: "加入這個群需要邀請碼或二維碼，請向群裡的朋友要一個。",
+    en: "Joining this group takes an invite code or QR code. Ask a friend in the group for one.",
+  },
+  "审核通过后就能看到群里的活动。": {
+    tw: "審核通過後就能看到群裡的活動。",
+    en: "You'll see the group's events once you are approved.",
+  },
+  "群里的活动只有成员能看到，请先登录。": {
+    tw: "群裡的活動只有成員能看到，請先登入。",
+    en: "Only members can see the group's events. Please sign in first.",
+  },
+  用邀请码加群: { tw: "用邀請碼加群", en: "Join with an invite code" },
+  "用 Google 登录": { tw: "用 Google 登入", en: "Sign in with Google" },
+  "回到 Rally": { tw: "回到 Rally", en: "Back to Rally" },
+  "这个页面只对群成员开放，请先登录。": {
+    tw: "這個頁面只對群成員開放，請先登入。",
+    en: "This page is for members of the group. Please sign in first.",
+  },
   "只有群里的成员看得到。": { tw: "只有群裡的成員看得到。", en: "Only members of the group can see it." },
   "关掉的榜上不显示你。": { tw: "關掉的榜上不顯示你。", en: "You don't appear on leaderboards you turn off." },
   其他付款方式: { tw: "其他付款方式", en: "Other ways to pay" },

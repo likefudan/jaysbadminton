@@ -5,6 +5,7 @@ import { BOARDS, BoardCard, type Period, PeriodSwitch, boardTitle, listOf, value
 import { Load, useAction } from "../components";
 import { useApi } from "../hooks";
 import { t } from "../i18n";
+import { joinPage } from "../site";
 
 /**
  * 管理页「排行榜」 (Ke Li 2026-11-10, option Y): every board whether public or not, one row each
@@ -270,7 +271,8 @@ function Boards(props: { base: string; data: LeaderboardAdmin }) {
           );
         })}
       </section>
-      <section class="card set-list bare">
+      {/* One of a website's groups shows its boards to its members only (Ke Li 2026-12-26): no such switch there. */}
+      <section class="card set-list bare" hidden={!!joinPage()}>
         <div class="set-item">
           <label class="set-row">
             <span class="set-label grow">{t("没登录也能看")}</span>
@@ -288,7 +290,7 @@ function Boards(props: { base: string; data: LeaderboardAdmin }) {
       <p class="muted small">
         {pub.length === 0
           ? t("首页不显示排行榜。")
-          : anon
+          : anon && !joinPage()
             ? t("所有人打开首页都能看到公开的排行榜，包括没登录的访客。")
             : t("只有登录的成员能在首页看到公开的排行榜。")}
       </p>

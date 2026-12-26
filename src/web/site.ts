@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { full, ownKey, SITE } from "./base";
+import { BASE, full, ownKey, SITE } from "./base";
 import {
   DEFAULT_THEME,
   LEGACY_THEMES,
@@ -10,7 +10,7 @@ import {
   type ThemeId,
 } from "../shared/themes";
 import { DEFAULT_GLASS, type AppNames, appNameFor, normalizeGlass } from "../shared/rules";
-import { api } from "./api";
+import { ApiError, api } from "./api";
 import { chosenLang, listeners as langListeners } from "./lang";
 import { setSiteZone } from "./zone";
 
@@ -95,6 +95,11 @@ let manyGroups = false;
 const manyListeners = new Set<(on: boolean) => void>();
 
 // The 超级管理员 has stopped this group.
+let joinAt: string | null = null;
+/** Where this group is joined, with an invite code: null on a website of one group, which has its own form. */
+export const joinPage = () => joinAt;
+let noGroup = false;
+const noGroupListeners = new Set<(on: boolean) => void>();
 let stopped = false;
 let stoppedAt: string | null = null;
 const stoppedListeners = new Set<(on: boolean) => void>();
@@ -117,8 +122,12 @@ function load() {
       stoppedAt?: string;
       timeZone?: string;
       address?: string;
+      joinAt?: string;
+      nogroup?: boolean;
     }>("/api/public/site")
       .then((r) => {
+        if (r.nogroup) return none();
+        joinAt = r.joinAt ?? null;
         setSiteTitle(r.title);
         write(ADDRESS_KEY, r.address ?? "");
         // Kept only where it is not Pacific time.
@@ -153,9 +162,27 @@ function load() {
         stopped = !!r.stopped;
         stoppedListeners.forEach((l) => l(stopped));
       })
-      .catch(() => {
-        // The defaults stand: the site's name and theme just stay as they were.
+      .catch((e) => {
+        // Under /g/ and nothing there for this visitor: no such group, or not one of theirs (NoGroup.tsx).
+        if (BASE && e instanceof ApiError && e.code === "not_found") none();
+        // Else the defaults stand: the site's name and theme just stay as they were.
       });
+}
+function none() {
+  noGroup = true;
+  noGroupListeners.forEach((l) => l(true));
+}
+
+/** Whether there is no group at this address for this visitor: every page then only says so (NoGroup.tsx). */
+export function useNoGroup(): boolean {
+  const [on, setOn] = useState(noGroup);
+  useEffect(() => {
+    noGroupListeners.add(setOn);
+    load();
+    setOn(noGroup);
+    return () => void noGroupListeners.delete(setOn);
+  }, []);
+  return on;
 }
 
 /** True on the test site (staging.…), which shows a banner so its links are never mistaken for real ones. */

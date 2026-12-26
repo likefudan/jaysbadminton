@@ -2330,3 +2330,36 @@ test("退群 is at the end of a group's own page; a group one left shows what is
   await expect(mine.getByRole("button", { name: /SBBC 羽毛球/ })).toHaveCount(0);
   await expect(gone.getByRole("button", { name: /周末羽毛球/ })).toBeVisible();
 });
+
+test("a group's address shows nothing to who is not in it: sign in, or join with an invite code", async ({ page }) => {
+  // What the Worker answers under a 群号 of no group, and under a group's to anyone outside it (gate.ts).
+  const who = { signedIn: false };
+  await page.route(/\/g\/sv-weekend\/api\//, (r) =>
+    r.fulfill({ status: 404, json: { error: { code: "not_found", message: "找不到这个地址" } } }),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/auth/session",
+    (r) => r.fulfill({ json: who }),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/public/site",
+    (r) => r.fulfill({ json: { title: "Rally约球" } }),
+  );
+  // A member whose sign-in ran out comes back to the page they asked for.
+  await page.goto("/g/sv-weekend/e/26-1228");
+  await expect(page.getByRole("heading", { name: "打不开这个页面" })).toBeVisible();
+  await expect(page.getByText("这个页面只对群成员开放，请先登录。")).toBeVisible();
+  const origin = new URL(page.url()).origin;
+  await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveAttribute(
+    "href",
+    `${origin}/api/auth/google?next=${encodeURIComponent("/g/sv-weekend/e/26-1228")}`,
+  );
+  await expect(page.getByText(/SV|周末/)).toHaveCount(0);
+  // Signed in and not of the group: the way in is an invite code.
+  who.signedIn = true;
+  await page.goto("/g/sv-weekend/me");
+  await expect(page.getByText("没有这个群，或者你还不是它的成员。")).toBeVisible();
+  await expect(page.getByRole("link", { name: "用邀请码加群" })).toHaveAttribute("href", `${origin}/groups/join`);
+  await expect(page.getByRole("link", { name: "回到 Rally" })).toHaveAttribute("href", `${origin}/groups`);
+  await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveCount(0);
+});

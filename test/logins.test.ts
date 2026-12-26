@@ -92,6 +92,13 @@ const loginOf = (sub: string) =>
     .first<string>("sub");
 const group = async () => (await objectEnv(site, (await groupBySlug(db, "ways-club"))!.id))!;
 const join = (name: string) => ({ username: name, wechatNickname: name, message: "", agreed: true });
+/** Joining Kevin's group with its invite code of today. */
+async function joins(name: string, cookie: string) {
+  const { code } = (await ask("/api/groups/invite?group=ways-club", undefined, await google("kevin"))).data as {
+    code: string;
+  };
+  return ask("/api/groups/invite/join", { code, ...join(name) }, cookie);
+}
 
 beforeAll(async () => {
   const g = await generateKeyPair("RS256", { extractable: true });
@@ -121,7 +128,7 @@ beforeAll(async () => {
     await google("kevin"),
   );
   expect(made.status).toBe(200);
-  expect((await ask(`${G}/api/auth/register`, join("Lily"), await google("lily"))).status).toBe(200);
+  expect((await joins("Lily", await google("lily"))).status).toBe(200);
 });
 beforeEach(() => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -198,7 +205,7 @@ describe("登录方式: one account, several ways in", () => {
   it("two accounts that both hold something are not made one", async () => {
     // Nora joined the group with her Apple ID alone; her Google account applied to start a group.
     const nora = await apple("apple-nora");
-    expect((await ask(`${G}/api/auth/register`, join("Nora"), nora.cookie)).status).toBe(200);
+    expect((await joins("Nora", nora.cookie)).status).toBe(200);
     const g = await accountFor(db, { provider: "google", sub: "sub-nora", email: "nora@example.com", name: "Nora" });
     await apply(db, g.id, { groupName: "诺拉的群", place: "San Jose", size: "1-10", intro: "周三" });
 

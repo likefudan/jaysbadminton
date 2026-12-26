@@ -174,7 +174,7 @@ describe("a group from one application", () => {
     // None yet: nothing dangerous goes through, with whatever is typed.
     expect((await clear("")).data.error).toMatchObject({ code: "pin_needed" });
     expect((await clear("123456")).data.error).toMatchObject({ code: "pin_needed" });
-    expect((await lily(`${A}/settings/password/code`, {})).status).toBe(401);
+    expect((await lily(`${A}/settings/password/code`, {})).status).toBe(404);
     expect((await kevin(`${A}/settings/password/code`, {})).data).toEqual({ sentTo: "k***@example.com" });
     expect(mails.at(-1)).toMatchObject({ to: ["kevin@example.com"] });
     expect(mails.at(-1)!.subject).toContain("安全 PIN");
@@ -190,7 +190,7 @@ describe("a group from one application", () => {
     // It opens no door: not the admin link's sign-in, not the first-time setup.
     expect((await lily(`${G}/api/admin/anything/login`, { password: "246810" })).status).not.toBe(200);
     expect((await lily(`${G}/api/public/admin-setup`, { password: "246810", username: "Lily" })).status).not.toBe(200);
-    expect((await lily(`${A}/members`)).status).toBe(401);
+    expect((await lily(`${A}/members`)).status).toBe(404);
   });
 
   it("changes its name only after review, and never its 群号 or number", async () => {
@@ -245,10 +245,11 @@ describe("a group from one application", () => {
   });
 
   it("empties with the PIN and stays its Owner's", async () => {
+    // Lily joins with the invite code Kevin gives her.
+    const joins = async (form: object) =>
+      lily("/api/groups/invite/join", { code: (await kevin(`/api/groups/invite?group=one-step`)).data.code, ...form });
     const reset = (password: string) => kevin(`${A}/settings/reset`, { confirm: "清空所有数据", password });
-    expect(
-      (await lily(`${G}/api/auth/register`, { username: "Lily", wechatNickname: "Lily", agreed: true })).status,
-    ).toBe(200);
+    expect((await joins({ username: "Lily", wechatNickname: "Lily", agreed: true })).status).toBe(200);
     expect((await kevin(`${A}/members`)).data.active).toHaveLength(2);
     expect((await reset("000000")).status).toBe(401);
     expect((await reset("246810")).status).toBe(200);
@@ -260,9 +261,7 @@ describe("a group from one application", () => {
     });
     expect((await kevin(`${G}/api/public/admin-setup`)).data).toEqual({ needed: false });
     // The next to join is numbered after the Owner, not over them (and waits: the settings are the first ones again).
-    expect(
-      (await lily(`${G}/api/auth/register`, { username: "Lily", wechatNickname: "Lily", agreed: true })).status,
-    ).toBe(200);
+    expect((await joins({ username: "Lily", wechatNickname: "Lily", agreed: true })).status).toBe(200);
     const { active, pending } = (await kevin(`${A}/members`)).data;
     expect([...active, ...pending].map((m: { id: string }) => m.id).sort()).toEqual(["M001", "M002"]);
   });

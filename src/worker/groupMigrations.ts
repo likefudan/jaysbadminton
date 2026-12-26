@@ -25,6 +25,7 @@ import d0023 from "../../migrations-directory/0023_account_logins.sql";
 import d0024 from "../../migrations-directory/0024_invite_codes.sql";
 import d0025 from "../../migrations-directory/0025_event_shares.sql";
 import d0026 from "../../migrations-directory/0026_left_group.sql";
+import d0027 from "../../migrations-directory/0027_address_checks.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -184,4 +185,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0024_invite_codes.sql", d0024],
   ["0025_event_shares.sql", d0025],
   ["0026_left_group.sql", d0026],
+  ["0027_address_checks.sql", d0027],
 ];

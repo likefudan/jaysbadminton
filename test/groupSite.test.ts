@@ -1,6 +1,6 @@
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
 import { knownCount, knownGroup } from "../src/worker/knownGroups";
 import { withStore } from "../src/worker/groupDb";
@@ -49,6 +49,27 @@ beforeAll(async () => {
   }
 });
 
+/** Signed in as someone of that group: a group answers nobody else (gate.ts). */
+const inside = (slug: string) => ({ Cookie: `jb_member=in-${slug}` });
+// The website's own database, where the sign-ins are, starts empty for every test (test/setup.ts).
+beforeEach(async () => {
+  for (const slug of ["north", "south"]) {
+    const { DB } = groups[slug]!.env;
+    if (!(await DB.prepare("SELECT 1 FROM members WHERE google_sub = ?").bind(`in-${slug}`).first()))
+      await createMember(groups[slug]!.env, {
+        username: `in-${slug}`,
+        wechatNickname: "x",
+        status: "active",
+        googleSub: `in-${slug}`,
+      });
+    await root.DB.prepare(
+      "INSERT INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES (?, ?, ?, '2099')",
+    )
+      .bind(await sha256(`in-${slug}`), `in-${slug}`, `in-${slug}@x.co`)
+      .run();
+  }
+});
+
 describe("groups on one website", () => {
   it("gives Rally's pages the groups' own stylesheet at an address that stays", async () => {
     const built = {
@@ -79,23 +100,24 @@ describe("groups on one website", () => {
 
   it("each have their own name, data and address", async () => {
     await setSetting(groups.north!.env.DB, "site_title", "北群").run();
-    const title = async (path: string) =>
-      (await (await get(`${path}/api/public/site`)).json<{ title: string }>()).title;
-    expect(await title("/g/north")).toBe("北群");
-    expect(await title("/g/south")).toBe("群 south");
+    const title = async (path: string, headers: HeadersInit = {}) =>
+      (await (await get(`${path}/api/public/site`, { headers })).json<{ title: string }>()).title;
+    expect(await title("/g/north", inside("north"))).toBe("北群");
+    expect(await title("/g/south", inside("south"))).toBe("群 south");
     expect(await title("")).toBe("Jay's 羽毛球");
 
-    const page = await get("/g/north/", { headers: { "X-Plain-Page": "1" } });
+    const page = await get("/g/north/", { headers: { "X-Plain-Page": "1", ...inside("north") } });
     expect(page.status).toBe(200);
     expect(await page.text()).toContain(`content="${ORIGIN}/g/north/"`);
-    expect((await get("/g/north")).status).toBe(200);
+    expect((await get("/g/north", { headers: inside("north") })).status).toBe(200);
     // Nobody's address: the app's own not-found page, and an error for its API.
     expect((await get("/g/nobody/api/public/site")).status).toBe(404);
     expect((await get("/g/nobody/me")).headers.get("content-type")).toContain("text/html");
   });
 
   it("are an app of their own on the home screen", async () => {
-    const manifest = async (path: string) => (await get(`${path}/manifest.webmanifest`)).json();
+    const manifest = async (path: string) =>
+      (await get(`${path}/manifest.webmanifest`, { headers: path ? inside("south") : {} })).json();
     expect(await manifest("/g/south")).toMatchObject({
       name: "群 south",
       id: "/g/south/",
@@ -106,7 +128,12 @@ describe("groups on one website", () => {
     });
     // Beside the 总入口 the way back to it stays inside the app.
     const beside = { ...root, ASSETS, HUB_ORIGIN: ORIGIN };
-    const at = (path: string) => worker.fetch(new Request(`${ORIGIN}${path}`), beside as Env, {} as ExecutionContext);
+    const at = (path: string) =>
+      worker.fetch(
+        new Request(`${ORIGIN}${path}`, { headers: inside("south") }),
+        beside as Env,
+        {} as ExecutionContext,
+      );
     expect(await (await at("/g/south/manifest.webmanifest")).json()).toMatchObject({ id: "/g/south/", scope: "/" });
     expect(await (await at("/g/south/api/public/site")).json()).toMatchObject({ rally: true });
     // The website itself is the one app, Rally (Ke Li 2026-12-24), named in the visitor's language.
@@ -140,19 +167,25 @@ describe("groups on one website", () => {
     const session = async (path: string) =>
       (await get(`${path}/api/auth/session`, { headers: { Cookie: "jb_member=raw" } })).json();
     expect(await session("/g/north")).toMatchObject({ signedIn: true, hasMember: true });
-    expect(await session("/g/south")).toMatchObject({ signedIn: true, hasMember: false });
+    // The other group is not there for them at all (gate.ts).
+    expect(await session("/g/south")).toMatchObject({ error: { code: "not_found" } });
     expect(await session("")).toMatchObject({ signedIn: true, hasMember: false });
 
-    const out = await get("/g/south/api/auth/logout", {
+    const out = await get("/g/north/api/auth/logout", {
       method: "POST",
       headers: { Cookie: "jb_member=raw", Origin: ORIGIN },
     });
     expect(out.status).toBe(200);
-    expect(await session("/g/north")).toMatchObject({ signedIn: false });
+    expect(await session("")).toMatchObject({ signedIn: false });
+    expect(await session("/g/north")).toMatchObject({ error: { code: "not_found" } });
   });
 
   it("sign in at the website's own address, and come back to the group", async () => {
-    const to = (await get("/g/north/api/auth/google?next=/admin/google")).headers.get("Location")!;
+    // From a group's page, which only someone of the group has; anyone else signs in at the website's own
+    // address (pages/NoGroup.tsx).
+    expect((await get("/g/north/api/auth/google?next=/admin/google")).status).toBe(404);
+    const asked = await get("/g/north/api/auth/google?next=/admin/google", { headers: inside("north") });
+    const to = asked.headers.get("Location")!;
     expect(to).toBe(`/api/auth/google?next=${encodeURIComponent("/g/north/admin/google")}`);
     const start = await get(to);
     expect(new URL(start.headers.get("Location")!).searchParams.get("redirect_uri")).toBe(
@@ -173,7 +206,7 @@ describe("groups on one website", () => {
     const login = (slug: string, password: string) =>
       get(`/g/${slug}/api/public/admin-setup`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...inside(slug) },
         body: JSON.stringify({ password, username: "Owner", wechatNickname: "w" }),
       });
     expect((await login("south", env.ADMIN_PASSWORD)).status).toBe(401);
@@ -222,11 +255,11 @@ describe("groups on one website", () => {
     // The group's own limit on friends holds from there too.
     await setSetting(north.DB, "friend_cap", "1").run();
     expect((await signup("north", here.id, ["a", "b"])).status).toBe(400);
-    // Not in the other group: its events are not theirs to see or join.
+    // Not in the other group: it is not there for them, nor its events to see or join (gate.ts).
     const refused = await signup("south", there.id);
-    expect([refused.status, await code(refused)]).toEqual([409, "profile_required"]);
+    expect([refused.status, await code(refused)]).toEqual([404, "not_found"]);
     const look = await get(`/g/south/api/m/session/events/${there.id}`, { headers: { Cookie: "jb_member=card" } });
-    expect(look.status).toBe(409);
+    expect(look.status).toBe(404);
     // Still waiting to be let in: the same.
     await createMember(groups.south!.env, {
       username: "阿卡",
@@ -272,11 +305,12 @@ describe("groups on one website", () => {
     expect((await at("/api/groups")).status).toBe(401);
     expect((await at("/api/auth/google")).status).toBe(302);
     // Each group under it answers as before, and so does a website that is one group.
-    expect((await at("/g/north/api/public/home")).status).toBe(200);
+    expect((await at("/g/north/api/public/home", { headers: inside("north") })).status).toBe(200);
+    expect((await at("/g/north/api/public/home")).status).toBe(404);
     expect((await get("/api/public/home")).status).toBe(200);
-    // Crawlers are told about the groups' pages there.
+    // Crawlers are kept out of the groups there.
     const robots = await (await at("/robots.txt")).text();
-    expect(robots).toContain("Disallow: /g/*/api/");
+    expect(robots).toContain("Disallow: /g/\n");
     expect(robots).toContain("Disallow: /groups");
     expect(robots).not.toContain("Disallow: /\n");
     expect(await (await get("/robots.txt")).text()).not.toContain("/g/");
