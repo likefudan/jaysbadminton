@@ -122,3 +122,60 @@ test("a page one level down: its bar slides away and back", async ({ page }) => 
   await page.evaluate(() => window.scrollTo(0, 300));
   await expect(bar).toBeInViewport();
 });
+
+// 完成 on a panel takes the panel's own history entry off with history.back(), which arrives a moment
+// later. 创建活动 answered before that used to put the new event's address on the panel's entry, and
+// the back then brought 新建活动 up again, filled in as it was, with the event already made (seen once
+// on a busy CI runner). Here the back is held up, so the answer always comes first.
+test("新建活动: created right after 完成 on a panel, it opens the new event and stays there", async ({ page }) => {
+  await page.addInitScript(() => {
+    const back = history.back.bind(history);
+    history.back = () => void setTimeout(back, 400);
+  });
+  await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
+  await page.route("**/api/admin/test-token/members", (r) =>
+    r.fulfill({ json: { pending: [], active: [], inactive: [], deleted: [], viewer: { caps: ["owner"] } } }),
+  );
+  await page.route("**/api/admin/test-token/telegram", (r) => r.fulfill({ json: {} }));
+  await page.route("**/api/admin/test-token/events/defaults", (r) =>
+    r.fulfill({
+      json: {
+        startTime: "19:00",
+        endTime: "21:00",
+        location: "",
+        deadlineDays: 1,
+        deadlineHours: 0,
+        deadlineOn: false,
+        address: "",
+        locations: [],
+        friendCap: 3,
+      },
+    }),
+  );
+  let created = 0;
+  await page.route("**/api/admin/test-token/events", (r) => {
+    created++;
+    return r.fulfill({ json: { id: 7 } });
+  });
+  await page.route("**/api/admin/test-token/events?*", (r) =>
+    r.fulfill({ json: { current: [], past: [], morePast: false } }),
+  );
+  await page.route("**/api/admin/test-token/events/7", (r) => r.fulfill({ status: 404, json: { error: "x" } }));
+
+  await page.goto("/admin/test-token");
+  await page.getByRole("button", { name: "＋ 新建活动" }).click();
+  await page.getByLabel("日期", { exact: true }).fill("2030-01-05");
+  await page.getByRole("button", { name: /^标题和备注/ }).click();
+  await page.getByLabel("备注（选填）").fill("x");
+  await page.getByRole("button", { name: "完成" }).click();
+  await page.getByRole("button", { name: "创建活动" }).click();
+  await expect(page).toHaveURL(/event=7$/);
+  await page.waitForTimeout(600); // the held-up back has arrived by now
+  await expect(page).toHaveURL(/event=7$/);
+  await expect(page.getByRole("button", { name: "创建活动" })).toHaveCount(0);
+  expect(created).toBe(1);
+  // And going back from the new event leads to the list, as from any event.
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "＋ 新建活动" })).toBeVisible();
+  await expect(page).not.toHaveURL(/event=/);
+});

@@ -55,6 +55,32 @@ const TABLES = [
   "members",
 ];
 
+// No test reaches the real network: a call that no test answers itself fails at once and says where it
+// was going, instead of depending on the runner's connection (or hanging with it).
+globalThis.fetch = async (input) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  throw new Error(`a test reached for the network: ${url}`);
+};
+
+// `TEST_CLOCK=2027-01-01T07:59:00Z npm test` runs every test as if it started then (new year, the
+// minutes before midnight, the days the clocks change): for finding tests that pass only on some days.
+// Durable Object alarms keep the real time, so the tests that wait for one to go off (groupJobs,
+// groupRelease) fail under it and say nothing about the date.
+if (env.TEST_CLOCK) {
+  const Real = Date;
+  const ahead = Real.parse(env.TEST_CLOCK) - Real.now();
+  if (Number.isNaN(ahead)) throw new Error(`TEST_CLOCK is not a time: ${env.TEST_CLOCK}`);
+  globalThis.Date = class extends Real {
+    constructor(...args: unknown[]) {
+      // @ts-expect-error Date's overloads, passed on as given
+      super(...(args.length ? args : [Real.now() + ahead]));
+    }
+    static override now() {
+      return Real.now() + ahead;
+    }
+  } as DateConstructor;
+}
+
 // Start every test from the freshly migrated state.
 beforeEach(async () => {
   await env.DB.batch([

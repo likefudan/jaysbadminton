@@ -16,6 +16,7 @@ declare global {
       DB_STORE?: string;
       ASSETS: Fetcher;
       TEST_MIGRATIONS: D1Migration[];
+      TEST_CLOCK: string;
       TOKEN_KEY: string;
       ADMIN_PASSWORD: string;
       TELEGRAM_BOT_TOKEN?: string;

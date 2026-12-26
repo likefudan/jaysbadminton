@@ -21,6 +21,8 @@ export default defineConfig({
           // `TEST_STORE=do npm test` runs every test on that store instead of D1. CI runs both.
           DB_STORE: process.env.TEST_STORE ?? "d1",
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
+          // An hour to run the tests at instead of now (test/setup.ts).
+          TEST_CLOCK: process.env.TEST_CLOCK ?? "",
           TOKEN_KEY: "test-token-key",
           ADMIN_PASSWORD: "initial-password",
           TELEGRAM_BOT_TOKEN: "test-bot-token",

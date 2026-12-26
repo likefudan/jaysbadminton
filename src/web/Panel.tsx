@@ -10,6 +10,20 @@ const stack: object[] = [];
 /** True while a panel covers the page (下拉刷新 leaves its touches alone). */
 export const panelOpen = () => stack.length > 0;
 
+/** Resolves once the history.back() of a panel just closed has arrived; null when none is on its way. */
+let leaving: Promise<void> | null = null;
+
+/**
+ * Runs `go`, which moves through or rewrites the history, once no closed panel's own entry is still
+ * being taken off: at once as a rule. history.back() only arrives a moment later, so a step taken
+ * right after 完成 (新建活动: 完成 on 标题和备注, then 创建活动 answered before the back arrived) rewrote
+ * the panel's entry instead of the page's, and the back then led away from the page just opened.
+ */
+export function afterPanels(go: () => void) {
+  if (leaving) void leaving.then(() => afterPanels(go));
+  else go();
+}
+
 /**
  * A full-screen panel over the page (Ke Li 2026-11-06, option D): a top bar with 「‹ 返回」, the
  * title and an optional action on the right; the rest scrolls under it. Earlier these were bottom
@@ -79,7 +93,24 @@ export function Panel(props: {
       removeEventListener("keydown", onKey);
       removeEventListener("popstate", onPop);
       // Closed with 返回 or Esc: take our entry off again. Not if a link inside moved on.
-      if (!popped && history.state?.panel === mark) history.back();
+      if (!popped && history.state?.panel === mark) {
+        const before = leaving;
+        const gone = new Promise<void>((done) => {
+          // The timer is for a back that never arrives (the page being left); nothing waits for long.
+          const timer = setTimeout(arrived, 1000);
+          function arrived() {
+            clearTimeout(timer);
+            removeEventListener("popstate", arrived);
+            done();
+          }
+          addEventListener("popstate", arrived);
+        }).then(() => before ?? undefined);
+        leaving = gone;
+        void gone.then(() => {
+          if (leaving === gone) leaving = null;
+        });
+        history.back();
+      }
     };
   }, []);
 
