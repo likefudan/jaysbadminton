@@ -116,9 +116,12 @@ export function SportPage(props: PageProps) {
     if (capApp()) void appGroups().then((g) => rememberAppGroupName(g, site));
   }, [site]);
 
+  // The terms and the privacy policy at the 总入口's own address are Rally's, not a group's: its 我的
+  // lists them, and there is no group here whose 我的 could be gone back to.
+  const rallyOwn = useRally() && !BASE && tab === "me";
   function back() {
     const entered = (history.state as { spEntry?: boolean } | null)?.spEntry;
-    slideBack(() => (entered ? route(tab ? HREF[tab] : "/", true) : history.back()));
+    slideBack(() => (entered ? route(rallyOwn ? "/groups/me" : tab ? HREF[tab] : "/", true) : history.back()));
   }
   const banner = staging || staleAt !== null;
   return (

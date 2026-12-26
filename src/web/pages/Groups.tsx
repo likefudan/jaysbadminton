@@ -7,6 +7,7 @@ import { checkPassword } from "../../shared/rules";
 import { DEFAULT_THEME, THEMES, type ThemeId } from "../../shared/themes";
 import { Field, LinkCard, useAction } from "../components";
 import { ask } from "../ask";
+import { go } from "../base";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
 import { addMessages, fmtInstant, t, tk } from "../lang";
@@ -16,6 +17,7 @@ import { signInError } from "./Account";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 import { RallyHome } from "./RallyHome";
 import { ScanGroup } from "./ScanGroup";
+import { Panel } from "../Panel";
 import { useSitePush } from "../Push";
 import { deviceZone } from "../zones";
 import { ZoneSelect } from "../ZoneSelect";
@@ -252,6 +254,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
   // Where they play: this phone's zone to start with, which is right for most.
   const [timeZone, setTimeZone] = useState(was?.timeZone ?? deviceZone());
   const [agreed, setAgreed] = useState(false);
+  const [reading, setReading] = useState(false);
   const problem = useAddress(slug);
   const { busy, error, run } = useAction();
   async function submit(e: Event) {
@@ -372,10 +375,20 @@ function Apply(props: { me: Home; onDone: () => void }) {
             ))}
           </ul>
           <p>
-            <a href="/owner-terms" target="_blank" rel="noopener">
+            {/* Read over the form, not on a page of its own: 返回 is then back here, with what was typed. */}
+            <a
+              href="/owner-terms"
+              onClick={(e) => {
+                if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                e.stopPropagation(); // the router would go to the page
+                setReading(true);
+              }}
+            >
               {t("查看完整的《群主条款》")}
             </a>
           </p>
+          {reading && <OwnerTermsPanel onClose={() => setReading(false)} />}
           <label class="check">
             <input
               type="checkbox"
@@ -417,6 +430,22 @@ const addressFrom = (name: string) =>
     .replace(/-+$/, "");
 
 /** What is wrong with an address, asked a moment after the typing stops; undefined until it is known. */
+/** The 群主条款 over the application. Its text is the legal pages' own, fetched when first opened. */
+function OwnerTermsPanel(props: { onClose: () => void }) {
+  const [text, setText] = useState<typeof import("./Legal")>();
+  useEffect(() => {
+    void import("./Legal").then(
+      (m) => setText(() => m),
+      () => go("/owner-terms"), // no way to fetch it here: the page itself, which says what is wrong
+    );
+  }, []);
+  return (
+    <Panel title={t("群主条款")} label={t("群主条款")} onClose={props.onClose}>
+      {text && <text.OwnerTermsText />}
+    </Panel>
+  );
+}
+
 function useAddress(slug: string): string | null | undefined {
   const [known, setKnown] = useState<{ slug: string; problem: string | null }>();
   useEffect(() => {
