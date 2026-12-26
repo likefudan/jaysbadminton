@@ -744,7 +744,7 @@ test("外观 chosen on Rally's page is the look of 管理 and of every group", a
   // The groups' own top bar and tab bar, on every page that is Rally's.
   await page.goto("/groups/join");
   await expect(page.locator("header.topbar .brand-name")).toHaveText("Rally约球");
-  await expect(page.locator("nav.app-tabs a")).toHaveText(["群组", "活动", "我的", "管理"]);
+  await expect(page.locator("nav.app-tabs a")).toHaveText(["群组", "活动", "排行榜", "我的", "管理"]);
   await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
 });
 
@@ -1205,7 +1205,7 @@ test("in the new look 群组 leads with the next event, and one group is drawn l
   await expect(page.getByRole("link", { name: "加群" })).toHaveAttribute("href", "/groups/join");
   // The tabs are the new look's, under the same names.
   const bar = page.locator("nav.app-tabs.sp-tabs");
-  await expect(bar.getByRole("link")).toHaveText(["群组", "活动", "我的", "管理"]);
+  await expect(bar.getByRole("link")).toHaveText(["群组", "活动", "排行榜", "我的", "管理"]);
   await bar.getByRole("link", { name: "活动" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();
   await expect(page.getByRole("link", { name: /12\/28.*19:00 Bay Badminton.*SBBC 羽毛球.*报名/ })).toHaveAttribute(
@@ -1723,4 +1723,82 @@ test("the super admin writes an announcement to every Owner, after being asked o
   );
   await expect(page.getByRole("listitem").filter({ hasText: "ben@example.com" })).toContainText("没发出去");
   await expect(page.getByRole("listitem").filter({ hasText: "老球友" })).toContainText("没有可用的邮箱，没发");
+});
+
+test("排行榜 is a tab of Rally's own: one's groups in a menu over the board, opening on the one chosen last", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await serve(page, null, true);
+  const group = (name: string, slug: string, color: string) => ({
+    name,
+    color,
+    home: `/g/${slug}`,
+    member: { name: "Kevin", pending: false, role: "member", unpaidCents: 0 },
+    events: [],
+  });
+  const groups = { groups: [group("SBBC 羽毛球", "jay", "#6d8fb0"), group("Coco 羽毛球", "coco", "#8a63d2")] };
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: groups }));
+  await page.route("**/home.json", (r) => r.fulfill({ json: groups }));
+  const none = Object.fromEntries(
+    ["calories", "attendance", "hours", "progress", "streak", "friends", "queue", "early", "likes"].map((k) => [k, []]),
+  );
+  const board = (first: string, avatar: string | null) => {
+    const attendance = [
+      { rank: 1, name: first, value: 9, avatar },
+      { rank: 2, name: "Kevin", value: 7, avatar: null },
+    ];
+    return {
+      currentEvents: [],
+      pastEvents: [],
+      leaderboard: {
+        year: 2026,
+        month: 12,
+        boards: ["attendance"],
+        ...none,
+        attendance,
+        monthly: { ...none, attendance },
+      },
+    };
+  };
+  await page.route("**/g/jay/api/public/home", (r) => r.fulfill({ json: board("Jay", "/api/public/avatars/abc") }));
+  await page.route("**/g/coco/api/public/home", (r) => r.fulfill({ json: board("Coco", null) }));
+  const dot = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page.route("**/api/public/avatars/**", (r) => r.fulfill({ contentType: "image/png", body: dot }));
+
+  await page.goto("/groups");
+  const bar = page.locator("nav.app-tabs.sp-tabs");
+  await bar.getByRole("link", { name: "排行榜" }).click();
+  await expect(page).toHaveURL(/\/groups\/boards$/);
+  // The first group listed, until one is chosen; its pictures come from under its own address.
+  const pick = page.getByRole("button", { name: "选择群" });
+  await expect(pick).toHaveText("SBBC 羽毛球");
+  await expect(page.locator(".sp-first")).toContainText("Jay");
+  await expect(page.locator(".sp-first img")).toHaveAttribute("src", "/g/jay/api/public/avatars/abc");
+  await expect(page.locator(".sp-bars li.mine")).toContainText("Kevin");
+  await expect(page.getByRole("link", { name: "我的上榜设置 ›" })).toHaveAttribute("href", "/g/jay/me/profile?boards");
+  // Another group from the menu: its board, and the page opens on it the next time.
+  await pick.click();
+  await page.getByRole("menuitemradio", { name: "Coco 羽毛球" }).click();
+  await expect(pick).toHaveText("Coco 羽毛球");
+  await expect(page.locator(".sp-first")).toContainText("Coco");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "选择群" })).toHaveText("Coco 羽毛球");
+  await expect(page.locator(".sp-first")).toContainText("Coco");
+});
+
+test("排行榜 without a group says so, with the way to join one", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await serve(page, null, true);
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups: [] } }));
+  await page.route("**/home.json", (r) => r.fulfill({ json: { groups: [] } }));
+  await page.goto("/groups/boards");
+  await expect(page.getByText("还没有排行榜")).toBeVisible();
+  await expect(page.locator("main, .page").getByRole("link", { name: "加群" }).first()).toHaveAttribute(
+    "href",
+    "/groups/join",
+  );
 });

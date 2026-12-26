@@ -72,7 +72,7 @@ interface Home {
   applyAfter?: string | null;
   waiting: number;
 }
-const tabsOf = (me: Home, on: "groups" | "events" | "me"): TabsAt => ({
+const tabsOf = (me: Home, on: "groups" | "events" | "boards" | "me"): TabsAt => ({
   on,
   waiting: me.role || me.manages ? me.waiting : null,
 });
@@ -191,7 +191,7 @@ export function Groups(props: { page?: string }) {
       </Screen>
     );
   // Rally's own tabs (RallyHome.tsx): 我的群, 活动 and 我的.
-  const tab = props.page === "events" || props.page === "me" ? props.page : "groups";
+  const tab = props.page === "events" || props.page === "boards" || props.page === "me" ? props.page : "groups";
   return <RallyHome page={tab} me={me} tabs={tabsOf(me, tab)} />;
 }
 
