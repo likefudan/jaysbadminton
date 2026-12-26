@@ -16,7 +16,6 @@ import {
   weekday,
   Partial,
 } from "./common";
-import { capApp, openAppJoin } from "../../native";
 import { t } from "../../lang";
 import { InstallPrompt } from "../../Install";
 import { SitePushPrompt } from "../../Push";
@@ -112,16 +111,7 @@ export function MyGroups(props: { me: HomeMe; tabs: TabsAt }) {
               <section class="card">
                 <h2>{t("加群")}</h2>
                 <p class="muted">{t("扫群的二维码，或者填群号。")}</p>
-                <a
-                  class="button block hub-add"
-                  href="/groups/join"
-                  onClick={(e) => {
-                    // The app has its own page for it, with the phone's scanner.
-                    if (!capApp()) return;
-                    e.preventDefault();
-                    openAppJoin();
-                  }}
-                >
+                <a class="button block hub-add" href="/groups/join">
                   {t("加群")}
                 </a>
               </section>

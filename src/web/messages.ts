@@ -30,6 +30,22 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "我是新來的：在下面填寫資料，申請入群。",
     en: "New here? Fill in your details below to ask to join.",
   },
+  "登录没有成功，请检查网络后再试一次。": {
+    tw: "登入沒有成功，請檢查網路後再試一次。",
+    en: "Sign-in didn't work. Check your connection and try again.",
+  },
+  "请在 Apple 登录时选择分享或隐藏邮箱，不要取消邮箱。": {
+    tw: "請在 Apple 登入時選擇分享或隱藏電郵，不要取消電郵。",
+    en: "When signing in with Apple, choose to share or hide your email; don't remove it.",
+  },
+  "这个 App 版本还不能这样登录。": {
+    tw: "這個 App 版本還不能這樣登入。",
+    en: "This version of the app can't sign in this way yet.",
+  },
+  "这台设备不能扫码，请直接填群号。": {
+    tw: "這台裝置不能掃碼，請直接填群號。",
+    en: "This device can't scan codes. Enter the group ID instead.",
+  },
   "登录没有完成，可以再试一次。": {
     tw: "登入沒有完成，可以再試一次。",
     en: "Sign-in didn't finish. You can try again.",

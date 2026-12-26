@@ -6,12 +6,19 @@ web page can't do on an iPhone, and what the App Store asks of an app (guideline
 
 | Feature | Where | Status |
 | --- | --- | --- |
-| One sign-in for every group (Ke Li 2026-12-09, 方案 A): the app signs in once with Apple or Google at the 总入口 (badminton.llmat.dev), its first page 「我的群」 lists the groups that account is in (opening the app, or signing in, goes straight to the group open last time, Ke Li 2026-12-16), and a group's site opens already signed in (a two-minute note from the 总入口, `POST /api/auth/app`). 「我的群 ▾」 at the top right of a group's pages comes back. Signing out is of every group. A site without `HUB_ORIGIN`, or any site while the 总入口 is down, opens as before and signs in on its own page | `www/launcher.js`, `ops/src/app.ts`, `src/web/native.ts` (`appStart`), `src/worker/googleAuth.ts` | built |
+| One sign-in for every group (Ke Li 2026-12-09, 方案 A): the app signs in once with Apple or Google, on the website's own page for it (Rally's 群组 page, signed out; its buttons open the phone's Apple / Google sheet, and the 总入口, badminton.llmat.dev, gives the app its pass). From then on the app opens Rally's pages and every group already signed in (a two-minute note from the 总入口, `POST /api/auth/app`); opening the app goes straight to the group open last time (Ke Li 2026-12-16). Signing out is of every group | `www/launcher.js`, `ops/src/app.ts`, `src/web/native.ts` (`appAccountSignIn`, `appStart`), `src/web/pages/Groups.tsx`, `src/worker/googleAuth.ts` | built |
 | Sign in with Apple (App Store 4.8) and with the phone's Google account | `src/web/native.ts` → `POST /api/auth/native/apple` / `google` | built, Google needs the iOS client ID |
 | Push through Firebase (FCM → APNs): 个人信息 › 推送通知 turns it on per group; a tap opens the page, of any group | `src/web/Push.tsx`, `native.ts`, `src/worker/fcm.ts` | built, needs `GoogleService-Info.plist` + `FCM_SERVICE_ACCOUNT` |
 | Read calories from Apple Health with one tap (no Shortcut) | `ios/App/App/CapacitorView.swift` (CaloriesPlugin), `src/web/Calories.tsx` | built |
-| Join a group by scanning its QR code (any link of a group's site: its share card, an event link); the group is remembered and its real name shown once its site opens | `www/launcher.js` (`@capacitor/barcode-scanner`), `rememberAppGroupName` in `src/web/native.ts` | built |
+| Join a group by scanning its QR code (its share card, an event link) or by its 群号: the website's 加群 page, whose 扫二维码 opens the phone's scanner in the app | `src/web/pages/Groups.tsx` (`Join`), `appScan` in `src/web/native.ts` (`@capacitor/barcode-scanner`) | built |
 | App icon and launch screen: the coral shuttlecock of the sites, on the sites' warm white | `ios/App/App/Assets.xcassets` | built |
+
+**No pages in the package** (Ke Li 2026-12-25: the app and the website stay the same, and a change is made
+once). Everything people see is a page of the website (`src/web`), the same in a browser and in the app; what
+only a phone can do is reached from those pages through `src/web/native.ts`. `www/` holds the app's first page,
+which shows nothing: it keeps the app's pass, opens the website signed in, and opens the page a notification
+or a widget asked for. The one thing it draws is 「连不上网」 with 再试一次, when the website can't be reached.
+`test/appShell.test.ts` fails when the package grows a page again: build the page in `src/web` instead.
 
 Store name 「Badminton Rally - 约球」, name under the icon 「Badminton Rally」, bundle ID
 `dev.llmat.badminton` (the same as the Android app).

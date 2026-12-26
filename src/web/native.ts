@@ -103,14 +103,35 @@ export async function rememberAppGroupName(groups: AppGroup[], name: string): Pr
   return next;
 }
 
-/** The app's own first page: 「我的群」 (ios-app/www/launcher.js). */
+/** The app's own first page (ios-app/www/launcher.js): it shows nothing itself, and opens Rally's pages or
+ * a group signed in as the app's account. */
 const launcher = () => (onIos() ? "capacitor://localhost/" : "https://localhost/");
 export const openAppGroups = () => location.assign(`${launcher()}?groups=1`);
-/** The app's own page for adding a group: its 群号 form and the phone's QR scanner. */
-export const openAppJoin = () => location.assign(`${launcher()}?add=1`);
-/** Straight to another of the app's groups, signed in there as the same account (the launcher's `enter`). */
-export const enterAppGroup = (origin: string) =>
-  location.assign(`${launcher()}?enter=${encodeURIComponent(origin)}&path=${encodeURIComponent("/me")}`);
+/** Straight to one of the app's groups, signed in there as the same account (the launcher's `enter`). */
+export const enterAppGroup = (origin: string, path = "/me") =>
+  location.assign(`${launcher()}?enter=${encodeURIComponent(origin)}&path=${encodeURIComponent(path)}`);
+
+/**
+ * 扫二维码 in the app: the phone's own scanner, in place of the camera in the page (ScanGroup.tsx). The
+ * text of the code read; null when the scanner was closed without one. Throws where there is no scanner.
+ */
+export async function appScan(instructions: string): Promise<string | null> {
+  const scanner = plugin("CapacitorBarcodeScanner");
+  if (!scanner?.scanBarcode) throw new Error(tk("这台设备不能扫码，请直接填群号。"));
+  try {
+    const r = (await scanner.scanBarcode({
+      hint: 0, // QR code
+      scanInstructions: instructions,
+      scanButton: false,
+      scanText: " ",
+      cameraDirection: 1,
+      scanOrientation: 3,
+    })) as { ScanResult?: string } | undefined;
+    return r?.ScanResult || null;
+  } catch {
+    return null; // closed, or the camera was not allowed
+  }
+}
 
 /* ---- One sign-in for every group (Ke Li 2026-12-09). The app signs in once (its first page keeps a
    pass from the 总入口) and opens each group's site with a two-minute note that signs the page in
@@ -422,6 +443,44 @@ export async function appSignIn(
   return provider === "apple"
     ? api("/api/auth/native/apple", { identityToken: token, authorizationCode: code })
     : api("/api/auth/native/google", { idToken: token, ...(options.linkApple ? { linkApple: true } : {}) });
+}
+
+const APP_SIGN_IN_ERRORS: Record<string, string> = {
+  apple_email_required: tk("请在 Apple 登录时选择分享或隐藏邮箱，不要取消邮箱。"),
+  not_enabled: tk("这个 App 版本还不能这样登录。"),
+};
+
+/**
+ * Signs the app itself in, on Rally's page for it (Groups.tsx): Apple's or Google's own sheet, then the
+ * 总入口 trades the token for the app's pass (POST /api/app/signin, ops/src/app.ts), which the app's first
+ * page opens Rally's pages and every group with. Only on Rally's own address. Throws when it didn't finish.
+ */
+export async function appAccountSignIn(provider: "apple" | "google"): Promise<void> {
+  const p = socialLogin();
+  await initialized;
+  const { token, code } = await nativeToken(
+    p,
+    provider,
+    provider === "apple" ? ["email", "name"] : ["email", "profile"],
+  );
+  const failed = tk("登录没有成功，请检查网络后再试一次。");
+  const res = await fetch("/api/app/signin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider, token }),
+  }).catch(() => null);
+  const data = ((await res?.json().catch(() => null)) ?? {}) as { pass?: unknown; account?: unknown; error?: unknown };
+  if (!res?.ok || typeof data.pass !== "string" || !data.pass)
+    throw new Error(APP_SIGN_IN_ERRORS[String(data.error)] ?? failed);
+  await setPref("app-pass", data.pass);
+  await setPref("app-account", JSON.stringify(data.account ?? {}));
+  await setPref("app-entered", "[]");
+  // Apple's one-time code: the first page opened trades it for the token that deleting the account revokes.
+  if (code) await setPref("apple-code", JSON.stringify({ code, at: Date.now() }));
+  else await plugin("Preferences")?.remove?.({ key: "apple-code" });
+  sessionStorage.removeItem(SSO_TRIED);
+  // The app's first page goes on from here: the group open last, or Rally's 群组, signed in.
+  location.assign(launcher());
 }
 
 /** 个人信息 in the app: binds the phone's Apple ID to the member signed in with Google. */

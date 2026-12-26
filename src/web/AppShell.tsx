@@ -4,6 +4,7 @@ import { useAction } from "./components";
 import { t } from "./i18n";
 import {
   appAccount,
+  appAccountSignIn,
   appGroups,
   appSignIn,
   appSignInWays,
@@ -24,26 +25,25 @@ async function signInAndGo(provider: "apple" | "google", options?: { linkApple?:
   go("/me");
 }
 
-/** 登录 in the app: Apple's and Google's own sheets; Google's web page can't open inside an app. */
-export function AppSignInCard() {
+/**
+ * The app's two ways in, Apple's and Google's own sheets (Google's web page can't open inside an app):
+ * the same buttons wherever the app signs in. `signIn` throws what to say when it didn't finish.
+ */
+function AppSignInButtons(props: { signIn: (provider: "apple" | "google") => Promise<void> }) {
   const [ways, setWays] = useState<{ apple: boolean; google: boolean } | null>(null);
   const { busy, error, run } = useAction();
-  useEffect(() => {
-    // The app is signed in once for every group: this page signs in by itself (once), and the
-    // buttons are for when that didn't work.
-    void appSsoBounce().then((leaving) => (leaving ? null : appSignInWays().then(setWays)));
-  }, []);
+  useEffect(() => void appSignInWays().then(setWays), []);
   if (!ways) return null;
-  if (!ways.apple && !ways.google) return <p class="card muted">{t("这个 App 版本还不能登录，请先在网页上登录。")}</p>;
+  if (!ways.apple && !ways.google) return <p class="muted">{t("这个 App 版本还不能登录，请先在网页上登录。")}</p>;
   return (
-    <div class="card app-sign-in">
+    <div class="app-sign-in">
       {/* Apple first and as large as Google (App Review 4.8). */}
       {ways.apple && (
         <button
           type="button"
           class="button block app-apple"
           disabled={busy}
-          onClick={() => run(() => signInAndGo("apple"))}
+          onClick={() => run(() => props.signIn("apple"))}
         >
           {t("通过 Apple 登录")}
         </button>
@@ -53,7 +53,7 @@ export function AppSignInCard() {
           type="button"
           class="button secondary block"
           disabled={busy}
-          onClick={() => run(() => signInAndGo("google"))}
+          onClick={() => run(() => props.signIn("google"))}
         >
           {t("使用 Google 登录")}
         </button>
@@ -63,9 +63,30 @@ export function AppSignInCard() {
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** 登录 on a group's page in the app. */
+export function AppSignInCard() {
+  const [here, setHere] = useState(false);
+  useEffect(() => {
+    // The app is signed in once for every group: this page signs in by itself (once), and the
+    // buttons are for when that didn't work.
+    void appSsoBounce().then((leaving) => setHere(!leaving));
+  }, []);
+  if (!here) return null;
+  return (
+    <div class="card app-sign-in">
+      <AppSignInButtons signIn={signInAndGo} />
       <p class="muted small">{t("新朋友登录后填写资料申请入群，群主审核通过后就能报名。")}</p>
     </div>
   );
+}
+
+/** Signing the app itself in, on Rally's page (pages/Groups.tsx): once, for Rally and every group. */
+export function AppAccountSignIn() {
+  return <AppSignInButtons signIn={appAccountSignIn} />;
 }
 
 /**

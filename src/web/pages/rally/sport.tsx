@@ -17,8 +17,8 @@ import {
 } from "./common";
 import { useState } from "preact/hooks";
 import { useApi } from "../../hooks";
-import { capApp, openAppJoin } from "../../native";
 import { chosenLang, t } from "../../lang";
+import { capApp } from "../../native";
 import { InstallPrompt } from "../../Install";
 import { SitePushPrompt } from "../../Push";
 import { weekStreak } from "../../../shared/streak";
@@ -149,13 +149,6 @@ export function OwnFigures({ g, today }: { g: HomeGroup; today: string }) {
     </div>
   );
 }
-
-export const joinGroup = (e: Event) => {
-  // The app has its own page for it, with the phone's scanner.
-  if (!capApp()) return;
-  e.preventDefault();
-  openAppJoin();
-};
 
 /**
  * What is owed, in one card at the top of 群组 (12/25): the total and 去付款. One group's bill goes
@@ -331,7 +324,7 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                 </>
               )}
               {!only && groups.length > 0 && (
-                <a class="rs-row rs-enter rs-add" href="/groups/join" onClick={joinGroup}>
+                <a class="rs-row rs-enter rs-add" href="/groups/join">
                   <span class="rs-x">
                     <strong>{t("加群")}</strong>
                   </span>
@@ -346,13 +339,13 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                       email: props.me.email,
                     })}
                   </p>
-                  <a class="button block hub-add" href="/groups/join" onClick={joinGroup}>
+                  <a class="button block hub-add" href="/groups/join">
                     {t("加群")}
                   </a>
                 </section>
               )}
               {only && (
-                <a class="rs-join" href="/groups/join" onClick={joinGroup}>
+                <a class="rs-join" href="/groups/join">
                   <span aria-hidden="true">＋</span>
                   {t("加入别的群")}
                 </a>
