@@ -3,6 +3,18 @@
 // and then read over by hand. Kept apart from messages.ts only to keep each file a readable size.
 
 export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
+  邀请码有效期: {
+    tw: "邀請碼有效期",
+    en: "Invite code validity",
+  },
+  "邀请码和二维码每天换一个新的。每个码出来以后还能用几天：": {
+    tw: "邀請碼和 QR Code 每天換一個新的。每個碼出來以後還能用幾天：",
+    en: "The invite code and its QR code change every day. How many more days each one keeps working:",
+  },
+  "改了以后只影响新出的码，已经发出去的按原来的日期到期。": {
+    tw: "改了以後只影響新出的碼，已經發出去的按原來的日期到期。",
+    en: "This applies to new codes only; those already given out end on their original day.",
+  },
   "超过期限没结算的活动自动归档，不出账单。": {
     tw: "超過期限沒結算的活動自動歸檔，不出帳單。",
     en: "Events not settled by the deadline are archived, with no bills.",
@@ -2168,5 +2180,45 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   不接受: {
     tw: "不接受",
     en: "Decline",
+  },
+  "让这场活动已经发出去的分享链接立刻失效？群里的人照常能看到和报名。": {
+    tw: "讓這場活動已經發出去的分享連結立刻失效？群裡的人照常能看到和報名。",
+    en: "End the share link already given out for this event? Members can still see it and sign up.",
+  },
+  重新允许分享到群外: {
+    tw: "重新允許分享到群外",
+    en: "Allow sharing outside again",
+  },
+  让分享链接失效: {
+    tw: "讓分享連結失效",
+    en: "End the share link",
+  },
+  分享链接已失效: {
+    tw: "分享連結已失效",
+    en: "Share link ended",
+  },
+  成员可以分享到群外: {
+    tw: "成員可以分享到群外",
+    en: "Members can share it outside",
+  },
+  邀请和分享: {
+    tw: "邀請和分享",
+    en: "Invites and sharing",
+  },
+  分享活动: {
+    tw: "分享活動",
+    en: "Sharing events",
+  },
+  成员可以把活动分享到群外: {
+    tw: "成員可以把活動分享到群外",
+    en: "Members can share events outside the group",
+  },
+  "拿到链接的人只能看到那一场的时间、球馆和人数，并可以由此申请入群。活动结束后链接失效。": {
+    tw: "拿到連結的人只能看到那一場的時間、球館和人數，並可以由此申請入群。活動結束後連結失效。",
+    en: "Whoever has the link sees only that event's time, venue and head count, and can ask to join through it. The link stops working when the event ends.",
+  },
+  "活动只有群里的人能看到；已经发出去的活动链接都打不开。": {
+    tw: "活動只有群裡的人能看到；已經發出去的活動連結都打不開。",
+    en: "Only members can see events; event links already given out no longer open.",
   },
 };

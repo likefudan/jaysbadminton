@@ -4,6 +4,8 @@ import { ForwardingCard, MyPaymentCard, PaymentCard, type PaymentProfile } from 
 import { FiguresIcon, GearIcon, JoinIcon, LockIcon, LooksIcon, PayIcon, ToolsIcon } from "./admin/settings/icons";
 import {
   DaysCard,
+  InviteDaysCard,
+  ShareOutCard,
   GlassCard,
   IdleAlertCard,
   JoinCard,
@@ -61,6 +63,7 @@ const SUBS = [
   "scores",
   "export",
   "ai",
+  "invite",
   "guide",
 ] as const;
 type Sub = (typeof SUBS)[number];
@@ -83,6 +86,7 @@ const PARENT: Partial<Record<Sub, Sub>> = {
   scores: "advanced",
   export: "advanced",
   ai: "advanced",
+  invite: "advanced",
   appNames: "looks",
   boards: "looks",
   courtMaps: "tools",
@@ -241,7 +245,7 @@ function SettingsSubPage(props: { base: string; sub: "looks" | "join" | "appName
   );
 }
 
-const ADVANCED = ["notify", "remind", "queue", "play", "scores", "export", "ai"] as const;
+const ADVANCED = ["notify", "remind", "queue", "play", "scores", "export", "ai", "invite"] as const;
 type Adv = (typeof ADVANCED)[number];
 const isAdv = (s: Sub | null): s is Adv => ADVANCED.includes(s as Adv);
 
@@ -249,7 +253,12 @@ const isAdv = (s: Sub | null): s is Adv => ADVANCED.includes(s as Adv);
  * 高级设置 (12/25, page rearrangement): a menu like 设置's own, one row a subject, in place of fifteen
  * cards down one page. The AI row is only for a site that sets its own (not on the website of all groups).
  */
-function AdvancedMenu(props: { base: string; telegram: Loaded<TelegramStatus>; open: (s: Sub) => void }) {
+function AdvancedMenu(props: {
+  base: string;
+  organizer?: boolean;
+  telegram: Loaded<TelegramStatus>;
+  open: (s: Sub) => void;
+}) {
   const [s] = useApi<GeneralSettings>(`${props.base}/settings`);
   const v = s.state === "ok" ? s.data : null;
   const row = (sub: Sub, label: string, value?: ComponentChildren) => (
@@ -257,6 +266,8 @@ function AdvancedMenu(props: { base: string; telegram: Loaded<TelegramStatus>; o
   );
   return (
     <section class="card set-list bare">
+      {/* How people join is the Owner's and the admins' to set, like 入群设置. */}
+      {!props.organizer && row("invite", t("邀请和分享"), v && t("{n} 天", { n: v.inviteDays }))}
       {row("notify", t("通知"), telegramValue(props.telegram))}
       {row("remind", t("提醒设置"))}
       {row("queue", t("球场排队"))}
@@ -288,6 +299,7 @@ function AdvancedPage(props: {
     scores: t("比分记录"),
     export: t("导出数据"),
     ai: t("AI 和快捷指令"),
+    invite: t("邀请码有效期"),
   }[sub];
   const loaded = (draw: (v: GeneralSettings) => ComponentChildren) => <Load result={s}>{draw}</Load>;
   return (
@@ -318,6 +330,13 @@ function AdvancedPage(props: {
           </>
         ))}
       {sub === "scores" && loaded((v) => <ScoresCard base={base} initial={v} />)}
+      {sub === "invite" &&
+        loaded((v) => (
+          <>
+            <InviteDaysCard base={base} initial={v} />
+            <ShareOutCard base={base} initial={v} />
+          </>
+        ))}
       {sub === "ai" &&
         loaded((v) => (
           <>
@@ -565,7 +584,7 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
     if (sub === "advanced")
       return (
         <SubPage title={t("高级设置")} back={home}>
-          <AdvancedMenu base={props.base} telegram={telegram} open={open} />
+          <AdvancedMenu base={props.base} organizer telegram={telegram} open={open} />
         </SubPage>
       );
     if (isAdv(sub))

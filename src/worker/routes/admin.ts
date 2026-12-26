@@ -1,6 +1,9 @@
 import { eraseMember, erasedName } from "../erase";
 import { endDeveloperSession } from "../developer";
 import { sendApprovalEmail } from "../approvalEmail";
+import { grantWishes } from "../eventShares";
+import { venue, when } from "../eventText";
+import { zoneOf } from "../zone";
 import { type Context, Hono } from "hono";
 import { checkPassword as checkPasswordRule, checkPin } from "../../shared/rules";
 import type { ApproveResponse, LinkResponse, MemberProfile, MembersResponse } from "../../shared/types";
@@ -208,13 +211,22 @@ adminRoutes.post("/:token/members/:id/approve", async (c) => {
     .run();
   if (!updated.meta.changes) throw badRequest("这个申请已经处理过了");
   await groupAudit(c.env, c.get("actor"), "approve", m.id, `通过 ${m.username} 的入群申请`);
+  // Came by an event's share link (eventShares.ts): signed up now for what they asked, if still open.
+  const wished = await grantWishes(c.env, m.id).catch((err) => {
+    console.error("signing up for wished events failed:", err);
+    return { signed: [], missed: [] };
+  });
+  const also = [
+    ...wished.signed.map((e) => `已为你报名：${when(e, zoneOf(c.env))} ${venue(e)}`),
+    ...wished.missed.map((e) => `没能为你报名（报名已截止）：${when(e, zoneOf(c.env))} ${venue(e)}`),
+  ].join("\n");
   // Applied with Google: they sign in with it, so there is no link to send (a spare one can still
   // be made from the members list).
   if (m.google_sub)
     return c.json<ApproveResponse>({
       link: null,
       googleEmail: m.google_email,
-      emailStatus: await sendApprovalEmail(c.env, m.id),
+      emailStatus: await sendApprovalEmail(c.env, m.id, also),
     });
   const token = await issueMemberToken(c.env, m.id);
   // Registered with email: the link goes out by email right away (the admin can still copy it).

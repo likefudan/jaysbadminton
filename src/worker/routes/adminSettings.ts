@@ -30,7 +30,9 @@ import { groupAudit } from "../audit";
 import { aiChoices, aiDaily, aiMenu } from "../ai";
 import { readAiPicks } from "../siteSettings";
 import { AI_DAILY_CAP_MAX } from "../../shared/ai";
-import { autoJoinCap, autoJoinEnabled } from "../joining";
+import { autoJoinCap, autoJoinEnabled, inviteDays } from "../joining";
+import { isInviteDays } from "../../shared/invite";
+import { shareOut } from "../eventShares";
 import { zoneOf } from "../zone";
 import {
   APP_NAME_MAX,
@@ -89,6 +91,8 @@ adminSettingsRoutes.get("/settings", async (c) => {
     publicBoards: (await boardSettings(c.env)).public.length,
     autoJoin: await autoJoinEnabled(c.env),
     autoJoinCap: await autoJoinCap(c.env),
+    inviteDays: await inviteDays(c.env),
+    shareOut: await shareOut(c.env),
     ...(await notifySettings(c.env)),
     settleDeadlineHours: (await settleDeadline(c.env)).hours,
     ai: await aiChoices(c.env),
@@ -264,6 +268,15 @@ adminSettingsRoutes.post("/settings", async (c) => {
     if (err) throw badRequest(err);
     writes.push(setSetting(c.env.DB, "auto_join_cap", String(n)));
     said.push(`每天最多自动通过 ${n} 人`);
+  }
+  if (b.inviteDays !== undefined) {
+    if (!isInviteDays(b.inviteDays)) throw badRequest("邀请码有效期请选 1、3 或 7 天");
+    writes.push(setSetting(c.env.DB, "invite_days", String(b.inviteDays)));
+    said.push(`邀请码有效期 ${b.inviteDays} 天`);
+  }
+  if (typeof b.shareOut === "boolean") {
+    writes.push(setSetting(c.env.DB, "share_out", b.shareOut ? "1" : "0"));
+    said.push(b.shareOut ? "允许成员把活动分享到群外" : "不允许成员把活动分享到群外");
   }
   if (b.theme !== undefined) {
     if (!isTheme(b.theme)) throw badRequest("没有这个配色");

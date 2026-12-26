@@ -49,5 +49,11 @@ export async function tidyDirectory(db: D1Database, at = new Date()): Promise<vo
     db.prepare("DELETE FROM manage_log WHERE at < ?").bind(before(at, RECORD_DAYS)),
     // Who an announcement went to goes with the announcement.
     db.prepare("DELETE FROM announce_to WHERE log_id NOT IN (SELECT id FROM manage_log)"),
+    // Invite codes a month past their last day, and the wrong tries of yesterday.
+    db.prepare("DELETE FROM invite_codes WHERE ends_on < ?").bind(before(at, 30).slice(0, 10)),
+    db.prepare("DELETE FROM invite_tries WHERE at < ?").bind(before(at, 1)),
+    // Share links of events a month over, and how often each link was opened yesterday.
+    db.prepare("DELETE FROM event_shares WHERE ends_at < ?").bind(before(at, 30)),
+    db.prepare("DELETE FROM event_share_views WHERE hour < ?").bind(before(at, 1).slice(0, 13)),
   ]);
 }

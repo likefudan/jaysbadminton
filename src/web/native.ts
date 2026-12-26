@@ -118,7 +118,7 @@ export const enterAppGroup = (origin: string, path = "/me") =>
  */
 export async function appScan(instructions: string): Promise<string | null> {
   const scanner = plugin("CapacitorBarcodeScanner");
-  if (!scanner?.scanBarcode) throw new Error(tk("这台设备不能扫码，请直接填群号。"));
+  if (!scanner?.scanBarcode) throw new Error(tk("这台设备不能扫码，请直接填邀请码。"));
   try {
     const r = (await scanner.scanBarcode({
       hint: 0, // QR code

@@ -278,6 +278,8 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   // event: one event (every event with `group`)
   "GET /events/:id": event(),
   "GET /events/:id/audit": event(),
+  "GET /events/:id/share": event(),
+  "POST /events/:id/share": event(),
   "POST /events/:id/edit": event(),
   "POST /events/:id/courts": event(),
   "POST /events/:id/close-now": event(),

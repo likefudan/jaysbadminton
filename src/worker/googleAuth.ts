@@ -66,7 +66,7 @@ export function requireSameOrigin<E extends { Bindings: Env }>(c: Context<E>) {
     throw new HttpError(403, "csrf", "请求来源无效，请刷新页面重试");
 }
 
-type SessionRow = { google_sub: string; email: string; picture: string | null };
+export type SessionRow = { google_sub: string; email: string; picture: string | null };
 type SessionMember = { session: SessionRow | null; member: MemberRow | null };
 /*
  * A page's request asks who is signed in several times over (the events, each board, the answer
@@ -620,30 +620,36 @@ googleRoutes.post("/apple/link", async (c) => {
     throw new HttpError(409, "apple_taken", "这个 Apple 账号已经关联了另一位成员");
   return c.json({ ok: true });
 });
-googleRoutes.post("/register", async (c) => {
-  const session = await googleSession(c);
-  if (!session) throw loginRequired();
-  const existing = await memberByGoogle(c.env, session.google_sub);
+/**
+ * 申请加入 as whoever is signed in, in the group `env` is: from the group's own page, and from the
+ * website's join page with an invite code (routes/groups.ts).
+ */
+export async function registerMember(env: Env, session: SessionRow, body: Record<string, unknown>) {
+  const existing = await memberByGoogle(env, session.google_sub);
   if (existing?.status === "pending") throw new HttpError(409, "already_applied", "你的入群申请已经提交，请等待审核");
   if (existing) throw new HttpError(409, "already_registered", "此 Google 账号已关联成员，请返回我的页面");
-  const body = await readJson(c.req.raw);
-  if (await emailTaken(c.env, session.email)) throw googleEmailTaken();
+  if (await emailTaken(env, session.email)) throw googleEmailTaken();
   // A deleted member keeps their history but lets go of the Google account, so it can apply anew.
-  await c.env.DB.prepare("UPDATE members SET google_sub = NULL WHERE google_sub = ? AND deleted_at IS NOT NULL")
+  await env.DB.prepare("UPDATE members SET google_sub = NULL WHERE google_sub = ? AND deleted_at IS NOT NULL")
     .bind(session.google_sub)
     .run();
   // Like 申请加入: the Owner or an admin approves every newcomer before they can sign up for
   // anything, unless 入群不需要审核 is on. Same two names as 申请加入 (用户名 for the roster, 昵称
   // for the admin), plus an optional note.
-  const { member, approved } = await applyToJoin(c.env, {
+  const { member, approved } = await applyToJoin(env, {
     username: str(body.username),
     wechatNickname: str(body.wechatNickname),
     message: str(body.message),
     googleSub: session.google_sub,
     googleEmail: session.email,
   });
-  await syncGooglePicture(c.env.DB, session.google_sub, session.picture).run();
-  return c.json({ id: member.id, pending: !approved });
+  await syncGooglePicture(env.DB, session.google_sub, session.picture).run();
+  return { id: member.id, pending: !approved };
+}
+googleRoutes.post("/register", async (c) => {
+  const session = await googleSession(c);
+  if (!session) throw loginRequired();
+  return c.json(await registerMember(c.env, session, await readJson(c.req.raw)));
 });
 googleRoutes.post("/link", async (c) => {
   const session = await googleSession(c);

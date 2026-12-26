@@ -58,8 +58,11 @@ import {
 } from "../push";
 import {
   appleSignInEnabled,
+  googleSession,
   googleSessionMember,
+  memberByGoogle,
   MEMBER_COOKIE,
+  registerMember,
   nativeSignInEnabled,
   requireSameOrigin,
   switchSession,
@@ -94,6 +97,11 @@ import {
   wholeSite,
 } from "../manage";
 import { applyForGroup, approveGroup, makeGroup, noteGroup } from "../newGroup";
+import { groupByInvite, inviteOf, revokeInvites } from "../invites";
+import { sharedEvent, wishSignup } from "../eventShares";
+import { setSignup, summaries } from "../events";
+import { autoJoinEnabled, inviteDays } from "../joining";
+import { typedInvite, typedShare } from "../../shared/invite";
 import { decideRename, tellAsker, waitingRenames } from "../renames";
 import { tellFlagged } from "../siteAlerts";
 import { applicationMail, decisionMail, langOf, stoppedByMail, stoppedMail, toEach } from "../siteMail";
@@ -348,6 +356,129 @@ groupRoutes.get("/find", async (c) => {
     "Access-Control-Allow-Origin": "*",
     "Cache-Control": "no-store",
   });
+});
+
+/**
+ * 邀请 (Ke Li 2026-12-26: 「所有在群里面的人他都能够分享」): the group's invite code of today, for anyone
+ * in the group; the QR code is the join address with it. Its Owner and admins can have a new one now,
+ * or end every code given so far (invites.ts).
+ */
+async function inviting(c: C, slug: unknown) {
+  const me = await who(c);
+  const group = (await groupsOf(me.db, me.account.id)).find((g) => g.slug === slug && !g.pending && !g.suspended_at);
+  if (!group) throw new HttpError(403, "forbidden", "只有这个群的成员能邀请");
+  return { ...me, group, days: await inviteDays(await groupEnv(c.env, group)) };
+}
+const invitation = (group: { role: string }, invite: { code: string; endsOn: string }, days: number) => ({
+  ...invite,
+  days,
+  manages: group.role === "owner" || group.role === "admin",
+});
+groupRoutes.get("/invite", async (c) => {
+  const { db, group, days } = await inviting(c, c.req.query("group"));
+  return c.json(invitation(group, await inviteOf(db, group, days), days));
+});
+groupRoutes.post("/invite/:what{new|revoke}", async (c) => {
+  const { db, group, days, account } = await inviting(c, (await readJson(c.req.raw)).group);
+  if (group.role !== "owner" && group.role !== "admin")
+    throw new HttpError(403, "forbidden", "只有群主和管理员能更换邀请码");
+  const all = c.req.param("what") === "revoke";
+  if (all) await revokeInvites(db, group.id);
+  const invite = await inviteOf(db, group, days, true);
+  console.log(`invite codes of ${group.slug}: ${all ? "all ended" : "a new one"} by account ${account.id}`);
+  return c.json(invitation(group, invite, days));
+});
+
+/** The group an invite code leads to, as its join page shows it; one's own place in it, if any. */
+async function invited(c: C) {
+  const me = await who(c);
+  const body = await readJson(c.req.raw);
+  const code = typedInvite(str(body.code));
+  if (!code) throw badRequest("邀请码是 8 位字母和数字");
+  const group = await groupByInvite(me.db, me.account.id, code);
+  return { ...me, body, group, env: await groupEnv(c.env, group) };
+}
+groupRoutes.post("/invite/open", async (c) => {
+  const { db, account, group, env } = await invited(c);
+  const mine = (await groupsOf(db, account.id)).find((g) => g.id === group.id);
+  const members = await db
+    .prepare("SELECT COUNT(*) AS n FROM memberships WHERE group_id = ? AND pending = 0")
+    .bind(group.id)
+    .first<number>("n");
+  return c.json({
+    name: group.name,
+    color: groupColor(group),
+    members: members ?? 0,
+    // 入群不需要审核: the page says 加入, not 申请加入.
+    review: !(await autoJoinEnabled(env)),
+    mine: mine ? { slug: group.slug, pending: !!mine.pending } : null,
+  });
+});
+groupRoutes.post("/invite/join", async (c) => {
+  const session = await googleSession(c);
+  if (!session) throw new HttpError(401, "login_required", "请先用 Google 登录");
+  const { body, group, env } = await invited(c);
+  const { pending } = await registerMember(env, session, body);
+  // 群组 shows the group at once, waiting or joined.
+  await noteGroup(c.env, env);
+  return c.json({ slug: group.slug, name: group.name, pending });
+});
+
+/**
+ * 分享活动 (eventShares.ts): what an event's share link shows to anyone who has it, signed in or not.
+ * That one event: when, the venue's name, how many are coming, whether fees are collected; never
+ * who is coming, the street address, the organizer's notes or another event.
+ */
+groupRoutes.get("/shared/:token", async (c) => {
+  const token = typedShare(c.req.param("token"));
+  if (!token) throw new HttpError(404, "share_gone", "这个链接已经失效");
+  const { group, env, e } = await sharedEvent(c.env, token);
+  const [summary] = await summaries(env, [e]);
+  const { session } = await googleSessionMember(c).catch(() => ({ session: null }));
+  const mine = session ? await memberByGoogle(env, session.google_sub) : null;
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  c.header("Cache-Control", "no-store");
+  return c.json({
+    group: group.name,
+    color: groupColor(group),
+    review: !(await autoJoinEnabled(env)),
+    title: summary!.title,
+    date: summary!.date,
+    startTime: summary!.startTime,
+    endTime: summary!.endTime,
+    location: summary!.location,
+    noFee: summary!.noFee,
+    headcount: summary!.headcount,
+    deadlineAt: summary!.noDeadline ? null : summary!.deadlineAt,
+    signedIn: !!session,
+    // In the group already: the event's own page is theirs to open.
+    mine: mine ? { pending: mine.status === "pending", page: `/g/${group.slug}/e/${e.code}` } : null,
+  });
+});
+/**
+ * 报名 from a share link: the link is an invitation to the group while the event lasts. Signed in,
+ * they apply with the same two names as ever and are signed up in the same step, or, where the
+ * group looks at who joins, once they are approved.
+ */
+groupRoutes.post("/shared/:token/join", async (c) => {
+  const session = await googleSession(c);
+  if (!session) throw new HttpError(401, "login_required", "请先用 Google 登录");
+  await who(c);
+  const token = typedShare(c.req.param("token"));
+  if (!token) throw new HttpError(404, "share_gone", "这个链接已经失效");
+  const { group, env, e } = await sharedEvent(c.env, token, false);
+  const page = `/g/${group.slug}/e/${e.code}`;
+  const known = await memberByGoogle(env, session.google_sub);
+  if (known?.status === "pending") {
+    await wishSignup(env, known.id, e.id);
+    return c.json({ state: "pending", name: group.name });
+  }
+  if (known) return c.json({ state: "member", name: group.name, page });
+  const { id, pending } = await registerMember(env, session, await readJson(c.req.raw));
+  if (pending) await wishSignup(env, id, e.id);
+  else await setSignup(env, e.id, id, [], false);
+  await noteGroup(c.env, env);
+  return c.json({ state: pending ? "pending" : "signed", name: group.name, page });
 });
 
 /**

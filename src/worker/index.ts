@@ -11,7 +11,8 @@ import { HttpError, readJson } from "./http";
 import { MAX_EMAIL_BYTES, receiveEmail, recordEmailOutcome } from "./inbound";
 import { exportAll } from "./export";
 import { emailProblemAlert } from "./health";
-import { eventMeta, homeMeta, sharePage } from "./share";
+import { eventMeta, homeMeta, sharedMeta, sharePage } from "./share";
+import { typedShare } from "../shared/invite";
 import { appNames, isStaging } from "./site";
 import { appNameFor, isSiteLang } from "../shared/rules";
 import { SECURITY_HEADERS } from "../shared/security";
@@ -183,7 +184,7 @@ app.get("/robots.txt", (c) =>
     isStaging(c.env)
       ? "User-agent: *\nDisallow: /\n"
       : c.env.DIRECTORY && besideHub(c.env)
-        ? "User-agent: *\nDisallow: /api/\nDisallow: /groups\nDisallow: /g/*/m/\nDisallow: /g/*/admin\nDisallow: /g/*/api/\n"
+        ? "User-agent: *\nDisallow: /api/\nDisallow: /groups\nDisallow: /j/\nDisallow: /e/\nDisallow: /g/*/m/\nDisallow: /g/*/admin\nDisallow: /g/*/api/\n"
         : "User-agent: *\nDisallow: /m/\nDisallow: /admin\nDisallow: /api/\n",
   ),
 );
@@ -267,6 +268,15 @@ app.get("/", async (c) => {
   return withBoot(c, await sharePage(c.env, c.req.raw, await homeMeta(c.env)));
 });
 app.get("/e/:code", async (c) => {
+  // Beside the groups, at the website's root: an event's share link (eventShares.ts), kept out of
+  // search engines.
+  const token = !c.env.GROUP && c.env.DIRECTORY ? typedShare(c.req.param("code")) : null;
+  if (token) {
+    const page = await sharePage(c.env, c.req.raw, await sharedMeta(c.env, token));
+    const res = new Response(page.body, page);
+    res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return withBoot(c, res);
+  }
   askWhoEarly(c);
   return withBoot(
     c,

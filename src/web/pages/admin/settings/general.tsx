@@ -1,3 +1,4 @@
+import { INVITE_DAYS } from "../../../../shared/invite";
 import type { GeneralSettings } from "./common";
 import { useState } from "preact/hooks";
 import { SHORTCUT_NAME, SHORTCUT_URL_RE } from "../../../../shared/calories";
@@ -413,6 +414,70 @@ export function QueueDayCard(props: { base: string; initial: GeneralSettings }) 
           {t("一直显示")}
         </button>
       </div>
+      {error && <p class="error">{error}</p>}
+    </Card>
+  );
+}
+
+/**
+ * 邀请码有效期 (Ke Li 2026-12-26: 「群主可以在高级设置里面设置…时间限制是多少」): how long each day's
+ * invite code and QR code go on working. For the codes made from now on.
+ */
+export function InviteDaysCard(props: { base: string; initial: GeneralSettings }) {
+  const [days, setDays] = useState(props.initial.inviteDays);
+  const { busy, error, run } = useAction();
+  async function pick(n: number) {
+    const was = days;
+    setDays(n);
+    if (!(await run(() => api(`${props.base}/settings`, { inviteDays: n })))) setDays(was);
+  }
+  return (
+    <Card title={t("邀请码有效期")}>
+      <p class="muted small">{t("邀请码和二维码每天换一个新的。每个码出来以后还能用几天：")}</p>
+      <div class="seg" role="group" aria-label={t("邀请码有效期")}>
+        {INVITE_DAYS.map((n) => (
+          <button key={n} type="button" class={days === n ? "on" : ""} disabled={busy} onClick={() => pick(n)}>
+            {t("{n} 天", { n })}
+          </button>
+        ))}
+      </div>
+      <p class="muted small">{t("改了以后只影响新出的码，已经发出去的按原来的日期到期。")}</p>
+      {error && <p class="error">{error}</p>}
+    </Card>
+  );
+}
+
+/**
+ * 成员可以把活动分享到群外 (Ke Li 2026-12-26): on, anyone in the group can pass one event on to
+ * people outside by its own link; off, events are for the group only.
+ */
+export function ShareOutCard(props: { base: string; initial: GeneralSettings }) {
+  const [on, setOn] = useState(props.initial.shareOut);
+  const { busy, error, run } = useAction();
+  async function toggle(v: boolean) {
+    setOn(v);
+    if (!(await run(() => api(`${props.base}/settings`, { shareOut: v })))) setOn(!v);
+  }
+  return (
+    <Card title={t("分享活动")}>
+      <label class="switch-card plain">
+        <span>
+          <strong>{t("成员可以把活动分享到群外")}</strong>
+          <small>
+            {on
+              ? t("拿到链接的人只能看到那一场的时间、球馆和人数，并可以由此申请入群。活动结束后链接失效。")
+              : t("活动只有群里的人能看到；已经发出去的活动链接都打不开。")}
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-checked={on}
+          checked={on}
+          disabled={busy}
+          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
+        />
+      </label>
       {error && <p class="error">{error}</p>}
     </Card>
   );

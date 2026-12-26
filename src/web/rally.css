@@ -1315,3 +1315,27 @@ div.rs-row {
 .rn .sp-trio {
   margin: 0;
 }
+
+/* 邀请: today's code under its picture, large enough to read out; what the Owner and admins can do with it. */
+.invite-code {
+  margin: 12px 0 4px;
+  text-align: center;
+}
+.invite-code strong {
+  display: block;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 26px;
+  letter-spacing: 2px;
+}
+.invite-code small {
+  color: var(--muted);
+}
+.invite-manage {
+  margin-top: 12px;
+}
+.invite-manage .rs-row.danger strong {
+  color: var(--danger, #c0392b);
+}
+.rl-invited {
+  margin-bottom: 12px;
+}

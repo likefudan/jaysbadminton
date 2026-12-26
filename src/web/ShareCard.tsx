@@ -1,3 +1,4 @@
+import { api } from "./api";
 import { Panel } from "./Panel";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -288,9 +289,40 @@ export function ShareIconButton(props: { e: EventSummary }) {
   );
 }
 
+/** What the group says about passing this event on outside (src/worker/eventShares.ts). */
+type EventShare = { state: "on"; url: string } | { state: "off" } | { state: "ended" } | null;
+
+/**
+ * 分享 of one event. Among the groups of this website the picture's QR code and 分享链接 are the
+ * event's own share link (Ke Li 2026-12-26), which shows that event alone to people outside the
+ * group and names neither the group nor the event. Where sharing outside is off, or this event's
+ * link was ended, the sheet says so. On a website of one group, as before: the event's page.
+ */
 function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
   const e = props.e;
-  return <ShareCardSheet text={eventCardText(shareSite(), e, t, (d) => fmtDate(d, false))} onClose={props.onClose} />;
+  const [share, setShare] = useState<EventShare | undefined>();
+  useEffect(() => {
+    api<{ share: EventShare }>(`/api/m/session/events/${e.id}/share`).then(
+      (r) => setShare(r.share),
+      () => setShare(null),
+    );
+  }, [e.id]);
+  const site = useSiteTitle();
+  const text = eventCardText(shareSite(), e, t, (d) => fmtDate(d, false));
+  // One panel throughout: a second one opened in its place would be closed by the first one leaving.
+  return (
+    <Panel title={t("分享")} label={t("分享")} onClose={props.onClose}>
+      {share === undefined ? (
+        <p class="muted">{t("正在生成…")}</p>
+      ) : share?.state === "off" ? (
+        <p class="muted">{t("这个群的活动只在群内可见，不能分享到群外。")}</p>
+      ) : share?.state === "ended" ? (
+        <p class="muted">{t("这场活动的分享链接已被负责人关闭。")}</p>
+      ) : (
+        <ShareCardView site={site} text={share ? { ...text, url: share.url } : text} />
+      )}
+    </Panel>
+  );
 }
 
 function ShareCardSheet(props: { text: CardText; onClose: () => void }) {

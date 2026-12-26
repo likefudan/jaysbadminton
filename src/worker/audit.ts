@@ -34,6 +34,8 @@ export type AuditAction =
   | "roster_remove"
   | "self_signup"
   | "self_cancel"
+  | "share_end"
+  | "share_on"
   | "attendance"
   | "finalize"
   | "fee_edit"

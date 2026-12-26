@@ -42,9 +42,9 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這個 App 版本還不能這樣登入。",
     en: "This version of the app can't sign in this way yet.",
   },
-  "这台设备不能扫码，请直接填群号。": {
-    tw: "這台裝置不能掃碼，請直接填群號。",
-    en: "This device can't scan codes. Enter the group ID instead.",
+  "这台设备不能扫码，请直接填邀请码。": {
+    tw: "這台裝置不能掃碼，請直接填邀請碼。",
+    en: "This device can't scan codes. Enter the invite code instead.",
   },
   "登录没有完成，可以再试一次。": {
     tw: "登入沒有完成，可以再試一次。",
@@ -1802,5 +1802,13 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "Rally约球：合并两个账号": {
     tw: "Rally約球：合併兩個帳號",
     en: "Badminton Rally: merge two accounts",
+  },
+  "这个群的活动只在群内可见，不能分享到群外。": {
+    tw: "這個群的活動只在群內可見，不能分享到群外。",
+    en: "This group's events are for its members only and can't be shared outside.",
+  },
+  "这场活动的分享链接已被负责人关闭。": {
+    tw: "這場活動的分享連結已被負責人關閉。",
+    en: "Sharing has been turned off for this event by its organizer.",
   },
 };

@@ -1,5 +1,7 @@
 import { formatDateZh, formatInstantZh } from "../shared/time";
+import { shareLink } from "../shared/invite";
 import type { Env } from "./env";
+import { sharedEvent } from "./eventShares";
 import { summaries, type EventRow } from "./events";
 import { appNameFor } from "../shared/rules";
 import { appNames, isStaging, siteTitle } from "./site";
@@ -37,6 +39,21 @@ export async function eventMeta(env: Env, code: string): Promise<ShareMeta | nul
     title: `${e!.title ? `${e!.title} · ` : ""}${date} 羽毛球 · ${await siteTitle(env)}`,
     description: parts.join(" · "),
     url: `${env.SITE_ORIGIN}/e/${e!.code}`,
+  };
+}
+
+/**
+ * An event's share link (eventShares.ts) in a chat: when and where, for whoever it is passed to. It
+ * names no group, and a link that is over shows the website's own preview.
+ */
+export async function sharedMeta(site: Env, token: string): Promise<ShareMeta | null> {
+  const found = await sharedEvent(site, token, false).catch(() => null);
+  if (!found) return null;
+  const [e] = await summaries(found.env, [found.e]);
+  return {
+    title: `${e!.title ? `${e!.title} · ` : ""}${formatDateZh(e!.date)} 羽毛球`,
+    description: [`${e!.startTime}–${e!.endTime}`, e!.location, `已报名 ${e!.headcount} 人`].join(" · "),
+    url: shareLink(new URL(site.SITE_ORIGIN).origin, token),
   };
 }
 

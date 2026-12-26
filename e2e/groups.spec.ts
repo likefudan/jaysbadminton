@@ -20,6 +20,7 @@ async function serve(page: Page, role: string | null, rally = false) {
     renames: [] as object[],
     renamed: null as string | null,
     applyAfter: null as string | null,
+    manages: true,
   };
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: true, email: "kevin@example.com" } }));
   // 我的群 and 活动: beside Rally it answers, which knows the sites of their own too.
@@ -102,6 +103,10 @@ async function serve(page: Page, role: string | null, rally = false) {
     state.renames = [];
     return r.fulfill({ json: { ok: true } });
   });
+  // 邀请: today's code of a group one is in (Run.tsx); its Owner and admins may change it.
+  await page.route("**/api/groups/invite?group=*", (r) =>
+    r.fulfill({ json: { code: "K7MP4XQ9", endsOn: "2026-12-29", days: 3, manages: state.manages } }),
+  );
   const roles: Record<string, string> = {};
   const reviewers = () =>
     state.reviewers.map((email) => ({ email, role: roles[email], name: email.split("@")[0], decided: 0 }));
@@ -139,7 +144,7 @@ test("someone applies once, with all the group needs, and sees it waiting with i
   await page.getByLabel("群号").fill("sunnyvale");
   await expect(page.getByText("这个群号已经有人用了")).toBeVisible();
   await page.getByLabel("群号").fill("SV-weekend");
-  await expect(page.getByText(/\/g\/sv-weekend，/)).toBeVisible();
+  await expect(page.getByText(/\/g\/sv-weekend。/)).toBeVisible();
   // No colour is asked for (Ke Li 2026-12-26): a group starts in the app's coral.
   await expect(page.getByText("群的颜色")).toHaveCount(0);
   await page.getByLabel("你在群里的名字").fill("Kevin");
@@ -210,8 +215,10 @@ test("once approved the group is there, with its number, and its Owner is led to
   await expect(page.getByText(`${application.groupName} 建好了`)).toBeVisible();
   await expect(page.getByText("编号 #004 · 群号 sv-weekend")).toBeVisible();
   await page.getByRole("link", { name: /邀请大家加入/ }).click();
-  // The invitation is the group's own 分享 picture, not a bare QR code.
+  // The invitation is the group's own 分享 picture with today's invite code, not a bare QR code.
   await expect(page.locator(".card img.sharecard")).toBeVisible();
+  await expect(page.getByText("K7MP-4XQ9")).toBeVisible();
+  await expect(page.getByText(/有效期至 12\/29/)).toBeVisible();
   await expect(page.locator(".linkcard")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "进入我的群" })).toHaveAttribute("href", "/g/sv-weekend/me");
 });
@@ -308,7 +315,7 @@ test("an approved applicant from before makes the group in two steps and gets it
   await expect(page.getByText("这个群号已经有人用了")).toBeVisible();
   await expect(page.getByRole("button", { name: "下一步" })).toBeDisabled();
   await page.getByLabel("群号").fill("SV-weekend");
-  await expect(page.getByText("/g/sv-weekend，")).toBeVisible();
+  await expect(page.getByText("/g/sv-weekend。")).toBeVisible();
   await page.getByRole("button", { name: "下一步" }).click();
 
   await page.getByLabel("你在群里的名字").fill("Kevin");
@@ -319,8 +326,10 @@ test("an approved applicant from before makes the group in two steps and gets it
   await page.getByLabel("再输一次密码").fill("a-long-password");
   await page.getByRole("button", { name: "建群", exact: true }).click();
   await expect(page.getByRole("heading", { name: `${application.groupName} 建好了` })).toBeVisible();
-  // The invitation is the group's own 分享 picture, not a bare QR code.
+  // The invitation is the group's own 分享 picture with today's invite code, not a bare QR code.
   await expect(page.locator(".card img.sharecard")).toBeVisible();
+  await expect(page.getByText("K7MP-4XQ9")).toBeVisible();
+  await expect(page.getByText(/有效期至 12\/29/)).toBeVisible();
   await expect(page.locator(".linkcard")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "进入我的群" })).toHaveAttribute("href", "/g/sv-weekend/me");
   expect(sent).toMatchObject({ slug: "sv-weekend", approval: true, username: "Kevin" });
@@ -620,24 +629,92 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   expect(group.aiCap).toBe(0);
 });
 
-test("加群: the group with the 群号 typed is shown by name, and joined on its own page", async ({ page }) => {
+/** 加群 with an invite code (Ke Li 2026-12-26): the code's group, as /api/groups/invite/* answer. */
+async function invites(page: Page, review = true) {
+  const state = { opened: [] as string[], sent: null as unknown };
+  await page.route("**/api/groups/invite/open", (r) => {
+    const { code } = r.request().postDataJSON();
+    state.opened.push(code);
+    const clean = String(code)
+      .replace(/[^a-z0-9]/gi, "")
+      .toUpperCase();
+    if (clean === "K7MP4XQ9")
+      return r.fulfill({ json: { name: "SV 周末", color: "#6f9a7e", members: 28, review, mine: null } });
+    if (clean === "ZZZZ2222")
+      return r.fulfill({
+        status: 410,
+        json: { error: { code: "invite_expired", message: "这个邀请码已经过期，请向邀请你的人要一个新的" } },
+      });
+    return r.fulfill({
+      status: 404,
+      json: { error: { code: "invite_wrong", message: "邀请码不对，请核对后再试" } },
+    });
+  });
+  await page.route("**/api/groups/invite/join", (r) => {
+    state.sent = r.request().postDataJSON();
+    return r.fulfill({ json: { slug: "sv-weekend", name: "SV 周末", pending: review } });
+  });
+  return state;
+}
+
+test("加群: only the invite code leads to a group, which is applied to on the same page", async ({ page }) => {
   await serve(page, null);
-  await page.route("**/api/groups/find?name=*", (r) =>
-    r.request().url().endsWith("=sv-weekend")
-      ? r.fulfill({ json: { slug: "sv-weekend", name: "SV 周末", color: "#6f9a7e" } })
-      : r.fulfill({ status: 404, json: { error: { code: "not_found", message: "没有找到这个群，请检查群号" } } }),
-  );
+  const state = await invites(page);
   await page.goto("/groups/join");
   // 加群 is under 我的, and goes back there.
   await expect(page.getByRole("link", { name: /我的/ }).first()).toHaveAttribute("href", "/groups/me");
-  await page.getByLabel("群号").fill("nobody");
-  await page.getByRole("button", { name: "查找" }).click();
-  await expect(page.getByText("没有找到这个群，请检查群号")).toBeVisible();
-  await page.getByLabel("群号").fill("sv-weekend");
-  await page.getByRole("button", { name: "查找" }).click();
-  await expect(page.getByRole("heading", { name: "SV 周末" })).toBeVisible();
-  await expect(page.getByText("没有找到这个群")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "进入这个群" })).toHaveAttribute("href", "/g/sv-weekend/me");
+  // No 群号 any more: a group is not found by its name.
+  await expect(page.getByLabel("群号")).toHaveCount(0);
+  await page.getByLabel("邀请码").fill("abc");
+  await page.getByRole("button", { name: "下一步" }).click();
+  await expect(page.getByText("邀请码是 8 位字母和数字")).toBeVisible();
+  expect(state.opened).toEqual([]);
+  await page.getByLabel("邀请码").fill("AAAA-2222");
+  await page.getByRole("button", { name: "下一步" }).click();
+  await expect(page.getByText("邀请码不对，请核对后再试")).toBeVisible();
+  await page.getByLabel("邀请码").fill("zzzz 2222");
+  await page.getByRole("button", { name: "下一步" }).click();
+  await expect(page.getByText("这个邀请码已经过期，请向邀请你的人要一个新的")).toBeVisible();
+  await page.getByLabel("邀请码").fill("k7mp-4xq9");
+  await page.getByRole("button", { name: "下一步" }).click();
+  await expect(page.getByText("SV 周末")).toBeVisible();
+  await expect(page.getByText("28 人")).toBeVisible();
+  const apply = page.getByRole("button", { name: "申请加入" });
+  await expect(apply).toBeDisabled();
+  await page.getByLabel("用户名").fill("Kevin");
+  await page.getByLabel(/昵称/).fill("凯文");
+  await apply.click();
+  await expect(page.getByRole("heading", { name: "已申请加入「SV 周末」" })).toBeVisible();
+  expect(state.sent).toMatchObject({ code: "k7mp-4xq9", username: "Kevin", wechatNickname: "凯文" });
+});
+
+test("a join address keeps its code while they sign in, and a group without review is joined at once", async ({
+  page,
+}) => {
+  const state = await invites(page, false);
+  // Not signed in: nothing of the group shows, only that there is an invitation.
+  await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
+  await page.route("**/api/groups", (r) => r.fulfill({ status: 401, json: { error: { code: "login_required" } } }));
+  await page.route("**/home.json", (r) => r.fulfill({ status: 404, json: {} }));
+  await page.goto("/j/K7MP-4XQ9");
+  await expect(page).toHaveURL(/\/groups\/join$/);
+  await expect(page.getByRole("heading", { name: "有人邀请你加入一个群" })).toBeVisible();
+  await expect(page.getByText("SV 周末")).toHaveCount(0);
+  expect(state.opened).toEqual([]);
+  // Signed in, on the same tab: the code is still there and opens its group by itself.
+  await page.unroute("**/api/auth/session");
+  await page.unroute("**/api/groups");
+  await page.unroute("**/home.json");
+  await serve(page, null);
+  await page.reload();
+  await expect(page.getByText("SV 周末")).toBeVisible();
+  await page.getByLabel("用户名").fill("Kevin");
+  await page.getByLabel(/昵称/).fill("凯文");
+  await page.getByRole("button", { name: "加入", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "你已加入「SV 周末」" })).toBeVisible();
+  // Used once: the next visit of 加群 starts empty.
+  await page.goto("/groups/join");
+  await expect(page.getByLabel("邀请码")).toHaveValue("");
 });
 
 test("a 网站管理员 has 管理 as the super admin does, but for who is named and the record", async ({ page }) => {
@@ -682,13 +759,26 @@ test("加群 by a QR code scanned in the page: the group opens where the scannin
     };
   });
   await page.route("**/g/sv-weekend/e/26-1105", (r) => r.fulfill({ contentType: "text/html", body: "the event" }));
+  const state = await invites(page);
   await page.goto("/groups/join");
   await page.getByRole("button", { name: "扫二维码" }).click();
-  await expect(page.getByText("对准群的二维码或活动的二维码。")).toBeVisible();
+  await expect(page.getByText("对准邀请二维码或活动的二维码。")).toBeVisible();
+  await page.evaluate(() => {
+    (window as unknown as { code: string }).code = "https://elsewhere.example/j/K7MP-4XQ9";
+  });
+  await expect(page.getByRole("alert")).toContainText("这不是这里的二维码");
+  // An invitation's code is the join address with the code: it goes into the form as if typed.
+  await page.evaluate(() => {
+    (window as unknown as { code: string }).code = `${location.origin}/j/K7MP-4XQ9`;
+  });
+  await expect(page.getByRole("button", { name: "申请加入" })).toBeVisible();
+  expect(state.opened).toEqual(["K7MP4XQ9"]);
+  await page.goto("/groups/join");
+  await page.getByRole("button", { name: "扫二维码" }).click();
   await page.evaluate(() => {
     (window as unknown as { code: string }).code = "https://elsewhere.example/g/sv-weekend/";
   });
-  await expect(page.getByRole("alert")).toContainText("这不是这里的群的二维码");
+  await expect(page.getByRole("alert")).toContainText("这不是这里的二维码");
   await page.getByRole("button", { name: "不扫了" }).click();
   // The camera is let go of.
   await expect.poll(() => page.evaluate(() => (window as unknown as { stopped?: boolean }).stopped)).toBe(true);
@@ -699,7 +789,7 @@ test("加群 by a QR code scanned in the page: the group opens where the scannin
   await expect(page).toHaveURL(/\/g\/sv-weekend\/e\/26-1105$/);
 });
 
-test("加群: without a camera the page says so and the 群号 still works", async ({ page }) => {
+test("加群: without a camera the page says so and the invite code still works", async ({ page }) => {
   await serve(page, null);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "mediaDevices", {
@@ -709,7 +799,7 @@ test("加群: without a camera the page says so and the 群号 still works", asy
   await page.goto("/groups/join");
   await page.getByRole("button", { name: "扫二维码" }).click();
   await expect(page.getByRole("alert")).toContainText("用不了相机");
-  await expect(page.getByLabel("群号")).toBeVisible();
+  await expect(page.getByLabel("邀请码")).toBeVisible();
 });
 
 test("someone who only runs a group has 管理 too, with their groups and nothing of the whole site", async ({
@@ -953,15 +1043,13 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
   await page.locator("nav.app-tabs").getByRole("link", { name: "我的", exact: true }).click();
   await expect(page.getByRole("link", { name: /外观/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /推送通知/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /早鸟/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /早鸟/ }).first()).toBeVisible();
   // 加群 is the website's page in the app too (Ke Li 2026-12-25), and 扫二维码 on it is the phone's scanner.
-  await page.route("**/api/groups/find?*", (r) =>
-    r.fulfill({ json: { slug: "early-birds", name: "早鸟", color: "#6f9a7e" } }),
-  );
+  const invited = await invites(page);
   await page.getByRole("link", { name: "加群" }).click();
   await expect(page).toHaveURL(/\/groups\/join$/);
   await page.getByRole("button", { name: "扫二维码" }).click();
-  await expect(page.getByRole("alert")).toContainText("这不是这里的群的二维码");
+  await expect(page.getByRole("alert")).toContainText("这不是这里的二维码");
   await expect(page.locator("video")).toHaveCount(0);
   const origin = new URL(page.url()).origin;
   const through = (group: string, path: string) =>
@@ -972,13 +1060,13 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
   await page.goto("/groups/join");
   await page.getByRole("button", { name: "扫二维码" }).click();
   await expect(page).toHaveURL(through("https://jaysbadminton.llmat.dev/e/26-1105", ""));
-  // A group found by its 群号 opens through the app's first page as well, signed in.
+  // An invite code typed in the app is asked with the app's pass and joined on this page.
   await page.goto("/groups/join");
-  await page.getByLabel("群号").fill("early-birds");
-  await page.getByRole("button", { name: "查找" }).click();
-  await page.getByRole("link", { name: "进入这个群" }).click();
-  await expect(page).toHaveURL(through(`${origin}/g/early-birds`, "/me"));
-  expect(left).toHaveLength(3);
+  await page.getByLabel("邀请码").fill("K7MP-4XQ9");
+  await page.getByRole("button", { name: "下一步" }).click();
+  await expect(page.getByRole("button", { name: "申请加入" })).toBeVisible();
+  expect(invited.opened).toEqual(["K7MP-4XQ9"]);
+  expect(left).toHaveLength(2);
 });
 
 /**
@@ -1229,14 +1317,19 @@ test("in the new look Rally opens on 活动 with the next event large, and 我�
   await expect(page.getByRole("link", { name: "群主条款" })).toBeVisible();
 });
 
-test("whoever runs a group has its invitation under 我的 and 新建活动 on 活动; a member has neither", async ({
+test("everyone in a group has its invitation under 我的; whoever runs it can change the code and has 新建活动", async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
-  await serve(page, null, true);
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
   );
+  const state = await serve(page, null, true);
+  let changed = "";
+  await page.route("**/api/groups/invite/*", (r) => {
+    changed = r.request().url().split("/").pop()!;
+    return r.fulfill({ json: { code: "NEW22222", endsOn: "2026-12-29", days: 3, manages: true } });
+  });
   const mine = (role: string) => ({
     name: "SBBC 羽毛球",
     color: "#6d8fb0",
@@ -1262,6 +1355,12 @@ test("whoever runs a group has its invitation under 我的 and 新建活动 on �
   const invite = page.locator("section.card", { has: page.getByRole("heading", { name: "邀请加入" }) });
   await invite.getByRole("button", { name: /SBBC 羽毛球/ }).click();
   await expect(page.locator("img.sharecard")).toBeVisible();
+  // Today's code, to read out or copy; its Owner can have a new one at once.
+  await expect(page.getByText("K7MP-4XQ9")).toBeVisible();
+  await page.getByRole("button", { name: /现在换一个新码/ }).click();
+  await expect(page.getByText("NEW2-2222")).toBeVisible();
+  expect(changed).toBe("new");
+  await expect(page.getByRole("button", { name: /让所有旧码立刻失效/ })).toBeVisible();
 
   // Two groups to run: which one is asked first.
   groups = [mine("owner"), { ...mine("organizer"), name: "周末群", home: "/g/weekend" }];
@@ -1273,14 +1372,18 @@ test("whoever runs a group has its invitation under 我的 and 新建活动 on �
     "/g/weekend/admin/google?tab=events&event=new",
   );
 
-  // A member of the group only: neither.
+  // A member of the group only: no 新建活动, and the invitation without the ways to change the code
+  // (Ke Li 2026-12-26: everyone in the group can share it).
   groups = [mine("member")];
+  state.manages = false;
   await page.goto("/groups/events");
   await expect(page.getByText("最近没有活动。")).toBeVisible();
   await expect(page.getByText("新建活动")).toHaveCount(0);
   await page.goto("/groups/me");
   await expect(page.getByRole("heading", { name: "我的群" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "邀请加入" })).toHaveCount(0);
+  await invite.getByRole("button", { name: /SBBC 羽毛球/ }).click();
+  await expect(page.getByText("K7MP-4XQ9")).toBeVisible();
+  await expect(page.getByRole("button", { name: /现在换一个新码/ })).toHaveCount(0);
 });
 
 test("in the new look, several groups: 活动 has the coming events as large cards to swipe, over low cards in the picked style", async ({
@@ -2085,4 +2188,67 @@ test("活动 for someone in no group yet is the way to join one", async ({ page 
   await page.goto("/groups/events");
   await expect(page.getByRole("link", { name: "加群" })).toHaveAttribute("href", "/groups/join");
   await expect(page.getByRole("region", { name: "我的数据" })).toHaveCount(0);
+});
+
+/**
+ * 分享活动 (Ke Li 2026-12-26): an event's share link, at the website's root, shows that one event to
+ * people outside its group; 报名 signs in, applies to the group and signs up in one step.
+ */
+test("an event's share link shows that event alone, and 报名 joins the group and signs up in one step", async ({
+  page,
+}) => {
+  const TOKEN = "K7MP4XQ9AB2C";
+  const shared = {
+    group: "SV 周末",
+    color: "#6f9a7e",
+    review: true,
+    title: "",
+    date: "2026-12-28",
+    startTime: "19:00",
+    endTime: "21:00",
+    location: "Bay Badminton",
+    noFee: true,
+    headcount: 7,
+    signedIn: false,
+    mine: null as object | null,
+  };
+  let sent: unknown;
+  await page.route(`**/api/groups/shared/${TOKEN}`, (r) => r.fulfill({ json: shared }));
+  await page.route("**/api/groups/shared/AAAAAAAAAAAA", (r) =>
+    r.fulfill({ status: 404, json: { error: { code: "share_gone", message: "这个链接已经失效" } } }),
+  );
+  await page.route(`**/api/groups/shared/${TOKEN}/join`, (r) => {
+    sent = r.request().postDataJSON();
+    return r.fulfill({ json: { state: "pending", name: "SV 周末" } });
+  });
+  await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
+  await page.route("**/home.json", (r) => r.fulfill({ status: 404, json: {} }));
+  // Not signed in: the event, and the way in comes back to this page.
+  await page.goto(`/e/${TOKEN}`);
+  await expect(page.getByText("SV 周末")).toBeVisible();
+  await expect(page.getByText("19:00–21:00")).toBeVisible();
+  await expect(page.getByText("Bay Badminton")).toBeVisible();
+  await expect(page.getByText(/已报名 7 人/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveAttribute(
+    "href",
+    `/api/auth/google?next=/e/${TOKEN}`,
+  );
+  // Signed in and new to the group: the two names, then waiting with the event asked for.
+  shared.signedIn = true;
+  await page.reload();
+  const go = page.getByRole("button", { name: "申请加入并报名" });
+  await expect(go).toBeDisabled();
+  await page.getByLabel("用户名").fill("Kevin");
+  await page.getByLabel(/昵称/).fill("凯文");
+  await go.click();
+  await expect(page.getByRole("heading", { name: "已申请加入「SV 周末」" })).toBeVisible();
+  await expect(page.getByText(/审核通过后会自动为你报名这场活动/)).toBeVisible();
+  expect(sent).toMatchObject({ username: "Kevin", wechatNickname: "凯文" });
+  // In the group already: on to the event's own page.
+  shared.mine = { pending: false, page: "/g/sv-weekend/e/26-1228" };
+  await page.reload();
+  await expect(page.getByRole("button", { name: "打开活动页面" })).toBeVisible();
+  // A link that is over says only that.
+  await page.goto("/e/AAAAAAAAAAAA");
+  await expect(page.getByRole("heading", { name: "这个链接已经失效" })).toBeVisible();
 });
