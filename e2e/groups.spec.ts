@@ -1238,6 +1238,60 @@ test("in the new look 群组 leads with the next event, and one group is drawn l
   await expect(page.getByRole("link", { name: "群主条款" })).toBeVisible();
 });
 
+test("whoever runs a group has its invitation under 我的 and 新建活动 on 活动; a member has neither", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await serve(page, null, true);
+  await page.route("**/api/groups/avatar", (r) =>
+    r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
+  );
+  const mine = (role: string) => ({
+    name: "SBBC 羽毛球",
+    color: "#6d8fb0",
+    home: "/g/jay",
+    member: { name: "Kevin", pending: false, role, unpaidCents: 0 },
+    events: [],
+  });
+  let groups = [mine("owner")];
+  await page.route("**/home.json", (r) => r.fulfill({ json: { groups } }));
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
+  await page.route("**/g/jay/api/public/site", (r) =>
+    r.fulfill({ json: { title: "SBBC 羽毛球", theme: "minimal-ocean" } }),
+  );
+
+  // One group to run: 新建活动 goes straight to its form, also when nothing is coming.
+  await page.goto("/groups/events");
+  await expect(page.getByRole("link", { name: "新建活动" })).toHaveAttribute(
+    "href",
+    "/g/jay/admin/google?tab=events&event=new",
+  );
+  // 我的: the group's own 分享 picture, for good.
+  await page.goto("/groups/me");
+  const invite = page.locator("section.card", { has: page.getByRole("heading", { name: "邀请加入" }) });
+  await invite.getByRole("button", { name: /SBBC 羽毛球/ }).click();
+  await expect(page.locator("img.sharecard")).toBeVisible();
+
+  // Two groups to run: which one is asked first.
+  groups = [mine("owner"), { ...mine("organizer"), name: "周末群", home: "/g/weekend" }];
+  await page.goto("/groups/events");
+  await page.getByRole("button", { name: "新建活动" }).click();
+  await expect(page.getByText("在哪个群建？")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("link", { name: /周末群/ })).toHaveAttribute(
+    "href",
+    "/g/weekend/admin/google?tab=events&event=new",
+  );
+
+  // A member of the group only: neither.
+  groups = [mine("member")];
+  await page.goto("/groups/events");
+  await expect(page.getByText("最近没有活动。")).toBeVisible();
+  await expect(page.getByText("新建活动")).toHaveCount(0);
+  await page.goto("/groups/me");
+  await expect(page.getByRole("heading", { name: "我在各群的资料" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "邀请加入" })).toHaveCount(0);
+});
+
 test("in the new look, several groups: the coming events are large cards to swipe, and 活动 lists low cards in the picked style", async ({
   page,
 }) => {
