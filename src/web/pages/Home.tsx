@@ -4,7 +4,7 @@ import { Empty, Load, Page, SectionTitle } from "../components";
 import { CourtsLine, EventHero, EventLink, MiniEventCard } from "../events";
 import { Account } from "./Account";
 import { useApi, useMemberSession } from "../hooks";
-import { shareSite, useSiteTitle } from "../site";
+import { shareSite, useSiteTitle, joinPage } from "../site";
 import { siteCardText } from "../../shared/shareCard";
 import { ShareCardButton } from "../ShareCard";
 import { Leaders } from "../Boards";
@@ -123,7 +123,14 @@ function PublicHome(props: { pending: boolean }) {
                       {cta}
                     </a>
                   )}
-                  <Empty>{t("暂时没有活动")}</Empty>
+                  <Empty>
+                    {/* One of a website's groups shows its events to its members only (Ke Li 2026-12-26). */}
+                    {!joinPage()
+                      ? t("暂时没有活动")
+                      : props.pending
+                        ? t("审核通过后就能看到群里的活动。")
+                        : t("群里的活动只有成员能看到，请先登录。")}
+                  </Empty>
                 </>
               )}
               {sportUi()

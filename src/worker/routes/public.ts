@@ -8,7 +8,7 @@ import type { Env } from "../env";
 import { HttpError, readJson, str } from "../http";
 import { appNames, isStaging, linkBase, siteGlass, siteTheme } from "../site";
 import { boardSettings, leaderboard, onlyBoards } from "../stats";
-import { signedInMember } from "../googleAuth";
+import { memberOnPage, signedInMember } from "../googleAuth";
 import { readAvatar } from "../avatars";
 import { createMember } from "../members";
 import { autoJoinEnabled } from "../joining";
@@ -41,6 +41,8 @@ export async function siteInfo(env: Env) {
     // At the address it had as a website of its own: where the same group is beside Rally, which is
     // the app to add to a home screen (Install.tsx).
     ...(env.GROUP?.oldHost && env.HUB_ORIGIN && { rallyAt: `${new URL(env.HUB_ORIGIN).origin}${groupPath(env)}` }),
+    // One of the groups of a website: joined with an invite code, on the website's own 加群 page.
+    ...(env.GROUP && { joinAt: `${new URL(env.SITE_ORIGIN).origin}/groups/join` }),
     // Since when: why is for those who run it (googleAuth.ts).
     ...(env.GROUP?.suspended && { stopped: true, stoppedAt: env.GROUP.suspended.at }),
     // The group's time zone, where it is not Pacific time: its pages show the clock of the place it plays.
@@ -55,7 +57,21 @@ export async function siteInfo(env: Env) {
 
 publicRoutes.get("/site", async (c) => c.json(await siteInfo(c.env)));
 
+/**
+ * A group's events and boards are for those in it (Ke Li 2026-12-26: 「你必须要加了群，你才能看到活动」):
+ * whoever isn't signed in as a member, or still waits for the review, sees none. Under /g/ nobody
+ * else gets this far (gate.ts); at the address a group had before, its first page is still there to sign in on.
+ * A website of one group alone stays as it was.
+ */
+const outside = async (c: Context<{ Bindings: Env }>) => {
+  if (!c.env.GROUP) return false;
+  const m = await memberOnPage(c);
+  // Nor who left it (退群): they come back, or pay what they owe, and see no events meanwhile.
+  return !m || m.status === "pending" || !!m.left_at;
+};
+
 publicRoutes.get("/home", async (c) => {
+  if (await outside(c)) return c.json<HomeResponse>({ currentEvents: [], pastEvents: [], leaderboard: null });
   // Side by side: each is its own trip to the database.
   const [[current, past], leaderboard] = await Promise.all([
     c.env.DB.batch<EventRow>([
@@ -98,11 +114,13 @@ publicRoutes.get("/avatars/:id", async (c) => {
   return c.body(image, 200, { "Content-Type": "image/jpeg" });
 });
 
+const noEvent = () => new HttpError(404, "event_not_found", "找不到这个活动");
 publicRoutes.get("/events/:code", async (c) => {
+  if (await outside(c)) throw noEvent();
   const e = await c.env.DB.prepare("SELECT * FROM events WHERE code = ? ORDER BY start_at DESC LIMIT 1")
     .bind(c.req.param("code").toUpperCase())
     .first<EventRow>();
-  if (!e) throw new HttpError(404, "event_not_found", "找不到这个活动");
+  if (!e) throw noEvent();
   // Public: the head count only, never who signed up.
   const [summary] = await forViewer(c, [e]);
   return c.json<PublicEvent>(summary!);
@@ -113,7 +131,7 @@ publicRoutes.get("/events/:code/calendar.ics", async (c) => {
   const e = await c.env.DB.prepare("SELECT * FROM events WHERE code = ? ORDER BY start_at DESC LIMIT 1")
     .bind(c.req.param("code").toUpperCase())
     .first<EventRow>();
-  if (!e) throw new HttpError(404, "event_not_found", "找不到这个活动");
+  if (!e || (await outside(c))) throw noEvent();
   const [summary] = await forViewer(c, [e]);
   return c.body(icsFile(calendarEntry(summary!, c.env.SITE_ORIGIN, zoneOf(c.env))), 200, {
     "Content-Type": "text/calendar; charset=utf-8",

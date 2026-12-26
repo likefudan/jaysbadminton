@@ -291,6 +291,8 @@ function Join(props: { me: Home; reload: () => void }) {
       const invite = scannedInvite(text, location.origin);
       if (invite) return take(invite);
       const to = scannedGroup(text, location.origin);
+      // An event's share link is this website's own page, here in the app as in a browser.
+      if (to?.startsWith("/e/")) return location.assign(to);
       const at = /^(\/g\/[^/]+)(\/.*)$/.exec(to ?? "");
       if (at) return enterAppGroup(location.origin + at[1], at[2]);
       // A code from before its group moved to this website: the app's first page knows where it is now.

@@ -55,6 +55,11 @@ const FORM = {
   username: "Kevin",
   password: "kevins-own-password",
 };
+/** Joining with the group's invite code of today, which one of the group gives (routes/groups.ts). */
+async function joins(inviter: typeof kevin, who: typeof kevin, slug: string, form: object) {
+  const { code } = (await inviter(`/api/groups/invite?group=${slug}`)).data;
+  return who("/api/groups/invite/join", { code, ...form });
+}
 let kevin: Awaited<ReturnType<typeof signIn>>;
 let lily: typeof kevin;
 let boss: typeof kevin;
@@ -86,20 +91,8 @@ describe("making a group", () => {
       { slug: "sv-weekend", role: "owner", stopped: false },
     ]);
 
-    // 加群: found by its whole 群号 (or a link to it), by anyone, signed in or not; nothing else finds it.
-    for (const typed of ["sv-weekend", " SV-Weekend ", `${ORIGIN}/g/sv-weekend/e/26-1105`])
-      expect((await kevin(`/api/groups/find?name=${encodeURIComponent(typed)}`)).data, typed).toEqual({
-        slug: "sv-weekend",
-        number: expect.any(Number),
-        name: FORM.name,
-        color: expect.stringMatching(/^#/),
-      });
-    const open = await worker.fetch(new Request(`${ORIGIN}/api/groups/find?name=sv-weekend`), site, {
-      waitUntil: () => {},
-    } as unknown as ExecutionContext);
-    expect([open.status, open.headers.get("Access-Control-Allow-Origin")]).toEqual([200, "*"]);
-    for (const typed of ["", "sv", "sv-week", "sv%", "周末", "nobody"])
-      expect((await kevin(`/api/groups/find?name=${encodeURIComponent(typed)}`)).status, typed).toBe(404);
+    // Nothing finds it by its 群号 (Ke Li 2026-12-26): the old lookup is gone, signed in or not.
+    expect((await kevin("/api/groups/find?name=sv-weekend")).status).toBe(404);
 
     const G = "/g/sv-weekend";
     expect((await kevin(`${G}/api/public/site`)).data).toMatchObject({ title: FORM.name, theme: "court-night" });
@@ -109,7 +102,8 @@ describe("making a group", () => {
       username: "Kevin",
       isOwner: true,
     });
-    expect((await lily(`${G}/api/admin/google/members`)).status).toBe(401);
+    // To who is not in it, the group is not there at all (gate.test.ts).
+    expect((await lily(`${G}/api/admin/google/members`)).status).toBe(404);
     // Their own password works, and goes on working once it has been asked for. What replaces it in a
     // group here is a 安全 PIN (Ke Li 2026-12-24): six digits, which confirm and sign nobody in.
     const change = (current: string, next: string) =>
@@ -127,7 +121,7 @@ describe("making a group", () => {
     const mine = async (who: typeof lily) => (await who("/api/groups")).data.groups;
     expect(await mine(lily)).toEqual([]);
     const join = { username: "Lily", wechatNickname: "Lily", message: "Kevin 的朋友", agreed: true };
-    expect((await lily(`${G}/api/auth/register`, join)).status).toBe(200);
+    expect((await joins(kevin, lily, "sv-weekend", join)).status).toBe(200);
     expect(await mine(lily)).toMatchObject([{ slug: "sv-weekend", role: "member", pending: true }]);
     const members = (await kevin(`${G}/api/admin/google/members`)).data.pending as { id: string; username: string }[];
     const id = members.find((m) => m.username === "Lily")!.id;
@@ -333,7 +327,7 @@ describe("making a group", () => {
     expect(csv.headers.get("Content-Type")).toContain("text/csv");
     expect(await csv.text()).toContain("Kevin");
     expect((await rawGet(`${G}/api/admin/google/export/members.csv`, "raw-lily")).status).toBe(401);
-    expect((await rawGet(`${G}/api/admin/google/export/members.csv`, "")).status).toBe(401);
+    expect((await rawGet(`${G}/api/admin/google/export/members.csv`, "")).status).toBe(404);
     expect((await kevin(`${G}/api/admin/google/sheets`)).status).toBe(403);
     clock.mockRestore();
 
@@ -442,7 +436,7 @@ describe("making a group", () => {
     const made = await nora("/api/groups/create", { ...FORM, name: "周三夜场", slug: "wed-night", username: "Nora" });
     expect(made.status).toBe(200);
     const join = { username: "Lily", wechatNickname: "莉莉", message: "", agreed: true };
-    expect((await lily("/g/wed-night/api/auth/register", join)).status).toBe(200);
+    expect((await joins(nora, lily, "wed-night", join)).status).toBe(200);
     const there = (await objectEnv(site, (await groupBySlug(db, "wed-night"))!.id))!;
     const here = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
     const photo = async (g: typeof here) => {

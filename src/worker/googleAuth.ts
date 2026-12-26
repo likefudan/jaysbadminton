@@ -8,6 +8,7 @@ import { hubSigned } from "./hub";
 import { logins, sessionSub } from "./logins";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import { parse as parseCookie } from "hono/utils/cookie";
 import { type JWTPayload, createRemoteJWKSet, jwtVerify } from "jose";
 import type { Env } from "./env";
 import { now } from "./db";
@@ -22,7 +23,7 @@ const STATE_COOKIE = "jb_google_state";
 const NEXT_COOKIE = "jb_google_next";
 /** Where to land after Google: only this site's own pages, never another host. */
 const safeNext = (v: string | undefined) =>
-  v && /^(\/g\/[a-z0-9-]+)?\/(me|groups(\/[\w-]+){0,3}|admin\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
+  v && /^(\/g\/[a-z0-9-]+)?\/(me|groups(\/[\w-]+){0,3}|admin\/[\w-]+|e\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
 const keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 export const googleEnabled = (env: Env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 const cookieOptions = (c: Ctx) => ({
@@ -142,12 +143,32 @@ async function sessionMemberNow<E extends { Bindings: Env }>(c: Context<E>): Pro
   return { session, member: session ? ((m!.results[0] as MemberRow | undefined) ?? null) : null };
 }
 
+/**
+ * As googleSessionMember, from the request alone: for the Worker's gate (gate.ts), which answers before
+ * any route does. Null when nobody is signed in, or it is nobody of this group.
+ */
+export async function requestMember(request: Request, env: Env): Promise<MemberRow | null> {
+  const raw = parseCookie(request.headers.get("Cookie") ?? "", MEMBER_COOKIE)[MEMBER_COOKIE];
+  if (!raw) return null;
+  const sub = await sessionsDb(env)
+    .prepare("SELECT google_sub FROM member_sessions WHERE id_hash = ? AND expires_at > ?")
+    .bind(await sha256(raw), now())
+    .first<string>("google_sub");
+  return sub ? memberByGoogle(env, sub) : null;
+}
+
 /** The member signed in on this browser: the test site's developer, else the Google account's. */
 async function sessionMember<E extends { Bindings: Env }>(c: Context<E>): Promise<MemberRow | null | "signed_out"> {
   const developer = await developerMember(c);
   if (developer) return developer;
   const { session, member } = await googleSessionMember(c);
   return session ? member : "signed_out";
+}
+
+/** The member signed in on this browser, whatever their standing in the group, else null. */
+export async function memberOnPage<E extends { Bindings: Env }>(c: Context<E>): Promise<MemberRow | null> {
+  const m = await sessionMember(c);
+  return m === "signed_out" ? null : m;
 }
 
 /** The active member signed in on this browser, else null: who may see the members-only 排行榜. */
@@ -572,11 +593,21 @@ googleRoutes.post("/app", async (c) => {
  * that nobody can be signed in as someone else by a link. Whatever is wrong with it, the page opens.
  */
 const ENTER_COOKIE = "__Host-enter";
-googleRoutes.get("/hub", async (c) => {
-  const to = c.req.query("next") ?? "";
-  const next = /^\/(me|groups(\/(apply|create|manage|join|looks|push|events|me))?|admin\/google|e\/[\w-]+)$/.test(to)
+/** The page of a group to open after it: only one of its own. */
+const hubNext = (to: string | undefined) =>
+  to && /^\/(me|groups(\/(apply|create|manage|join|looks|push|events|me))?|admin\/google|e\/[\w-]+)$/.test(to)
     ? to
     : "/me";
+/**
+ * The same address under a 群号 that is no group's: it opens the page as a group's does (above), so
+ * that this address tells nobody which 群号 are taken (gate.ts). That page then says there is none.
+ */
+export function hubOfNoGroup(c: Context<{ Bindings: Env }>, slug: string) {
+  deleteCookie(c, ENTER_COOKIE, { path: "/", secure: true });
+  return c.redirect(`/g/${slug}${hubNext(c.req.query("next"))}`);
+}
+googleRoutes.get("/hub", async (c) => {
+  const next = hubNext(c.req.query("next"));
   const open = () => c.redirect(basePath(c.env) + next);
   const number = getCookie(c, ENTER_COOKIE);
   deleteCookie(c, ENTER_COOKIE, { path: "/", secure: true });
@@ -649,6 +680,9 @@ export async function registerMember(env: Env, session: SessionRow, body: Record
 googleRoutes.post("/register", async (c) => {
   const session = await googleSession(c);
   if (!session) throw loginRequired();
+  // A group among the others is joined with an invite code or an event's share link, which is how its
+  // members decide who hears of it (routes/groups.ts): the group's address alone lets nobody in.
+  if (c.env.GROUP) throw new HttpError(403, "invite_required", "加入这个群需要邀请码，请向群里的朋友要一个");
   return c.json(await registerMember(c.env, session, await readJson(c.req.raw)));
 });
 googleRoutes.post("/link", async (c) => {

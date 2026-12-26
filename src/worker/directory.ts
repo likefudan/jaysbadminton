@@ -529,13 +529,6 @@ export async function approveAndPlace(
   }
 }
 
-/** What someone typed to join a group, as its 群号: a link to the group will do too. Null: not one. */
-export function typedSlug(typed: string): string | null {
-  const text = typed.trim().toLowerCase();
-  const slug = /\/g\/([a-z0-9-]+)/.exec(text)?.[1] ?? text;
-  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length <= 40 ? slug : null;
-}
-
 export const groupBySlug = (db: D1Database, slug: string) =>
   db.prepare("SELECT * FROM groups WHERE slug = ?").bind(slug).first<Group>();
 

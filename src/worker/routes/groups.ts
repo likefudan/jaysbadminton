@@ -36,8 +36,6 @@ import {
   runs,
   within,
   slugProblem,
-  groupBySlug,
-  typedSlug,
   suspendGroup,
   withdraw,
 } from "../directory";
@@ -342,20 +340,6 @@ groupRoutes.get("/look.css", async (c) => {
   if (!css?.ok) throw new HttpError(404, "not_found", "找不到这个地址");
   return new Response(css.body, {
     headers: { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=300" },
-  });
-});
-
-/**
- * 加群: the group with this 群号, for anyone, signed in or not (the app asks before it signs in there).
- * No more than the group's own first page tells. Groups can't be listed or searched: only the whole 群号 finds one.
- */
-groupRoutes.get("/find", async (c) => {
-  const slug = typedSlug(c.req.query("name") ?? "");
-  const group = slug ? await groupBySlug(directory(c.env), slug) : null;
-  if (!group || group.suspended_at) throw new HttpError(404, "not_found", "没有找到这个群，请检查群号");
-  return c.json({ slug: group.slug, number: group.number, name: group.name, color: groupColor(group) }, 200, {
-    "Access-Control-Allow-Origin": "*",
-    "Cache-Control": "no-store",
   });
 });
 
@@ -747,6 +731,7 @@ groupRoutes.post("/account/delete", async (c) => {
   return c.json({ ok: true });
 });
 
+const ADDRESS_CHECKS_PER_HOUR = 60;
 /** Whether an address can be had, as it is typed: what is wrong with it, or null. One's own that waits is theirs. */
 groupRoutes.get("/address", async (c) => {
   const { db, account } = await who(c);
@@ -755,8 +740,22 @@ groupRoutes.get("/address", async (c) => {
     .prepare("SELECT id FROM applications WHERE account_id = ? AND status = 'pending'")
     .bind(account.id)
     .first<number>("id");
-  const problem = slugProblem(slug) ?? ((await slugFree(db, slug, mine)) ? null : "这个群号已经有人用了，请换一个");
-  return c.json({ problem });
+  const wrong = slugProblem(slug);
+  if (wrong) return c.json({ problem: wrong });
+  // Whether a 群号 is taken says that a group is there: asked often enough for a form being filled in,
+  // not for going through 群号 one after another.
+  const at = new Date();
+  const asked = await db
+    .prepare("SELECT COUNT(*) AS n FROM address_checks WHERE account_id = ? AND at > ?")
+    .bind(account.id, new Date(at.getTime() - 3600_000).toISOString())
+    .first<number>("n");
+  if ((asked ?? 0) >= ADDRESS_CHECKS_PER_HOUR)
+    throw new HttpError(429, "address_checks", "试的次数太多了，请一小时后再试");
+  await db
+    .prepare("INSERT INTO address_checks (account_id, at) VALUES (?, ?)")
+    .bind(account.id, at.toISOString())
+    .run();
+  return c.json({ problem: (await slugFree(db, slug, mine)) ? null : "这个群号已经有人用了，请换一个" });
 });
 
 groupRoutes.post("/create", async (c) => {

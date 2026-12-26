@@ -6,9 +6,10 @@ import { Home } from "./pages/Home";
 import { Member, MemberProfilePage } from "./pages/Member";
 import { Account, AccountBoards, AccountProfile } from "./pages/Account";
 import { NotFound } from "./pages/NotFound";
+import { NoGroup } from "./pages/NoGroup";
 import { Stopped } from "./pages/Stopped";
 import { Card, Page } from "./components";
-import { syncLook, useSiteTitle, useStopped } from "./site";
+import { syncLook, useNoGroup, useSiteTitle, useStopped } from "./site";
 import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
 import { noZoomInApp } from "./noZoom";
@@ -113,7 +114,9 @@ function RouterHandle() {
 }
 
 function Pages() {
+  const none = useNoGroup();
   if (useStopped()) return <Stopped />;
+  if (none) return <NoGroup />;
   return (
     <Router>
       <Route path="/" component={Home} />

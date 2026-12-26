@@ -1,5 +1,5 @@
 import { go, ownKey } from "../base";
-import { useAutoJoin, useSiteTitle, useStaging } from "../site";
+import { joinPage, useAutoJoin, useSiteTitle, useStaging } from "../site";
 import { DeveloperLogin } from "../DeveloperTools";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
@@ -233,8 +233,10 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
         setNickname((v) => v || p.wechat || "");
       });
   }, []);
+  const invited = joinPage();
   async function submit(e: Event) {
     e.preventDefault();
+    if (!linkExisting && invited) return;
     const result = await run(async () => {
       if (linkExisting) {
         let token = oldLink.trim();
@@ -275,6 +277,14 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
                 hint={t("填写你原来使用的 /m/ 开头的成员页面链接。")}
               />
             </>
+          ) : invited ? (
+            // One of a website's groups: joined with an invite code, on the website's own 加群 page.
+            <>
+              <p>{t("加入这个群需要邀请码或二维码，请向群里的朋友要一个。")}</p>
+              <a class="button block" href={invited} rel="external">
+                {t("用邀请码加群")}
+              </a>
+            </>
           ) : (
             <>
               <ApplicationFields
@@ -295,9 +305,11 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
               {error}
             </p>
           )}
-          <button type="submit" class="button block" disabled={busy}>
-            {busy ? t("保存中…") : linkExisting ? t("确认绑定，进入我的活动") : t("提交入群申请")}
-          </button>
+          {(linkExisting || !invited) && (
+            <button type="submit" class="button block" disabled={busy}>
+              {busy ? t("保存中…") : linkExisting ? t("确认绑定，进入我的活动") : t("提交入群申请")}
+            </button>
+          )}
           <button
             class="button secondary block"
             type="button"

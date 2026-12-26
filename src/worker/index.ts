@@ -22,7 +22,8 @@ import { adminRoutes } from "./routes/admin";
 import { groupRoutes } from "./routes/groups";
 import { memberRoutes } from "./routes/member";
 import { publicRoutes } from "./routes/public";
-import { googleRoutes, googleSessionMember } from "./googleAuth";
+import { gated } from "./gate";
+import { googleRoutes, googleSessionMember, hubOfNoGroup } from "./googleAuth";
 import { diagnoseOversizedEmail } from "./paymentDiagnostics";
 import { sendReleaseNotices } from "./releaseNotice";
 import { saveUpload } from "./calories";
@@ -184,7 +185,7 @@ app.get("/robots.txt", (c) =>
     isStaging(c.env)
       ? "User-agent: *\nDisallow: /\n"
       : c.env.DIRECTORY && besideHub(c.env)
-        ? "User-agent: *\nDisallow: /api/\nDisallow: /groups\nDisallow: /j/\nDisallow: /e/\nDisallow: /g/*/m/\nDisallow: /g/*/admin\nDisallow: /g/*/api/\n"
+        ? "User-agent: *\nDisallow: /api/\nDisallow: /groups\nDisallow: /j/\nDisallow: /e/\nDisallow: /g/\n"
         : "User-agent: *\nDisallow: /m/\nDisallow: /admin\nDisallow: /api/\n",
   ),
 );
@@ -280,9 +281,16 @@ app.get("/e/:code", async (c) => {
   askWhoEarly(c);
   return withBoot(
     c,
-    await sharePage(c.env, c.req.raw, c.env.GROUP?.suspended ? null : await eventMeta(c.env, c.req.param("code"))),
+    // A group's event tells nothing to who isn't signed in, as a link preview never is: what goes
+    // outside the group is the event's share link (above).
+    await sharePage(c.env, c.req.raw, c.env.GROUP ? null : await eventMeta(c.env, c.req.param("code"))),
   );
 });
+
+// 总入口 → a group, under a 群号 that is no group's (a group's own is googleAuth.ts's /hub).
+app.get("/g/:slug{[a-z0-9-]{1,40}}/api/auth/hub", (c) =>
+  c.env.GROUP || !c.env.DIRECTORY ? c.notFound() : hubOfNoGroup(c, c.req.param("slug")),
+);
 
 app.route("/api/developer", developerRoutes);
 app.route("/api/public", publicRoutes);
@@ -335,7 +343,13 @@ export default {
         return Response.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
       return app.fetch(request, env, ctx);
     }
-    const res = await app.fetch(group.request, group.env, ctx);
+    // Only for those inside the group; to anyone else the address is one of no group (gate.ts). Asked
+    // again without its body, which the group's code may have read: an address of no group reads none.
+    const res = await gated(
+      group,
+      async () => app.fetch(group.request, group.env, ctx),
+      async () => app.fetch(new Request(request.url, { method: request.method, headers: request.headers }), env, ctx),
+    );
     if (request.method !== "GET" && request.method !== "HEAD" && res.ok)
       ctx.waitUntil(noteGroup(env, group.env).catch((err) => console.error("noting a group's members failed:", err)));
     return res;
