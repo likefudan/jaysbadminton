@@ -30,7 +30,11 @@ export function SportBoards() {
   );
 }
 
-function Race(props: { board: Leaderboard; me: string | null }) {
+/**
+ * `settings`: where 我的上榜设置 leads when not this group's own page (Rally's 排行榜, pages/rally/boards.tsx),
+ * with `away` for a page the browser loads afresh.
+ */
+export function Race(props: { board: Leaderboard; me: string | null; settings?: string; away?: boolean }) {
   const keys = props.board.boards;
   const [tab, setTab] = useState<BoardKey>(keys[0]!);
   const [period, setPeriod] = useState<Period>("month");
@@ -116,7 +120,9 @@ function Race(props: { board: Leaderboard; me: string | null }) {
         {key === "progress" && period === "month" ? t("比上个月同期多来了几次") : t(BOARDS[key].desc)}
       </p>
       <p class="sp-race-mine">
-        <a href="/me/profile?boards">{t("我的上榜设置 ›")}</a>
+        <a href={props.settings ?? "/me/profile?boards"} rel={props.away ? "external" : undefined}>
+          {t("我的上榜设置 ›")}
+        </a>
       </p>
     </div>
   );

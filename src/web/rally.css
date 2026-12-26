@@ -1240,3 +1240,31 @@ button.rs-row {
   text-align: left;
   cursor: pointer;
 }
+
+/* 排行榜's menu of one's groups (pages/rally/boards.tsx): the pill and menu a group's name has, over the board. */
+.rb-pick {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 12px;
+}
+.rb-pick .sp-group i {
+  background: var(--g);
+}
+.rb-pick .sp-pill:disabled {
+  opacity: 1;
+}
+.rb-pick .group-menu {
+  top: calc(100% + 8px);
+  left: 0;
+}
+.rb-pick .group-menu-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rb-pick .group-menu-row.on {
+  background: var(--acc-soft);
+}

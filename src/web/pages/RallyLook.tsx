@@ -1,11 +1,11 @@
 import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { useEffect } from "preact/hooks";
-import { GROUPS_ICON, ICONS, TabBar, type TabItem } from "../AppTabs";
+import { GROUPS_ICON, ICONS, TabBar, type TabItem, tabLabel } from "../AppTabs";
 import { TopBar } from "../components";
 import { CourtMark } from "../CourtMark";
 import type { Loaded } from "../hooks";
-import { chosenLang, isLang, setLang, t, tm } from "../lang";
+import { chosenLang, isLang, setLang, t, tk, tm } from "../lang";
 import { LangSwitch } from "../LangSwitch";
 import { useStaging } from "../site";
 import { sportUi } from "../sport";
@@ -29,12 +29,18 @@ let followed = false;
 
 /** The tab bar's: which tab this page is under, and what the others are for this person. */
 export interface TabsAt {
-  on: "groups" | "events" | "me" | "manage";
+  on: "groups" | "events" | "boards" | "me" | "manage";
   /** How much waits for them in 管理; null without that tab. */
   waiting: number | null;
 }
 /** Where Rally's tabs are: pages of this web app, so a tap switches without loading a page. */
-export const RALLY = { groups: "/groups", events: "/groups/events", me: "/groups/me", manage: "/groups/manage" };
+export const RALLY = {
+  groups: "/groups",
+  events: "/groups/events",
+  boards: "/groups/boards",
+  me: "/groups/me",
+  manage: "/groups/manage",
+};
 /** Rally's tabs, in the bar a group's tabs are in (AppTabs.tsx). */
 function Tabs({ on, waiting }: TabsAt) {
   const item = (key: TabsAt["on"], label: string, icon: ComponentChildren, count = 0): TabItem => ({
@@ -48,6 +54,8 @@ function Tabs({ on, waiting }: TabsAt) {
   const items = [
     item("groups", t("群组"), GROUPS_ICON),
     item("events", t("活动"), ICONS.events),
+    // 排行榜 is a tab of Rally's own (Ke Li 2026-12-26): one bar for everyone, whichever group is looked at.
+    item("boards", tabLabel("boards", tk("排行榜")), ICONS.boards),
     item("me", t("我的"), ICONS.me),
     ...(waiting === null ? [] : [item("manage", t("管理"), ICONS.manage, waiting)]),
   ];
