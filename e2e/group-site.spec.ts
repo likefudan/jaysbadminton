@@ -480,3 +480,35 @@ test("a group's 管理 ends with the other groups its admin runs and, with a rol
   await expect(page.getByText("全站管理")).toHaveCount(0);
   await expect(page.getByText("我管理的其他群")).toHaveCount(0);
 });
+
+// A stopped group (src/web/pages/Stopped.tsx): every address of it says so and nothing else. The reason
+// and the way to take the data along are for its Owner alone.
+test("a stopped group shows only that it is stopped; its Owner also sees why and can export", async ({ page }) => {
+  await serve(page, true, { role: "owner", stopReason: "长期没有活动" });
+  const site = { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest", stopped: true, rally: true };
+  await page.route(`**${G}/api/public/site`, (r) =>
+    r.fulfill({ json: { ...site, stoppedAt: "2026-12-01T20:00:00Z" } }),
+  );
+  await page.goto(`${G}/me`);
+  const card = page.locator(".card", { hasText: "这个群已经停用" });
+  await expect(card).toContainText("网站在 12/1 停用了这个群");
+  await expect(card).toContainText("2027年3月1日 之后这个群的资料会被永久删除");
+  await expect(card).toContainText("原因：长期没有活动");
+  await expect(card.locator(".downloads a").first()).toHaveAttribute("href", `${G}/api/admin/google/export/events.csv`);
+  await expect(card.getByRole("link", { name: "回到群组" })).toHaveAttribute("href", "http://localhost:8788/");
+  await expect(page.locator(".card")).toHaveCount(1);
+});
+
+test("a stopped group tells a member neither the reason nor offers the export", async ({ page }) => {
+  await serve(page, true, { role: "member" });
+  await page.route(`**${G}/api/public/site`, (r) =>
+    r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest", stopped: true, groups: true } }),
+  );
+  await page.goto(`${G}/`);
+  const card = page.locator(".card", { hasText: "这个群已经停用" });
+  await expect(card).toContainText("网站停用了这个群，暂时打不开");
+  await expect(card).toContainText("想知道原因，请问群主");
+  await expect(card).not.toContainText("原因：");
+  await expect(card.locator(".downloads")).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "回到群组" })).toHaveAttribute("href", "http://localhost:8788/groups");
+});

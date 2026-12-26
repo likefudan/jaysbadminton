@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { afterPanels } from "./Panel";
 
 /**
  * Where one is on the 管理页, kept in the address (Ke Li 2026-11-11, thread "统一管理页返回跳转"):
@@ -75,6 +76,10 @@ function onPop() {
 
 /** One level down: a new history entry, at the top of the new page. */
 export function goDown(loc: AdminLoc) {
+  afterPanels(() => goDownNow(loc));
+}
+
+function goDownNow(loc: AdminLoc) {
   if (href(loc) === href(current)) return; // a double tap
   // Where this page was scrolled to, for coming back.
   history.replaceState({ ...(history.state ?? {}), adminScroll: window.scrollY }, "");
@@ -87,12 +92,15 @@ export function goDown(loc: AdminLoc) {
  * back closes it instead of walking through every one looked at.
  */
 export function goSide(loc: AdminLoc) {
-  if (depth() === 1) goReplace(loc);
-  else goDown(loc);
+  afterPanels(() => (depth() === 1 ? goReplaceNow(loc) : goDownNow(loc)));
 }
 
 /** One level up, to `parent`: back through history when we came down that way, else in place. */
 export function goUp(parent: AdminLoc) {
+  afterPanels(() => goUpNow(parent));
+}
+
+function goUpNow(parent: AdminLoc) {
   if (depth() > 0) history.back();
   else {
     history.replaceState({ adminDepth: 0 }, "", href(parent));
@@ -102,12 +110,20 @@ export function goUp(parent: AdminLoc) {
 
 /** In place of this page, e.g. 新建活动 becoming the new event's page. */
 export function goReplace(loc: AdminLoc) {
+  afterPanels(() => goReplaceNow(loc));
+}
+
+function goReplaceNow(loc: AdminLoc) {
   history.replaceState({ adminDepth: depth() }, "", href(loc));
   set(loc, 0);
 }
 
 /** A tab's first page: back to the bottom of what we came down through, then that tab in its place. */
 export function goRoot(loc: AdminLoc) {
+  afterPanels(() => goRootNow(loc));
+}
+
+function goRootNow(loc: AdminLoc) {
   const d = depth();
   if (d > 0) {
     landing = loc;

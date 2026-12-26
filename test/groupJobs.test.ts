@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { DeadlineAlarm } from "../src/worker/deadlines";
 import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
 import { withStore } from "../src/worker/groupDb";
@@ -26,6 +27,31 @@ const overdue = (of: Env) => {
     .run();
 };
 const status = (of: Env) => of.DB.prepare("SELECT status FROM events").first<string>("status");
+
+// The jobs run by themselves, in alarms nobody here awaits. One still running when this file ends
+// (a group with an event going leaves no sign of having finished) was cut off in the middle, and
+// Vitest then failed the whole run with "Closing rpc while "resolve" was pending", every test green.
+// So the file counts the jobs that started and waits for every alarm to end before it does.
+const alarm = DeadlineAlarm.prototype.alarm;
+let jobs = 0;
+const running = new Set<Promise<void>>();
+DeadlineAlarm.prototype.alarm = function (this: DeadlineAlarm) {
+  const run = (async () => {
+    if (await this.ctx.storage.get("jobs")) jobs++; // the others are events' own alarms, which the jobs aim
+    await alarm.call(this);
+  })().finally(() => running.delete(run));
+  running.add(run);
+  return run;
+};
+afterAll(async () => {
+  // Two groups' jobs in the first test, three in the last; then nothing running, twice in a row, as a
+  // job's last step can set off an event's alarm.
+  const quiet = () => expect([jobs, running.size]).toEqual([5, 0]);
+  await vi.waitFor(quiet, { timeout: 8000, interval: 20 });
+  await new Promise((r) => setTimeout(r, 100));
+  await vi.waitFor(quiet, { timeout: 1000, interval: 20 });
+  DeadlineAlarm.prototype.alarm = alarm;
+});
 
 beforeAll(async () => {
   await db.batch(["applications", "memberships", "groups", "accounts"].map((t) => db.prepare(`DELETE FROM ${t}`)));
