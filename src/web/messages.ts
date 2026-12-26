@@ -1497,6 +1497,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "輸入地址或球館名，會自動聯想",
     en: "Type an address or venue name for suggestions",
   },
+  "输入球馆名，会自动联想": { tw: "輸入球館名，會自動聯想", en: "Type a venue name for suggestions" },
   开发者登录: { tw: "開發者登入", en: "Developer sign-in" },
   "用测试环境的群主密码登录，快速切换群主和普通测试成员界面。": {
     tw: "用測試環境的群主密碼登入，快速切換群主和普通測試成員介面。",

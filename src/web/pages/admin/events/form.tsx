@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { QUEUE_DEFAULT_ROUND_MIN, QUEUE_ROUND_MAX, QUEUE_ROUND_MIN } from "../../../../shared/courtQueue";
-import { AddressInput } from "../../../AddressInput";
+import { AddressInput, VenueInput } from "../../../AddressInput";
 import type { EventDefaults, EventDetail, Venue } from "../../../../shared/types";
 import { api } from "../../../api";
 import { Card, Field, Load, useAction } from "../../../components";
@@ -28,20 +28,20 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
   const [date, setDate] = useState("");
   const [startTime, setStart] = useState(d.startTime);
   const [endTime, setEnd] = useState(d.endTime);
-  const [location, setLocation] = useState(d.location);
-  const [address, setAddress] = useState(d.address);
+  // 场馆 and 地址 start empty (Ke Li 2026-12-25): a remembered venue is one tap on its chip, and
+  // a new one needs nothing cleared first.
+  const [location, setLocation] = useState("");
+  const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [days, setDays] = useState(d.deadlineDays);
   const [hours, setHours] = useState(d.deadlineHours);
   const [deadlineOn, setDeadlineOn] = useState(d.deadlineOn);
   const [joinSelf, setJoinSelf] = useState(true);
   const [title, setTitle] = useState("");
-  // 排队系统 and 无需收款 go with the venue: the remembered venue brings its settings along.
-  const lastVenue = d.locations.find((v) => v.name === d.location);
-  const lastQueue = lastVenue?.queueRoundMin ?? null;
-  const [queueOn, setQueueOn] = useState(lastQueue !== null);
-  const [roundMin, setRoundMin] = useState(String(lastQueue ?? QUEUE_DEFAULT_ROUND_MIN));
-  const [noFee, setNoFee] = useState(lastVenue?.noFee ?? false);
+  // 排队系统 and 无需收款 go with the venue: picking a remembered venue brings its settings along.
+  const [queueOn, setQueueOn] = useState(false);
+  const [roundMin, setRoundMin] = useState(String(QUEUE_DEFAULT_ROUND_MIN));
+  const [noFee, setNoFee] = useState(false);
   const { busy, error, run } = useAction();
   const knownVenue = (v: Venue) => {
     setQueueOn(v.queueRoundMin !== null);
@@ -402,9 +402,10 @@ export function VenueFields(props: {
           </div>
         </div>
       )}
-      <Field
-        label={t("场馆")}
+      <VenueInput
+        base={props.base}
         value={props.venue}
+        onAddress={props.onAddress}
         onInput={(v) => {
           props.onVenue(v);
           const known = props.venues.find((x) => x.name === v.trim());
