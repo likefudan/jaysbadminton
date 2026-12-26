@@ -10,6 +10,7 @@ import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
 import { groupNo } from "../../shared/groupNumber";
 import { spentOn } from "../../shared/figures";
+import { isGroupColor } from "../../shared/groupColors";
 import { isTheme, type ThemeId } from "../../shared/themes";
 import { aiChoicesIn, aiMenu } from "../ai";
 import {
@@ -24,6 +25,7 @@ import {
   decide,
   directory,
   groupsOf,
+  pickGroupColor,
   lastApplication,
   removeReviewer,
   type Group,
@@ -449,6 +451,19 @@ groupRoutes.post("/look", async (c) => {
 });
 
 /**
+ * One's own colour for a group of theirs (Ke Li 2026-12-26), as 群组, 活动 and the menu of groups show
+ * it; `color: null` is back to the colour in turn.
+ */
+groupRoutes.post("/color", async (c) => {
+  const { db, account } = await who(c);
+  const body = await readJson(c.req.raw);
+  if (body.color !== null && !isGroupColor(body.color)) throw badRequest("没有这个颜色");
+  if (!(await pickGroupColor(db, account.id, str(body.slug), body.color)))
+    throw new HttpError(404, "not_found", "你不在这个群里");
+  return c.json({ ok: true });
+});
+
+/**
  * 我的群 and 活动 (src/web/pages/RallyHome.tsx): each group of theirs on this website, as the group
  * itself knows them. Every group is on this website, so the page asks here, beside Rally too.
  */
@@ -483,7 +498,7 @@ groupRoutes.get("/", async (c) => {
       slug: g.slug,
       number: g.number,
       name: g.name,
-      color: groupColor(g),
+      color: g.mine,
       next: inShort(g).next,
       role: g.role,
       pending: !!g.pending,

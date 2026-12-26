@@ -666,7 +666,8 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "This group has been stopped. Contact the site's maintainer with any questions.",
   },
   找不到这个群: { tw: "找不到這個群", en: "No such group" },
-  请选择群的颜色: { tw: "請選擇群的顏色", en: "Choose the group's colour" },
+  没有这个颜色: { tw: "沒有這個顏色", en: "No such colour" },
+  你不在这个群里: { tw: "你不在這個群裡", en: "You are not in this group" },
   要先申请并通过审核才能建群: {
     tw: "要先申請並通過審核才能建群",
     en: "You need an approved application before starting a group",

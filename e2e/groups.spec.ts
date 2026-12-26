@@ -124,7 +124,7 @@ test("someone applies once, with all the group needs, and sees it waiting with i
   );
   await page.route("**/api/groups/apply", (r) => {
     state.sent = r.request().postDataJSON();
-    state.application = { ...application, groupSlug: "sv-weekend", theme: "minimal-forest", approval: true };
+    state.application = { ...application, groupSlug: "sv-weekend", approval: true };
     return r.fulfill({ json: state.application });
   });
   await page.goto("/groups");
@@ -140,7 +140,8 @@ test("someone applies once, with all the group needs, and sees it waiting with i
   await expect(page.getByText("这个群号已经有人用了")).toBeVisible();
   await page.getByLabel("群号").fill("SV-weekend");
   await expect(page.getByText(/\/g\/sv-weekend，/)).toBeVisible();
-  await page.getByRole("button", { name: "森林绿" }).click();
+  // No colour is asked for (Ke Li 2026-12-26): a group starts in the app's coral.
+  await expect(page.getByText("群的颜色")).toHaveCount(0);
   await page.getByLabel("你在群里的名字").fill("Kevin");
   await page.getByLabel("在哪里打球").fill(application.place);
   // The time zone starts as this device's, named in the reader's language; any other can be picked.
@@ -167,7 +168,6 @@ test("someone applies once, with all the group needs, and sees it waiting with i
   expect(state.sent).toMatchObject({
     groupName: application.groupName,
     slug: "sv-weekend",
-    theme: "minimal-forest",
     approval: true,
     username: "Kevin",
     size: "10-30",
@@ -307,7 +307,6 @@ test("an approved applicant from before makes the group in two steps and gets it
   await expect(page.getByRole("button", { name: "下一步" })).toBeDisabled();
   await page.getByLabel("群号").fill("SV-weekend");
   await expect(page.getByText("/g/sv-weekend，")).toBeVisible();
-  await page.getByRole("button", { name: "森林绿" }).click();
   await page.getByRole("button", { name: "下一步" }).click();
 
   await page.getByLabel("你在群里的名字").fill("Kevin");
@@ -320,7 +319,8 @@ test("an approved applicant from before makes the group in two steps and gets it
   await expect(page.getByRole("heading", { name: `${application.groupName} 建好了` })).toBeVisible();
   await expect(page.locator("code.link")).toHaveText(/\/g\/sv-weekend$/);
   await expect(page.getByRole("link", { name: "进入我的群" })).toHaveAttribute("href", "/g/sv-weekend/me");
-  expect(sent).toMatchObject({ slug: "sv-weekend", theme: "minimal-forest", approval: true, username: "Kevin" });
+  expect(sent).toMatchObject({ slug: "sv-weekend", approval: true, username: "Kevin" });
+  expect(sent).not.toHaveProperty("theme");
 });
 
 test("the super admin finds a group, stops it with a reason, and opens it again", async ({ page }) => {
@@ -742,6 +742,24 @@ test("外观 chosen on Rally's page is the look of 管理 and of every group", a
   await expect(page.locator("header.topbar .brand-name")).toHaveText("Rally约球");
   await expect(page.locator("nav.app-tabs a")).toHaveText(["群组", "活动", "我的", "管理"]);
   await expect(page.locator("html")).toHaveAttribute("data-accent", "ocean");
+});
+
+test("我的 › 群的颜色: one's own colour for a group shows at once and is kept with the account", async ({ page }) => {
+  await serve(page, null, true);
+  let sent: unknown;
+  await page.route("**/api/groups/color", (r) => {
+    sent = r.request().postDataJSON();
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/groups/me");
+  await page.getByRole("button", { name: /群的颜色/ }).click();
+  const panel = page.getByRole("dialog", { name: "群的颜色" });
+  // The colour it has now is the one marked.
+  await expect(panel.getByRole("button", { name: "海蓝" })).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("button", { name: "玫瑰粉" }).click();
+  await expect(panel.getByRole("button", { name: "玫瑰粉" })).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.locator(".rs-face")).toHaveCSS("background-color", "rgb(210, 126, 158)");
+  expect(sent).toEqual({ slug: "jay", color: "rose" });
 });
 
 test("推送通知 under Rally's 我的: on for every group at once, then off for one of them", async ({ page }) => {

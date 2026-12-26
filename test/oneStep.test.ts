@@ -47,7 +47,7 @@ async function signIn(name: string) {
 const FORM = {
   groupName: "Sunnyvale 周末羽毛球",
   slug: "one-step",
-  theme: "minimal-forest",
+  theme: "minimal-coral",
   approval: false,
   username: "Kevin",
   place: "Sunnyvale",
@@ -81,10 +81,10 @@ describe("a group from one application", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("asks for everything at once and holds the 群号 while it waits", async () => {
-    for (const wrong of [{ slug: "x" }, { slug: "" }, { theme: "x" }, { username: "" }, { groupName: " " }])
+    for (const wrong of [{ slug: "x" }, { slug: "" }, { username: "" }, { groupName: " " }])
       expect((await kevin("/api/groups/apply", { ...FORM, ...wrong })).status, JSON.stringify(wrong)).toBe(400);
     const sent = (await kevin("/api/groups/apply", FORM)).data;
-    expect(sent).toMatchObject({ status: "pending", groupSlug: "one-step", theme: "minimal-forest", approval: false });
+    expect(sent).toMatchObject({ status: "pending", groupSlug: "one-step", theme: "minimal-coral", approval: false });
     expect(mails.at(-1)!.text).toContain("群号：one-step");
     // Which 群主条款 they agreed to stays with the application.
     expect(
@@ -150,7 +150,7 @@ describe("a group from one application", () => {
     expect(mine.application.made).toEqual({ slug: "one-step", number: done.number, name: FORM.groupName });
     expect((await kevin(`${G}/api/public/site`)).data).toMatchObject({
       title: FORM.groupName,
-      theme: "minimal-forest",
+      theme: "minimal-coral",
     });
     expect((await kevin(`${G}/api/auth/session`)).data).toMatchObject({ hasMember: true, role: "owner", pin: "none" });
     expect((await kevin(`${A}/members`)).data.active[0]).toMatchObject({ username: "Kevin", isOwner: true });
@@ -256,7 +256,7 @@ describe("a group from one application", () => {
     expect((await kevin(`${A}/members`)).data.active).toMatchObject([{ username: "Kevin", isOwner: true }]);
     expect((await kevin(`${G}/api/public/site`)).data).toMatchObject({
       title: "南湾周末羽毛球",
-      theme: "minimal-forest",
+      theme: "minimal-coral",
     });
     expect((await kevin(`${G}/api/public/admin-setup`)).data).toEqual({ needed: false });
     // The next to join is numbered after the Owner, not over them (and waits: the settings are the first ones again).

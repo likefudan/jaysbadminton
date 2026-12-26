@@ -4,7 +4,11 @@ import { api } from "../api";
 import { AppearanceChoices } from "../Appearance";
 import { groupNo } from "../../shared/groupNumber";
 import { checkPassword } from "../../shared/rules";
-import { DEFAULT_THEME, THEMES, type ThemeId } from "../../shared/themes";
+import { DEFAULT_THEME, themeById } from "../../shared/themes";
+
+// No colour is asked for (Ke Li 2026-12-26): a group starts in the app's own coral, and everyone
+// gives their groups colours of their own in 我的.
+const swatch = themeById(DEFAULT_THEME).swatch;
 import { Field, LinkCard, useAction } from "../components";
 import { ask } from "../ask";
 import { go } from "../base";
@@ -245,7 +249,6 @@ function Apply(props: { me: Home; onDone: () => void }) {
   const [typed, setTyped] = useState(was?.groupSlug ?? "");
   const [own, setOwn] = useState(!!was?.groupSlug);
   const slug = own ? typed : addressFrom(groupName);
-  const [theme, setTheme] = useState<ThemeId>(THEMES.find((x) => x.id === was?.theme)?.id ?? DEFAULT_THEME);
   const [approval, setApproval] = useState(was?.approval ?? true);
   const [username, setUsername] = useState(was?.username ?? "");
   const [place, setPlace] = useState(was?.place ?? "");
@@ -259,7 +262,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
   const { busy, error, run } = useAction();
   async function submit(e: Event) {
     e.preventDefault();
-    const form = { groupName, slug, theme, approval, username, place, size, intro, timeZone, agreed };
+    const form = { groupName, slug, approval, username, place, size, intro, timeZone, agreed };
     if (await run(() => api("/api/groups/apply", waits ? { ...form, replace: true } : form))) props.onDone();
   }
   async function takeBack() {
@@ -268,7 +271,6 @@ function Apply(props: { me: Home; onDone: () => void }) {
   }
   // Refused twice of late: not before this moment (what waits can still be changed).
   const later = !waits && props.me.applyAfter ? props.me.applyAfter : null;
-  const swatch = THEMES.find((x) => x.id === theme)!.swatch;
   return (
     <Screen title={t("申请创建群")} back={backFrom(props.me)} tabs={tabsOf(props.me, "me")}>
       {waits ? (
@@ -303,23 +305,6 @@ function Apply(props: { me: Home; onDone: () => void }) {
             error={slug ? problem : null}
             verbatim
           />
-          <div class="field">
-            <span>{t("群的颜色")}</span>
-            <div class="group-colours">
-              {THEMES.map((x) => (
-                <button
-                  type="button"
-                  key={x.id}
-                  title={t(x.name)}
-                  aria-label={t(x.name)}
-                  aria-pressed={x.id === theme}
-                  class={x.id === theme ? "swatch on" : "swatch"}
-                  style={{ background: `linear-gradient(135deg, ${x.swatch[0]}, ${x.swatch[1]})` }}
-                  onClick={() => setTheme(x.id)}
-                />
-              ))}
-            </div>
-          </div>
         </div>
         <div class="group-preview" style={{ background: `linear-gradient(135deg, ${swatch[0]}, ${swatch[1]})` }}>
           <i aria-hidden="true">{[...groupName.trim()][0] ?? ""}</i>
@@ -470,7 +455,6 @@ function Create(props: { me: Home }) {
   const [step, setStep] = useState(1);
   const [name, setName] = useState(a?.groupName ?? "");
   const [slug, setSlug] = useState(addressFrom(a?.groupName ?? ""));
-  const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME);
   const [approval, setApproval] = useState(true);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -509,7 +493,6 @@ function Create(props: { me: Home }) {
       api<{ slug: string; name: string; number?: number }>("/api/groups/create", {
         name,
         slug,
-        theme,
         approval,
         username,
         password,
@@ -519,7 +502,6 @@ function Create(props: { me: Home }) {
     setMade(group);
     window.scrollTo(0, 0);
   }
-  const swatch = THEMES.find((x) => x.id === theme)!.swatch;
   return (
     <Screen
       title={step === 1 ? t("你的群") : t("怎么入群")}
@@ -546,23 +528,6 @@ function Create(props: { me: Home }) {
                 error={slug ? problem : null}
                 verbatim
               />
-              <div class="field">
-                <span>{t("群的颜色")}</span>
-                <div class="group-colours">
-                  {THEMES.map((x) => (
-                    <button
-                      type="button"
-                      key={x.id}
-                      title={t(x.name)}
-                      aria-label={t(x.name)}
-                      aria-pressed={x.id === theme}
-                      class={x.id === theme ? "swatch on" : "swatch"}
-                      style={{ background: `linear-gradient(135deg, ${x.swatch[0]}, ${x.swatch[1]})` }}
-                      onClick={() => setTheme(x.id)}
-                    />
-                  ))}
-                </div>
-              </div>
             </div>
             <div class="group-preview" style={{ background: `linear-gradient(135deg, ${swatch[0]}, ${swatch[1]})` }}>
               <i aria-hidden="true">{[...name.trim()][0] ?? ""}</i>
