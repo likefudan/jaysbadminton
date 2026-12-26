@@ -81,15 +81,15 @@ function ClassicPage(props: {
         logo={staging ? "logo logo-staging" : icon ? `logo logo-${icon}` : "logo"}
         switcher={switcher}
       >
-        {/* With the tabs at the bottom, 我的 has the account, 外观 and 语言 (Ke Li 2026-12-24): the bar
-            keeps them only for who has no such tab, signed out or not yet in the group. */}
+        {/* With the tabs at the bottom, 我的 has the account and 外观 (Ke Li 2026-12-24): the bar keeps
+            them only for who has no such tab, signed out or not yet in the group. 语言 is always here. */}
         {!tabs && (
           <>
             {!admin && !SIGN_IN_PAGES.test(path) && <TopSignIn />}
             <GoogleAccount onAppearance={() => setLooks(true)} onShown={setAvatar} />
-            <LangSwitch />
           </>
         )}
+        <LangSwitch />
       </TopBar>
       {!admin && <SignedOutWeChatBanner />}
       {looks && <AppearanceSheet onClose={() => setLooks(false)} />}

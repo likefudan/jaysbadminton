@@ -184,6 +184,17 @@ html.under-clock .sp-top:not(.after-banner) {
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
 }
+/* 语言 at the bar's end: as tall as the group's pill, its menu over the page below. */
+.sp-top .lang-btn {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+}
+.sp-top .lang-menu {
+  z-index: 40;
+}
 .sp-top-title {
   position: absolute;
   top: var(--sp-top-pad);

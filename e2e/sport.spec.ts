@@ -365,11 +365,17 @@ test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await expect(about.getByRole("link", { name: "隐私政策" })).toBeVisible();
   // Each once on the page (Ke Li 2026-12-24: twice), and no large title over what the tab already names.
   await expect(page.getByRole("button", { name: "外观" })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "语言" })).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("button", { name: "语言" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: /^退出/ })).toHaveCount(1);
   await expect(page.locator(".sp-head")).toHaveCount(0);
-  // 外观, 语言 and 退出登录 close the one 设置 card; nothing sits at the top bar's end.
+  // 外观, 语言 and 退出登录 close the one 设置 card; the top bar's end has 文A and nothing else
+  // (Ke Li 2026-12-26: 「语言切换还是像以前那样放在右上角」), and its menu changes the page where it stands.
   await expect(page.locator(".sp-top a")).toHaveCount(0);
+  await page.locator(".sp-top").getByRole("button", { name: /语言/ }).click();
+  await page.getByRole("menuitemradio", { name: "繁體中文" }).click();
+  await expect(page.locator(".sp-top").getByRole("button", { name: "語言：繁體中文" })).toBeVisible();
+  await page.locator(".sp-top").getByRole("button", { name: /語言/ }).click();
+  await page.getByRole("menuitemradio", { name: "简体中文" }).click();
   const settings = page.locator(".set-list.no-icons");
   await expect(settings.getByRole("button", { name: /^退出/ })).toBeVisible();
   await settings.getByRole("button", { name: "语言" }).click();

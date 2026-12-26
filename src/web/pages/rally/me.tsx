@@ -5,7 +5,9 @@ import { groupNo } from "../../../shared/groupNumber";
 import { refreshAll, useApi } from "../../hooks";
 import { GROUP_COLORS, type GroupColorId } from "../../../shared/groupColors";
 import { appSignOut, capApp } from "../../native";
-import { LANGS, type LangChoice, langChoice, SYSTEM, setLang, t } from "../../lang";
+import { useLangChoice } from "../../i18n";
+import { LANGS, type LangChoice, SYSTEM, t } from "../../lang";
+import { pickLang } from "../../LangSwitch";
 import { endSignIn, signOutGoogle } from "../../GoogleAccount";
 import { type EventCards, setEventCards, useEventCards } from "../../eventCards";
 import { RallyInstallRow } from "../../Install";
@@ -44,7 +46,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   // the approval made the group, its Owner is led to the first steps instead.
   const made = me.application?.made && justMade(me.application.decidedAt) ? me.application.made : null;
   const a = me.application?.status === "approved" && me.application.used ? null : me.application;
-  const [lang, setChosen] = useState<LangChoice>(langChoice());
+  const lang = useLangChoice();
   const sponsor = useSponsor();
   const [picking, setPicking] = useState(false);
   const cards = useEventCards();
@@ -56,10 +58,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   function pick(id: LangChoice) {
-    // Rally's sign-in page follows the same choice, which it keeps itself.
-    if (me.rally) void fetch(`/lang/${id}`).catch(() => {});
-    setLang(id);
-    setChosen(id);
+    pickLang(id, me.rally);
     setPicking(false);
   }
   async function leave(everywhere = false) {

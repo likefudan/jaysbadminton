@@ -308,8 +308,9 @@ test("beside the 总入口, the group's name opens the way to one's other groups
   const bar = page.getByRole("banner");
   const name = bar.getByRole("button", { name: "Sunnyvale 周末羽毛球" });
   await expect(name).toBeVisible();
-  // Nothing else in the bar: no 我的群, no picture, no 文A (they are under 我的), and it is as tall as Rally's.
-  await expect(bar.getByRole("button")).toHaveCount(1);
+  // Nothing else in the bar but 文A: no 我的群, no picture (they are under 我的), and it is as tall as Rally's.
+  await expect(bar.getByRole("button")).toHaveCount(2);
+  await expect(bar.getByRole("button", { name: /语言/ })).toBeVisible();
   await expect(bar.getByRole("link")).toHaveCount(0);
   expect((await bar.boundingBox())!.height).toBe(56);
   // The tabs are at the bottom in a browser too, as on Rally's own pages.

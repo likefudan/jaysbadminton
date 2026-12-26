@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { toLocal } from "../shared/time";
+import { LangSwitch } from "./LangSwitch";
 import { LanguageRow, LooksRow } from "./OwnSettings";
 import { DeveloperSwitch } from "./DeveloperTools";
 import { SettingRow } from "./components";
@@ -147,12 +148,13 @@ export function SportPage(props: PageProps) {
           </>
         )}
         <span class="sp-gap" />
-        {/* Signed in, nothing at the bar's end (12/25): 我的 is a tab below. */}
+        {/* Signed in, only 语言 at the bar's end: the account and 外观 are under 我的, a tab below. */}
         {session && !session.signedIn && !SIGN_IN.test(path) && !isAdminPath(path) && (
           <a class="sp-pill sp-pill-acc" href="/login">
             {t("登录 / 注册")}
           </a>
         )}
+        <LangSwitch />
       </header>
       <main>
         {/* A tab's page is named by the bar below, so not again in large (Ke Li 2026-12-24: 「群里的页面

@@ -5,6 +5,7 @@ import { GROUPS_ICON, ICONS, TabBar, type TabItem } from "../AppTabs";
 import { BridgeMark, TopBar } from "../components";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tm } from "../lang";
+import { LangSwitch } from "../LangSwitch";
 import { useStaging } from "../site";
 import { sportUi } from "../sport";
 import { slideBack } from "../transitions";
@@ -152,6 +153,7 @@ export function Screen(props: {
           )}
           <span class="sp-gap" />
           {!props.back && props.end}
+          <LangSwitch />
         </header>
         <main>
           {/* A tab's own name is in the bar below, so it is not said again in large (Ke Li 2026-12-24);
@@ -173,7 +175,9 @@ export function Screen(props: {
   return (
     <div class={`page rl${props.tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}>
       {test && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}
-      <TopBar name={t("Rally约球")} logo={test ? "logo logo-staging" : "logo"} home={RALLY.groups} />
+      <TopBar name={t("Rally约球")} logo={test ? "logo logo-staging" : "logo"} home={RALLY.groups}>
+        <LangSwitch />
+      </TopBar>
       <main>
         {/* One level down: the groups' own 「‹ 上一级」 bar, with the page's name in it (SubBar.tsx). */}
         {props.back && <SubBar back={() => route(props.back![0])} label={props.back[1]} title={props.title} />}
