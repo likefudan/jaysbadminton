@@ -250,7 +250,19 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "沒有找到這個群，請檢查群號",
     en: "No group has this ID. Check it and try again.",
   },
-  群的颜色: { tw: "群的顏色", en: "The group's colour" },
+  群的颜色: { tw: "群的顏色", en: "Group colours" },
+  "给每个群选一个颜色，活动卡片一眼就能分清是哪个群的。": {
+    tw: "給每個群選一個顏色，活動卡片一眼就能分清是哪個群的。",
+    en: "Pick a colour for each group, so an event card shows at a glance whose it is. ",
+  },
+  "只是你自己看到的颜色，别人不受影响。没选的群按加入的先后依次配色。": {
+    tw: "只是你自己看到的顏色，別人不受影響。沒選的群按加入的先後依次配色。",
+    en: "Only you see these colours. Groups you haven't picked for take the colours in turn, in the order you joined.",
+  },
+  琥珀黄: { tw: "琥珀黃", en: "Amber" },
+  玫瑰粉: { tw: "玫瑰粉", en: "Rose" },
+  青绿: { tw: "青綠", en: "Teal" },
+  石墨灰: { tw: "石墨灰", en: "Slate" },
   入群要审核: { tw: "入群要審核", en: "Joining needs approval" },
   "关掉的话，有链接的人用 Google 登录就能直接加入。": {
     tw: "關掉的話，有連結的人用 Google 登入就能直接加入。",

@@ -20,6 +20,7 @@ import d0018 from "../../migrations-directory/0018_account_told.sql";
 import d0019 from "../../migrations-directory/0019_terms_version.sql";
 import d0020 from "../../migrations-directory/0020_no_unpaid_figure.sql";
 import d0021 from "../../migrations-directory/0021_announce_to.sql";
+import d0022 from "../../migrations-directory/0022_own_group_color.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -170,4 +171,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0019_terms_version.sql", d0019],
   ["0020_no_unpaid_figure.sql", d0020],
   ["0021_announce_to.sql", d0021],
+  ["0022_own_group_color.sql", d0022],
 ];

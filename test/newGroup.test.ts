@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { GROUP_COLORS, ownGroupColor } from "../src/shared/groupColors";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { accountFor, apply, decide, directory, groupBySlug } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
@@ -49,7 +50,7 @@ async function approve(name: string) {
 const FORM = {
   name: "Sunnyvale 周末羽毛球",
   slug: "sv-weekend",
-  theme: "minimal-forest",
+  theme: "minimal-coral",
   approval: true,
   username: "Kevin",
   password: "kevins-own-password",
@@ -67,14 +68,7 @@ describe("making a group", () => {
 
   it("refuses what is not in order, and keeps the approval", async () => {
     expect((await lily("/api/groups/create", FORM)).data.error.message).toContain("要先申请");
-    for (const wrong of [
-      { name: " " },
-      { slug: "x" },
-      { slug: "sbbc" },
-      { theme: "x" },
-      { username: "" },
-      { password: "1" },
-    ])
+    for (const wrong of [{ name: " " }, { slug: "x" }, { slug: "sbbc" }, { username: "" }, { password: "1" }])
       expect((await kevin("/api/groups/create", { ...FORM, ...wrong })).status, JSON.stringify(wrong)).toBe(400);
     expect((await kevin("/api/groups/address?slug=sbbc")).data.problem).toContain("已经有人用了");
     expect((await kevin("/api/groups/address?slug=sv-weekend")).data.problem).toBeNull();
@@ -108,7 +102,7 @@ describe("making a group", () => {
       expect((await kevin(`/api/groups/find?name=${encodeURIComponent(typed)}`)).status, typed).toBe(404);
 
     const G = "/g/sv-weekend";
-    expect((await kevin(`${G}/api/public/site`)).data).toMatchObject({ title: FORM.name, theme: "minimal-forest" });
+    expect((await kevin(`${G}/api/public/site`)).data).toMatchObject({ title: FORM.name, theme: "minimal-coral" });
     expect((await kevin(`${G}/api/auth/session`)).data).toMatchObject({ hasMember: true, role: "owner" });
     expect((await kevin(`${G}/api/public/admin-setup`)).data).toEqual({ needed: false });
     expect((await kevin(`${G}/api/admin/google/members`)).data.active[0]).toMatchObject({
@@ -225,6 +219,26 @@ describe("making a group", () => {
     expect((await lily("/api/groups/avatar", { image: "bm90IGEgcGhvdG8=" })).status).toBe(400);
     // Someone in no group has nowhere to keep one.
     expect((await boss("/api/groups/avatar", { image })).status).toBe(409);
+  });
+
+  it("gives each of one's groups a colour: the next in turn, or the one they picked (Ke Li 2026-12-26)", async () => {
+    const hers = async () => (await lily("/api/groups/home")).data.groups[0].color;
+    // Her first group: the first colour, whatever look the group's Owner chose.
+    expect(await hers()).toBe(GROUP_COLORS[0].hex);
+    expect((await lily("/api/groups")).data.groups[0].color).toBe(GROUP_COLORS[0].hex);
+    expect((await lily("/api/groups/color", { slug: "sv-weekend", color: "teal" })).status).toBe(200);
+    expect(await hers()).toBe(GROUP_COLORS.find((c) => c.id === "teal")!.hex);
+    // Not a colour of ours, or not her group: refused, and nothing changes.
+    expect((await lily("/api/groups/color", { slug: "sv-weekend", color: "#000000" })).status).toBe(400);
+    expect((await lily("/api/groups/color", { slug: "nope", color: "rose" })).status).toBe(404);
+    expect((await boss("/api/groups/color", { slug: "sv-weekend", color: "rose" })).status).toBe(404);
+    expect(await hers()).toBe(GROUP_COLORS.find((c) => c.id === "teal")!.hex);
+    // Back to the colour in turn; with more groups than colours they come round again.
+    expect((await lily("/api/groups/color", { slug: "sv-weekend", color: null })).status).toBe(200);
+    expect(await hers()).toBe(GROUP_COLORS[0].hex);
+    expect(ownGroupColor(null, 1)).toBe(GROUP_COLORS[1].hex);
+    expect(ownGroupColor(null, GROUP_COLORS.length)).toBe(GROUP_COLORS[0].hex);
+    expect(ownGroupColor("rose", 0)).toBe(GROUP_COLORS.find((c) => c.id === "rose")!.hex);
   });
 
   it("keeps the account's 外观, the newest pick of any phone", async () => {

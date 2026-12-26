@@ -146,7 +146,7 @@ export async function makeGroup(site: Env, account: Account, body: Record<string
       {
         slug: str(body.slug).trim(),
         name: str(body.name),
-        theme: str(body.theme),
+        theme: null,
         approval: body.approval !== false,
         username,
       },

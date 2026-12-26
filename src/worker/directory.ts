@@ -1,7 +1,8 @@
 import { OWNER_TERMS_VERSION } from "../shared/ownerTerms";
 import type { SiteLang } from "../shared/rules";
 import { isZone } from "../shared/time";
-import { isTheme } from "../shared/themes";
+import { type GroupColorId, ownGroupColor } from "../shared/groupColors";
+import { DEFAULT_THEME } from "../shared/themes";
 import { now } from "./db";
 import type { Env } from "./env";
 import { DIRECTORY_NAME, groupDb } from "./groupDb";
@@ -237,7 +238,6 @@ export async function apply(
   if (slug !== null) {
     const problem = slugProblem(slug);
     if (problem) throw badRequest(problem);
-    if (!isTheme(body.theme)) throw badRequest("请选择群的颜色");
     if (!(await slugFree(db, slug, old))) throw badRequest(SLUG_TAKEN);
   }
   const place = text(body.place, PLACE_MAX, "请填写在哪里打球", `打球的地方最多 ${PLACE_MAX} 个字`);
@@ -263,7 +263,8 @@ export async function apply(
         intro,
         now(),
         slug,
-        username ? str(body.theme) : null,
+        // No colour is asked for (Ke Li 2026-12-26): a group starts in the app's own coral.
+        username ? DEFAULT_THEME : null,
         username ? (body.approval === false ? 0 : 1) : null,
         username ?? null,
         zone,
@@ -398,7 +399,6 @@ export async function slugFree(db: D1Database, slug: string, mine: number | null
 /** Throws unless this account may make this group now. createGroup() has the last word. */
 export async function mayCreate(db: D1Database, accountId: string, body: Record<string, unknown>): Promise<void> {
   groupName(body.name);
-  if (!isTheme(body.theme)) throw badRequest("请选择群的颜色");
   const slug = str(body.slug).trim();
   const problem = slugProblem(slug);
   if (problem) throw badRequest(problem);
@@ -451,12 +451,11 @@ export async function createGroup(
   const slug = str(body.slug).trim();
   const problem = slugProblem(slug);
   if (problem) throw badRequest(problem);
-  if (!isTheme(body.theme)) throw badRequest("请选择群的颜色");
   const at = now();
   const OPEN = "account_id = ? AND status = 'approved' AND used_at IS NULL";
   try {
     const [, made] = await db.batch<Group>([
-      ...placing(db, { id, slug, name, theme: body.theme, at }, OPEN, accountId),
+      ...placing(db, { id, slug, name, theme: DEFAULT_THEME, at }, OPEN, accountId),
       db
         .prepare(
           `UPDATE applications SET used_at = ?, group_id = ? WHERE ${OPEN} AND EXISTS (SELECT 1 FROM groups WHERE id = ?)`,
@@ -544,19 +543,38 @@ export const groupBySlug = (db: D1Database, slug: string) =>
 export const runs = (g: { role: Role; pending: number | boolean; suspended_at: string | null }) =>
   g.role !== "member" && !g.pending && !g.suspended_at;
 
-/** The groups an account is in, as 「我的群」 lists them. */
+/**
+ * The groups an account is in, as 「我的群」 lists them, each with the colour it goes by for this person
+ * (`mine`): the one they picked (`picked`), else the next in turn by when they joined.
+ */
 export async function groupsOf(
   db: D1Database,
   accountId: string,
-): Promise<(Group & { role: Role; pending: number })[]> {
+): Promise<(Group & { role: Role; pending: number; picked: string | null; mine: string })[]> {
   const { results } = await db
     .prepare(
-      `SELECT g.*, m.role, m.pending FROM memberships m JOIN groups g ON g.id = m.group_id
+      `SELECT g.*, m.role, m.pending, m.color AS picked FROM memberships m JOIN groups g ON g.id = m.group_id
        WHERE m.account_id = ? ORDER BY m.joined_at, g.id`,
     )
     .bind(accountId)
-    .all<Group & { role: Role; pending: number }>();
-  return results;
+    .all<Group & { role: Role; pending: number; picked: string | null }>();
+  return results.map((g, nth) => ({ ...g, mine: ownGroupColor(g.picked, nth) }));
+}
+
+/** One's own colour for a group of theirs; null is back to the one in turn. False: they are not in it. */
+export async function pickGroupColor(
+  db: D1Database,
+  accountId: string,
+  slug: string,
+  color: GroupColorId | null,
+): Promise<boolean> {
+  const done = await db
+    .prepare(
+      "UPDATE memberships SET color = ? WHERE account_id = ? AND group_id = (SELECT id FROM groups WHERE slug = ?)",
+    )
+    .bind(color, accountId, slug)
+    .run();
+  return done.meta.changes > 0;
 }
 
 export interface GroupMember extends SignedIn {
