@@ -29,7 +29,7 @@ async function serve(page: Page, role: string | null, rally = false) {
         name: "SBBC 羽毛球",
         color: "#6d8fb0",
         home: "/g/jay",
-        member: { name: "Kevin", pending: false, role: "owner", unpaidCents: 2392 },
+        member: { name: "Kevin", pending: false, role: "owner", unpaidCents: 2392, waiting: 2 },
         events: [
           {
             code: "26-1228",
@@ -725,6 +725,8 @@ test("someone who only runs a group has 管理 too, with their groups and nothin
   await page.locator("nav.app-tabs").getByRole("link", { name: "管理", exact: true }).click();
   await expect(page.getByRole("heading", { name: "我管理的群" })).toBeVisible();
   await expect(page.getByRole("link", { name: /SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/admin/google");
+  // What waits in each group shows before going in: two applications here.
+  await expect(page.getByRole("link", { name: /SBBC 羽毛球/ })).toContainText("群主 · 2 人待审核");
   await expect(page.getByText("全站管理")).toHaveCount(0);
 });
 

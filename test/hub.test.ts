@@ -228,6 +228,14 @@ describe("what a site tells the 总入口", () => {
     ({ data } = await ask(await question("alice@gmail.com")));
     expect(data.events[0]).toMatchObject({ signedUp: true, headcount: 1 });
     expect(data.member.role).toBe("organizer");
+    // How many wait to be let in is told only to who lets them in (群主, 管理员), for Rally's 管理.
+    await googleJoin("Bob", "bob-wx", { email: "bob@gmail.com" });
+    expect(data.member).not.toHaveProperty("waiting");
+    ({ data } = await ask(await question("alice@gmail.com")));
+    expect(data.member).not.toHaveProperty("waiting");
+    await appoint(joined.data.id, "Alice", "admin");
+    ({ data } = await ask(await question("alice@gmail.com")));
+    expect(data.member).toMatchObject({ role: "admin", waiting: 1 });
   });
 });
 
