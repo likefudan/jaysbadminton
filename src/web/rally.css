@@ -1014,3 +1014,198 @@ img.hub-face {
   height: 56px;
   font-size: var(--fs-head);
 }
+/* 群组 (12/26): the coming events as large cards to swipe through. The next card's edge shows at the
+   side and dots under them count the cards; with a mouse ‹ › float over the sides (Carousel.tsx). */
+.car {
+  position: relative;
+  margin-bottom: 14px;
+}
+.car-row {
+  display: flex;
+  gap: 10px;
+  /* To the screen's edges, and room below for the cards' shadow. */
+  margin: 0 -16px -18px;
+  padding: 0 16px 28px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+  outline-offset: -2px;
+}
+.car-row::-webkit-scrollbar {
+  display: none;
+}
+.car-row > * {
+  flex: none;
+  width: calc(100% - 26px);
+  margin-bottom: 0;
+  scroll-snap-align: start;
+}
+.car-row.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+.car-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.car-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line);
+  transition:
+    width 0.2s,
+    background 0.2s;
+}
+.car-dots i.on {
+  width: 18px;
+  background: var(--acc);
+}
+.car-arrow {
+  display: none;
+  position: absolute;
+  top: 85px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 6px 18px rgba(0, 0, 0, 0.18);
+  color: var(--text);
+  font: 600 26px / 1 var(--font);
+  cursor: pointer;
+}
+.car-arrow.prev {
+  left: -22px;
+}
+.car-arrow.next {
+  right: -22px;
+}
+.car-arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .car-arrow {
+    display: block;
+  }
+  .car-row {
+    cursor: grab;
+  }
+}
+/* The last card when there are more events than cards: how many, and the way to 活动. */
+.rl-sp a.rs-rest {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+}
+.rs-rest .sp-poster-when {
+  margin-top: 40px;
+}
+.rs-rest .sp-go {
+  background: var(--sp-inv);
+  color: var(--sp-inv-text);
+}
+/* 活动 (12/26): an event as a low card, in one of two ways (eventCards.ts). */
+.ec-list {
+  display: grid;
+  gap: 10px;
+}
+.ec {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  border-radius: var(--r-l);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+html.sport .ec:active {
+  opacity: 0.75;
+}
+/* 日历事件: the date as a block of the group's colour. */
+.ec-cal {
+  min-height: 76px;
+  padding-right: 12px;
+}
+.ec-date {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  background: linear-gradient(135deg, var(--g, var(--acc)), color-mix(in srgb, var(--g, var(--acc)) 72%, #ffffff));
+  color: #ffffff;
+}
+.ec-date b {
+  font-size: var(--fs-head);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.ec-date span {
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+/* 迷你海报: the large card of 群组 made small; in colour once signed up. */
+.ec-post {
+  min-height: 92px;
+  padding: 11px 12px 11px 14px;
+}
+.ec-post .sp-court {
+  top: -40px;
+  right: 30px;
+  width: 150px;
+  color: var(--acc);
+  opacity: 0.12;
+}
+.ec-post .rs-x,
+.ec-post > :last-child {
+  position: relative;
+}
+.ec-when {
+  display: block;
+  font-size: var(--fs-date);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.ec-when span {
+  margin-left: 7px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.ec-post .rs-x strong {
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+.ec-post.on {
+  background: var(--sp-colour);
+  box-shadow: none;
+}
+.rl-sp a.ec-post.on {
+  color: #ffffff;
+}
+.ec-post.on .sp-court {
+  color: #ffffff;
+  opacity: 0.2;
+}
+.ec-post.on .rs-x small {
+  color: rgba(255, 255, 255, 0.9);
+}
+.ec-post.on .rs-dot {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}

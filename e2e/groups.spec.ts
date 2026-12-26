@@ -1113,7 +1113,9 @@ test("in the new look 群组 leads with the next event: one group reads as that 
   await expect(page.getByRole("link", { name: "群主条款" })).toBeVisible();
 });
 
-test("in the new look, several groups: the day's other events follow the poster, then the groups", async ({ page }) => {
+test("in the new look, several groups: the coming events are large cards to swipe, and 活动 lists low cards in the picked style", async ({
+  page,
+}) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   const day = "2026-12-28";
@@ -1140,23 +1142,92 @@ test("in the new look, several groups: the day's other events follow the poster,
     group(2, [event("26-1228", "11:00", "馆二")]),
     group(3, [event("26-1228", "13:00", "馆三")]),
     group(4, [event("26-1228", "15:00", "馆四")]),
-    group(5, [event("26-1228", "17:00", "馆五"), event("26-1228B", "19:00", "馆六")]),
+    group(5, [
+      event("26-1228", "17:00", "馆五"),
+      event("26-1228B", "19:00", "馆六"),
+      event("26-1228C", "21:00", "馆七"),
+    ]),
   ];
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.goto("/groups");
   // The tab below already says 群组: the page does not say it again in large.
   await expect(page.locator(".sp-head")).toHaveCount(0);
-  await expect(page.locator("a.sp-poster")).toHaveAttribute("href", "/g/g1/e/26-1228");
-  // Three more of that day, and the rest behind one row.
-  const more = page.locator(".rs-more");
-  await expect(more.locator("a.rs-row")).toHaveCount(3);
-  await expect(more.locator("a.rs-row").first()).toHaveAttribute("href", "/g/g2/e/26-1228");
-  await expect(more.getByRole("link", { name: "这一天还有 2 场 · 全部活动" })).toHaveAttribute(
-    "href",
-    "/groups/events",
-  );
+  // Six events as large cards, the soonest first; the seventh is behind the last card, in 活动.
+  const cards = page.getByRole("group", { name: "接下来的活动" });
+  const posters = cards.locator("a.sp-poster:not(.rs-rest)");
+  await expect(posters).toHaveCount(6);
+  await expect(posters.first()).toHaveAttribute("href", "/g/g1/e/26-1228");
+  await expect(cards.getByRole("link", { name: /\+1.*全部活动/ })).toHaveAttribute("href", "/groups/events");
+  // It shows that there is more: the next card's edge is on the screen, and a dot for each card.
+  const second = (await posters.nth(1).boundingBox())!;
+  expect(second.x).toBeLessThan(page.viewportSize()!.width);
+  await expect(cards.locator(".car-dots i")).toHaveCount(7);
+  await expect(cards.locator(".car-dots i.on")).toHaveCount(1);
+  // A phone is swiped: no arrows over the cards.
+  await expect(cards.getByRole("button", { name: "下一页" })).toBeHidden();
   await expect(page.getByRole("heading", { name: /群组 · 5/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /群 5/ }).last()).toHaveAttribute("href", "/g/g5/me");
+  // 活动: a low card an event, the date as a block (日历事件) until one picks 迷你海报 under 我的.
+  const bar = page.locator("nav.app-tabs.sp-tabs");
+  await bar.getByRole("link", { name: "活动" }).click();
+  await expect(page.locator("a.ec.ec-cal")).toHaveCount(7);
+  await expect(page.locator("a.ec").first()).toHaveAttribute("href", "/g/g1/e/26-1228");
+  await page.route("**/api/groups/avatar", (r) =>
+    r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
+  );
+  await bar.getByRole("link", { name: "我的", exact: true }).click();
+  await page.getByRole("button", { name: /活动卡片样式.*日历事件/ }).click();
+  await page.getByRole("button", { name: "迷你海报" }).click();
+  await expect(page.getByRole("button", { name: /活动卡片样式.*迷你海报/ })).toBeVisible();
+  await bar.getByRole("link", { name: "活动" }).click();
+  await expect(page.locator("a.ec.ec-post")).toHaveCount(7);
+  await expect(page.locator("a.ec.ec-cal")).toHaveCount(0);
+  await expect(page.locator("a.ec").first()).toContainText("09:00");
+});
+
+test.describe("on a computer", () => {
+  test.use({ viewport: { width: 1200, height: 900 }, isMobile: false, hasTouch: false });
+  test("群组's large cards turn with ‹ › over their sides, and with ← →", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+    await serve(page, null, true);
+    const event = (code: string, startTime: string) => ({
+      code,
+      date: "2026-12-28",
+      startTime,
+      endTime: "23:00",
+      location: "Gym",
+      title: "",
+      status: "open",
+      headcount: 5,
+      signedUp: false,
+    });
+    const groups = [
+      {
+        name: "群 1",
+        color: "#6d8fb0",
+        home: "/g/g1",
+        member: { name: "Kevin", pending: false, role: "member", unpaidCents: 0 },
+        events: [event("26-1228", "09:00"), event("26-1228B", "11:00"), event("26-1228C", "13:00")],
+      },
+    ];
+    await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
+    await page.goto("/groups");
+    const cards = page.getByRole("group", { name: "接下来的活动" });
+    const dots = cards.locator(".car-dots i");
+    await expect(dots).toHaveCount(3);
+    // At the start there is nothing before.
+    await expect(cards.getByRole("button", { name: "上一页" })).toBeDisabled();
+    await cards.getByRole("button", { name: "下一页" }).click();
+    await expect(dots.nth(1)).toHaveClass("on");
+    await expect(cards.locator("a.sp-poster").nth(1)).toBeInViewport({ ratio: 1 });
+    await cards.getByRole("button", { name: "上一页" }).click();
+    await expect(dots.first()).toHaveClass("on");
+    await cards.locator(".car-row").focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(dots.nth(2)).toHaveClass("on");
+    await expect(cards.getByRole("button", { name: "下一页" })).toBeDisabled();
+  });
 });
 
 test("groups in other time zones: each event keeps its group's clock, says whose, and comes in true order", async ({
@@ -1194,7 +1265,7 @@ test("groups in other time zones: each event keeps its group's clock, says whose
   ];
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.goto("/groups/events");
-  const rows = page.locator("a.rs-row");
+  const rows = page.locator("a.ec");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toHaveAttribute("href", "/g/g2/e/26-1229");
   await expect(rows.nth(0)).toContainText("09:00 Gym");

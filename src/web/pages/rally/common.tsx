@@ -64,6 +64,11 @@ export const md = (date: string) => {
 };
 export const weekday = (date: string) =>
   new Intl.DateTimeFormat(chosenLang(), { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+/**
+ * The colour a group is drawn in, wherever it is: its dot, its letter, the date block of its events.
+ * Every page asks here, so that a colour of one's own choosing for a group has one place to come from.
+ */
+export const colourOf = (g: HomeGroup): string => g.color;
 /** Group names end in 羽毛球, which English shows as Badminton. */
 export const named = (name: string) =>
   chosenLang() === "en" ? name.replace(/\s*\u7fbd\u6bdb\u7403$/, " Badminton") : name;
