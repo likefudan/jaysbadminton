@@ -159,8 +159,15 @@ test("the Owner creates an event and is signed up for it", async ({ page }) => {
   await page.locator(".suggestions button").click();
   await expect(field(page, "场馆")).toHaveValue("Bay Badminton Center");
   await expect(field(page, "地址")).toHaveValue("1404 San Mateo Ave, South San Francisco, CA");
-  await field(page, "地址").fill("");
+  // A wrong name or address is emptied with the ✕ at the end of its box.
+  await page.getByRole("button", { name: "清空地址" }).click();
+  await expect(field(page, "地址")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "清空地址" })).toHaveCount(0);
+  await page.getByRole("button", { name: "清空场馆" }).click();
+  await expect(field(page, "场馆")).toHaveValue("");
+  await page.screenshot({ path: test.info().outputPath("venue-empty.png") });
   await field(page, "场馆").fill(VENUE);
+  await page.screenshot({ path: test.info().outputPath("venue-filled.png") });
   await page.getByRole("button", { name: "完成" }).click();
   await expect(page.getByRole("button", { name: /^场馆/ })).toContainText(VENUE);
   await page.getByRole("button", { name: /^标题和备注/ }).click();
@@ -242,6 +249,11 @@ test("the Owner forgets a venue from 最近的场馆 with its ✕", async ({ pag
   // The recent venues are on the form itself: one tap switches venue, address and its settings.
   await page.locator("form").getByRole("button", { name: VENUE, exact: true }).click();
   await expect(queue).not.toBeChecked();
+  // A second tap on the chosen venue takes it off again.
+  await expect(page.getByRole("button", { name: /^场馆/ })).toContainText(VENUE);
+  await page.locator("form").getByRole("button", { name: VENUE, exact: true }).click();
+  await expect(page.getByRole("button", { name: /^场馆/ })).toContainText("填写");
+  await page.locator("form").getByRole("button", { name: VENUE, exact: true }).click();
   await expect(page.locator("form .chip-remove")).toHaveCount(0); // forgetting one is on the 场馆 panel
   await page.getByRole("button", { name: /^场馆/ }).click();
   await page.getByRole("button", { name: `从最近的场馆中删除「${VENUE}」` }).click(); // no confirmation dialog

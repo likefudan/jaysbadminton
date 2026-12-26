@@ -121,6 +121,29 @@ input[role="switch"]:checked::after {
 .suggest {
   position: relative;
 }
+/* ✕ at the end of the box empties it. Plain and grey, inside the box: the dark bubble on a
+   chip's corner forgets a venue, and the two must not look alike. */
+.field .clearable {
+  position: relative;
+  display: block;
+  margin: 0;
+}
+.clearable input {
+  padding-right: 44px;
+}
+.field-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+}
 .suggestions {
   position: absolute;
   z-index: 20;

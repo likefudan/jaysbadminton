@@ -74,7 +74,13 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
   // forgets one on the 场馆 panel.
   const [venues, setVenues] = useState(d.locations);
   const [panel, setPanel] = useState<"venue" | "more" | null>(null);
+  // A second tap on the chosen venue takes it off again, leaving both fields empty.
   const pickVenue = (v: Venue) => {
+    if (v.name === location) {
+      setLocation("");
+      setAddress("");
+      return;
+    }
     setLocation(v.name);
     setAddress(v.address);
     knownVenue(v);
@@ -372,6 +378,11 @@ export function VenueFields(props: {
   const venues = props.venues;
   const forget = props.onForget;
   const pick = (v: Venue) => {
+    if (v.name === props.venue) {
+      props.onVenue("");
+      props.onAddress("");
+      return;
+    }
     props.onVenue(v.name);
     props.onAddress(v.address);
     props.onKnown?.(v);
@@ -384,7 +395,12 @@ export function VenueFields(props: {
           <div class="chips">
             {venues.map((v) => (
               <span class="chip-wrap" key={v.name}>
-                <button type="button" class={v.name === props.venue ? "chip on" : "chip"} onClick={() => pick(v)}>
+                <button
+                  type="button"
+                  class={v.name === props.venue ? "chip on" : "chip"}
+                  aria-pressed={v.name === props.venue}
+                  onClick={() => pick(v)}
+                >
                   {v.name}
                 </button>
                 {forget && (

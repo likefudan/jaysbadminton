@@ -1513,6 +1513,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "輸入地址或球館名，會自動聯想",
     en: "Type an address or venue name for suggestions",
   },
+  "清空{field}": { tw: "清空{field}", en: "Clear {field}" },
   "输入球馆名，会自动联想": { tw: "輸入球館名，會自動聯想", en: "Type a venue name for suggestions" },
   开发者登录: { tw: "開發者登入", en: "Developer sign-in" },
   "用测试环境的群主密码登录，快速切换群主和普通测试成员界面。": {
