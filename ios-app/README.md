@@ -54,7 +54,7 @@ No App Store Connect record is needed for this (Ke Li 2026-12-09: listing comes 
 6. Choose the iPhone at the top of Xcode and press ▶. The first time, the phone asks you to trust the
    developer under Settings › General › VPN & Device Management.
 
-The app opens a list of groups; pick 「测试网站」 to try it on the test site.
+The app opens its sign-in page. To try it on the test site, name it in `www/config.js` `groups` (the comment there shows how) in your own copy; the build for the App Store names no group.
 
 After changing anything in `www/` or the plugins, run `npx cap sync ios` again. Changes to the
 websites need nothing: the app always shows the live site.
