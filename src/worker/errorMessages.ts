@@ -22,6 +22,17 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你還有網站管理員或審核員身分，請先讓超級管理員撤銷，再刪除帳號",
     en: "You are still a site admin or reviewer. Ask the super admin to remove that role first, then delete your account.",
   },
+  请选择举报的是什么: { tw: "請選擇檢舉的是什麼", en: "Choose what the report is about" },
+  请写下哪里不合适: { tw: "請寫下哪裡不合適", en: "Say what is wrong" },
+  "举报内容请不要超过 {n} 个字": { tw: "檢舉內容請不要超過 {n} 個字", en: "Keep the report under {n} characters" },
+  "今天举报的次数已满，请明天再试，或者写邮件给网站维护者：{contact}": {
+    tw: "今天檢舉的次數已滿，請明天再試，或者寫郵件給網站維護者：{contact}",
+    en: "No more reports today. Try again tomorrow, or email the site maintainer: {contact}",
+  },
+  "举报没有发出去，请直接写邮件给网站维护者：{contact}": {
+    tw: "檢舉沒有送出，請直接寫郵件給網站維護者：{contact}",
+    en: "The report could not be sent. Please email the site maintainer: {contact}",
+  },
   找不到这个地址: { tw: "找不到這個網址", en: "Page not found" },
   没有这个外观: { tw: "沒有這個外觀", en: "No such look" },
   模型单价填得不对: { tw: "模型單價填得不對", en: "The model prices are not filled in correctly" },

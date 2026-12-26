@@ -477,6 +477,28 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   发送专属链接: { tw: "傳送專屬連結", en: "Send my personal link" },
   "发送中…": { tw: "傳送中…", en: "Sending…" },
   取消: { tw: "取消", en: "Cancel" },
+  发送: { tw: "發送", en: "Send" },
+  好: { tw: "好", en: "OK" },
+  举报不当内容: { tw: "檢舉不當內容", en: "Report a problem" },
+  "成员的名字、昵称或头像": { tw: "成員的名字、暱稱或頭像", en: "A member's name, nickname or picture" },
+  活动或球场排队里的内容: { tw: "活動或球場排隊裡的內容", en: "Something in an event or the court queue" },
+  这个群或群主: { tw: "這個群或群主", en: "This group or its Owner" },
+  其他内容: { tw: "其他內容", en: "Something else" },
+  "已经发出去了。群主和网站维护者会尽快查看处理。": {
+    tw: "已經送出了。群主和網站維護者會盡快查看處理。",
+    en: "Sent. The Owner and the site maintainer will look into it soon.",
+  },
+  "看到不合适的名字、头像或其他内容，可以在这里告诉群主和网站维护者，邮件里会带上你的名字。举报这个群或群主时，只发给网站维护者。":
+    {
+      tw: "看到不合適的名字、頭像或其他內容，可以在這裡告訴群主和網站維護者，郵件裡會帶上你的名字。檢舉這個群或群主時，只發給網站維護者。",
+      en: "If a name, picture or anything else here is not OK, tell the group's Owner and the site maintainer. The email carries your name. A report about this group or its Owner goes to the site maintainer only.",
+    },
+  举报的是: { tw: "檢舉的是", en: "What is it about" },
+  哪里不合适: { tw: "哪裡不合適", en: "What is wrong" },
+  "比如是谁的名字或头像、哪一场活动": {
+    tw: "比如是誰的名字或頭像、哪一場活動",
+    en: "For example whose name or picture, or which event",
+  },
   确定: { tw: "確定", en: "OK" },
   "全部群 · 加入新群": { tw: "全部群 · 加入新群", en: "All groups · Join a group" },
   "取消你自己和名下 {n} 个朋友的报名？": {
