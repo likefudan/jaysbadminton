@@ -1802,3 +1802,152 @@ test("排行榜 without a group says so, with the way to join one", async ({ pag
     "/groups/join",
   );
 });
+
+test("报名 on Rally's cards: a sheet over the card signs up, changes and cancels in the event's group, without going there", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await serve(page, null, true);
+  const mine = {
+    id: 41,
+    code: "26-1228",
+    date: "2026-12-28",
+    startTime: "19:00",
+    endTime: "21:00",
+    location: "Bay Badminton",
+    address: "1404 S 7th St, San Jose, CA",
+    title: "",
+    notes: "",
+    queueRoundMin: null,
+    noFee: false,
+    unsettled: false,
+    deadlineAt: "2026-12-28T20:00:00Z",
+    noDeadline: false,
+    status: "open",
+    headcount: 7,
+    myFriends: null as string[] | null,
+    myGuests: [],
+    broughtBy: null,
+    selfSignedUp: false,
+    canEdit: true,
+    friendCap: 2,
+    organizer: null,
+    runByMe: false,
+    managerName: "Jay",
+    ownerName: "Jay",
+    payment: null,
+    myStay: { arrive: null, leave: null },
+    roster: null,
+    queue: null,
+    courts: [],
+    kcal: null,
+    kcalOpen: false,
+    kcalUpdate: false,
+    kcalInstall: "",
+    justPlayed: false,
+    likes: null,
+    scores: null,
+  };
+  const event = (over: object) => ({
+    id: 41,
+    code: "26-1228",
+    date: "2026-12-28",
+    startTime: "19:00",
+    endTime: "21:00",
+    location: "Bay Badminton",
+    title: "",
+    status: "open",
+    headcount: 7,
+    signedUp: false,
+    startAt: "2026-12-29T03:00:00Z",
+    timeZone: "America/Los_Angeles",
+    ...over,
+  });
+  const group = (slug: string, name: string, events: object[]) => ({
+    name,
+    color: "#6d8fb0",
+    home: `/g/${slug}`,
+    member: { name: "Kevin", pending: false, role: "member", unpaidCents: 0 },
+    events,
+  });
+  // The second group's event is past its deadline: its card opens the event's page, as before.
+  const closed = event({ id: 7, code: "26-1229", date: "2026-12-29", status: "closed", signedUp: true });
+  await page.route("**/api/groups/home", (r) =>
+    r.fulfill({
+      json: {
+        groups: [
+          group("jay", "SBBC 羽毛球", [event({ headcount: mine.headcount, signedUp: mine.selfSignedUp })]),
+          group("two", "群二", [closed]),
+        ],
+      },
+    }),
+  );
+  const sent: { path: string; body: unknown }[] = [];
+  await page.route("**/g/jay/api/m/session/events/41", (r) => r.fulfill({ json: { event: mine } }));
+  await page.route("**/g/jay/api/m/session/events/41/signup", (r) => {
+    const body = r.request().postDataJSON() as { friends: string[] };
+    sent.push({ path: "signup", body });
+    mine.selfSignedUp = true;
+    mine.myFriends = body.friends;
+    mine.headcount = 8 + body.friends.length;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/g/jay/api/m/session/events/41/cancel", (r) => {
+    sent.push({ path: "cancel", body: r.request().postDataJSON() });
+    mine.selfSignedUp = false;
+    mine.myFriends = null;
+    mine.headcount = 7;
+    return r.fulfill({ json: { ok: true } });
+  });
+
+  // 活动, 日历事件: the card is still a link to the event's page, and a tap brings the sheet up here.
+  await page.goto("/groups/events");
+  const card = page.locator("a.ec.ec-cal").first();
+  await expect(card).toHaveAttribute("href", "/g/jay/e/26-1228");
+  await card.click();
+  const sheet = page.getByRole("dialog", { name: "报名" });
+  await expect(sheet).toContainText("SBBC 羽毛球");
+  await expect(sheet).toContainText("活动后由 Jay 结算");
+  await expect(sheet).toContainText("报名截止");
+  await expect(sheet.getByRole("link", { name: /打开活动页面/ })).toHaveAttribute("href", "/g/jay/e/26-1228");
+  // The group's own limit on friends holds here: two, and the + stops.
+  await sheet.getByRole("button", { name: "多一个" }).click();
+  await sheet.getByRole("button", { name: "确认报名" }).click();
+  await expect(sheet).toBeHidden();
+  expect(page.url()).toContain("/groups/events");
+  expect(sent).toEqual([{ path: "signup", body: expect.objectContaining({ friends: [""] }) }]);
+  // The card says so at once.
+  await expect(card).toContainText("已报名");
+
+  // 迷你海报: the same sheet, now to change or cancel.
+  await page.evaluate(() => localStorage.setItem("event-cards", "poster"));
+  await page.reload();
+  await page.locator("a.ec.ec-post").first().click();
+  const change = page.getByRole("dialog", { name: "修改" });
+  await expect(change.getByRole("button", { name: "保存修改" })).toBeVisible();
+  await change.getByRole("button", { name: "取消报名" }).click();
+  await page.getByRole("button", { name: "确定", exact: true }).click();
+  await expect(change).toBeHidden();
+  expect(sent[1]!.path).toBe("cancel");
+  await expect(page.locator("a.ec.ec-post").first()).toContainText("报名");
+  await expect(page.locator("a.ec.ec-post").first()).not.toContainText("已报名");
+
+  // 群组's large card: the same; the ✕ closes it and nothing is sent.
+  await page.goto("/groups");
+  const posters = page.locator("a.sp-poster.rs-hero");
+  await posters.first().click();
+  await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
+  await sheet.getByRole("button", { name: "返回" }).click();
+  await expect(sheet).toBeHidden();
+  expect(sent).toHaveLength(2);
+  // What the group's server refuses is said in the sheet, and the sheet stays.
+  await page.route("**/g/jay/api/m/session/events/41/signup", (r) =>
+    r.fulfill({ status: 400, json: { error: { code: "bad_request", message: "报名已截止，不能再修改" } } }),
+  );
+  await posters.first().click();
+  await sheet.getByRole("button", { name: "确认报名" }).click();
+  await expect(sheet).toContainText("报名已截止，不能再修改");
+  await sheet.getByRole("button", { name: "返回" }).click();
+  // Past its deadline: no sheet, the card leads to the event's page in its group.
+  await expect(posters.nth(1)).toHaveAttribute("href", "/g/two/e/26-1229");
+});

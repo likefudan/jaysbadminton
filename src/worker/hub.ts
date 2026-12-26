@@ -34,6 +34,8 @@ function hubKeys(origin: string) {
 }
 
 export interface HubEvent {
+  /** The event's number here, which the member's own requests name it by. */
+  id: number;
   code: string;
   date: string;
   startTime: string;
@@ -147,7 +149,7 @@ export async function hubAnswer(
     return { site, member: { name: m.username, pending, role: "member", unpaidCents: 0, ...own }, events: [] };
   const [events, owed] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT e.code, e.start_at, e.end_at, e.location, e.title, e.status,
+      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.title, e.status,
          (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS headcount,
          EXISTS (SELECT 1 FROM registrations r WHERE r.event_id = e.id AND (r.member_id = ?1 OR r.paid_by = ?1)) AS mine
        FROM events e WHERE e.status IN ('open', 'closed') AND e.end_at > ?2
@@ -162,6 +164,7 @@ export async function hubAnswer(
     ).bind(m.id),
   ]);
   type Row = {
+    id: number;
     code: string;
     start_at: string;
     end_at: string;
@@ -181,6 +184,7 @@ export async function hubAnswer(
       ...own,
     },
     events: (events!.results as Row[]).map((e) => ({
+      id: e.id,
       code: e.code,
       date: toLocal(e.start_at, zoneOf(env)).date,
       startTime: toLocal(e.start_at, zoneOf(env)).time,

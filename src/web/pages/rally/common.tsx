@@ -6,6 +6,8 @@ import { toLocal } from "../../../shared/time";
 import { deviceZone, zoneShort } from "../../zones";
 
 export interface HomeEvent {
+  /** Its number in its group, for signing up from the card (an answer from before 2026-12-26 has none). */
+  id?: number;
   code: string;
   date: string;
   startTime: string;
