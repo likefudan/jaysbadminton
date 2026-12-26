@@ -319,7 +319,7 @@
 .rl-hero,
 .rl .rl-tile:not(.add) {
   background:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)), linear-gradient(var(--acc), var(--acc));
+    linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)), linear-gradient(var(--acc-block), var(--acc-block));
   color: #fff;
 }
 .rl-face {
@@ -527,7 +527,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--g, var(--acc));
+  background: var(--g, var(--acc-block));
   color: #fff;
   font-weight: 800;
 }
@@ -864,7 +864,7 @@ button.hub-choice {
   width: 44px;
   height: 44px;
   border-radius: var(--r-s);
-  background: var(--g, var(--acc));
+  background: var(--g, var(--acc-block));
   color: #ffffff;
   font-size: var(--fs-title);
   font-weight: 800;
@@ -1131,7 +1131,7 @@ html.sport .ec:active {
   align-items: center;
   justify-content: center;
   width: 76px;
-  background: linear-gradient(135deg, var(--g, var(--acc)), color-mix(in srgb, var(--g, var(--acc)) 72%, #ffffff));
+  background: linear-gradient(135deg, var(--g, var(--acc-block)), color-mix(in srgb, var(--g, var(--acc-block)) 72%, #ffffff));
   color: #ffffff;
 }
 .ec-date b {

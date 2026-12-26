@@ -271,6 +271,14 @@
      use a deeper tone while buttons and the rest keep the accent (Ke Li 2026-11-19, for 珊瑚). */
   --acc-tag: var(--acc);
   --fill-2: var(--acc-2);
+  /* The accent as a block under white text (a poster's head, the podium's first step). */
+  --acc-block: var(--acc);
+}
+
+/* 夜场 and 荧光 on a dark page: the accent is the shuttle's yellow-green, which white text can't sit on. */
+html[data-mode="dark"]:is([data-accent="night"], [data-accent="volt"], :not([data-accent])) {
+  --acc-block: var(--acc-1);
+  --acc-block-2: var(--acc-2);
 }
 
 html[data-accent="coral"]:not([data-mode="dark"]) {

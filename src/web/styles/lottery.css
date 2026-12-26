@@ -288,7 +288,7 @@
   padding: 11px;
   border: none;
   border-radius: 14px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.12)), var(--acc);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.12)), var(--acc-block);
   box-shadow: 0 4px 0 var(--acc-ink);
   color: #fff;
   font: inherit;
