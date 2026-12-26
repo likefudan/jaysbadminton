@@ -2189,3 +2189,66 @@ test("活动 for someone in no group yet is the way to join one", async ({ page 
   await expect(page.getByRole("link", { name: "加群" })).toHaveAttribute("href", "/groups/join");
   await expect(page.getByRole("region", { name: "我的数据" })).toHaveCount(0);
 });
+
+/**
+ * 分享活动 (Ke Li 2026-12-26): an event's share link, at the website's root, shows that one event to
+ * people outside its group; 报名 signs in, applies to the group and signs up in one step.
+ */
+test("an event's share link shows that event alone, and 报名 joins the group and signs up in one step", async ({
+  page,
+}) => {
+  const TOKEN = "K7MP4XQ9AB2C";
+  const shared = {
+    group: "SV 周末",
+    color: "#6f9a7e",
+    review: true,
+    title: "",
+    date: "2026-12-28",
+    startTime: "19:00",
+    endTime: "21:00",
+    location: "Bay Badminton",
+    noFee: true,
+    headcount: 7,
+    signedIn: false,
+    mine: null as object | null,
+  };
+  let sent: unknown;
+  await page.route(`**/api/groups/shared/${TOKEN}`, (r) => r.fulfill({ json: shared }));
+  await page.route("**/api/groups/shared/AAAAAAAAAAAA", (r) =>
+    r.fulfill({ status: 404, json: { error: { code: "share_gone", message: "这个链接已经失效" } } }),
+  );
+  await page.route(`**/api/groups/shared/${TOKEN}/join`, (r) => {
+    sent = r.request().postDataJSON();
+    return r.fulfill({ json: { state: "pending", name: "SV 周末" } });
+  });
+  await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
+  await page.route("**/home.json", (r) => r.fulfill({ status: 404, json: {} }));
+  // Not signed in: the event, and the way in comes back to this page.
+  await page.goto(`/e/${TOKEN}`);
+  await expect(page.getByText("SV 周末")).toBeVisible();
+  await expect(page.getByText("19:00–21:00")).toBeVisible();
+  await expect(page.getByText("Bay Badminton")).toBeVisible();
+  await expect(page.getByText(/已报名 7 人/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveAttribute(
+    "href",
+    `/api/auth/google?next=/e/${TOKEN}`,
+  );
+  // Signed in and new to the group: the two names, then waiting with the event asked for.
+  shared.signedIn = true;
+  await page.reload();
+  const go = page.getByRole("button", { name: "申请加入并报名" });
+  await expect(go).toBeDisabled();
+  await page.getByLabel("用户名").fill("Kevin");
+  await page.getByLabel(/昵称/).fill("凯文");
+  await go.click();
+  await expect(page.getByRole("heading", { name: "已申请加入「SV 周末」" })).toBeVisible();
+  await expect(page.getByText(/审核通过后会自动为你报名这场活动/)).toBeVisible();
+  expect(sent).toMatchObject({ username: "Kevin", wechatNickname: "凯文" });
+  // In the group already: on to the event's own page.
+  shared.mine = { pending: false, page: "/g/sv-weekend/e/26-1228" };
+  await page.reload();
+  await expect(page.getByRole("button", { name: "打开活动页面" })).toBeVisible();
+  // A link that is over says only that.
+  await page.goto("/e/AAAAAAAAAAAA");
+  await expect(page.getByRole("heading", { name: "这个链接已经失效" })).toBeVisible();
+});

@@ -43,6 +43,8 @@ export interface GeneralSettings {
   autoJoinCap: number;
   /** 邀请码有效期: 1, 3 or 7 days. */
   inviteDays: number;
+  /** 成员可以把活动分享到群外. */
+  shareOut: boolean;
   friendCap: number;
   pastEventDays: number;
   calorieReadDays: number;

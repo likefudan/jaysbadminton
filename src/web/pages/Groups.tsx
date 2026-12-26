@@ -212,6 +212,8 @@ function Said({ a }: { a: Application }) {
   return a.status !== "pending" && a.note ? <p class="rl-said">{t("审核的人说：{note}", { note: a.note })}</p> : null;
 }
 
+export { SharedEvent } from "./rally/shared";
+
 /** A tapped or scanned join address (/j/K7MP-4XQ9): the code is kept while they sign in, then 加群 opens it. */
 export function InviteLink(props: { code?: string }) {
   const { route } = useLocation();

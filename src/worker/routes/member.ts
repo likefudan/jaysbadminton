@@ -1,3 +1,4 @@
+import { shareOf } from "../eventShares";
 import { report } from "../report";
 import { Hono } from "hono";
 import { settle } from "../../shared/settle";
@@ -532,6 +533,16 @@ async function openEventFor(c: { env: Env; get: (k: "member") => MemberRow }, id
     throw badRequest(runs ? "已经结算，不能再改自己的报名；需要调整请在管理页直接改名单" : "报名已截止，不能再修改");
   return { e, runs };
 }
+
+/**
+ * 分享: this event's own link for people outside the group (eventShares.ts), for anyone in the group
+ * while sign-up is open. `share` null: no such link here, the page shares the event's own address.
+ */
+memberRoutes.get("/:token/events/:id/share", async (c) => {
+  const m = c.get("member");
+  if (m.status !== "active") throw badRequest("你的账号已停用，不能分享活动");
+  return c.json({ share: await shareOf(c.env, await getEvent(c.env, Number(c.req.param("id")))) });
+});
 
 memberRoutes.post("/:token/events/:id/signup", async (c) => {
   const { e, runs } = await openEventFor(c, c.req.param("id"));

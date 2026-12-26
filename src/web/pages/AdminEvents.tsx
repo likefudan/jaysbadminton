@@ -38,6 +38,32 @@ import { SubBar } from "../SubBar";
 import { Panel } from "../Panel";
 import { ask } from "../ask";
 
+/**
+ * 分享链接 of an open event (Ke Li 2026-12-26): people in the group can pass the event on outside by
+ * a link of its own. Whoever runs the event can end that link at once, and allow sharing again
+ * later, with a new link. Nothing shows where there are no such links or the Owner turned them off.
+ */
+function ShareLink(props: { eb: string }) {
+  const [share, reload] = useApi<{ available: boolean; off: boolean; ended: boolean }>(`${props.eb}/share`);
+  const { busy, error, run } = useAction();
+  if (share.state !== "ok" || !share.data.available || share.data.off) return null;
+  const ended = share.data.ended;
+  async function set(next: boolean) {
+    if (next && !(await ask(t("让这场活动已经发出去的分享链接立刻失效？群里的人照常能看到和报名。")))) return;
+    if (await run(() => api(`${props.eb}/share`, { ended: next }))) reload();
+  }
+  return (
+    <section class="card set-list bare quick-list">
+      <SettingRow
+        label={ended ? t("重新允许分享到群外") : t("让分享链接失效")}
+        value={ended ? t("分享链接已失效") : t("成员可以分享到群外")}
+        onClick={() => !busy && set(!ended)}
+      />
+      {error && <p class="error">{error}</p>}
+    </section>
+  );
+}
+
 const PAST_PAGE = 30;
 
 export function EventsTab(props: {
@@ -406,6 +432,7 @@ function EventAdminBody(props: {
           <CopyButton text={publicLink} label={t("复制活动链接")} />
         </Card>
       )}
+      {e.status === "open" && <ShareLink eb={eb} />}
       {(me || (canBook && !sport)) && (
         <section class="card set-list bare quick-list">
           {me && (

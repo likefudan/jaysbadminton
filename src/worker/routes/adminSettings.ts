@@ -32,6 +32,7 @@ import { readAiPicks } from "../siteSettings";
 import { AI_DAILY_CAP_MAX } from "../../shared/ai";
 import { autoJoinCap, autoJoinEnabled, inviteDays } from "../joining";
 import { isInviteDays } from "../../shared/invite";
+import { shareOut } from "../eventShares";
 import { zoneOf } from "../zone";
 import {
   APP_NAME_MAX,
@@ -91,6 +92,7 @@ adminSettingsRoutes.get("/settings", async (c) => {
     autoJoin: await autoJoinEnabled(c.env),
     autoJoinCap: await autoJoinCap(c.env),
     inviteDays: await inviteDays(c.env),
+    shareOut: await shareOut(c.env),
     ...(await notifySettings(c.env)),
     settleDeadlineHours: (await settleDeadline(c.env)).hours,
     ai: await aiChoices(c.env),
@@ -271,6 +273,10 @@ adminSettingsRoutes.post("/settings", async (c) => {
     if (!isInviteDays(b.inviteDays)) throw badRequest("邀请码有效期请选 1、3 或 7 天");
     writes.push(setSetting(c.env.DB, "invite_days", String(b.inviteDays)));
     said.push(`邀请码有效期 ${b.inviteDays} 天`);
+  }
+  if (typeof b.shareOut === "boolean") {
+    writes.push(setSetting(c.env.DB, "share_out", b.shareOut ? "1" : "0"));
+    said.push(b.shareOut ? "允许成员把活动分享到群外" : "不允许成员把活动分享到群外");
   }
   if (b.theme !== undefined) {
     if (!isTheme(b.theme)) throw badRequest("没有这个配色");

@@ -60,6 +60,7 @@ import {
   appleSignInEnabled,
   googleSession,
   googleSessionMember,
+  memberByGoogle,
   MEMBER_COOKIE,
   registerMember,
   nativeSignInEnabled,
@@ -97,8 +98,10 @@ import {
 } from "../manage";
 import { applyForGroup, approveGroup, makeGroup, noteGroup } from "../newGroup";
 import { groupByInvite, inviteOf, revokeInvites } from "../invites";
+import { sharedEvent, wishSignup } from "../eventShares";
+import { setSignup, summaries } from "../events";
 import { autoJoinEnabled, inviteDays } from "../joining";
-import { typedInvite } from "../../shared/invite";
+import { typedInvite, typedShare } from "../../shared/invite";
 import { decideRename, tellAsker, waitingRenames } from "../renames";
 import { tellFlagged } from "../siteAlerts";
 import { applicationMail, decisionMail, langOf, stoppedByMail, stoppedMail, toEach } from "../siteMail";
@@ -419,6 +422,63 @@ groupRoutes.post("/invite/join", async (c) => {
   // 群组 shows the group at once, waiting or joined.
   await noteGroup(c.env, env);
   return c.json({ slug: group.slug, name: group.name, pending });
+});
+
+/**
+ * 分享活动 (eventShares.ts): what an event's share link shows to anyone who has it, signed in or not.
+ * That one event: when, the venue's name, how many are coming, whether fees are collected; never
+ * who is coming, the street address, the organizer's notes or another event.
+ */
+groupRoutes.get("/shared/:token", async (c) => {
+  const token = typedShare(c.req.param("token"));
+  if (!token) throw new HttpError(404, "share_gone", "这个链接已经失效");
+  const { group, env, e } = await sharedEvent(c.env, token);
+  const [summary] = await summaries(env, [e]);
+  const { session } = await googleSessionMember(c).catch(() => ({ session: null }));
+  const mine = session ? await memberByGoogle(env, session.google_sub) : null;
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  c.header("Cache-Control", "no-store");
+  return c.json({
+    group: group.name,
+    color: groupColor(group),
+    review: !(await autoJoinEnabled(env)),
+    title: summary!.title,
+    date: summary!.date,
+    startTime: summary!.startTime,
+    endTime: summary!.endTime,
+    location: summary!.location,
+    noFee: summary!.noFee,
+    headcount: summary!.headcount,
+    deadlineAt: summary!.noDeadline ? null : summary!.deadlineAt,
+    signedIn: !!session,
+    // In the group already: the event's own page is theirs to open.
+    mine: mine ? { pending: mine.status === "pending", page: `/g/${group.slug}/e/${e.code}` } : null,
+  });
+});
+/**
+ * 报名 from a share link: the link is an invitation to the group while the event lasts. Signed in,
+ * they apply with the same two names as ever and are signed up in the same step, or, where the
+ * group looks at who joins, once they are approved.
+ */
+groupRoutes.post("/shared/:token/join", async (c) => {
+  const session = await googleSession(c);
+  if (!session) throw new HttpError(401, "login_required", "请先用 Google 登录");
+  await who(c);
+  const token = typedShare(c.req.param("token"));
+  if (!token) throw new HttpError(404, "share_gone", "这个链接已经失效");
+  const { group, env, e } = await sharedEvent(c.env, token, false);
+  const page = `/g/${group.slug}/e/${e.code}`;
+  const known = await memberByGoogle(env, session.google_sub);
+  if (known?.status === "pending") {
+    await wishSignup(env, known.id, e.id);
+    return c.json({ state: "pending", name: group.name });
+  }
+  if (known) return c.json({ state: "member", name: group.name, page });
+  const { id, pending } = await registerMember(env, session, await readJson(c.req.raw));
+  if (pending) await wishSignup(env, id, e.id);
+  else await setSignup(env, e.id, id, [], false);
+  await noteGroup(c.env, env);
+  return c.json({ state: pending ? "pending" : "signed", name: group.name, page });
 });
 
 /**

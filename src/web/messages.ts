@@ -1803,4 +1803,12 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "Rally約球：合併兩個帳號",
     en: "Badminton Rally: merge two accounts",
   },
+  "这个群的活动只在群内可见，不能分享到群外。": {
+    tw: "這個群的活動只在群內可見，不能分享到群外。",
+    en: "This group's events are for its members only and can't be shared outside.",
+  },
+  "这场活动的分享链接已被负责人关闭。": {
+    tw: "這場活動的分享連結已被負責人關閉。",
+    en: "Sharing has been turned off for this event by its organizer.",
+  },
 };

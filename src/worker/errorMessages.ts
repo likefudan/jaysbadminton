@@ -5,6 +5,15 @@
 // English terms as on the pages: 活动 event, 球馆 venue, 球场 court, 群主 Owner, 结算 finalize.
 
 export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
+  这个链接已经失效: { tw: "這個連結已經失效", en: "This link no longer works" },
+  "打开的人太多了，请过一会儿再试": {
+    tw: "開啟的人太多了，請過一會兒再試",
+    en: "Too many people are opening this. Please try again in a while.",
+  },
+  "你的账号已停用，不能分享活动": {
+    tw: "你的帳號已停用，不能分享活動",
+    en: "Your account is inactive and can't share events.",
+  },
   "邀请码是 8 位字母和数字": { tw: "邀請碼是 8 位字母和數字", en: "An invite code is 8 letters and digits" },
   "邀请码不对，请核对后再试": {
     tw: "邀請碼不對，請核對後再試",

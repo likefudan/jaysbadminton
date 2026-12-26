@@ -46,8 +46,9 @@ const config = {
 // among them on purpose: it is the 总入口's own.
 if (site.groups === true) {
   const zone = site.domain.split(".").slice(-2).join(".");
-  // /j/<code>: the join address an invitation's QR code holds (src/shared/invite.ts).
-  const pages = ["/g/*", "/groups*", "/j", "/j/*", "/privacy", "/terms", "/owner-terms"];
+  // /j/<code>: the join address an invitation's QR code holds; /e/<token>: an event's share link
+  // (src/shared/invite.ts).
+  const pages = ["/g/*", "/groups*", "/j", "/j/*", "/e/*", "/privacy", "/terms", "/owner-terms"];
   const files = ["/assets/*", "/splash/*", "/site-icons/*", "/theme-init.js", "/favicon*", "/icon*"];
   files.push("/apple-touch-icon.png", "/og-image.jpg", "/manifest.webmanifest", "/sw.js");
   const api = ["/api/auth/*", "/api/public/*", "/api/groups*", "/api/hub/*", "/api/telegram/webhook", "/api/health"];

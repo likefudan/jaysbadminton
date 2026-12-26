@@ -40,3 +40,13 @@ export function scannedInvite(text: string, origin: string): string | null {
   const at = /^\/j\/([A-Za-z0-9-]+)\/?$/.exec(u.pathname);
   return at ? typedInvite(at[1]!) : null;
 }
+
+/** 分享活动: an event's share link is /e/<12 of the same letters and digits>, at the website's root. */
+export const SHARE_LENGTH = 12;
+export const typedShare = (text: string): string | null => {
+  const s = text.trim().toUpperCase();
+  return s.length === SHARE_LENGTH && [...s].every((ch) => INVITE_ALPHABET.includes(ch)) ? s : null;
+};
+export const shareLink = (origin: string, token: string) => `${origin}/e/${token}`;
+/** One link may be opened this often in an hour; more is a script. */
+export const SHARE_VIEWS_PER_HOUR = 600;

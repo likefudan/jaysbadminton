@@ -447,6 +447,42 @@ export function InviteDaysCard(props: { base: string; initial: GeneralSettings }
   );
 }
 
+/**
+ * 成员可以把活动分享到群外 (Ke Li 2026-12-26): on, anyone in the group can pass one event on to
+ * people outside by its own link; off, events are for the group only.
+ */
+export function ShareOutCard(props: { base: string; initial: GeneralSettings }) {
+  const [on, setOn] = useState(props.initial.shareOut);
+  const { busy, error, run } = useAction();
+  async function toggle(v: boolean) {
+    setOn(v);
+    if (!(await run(() => api(`${props.base}/settings`, { shareOut: v })))) setOn(!v);
+  }
+  return (
+    <Card title={t("分享活动")}>
+      <label class="switch-card plain">
+        <span>
+          <strong>{t("成员可以把活动分享到群外")}</strong>
+          <small>
+            {on
+              ? t("拿到链接的人只能看到那一场的时间、球馆和人数，并可以由此申请入群。活动结束后链接失效。")
+              : t("活动只有群里的人能看到；已经发出去的活动链接都打不开。")}
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-checked={on}
+          checked={on}
+          disabled={busy}
+          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
+        />
+      </label>
+      {error && <p class="error">{error}</p>}
+    </Card>
+  );
+}
+
 export function DaysCard(props: { base: string; initial: GeneralSettings }) {
   const [past, setPast] = useState(String(props.initial.pastEventDays));
   const [kcal, setKcal] = useState(String(props.initial.calorieReadDays));

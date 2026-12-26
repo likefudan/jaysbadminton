@@ -5,6 +5,7 @@ import { FiguresIcon, GearIcon, JoinIcon, LockIcon, LooksIcon, PayIcon, ToolsIco
 import {
   DaysCard,
   InviteDaysCard,
+  ShareOutCard,
   GlassCard,
   IdleAlertCard,
   JoinCard,
@@ -266,7 +267,7 @@ function AdvancedMenu(props: {
   return (
     <section class="card set-list bare">
       {/* How people join is the Owner's and the admins' to set, like 入群设置. */}
-      {!props.organizer && row("invite", t("邀请码有效期"), v && t("{n} 天", { n: v.inviteDays }))}
+      {!props.organizer && row("invite", t("邀请和分享"), v && t("{n} 天", { n: v.inviteDays }))}
       {row("notify", t("通知"), telegramValue(props.telegram))}
       {row("remind", t("提醒设置"))}
       {row("queue", t("球场排队"))}
@@ -329,7 +330,13 @@ function AdvancedPage(props: {
           </>
         ))}
       {sub === "scores" && loaded((v) => <ScoresCard base={base} initial={v} />)}
-      {sub === "invite" && loaded((v) => <InviteDaysCard base={base} initial={v} />)}
+      {sub === "invite" &&
+        loaded((v) => (
+          <>
+            <InviteDaysCard base={base} initial={v} />
+            <ShareOutCard base={base} initial={v} />
+          </>
+        ))}
       {sub === "ai" &&
         loaded((v) => (
           <>

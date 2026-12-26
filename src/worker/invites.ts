@@ -18,13 +18,13 @@ export interface Invite {
 
 const today = (g: Pick<Group, "time_zone">, at: Date) => toLocal(at, g.time_zone || DEFAULT_TZ).date;
 
-function randomCode(): string {
+export function randomCode(length = INVITE_LENGTH): string {
   const out: string[] = [];
   // Bytes past the last whole run of the alphabet are thrown away, so every letter is as likely.
   const fair = 256 - (256 % INVITE_ALPHABET.length);
-  while (out.length < INVITE_LENGTH)
-    for (const b of crypto.getRandomValues(new Uint8Array(INVITE_LENGTH * 2)))
-      if (b < fair && out.length < INVITE_LENGTH) out.push(INVITE_ALPHABET[b % INVITE_ALPHABET.length]!);
+  while (out.length < length)
+    for (const b of crypto.getRandomValues(new Uint8Array(length * 2)))
+      if (b < fair && out.length < length) out.push(INVITE_ALPHABET[b % INVITE_ALPHABET.length]!);
   return out.join("");
 }
 

@@ -1,3 +1,4 @@
+import { setShareEnded, shareEnded, shareOut } from "../eventShares";
 import { Hono } from "hono";
 import type { AdminEventSummary, EventDefaults, LeaderboardAdmin } from "../../shared/types";
 import { boardSettings, leaderboard } from "../stats";
@@ -312,6 +313,33 @@ adminEventRoutes.get("/events/:id", async (c) => {
 });
 
 /** 操作记录: the Owner sees every event's, an organizer only those of the events they run (access.ts). */
+/**
+ * 分享链接 of one event (eventShares.ts): whether people in the group can pass it on outside, and
+ * 让分享链接失效 for whoever runs it, which ends the link given out so far; turned back on, the event
+ * gets a new link.
+ */
+adminEventRoutes.get("/events/:id/share", async (c) => {
+  const e = await getEvent(c.env, Number(c.req.param("id")));
+  return c.json({
+    available: !!c.env.SHARE_LINKS,
+    off: !(await shareOut(c.env)),
+    ended: await shareEnded(c.env, e.id),
+  });
+});
+adminEventRoutes.post("/events/:id/share", async (c) => {
+  const e = await getEvent(c.env, Number(c.req.param("id")));
+  const ended = (await readJson(c.req.raw)).ended === true;
+  await setShareEnded(c.env, e, ended);
+  await audit(
+    c.env,
+    e.id,
+    actorId(c.get("actor")),
+    ended ? "share_end" : "share_on",
+    ended ? "让分享链接失效" : "重新允许分享到群外",
+  );
+  return c.json({ ok: true });
+});
+
 adminEventRoutes.get("/events/:id/audit", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
   return c.json({ entries: await auditRows(c.env, e.id) });

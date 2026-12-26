@@ -1080,4 +1080,64 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你的群很多，這裡只顯示其中一部分，還有 {n} 個沒有顯示。別的群請從它自己的連結打開。",
     en: "You are in many groups, and only some are shown here: {n} more are not. Open those from their own links.",
   },
+  这个链接已经失效: {
+    tw: "這個連結已經失效",
+    en: "This link no longer works",
+  },
+  "活动已经结束或不再接受报名。想参加以后的活动，请向群友要一个邀请码。": {
+    tw: "活動已經結束或不再接受報名。想參加以後的活動，請向群友要一個邀請碼。",
+    en: "The event is over or no longer taking sign-ups. To join future events, ask a member for an invite code.",
+  },
+  邀请你参加活动: {
+    tw: "邀請你參加活動",
+    en: "invites you to an event",
+  },
+  "已报名 {n} 人": {
+    tw: "已報名 {n} 人",
+    en: "{n} signed up",
+  },
+  场地费自付: {
+    tw: "場地費自付",
+    en: "Pay the venue yourself",
+  },
+  报名成功: {
+    tw: "報名成功",
+    en: "You're signed up",
+  },
+  "你已加入「{name}」，这场活动也报上了。": {
+    tw: "你已加入「{name}」，這場活動也報上了。",
+    en: "You've joined {name} and are signed up for this event.",
+  },
+  "审核通过后会自动为你报名这场活动；如果那时报名已截止，会在通知里告诉你。": {
+    tw: "審核通過後會自動為你報名這場活動；如果那時報名已截止，會在通知裡告訴你。",
+    en: "Once you're approved you'll be signed up for this event automatically. If sign-up has closed by then, the notice will say so.",
+  },
+  "到活动页面报名或修改报名。": {
+    tw: "到活動頁面報名或修改報名。",
+    en: "Sign up or change your sign-up on the event's page.",
+  },
+  "登录或注册后就能报名。": {
+    tw: "登入或註冊後就能報名。",
+    en: "Sign in or register to sign up.",
+  },
+  通过后为我报名: {
+    tw: "通過後為我報名",
+    en: "Sign me up once I'm approved",
+  },
+  申请加入并报名: {
+    tw: "申請加入並報名",
+    en: "Ask to join and sign up",
+  },
+  加入并报名: {
+    tw: "加入並報名",
+    en: "Join and sign up",
+  },
+  "这个群需要审核。通过后自动为你报名这场活动。": {
+    tw: "這個群需要審核。通過後自動為你報名這場活動。",
+    en: "This group reviews who joins. Once approved, you'll be signed up for this event automatically.",
+  },
+  "提交后就加入这个群，并报上这场活动。": {
+    tw: "提交後就加入這個群，並報上這場活動。",
+    en: "Submitting joins the group and signs you up for this event.",
+  },
 };

@@ -13,6 +13,7 @@ import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
 import { noZoomInApp } from "./noZoom";
 import { BASE, full, GROUPS_PAGES, inner, SCOPE, startBase } from "./base";
+import { typedShare } from "../shared/invite";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
 import { addMessages, chosenLang, listeners, t, useActiveLang } from "./i18n";
@@ -43,6 +44,12 @@ const Admin = page(adminPages, (m) => m.Admin);
 const AdminSetup = page(adminPages, (m) => m.AdminSetup);
 const Groups = page(groupPages, (m) => m.Groups);
 const InviteLink = page(groupPages, (m) => m.InviteLink);
+const SharedEvent = page(groupPages, (m) => m.SharedEvent);
+/** /e/<code>: a group's event by its code; at the website's root, an event's share link (shared/invite.ts). */
+function EventAt(props: { code?: string }) {
+  const token = BASE ? null : typedShare(props.code ?? "");
+  return token ? <SharedEvent token={token} /> : <EventPage code={props.code} />;
+}
 const Manage = page(managePages, (m) => m.Manage);
 const Privacy = page(legalPages, (m) => m.Privacy);
 const Terms = page(legalPages, (m) => m.Terms);
@@ -123,7 +130,7 @@ function Pages() {
       <Route path="/groups/manage/:section?/:id?" component={Manage} />
       <Route path="/groups/:page" component={Groups} />
       <Route path="/j/:code?" component={InviteLink} />
-      <Route path="/e/:code" component={EventPage} />
+      <Route path="/e/:code" component={EventAt} />
       <Route path="/m/:token" component={Member} />
       <Route path="/m/:token/profile" component={MemberProfilePage} />
       <Route path="/admin" component={AdminSetup} />
