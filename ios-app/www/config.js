@@ -8,14 +8,10 @@ window.APP_CONFIG = {
   // The website's own OAuth client ID (GOOGLE_CLIENT_ID, …apps.googleusercontent.com; not secret).
   // Android: needed for Google sign-in (the token is made out to it). iPhone: optional.
   googleWebClientId: "",
-  // The groups offered before any is added (development); members join theirs by its QR code.
-  groups: [
-    { origin: "https://badminton.llmat.dev/g/jays", name: "Jay's 羽毛球", color: "#d38a6c" },
-    { origin: "https://sbbc.llmat.dev", name: "SBBC 羽毛球", color: "#7393b3" },
-    { origin: "https://badminton.llmat.dev/g/coco", name: "Coco 羽毛球", color: "#9b86c4" },
-    { origin: "https://badminton.llmat.dev/g/bewithyou", name: "Be With You 羽毛球", color: "#7fae8c" },
-    { origin: "https://staging.jaysbadminton.llmat.dev", name: "测试网站", color: "#8b6fc0", test: true },
-  ],
+  // Groups offered by name before any is added. None in the build for the App Store: people join theirs by its
+  // 群号 or QR code. A development build may name some, e.g. to open the test site on a simulator (no camera):
+  //   { origin: "https://staging.jaysbadminton.llmat.dev", name: "测试网站", color: "#8b6fc0", test: true }
+  groups: [],
   // Groups that moved to the website of all groups (scripts/move-group.mjs): a phone that knows one by its old
   // address, or scans its old QR code, goes to the new one.
   moved: {

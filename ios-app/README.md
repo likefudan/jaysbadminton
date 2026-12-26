@@ -23,7 +23,7 @@ Store name 「Badminton Rally - 约球」, name under the icon 「Badminton Rall
 | Google iOS client ID | `www/config.js` `googleIosClientId`, and reversed in `ios/App/App/Info.plist` (`com.googleusercontent.apps.…`) | Google Cloud › 凭据 › OAuth client of type iOS |
 | Same ID on the site | `GOOGLE_NATIVE_CLIENT_IDS` in `wrangler.jsonc` (test site first) | as above |
 | Team ID | chosen in Xcode › Signing & Capabilities › Team | developer.apple.com › Membership |
-| `GoogleService-Info.plist` | drag into Xcode's App folder (tick "Copy items if needed", target App) | Firebase › 项目设置 › iOS app |
+| `GoogleService-Info.plist` | put the file in `ios/App/App/` (not in the repository). A build step copies it into the app; without it notifications are off, and a Release build stops | Firebase › 项目设置 › iOS app |
 
 Deleting an account also gives the app's Apple access back to Apple (App Store 5.1.1(v),
 `src/worker/appleTokens.ts`). That needs the Sign in with Apple key: the `.p8` file's text as the
@@ -54,7 +54,7 @@ No App Store Connect record is needed for this (Ke Li 2026-12-09: listing comes 
 6. Choose the iPhone at the top of Xcode and press ▶. The first time, the phone asks you to trust the
    developer under Settings › General › VPN & Device Management.
 
-The app opens a list of groups; pick 「测试网站」 to try it on the test site.
+The app opens its sign-in page. To try it on the test site, name it in `www/config.js` `groups` (the comment there shows how) in your own copy; the build for the App Store names no group.
 
 After changing anything in `www/` or the plugins, run `npx cap sync ios` again. Changes to the
 websites need nothing: the app always shows the live site.

@@ -1,0 +1,3 @@
+/* Why the app asks for the camera and for Health (the same two as in Info.plist). */
+"NSCameraUsageDescription" = "扫群的分享二维码加入群。";
+"NSHealthShareUsageDescription" = "读取你打球时段的活动能量，算出这场活动消耗的卡路里。只读这一项，不读其他健康数据。";

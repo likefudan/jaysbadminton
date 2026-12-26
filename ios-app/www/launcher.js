@@ -420,12 +420,12 @@
     app.className = "login";
     const hero = el("div", "hero");
     const faces = el("div", "faces");
-    (C.groups.filter((g) => !g.test).length ? C.groups.filter((g) => !g.test) : [{ name: "+" }])
-      .slice(0, 3)
-      .forEach((g) => {
-        faces.append(el("span", "", [...g.name][0].toUpperCase()));
-      });
-    faces.append(el("span", "", "+"));
+    // The groups a development build names (config.js); the store build names none and draws no faces.
+    const named = C.groups.filter((g) => !g.test).slice(0, 3);
+    named.forEach((g) => {
+      faces.append(el("span", "", [...g.name][0].toUpperCase()));
+    });
+    if (named.length) faces.append(el("span", "", "+"));
     const logo = el("img", "logo");
     logo.src = "icon.png";
     logo.alt = "";

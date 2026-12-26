@@ -1,0 +1,3 @@
+/* Why the app asks for the camera and for Health (the same two as in Info.plist). */
+"NSCameraUsageDescription" = "Scan a group's QR code to join the group.";
+"NSHealthShareUsageDescription" = "Read your active energy during the hours you played, to show the calories you burned at that event. Only this is read, no other health data.";
