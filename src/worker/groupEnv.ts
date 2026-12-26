@@ -4,6 +4,7 @@ import { directory, type Group, groupByOldHost, groupBySlug, groupZoneNow, setGr
 import type { Env } from "./env";
 import { groupDb, withStore } from "./groupDb";
 import { knownGroup } from "./knownGroups";
+import { loginsOf } from "./logins";
 import { hmac } from "./lib/crypto";
 import { movedTo } from "./moved";
 import { renamesOf } from "./renames";
@@ -44,6 +45,7 @@ export async function groupEnv(
     SITE_SETTINGS: siteSettingsOf(directory(env), group.id),
     RENAMES: renamesOf(env, group),
     ACCOUNT_AVATAR: accountAvatarOf(env, group.id),
+    LOGINS: loginsOf(env),
     ZONE: {
       now: () => groupZoneNow(directory(env), group.id),
       set: (timeZone) => setGroupZone(directory(env), group, timeZone),

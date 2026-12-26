@@ -7,6 +7,7 @@ import { directory, groupsOf, lastApplication, runs } from "./directory";
 import type { Env } from "./env";
 import { besideHub, groupEnv, servedAt } from "./groupEnv";
 import { HttpError } from "./http";
+import { logins } from "./logins";
 import { manageRole, waitingFor } from "./manage";
 import type { MemberRow } from "./members";
 import { memberRole } from "./organizers";
@@ -98,7 +99,15 @@ async function asker(
   // account. A note that signs the app in (googleAuth.ts) is not a question, and the other way round.
   if ((apple ? !!email : !email) || payload.use !== undefined)
     throw new HttpError(401, "hub_refused", "总入口的请求无效");
-  return { email, sub: !apple && typeof payload.sub === "string" && payload.sub ? payload.sub : null, apple };
+  const sub = !apple && typeof payload.sub === "string" && payload.sub ? payload.sub : null;
+  // One of an account's ways in is asked about as the account it is a way in to (logins.ts).
+  const to =
+    apple || sub ? await logins(env)?.primary({ provider: apple ? "apple" : "google", sub: (apple ?? sub)! }) : null;
+  if (to)
+    return to.provider === "apple"
+      ? { email: "", sub: null, apple: to.sub }
+      : { email: to.email, sub: to.sub, apple: null };
+  return { email, sub, apple };
 }
 
 /**

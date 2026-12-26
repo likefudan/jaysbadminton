@@ -5,8 +5,8 @@
  * icon and a short buzz; later turning push on, signing in and reading calories.
  */
 import { full, herePath, SITE } from "./base";
-import { api } from "./api";
-import { tk } from "./i18n";
+import { ApiError, api } from "./api";
+import { currentLang, tk } from "./i18n";
 import { langChoice, listeners as langListeners } from "./lang";
 import { siteZone } from "./zone";
 
@@ -481,6 +481,31 @@ export async function appAccountSignIn(provider: "apple" | "google"): Promise<vo
   sessionStorage.removeItem(SSO_TRIED);
   // The app's first page goes on from here: the group open last, or Rally's 群组, signed in.
   location.assign(launcher());
+}
+
+/**
+ * 登录方式 in the app (pages/rally/SignIns.tsx): proves the phone's Apple ID or Google account with its
+ * own sheet and links it to the account signed in, for Rally and every group (POST
+ * /api/groups/logins/link, at the website's own address also from a group's page). `switched`: the
+ * account signed in held nothing and became a way in to the other one, which this page now is.
+ * Throws an ApiError: "accounts_clash" when both hold something, its message the other one's groups.
+ */
+export async function appLinkWay(provider: "apple" | "google"): Promise<{ switched: boolean }> {
+  const p = socialLogin();
+  await initialized;
+  const { token, code } = await nativeToken(p, provider, provider === "apple" ? ["email"] : ["email", "profile"]);
+  const res = await fetch("/api/groups/logins/link", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Lang": currentLang() },
+    body: JSON.stringify({ provider, token, code }),
+  }).catch(() => null);
+  const data = ((await res?.json().catch(() => null)) ?? {}) as {
+    switched?: boolean;
+    error?: { code: string; message: string };
+  };
+  if (!res?.ok || data.error)
+    throw new ApiError(data.error?.code ?? "http", data.error?.message ?? tk("登录没有成功，请检查网络后再试一次。"));
+  return { switched: !!data.switched };
 }
 
 /** 个人信息 in the app: binds the phone's Apple ID to the member signed in with Google. */

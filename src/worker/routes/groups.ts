@@ -56,7 +56,18 @@ import {
   unsubscribe,
   vapidKeys,
 } from "../push";
-import { googleSessionMember, MEMBER_COOKIE, requireSameOrigin } from "../googleAuth";
+import {
+  appleSignInEnabled,
+  googleSessionMember,
+  MEMBER_COOKIE,
+  nativeSignInEnabled,
+  requireSameOrigin,
+  switchSession,
+  verifyApple,
+  verifyNativeGoogle,
+} from "../googleAuth";
+import { AccountsClash, link, sessionSub, unlink, waysOf } from "../logins";
+import { keepAppleToken } from "../appleTokens";
 import { badRequest, HttpError, readJson, str } from "../http";
 import {
   addNote,
@@ -480,16 +491,68 @@ groupRoutes.get("/home", async (c) => {
   });
 });
 
+/**
+ * 登录方式 under 我的 › 账号 (logins.ts): the ways in to the account, the one it was made with first.
+ * A way is linked with a token from the phone's own Apple or Google sheet, so only in the app; `can`
+ * says which sheets this website takes.
+ */
+groupRoutes.get("/logins", async (c) => {
+  const { db, account } = await who(c);
+  return c.json(
+    {
+      ways: await waysOf(db, account),
+      can: { apple: appleSignInEnabled(c.env), google: nativeSignInEnabled(c.env) },
+    },
+    200,
+    { "Cache-Control": "no-store" },
+  );
+});
+groupRoutes.post("/logins/link", async (c) => {
+  const { db, account } = await who(c);
+  const body = await readJson(c.req.raw);
+  let proven: { provider: "apple" | "google"; sub: string; email: string };
+  if (body.provider === "apple") {
+    if (!appleSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 Apple 登录");
+    const { sub, email } = await verifyApple(c.env, str(body.token));
+    await keepAppleToken(c.env, sub, body.code);
+    proven = { provider: "apple", sub, email: email ?? "" };
+  } else if (body.provider === "google") {
+    const { sub, email } = await verifyNativeGoogle(c.env, str(body.token));
+    proven = { provider: "google", sub, email };
+  } else throw badRequest("请选择登录方式");
+  try {
+    const { switched } = await link(c.env, db, account, proven);
+    // The account signed in held nothing and became a way in to the other: this page goes on as that one.
+    if (switched) await switchSession(c, sessionSub(switched), switched.email);
+    return c.json({ ok: true, switched: !!switched });
+  } catch (e) {
+    if (!(e instanceof AccountsClash)) throw e;
+    // The message is the other account's groups, which the page puts into its own words.
+    return c.json({ error: { code: "accounts_clash", message: e.groups.join("、") } }, 409);
+  }
+});
+groupRoutes.post("/logins/unlink", async (c) => {
+  const { db, account } = await who(c);
+  const { provider } = await readJson(c.req.raw);
+  if (provider !== "apple" && provider !== "google") throw badRequest("请选择登录方式");
+  await unlink(c.env, db, account, provider);
+  return c.json({ ways: await waysOf(db, account) });
+});
+
 groupRoutes.get("/", async (c) => {
   const { db, account, role } = await who(c);
-  const [groups, application, waiting, after] = await Promise.all([
+  const [groups, application, waiting, after, ways] = await Promise.all([
     groupsOf(db, account.id),
     lastApplication(db, account.id),
     waitingFor(db, role),
     applyAfter(db, account.id),
+    waysOf(db, account),
   ]);
   return c.json({
     email: account.email,
+    // 登录方式: the account's own way first. An account made with Apple that has no other way is asked
+    // once whether it used Google before (Ke Li 2026-12-25).
+    ways: ways.map((w) => w.provider),
     role,
     rally: besideHub(c.env),
     // 管理 is theirs with a role above the groups, or with a group to run (Ke Li 2026-12-24).

@@ -730,4 +730,21 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這個電子郵件不是這個群現在的管理員",
     en: "This email is not one of the group's current admins",
   },
+  // 登录方式 (logins.ts)
+  "一个账号只能有一个 Google 和一个 Apple 登录方式": {
+    tw: "一個帳號只能有一個 Google 和一個 Apple 登入方式",
+    en: "An account can have one Google and one Apple sign-in method",
+  },
+  这个登录方式已经绑定在另一个账号上: {
+    tw: "這個登入方式已經綁定在另一個帳號上",
+    en: "This sign-in method is already linked to another account",
+  },
+  "这是注册账号时用的登录方式，不能解绑": {
+    tw: "這是註冊帳號時用的登入方式，不能解除綁定",
+    en: "This is the sign-in method the account was made with, so it can't be unlinked",
+  },
+  请选择登录方式: {
+    tw: "請選擇登入方式",
+    en: "Choose a sign-in method",
+  },
 };

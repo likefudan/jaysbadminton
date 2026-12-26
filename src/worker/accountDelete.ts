@@ -1,4 +1,5 @@
 import { APPLE_PREFIX, revokeAppleToken } from "./appleTokens";
+import { appleOf } from "./logins";
 import { groupAudit } from "./audit";
 import { type Account, forgetAccount, groupsOf } from "./directory";
 import type { Env } from "./env";
@@ -60,11 +61,16 @@ export async function deleteAccount(site: Env, db: D1Database, account: Account,
   // The directory's own word on it, should a group's list of members say otherwise.
   const owned = await db.prepare("SELECT name FROM groups WHERE owner_id = ?").bind(account.id).first<string>("name");
   if (owned) throw new GroupRefuses(owned, "群主不能删除自己的账号，请先把群主转交给别人");
-  for (const { env, member } of there)
+  // The account's Apple ID, its own or linked as a second way in (logins.ts).
+  const apple = await appleOf(db, account);
+  for (const { env, member } of there) {
     if (await eraseMember(env, member))
       await groupAudit(env, { memberId: member.id }, "delete", member.id, `${erasedName(member)} 自己删除了账号`);
+    // A linked Apple ID that signed in on this group's pages left its token here.
+    await revokeAppleToken(env, apple);
+  }
   // Signed in to Rally with an Apple ID before joining any group: the token is kept here.
-  await revokeAppleToken(site, known.apple);
+  await revokeAppleToken(site, apple);
   await forgetAccount(db, account.id);
   // Last: a sign-in left on another phone would make the account's record anew on its next visit.
   await forgetSessions(site, known.apple ? APPLE_PREFIX + known.apple : known.sub);

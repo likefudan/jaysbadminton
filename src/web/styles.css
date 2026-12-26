@@ -19,3 +19,53 @@
 @import "./styles/lottery.css"; /* 抽奖 */
 @import "./styles/attendance.css"; /* 出勤统计 */
 @import "./styles/ios-app.css"; /* what only the iPhone app shows */
+
+/* 登录方式 (pages/rally/SignIns.tsx) and two accounts that can't be made one (AccountsClash.tsx). */
+.ways-entry {
+  margin-bottom: 12px;
+}
+.ways-note {
+  margin: 4px 4px 12px;
+}
+.card + .ways-note {
+  margin-top: 12px;
+}
+.ways-row {
+  justify-content: flex-start;
+  gap: 14px;
+}
+.ways-row > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.ways-row small {
+  overflow-wrap: anywhere;
+}
+.ways-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  flex: none;
+}
+.ways-row .button {
+  width: auto;
+  min-height: 0;
+  padding: 8px 18px;
+}
+.ways-row .link-button {
+  width: auto;
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+.ways-clash,
+.ways-ask .button.secondary {
+  margin-top: 12px;
+}
+.ways-clash p,
+.ways-ask > p.muted:not(.small) {
+  margin-bottom: 16px;
+}
+.ways-ask > p.small {
+  margin-top: 12px;
+}

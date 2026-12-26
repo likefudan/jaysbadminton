@@ -18,6 +18,7 @@ import { AvatarForm } from "../../Avatar";
 import { Panel } from "../../Panel";
 import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
+import { SignInsRow } from "./SignIns";
 
 /** The tick beside the choice that holds. */
 const Picked = () => (
@@ -373,6 +374,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
       <section class="card">
         <h2>{t("账号")}</h2>
         <Oops error={error} />
+        <SignInsRow me={me} />
         <button type="button" class="button secondary block" disabled={busy} onClick={() => leave()}>
           {t("退出登录")}
         </button>

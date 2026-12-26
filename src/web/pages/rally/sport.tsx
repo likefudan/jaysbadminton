@@ -1,3 +1,4 @@
+import { AppleFirstTime } from "./SignIns";
 import {
   Chevron,
   type HomeEvent,
@@ -319,17 +320,20 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                 </>
               )}
               {groups.length === 0 && (
-                <section class="card">
-                  <h2>{t("还没有找到你加入的群")}</h2>
-                  <p class="muted">
-                    {t("点「加群」填群号，或者扫群的二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。", {
-                      email: props.me.email,
-                    })}
-                  </p>
-                  <a class="button block hub-add" href="/groups/join">
-                    {t("加群")}
-                  </a>
-                </section>
+                <AppleFirstTime me={props.me}>
+                  <section class="card">
+                    <h2>{t("还没有找到你加入的群")}</h2>
+                    <p class="muted">
+                      {t(
+                        "点「加群」填群号，或者扫群的二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。",
+                        { email: props.me.email },
+                      )}
+                    </p>
+                    <a class="button block hub-add" href="/groups/join">
+                      {t("加群")}
+                    </a>
+                  </section>
+                </AppleFirstTime>
               )}
             </>
           );

@@ -580,6 +580,8 @@ export async function pickGroupColor(
 export interface GroupMember extends SignedIn {
   role: Role;
   pending: number;
+  /** The Apple ID a member with a Google account bound in the group (members.apple_sub). */
+  apple?: string;
 }
 
 /**
@@ -622,15 +624,30 @@ export async function noteMembers(
       .bind(groupId, list),
   ]);
   const ids = gone!.results.map((r) => r.account_id);
-  if (!ids.length) return;
-  await db
-    .prepare(
-      `DELETE FROM accounts WHERE id IN (SELECT value FROM json_each(?))
-         AND NOT EXISTS (SELECT 1 FROM memberships WHERE account_id = accounts.id)
-         AND NOT EXISTS (SELECT 1 FROM applications WHERE account_id = accounts.id)`,
-    )
-    .bind(JSON.stringify(ids))
-    .run();
+  if (ids.length)
+    await db
+      .prepare(
+        `DELETE FROM accounts WHERE id IN (SELECT value FROM json_each(?))
+           AND NOT EXISTS (SELECT 1 FROM memberships WHERE account_id = accounts.id)
+           AND NOT EXISTS (SELECT 1 FROM applications WHERE account_id = accounts.id)`,
+      )
+      .bind(JSON.stringify(ids))
+      .run();
+  // An Apple ID bound to a member inside a group is a way in to that member's account (logins.ts),
+  // unless it is an account of its own: before this the directory kept a copy of it as one, which is
+  // gone above once every group it was bound in has said so, and it is linked then.
+  if (is.members.some((m) => m.apple))
+    await db
+      .prepare(
+        `INSERT INTO account_logins (provider, sub, account_id, email, added_at)
+         SELECT 'apple', j.value ->> 'apple', a.id, '', ?1
+         FROM json_each(?2) j JOIN accounts a ON a.provider = 'google' AND a.sub = j.value ->> 'sub'
+         WHERE j.value ->> 'apple' IS NOT NULL AND NOT EXISTS
+           (SELECT 1 FROM accounts x WHERE x.provider = 'apple' AND x.sub = j.value ->> 'apple')
+         ON CONFLICT DO NOTHING`,
+      )
+      .bind(now(), list)
+      .run();
 }
 
 /** Every group, for 管理: who runs it and how many are in it, and nothing from inside. */
