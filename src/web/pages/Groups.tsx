@@ -15,7 +15,9 @@ import { go } from "../base";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
 import { addMessages, fmtInstant, t, tk } from "../lang";
-import { appRallyBounce, capApp } from "../native";
+import { appAccount, appRallyBounce, appScan, capApp, enterAppGroup } from "../native";
+import { scannedGroup } from "../../shared/groupLink";
+import { AppAccountSignIn } from "../AppShell";
 import { useRally } from "../site";
 import { signInError } from "./Account";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
@@ -105,8 +107,14 @@ export function Groups(props: { page?: string }) {
   useEffect(() => {
     if (moved) route(moved, true);
   }, [moved]);
-  // In the app nobody signs in here by hand: the app's first page signs these pages in.
-  const out = home.state === "error" && home.code === "login_required";
+  // In the app the first page signs these pages in with the app's account; without one, this page is
+  // where the app is signed in (AppAccountSignIn).
+  // Also when the app's own sign-in is over (its pass ran out or was refused) while this page's still holds.
+  const [noAccount, setNoAccount] = useState(false);
+  useEffect(() => {
+    if (capApp()) void appAccount().then((a) => setNoAccount(!a));
+  }, []);
+  const out = (home.state === "error" && home.code === "login_required") || noAccount;
   const [leaving, setLeaving] = useState(capApp());
   useEffect(() => {
     if (out) void appRallyBounce().then(setLeaving);
@@ -133,14 +141,21 @@ export function Groups(props: { page?: string }) {
       <Screen title={t("群组")}>
         <div class="card">
           <p>{t("登录以后，可以看到你在的群，也可以申请创建自己的群。")}</p>
-          <Oops error={signInError()} />
-          <a
-            class="button block"
-            href={`/api/auth/google?next=/groups${props.page ? `/${props.page}` : ""}`}
-            rel="external"
-          >
-            {t("用 Google 登录")}
-          </a>
+          {capApp() ? (
+            // The app signs in once for all of it, with the phone's own Apple / Google sheet.
+            <AppAccountSignIn />
+          ) : (
+            <>
+              <Oops error={signInError()} />
+              <a
+                class="button block"
+                href={`/api/auth/google?next=/groups${props.page ? `/${props.page}` : ""}`}
+                rel="external"
+              >
+                {t("用 Google 登录")}
+              </a>
+            </>
+          )}
         </div>
       </Screen>
     );
@@ -193,6 +208,7 @@ function Join(props: { me: Home }) {
   const [found, setFound] = useState<{ slug: string; name: string; color: string }>();
   const [scanning, setScanning] = useState(false);
   const { busy, error, run } = useAction();
+  const scanned = useAction();
   async function find(e: Event) {
     e.preventDefault();
     setFound(undefined);
@@ -202,6 +218,19 @@ function Join(props: { me: Home }) {
       ),
     );
   }
+  /** In the app: the phone's own scanner, and the group opens through the app's first page, signed in. */
+  const scan = () =>
+    scanned.run(async () => {
+      const text = await appScan(t("对准群的二维码或活动的二维码。"));
+      if (!text) return;
+      const to = scannedGroup(text, location.origin);
+      const at = /^(\/g\/[^/]+)(\/.*)$/.exec(to ?? "");
+      if (at) return enterAppGroup(location.origin + at[1], at[2]);
+      // A code from before its group moved to this website: the app's first page knows where it is now.
+      if (/^https:\/\/[a-z0-9-]+\.llmat\.dev\//.test(text.trim()) && !text.trim().startsWith(`${location.origin}/`))
+        return enterAppGroup(text.trim(), "");
+      throw new Error(tk("这不是这里的群的二维码。请扫群主或群友分享的群二维码、活动二维码。"));
+    });
   return (
     <Screen title={t("加群")} back={["/groups", t("群组")]} tabs={tabsOf(props.me, "groups")}>
       <form onSubmit={find}>
@@ -217,7 +246,16 @@ function Join(props: { me: Home }) {
         <div class="card">
           <h3>{found.name}</h3>
           <p>{t("进去以后填写资料，申请加入。")}</p>
-          <a class="button block" href={`/g/${found.slug}/me`} rel="external">
+          <a
+            class="button block"
+            href={`/g/${found.slug}/me`}
+            rel="external"
+            onClick={(e) => {
+              if (!capApp()) return;
+              e.preventDefault();
+              enterAppGroup(`${location.origin}/g/${found.slug}`);
+            }}
+          >
             {t("进入这个群")}
           </a>
         </div>
@@ -226,10 +264,16 @@ function Join(props: { me: Home }) {
       {scanning ? (
         <ScanGroup onClose={() => setScanning(false)} />
       ) : (
-        <button type="button" class="button secondary block" onClick={() => setScanning(true)}>
+        <button
+          type="button"
+          class="button secondary block"
+          disabled={scanned.busy}
+          onClick={() => (capApp() ? void scan() : setScanning(true))}
+        >
           {t("扫二维码")}
         </button>
       )}
+      <Oops error={scanned.error} />
     </Screen>
   );
 }

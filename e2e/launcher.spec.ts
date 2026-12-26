@@ -2,14 +2,16 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * The app's own first page (ios-app/www/launcher.js), outside the app: a group on the website of all
- * groups is https://badminton.llmat.dev/g/<name>, one with its own website is that site.
+ * The app's own first page (ios-app/www/launcher.js), outside the app. It shows no page of its own
+ * (Ke Li 2026-12-25: the app and the website stay the same): it opens the website's pages, signed in as
+ * the app's account, and says 「连不上网」 when the website can't be reached. A group on the website of
+ * all groups is https://badminton.llmat.dev/g/<name>, one with its own website is that site.
  */
 const HUB = "https://badminton.llmat.dev";
 const GROUP = `${HUB}/g/sv-weekend`;
 
-/** `rally`: whether Rally's own pages can be reached; without them the app draws its own list of groups. */
-async function open(page: Page, query: string, prefs: Record<string, string>, rally = false) {
+/** `reach`: whether the website can be reached at all; "refused": it answers, and refuses the app's pass. */
+async function open(page: Page, query: string, prefs: Record<string, string>, reach: boolean | "refused" = true) {
   const entered: { origin: string }[] = [];
   await page.route("https://localhost/**", (r) => {
     const file = new URL(r.request().url()).pathname.slice(1) || "index.html";
@@ -23,6 +25,9 @@ async function open(page: Page, query: string, prefs: Record<string, string>, ra
   };
   await page.route(`${HUB}/**`, (r) => {
     const { pathname } = new URL(r.request().url());
+    if (!reach) return r.abort("internetdisconnected");
+    if (reach === "refused" && pathname.startsWith("/api/app/") && r.request().method() === "POST")
+      return r.fulfill({ status: 401, headers: cors, json: { error: "login_failed" } });
     if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     if (pathname === "/api/app/groups")
       return r.fulfill({
@@ -36,17 +41,7 @@ async function open(page: Page, query: string, prefs: Record<string, string>, ra
           ],
         },
       });
-    if (pathname === "/api/groups/find") {
-      const found = new URL(r.request().url()).searchParams.get("name") === "early-birds";
-      return r.fulfill({
-        status: found ? 200 : 404,
-        headers: { "Access-Control-Allow-Origin": "*" },
-        json: found ? { slug: "early-birds", name: "早鸟", color: "#6f9a7e" } : { error: { code: "not_found" } },
-      });
-    }
     if (pathname === "/api/app/enter") {
-      if (!rally && r.request().postDataJSON().origin === `${HUB}/g/any`)
-        return r.fulfill({ status: 503, headers: cors, json: { error: "failed" } });
       entered.push(r.request().postDataJSON());
       return r.fulfill({ headers: cors, json: { note: "a.b.c" } });
     }
@@ -60,16 +55,15 @@ async function open(page: Page, query: string, prefs: Record<string, string>, ra
 }
 
 /**
- * Ke Li 2026-12-24: signed in, 「我的群」 is Rally's own page on the website (我的群, 活动, 我的, 管理), the
- * same as in a browser, in place of the tiles the app drew.
+ * Ke Li 2026-12-24: signed in, 群组 is Rally's own page on the website (群组, 活动, 我的, 管理), the same as
+ * in a browser.
  */
-test("signed in, 我的群 is Rally's own page, opened signed in", async ({ page }) => {
-  const entered = await open(
-    page,
-    "?groups=1",
-    { "app-pass": "p", "last-group": GROUP, groups: JSON.stringify([{ origin: GROUP, name: "SV 周末" }]) },
-    true,
-  );
+test("signed in, 群组 is Rally's own page, opened signed in", async ({ page }) => {
+  const entered = await open(page, "?groups=1", {
+    "app-pass": "p",
+    "last-group": GROUP,
+    groups: JSON.stringify([{ origin: GROUP, name: "SV 周末" }]),
+  });
   await expect(page).toHaveURL(/^https:\/\/badminton\.llmat\.dev\/groups#sso=a\.b\.c&n=\w+$/);
   expect(entered).toEqual([{ origin: `${HUB}/g/any` }]);
   // Opening the app again still goes to the group open last (Ke Li 2026-12-16).
@@ -77,29 +71,50 @@ test("signed in, 我的群 is Rally's own page, opened signed in", async ({ page
   await expect(page).toHaveURL(/\/g\/sv-weekend\/me/);
 });
 
-test("加群 on Rally's page opens the app's own form, and its way back is Rally's page", async ({ page }) => {
-  await open(page, "?add=1", { "app-pass": "p" }, true);
-  await expect(page.getByLabel("群号")).toBeVisible();
-  await expect(page.getByRole("button", { name: "扫二维码" })).toBeVisible();
-  await page.getByRole("button", { name: "‹ 群组" }).click();
+test("not signed in, the app opens the website's page for signing in", async ({ page }) => {
+  const entered = await open(page, "", {});
+  await expect(page).toHaveURL(`${HUB}/groups`);
+  expect(entered).toEqual([]);
+});
+
+test("a pass the 总入口 refuses signs the app out, and the website's page for signing in opens", async ({ page }) => {
+  await open(page, "?groups=1", { "app-pass": "p", "app-account": "{}" }, "refused");
+  await expect(page).toHaveURL(`${HUB}/groups`);
+});
+
+test("just signed in again, the app goes back to the group open before, if the account is in it", async ({ page }) => {
+  const entered = await open(page, "", { "app-pass": "p", "last-group": GROUP });
+  await expect(page).toHaveURL(/\/g\/sv-weekend\/me#sso=a\.b\.c&n=\w+$/);
+  expect(entered).toEqual([{ origin: GROUP }]);
+});
+
+test("and to 群组 when the account is not in that group any more", async ({ page }) => {
+  const entered = await open(page, "", { "app-pass": "p", "last-group": `${HUB}/g/left-it` });
   await expect(page).toHaveURL(/\/groups#sso=/);
+  expect(entered).toEqual([{ origin: `${HUB}/g/any` }]);
 });
 
-test("not signed in, the app still lists the groups this phone knows", async ({ page }) => {
-  await open(
-    page,
-    "?groups=1",
-    { groups: JSON.stringify([{ origin: GROUP, name: "SV 周末", color: "#6d8fb0" }]) },
-    true,
-  );
-  await expect(page.getByRole("button", { name: /SV 周末/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "登录" })).toBeVisible();
+test("the website can't be reached: 连不上网, the one thing the app draws itself", async ({ page }) => {
+  await open(page, "?groups=1", { "app-pass": "p", "app-lang": "zh-CN" }, false);
+  await expect(page.getByRole("heading", { name: "连不上网" })).toBeVisible();
 });
 
-// From here on Rally's pages can't be reached: the app's own list of groups is what is left.
+test("not signed in and the website can't be reached: the same, and 再试一次 starts over", async ({ page }) => {
+  await open(page, "", { "app-lang": "en" }, false);
+  await expect(page.getByRole("heading", { name: "Can't connect" })).toBeVisible();
+  await page.unroute(`${HUB}/**`);
+  await page.route(`${HUB}/**`, (r) => r.fulfill({ contentType: "text/html", body: "the website" }));
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page).toHaveURL(`${HUB}/groups`);
+});
+
+test("a website from before 加群 was its own page there is taken to that page", async ({ page }) => {
+  await open(page, "?add=1", { "app-pass": "p" });
+  await expect(page).toHaveURL(/\/groups\/join#sso=/);
+});
+
 test("opens a group of the website of all groups at its own address, signed in", async ({ page }) => {
-  const entered = await open(page, "?groups=1", { "app-pass": "p" });
-  await page.getByRole("button", { name: /SV 周末/ }).click();
+  const entered = await open(page, `?enter=${encodeURIComponent(GROUP)}`, { "app-pass": "p" });
   await expect(page).toHaveURL(/^https:\/\/badminton\.llmat\.dev\/g\/sv-weekend\/me#sso=a\.b\.c&n=\w+$/);
   expect(entered).toEqual([{ origin: GROUP }]);
 });
@@ -113,13 +128,13 @@ test("a page of such a group that is signed out comes back to where it was", asy
 
 test("the 总入口 itself is no group", async ({ page }) => {
   const entered = await open(page, `?enter=${encodeURIComponent(HUB)}&groups=1`, { "app-pass": "p" });
-  await expect(page.getByRole("button", { name: /SBBC/ })).toBeVisible();
-  expect(entered).toEqual([]);
+  await expect(page).toHaveURL(/\/groups#sso=/);
+  expect(entered).toEqual([{ origin: `${HUB}/g/any` }]);
 });
 
-test("a group that moved is known by its new address: listed once, and signed in there", async ({ page }) => {
+test("a group that moved is known by its new address, and signed in there", async ({ page }) => {
   const old = "https://jaysbadminton.llmat.dev";
-  const entered = await open(page, "?groups=1", {
+  const entered = await open(page, "", {
     "app-pass": "p",
     current: old,
     "last-group": old,
@@ -129,23 +144,15 @@ test("a group that moved is known by its new address: listed once, and signed in
       { origin: `${HUB}/g/jays`, name: "Jay's", color: "#d38a6c" },
     ]),
   });
-  const tile = page.getByRole("button", { name: /Jay's/ });
-  await expect(page.getByRole("button", { name: /SV 周末/ })).toBeVisible();
-  await expect(tile).toHaveCount(1);
-  await tile.click();
   await expect(page).toHaveURL(/\/g\/jays\/me#sso=/);
   expect(entered).toEqual([{ origin: `${HUB}/g/jays` }]);
 });
 
-test("加群: a group is found by its 群号 and opened signed in, to ask to join", async ({ page }) => {
-  const entered = await open(page, "?groups=1", { "app-pass": "p" });
-  await page.getByRole("button", { name: "加群" }).click();
-  await page.getByLabel("群号").fill("nobody");
-  await page.getByRole("button", { name: "查找" }).click();
-  await expect(page.getByRole("alert")).toHaveText("没有找到这个群，请检查群号。");
-  await expect(page.getByRole("button", { name: "扫二维码" })).toBeVisible();
-  await page.getByLabel("群号").fill("early-birds");
-  await page.getByRole("button", { name: "查找" }).click();
-  await expect(page).toHaveURL(/\/g\/early-birds\/me#sso=/);
-  expect(entered).toEqual([{ origin: `${HUB}/g/early-birds` }]);
+test("a code scanned on the website's 加群 page from before its group moved opens the group where it is now", async ({
+  page,
+}) => {
+  const scanned = "https://jaysbadminton.llmat.dev/e/26-1105";
+  const entered = await open(page, `?enter=${encodeURIComponent(scanned)}&path=`, { "app-pass": "p" });
+  await expect(page).toHaveURL(/\/g\/jays\/e\/26-1105#sso=/);
+  expect(entered).toEqual([{ origin: `${HUB}/g/jays` }]);
 });

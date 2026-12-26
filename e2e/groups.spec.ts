@@ -893,6 +893,21 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
             },
             remove: async ({ key }: { key: string }) => void delete kept[key],
           },
+          // The phone's scanner: something that is no group's code, an event's of a group here, and a code
+          // from before its group moved here.
+          CapacitorBarcodeScanner: {
+            scans: [
+              "https://example.com/",
+              `${location.origin}/g/early-birds/e/26-1105`,
+              "https://jaysbadminton.llmat.dev/e/26-1105",
+            ],
+            async scanBarcode() {
+              // Counted across pages: each scan that finds a group leaves this one.
+              const n = Number(sessionStorage.getItem("scans") ?? 0);
+              sessionStorage.setItem("scans", String(n + 1));
+              return { ScanResult: this.scans[n] };
+            },
+          },
         },
       },
     });
@@ -939,15 +954,103 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
   await expect(page.getByRole("link", { name: /外观/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /推送通知/ })).toHaveCount(0);
   await page.locator("nav.app-tabs").getByRole("link", { name: "群组" }).click();
-  // 加群 is the app's own page, with the phone's scanner.
+  // 加群 is the website's page in the app too (Ke Li 2026-12-25), and 扫二维码 on it is the phone's scanner.
+  await page.route("**/api/groups/find?*", (r) =>
+    r.fulfill({ json: { slug: "early-birds", name: "早鸟", color: "#6f9a7e" } }),
+  );
   await page.getByRole("link", { name: "加群" }).click();
-  await expect(page).toHaveURL("https://localhost/?add=1");
+  await expect(page).toHaveURL(/\/groups\/join$/);
+  await page.getByRole("button", { name: "扫二维码" }).click();
+  await expect(page.getByRole("alert")).toContainText("这不是这里的群的二维码");
+  await expect(page.locator("video")).toHaveCount(0);
+  const origin = new URL(page.url()).origin;
+  const through = (group: string, path: string) =>
+    `https://localhost/?enter=${encodeURIComponent(group)}&path=${encodeURIComponent(path)}`;
+  await page.getByRole("button", { name: "扫二维码" }).click();
+  await expect(page).toHaveURL(through(`${origin}/g/early-birds`, "/e/26-1105"));
+  // A code from before its group moved here is the app's first page's to place.
+  await page.goto("/groups/join");
+  await page.getByRole("button", { name: "扫二维码" }).click();
+  await expect(page).toHaveURL(through("https://jaysbadminton.llmat.dev/e/26-1105", ""));
+  // A group found by its 群号 opens through the app's first page as well, signed in.
+  await page.goto("/groups/join");
+  await page.getByLabel("群号").fill("early-birds");
+  await page.getByRole("button", { name: "查找" }).click();
+  await page.getByRole("link", { name: "进入这个群" }).click();
+  await expect(page).toHaveURL(through(`${origin}/g/early-birds`, "/me"));
   await page.goto("/groups");
   await row.getByRole("link", { name: "早鸟" }).click();
-  await expect(page).toHaveURL(
-    `https://localhost/?enter=${encodeURIComponent("https://sbbc.example.com")}&path=${encodeURIComponent("/me")}`,
-  );
-  expect(left).toHaveLength(2);
+  await expect(page).toHaveURL(through("https://sbbc.example.com", "/me"));
+  expect(left).toHaveLength(4);
+});
+
+/**
+ * Ke Li 2026-12-25: the app has no sign-in page of its own. Not signed in, it opens this page, whose
+ * buttons are the phone's own Apple and Google sheets; the 总入口 gives the app its pass for the token,
+ * and the app's first page goes on from there.
+ */
+test("in the app, signing in is this website's page with the phone's Apple and Google sheets", async ({ page }) => {
+  await serve(page, null, true);
+  await page.route("**/api/groups", (r) => r.fulfill({ status: 401, json: { error: { code: "login_required" } } }));
+  await page.addInitScript(() => {
+    const kept: Record<string, string> = { "app-config": '{"googleIosClientId":"g"}' };
+    const asked: unknown[] = [];
+    Object.assign(window, {
+      prefs: kept,
+      asked,
+      Capacitor: {
+        isNativePlatform: () => true,
+        getPlatform: () => "ios",
+        Plugins: {
+          Preferences: {
+            get: async ({ key }: { key: string }) => ({ value: kept[key] ?? null }),
+            set: async ({ key, value }: { key: string; value: string }) => {
+              kept[key] = value;
+            },
+            remove: async ({ key }: { key: string }) => void delete kept[key],
+          },
+          SocialLogin: {
+            initialize: async () => {},
+            login: async (o: { provider: string }) => {
+              asked.push(o.provider);
+              // The first sheet is closed without signing in.
+              return asked.length === 1 ? {} : { result: { idToken: "token", authorizationCode: "code" } };
+            },
+          },
+        },
+      },
+    });
+  });
+  const sent: unknown[] = [];
+  await page.route("**/api/app/signin", (r) => {
+    sent.push(r.request().postDataJSON());
+    return sent.length === 1
+      ? r.fulfill({ status: 400, json: { error: "apple_email_required" } })
+      : r.fulfill({ json: { pass: "p1", account: { provider: "apple", email: "k@x.co" } } });
+  });
+  await page.route("capacitor://localhost/**", (r) => r.fulfill({ contentType: "text/html", body: "first page" }));
+  await page.goto("/groups");
+  // Apple first, and as large as Google (App Review 4.8); no Google web sign-in, which can't open in an app.
+  const buttons = page.locator(".app-sign-in button");
+  await expect(buttons).toHaveText(["通过 Apple 登录", "使用 Google 登录"]);
+  await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveCount(0);
+  await buttons.first().click();
+  await expect(page.getByRole("alert")).toHaveText("登录没有完成，可以再试一次。");
+  await buttons.first().click();
+  await expect(page.getByRole("alert")).toHaveText("请在 Apple 登录时选择分享或隐藏邮箱，不要取消邮箱。");
+  const left = page.waitForRequest("capacitor://localhost/").catch(() => null);
+  await buttons.first().click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { prefs: Record<string, string> }).prefs["app-pass"]))
+    .toBe("p1");
+  expect(sent).toEqual([
+    { provider: "apple", token: "token" },
+    { provider: "apple", token: "token" },
+  ]);
+  const prefs = await page.evaluate(() => (window as unknown as { prefs: Record<string, string> }).prefs);
+  expect(JSON.parse(prefs["app-account"]!)).toEqual({ provider: "apple", email: "k@x.co" });
+  expect(JSON.parse(prefs["apple-code"]!).code).toBe("code");
+  await left;
 });
 
 test("a site that didn't answer is said so, not shown as having no groups; trying again brings them", async ({
