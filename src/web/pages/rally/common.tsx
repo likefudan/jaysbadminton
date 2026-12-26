@@ -34,6 +34,8 @@ export interface HomeGroup {
     /** One's own 昵称 and picture in this group; the picture is a path under the group's address or a whole address. */
     nickname?: string;
     avatar?: string | null;
+    /** For 群主 and 管理员: how many people wait to be let in. */
+    waiting?: number;
   };
   events: HomeEvent[];
 }

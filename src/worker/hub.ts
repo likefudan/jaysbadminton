@@ -66,6 +66,8 @@ export interface HubAnswer {
     unpaidCents: number;
     nickname?: string;
     avatar?: string | null;
+    /** For who lets people in here (群主, 管理员): how many applications wait, for Rally's 管理. */
+    waiting?: number;
   } | null;
   events: HubEvent[];
 }
@@ -174,12 +176,22 @@ export async function hubAnswer(
     headcount: number;
     mine: number;
   };
+  const role = memberRole(env, m);
+  const lets = role === "owner" || role === "admin";
+  const waiting = lets
+    ? ((
+        await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE status = 'pending'").first<{
+          n: number;
+        }>()
+      )?.n ?? 0)
+    : undefined;
   return {
     site,
     member: {
       name: m.username,
       pending,
-      role: memberRole(env, m),
+      role,
+      ...(lets && { waiting }),
       unpaidCents: (owed!.results[0] as { cents: number } | undefined)?.cents ?? 0,
       ...own,
     },

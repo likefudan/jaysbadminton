@@ -24,6 +24,7 @@ import {
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 import { ManageHealth } from "./ManageHealth";
 import { managePinOn } from "./ManagePin";
+import { useGroups } from "./rally/common";
 
 /**
  * 管理 in Rally (Ke Li 2026-12-24), for the 超级管理员 and the 审核员: /groups/manage, and under it
@@ -48,6 +49,10 @@ interface Mine {
 const RUNS: Record<string, string> = { owner: tk("群主"), admin: tk("管理员"), organizer: tk("组织者") };
 function MineHome() {
   const [mine] = useApi<Mine>("/api/groups");
+  // How many wait to be let in, per group: each group's own answer, as Rally's other pages have it.
+  const homes = useGroups(false);
+  const waits = (slug: string) =>
+    (homes.state === "ok" && homes.data.groups.find((g) => g.home === `/g/${slug}`)?.member.waiting) || 0;
   if (mine.state === "error" && mine.code === "login_required")
     return (
       <Screen title={t("管理")}>
@@ -79,7 +84,17 @@ function MineHome() {
           <Head title={t("我管理的群")} />
           <div class="card set-list bare">
             {run.map((g) => (
-              <Row key={g.slug} label={g.name} sub={t(RUNS[g.role]!)} href={`/g/${g.slug}/admin/google`} />
+              <Row
+                key={g.slug}
+                label={g.name}
+                sub={
+                  waits(g.slug) > 0
+                    ? `${t(RUNS[g.role]!)} · ${t("{n} 人待审核", { n: waits(g.slug) })}`
+                    : t(RUNS[g.role]!)
+                }
+                end={waits(g.slug) > 0 && <Tag tone="red">{waits(g.slug)}</Tag>}
+                href={`/g/${g.slug}/admin/google`}
+              />
             ))}
           </div>
         </>
