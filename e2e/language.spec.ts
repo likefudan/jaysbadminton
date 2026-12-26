@@ -78,6 +78,34 @@ test("a phone set to English starts in English, and 跟随系统 goes back to th
   await context.close();
 });
 
+// The home page draws its top bar afresh when it hears who is signed in. A menu opened before that
+// answer came (a slow connection; once on a busy CI runner) used to shut again by itself.
+test("the language menu stays open when the page hears who is signed in only after it was opened", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((go) => {
+    answer = go;
+  });
+  await page.route("**/api/auth/session", async (r) => {
+    await held;
+    await r.fulfill({ json: { enabled: true, signedIn: false, email: null, hasMember: false } });
+  });
+  await page.route("**/api/public/home", (r) =>
+    r.fulfill({ json: { currentEvents: [], pastEvents: [], leaderboard: null } }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "语言：简体中文" }).click();
+  const english = page.getByRole("menuitemradio", { name: "English" });
+  await expect(english).toBeVisible();
+  const asked = page.waitForResponse("**/api/public/home"); // the page for visitors, drawn after the answer
+  answer();
+  await asked;
+  await expect(page.getByRole("link", { name: "登录 / 注册" })).toBeVisible();
+  await expect(english).toBeVisible();
+  await english.click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+});
+
 // Fresh site: first-time setup; after the flows tests: the admin sign-in page.
 test("admin pages follow the chosen language too", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("lang", "en"));
