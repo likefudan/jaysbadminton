@@ -1,6 +1,8 @@
 import { AppleFirstTime } from "./SignIns";
 import { NewEvent } from "./Run";
 import { useSignup } from "./signup";
+import { MyNumbers } from "./numbers";
+import { useYears } from "./mine";
 import {
   Chevron,
   type HomeEvent,
@@ -114,8 +116,9 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
 /** How many events 群组 shows as large cards; the rest are behind the last card, in 活动. */
 export const LARGE = 6;
 /** The coming events as large cards to swipe through, the soonest first. */
-export function Heroes({ coming, today }: { coming: Coming[]; today: string }) {
-  const rest = coming.length - LARGE;
+export function Heroes({ coming, today, all = true }: { coming: Coming[]; today: string; all?: boolean }) {
+  // On 活动 itself every event is below, so there is no card leading to them.
+  const rest = all ? coming.length - LARGE : 0;
   return (
     <Carousel label={t("接下来的活动")}>
       {coming.slice(0, LARGE).map((c) => (
@@ -251,6 +254,25 @@ export function Owing(props: { bills: HomeGroup[] }) {
   );
 }
 
+/** Someone in no group yet: what to do, on 群组 and on 活动 alike. */
+function NoGroup({ me }: { me: HomeMe }) {
+  return (
+    <AppleFirstTime me={me}>
+      <section class="card">
+        <h2>{t("还没有找到你加入的群")}</h2>
+        <p class="muted">
+          {t("点「加群」填群号，或者扫群的二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。", {
+            email: me.email,
+          })}
+        </p>
+        <a class="button block hub-add" href="/groups/join">
+          {t("加群")}
+        </a>
+      </section>
+    </AppleFirstTime>
+  );
+}
+
 /**
  * 群组 in the new look. The coming events of every group are large cards to swipe through, the soonest
  * first (Ke Li 2026-12-26: 「我只能看到一个活动，但是有可能有很多活动」); beyond six they are in 活动.
@@ -334,22 +356,7 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
                   </a>
                 </>
               )}
-              {groups.length === 0 && (
-                <AppleFirstTime me={props.me}>
-                  <section class="card">
-                    <h2>{t("还没有找到你加入的群")}</h2>
-                    <p class="muted">
-                      {t(
-                        "点「加群」填群号，或者扫群的二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。",
-                        { email: props.me.email },
-                      )}
-                    </p>
-                    <a class="button block hub-add" href="/groups/join">
-                      {t("加群")}
-                    </a>
-                  </section>
-                </AppleFirstTime>
-              )}
+              {groups.length === 0 && <NoGroup me={props.me} />}
             </>
           );
         }}
@@ -358,13 +365,18 @@ export function SportGroups(props: { me: HomeMe; tabs: TabsAt }) {
   );
 }
 
-/** 活动 in the new look: every group's events by day, a low card each (Ke Li 2026-12-26: 「不要用纯文本」). */
+/**
+ * 活动 in the new look: every group's events by day, a low card each (Ke Li 2026-12-26: 「不要用纯文本」).
+ * It is the first page of the one bar (Ke Li 2026-12-26: 活动 / 排行榜 / 我的 / 管理), so what 群组 led with is
+ * here too: what is owed, the soonest events as large cards to swipe, and one's numbers.
+ */
 export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   const today = todayIs();
   const soon = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * DAY_MS).toISOString().slice(0, 10);
   const poster = useEventCards() === "poster";
   const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} poster={poster} />;
+  const years = useYears(found.state === "ok" ? found.data.groups : []);
   return (
     <Screen title={t("活动")} tabs={props.tabs} bare>
       <Wait result={found}>
@@ -372,8 +384,17 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
           const coming = comingOf(groups);
           const week = coming.filter((c) => c.e.date < soon);
           const after = coming.filter((c) => c.e.date >= soon);
+          const top = (
+            <>
+              <Owing bills={groups.filter((g) => g.member.unpaidCents > 0)} />
+              {coming.length > 0 && <Heroes coming={coming} today={today} all={false} />}
+              <MyNumbers groups={groups} years={years} today={today} />
+            </>
+          );
+          if (groups.length === 0) return <NoGroup me={props.me} />;
           return coming.length ? (
             <>
+              {top}
               <NewEvent groups={groups} />
               {week.length > 0 && (
                 <>
@@ -390,6 +411,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
             </>
           ) : (
             <>
+              {top}
               <NewEvent groups={groups} />
               <section class="card">
                 <p class="muted">{t("最近没有活动。")}</p>

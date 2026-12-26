@@ -88,6 +88,7 @@ function Boards({ groups }: { groups: HomeGroup[] }) {
         groups={groups}
         on={g}
         pick={(x) => {
+          if (!x) return;
           keepBoardsGroup(x);
           setChosen(x);
         }}
@@ -107,8 +108,16 @@ function Boards({ groups }: { groups: HomeGroup[] }) {
   );
 }
 
-/** Whose board: the group's name as a menu of one's groups, drawn as the menu of a group's name is (GroupSwitch.tsx). */
-function Picker(props: { groups: HomeGroup[]; on: HomeGroup; pick: (g: HomeGroup) => void }) {
+/**
+ * Whose board, or whose numbers: the group's name as a menu of one's groups, drawn as the menu of a group's
+ * name is (GroupSwitch.tsx). With `all` the menu starts with 全部群, which is `on` and `pick` of null.
+ */
+export function Picker(props: {
+  groups: HomeGroup[];
+  on: HomeGroup | null;
+  pick: (g: HomeGroup | null) => void;
+  all?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -122,9 +131,18 @@ function Picker(props: { groups: HomeGroup[]; on: HomeGroup; pick: (g: HomeGroup
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
-  const one = props.groups.length < 2;
+  const one = !props.all && props.groups.length < 2;
+  const tick = (
+    <svg class="group-menu-tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path d="M3 8.5l3.2 3.2L13 4.8" />
+    </svg>
+  );
   return (
-    <div class="group-switch rb-pick" ref={box} style={{ "--g": colourOf(props.on) }}>
+    <div
+      class={props.all ? "group-switch rb-pick rb-all" : "group-switch rb-pick"}
+      ref={box}
+      style={props.on ? { "--g": colourOf(props.on) } : undefined}
+    >
       <button
         type="button"
         class="sp-pill sp-group"
@@ -134,8 +152,8 @@ function Picker(props: { groups: HomeGroup[]; on: HomeGroup; pick: (g: HomeGroup
         disabled={one}
         onClick={() => setOpen(!open)}
       >
-        <i aria-hidden="true" />
-        <span>{named(props.on.name)}</span>
+        {props.on && <i aria-hidden="true" />}
+        <span>{props.on ? named(props.on.name) : t("全部群")}</span>
         {!one && (
           <svg class="brand-caret" viewBox="0 0 12 8" width="11" height="8" aria-hidden="true">
             <path d="M1.5 1.5L6 6l4.5-4.5" />
@@ -144,8 +162,26 @@ function Picker(props: { groups: HomeGroup[]; on: HomeGroup; pick: (g: HomeGroup
       </button>
       {open && (
         <div class="group-menu" role="menu" aria-label={t("选择群")}>
+          {props.all && (
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={!props.on}
+              class={props.on ? "group-menu-row" : "group-menu-row on"}
+              onClick={() => {
+                setOpen(false);
+                props.pick(null);
+              }}
+            >
+              <span class="group-menu-face plain">∑</span>
+              <span class="group-menu-what">
+                <strong>{t("全部群")}</strong>
+              </span>
+              {!props.on && tick}
+            </button>
+          )}
           {props.groups.map((g) => {
-            const on = g.home === props.on.home;
+            const on = g.home === props.on?.home;
             return (
               <button
                 type="button"
@@ -164,11 +200,7 @@ function Picker(props: { groups: HomeGroup[]; on: HomeGroup; pick: (g: HomeGroup
                 <span class="group-menu-what">
                   <strong>{named(g.name)}</strong>
                 </span>
-                {on && (
-                  <svg class="group-menu-tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                    <path d="M3 8.5l3.2 3.2L13 4.8" />
-                  </svg>
-                )}
+                {on && tick}
               </button>
             );
           })}

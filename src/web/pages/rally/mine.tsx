@@ -19,6 +19,8 @@ interface Year {
   count: number;
   hours: number;
   cents: number;
+  /** The days they came, of every year, as the group dates them. */
+  came: string[];
 }
 /** So many groups are asked, each two questions; someone in more sees the sum of these. */
 const ASKED = 8;
@@ -26,7 +28,9 @@ const asked = (groups: HomeGroup[]) =>
   groups.filter((g) => !g.member.pending && g.home.startsWith("/")).slice(0, ASKED);
 
 /** Each group's year, as the group itself counts it (its 我的数据), by the group's address; none while loading or unread. */
-export function useYears(groups: HomeGroup[]): Record<string, Year> {
+export type Years = Record<string, Year>;
+export const askedOf = (groups: HomeGroup[]) => asked(groups);
+export function useYears(groups: HomeGroup[]): Years {
   const [years, setYears] = useState<Record<string, Year>>({});
   const [turn, setTurn] = useState(0);
   useEffect(() => onRefresh(() => setTurn((n) => n + 1)), []);
@@ -44,7 +48,12 @@ export function useYears(groups: HomeGroup[]): Record<string, Year> {
           alive &&
           setYears((y) => ({
             ...y,
-            [home]: { count: stats.yearCount, hours: year.hours, cents: stats.yearSpendCents },
+            [home]: {
+              count: stats.yearCount,
+              hours: year.hours,
+              cents: stats.yearSpendCents,
+              came: (stats.history ?? []).filter((h) => h.attended).map((h) => h.date),
+            },
           })),
         // A group that doesn't answer is left out of the sum, which then says of how many it is.
         () => undefined,
@@ -56,10 +65,10 @@ export function useYears(groups: HomeGroup[]): Record<string, Year> {
   return years;
 }
 
-const hoursText = (h: number) => String(Math.round(h * 10) / 10);
+export const hoursText = (h: number) => String(Math.round(h * 10) / 10);
 const dollars = (cents: number) => `$${Math.round(cents / 100)}`;
 
-function Trio({ y }: { y: Year }) {
+function Trio({ y }: { y: Pick<Year, "count" | "hours" | "cents"> }) {
   return (
     <div class="sp-trio">
       <Stat value={y.count} unit={t("次")} label={t("今年出勤")} icon={<path d="M5 12.5l4.5 4.5L19 7.5" />} />
@@ -76,7 +85,12 @@ export function Totals(props: { groups: HomeGroup[]; years: Record<string, Year>
     .map((g) => props.years[g.home])
     .filter((y): y is Year => !!y);
   if (got.length === 0) return null;
-  const sum = got.reduce((a, y) => ({ count: a.count + y.count, hours: a.hours + y.hours, cents: a.cents + y.cents }));
+  const sum = got.reduce((a, y) => ({
+    count: a.count + y.count,
+    hours: a.hours + y.hours,
+    cents: a.cents + y.cents,
+    came: [],
+  }));
   const all = props.groups.filter((g) => !g.member.pending).length;
   return (
     <section class="rm-totals" aria-label={t("今年合计")}>
