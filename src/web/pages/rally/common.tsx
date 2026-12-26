@@ -37,6 +37,10 @@ export interface HomeGroup {
 }
 export interface HomeMe {
   email: string;
+  /** The account's ways in, the one it was made with first (登录方式, SignIns.tsx). */
+  ways?: ("google" | "apple")[];
+  /** Their groups as the directory has them. */
+  groups?: unknown[];
   rally: boolean;
   application: {
     groupName: string;

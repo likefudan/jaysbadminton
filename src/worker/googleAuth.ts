@@ -5,6 +5,7 @@ import { applyToJoin } from "./joining";
 import { pinState } from "./auth";
 import { basePath, besideHub, servedAt } from "./groupEnv";
 import { hubSigned } from "./hub";
+import { logins, sessionSub } from "./logins";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { type JWTPayload, createRemoteJWKSet, jwtVerify } from "jose";
@@ -187,6 +188,19 @@ async function startSession(c: Ctx, sub: string, email: string, picture: string 
 }
 
 /**
+ * Signs in as a Google account, or as the account it was linked to as a second way in (logins.ts):
+ * an account made with Apple, to which its Google picture means nothing. Returns who that is.
+ */
+async function startGoogleSession(c: Ctx, sub: string, email: string, picture: string | null | undefined) {
+  const to = await logins(c.env)?.signsInAs({ provider: "google", sub }, email);
+  if (to) await startSession(c, to.sub, to.email, undefined);
+  else await startSession(c, sub, email, picture);
+  return to?.sub ?? sub;
+}
+/** Signs this page in as someone else, after 登录方式 made two accounts one (routes/groups.ts). */
+export const switchSession = (c: Ctx, sub: string, email: string) => startSession(c, sub, email, undefined);
+
+/**
  * The phone apps' own Google client IDs (GOOGLE_NATIVE_CLIENT_IDS, comma-separated). Google refuses
  * its sign-in page inside an app's web view, so the app signs in with the phone's Google account
  * and hands the page the ID token it got (POST /api/auth/native/google). None while missing.
@@ -340,28 +354,24 @@ googleRoutes.get("/google/callback", async (c) => {
       (payload.azp !== undefined && payload.azp !== c.env.GOOGLE_CLIENT_ID)
     )
       throw new Error("invalid claims");
-    await startSession(c, payload.sub, payload.email, profilePicture(payload.picture));
+    await startGoogleSession(c, payload.sub, payload.email, profilePicture(payload.picture));
     return c.redirect(next);
   } catch {
     // Never log codes, tokens, or provider responses.
     return c.redirect(signInPage(next, "failed"));
   }
 });
-googleRoutes.post("/native/google", async (c) => {
-  if (!nativeSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 App 登录");
-  const body = await readJson(c.req.raw);
-  const idToken = str(body.idToken);
-  const ids = nativeClientIds(c.env);
-  // 「我已经是群成员」: signed in with Apple just now and found nobody, so this Google sign-in also
-  // binds that Apple ID to the Google account's member. Read before the new session replaces it.
-  const appleSub = body.linkApple === true ? await unmatchedAppleSub(c) : null;
+/** The Google account a token from the phone's own sheet proves (the apps; nothing is logged). */
+export async function verifyNativeGoogle(env: Env, idToken: string) {
+  if (!nativeSignInEnabled(env)) throw new HttpError(404, "not_found", "这个网站还不支持 App 登录");
+  const ids = nativeClientIds(env);
   let payload: JWTPayload;
   try {
     ({ payload } = await jwtVerify(idToken, keys, {
       issuer: ["https://accounts.google.com", "accounts.google.com"],
       // An iPhone's token is made out to the app's own ID; Android's to the website's, on behalf
       // of the app (azp).
-      audience: [...ids, c.env.GOOGLE_CLIENT_ID!],
+      audience: [...ids, env.GOOGLE_CLIENT_ID!],
       algorithms: ["RS256"],
       requiredClaims: ["sub", "exp", "iat", "email"],
       maxTokenAge: NATIVE_TOKEN_MAX_AGE_S,
@@ -373,8 +383,17 @@ googleRoutes.post("/native/google", async (c) => {
   const forApp = [payload.aud].flat().some((a) => ids.includes(a!)) || ids.includes(String(payload.azp ?? ""));
   if (!forApp || payload.email_verified !== true || typeof payload.email !== "string" || !payload.sub)
     throw new HttpError(401, "login_failed", "登录失败，请重试");
-  await startSession(c, payload.sub, payload.email, profilePicture(payload.picture));
-  const appleLinked = appleSub ? await bindApple(c.env, payload.sub, appleSub) : false;
+  return { sub: payload.sub, email: payload.email, picture: profilePicture(payload.picture) };
+}
+googleRoutes.post("/native/google", async (c) => {
+  if (!nativeSignInEnabled(c.env)) throw new HttpError(404, "not_found", "这个网站还不支持 App 登录");
+  const body = await readJson(c.req.raw);
+  // 「我已经是群成员」: signed in with Apple just now and found nobody, so this Google sign-in also
+  // binds that Apple ID to the Google account's member. Read before the new session replaces it.
+  const appleSub = body.linkApple === true ? await unmatchedAppleSub(c) : null;
+  const google = await verifyNativeGoogle(c.env, str(body.idToken));
+  await startGoogleSession(c, google.sub, google.email, google.picture);
+  const appleLinked = appleSub ? await bindApple(c.env, google.sub, appleSub) : false;
   return c.json({ ok: true, ...(body.linkApple === true ? { appleLinked } : {}) });
 });
 
@@ -393,7 +412,7 @@ export const appleSignInEnabled = (env: Env) => appleIds(env).length > 0;
 const appleKeys = createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys"));
 export { APPLE_PREFIX };
 
-async function verifyApple(env: Env, token: string): Promise<{ sub: string; email: string | null }> {
+export async function verifyApple(env: Env, token: string): Promise<{ sub: string; email: string | null }> {
   try {
     const { payload } = await jwtVerify(token, appleKeys, {
       issuer: "https://appleid.apple.com",
@@ -445,9 +464,28 @@ async function bindApple(env: Env, googleSub: string, appleSub: string): Promise
   }
 }
 
-/** Signs this page in as an Apple ID that Apple (or the 总入口, for the app) has vouched for. */
-async function signInApple(c: Ctx, sub: string, email: string | null, authorizationCode: unknown) {
+/** The account an Apple ID was linked to as a second way in (logins.ts), as a sign-in names it; null for none. */
+const appleSignsInAs = async (env: Env, sub: string, email: string | null) =>
+  (await logins(env)?.signsInAs({ provider: "apple", sub }, email)) ?? null;
+
+/**
+ * Signs this page in as an Apple ID that Apple (or the 总入口, for the app) has vouched for. `to`: who
+ * it signs in as, where the caller has asked already.
+ */
+async function signInApple(
+  c: Ctx,
+  sub: string,
+  email: string | null,
+  authorizationCode: unknown,
+  to?: { sub: string; email: string } | null,
+) {
   await keepAppleToken(c.env, sub, authorizationCode);
+  // Linked to an account: that account, in every group alike.
+  if (to === undefined) to = await appleSignsInAs(c.env, sub, email);
+  if (to) {
+    await startSession(c, to.sub, to.email, undefined);
+    return !!(await memberByGoogle(c.env, to.sub));
+  }
   const m = await memberByApple(c.env, sub);
   if (m?.google_sub) {
     await startSession(c, m.google_sub, m.google_email ?? email ?? "", undefined);
@@ -511,14 +549,18 @@ googleRoutes.post("/app", async (c) => {
   const keep = async (known: boolean) => !known && !!(await googleSessionMember(c)).member;
   // Each kind of account only where the site itself signs it in.
   if (google && !apple && /^[\w-]{1,255}$/.test(google.sub) && googleEnabled(c.env)) {
-    const member = !!(await memberByGoogle(c.env, google.sub));
+    const to = await logins(c.env)?.signsInAs({ provider: "google", sub: google.sub }, google.email);
+    const member = !!(await memberByGoogle(c.env, to?.sub ?? google.sub));
     if (await keep(member)) return c.json({ ok: true, member: true, kept: true });
-    await startSession(c, google.sub, google.email, profilePicture(google.picture));
+    if (to) await startSession(c, to.sub, to.email, undefined);
+    else await startSession(c, google.sub, google.email, profilePicture(google.picture));
     return c.json({ ok: true, member });
   }
   if (apple && !google && /^[\w.-]{1,255}$/.test(apple.sub) && appleSignInEnabled(c.env)) {
-    if (await keep(!!(await memberByApple(c.env, apple.sub)))) return c.json({ ok: true, member: true, kept: true });
-    return c.json({ ok: true, member: await signInApple(c, apple.sub, apple.email, body.authorizationCode) });
+    const to = await appleSignsInAs(c.env, apple.sub, apple.email);
+    const known = to ? await memberByGoogle(c.env, to.sub) : await memberByApple(c.env, apple.sub);
+    if (await keep(!!known)) return c.json({ ok: true, member: true, kept: true });
+    return c.json({ ok: true, member: await signInApple(c, apple.sub, apple.email, body.authorizationCode, to) });
   }
   throw failed;
 });
@@ -552,10 +594,13 @@ googleRoutes.get("/hub", async (c) => {
     !(await firstUse(c.env, payload))
   )
     return open();
+  // A Google account linked to an account made with Apple is that account (logins.ts).
+  const linked = await logins(c.env)?.primary({ provider: "google", sub: who.sub });
+  const as = linked ? { sub: sessionSub(linked), email: linked.email } : { sub: who.sub, email: who.email };
   // Signed in here already as the same account, or by hand as a member with another one: left so.
   const { session, member } = await googleSessionMember(c);
-  if (session?.google_sub !== who.sub && !(member && !(await memberByGoogle(c.env, who.sub))))
-    await startSession(c, who.sub, who.email, undefined);
+  if (session?.google_sub !== as.sub && !(member && !(await memberByGoogle(c.env, as.sub))))
+    await startSession(c, as.sub, as.email, undefined);
   return open();
 });
 

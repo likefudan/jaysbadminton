@@ -1694,4 +1694,110 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   所有群通用: { tw: "所有群通用", en: "Same in every group" },
   只在本群: { tw: "只在本群", en: "This group only" },
+  // 登录方式 (pages/rally/SignIns.tsx, AccountsClash.tsx)
+  登录方式: {
+    tw: "登入方式",
+    en: "Sign-in methods",
+  },
+  "、": {
+    tw: "、",
+    en: ", ",
+  },
+  "解绑 {way}？解绑以后，用它登录不再是这个账号，而是一个新账号。": {
+    tw: "解除綁定 {way}？解除以後，用它登入不再是這個帳號，而是一個新帳號。",
+    en: "Unlink {way}? After that, signing in with it opens a new account, not this one.",
+  },
+  "绑定以后，用哪一种登录进来都是同一个账号，所有群通用。": {
+    tw: "綁定以後，用哪一種登入進來都是同一個帳號，所有群通用。",
+    en: "Once linked, either one signs you in to the same account, in every group.",
+  },
+  已隐藏邮箱: {
+    tw: "已隱藏電子郵件",
+    en: "Email hidden",
+  },
+  还没有绑定: {
+    tw: "還沒有綁定",
+    en: "Not linked yet",
+  },
+  "请在 iPhone App 的这一页绑定": {
+    tw: "請在 iPhone App 的這一頁綁定",
+    en: "Link it on this page in the iPhone app",
+  },
+  "请在手机 App 的这一页绑定": {
+    tw: "請在手機 App 的這一頁綁定",
+    en: "Link it on this page in the phone app",
+  },
+  已绑定: {
+    tw: "已綁定",
+    en: "Linked",
+  },
+  解绑: {
+    tw: "解除綁定",
+    en: "Unlink",
+  },
+  绑定: {
+    tw: "綁定",
+    en: "Link",
+  },
+  "注册账号时用的那一种不能解绑，所以至少会留一种登录方式。": {
+    tw: "註冊帳號時用的那一種不能解除綁定，所以至少會留一種登入方式。",
+    en: "The one you signed up with can't be unlinked, so one sign-in method always remains.",
+  },
+  "只有一种登录方式时不能解绑。": {
+    tw: "只有一種登入方式時不能解除綁定。",
+    en: "With only one sign-in method, it can't be unlinked.",
+  },
+  绑定好了: {
+    tw: "綁定好了",
+    en: "Linked",
+  },
+  "这个 Google 账号还没有加入过群。以后用 Apple 或 Google 登录，都是现在这个账号。": {
+    tw: "這個 Google 帳號還沒有加入過群。以後用 Apple 或 Google 登入，都是現在這個帳號。",
+    en: "This Google account hasn't joined any group yet. From now on, Apple and Google both sign you in to this account.",
+  },
+  "以前用 Google 登录过吗？": {
+    tw: "以前用 Google 登入過嗎？",
+    en: "Have you signed in with Google before?",
+  },
+  "这个 Apple 账号是第一次来。如果你以前用 Google 登录过 Rally约球 或某个群，再用 Google 登录一次，把 Apple 绑到原来的账号上，你的群、报名和账单都还在。":
+    {
+      tw: "這個 Apple 帳號是第一次來。如果你以前用 Google 登入過 Rally約球 或某個群，再用 Google 登入一次，把 Apple 綁到原來的帳號上，你的群、報名和帳單都還在。",
+      en: "This Apple account is new here. If you have used Badminton Rally or a group with Google before, sign in with Google once more to link Apple to that account: your groups, sign-ups and bills stay as they are.",
+    },
+  "用过，用 Google 登录并绑定": {
+    tw: "用過，用 Google 登入並綁定",
+    en: "Yes, sign in with Google and link",
+  },
+  "没用过，我是新来的": {
+    tw: "沒用過，我是新來的",
+    en: "No, I'm new",
+  },
+  "以后也可以在「我的 › 登录方式」里绑定。": {
+    tw: "以後也可以在「我的 › 登入方式」裡綁定。",
+    en: "You can also link it later under Me › Sign-in methods.",
+  },
+  "这个 {way} 账号已经有自己的资料": {
+    tw: "這個 {way} 帳號已經有自己的資料",
+    en: "This {way} account already has data of its own",
+  },
+  "它已经加入了「{groups}」，你现在的账号也有自己的资料。": {
+    tw: "它已經加入了「{groups}」，你現在的帳號也有自己的資料。",
+    en: "It has already joined “{groups}”, and the account you are in has data too. ",
+  },
+  "它已经有建群申请或别的登录方式，你现在的账号也有自己的资料。": {
+    tw: "它已經有建群申請或別的登入方式，你現在的帳號也有自己的資料。",
+    en: "It already has a group application or another sign-in method, and the account you are in has data too. ",
+  },
+  "两个账号都有资料，网站不会自动合并，以免弄错报名和账单。": {
+    tw: "兩個帳號都有資料，網站不會自動合併，以免弄錯報名和帳單。",
+    en: "The site doesn't merge two accounts that both have data, so sign-ups and bills can't get mixed up.",
+  },
+  联系网站维护者帮忙合并: {
+    tw: "聯絡網站維護者幫忙合併",
+    en: "Ask the site maintainer to merge them",
+  },
+  "Rally约球：合并两个账号": {
+    tw: "Rally約球：合併兩個帳號",
+    en: "Badminton Rally: merge two accounts",
+  },
 };

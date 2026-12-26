@@ -180,22 +180,22 @@ export async function noteGroup(site: Env, env: Env): Promise<void> {
   }>();
   const s = await getSettings(env.DB, ["site_title", "theme", "directory_noted"]);
   const now = { name: s.site_title || env.SITE_NAME || "", theme: normalizeTheme(s.theme), members: results };
-  const digest = await sha256(JSON.stringify(now));
+  // `v`: what the directory is told changed (an Apple ID bound here is a way in, not an account), so
+  // every group tells it once more.
+  const digest = await sha256(JSON.stringify({ ...now, v: 2 }));
   if (digest === s.directory_noted) return;
   await noteMembers(directory(site), env.GROUP!.id, {
     ...now,
-    members: results.flatMap((m) => {
+    members: results.map((m): GroupMember => {
       const is = {
         email: (m.email ?? "").toLowerCase(),
         name: m.name,
         role: m.role,
         pending: m.status === "pending" ? 1 : 0,
       };
-      if (m.sub.startsWith(APPLE_PREFIX))
-        return [{ ...is, provider: "apple" as const, sub: m.sub.slice(APPLE_PREFIX.length) }];
-      const google = { ...is, provider: "google" as const, sub: m.sub };
-      // Signed in to the app with the Apple ID they bound here: the same groups.
-      return m.apple ? [google, { ...is, provider: "apple" as const, sub: m.apple }] : [google];
+      if (m.sub.startsWith(APPLE_PREFIX)) return { ...is, provider: "apple", sub: m.sub.slice(APPLE_PREFIX.length) };
+      // The Apple ID they bound here is another way in to the same account (logins.ts).
+      return { ...is, provider: "google", sub: m.sub, ...(m.apple && { apple: m.apple }) };
     }),
   });
   await setSetting(env.DB, "directory_noted", digest).run();

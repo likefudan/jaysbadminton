@@ -2,8 +2,11 @@ import { useEffect, useState } from "preact/hooks";
 import { go } from "./base";
 import { useAction } from "./components";
 import { t } from "./i18n";
+import { ApiError } from "./api";
+import { Clash } from "./AccountsClash";
 import {
   appAccount,
+  appLinkWay,
   appAccountSignIn,
   appGroups,
   appSignIn,
@@ -97,6 +100,21 @@ export function AppAccountSignIn() {
 export function AppleNoMatchCard() {
   const [google, setGoogle] = useState(false);
   const { busy, error, run } = useAction();
+  const [clash, setClash] = useState<string | null>(null);
+  // The Apple ID becomes a way in to the Google account for Rally and every group (登录方式,
+  // pages/rally/SignIns.tsx): this page then opens as that account. A website with no accounts of its
+  // own (none today) binds it to the member of this one group, as before.
+  async function linkGoogle() {
+    setClash(null);
+    try {
+      await appLinkWay("google");
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "accounts_clash") return setClash(e.message);
+      if (!(e instanceof ApiError) || e.code !== "not_found") throw e;
+      return signInAndGo("google", { linkApple: true });
+    }
+    go("/me");
+  }
   useEffect(() => {
     void appSignInWays().then((w) => setGoogle(w.google));
   }, []);
@@ -106,12 +124,7 @@ export function AppleNoMatchCard() {
       <h2>{t("我已经是群成员")}</h2>
       <p class="muted">{t("用你在群里登记的 Google 账号登录一次，以后用 Apple 登录也能进来。")}</p>
       {google ? (
-        <button
-          type="button"
-          class="button secondary block"
-          disabled={busy}
-          onClick={() => run(() => signInAndGo("google", { linkApple: true }))}
-        >
+        <button type="button" class="button secondary block" disabled={busy} onClick={() => run(linkGoogle)}>
           {t("用 Google 登录并关联")}
         </button>
       ) : (
@@ -122,6 +135,7 @@ export function AppleNoMatchCard() {
           {error}
         </p>
       )}
+      {clash !== null && <Clash way="google" groups={clash} bare />}
       <p class="muted small">{t("我是新来的：在下面填写资料，申请入群。")}</p>
     </div>
   );

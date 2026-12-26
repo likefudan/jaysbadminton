@@ -27,6 +27,8 @@ export interface Env {
     suspended?: { at: string; reason: string | null };
     oldHost?: string;
   };
+  /** There: which account a Google or Apple sign-in is a way in to, which the directory knows (logins.ts). */
+  LOGINS?: import("./logins").Logins;
   /** There: 头像 is the account's, one for every group, which only the website can reach (accountAvatar.ts). */
   ACCOUNT_AVATAR?: {
     also: (m: import("./members").MemberRow, change: { image: unknown } | { mode: unknown }) => Promise<void>;
