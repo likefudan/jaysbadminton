@@ -32,6 +32,12 @@ const cookieOptions = (c: Ctx) => ({
 });
 /** Where it is kept who is signed in: the site's database, shared by all groups of one website. */
 const sessionsDb = (env: Env) => env.SESSIONS ?? env.DB;
+
+/** Every sign-in of an account, on whichever browser or phone: its account was deleted (accountDelete.ts). */
+export const forgetSessions = async (env: Env, googleSub: string | null) => {
+  if (googleSub)
+    await sessionsDb(env).prepare("DELETE FROM member_sessions WHERE google_sub = ?").bind(googleSub).run();
+};
 const loginRequired = () => new HttpError(401, "login_required", "请先使用 Google 登录");
 /** One email is one person: a Google account whose email another member already holds is refused. */
 const googleEmailTaken = () =>

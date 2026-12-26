@@ -698,6 +698,11 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   再试一次: { tw: "再試一次", en: "Try again" },
   退出所有设备: { tw: "退出所有裝置", en: "Sign out on all devices" },
+  "删除后，你的 Rally约球 账号和建群申请，以及你在每个群里的登录、名字、头像、邮箱、昵称、卡路里、点赞和自付费用记录都会删掉，不能恢复。以前活动的名单和账单会留着，但只显示为「已删除成员」。你是群主的群，要先把群主转交给别人；还有没付清的费用，要先付清。":
+    {
+      tw: "刪除後，你的 Rally約球 帳號和建群申請，以及你在每個群裡的登入、名字、頭像、電子郵件、暱稱、卡路里、按讚和自付費用記錄都會刪掉，不能復原。以前活動的名單和帳單會留著，但只顯示為「已刪除成員」。你是群主的群，要先把群主轉交給別人；還有沒付清的費用，要先付清。",
+      en: "This deletes your Badminton Rally account and any application to start a group, and in every group your sign-in, name, picture, email, nickname, calories, likes and own-expense records. It can't be undone. Rosters and bills of past events stay, shown only as \"Deleted member\". If you are a group's Owner, hand the group to someone else first; if you still owe money, pay it first.",
+    },
   "在所有设备上退出登录？每台手机和电脑都要重新登录。": {
     tw: "在所有裝置上退出登入？每支手機和電腦都要重新登入。",
     en: "Sign out on all devices? You'll need to sign in again on every phone and computer.",

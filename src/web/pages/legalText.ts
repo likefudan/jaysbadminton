@@ -14,7 +14,7 @@ export interface LegalDoc {
 
 export const PRIVACY: Record<Lang, LegalDoc> = {
   "zh-CN": {
-    updated: "最后更新：2026 年 12 月 25 日",
+    updated: "最后更新：2026 年 12 月 26 日",
     sections: [
       {
         h: "这个网站是谁的",
@@ -38,7 +38,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "球场排队（活动开了排队时）：成员填的球馆账号用户名和密码、登记的球场和排队情况，以及拍照登记时上传的球馆屏幕照片。照片会交给微软 Azure 上的 AI 模型识别，同时发过去的还有这场的球馆账号用户名（不含密码）；照片里可能有其他人的球馆用户名。照片本身不保存：识别完只留在你的手机网页上，直到你保存球场。",
             "付款通知：活动的收款人把 Venmo 收款通知邮件转发给网站，网站从中读出付款人名字、金额、备注和时间，用来自动对账；邮件的原文不保存。付款人可能不是成员，例如替别人付款的人。Zelle 付款由收款人手动标记。网站碰不到你的银行或 Venmo 账户，也不保存你的银行卡号或 Venmo 密码。",
             "推送通知：你开启推送时，保存浏览器提供的推送地址和密钥。在 Rally约球 的「我的」里打开推送时，这个推送地址会交给你所在的每个群，你可以一个群一个群地关掉。",
-            "卡路里（自愿）：你在 iPhone 上点「读取」时，快捷指令从「健康」读出这场活动时间段内的活动能量，网站只保存一个总数，只有你自己看得到；你选择加入能量榜后，首页会显示你的名字和今年的总数。网站读不到「健康」里的其他数据。你可以在「个人信息」里删除某一场或全部卡路里记录。",
+            "卡路里（自愿）：你在 iPhone 上点「读取」时，App（在浏览器里是快捷指令）从「健康」读出这场活动时间段内的活动能量，网站只保存一个总数，只有你自己看得到；你选择加入能量榜后，首页会显示你的名字和今年的总数。网站读不到「健康」里的其他数据。你可以在「个人信息」里删除某一场或全部卡路里记录。",
             "点赞：活动结束后，来打球的成员可以给一起打球的人点赞。网站保存谁给谁点了赞；收到赞的人和其他成员只看得到数量，看不到是谁点的。",
             "自付费用（自愿）：你可以在「我的花费」里记下自己在球馆另外付的钱，只有你自己看得到。",
             "抽奖（群里办抽奖时）：抽奖名单按入群先后列出成员的名字和头像，登录的成员都能看到；网站还记录谁在看、打气的次数、你是否选择不参加，以及中奖结果。在看和打气的记录在抽奖结束后删除。",
@@ -98,7 +98,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "你的选择",
         body: [
-          "你可以在「个人信息」里修改名字和邮箱、开关推送通知、删除自己的卡路里记录，也可以随时退出 Google 登录；在 App 里退出登录会退出所有的群，并让那次登录的凭证作废。你还可以在「个人信息」里自己删除账号（有未付清的费用，或还在没结算的活动名单上时，要先处理完）。想查看、更正或删除你的个人信息，请联系网站维护者（见下面的「联系我们」）。群在 Rally约球 上时，在一个群里删除账号只删那个群里的资料，不影响你在其他群；想把 Rally约球 的账号记录和建群申请也删掉，请联系网站维护者。",
+          "你可以在「个人信息」里修改名字和邮箱、开关推送通知、删除自己的卡路里记录，也可以随时退出 Google 登录；在 App 里退出登录会退出所有的群，并让那次登录的凭证作废。你还可以在「个人信息」里自己删除账号（有未付清的费用，或还在没结算的活动名单上时，要先处理完）。想查看、更正或删除你的个人信息，请联系网站维护者（见下面的「联系我们」）。群在 Rally约球 上时，在一个群里删除账号只删那个群里的资料，不影响你在其他群；想把整个账号删掉，在 Rally约球 的「我的」›「账号」里点「删除账号」：你在每个群里的资料、Rally约球 的账号记录和建群申请一起删除，各台设备上的登录也一起退出。",
           "本网站不面向 13 岁以下的儿童。",
         ],
       },
@@ -113,7 +113,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   "zh-TW": {
-    updated: "最後更新：2026 年 12 月 25 日",
+    updated: "最後更新：2026 年 12 月 26 日",
     sections: [
       {
         h: "這個網站是誰的",
@@ -137,7 +137,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "球場排隊（活動開了排隊時）：成員填的球館帳號使用者名稱和密碼、登記的球場和排隊情況，以及拍照登記時上傳的球館螢幕照片。照片會交給微軟 Azure 上的 AI 模型辨識，同時傳過去的還有這場的球館帳號使用者名稱（不含密碼）；照片裡可能有其他人的球館使用者名稱。照片本身不保存：辨識完只留在你的手機網頁上，直到你儲存球場。",
             "付款通知：活動的收款人把 Venmo 收款通知郵件轉寄給網站，網站從中讀出付款人名字、金額、備註和時間，用來自動對帳；郵件的原文不保存。付款人可能不是成員，例如替別人付款的人。Zelle 付款由收款人手動標記。網站碰不到你的銀行或 Venmo 帳戶，也不保存你的銀行卡號或 Venmo 密碼。",
             "推播通知：你開啟推播時，保存瀏覽器提供的推播位址和金鑰。在 Rally約球 的「我的」裡開啟推播時，這個推播位址會交給你所在的每個群，你可以一個群一個群地關掉。",
-            "卡路里（自願）：你在 iPhone 上點「讀取」時，捷徑從「健康」讀出這場活動時間段內的活動能量，網站只保存一個總數，只有你自己看得到；你選擇加入能量榜後，首頁會顯示你的名字和今年的總數。網站讀不到「健康」裡的其他資料。你可以在「個人資訊」裡刪除某一場或全部卡路里記錄。",
+            "卡路里（自願）：你在 iPhone 上點「讀取」時，App（在瀏覽器裡是捷徑）從「健康」讀出這場活動時間段內的活動能量，網站只保存一個總數，只有你自己看得到；你選擇加入能量榜後，首頁會顯示你的名字和今年的總數。網站讀不到「健康」裡的其他資料。你可以在「個人資訊」裡刪除某一場或全部卡路里記錄。",
             "按讚：活動結束後，來打球的成員可以給一起打球的人按讚。網站保存誰給誰按了讚；收到讚的人和其他成員只看得到數量，看不到是誰按的。",
             "自付費用（自願）：你可以在「我的花費」裡記下自己在球館另外付的錢，只有你自己看得到。",
             "抽獎（群裡辦抽獎時）：抽獎名單按入群先後列出成員的名字和頭像，登入的成員都能看到；網站還記錄誰在看、打氣的次數、你是否選擇不參加，以及中獎結果。在看和打氣的記錄在抽獎結束後刪除。",
@@ -197,7 +197,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "你的選擇",
         body: [
-          "你可以在「個人資訊」裡修改名字和電子郵件、開關推播通知、刪除自己的卡路里記錄，也可以隨時登出 Google；在 App 裡登出會登出所有的群，並讓那次登入的憑證作廢。你還可以在「個人資訊」裡自己刪除帳號（有未付清的費用，或還在沒結算的活動名單上時，要先處理完）。想查看、更正或刪除你的個人資訊，請聯絡網站維護者（見下面的「聯絡我們」）。群在 Rally約球 上時，在一個群裡刪除帳號只刪那個群裡的資料，不影響你在其他群；想把 Rally約球 的帳號記錄和建群申請也刪掉，請聯絡網站維護者。",
+          "你可以在「個人資訊」裡修改名字和電子郵件、開關推播通知、刪除自己的卡路里記錄，也可以隨時登出 Google；在 App 裡登出會登出所有的群，並讓那次登入的憑證作廢。你還可以在「個人資訊」裡自己刪除帳號（有未付清的費用，或還在沒結算的活動名單上時，要先處理完）。想查看、更正或刪除你的個人資訊，請聯絡網站維護者（見下面的「聯絡我們」）。群在 Rally約球 上時，在一個群裡刪除帳號只刪那個群裡的資料，不影響你在其他群；想把整個帳號刪掉，在 Rally約球 的「我的」›「帳號」裡點「刪除帳號」：你在每個群裡的資料、Rally約球 的帳號記錄和建群申請一起刪除，各台裝置上的登入也一起登出。",
           "本網站不以 13 歲以下的兒童為對象。",
         ],
       },
@@ -212,7 +212,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   en: {
-    updated: "Last updated: December 25, 2026",
+    updated: "Last updated: December 26, 2026",
     sections: [
       {
         h: "Who runs this site",
@@ -236,7 +236,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Court queue (when an event uses it): the gym account usernames and passwords members enter, the courts and queue places recorded, and photos of the gym's screen taken with Read from photo. Photos are read by an AI model on Microsoft Azure, together with the event's gym account usernames (never the passwords); a photo may show other people's gym usernames. The photo itself is never stored: after it is read it stays only on your phone's page until you save the courts.",
             "Payment notices: an event's payee forwards their Venmo payment notification emails to the site, which reads the payer's name, the amount, the note and the time to match payments automatically; the email's text is not kept. A payer may not be a member, for example someone paying on another person's behalf. Zelle payments are marked by hand by the payee. The site never touches your bank or Venmo account and stores no card numbers or Venmo passwords.",
             'Push notifications: if you turn them on, the push address and keys your browser provides. When you turn notifications on under "Me" in Badminton Rally, that push address is given to each group you are in; you can turn any single group off.',
-            'Calories (optional): when you tap "Read" on an iPhone, a shortcut reads the active energy during that event from Apple Health and the site keeps only the total, visible only to you. If you join the Energy board, the home page shows your name and this year\'s total. The site can\'t read anything else in Apple Health. You can delete one event\'s calories or all of them under "Profile".',
+            'Calories (optional): when you tap "Read" on an iPhone, the app (in a browser, a shortcut) reads the active energy during that event from Apple Health and the site keeps only the total, visible only to you. If you join the Energy board, the home page shows your name and this year\'s total. The site can\'t read anything else in Apple Health. You can delete one event\'s calories or all of them under "Profile".',
             "Likes: after an event, members who played can like others who played with them. The site keeps who liked whom; the person liked and other members only see the count, never who gave it.",
             'Own costs (optional): under "My spending" you can note what you paid at the venue yourself. Only you can see it.',
             "Prize draws (when the group holds one): the list shows members' names and avatars in the order they joined, to signed-in members; the site also records who is watching, how often they cheered, whether you chose not to take part, and the winners. Watching and cheering records are deleted when the draw is over.",
@@ -296,7 +296,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "Your choices",
         body: [
-          'You can change your name and email address and turn push notifications on or off and delete your calorie records under "Profile", and sign out of Google at any time; signing out in the app signs you out of every group and makes that sign-in’s pass stop working. You can also delete your account yourself under "Profile" (first settle anything you owe and any event that is not billed yet). To see, correct or delete your personal information, contact the site maintainer (see "Contact" below). For groups on Badminton Rally, deleting your account in one group removes only what that group holds and leaves your other groups as they are; to have your Badminton Rally account record and applications deleted too, contact the site maintainer.',
+          'You can change your name and email address and turn push notifications on or off and delete your calorie records under "Profile", and sign out of Google at any time; signing out in the app signs you out of every group and makes that sign-in’s pass stop working. You can also delete your account yourself under "Profile" (first settle anything you owe and any event that is not billed yet). To see, correct or delete your personal information, contact the site maintainer (see "Contact" below). For groups on Badminton Rally, deleting your account in one group removes only what that group holds and leaves your other groups as they are; to delete your whole account, tap "Delete account" under "Me" › "Account" in Badminton Rally: what every group holds about you, your Badminton Rally account record and your applications are deleted together, and you are signed out on every device.',
           "This site is not meant for children under 13.",
         ],
       },

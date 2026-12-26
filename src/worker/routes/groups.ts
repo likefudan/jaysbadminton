@@ -1,4 +1,6 @@
 import { accountAvatar, everywhere, membersOf } from "../accountAvatar";
+import { deleteAccount, GroupRefuses } from "../accountDelete";
+import { errorText, requestLang } from "../errorText";
 import { type Context, Hono } from "hono";
 import { isSiteLang } from "../../shared/rules";
 import { DEFAULT_TZ } from "../../shared/time";
@@ -508,6 +510,25 @@ groupRoutes.post("/apply", async (c) => {
 groupRoutes.post("/apply/withdraw", async (c) => {
   const { db, account } = await who(c);
   if (!(await withdraw(db, account.id))) throw badRequest("这个申请已经处理过了，请刷新页面");
+  return c.json({ ok: true });
+});
+
+/**
+ * 删除账号 under 我的 › 账号 (accountDelete.ts): asked twice on the page. Someone with a role over the
+ * website gives that up first, as a group's staff do in their group.
+ */
+groupRoutes.post("/account/delete", async (c) => {
+  const { db, account, role, known } = await who(c);
+  if ((await readJson(c.req.raw)).confirm !== true) throw badRequest("请先确认要删除账号");
+  if (role === "super") throw badRequest("超级管理员不能删除自己的账号");
+  if (role) throw badRequest("你还有网站管理员或审核员身份，请先让超级管理员撤销，再删除账号");
+  try {
+    await deleteAccount(c.env, db, account, known);
+  } catch (e) {
+    if (!(e instanceof GroupRefuses)) throw e;
+    const reason = errorText(requestLang(c.req.header("X-Lang")), e.reason);
+    return c.json({ error: { code: "group_refuses", message: `${e.group}: ${reason}` } }, 409);
+  }
   return c.json({ ok: true });
 });
 

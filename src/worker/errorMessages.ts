@@ -14,6 +14,14 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這個群已經搬到新網址，請重新打開頁面",
     en: "This group has moved to a new address. Please open the page again.",
   },
+  超级管理员不能删除自己的账号: {
+    tw: "超級管理員不能刪除自己的帳號",
+    en: "The super admin can't delete their own account",
+  },
+  "你还有网站管理员或审核员身份，请先让超级管理员撤销，再删除账号": {
+    tw: "你還有網站管理員或審核員身分，請先讓超級管理員撤銷，再刪除帳號",
+    en: "You are still a site admin or reviewer. Ask the super admin to remove that role first, then delete your account.",
+  },
   找不到这个地址: { tw: "找不到這個網址", en: "Page not found" },
   没有这个外观: { tw: "沒有這個外觀", en: "No such look" },
   模型单价填得不对: { tw: "模型單價填得不對", en: "The model prices are not filled in correctly" },
