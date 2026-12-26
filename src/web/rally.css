@@ -1268,3 +1268,15 @@ button.rs-row {
 .rb-pick .group-menu-row.on {
   background: var(--acc-soft);
 }
+
+/* 报名 on one of Rally's cards (pages/rally/signup.tsx): what the sheet says of the event, over the group's own form. */
+.rs-signup-what {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.rs-signup-more {
+  margin-top: 12px;
+  border-radius: var(--r-m);
+  text-decoration: none;
+}

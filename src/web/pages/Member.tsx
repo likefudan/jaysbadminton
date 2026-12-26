@@ -6,7 +6,6 @@ import { useEffect, useState } from "preact/hooks";
 import { Leaders } from "../Boards";
 import { dollars } from "../../shared/settle";
 import type {
-  GuestChoice,
   HomeResponse,
   MeResponse,
   MemberProfile,
@@ -18,8 +17,7 @@ import type {
   YearReview,
 } from "../../shared/types";
 import { statusZh } from "../../shared/types";
-import { api } from "../api";
-import { Card, Empty, Load, Page, SectionTitle, SettingRow, useAction } from "../components";
+import { Card, Empty, Load, Page, SectionTitle, SettingRow } from "../components";
 import {
   CourtsLine,
   EventHero,
@@ -31,12 +29,10 @@ import {
   monthDay,
   onCard,
 } from "../events";
-import { type FriendSlot, FriendsEditor, fromSlots, toSlots } from "../FriendsEditor";
 import { PaymentBox } from "../PaymentBox";
 import { AccountList, AppSettingsList, Heatmap, MeCard, activityCounts } from "../Profile";
 import { AvatarForm } from "../Avatar";
 import { RosterList } from "../Roster";
-import { StayPicker } from "../Stay";
 import { useApi } from "../hooks";
 import { CardCornerIcons, ShareCardButton } from "../ShareCard";
 import { siteCardText } from "../../shared/shareCard";
@@ -49,7 +45,7 @@ import { CalorieRow, CaloriesPage, FlameIcon, FlameOutline, caloriesShown, kcalT
 import { Panel } from "../Panel";
 import { SportHistory } from "./SportEvents";
 import { AppBadge } from "../badge";
-import { SIGNUP_HASH, buzz } from "../native";
+import { SIGNUP_HASH } from "../native";
 import { faceHue, sportUi } from "../sport";
 import { SportHeat, SportSpend } from "../SportMe";
 import { BuddiesRow } from "../YearReview";
@@ -61,7 +57,7 @@ import { useAppTabs } from "../AppTabs";
 import { LanguageRow, LooksRow } from "../OwnSettings";
 import { CourtQueue, LotteryCard } from "../heavy";
 import { t, tk, tx } from "../i18n";
-import { ask } from "../ask";
+import { SheetClose, SignupForm } from "../Signup";
 import { siteZone } from "../zone";
 
 /** On your own page a settled event shows where your bill stands, not the group's. */
@@ -543,12 +539,8 @@ function SportFaces(props: { roster: NonNullable<MyEvent["roster"]> }) {
 export function SignupCard(props: { base: string; e: MyEvent; onChange: () => void }) {
   const e = props.e;
   const [editing, setEditing] = useState(false);
-  const saved = () => toSlots(e.myFriends ?? [], e.myGuests);
-  const [friends, setFriends] = useState<FriendSlot[]>(saved);
-  // 在场时间: optional 到 / 走 (Ke Li 2026-11-06).
+  const [busy, setBusy] = useState(false);
   const myStay = e.myStay ?? { arrive: null, leave: null };
-  const [stay, setStay] = useState(myStay);
-  const { busy, error, run } = useAction();
   const signedUp = e.selfSignedUp;
   // 带群友: someone else brought them and pays; they can only say they're not coming (Ke Li).
   const brought = e.broughtBy;
@@ -578,21 +570,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
         ? "hero"
         : "plain";
 
-  const choices = () => api<{ members: GuestChoice[] }>(`${props.base}/events/${e.id}/guests`).then((r) => r.members);
-
-  async function save() {
-    if (await run(() => api(`${props.base}/events/${e.id}/signup`, { ...fromSlots(friends), ...stay }))) {
-      buzz();
-      setEditing(false);
-      props.onChange();
-    }
-  }
-  function startEditing() {
-    // Signing up keeps the friends already under them; a fresh sign-up starts with none.
-    setFriends(signedUp || friendsOnly ? saved() : []);
-    setStay(myStay);
-    setEditing(true);
-  }
+  const startEditing = () => setEditing(true);
   // From the 报名 button on a new event's notification (the phone app): the form opens by itself,
   // once, on the event's own page and only for someone who could tap 报名 here.
   const canStart = e.canEdit && !signedUp && !brought;
@@ -606,24 +584,6 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
     addEventListener("hashchange", asked);
     return () => removeEventListener("hashchange", asked);
   }, [e.id, canStart]);
-  async function cancel() {
-    // Friends hung under them go too, the ones added for them from the admin page included (Ke Li's call),
-    // and the group members they bring.
-    const n = nFriends;
-    const question = brought
-      ? t("确定不去了吗？")
-      : friendsOnly
-        ? t("把名下的 {n} 个朋友从名单上去掉？", { n })
-        : n
-          ? t("取消你自己和名下 {n} 个朋友的报名？", { n })
-          : t("确定取消报名吗？");
-    if (!(await ask(question))) return;
-    if (await run(() => api(`${props.base}/events/${e.id}/cancel`, {}))) {
-      setEditing(false);
-      props.onChange();
-    }
-  }
-
   return (
     <section class={`card ev-card tone-${tone}`}>
       <div class="ev-head">
@@ -666,48 +626,18 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
                 </small>
               </h3>
             )}
-            {!brought && (
-              <>
-                <StayPicker start={e.startTime} end={e.endTime} value={stay} onChange={setStay} />
-                <FriendsEditor
-                  friends={friends}
-                  max={Math.max(e.friendCap, nFriends)}
-                  onChange={setFriends}
-                  choices={choices}
-                />
-              </>
-            )}
-            {error && <p class="error">{error}</p>}
-            {!brought && (
-              <button type="button" class="button block" disabled={busy} onClick={save}>
-                {signedUp ? t("保存修改") : t("确认报名")}
-              </button>
-            )}
-            {/* 取消报名 only shows once they tap 修改 (Ke Li 2026-11-07). */}
-            {(signedUp || friendsOnly || brought) && (
-              <button type="button" class="button danger block" disabled={busy} onClick={cancel}>
-                {brought ? t("我不去了") : friendsOnly ? t("去掉这些朋友") : t("取消报名")}
-              </button>
-            )}
+            <SignupForm
+              base={props.base}
+              e={e}
+              onBusy={setBusy}
+              onDone={() => {
+                setEditing(false);
+                props.onChange();
+              }}
+            />
             {/* A sheet closes by its ✕ or a tap outside (12/24 component standard); the old page keeps 返回. */}
             {sportUi() ? (
-              <button
-                type="button"
-                class="sp-sheet-x"
-                aria-label={t("返回")}
-                disabled={busy}
-                onClick={() => setEditing(false)}
-              >
-                <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true">
-                  <path
-                    d="M2 2l10 10M12 2L2 12"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  />
-                </svg>
-              </button>
+              <SheetClose disabled={busy} onClick={() => setEditing(false)} />
             ) : (
               <button type="button" class="button secondary block" disabled={busy} onClick={() => setEditing(false)}>
                 {t("返回")}

@@ -200,7 +200,13 @@ describe("what a site tells the 总入口", () => {
     expect(data.member.nickname).toBe("alice-wx");
     expect(data.member).toHaveProperty("avatar");
     expect(data.events).toHaveLength(1);
-    expect(data.events[0]).toMatchObject({ code: event.code, status: "open", signedUp: false, headcount: 0 });
+    expect(data.events[0]).toMatchObject({
+      id: event.id,
+      code: event.code,
+      status: "open",
+      signedUp: false,
+      headcount: 0,
+    });
     expect(data.events[0].date).toMatch(/^\d{4}-\d\d-\d\d$/);
     // The moment itself and the zone the date and clock times are in, for a page of several groups.
     expect(data.events[0]).toMatchObject({

@@ -936,6 +936,13 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "不确定，发送中断了": { tw: "不確定，發送中斷了", en: "Unknown: sending was cut off" },
   "没有可用的邮箱，没发": { tw: "沒有可用的電子郵件，沒發", en: "No usable email, not sent" },
   "（没有邮箱）": { tw: "（沒有電子郵件）", en: "(no email)" },
+  // 报名 on Rally's cards (pages/rally/signup.tsx).
+  打开活动页面: { tw: "打開活動頁面", en: "Open the event page" },
+  "名单、球场排队、分享": { tw: "名單、球場排隊、分享", en: "Roster, court queue, share" },
+  "现在不能在这里改报名，可以打开活动页面看。": {
+    tw: "現在不能在這裡改報名，可以打開活動頁面看。",
+    en: "Your sign-up can't be changed here right now. Open the event page to see it.",
+  },
   标题: { tw: "標題", en: "Subject" },
   内容: { tw: "內容", en: "Message" },
   发送: { tw: "發送", en: "Send" },

@@ -1,5 +1,6 @@
 import { AppleFirstTime } from "./SignIns";
 import { NewEvent } from "./Run";
+import { useSignup } from "./signup";
 import {
   Chevron,
   type HomeEvent,
@@ -68,35 +69,45 @@ export const Act = ({ e }: { e: HomeEvent }) =>
 
 /** An event of any group as a large block, as 今天 has it in a group (Today.tsx), in its group's colour. */
 export function Hero({ g, e, today }: Coming & { today: string }) {
+  const signup = useSignup({ g, e });
   return (
-    <a class="sp-poster rs-hero" style={{ "--g": colourOf(g) }} href={at(g, `/e/${e.code}`)} rel="external">
-      <CourtLines />
-      <span class="sp-poster-top">
-        <span class="sp-chip">
-          {e.signedUp && <Tick />}
-          {e.signedUp ? t("已报名") : e.status === "open" ? t("报名中") : t("已截止")}
+    <>
+      <a
+        class="sp-poster rs-hero"
+        style={{ "--g": colourOf(g) }}
+        href={at(g, `/e/${e.code}`)}
+        rel="external"
+        onClick={signup.onClick}
+      >
+        <CourtLines />
+        <span class="sp-poster-top">
+          <span class="sp-chip">
+            {e.signedUp && <Tick />}
+            {e.signedUp ? t("已报名") : e.status === "open" ? t("报名中") : t("已截止")}
+          </span>
+          <span class="sp-kicker">{named(g.name)}</span>
         </span>
-        <span class="sp-kicker">{named(g.name)}</span>
-      </span>
-      <span class="sp-poster-when">
-        {dayWord(e.date, today)}
-        <small>
-          {e.startTime}
-          {elsewhere(e)}
-        </small>
-      </span>
-      <span class="sp-poster-what">
-        {e.title || e.location}
-        {e.title && e.location && ` · ${e.location}`}
-      </span>
-      <span class="sp-poster-foot">
-        <span>{t("{n} 人", { n: e.headcount })}</span>
-        <span class="sp-go">
-          {e.signedUp || e.status !== "open" ? t("查看") : t("报名")}
-          <Arrow />
+        <span class="sp-poster-when">
+          {dayWord(e.date, today)}
+          <small>
+            {e.startTime}
+            {elsewhere(e)}
+          </small>
         </span>
-      </span>
-    </a>
+        <span class="sp-poster-what">
+          {e.title || e.location}
+          {e.title && e.location && ` · ${e.location}`}
+        </span>
+        <span class="sp-poster-foot">
+          <span>{t("{n} 人", { n: e.headcount })}</span>
+          <span class="sp-go">
+            {e.status !== "open" ? t("查看") : e.signedUp ? t("修改") : t("报名")}
+            <Arrow />
+          </span>
+        </span>
+      </a>
+      {signup.sheet}
+    </>
   );
 }
 
@@ -143,13 +154,10 @@ export function EventCard({ g, e, today, poster }: Coming & { today: string; pos
     </small>
   );
   const what = e.title || e.location;
-  return poster ? (
-    <a
-      class={e.signedUp ? "ec ec-post on" : "ec ec-post"}
-      style={{ "--g": colourOf(g) }}
-      href={at(g, `/e/${e.code}`)}
-      rel="external"
-    >
+  const signup = useSignup({ g, e });
+  const link = { style: { "--g": colourOf(g) }, href: at(g, `/e/${e.code}`), rel: "external", onClick: signup.onClick };
+  const card = poster ? (
+    <a class={e.signedUp ? "ec ec-post on" : "ec ec-post"} {...link}>
       <CourtLines />
       <span class="rs-x">
         <b class="ec-when">
@@ -171,7 +179,7 @@ export function EventCard({ g, e, today, poster }: Coming & { today: string; pos
       )}
     </a>
   ) : (
-    <a class="ec ec-cal" style={{ "--g": colourOf(g) }} href={at(g, `/e/${e.code}`)} rel="external">
+    <a class="ec ec-cal" {...link}>
       <span class="ec-date">
         <b>{day}</b>
         <span>{weekday(e.date)}</span>
@@ -184,6 +192,12 @@ export function EventCard({ g, e, today, poster }: Coming & { today: string; pos
       </span>
       <Act e={e} />
     </a>
+  );
+  return (
+    <>
+      {card}
+      {signup.sheet}
+    </>
   );
 }
 

@@ -13,6 +13,8 @@ import { vapidKeys } from "../src/worker/push";
 import { setPassword } from "../src/worker/auth";
 import { setSetting } from "../src/worker/db";
 import { syncDeadline } from "../src/worker/deadlines";
+import { createEvent } from "../src/worker/events";
+import { futureDate } from "./helpers";
 
 /** Several groups under one website: /g/<slug>/ (src/worker/groupEnv.ts). */
 const ORIGIN = "https://jaysbadminton.test";
@@ -194,6 +196,51 @@ describe("groups on one website", () => {
     expect(kept).toEqual({ eventId: 7, group: groups.north!.id });
     expect((await objectEnv(env, groups.north!.id))!.SITE_ORIGIN).toMatch(/\/g\/north$/);
     expect(await objectEnv(env, "gone")).toBeUndefined();
+  });
+
+  it("take a sign-up from the website's own pages for members only, each group checking for itself", async () => {
+    // 报名 on Rally's cards (pages/rally/signup.tsx): one signed-in browser asks each group's own server.
+    const north = groups.north!.env;
+    await createMember(north, { username: "阿卡", wechatNickname: "x", status: "active", googleSub: "g-card" });
+    await root.DB.prepare(
+      "INSERT INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES (?, 'g-card', 'c@x.co', '2099')",
+    )
+      .bind(await sha256("card"))
+      .run();
+    const input = { date: futureDate(3), startTime: "19:00", endTime: "21:00", location: "馆", address: "" };
+    const made = { ...input, deadlineDays: 0, deadlineHours: 2 };
+    const here = (await createEvent(north, made)).event;
+    const there = (await createEvent(groups.south!.env, made)).event;
+    const signup = (slug: string, id: number, friends: string[] = []) =>
+      get(`/g/${slug}/api/m/session/events/${id}/signup`, {
+        method: "POST",
+        headers: { Cookie: "jb_member=card", Origin: ORIGIN, "Content-Type": "application/json" },
+        body: JSON.stringify({ friends }),
+      });
+    const code = async (res: Response) => ((await res.json()) as { error?: { code: string } }).error?.code;
+    expect((await signup("north", here.id)).status).toBe(200);
+    // The group's own limit on friends holds from there too.
+    await setSetting(north.DB, "friend_cap", "1").run();
+    expect((await signup("north", here.id, ["a", "b"])).status).toBe(400);
+    // Not in the other group: its events are not theirs to see or join.
+    const refused = await signup("south", there.id);
+    expect([refused.status, await code(refused)]).toEqual([409, "profile_required"]);
+    const look = await get(`/g/south/api/m/session/events/${there.id}`, { headers: { Cookie: "jb_member=card" } });
+    expect(look.status).toBe(409);
+    // Still waiting to be let in: the same.
+    await createMember(groups.south!.env, {
+      username: "阿卡",
+      wechatNickname: "x",
+      status: "pending",
+      googleSub: "g-card",
+    });
+    const waiting = await signup("south", there.id);
+    expect([waiting.status, await code(waiting)]).toEqual([403, "pending_approval"]);
+    // A group that was stopped takes nothing.
+    await suspendGroup(directory(env), "north", true, "boss@x.co", "x");
+    const stopped = await signup("north", here.id);
+    expect([stopped.status, await code(stopped)]).toEqual([403, "group_stopped"]);
+    await suspendGroup(directory(env), "north", false);
   });
 
   it("leave the website's own address to the website: beside Rally it answers for no group", async () => {
