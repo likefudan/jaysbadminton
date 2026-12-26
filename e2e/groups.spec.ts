@@ -210,7 +210,9 @@ test("once approved the group is there, with its number, and its Owner is led to
   await expect(page.getByText(`${application.groupName} 建好了`)).toBeVisible();
   await expect(page.getByText("编号 #004 · 群号 sv-weekend")).toBeVisible();
   await page.getByRole("link", { name: /邀请大家加入/ }).click();
-  await expect(page.locator("code.link")).toHaveText(/\/g\/sv-weekend$/);
+  // The invitation is the group's own 分享 picture, not a bare QR code.
+  await expect(page.locator(".card img.sharecard")).toBeVisible();
+  await expect(page.locator(".linkcard")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "进入我的群" })).toHaveAttribute("href", "/g/sv-weekend/me");
 });
 
@@ -317,7 +319,9 @@ test("an approved applicant from before makes the group in two steps and gets it
   await page.getByLabel("再输一次密码").fill("a-long-password");
   await page.getByRole("button", { name: "建群", exact: true }).click();
   await expect(page.getByRole("heading", { name: `${application.groupName} 建好了` })).toBeVisible();
-  await expect(page.locator("code.link")).toHaveText(/\/g\/sv-weekend$/);
+  // The invitation is the group's own 分享 picture, not a bare QR code.
+  await expect(page.locator(".card img.sharecard")).toBeVisible();
+  await expect(page.locator(".linkcard")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "进入我的群" })).toHaveAttribute("href", "/g/sv-weekend/me");
   expect(sent).toMatchObject({ slug: "sv-weekend", approval: true, username: "Kevin" });
   expect(sent).not.toHaveProperty("theme");

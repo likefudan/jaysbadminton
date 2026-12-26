@@ -286,7 +286,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "把邀請發到你的微信群，大家掃碼就能加入。",
     en: "Send the invitation to your WeChat group. People join by scanning it.",
   },
-  邀请加入: { tw: "邀請加入", en: "Invitation" },
   接下来: { tw: "接下來", en: "What's next" },
   填收款方式: { tw: "填收款方式", en: "Say how you're paid" },
   "Venmo / Zelle，不收钱的活动可以不填": {

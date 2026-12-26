@@ -2,7 +2,7 @@ import { Panel } from "./Panel";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { eventCardText, type CardText } from "../shared/shareCard";
-import { shareColours } from "../shared/themes";
+import { shareColours, type ThemeId } from "../shared/themes";
 import type { EventSummary } from "../shared/types";
 import { CalendarButton, canAddToCalendar } from "./Calendar";
 import { shareSite, siteThemeId, useSiteTitle } from "./site";
@@ -46,9 +46,10 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
 /**
  * Draws the 分享名片 as a PNG data URL: the logo and site title on the brand gradient, then a
  * white panel with the QR code and the link. The logo is the site's own /icon.svg, so a new logo
- * shows up here without touching this code.
+ * shows up here without touching this code. `theme` is the Owner's default look of the group the
+ * card is for, when that is not the group this page is in (建群's invitation).
  */
-export async function drawShareCard(siteTitle: string, text: CardText): Promise<string> {
+export async function drawShareCard(siteTitle: string, text: CardText, theme?: ThemeId): Promise<string> {
   const SANS = shareSans();
   const [QRCode, logo] = await Promise.all([import("qrcode"), loadImage("/icon.svg")]);
   // Level H survives the logo covering the middle.
@@ -62,7 +63,7 @@ export async function drawShareCard(siteTitle: string, text: CardText): Promise<
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
 
-  const colours = shareColours(siteThemeId());
+  const colours = shareColours(theme ?? siteThemeId());
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, colours.from);
   bg.addColorStop(1, colours.to);
@@ -294,25 +295,33 @@ function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
 
 function ShareCardSheet(props: { text: CardText; onClose: () => void }) {
   const site = useSiteTitle();
+  return (
+    <Panel title={t("分享")} label={t("分享")} onClose={props.onClose}>
+      <ShareCardView site={site} text={props.text} />
+    </Panel>
+  );
+}
+
+/**
+ * The share image and what is under it (the hint, 分享链接, 分享二维码): what the 分享 sheet shows, and
+ * the invitation of a group just made, so the two are one picture (Ke Li 2026-12-26).
+ */
+export function ShareCardView(props: { site: string; text: CardText; theme?: ThemeId }) {
   const [png, setPng] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    drawShareCard(site, props.text).then(setPng, () => setFailed(true));
-  }, [site, props.text.url]);
+    drawShareCard(props.site, props.text, props.theme).then(setPng, () => setFailed(true));
+  }, [props.site, props.text.url, props.theme]);
 
-  const words = [props.text.heading || site, ...props.text.lines].filter(Boolean).join("\n");
+  const words = [props.text.heading || props.site, ...props.text.lines].filter(Boolean).join("\n");
+  if (failed) return <p class="muted">{t("名片生成失败，请刷新后再试。")}</p>;
+  if (!png) return <p class="muted">{t("正在生成…")}</p>;
   return (
-    <Panel title={t("分享")} label={t("分享")} onClose={props.onClose}>
-      {failed && <p class="muted">{t("名片生成失败，请刷新后再试。")}</p>}
-      {!failed && !png && <p class="muted">{t("正在生成…")}</p>}
-      {png && (
-        <>
-          <img class="sharecard" src={png} alt={t("分享")} />
-          <SystemShare png={png} name={site} words={words} url={props.text.url} />
-        </>
-      )}
-    </Panel>
+    <>
+      <img class="sharecard" src={png} alt={t("分享")} />
+      <SystemShare png={png} name={props.site} words={words} url={props.text.url} />
+    </>
   );
 }
 
