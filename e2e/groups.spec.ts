@@ -972,6 +972,45 @@ test("我的 › 退出所有设备 asks first, then ends Rally's sign-in and th
   await expect.poll(() => asked).toEqual(["POST /logout?own=1&all=1", 'POST /api/auth/logout {"everywhere":true}']);
 });
 
+test("我的 › 删除账号 says what goes, asks once more, then deletes the whole account and signs out everywhere", async ({
+  page,
+}) => {
+  await serve(page, null, true);
+  const asked: string[] = [];
+  let refuse = true;
+  await page.route("**/api/groups/account/delete", (r) => {
+    asked.push(`delete ${r.request().postData()}`);
+    return refuse
+      ? r.fulfill({ status: 409, json: { error: { code: "group_refuses", message: "周三夜场: 你还有 $5.00 没付清" } } })
+      : r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/logout?**", (r) => {
+    asked.push(`POST ${new URL(r.request().url()).search}`);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/auth/logout", (r) => {
+    asked.push(`logout ${r.request().postData()}`);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/groups/me");
+  await page.getByRole("button", { name: "删除账号" }).click();
+  const panel = page.getByRole("dialog", { name: "删除账号" });
+  await expect(panel).toContainText("你在每个群里的登录、名字、头像");
+  const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog").filter({ hasText: "确定删除账号？" }));
+  // A group that still needs them is named, and nothing is signed out.
+  await panel.getByRole("button", { name: "删除账号" }).click();
+  expect(asked).toEqual([]);
+  await confirm.getByRole("button", { name: "确定" }).click();
+  await expect(panel).toContainText("周三夜场: 你还有 $5.00 没付清");
+  expect(asked).toEqual(['delete {"confirm":true}']);
+  refuse = false;
+  await panel.getByRole("button", { name: "删除账号" }).click();
+  await confirm.getByRole("button", { name: "确定" }).click();
+  await expect
+    .poll(() => asked.slice(1))
+    .toEqual(['delete {"confirm":true}', "POST ?own=1&all=1", 'logout {"everywhere":true}']);
+});
+
 test("管理 › 健康 says what the check of all groups found, names the group, and checks again", async ({ page }) => {
   await serve(page, "super");
   const health = {

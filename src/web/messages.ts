@@ -1555,6 +1555,10 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "AI photo reading is off for this group. Please fill it in by hand",
   },
   删除账号: { tw: "刪除帳號", en: "Delete account" },
+  "这里只删除你在这个群里的资料；要删除整个账号，请到 Rally约球「我的」›「账号」。": {
+    tw: "這裡只刪除你在這個群裡的資料；要刪除整個帳號，請到 Rally約球「我的」›「帳號」。",
+    en: " This deletes only what this group holds about you. To delete your whole account, go to Me › Account in Badminton Rally.",
+  },
   "确定删除账号？删除后不能恢复。": {
     tw: "確定刪除帳號？刪除後不能復原。",
     en: "Delete your account? This cannot be undone.",

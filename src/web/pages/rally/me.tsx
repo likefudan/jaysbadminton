@@ -5,11 +5,13 @@ import { groupNo } from "../../../shared/groupNumber";
 import { useApi } from "../../hooks";
 import { appSignOut, capApp } from "../../native";
 import { LANGS, type LangChoice, langChoice, SYSTEM, setLang, t } from "../../lang";
-import { signOutGoogle } from "../../GoogleAccount";
+import { endSignIn, signOutGoogle } from "../../GoogleAccount";
 import { RallyInstallRow } from "../../Install";
 import { useSponsor } from "../../site";
 import { Oops, Screen, type TabsAt } from "../RallyLook";
 import { ask } from "../../ask";
+import { api } from "../../api";
+import { DeleteAccountForm } from "../../Privacy";
 import { AvatarForm } from "../../Avatar";
 import { Panel } from "../../Panel";
 import type { MeResponse } from "../../../shared/types";
@@ -54,6 +56,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   // 头像 is the account's, one for every group (Ke Li 2026-12-24); changed here or in any group.
   const [pic, reloadPic] = useApi<Pick<MeResponse, "avatar" | "avatarMode" | "googlePicture">>("/api/groups/avatar");
   const [facing, setFacing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const face = pic.state === "ok" ? pic.data.avatar : null;
   const own = (href: string | undefined, title: string, subs: string[], end?: ComponentChildren) => {
     const inside = (
@@ -268,7 +271,26 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
         <button type="button" class="link-button" disabled={busy} onClick={() => leave(true)}>
           {t("退出所有设备")}
         </button>
+        {/* The whole account, in the app and on the web alike (App Store 5.1.1(v)). */}
+        <button type="button" class="link-button" disabled={busy} onClick={() => setDeleting(true)}>
+          {t("删除账号")}
+        </button>
       </section>
+      {deleting && (
+        <Panel title={t("删除账号")} label={t("删除账号")} onClose={() => setDeleting(false)}>
+          <section class="card">
+            <DeleteAccountForm
+              what={t(
+                "删除后，你的 Rally约球 账号和建群申请，以及你在每个群里的登录、名字、头像、邮箱、昵称、卡路里、点赞和自付费用记录都会删掉，不能恢复。以前活动的名单和账单会留着，但只显示为「已删除成员」。你是群主的群，要先把群主转交给别人；还有没付清的费用，要先付清。",
+              )}
+              remove={() => api("/api/groups/account/delete", { confirm: true })}
+              after={() => (capApp() ? appSignOut() : location.replace(me.rally ? "/" : "/groups"))}
+              signOut={() => endSignIn(true, me.rally)}
+              close={() => setDeleting(false)}
+            />
+          </section>
+        </Panel>
+      )}
     </Screen>
   );
 }

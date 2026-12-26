@@ -8,6 +8,7 @@ import { forgetOfflineData } from "./offline";
 import { Panel } from "./Panel";
 import { ask } from "./ask";
 import { endSignIn } from "./GoogleAccount";
+import { besideRally } from "./site";
 
 /**
  * 设置 › 隐私 (Ke Li 2026-11-21): a page of its own for what decides what others see of them and
@@ -37,7 +38,22 @@ export function PrivacyRow(props: { base: string; active: boolean; startOpen?: b
             <SettingRow
               icon={<TrashIcon />}
               label={t("删除账号")}
-              panel={(close) => <DeleteAccountForm base={props.base} close={close} />}
+              panel={(close) => (
+                <DeleteAccountForm
+                  what={
+                    t(
+                      "删除后，你的登录、名字、头像、邮箱、昵称、卡路里、点赞和自付费用记录都会删掉，不能恢复。以前活动的名单和账单会留着，但只显示为「已删除成员」。以后想回来，要重新申请加入。",
+                    ) +
+                    (besideRally()
+                      ? t("这里只删除你在这个群里的资料；要删除整个账号，请到 Rally约球「我的」›「账号」。")
+                      : "")
+                  }
+                  remove={() => api(`${props.base}/account/delete`, { confirm: true })}
+                  signOut={() => endSignIn()}
+                  after={() => go("/")}
+                  close={close}
+                />
+              )}
             />
           </section>
         </Panel>
@@ -46,27 +62,34 @@ export function PrivacyRow(props: { base: string; active: boolean; startOpen?: b
   );
 }
 
-/** 删除账号: told what goes, then asked once more before anything happens. */
-function DeleteAccountForm(props: { base: string; close: () => void }) {
+/**
+ * 删除账号: told what goes, then asked once more before anything happens. One form for a group's own
+ * 删除账号 and for the whole account's under Rally's 我的 (pages/rally/me.tsx): `what` says what goes,
+ * `remove` does it, `signOut` ends the sign-in, `after` leaves the page.
+ */
+export function DeleteAccountForm(props: {
+  what: string;
+  remove: () => Promise<unknown>;
+  after: () => void | Promise<void>;
+  /** Ends the sign-in the deletion leaves behind: this browser's, or every device's for the whole account. */
+  signOut: () => Promise<void>;
+  close: () => void;
+}) {
   const { busy, error, run } = useAction();
   async function remove() {
     if (!(await ask(t("确定删除账号？删除后不能恢复。")))) return;
-    if (!(await run(() => api(`${props.base}/account/delete`, { confirm: true })))) return;
+    if (!(await run(props.remove))) return;
     try {
-      await endSignIn();
+      await props.signOut();
     } catch {
       /* the account is gone either way */
     }
     await forgetOfflineData();
-    go("/");
+    await props.after();
   }
   return (
     <div>
-      <p class="muted small">
-        {t(
-          "删除后，你的登录、名字、头像、邮箱、昵称、卡路里、点赞和自付费用记录都会删掉，不能恢复。以前活动的名单和账单会留着，但只显示为「已删除成员」。以后想回来，要重新申请加入。",
-        )}
-      </p>
+      <p class="muted small">{props.what}</p>
       {error && <p class="error">{error}</p>}
       <div class="inline">
         <button type="button" class="button danger" disabled={busy} onClick={remove}>

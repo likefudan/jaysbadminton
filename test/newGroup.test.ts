@@ -447,4 +447,38 @@ describe("making a group", () => {
     expect((await lily("/g/sv-weekend/api/m/session/avatar/mode", { mode: "google" })).status).toBe(200);
     expect([await photo(here), await photo(there)]).toEqual([null, null]);
   });
+
+  // Last: Lily is gone after it.
+  it("删除账号 under 我的 takes the whole account: every group's member, the record, every sign-in", async () => {
+    const nora = await signIn("nora");
+    // An Owner hands the group over first, and is told which group; those with a role over the website give it up.
+    const refused = await nora("/api/groups/account/delete", { confirm: true });
+    expect(refused.status).toBe(409);
+    expect(refused.data.error.message).toContain("周三夜场");
+    expect(refused.data.error.message).toContain("群主");
+    expect((await boss("/api/groups/account/delete", { confirm: true })).status).toBe(400);
+    expect((await lily("/api/groups/account/delete", {})).status).toBe(400);
+    const account = () => db.prepare("SELECT id FROM accounts WHERE sub = 'sub-lily'").first<string>("id");
+    const id = await account();
+    expect(id).toBeTruthy();
+    // Stopped (已停用) in one of them by its Owner: what that group holds about her goes all the same.
+    const stopped = (await objectEnv(site, (await groupBySlug(db, "wed-night"))!.id))!;
+    await stopped.DB.prepare("UPDATE members SET status = 'inactive' WHERE google_sub = 'sub-lily'").run();
+    expect((await lily("/api/groups/account/delete", { confirm: true })).data).toEqual({ ok: true });
+    for (const slug of ["sv-weekend", "wed-night"]) {
+      const g = (await objectEnv(site, (await groupBySlug(db, slug))!.id))!;
+      expect(await g.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE google_sub = 'sub-lily'").first("n")).toBe(0);
+      const gone = await g.DB.prepare(
+        "SELECT username, wechat_nickname, google_email FROM members WHERE username LIKE '已删除成员（%'",
+      ).all<{ username: string; wechat_nickname: string; google_email: string | null }>();
+      expect(gone.results).toHaveLength(1);
+      expect(gone.results[0]).toMatchObject({ wechat_nickname: "", google_email: null });
+    }
+    expect(await account()).toBeNull();
+    expect(await db.prepare("SELECT COUNT(*) AS n FROM memberships WHERE account_id = ?").bind(id).first("n")).toBe(0);
+    // Signed out on every device: the sign-in she had is no more.
+    expect((await lily("/api/groups/home")).status).toBe(401);
+    // Nora, refused, is as she was.
+    expect((await nora("/api/groups/home")).status).toBe(200);
+  });
 });
