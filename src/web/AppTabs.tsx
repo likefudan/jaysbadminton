@@ -8,21 +8,45 @@ import { TAB_DATA, useApi, warm } from "./hooks";
 import { currentLang, isAdminPath, t, tk } from "./i18n";
 import { capApp, openAppGroups } from "./native";
 
-type Tab = "groups" | "events" | "boards" | "me" | "manage";
+export type Tab = "events" | "boards" | "me" | "manage";
 
 /**
- * Rally's 群组, from a page of a group: the 总入口's own address, which is another page load (and in
- * the app its first page, which signs in there). The tab below and the last row of the group's menu
- * (GroupSwitch.tsx) both lead here.
+ * Beside the 总入口 a group's pages have Rally's bar, not one of their own (Ke Li 2026-12-26: one bar,
+ * the same for everyone, and nothing to "enter"): each tab is Rally's page of every group, which is
+ * another page load (in the app through its first page, which signs in there). A group's own pages are
+ * reached from those, and the name at the top left leads back.
  */
-export const groupsHref = () => `${location.origin}/`;
-export function toGroups(e: Event) {
+export const besideRally = (rally: boolean) => rally && !!BASE;
+const RALLY_PAGE: Record<Tab, string> = { events: "/events", boards: "/boards", me: "/me", manage: "/manage" };
+export const rallyHref = (tab: Tab) => `${location.origin}/groups${RALLY_PAGE[tab]}`;
+export function toRally(e: Event, tab: Tab) {
   if (!capApp()) return;
   e.preventDefault();
-  openAppGroups();
+  openAppGroups(RALLY_PAGE[tab]);
 }
-/** Whether a group's tab bar begins with 群组: beside the 总入口, where one's other groups are. */
-export const groupsTab = (rally: boolean) => rally && !!BASE;
+/** Whether Rally's own bar has 管理 for this person, as its pages last saw it (RallyLook.tsx). */
+const MANAGES = "rally-manages";
+export function keepManages(yes: boolean) {
+  try {
+    localStorage.setItem(MANAGES, yes ? "1" : "0");
+  } catch {
+    // nowhere to keep it: a group's pages go by the role there
+  }
+}
+function rallyManages(): boolean {
+  try {
+    return localStorage.getItem(MANAGES) === "1";
+  } catch {
+    return false;
+  }
+}
+/** Rally's tabs for whoever is signed in, as a group's page knows them: 管理 for who runs this group or another. */
+export const rallyTabs = (role: string | undefined): Tab[] => [
+  "events",
+  "boards",
+  "me",
+  ...((role && role !== "member") || rallyManages() ? (["manage"] as const) : []),
+];
 
 type Session = { signedIn: boolean; hasMember?: boolean; pending?: boolean; role?: string };
 
@@ -38,11 +62,11 @@ export function useAppTabs(): Tab[] | null {
   const rally = useRally();
   if (!(standalone() || (rally && BASE)) || session.state !== "ok" || !session.data.signedIn) return null;
   const s = session.data;
+  if (besideRally(rally)) return rallyTabs(s.role);
   const tabs: Tab[] = s.hasMember && !s.pending ? ["events", "boards", "me"] : [];
   if (s.role && s.role !== "member") tabs.push("manage");
   if (tabs.length < 2) return null;
-  // 群组 stays in the bar inside a group (Ke Li 2026-12-25: 「下方导航栏始终保留“群组”这一栏」), first as in Rally.
-  return groupsTab(rally) ? ["groups", ...tabs] : tabs;
+  return tabs;
 }
 
 /** The tab a page belongs to: an event's page to 活动, the legal pages to 我的. */
@@ -54,14 +78,13 @@ export function tabOf(path: string): Tab | null {
   return null;
 }
 
-const HREF: Record<Exclude<Tab, "groups">, string> = {
+const HREF: Record<Tab, string> = {
   events: "/me",
   boards: "/me/boards",
   me: "/me/profile",
   manage: "/admin/google",
 };
 const LABEL: Record<Tab, string> = {
-  groups: tk("群组"),
   events: tk("活动"),
   boards: tk("排行榜"),
   me: tk("我的"),
@@ -79,7 +102,8 @@ export function AppTabs(props: { tabs: Tab[] }) {
   const { path } = useLocation();
   const current = tabOf(path);
   // The other tabs' answers, asked for once this page is up: each tab then opens with its content.
-  const member = props.tabs.includes("events");
+  const away = besideRally(useRally());
+  const member = !away && props.tabs.includes("events");
   useEffect(() => {
     if (!member) return;
     const id = setTimeout(() => warm(TAB_DATA), 400);
@@ -89,11 +113,11 @@ export function AppTabs(props: { tabs: Tab[] }) {
     <TabBar
       items={props.tabs.map((k) => ({
         key: k,
-        href: k === "groups" ? groupsHref() : HREF[k],
+        href: away ? rallyHref(k) : HREF[k],
         label: tabLabel(k, LABEL[k]),
         icon: ICONS[k],
         on: k === current,
-        ...(k === "groups" ? { away: toGroups } : {}),
+        ...(away ? { away: (e: Event) => toRally(e, k) } : {}),
       }))}
     />
   );
@@ -154,17 +178,7 @@ function TabIcon(props: { children: ComponentChildren }) {
   );
 }
 
-/** 群组: Rally's first tab, and a group's way back to it. */
-export const GROUPS_ICON = (
-  <>
-    <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2" />
-    <rect x="13" y="3.5" width="7.5" height="7.5" rx="2" />
-    <rect x="3.5" y="13" width="7.5" height="7.5" rx="2" />
-    <rect x="13" y="13" width="7.5" height="7.5" rx="2" />
-  </>
-);
 export const ICONS: Record<Tab, ComponentChildren> = {
-  groups: GROUPS_ICON,
   events: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="3" />

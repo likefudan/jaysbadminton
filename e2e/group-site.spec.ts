@@ -279,7 +279,9 @@ test("the service worker looks after the groups' pages only, not the 总入口's
  * Ke Li 2026-12-24: the group's name at the top left opens a menu to one's other groups and back to
  * Rally's first page, in place of the 我的群 button; the Google picture is gone from the bar.
  */
-test("beside the 总入口, the group's name opens the way to one's other groups and to Rally", async ({ page }) => {
+test("beside the 总入口 a group's pages have Rally's bar, and the group's name leads back to Rally", async ({
+  page,
+}) => {
   await serve(page, true, { hasMember: true, pending: false, role: "member" });
   await page.route(`**${G}/api/public/site`, (r) =>
     r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest", rally: true } }),
@@ -290,124 +292,40 @@ test("beside the 总入口, the group's name opens the way to one's other groups
   await page.route(`**${G}/api/m/session/events`, (r) =>
     r.fulfill({ json: { events: [], history: [], friendCap: 2 } }),
   );
-  const group = (name: string, home: string, events: object[] = []) => ({ name, color: "#6d8fb0", home, events });
-  let asked = 0;
-  await page.route("**/api/groups/home", (r) => {
-    asked++;
-    return r.fulfill({
-      json: {
-        groups: [
-          group("Sunnyvale 周末羽毛球", G, [{ date: "2026-12-28", startTime: "19:00" }]),
-          group("早鸟", "/g/early-birds"),
-          group("SBBC", "https://sbbc.example.com"),
-        ],
-      },
-    });
-  });
   await page.goto(`${G}/me`);
+  const at = (path: string) => new URL(path, page.url()).href;
+  // Old look: the name at the top left is the way back to Rally's 活动; nothing else in the bar but 文A.
   const bar = page.getByRole("banner");
-  const name = bar.getByRole("button", { name: "Sunnyvale 周末羽毛球" });
-  await expect(name).toBeVisible();
-  // Nothing else in the bar but 文A: no 我的群, no picture (they are under 我的), and it is as tall as Rally's.
-  await expect(bar.getByRole("button")).toHaveCount(2);
+  await expect(bar.getByRole("link", { name: "Sunnyvale 周末羽毛球" })).toHaveAttribute("href", at("/groups/events"));
+  await expect(bar.getByRole("button")).toHaveCount(1);
   await expect(bar.getByRole("button", { name: /语言/ })).toBeVisible();
-  await expect(bar.getByRole("link")).toHaveCount(0);
   expect((await bar.boundingBox())!.height).toBe(56);
-  // The tabs are at the bottom in a browser too, as on Rally's own pages.
-  // 群组 stays in them, first as in Rally (Ke Li 2026-12-25): the way to another group without the menu.
+  // The bar below is Rally's, the same as on its own pages (Ke Li 2026-12-26): no 群组, each tab every group's.
   const tabs = page.getByRole("navigation", { name: "主导航" }).getByRole("link");
-  await expect(tabs).toHaveText(["群组", "活动", "排行榜", "我的"]);
-  await expect(tabs.first()).toHaveAttribute("href", new URL("/", page.url()).href);
-  await expect(tabs.first()).not.toHaveAttribute("aria-current");
-  // The website is asked for the groups only once the menu opens.
-  expect(asked).toBe(0);
-  await name.click();
-  const menu = page.getByRole("menu", { name: "切换群" });
-  const rows = menu.getByRole("menuitem");
-  await expect(rows).toHaveText([
-    /Sunnyvale 周末羽毛球.*12\/28.*19:00 有活动/,
-    /早鸟.*最近没有活动/,
-    /SBBC/,
-    /所有的群.*群组、加群/,
-  ]);
-  await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
-  await expect(rows.nth(1)).toHaveAttribute("href", new URL("/g/early-birds/me", page.url()).href);
-  await expect(rows.nth(2)).toHaveAttribute("href", "https://sbbc.example.com/me");
-  await expect(rows.nth(3)).toHaveAttribute("href", new URL("/", page.url()).href);
-  await page.keyboard.press("Escape");
-  await expect(menu).toHaveCount(0);
-  await name.click();
-  await name.click();
-  expect(asked).toBe(1);
+  await expect(tabs).toHaveText(["活动", "排行榜", "我的"]);
+  await expect(tabs.nth(0)).toHaveAttribute("href", at("/groups/events"));
+  await expect(tabs.nth(1)).toHaveAttribute("href", at("/groups/boards"));
+  await expect(tabs.nth(2)).toHaveAttribute("href", at("/groups/me"));
+  await expect(tabs.nth(0)).toHaveAttribute("aria-current", "page");
 
-  // The new look (Ke Li 2026-12-24): the name is a pill with the same menu. A few groups only, the one
-  // on screen first and then the ones opened most lately; 「所有的群」 says how many more there are.
-  await page.unroute("**/api/groups/home");
-  const many = ["a", "b", "c", "d", "e", "f"].map((x) => group(`群 ${x}`, `/g/group-${x}`));
-  await page.route("**/api/groups/home", (r) =>
-    r.fulfill({ json: { groups: [...many, group("Sunnyvale 周末羽毛球", G)] } }),
-  );
-  await page.evaluate(() => {
-    localStorage.setItem("ui-sport", "1");
-    localStorage.setItem("groups-recent", JSON.stringify([`${location.origin}/g/group-e`]));
-  });
+  // The new look: the name is a pill that leads back to Rally's page this one is under.
+  await page.evaluate(() => localStorage.setItem("ui-sport", "1"));
   await page.goto(`${G}/me/profile`);
-  const pill = page.locator("button.sp-group");
-  await expect(pill).toHaveText("Sunnyvale 周末羽毛球");
-  // The new look's tabs begin with 群组 as well, and all of them are on a phone's screen.
-  const capsule = page.locator("nav.app-tabs.sp-tabs");
-  await expect(capsule.getByRole("link")).toHaveText(["群组", "活动", "排行榜", "我的"]);
-  await expect(capsule.getByRole("link", { name: "群组" })).toHaveAttribute("href", new URL("/", page.url()).href);
-  const strip = (await capsule.boundingBox())!;
-  expect(strip.x).toBeGreaterThanOrEqual(0);
-  expect(strip.x + strip.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await pill.click();
-  await expect(rows).toHaveText([
-    /Sunnyvale 周末羽毛球/,
-    /群 e/,
-    /群 a/,
-    /群 b/,
-    /群 c/,
-    /所有的群.*还有 2 个群、加群/,
-  ]);
-  await expect(rows.nth(5)).toHaveAttribute("href", new URL("/", page.url()).href);
-  // The whole menu is on the screen, under the pill.
-  const box = (await menu.boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  expect(box.y).toBeGreaterThan((await pill.boundingBox())!.y);
-  await page.evaluate(() => localStorage.setItem("ui-sport", "0"));
-
-  // The app to add to a home screen is Rally, not this group (Ke Li 2026-12-24): its manifest and name.
-  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
-    "href",
-    new URL("/manifest.webmanifest?lang=zh-CN", page.url()).href,
-  );
-  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Rally约球");
-  await page.evaluate(() => {
-    const e = new Event("beforeinstallprompt", { cancelable: true });
-    Object.assign(e, { prompt: async () => {}, userChoice: Promise.resolve({ outcome: "dismissed" }) });
-    dispatchEvent(e);
-  });
-  await expect(page.getByRole("button", { name: /安装 App.*Rally约球：一个 App 里有你所有的群/ })).toBeVisible();
-
-  // Signed out there is no menu: the name leads home, and 登录 and 文A are at the bar's end.
-  await page.unroute(/\/api\//);
-  await serve(page, false);
-  await page.route(`**${G}/api/public/site`, (r) =>
-    r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest", rally: true } }),
-  );
-  await page.goto(`${G}/`);
-  await expect(bar.getByRole("link", { name: "Sunnyvale 周末羽毛球" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "登录 / 注册" })).toBeVisible();
-  await expect(bar.getByRole("button", { name: /语言/ })).toBeVisible();
-  expect((await bar.boundingBox())!.height).toBe(56);
+  const pill = page.locator("a.sp-pill.sp-group");
+  await expect(pill).toContainText("Sunnyvale 周末羽毛球");
+  await expect(pill).toHaveAttribute("href", at("/groups/me"));
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  const capsule = page.locator("nav.app-tabs.sp-tabs").getByRole("link");
+  await expect(capsule).toHaveText(["活动", "排行榜", "我的"]);
+  await expect(capsule.nth(2)).toHaveAttribute("aria-current", "page");
+  // Who runs a group, here or elsewhere as Rally's pages last saw, has 管理 in it too.
+  await page.evaluate(() => localStorage.setItem("rally-manages", "1"));
+  await page.reload();
+  await expect(capsule).toHaveText(["活动", "排行榜", "我的", "管理"]);
+  await expect(capsule.nth(3)).toHaveAttribute("href", at("/groups/manage"));
 });
 
-/** In the app the same menu, asked with the app's pass; another group and Rally open through the app's first page. */
-test("in the app the group's name opens the same menu, and a group opens through the app's first page", async ({
-  page,
-}) => {
+test("in the app a tab on a group's page opens Rally's page through the app's first page", async ({ page }) => {
   await serve(page, true, { hasMember: true, pending: false, role: "member" });
   await page.route(`**${G}/api/public/site`, (r) =>
     r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "minimal-forest", rally: true } }),
@@ -436,25 +354,15 @@ test("in the app the group's name opens the same menu, and a group opens through
       },
     });
   });
-  const group = (name: string, home: string) => ({ name, color: "#6d8fb0", home, events: [] });
-  await page.route("**/api/app/home", (r) =>
-    r.fulfill({ json: { pass: "p", groups: [group("Sunnyvale 周末羽毛球", G), group("早鸟", "/g/early-birds")] } }),
-  );
   await page.route("https://localhost/**", (r) =>
     r.fulfill({ contentType: "text/html", body: "the app's first page" }),
   );
   await page.goto(`${G}/me`);
-  const name = page.getByRole("banner").getByRole("button", { name: "Sunnyvale 周末羽毛球" });
-  await name.click();
-  const rows = page.getByRole("menu", { name: "切换群" }).getByRole("menuitem");
-  await expect(rows).toHaveText([/Sunnyvale 周末羽毛球/, /早鸟/, /所有的群/]);
-  await rows.nth(2).click();
-  await expect(page).toHaveURL("https://localhost/?groups=1");
+  await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "排行榜" }).click();
+  await expect(page).toHaveURL("https://localhost/?groups=1&page=%2Fboards");
   await page.goto(`${G}/me`);
-  await name.click();
-  await rows.nth(1).click();
-  const other = encodeURIComponent(new URL("/g/early-birds", "http://x").pathname);
-  await expect(page).toHaveURL(new RegExp(`^https://localhost/\\?enter=.*${other}&path=%2Fme$`));
+  await page.getByRole("banner").getByRole("link", { name: "Sunnyvale 周末羽毛球" }).click();
+  await expect(page).toHaveURL("https://localhost/?groups=1&page=%2Fevents");
 });
 
 test("a group's 管理 ends with the other groups its admin runs and, with a role, the whole site's", async ({

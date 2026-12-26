@@ -1,8 +1,8 @@
 import { useAppGroupName } from "./AppShell";
 import { CourtMark } from "./CourtMark";
 import { BASE } from "./base";
-import { GroupSwitch } from "./GroupSwitch";
-import { appWidgets, capApp } from "./native";
+import { noteOpened } from "./recentGroups";
+import { appWidgets, capApp, openAppGroups } from "./native";
 import type { AccessibleInputHTMLAttributes, ComponentChildren, HTMLInputTypeAttribute } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Loaded } from "./hooks";
@@ -10,7 +10,7 @@ import { AppearanceSheet } from "./Appearance";
 import { useRally, useSiteIcon, useSiteTitle, useSponsor, useStaging } from "./site";
 import { DeveloperSwitch } from "./DeveloperTools";
 import { GoogleAccount } from "./GoogleAccount";
-import { AppTabs, tabOf, useAppTabs } from "./AppTabs";
+import { AppTabs, rallyHref, tabOf, useAppTabs } from "./AppTabs";
 import { useBarsAway } from "./barsAway";
 import { useLocation } from "preact-iso";
 import { isAdminPath, t, tm, tx } from "./i18n";
@@ -61,7 +61,10 @@ function ClassicPage(props: {
   const rally = useRally();
   const [session] = useApi<{ signedIn: boolean }>(rally && BASE ? "/api/auth/session" : "");
   useAppGroupName(site);
+  // The group's name leads back to Rally's page this one is under: in the app, and for whoever is
+  // signed in to a group beside Rally (Ke Li 2026-12-26: a group is not "entered").
   const switcher = capApp() || (rally && !!BASE && session.state === "ok" && session.data.signedIn);
+  useEffect(noteOpened, []);
   useBarsAway(path);
   useEffect(() => {
     document.title = props.title === site ? site : `${props.title} · ${site}`;
@@ -80,7 +83,7 @@ function ClassicPage(props: {
       <TopBar
         name={site}
         logo={staging ? "logo logo-staging" : icon ? `logo logo-${icon}` : "logo"}
-        switcher={switcher}
+        {...(switcher && { home: rallyHref(tabOf(path) ?? "events"), away: tabOf(path) ?? "events" })}
       >
         {/* With the tabs at the bottom, 我的 has the account and 外观 (Ke Li 2026-12-24): the bar keeps
             them only for who has no such tab, signed out or not yet in the group. 语言 is always here. */}
@@ -164,22 +167,27 @@ export function TopBar(props: {
   name: string;
   logo?: string;
   home?: string;
-  /** The name opens the list of one's groups (GroupSwitch.tsx) in place of leading home. */
-  switcher?: boolean;
+  /** The name leads to one of Rally's pages, which is another page load (in the app, its first page). */
+  away?: string;
   children?: ComponentChildren;
 }) {
   return (
     <header class="topbar">
-      {props.switcher ? (
-        <GroupSwitch name={props.name} logo={props.logo ?? "logo"} />
-      ) : (
-        <a href={props.home ?? "/"} class="brand">
-          <span class={props.logo ?? "logo"}>
-            <CourtMark />
-          </span>
-          <span class="brand-name">{props.name}</span>
-        </a>
-      )}
+      <a
+        href={props.home ?? "/"}
+        class="brand"
+        rel={props.away ? "external" : undefined}
+        onClick={(e) => {
+          if (!props.away || !capApp()) return;
+          e.preventDefault();
+          openAppGroups(`/${props.away}`);
+        }}
+      >
+        <span class={props.logo ?? "logo"}>
+          <CourtMark />
+        </span>
+        <span class="brand-name">{props.name}</span>
+      </a>
       <div class="topbar-actions">{props.children}</div>
     </header>
   );

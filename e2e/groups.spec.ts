@@ -478,24 +478,18 @@ test("Rally's tabs are pages of this web app: a tap switches without loading a p
   const loads: string[] = [];
   page.on("request", (r) => r.isNavigationRequest() && loads.push(new URL(r.url()).pathname));
   await page.goto("/groups");
-  // 我的群: the group with its next event, what is owed, and 管理 for who runs it.
+  // /groups is 活动, the first of Rally's tabs: there is no page of one's groups (Ke Li 2026-12-26).
   // The top bar is the groups' own, and as tall as theirs (group-site.spec.ts) with nothing at its end.
   await expect(page.getByRole("banner")).toBeVisible();
   // Asked until it holds: measured once, right as the page appears, it was now and then not laid out yet.
   await expect.poll(async () => (await page.getByRole("banner").boundingBox())?.height).toBe(56);
-  const row = page.locator(".hub-g");
-  await expect(row.getByRole("link", { name: "SBBC 羽毛球" })).toHaveAttribute("href", "/g/jay/me");
-  await expect(row).toContainText("12/28");
-  await expect(row).toContainText("Kevin · 群主");
-  await expect(row.getByRole("link", { name: "管理" })).toHaveAttribute("href", "/g/jay/admin/google");
-  await expect(page.getByRole("link", { name: /\$23\.92.*去付款/ })).toBeVisible();
+  const first = page.getByRole("link", { name: /SBBC 羽毛球.*12\/28.*19:00–21:00.*Bay Badminton.*报名/ });
+  await expect(first).toHaveAttribute("href", "/g/jay/e/26-1228");
   // The bar is the one a group's pages have, as tall as there.
   const bar = page.locator("nav.app-tabs");
   await expect.poll(async () => (await bar.boundingBox())?.height).toBe(64);
-  await bar.getByRole("link", { name: "活动" }).click();
-  await expect(
-    page.getByRole("link", { name: /SBBC 羽毛球.*12\/28.*19:00–21:00.*Bay Badminton.*报名/ }),
-  ).toHaveAttribute("href", "/g/jay/e/26-1228");
+  await expect(bar.getByRole("link")).toHaveText(["活动", "排行榜", "我的", "管理"]);
+  await expect(bar.getByRole("link", { name: "活动" })).toHaveAttribute("aria-current", "page");
   await bar.getByRole("link", { name: "我的", exact: true }).click();
   await expect(page.getByText("kevin@example.com")).toBeVisible();
   await expect(page.getByRole("link", { name: /推送通知/ })).toHaveAttribute("href", "/groups/push");
@@ -503,9 +497,9 @@ test("Rally's tabs are pages of this web app: a tap switches without loading a p
   // 语言 changes the page where it stands.
   await page.getByRole("main").getByRole("button", { name: /语言/ }).click();
   await page.getByRole("main").getByRole("button", { name: "English" }).click();
-  await expect(bar.getByRole("link", { name: "Groups" })).toBeVisible();
-  await bar.getByRole("link", { name: "Groups" }).click();
-  await expect(row).toBeVisible();
+  await bar.getByRole("link", { name: "Events" }).click();
+  await expect(bar.getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("a.hub-ev")).toHaveAttribute("href", "/g/jay/e/26-1228");
   expect(loads).toEqual(["/groups"]);
 });
 
@@ -633,8 +627,9 @@ test("加群: the group with the 群号 typed is shown by name, and joined on it
       ? r.fulfill({ json: { slug: "sv-weekend", name: "SV 周末", color: "#6f9a7e" } })
       : r.fulfill({ status: 404, json: { error: { code: "not_found", message: "没有找到这个群，请检查群号" } } }),
   );
-  await page.goto("/groups");
-  await page.getByRole("link", { name: "加群", exact: true }).click();
+  await page.goto("/groups/join");
+  // 加群 is under 我的, and goes back there.
+  await expect(page.getByRole("link", { name: /我的/ }).first()).toHaveAttribute("href", "/groups/me");
   await page.getByLabel("群号").fill("nobody");
   await page.getByRole("button", { name: "查找" }).click();
   await expect(page.getByText("没有找到这个群，请检查群号")).toBeVisible();
@@ -746,7 +741,7 @@ test("外观 chosen on Rally's page is the look of 管理 and of every group", a
   // The groups' own top bar and tab bar, on every page that is Rally's.
   await page.goto("/groups/join");
   await expect(page.locator("header.topbar .brand-name")).toHaveText("Rally约球");
-  await expect(page.locator("nav.app-tabs a")).toHaveText(["群组", "活动", "排行榜", "我的", "管理"]);
+  await expect(page.locator("nav.app-tabs a")).toHaveText(["活动", "排行榜", "我的", "管理"]);
   await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
 });
 
@@ -947,8 +942,7 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
     return r.fulfill({ contentType: "text/html", body: "the app's first page" });
   });
   await page.goto("/groups");
-  const row = page.locator(".hub-g");
-  await expect(row.getByRole("link", { name: "早鸟" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "近期活动" })).toBeVisible();
   expect(asked).toEqual(["Bearer p"]);
   expect(rally).toBe(0);
   // The pass is renewed with the answer.
@@ -959,7 +953,7 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
   await page.locator("nav.app-tabs").getByRole("link", { name: "我的", exact: true }).click();
   await expect(page.getByRole("link", { name: /外观/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /推送通知/ })).toHaveCount(0);
-  await page.locator("nav.app-tabs").getByRole("link", { name: "群组" }).click();
+  await expect(page.getByRole("button", { name: /早鸟/ })).toBeVisible();
   // 加群 is the website's page in the app too (Ke Li 2026-12-25), and 扫二维码 on it is the phone's scanner.
   await page.route("**/api/groups/find?*", (r) =>
     r.fulfill({ json: { slug: "early-birds", name: "早鸟", color: "#6f9a7e" } }),
@@ -984,10 +978,7 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
   await page.getByRole("button", { name: "查找" }).click();
   await page.getByRole("link", { name: "进入这个群" }).click();
   await expect(page).toHaveURL(through(`${origin}/g/early-birds`, "/me"));
-  await page.goto("/groups");
-  await row.getByRole("link", { name: "早鸟" }).click();
-  await expect(page).toHaveURL(through("https://sbbc.example.com", "/me"));
-  expect(left).toHaveLength(4);
+  expect(left).toHaveLength(3);
 });
 
 /**
@@ -1189,31 +1180,26 @@ test("管理 › 健康 says what the check of all groups found, names the group
   expect(checks).toBe(1);
 });
 
-test("in the new look 群组 leads with the next event, and one group is drawn like several", async ({ page }) => {
+test("in the new look Rally opens on 活动 with the next event large, and 我的 holds the account and the groups", async ({
+  page,
+}) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
   );
   await page.goto("/groups");
-  // One group: the same page as with several, under Rally's own name, its next event the poster.
-  await expect(page.locator(".rs-sec")).toHaveText("群组 · 1");
+  // /groups is 活动: the next event as a large card, what is owed, and the events as low cards.
   const poster = page.locator("a.sp-poster");
   await expect(poster).toHaveAttribute("href", "/g/jay/e/26-1228");
   await expect(poster).toContainText("19:00");
   await expect(poster).toContainText("Bay Badminton");
-  await expect(page.locator(".rs-g").getByRole("link", { name: "SBBC 羽毛球" })).toHaveAttribute("href", "/g/jay/me");
   await expect(page.getByRole("link", { name: /\$23\.92.*去付款/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "加群" })).toHaveAttribute("href", "/groups/join");
-  // The tabs are the new look's, under the same names.
+  await expect(page.locator("a.ec")).toHaveAttribute("href", "/g/jay/e/26-1228");
+  // The tabs are the new look's: four, the same for everyone, with no 群组 among them (Ke Li 2026-12-26).
   const bar = page.locator("nav.app-tabs.sp-tabs");
-  await expect(bar.getByRole("link")).toHaveText(["群组", "活动", "排行榜", "我的", "管理"]);
-  await bar.getByRole("link", { name: "活动" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /12\/28.*19:00 Bay Badminton.*SBBC 羽毛球.*报名/ })).toHaveAttribute(
-    "href",
-    "/g/jay/e/26-1228",
-  );
+  await expect(bar.getByRole("link")).toHaveText(["活动", "排行榜", "我的", "管理"]);
+  await expect(bar.getByRole("link", { name: "活动" })).toHaveAttribute("aria-current", "page");
   // 我的 holds what every group's pages used to end with: the terms, the privacy policy and the sponsor.
   await bar.getByRole("link", { name: "我的", exact: true }).click();
   // The account is one for every group; the name typed for each group is a page in from 我的群, and changed in that group.
@@ -1297,7 +1283,7 @@ test("whoever runs a group has its invitation under 我的 and 新建活动 on �
   await expect(page.getByRole("heading", { name: "邀请加入" })).toHaveCount(0);
 });
 
-test("in the new look, several groups: the coming events are large cards to swipe, and 活动 lists low cards in the picked style", async ({
+test("in the new look, several groups: 活动 has the coming events as large cards to swipe, over low cards in the picked style", async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
@@ -1334,26 +1320,22 @@ test("in the new look, several groups: the coming events are large cards to swip
   ];
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.goto("/groups");
-  // The tab below already says 群组: the page does not say it again in large.
+  // The tab below already says 活动: the page does not say it again in large.
   await expect(page.locator(".sp-head")).toHaveCount(0);
-  // Six events as large cards, the soonest first; the seventh is behind the last card, in 活动.
+  // Six events as large cards, the soonest first; every one of the seven is in the list below.
   const cards = page.getByRole("group", { name: "接下来的活动" });
-  const posters = cards.locator("a.sp-poster:not(.rs-rest)");
+  const posters = cards.locator("a.sp-poster");
   await expect(posters).toHaveCount(6);
   await expect(posters.first()).toHaveAttribute("href", "/g/g1/e/26-1228");
-  await expect(cards.getByRole("link", { name: /\+1.*全部活动/ })).toHaveAttribute("href", "/groups/events");
   // It shows that there is more: the next card's edge is on the screen, and a dot for each card.
   const second = (await posters.nth(1).boundingBox())!;
   expect(second.x).toBeLessThan(page.viewportSize()!.width);
-  await expect(cards.locator(".car-dots i")).toHaveCount(7);
+  await expect(cards.locator(".car-dots i")).toHaveCount(6);
   await expect(cards.locator(".car-dots i.on")).toHaveCount(1);
   // A phone is swiped: no arrows over the cards.
   await expect(cards.getByRole("button", { name: "下一页" })).toBeHidden();
-  await expect(page.getByRole("heading", { name: /群组 · 5/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /群 5/ }).last()).toHaveAttribute("href", "/g/g5/me");
-  // 活动: a low card an event, the date as a block (日历事件) until one picks 迷你海报 under 我的.
+  // A low card an event, the date as a block (日历事件) until one picks 迷你海报 under 我的.
   const bar = page.locator("nav.app-tabs.sp-tabs");
-  await bar.getByRole("link", { name: "活动" }).click();
   await expect(page.locator("a.ec.ec-cal")).toHaveCount(7);
   await expect(page.locator("a.ec").first()).toHaveAttribute("href", "/g/g1/e/26-1228");
   await page.route("**/api/groups/avatar", (r) =>
@@ -1371,7 +1353,7 @@ test("in the new look, several groups: the coming events are large cards to swip
 
 test.describe("on a computer", () => {
   test.use({ viewport: { width: 1200, height: 900 }, isMobile: false, hasTouch: false });
-  test("群组's large cards turn with ‹ › over their sides, and with ← →", async ({ page }) => {
+  test("活动's large cards turn with ‹ › over their sides, and with ← →", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
     await serve(page, null, true);
     const event = (code: string, startTime: string) => ({
@@ -1675,10 +1657,7 @@ test("someone in more groups than Rally is given is told how many are not shown"
   ];
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups, more: 3 } }));
   await page.goto("/groups");
-  await expect(page.getByText("SBBC 羽毛球", { exact: true })).toBeVisible();
   await expect(page.getByText(/这里只显示其中一部分，还有 3 个没有显示/)).toBeVisible();
-  await page.getByRole("navigation").getByRole("link", { name: "活动", exact: true }).click();
-  await expect(page.getByText(/还有 3 个没有显示/)).toBeVisible();
 });
 
 test("the super admin writes an announcement to every Owner, after being asked once more", async ({ page }) => {

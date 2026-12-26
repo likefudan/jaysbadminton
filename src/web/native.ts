@@ -106,7 +106,8 @@ export async function rememberAppGroupName(groups: AppGroup[], name: string): Pr
 /** The app's own first page (ios-app/www/launcher.js): it shows nothing itself, and opens Rally's pages or
  * a group signed in as the app's account. */
 const launcher = () => (onIos() ? "capacitor://localhost/" : "https://localhost/");
-export const openAppGroups = () => location.assign(`${launcher()}?groups=1`);
+export const openAppGroups = (page = "") =>
+  location.assign(`${launcher()}?groups=1${page ? `&page=${encodeURIComponent(page)}` : ""}`);
 /** Straight to one of the app's groups, signed in there as the same account (the launcher's `enter`). */
 export const enterAppGroup = (origin: string, path = "/me") =>
   location.assign(`${launcher()}?enter=${encodeURIComponent(origin)}&path=${encodeURIComponent(path)}`);
