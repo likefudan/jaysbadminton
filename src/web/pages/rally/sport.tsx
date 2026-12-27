@@ -1,8 +1,6 @@
 import { AppleFirstTime } from "./SignIns";
 import { NewEvent } from "./Run";
 import { useSignup } from "./signup";
-import { MyNumbers } from "./numbers";
-import { useYears } from "./mine";
 import {
   Chevron,
   type HomeEvent,
@@ -257,7 +255,7 @@ function NoGroup({ me }: { me: HomeMe }) {
 /**
  * 活动 in the new look: every group's events by day, a low card each (Ke Li 2026-12-26: 「不要用纯文本」).
  * It is the first page of the one bar (Ke Li 2026-12-26: 活动 / 排行榜 / 我的 / 管理), so what 群组 led with is
- * here too: what is owed, the soonest events as large cards to swipe, and one's numbers.
+ * here too: what is owed and the soonest events as large cards to swipe. One's numbers are under 我的.
  */
 export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
@@ -265,7 +263,6 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   const soon = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * DAY_MS).toISOString().slice(0, 10);
   const poster = useEventCards() === "poster";
   const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} poster={poster} />;
-  const years = useYears(found.state === "ok" ? found.data.groups : []);
   return (
     <Screen title={t("活动")} tabs={props.tabs} bare>
       {/* Rally is the app to add to a home screen, with every group in it (Ke Li 2026-12-24). */}
@@ -280,7 +277,6 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
             <>
               <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />
               {coming.length > 0 && <Heroes coming={coming} today={today} />}
-              <MyNumbers groups={groups} years={years} today={today} />
             </>
           );
           if (groups.length === 0) return <NoGroup me={props.me} />;

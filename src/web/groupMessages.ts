@@ -827,7 +827,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   报名已截止: { tw: "報名已截止", en: "Sign-up closed" },
   "已申请，等群主审核": { tw: "已申請，等群主審核", en: "Applied, waiting for the Owner" },
   今年时长: { tw: "今年時長", en: "Hours this year" },
-  今年合计: { tw: "今年合計", en: "This year in total" },
   "{n} 个群的合计，共 {all} 个群": { tw: "{n} 個群的合計，共 {all} 個群", en: "Total of {n} of your {all} groups" },
   "{n} 个群的合计": { tw: "{n} 個群的合計", en: "Total of your {n} groups" },
   "待付 {amount}": { tw: "待付 {amount}", en: "{amount} to pay" },

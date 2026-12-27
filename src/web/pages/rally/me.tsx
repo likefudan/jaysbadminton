@@ -22,7 +22,9 @@ import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
 import { SignInsRow } from "./SignIns";
 import { InviteCard } from "./Run";
-import { MyGroups, Totals, useYears } from "./mine";
+import { MyGroups, useYears } from "./mine";
+import { MyNumbers } from "./numbers";
+import { todayIs } from "./sport";
 
 /** The tick beside the choice that holds. */
 const Picked = () => (
@@ -152,7 +154,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
       )}
       {/* What adds up across one's groups, then the groups themselves: what differs from group to
           group (昵称, its own numbers) is a page further in (Ke Li 2026-12-26). */}
-      <Totals groups={joined} years={years} />
+      <MyNumbers groups={joined} years={years} today={todayIs()} />
       {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} years={years} />}
       <InviteCard groups={mine} />
       {colouring && (
