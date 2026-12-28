@@ -29,6 +29,16 @@ function askPicture() {
   location.replace(`/api/auth/google?quiet=1&next=${encodeURIComponent(here)}`);
 }
 
+/**
+ * Where 用 Google 头像 leads when no picture is known: the same trip to Google, which may show its
+ * page this time, and back here. Null where Google turns the web view away.
+ */
+export function pictureLink(): string | null {
+  if (capApp() || inWeChat()) return null;
+  const here = location.pathname + location.search;
+  return `/api/auth/google?quiet=show&next=${encodeURIComponent(BACK.test(here) ? here : "/groups/me")}`;
+}
+
 /** On every page, Rally's and a group's: asks as above when the session's answer says to. */
 export function useAskPicture() {
   const [session] = useApi<{ askPicture?: boolean }>("/api/auth/session");

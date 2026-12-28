@@ -1,3 +1,4 @@
+import { pictureLink } from "./askPicture";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { MeResponse } from "../shared/types";
 import { api } from "./api";
@@ -67,6 +68,7 @@ export function AvatarForm(props: {
   const { me } = props;
   const [photo, setPhoto] = useState<ImageBitmap | null>(null);
   const { busy, error, run, setError } = useAction();
+  const link = pictureLink();
   async function pick(ev: Event) {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -124,6 +126,12 @@ export function AvatarForm(props: {
           <button type="button" class="button secondary" disabled={busy} onClick={() => mode("google")}>
             {t("用 Google 头像")}
           </button>
+        )}
+        {!me.googlePicture && link && (
+          // No picture came with the sign-in: one tap asks Google for it (askPicture.ts).
+          <a class="button secondary" href={link} rel="external">
+            {t("用 Google 头像")}
+          </a>
         )}
         {me.avatarMode !== "none" && (me.avatarMode === "own" || me.googlePicture) && (
           <button type="button" class="button secondary" disabled={busy} onClick={() => mode("none")}>
