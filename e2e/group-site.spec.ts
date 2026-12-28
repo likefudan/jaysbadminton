@@ -418,6 +418,11 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   await page.getByRole("button", { name: "确定" }).click();
   await expect.poll(() => left).toBe(1);
   await expect(page).toHaveURL(at("/groups/me"));
+  // With the new look off the page is the old one, and still has the way out.
+  await page.evaluate(() => localStorage.setItem("ui-sport", "0"));
+  await page.goto(`${G}/me/profile`);
+  await expect(page.locator(".go-acts")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "退出这个群" })).toBeVisible();
   // The invitation is the website's to give; everything else was asked of the group.
   expect(outside.filter((p) => !p.startsWith("/api/groups/"))).toEqual([]);
 });

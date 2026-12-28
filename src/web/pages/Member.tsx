@@ -196,7 +196,8 @@ export function MemberProfilePage(props: { token?: string }) {
   );
   // Beside Rally this is the group's one page for its member, reached from Rally's 我的群 (Ke Li
   // 2026-12-28): inviting, running the group, what is owed and leaving are here too.
-  const whole = besideRally(useRally()) && sportUi() && !props.token;
+  const beside = besideRally(useRally()) && !props.token;
+  const whole = beside && sportUi();
   const [mine] = useApi<MyEventsResponse>(whole ? `${base}/events` : "");
   const [open, setOpen] = useState<"spend" | "activity" | "calories" | "avatar" | "details" | "past" | null>(null);
   const close = () => setOpen(null);
@@ -375,6 +376,8 @@ export function MemberProfilePage(props: { token?: string }) {
                   )}
                   <Logout />
                 </section>
+                {/* The old look keeps its own way to the invitation and to 管理; leaving had none but Rally's page. */}
+                {beside && m.active && <LeaveRow base={base} />}
               </>
             )}
             {props.token && <GoogleLink token={props.token} />}

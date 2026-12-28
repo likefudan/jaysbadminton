@@ -77,7 +77,7 @@ export function LeaveRow(props: { base: string }) {
   const [leaving, setLeaving] = useState(false);
   return (
     <>
-      <section class="card set-list no-icons">
+      <section class="card set-list no-icons go-leave">
         <div class="set-item">
           <button type="button" class="set-row set-out" onClick={() => setLeaving(true)}>
             <span class="set-label">{t("退出这个群")}</span>
