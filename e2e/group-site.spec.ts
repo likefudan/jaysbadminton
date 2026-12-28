@@ -388,7 +388,7 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
           : { refused: null, cancels: [], stays: [], owingCents: 0, days: 30, staff: false },
     });
   });
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await page.addInitScript(() => localStorage.setItem("ui-sport", sessionStorage.getItem("old-look") ? "0" : "1"));
   await page.goto(`${G}/me/profile`);
   const at = (path: string) => new URL(path, page.url()).href;
   // Back is Rally's 我的, by the group's name at the top left.
@@ -421,7 +421,7 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   await expect.poll(() => left).toBe(1);
   await expect(page).toHaveURL(at("/groups/me"));
   // With the new look off the page is the old one, and still has the way out.
-  await page.evaluate(() => localStorage.setItem("ui-sport", "0"));
+  await page.evaluate(() => sessionStorage.setItem("old-look", "1"));
   await page.goto(`${G}/me/profile`);
   await expect(page.locator(".go-acts")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "退出这个群" })).toBeVisible();
