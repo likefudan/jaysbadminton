@@ -1074,7 +1074,7 @@ img.hub-face {
     cursor: grab;
   }
 }
-/* 活动 (12/26): an event as a low card, in one of two ways (eventCards.ts). */
+/* 活动 (12/26): an event as a low card. */
 .ec-list {
   display: grid;
   gap: 10px;
@@ -1094,7 +1094,7 @@ img.hub-face {
 html.sport .ec:active {
   opacity: 0.75;
 }
-/* 日历事件: the date as a block of one's own look. */
+/* The date as a block of one's own look. */
 .ec-cal {
   min-height: 76px;
   padding-right: 12px;
@@ -1120,53 +1120,6 @@ html.sport .ec:active {
 .ec-date span {
   font-size: var(--fs-label);
   font-weight: 700;
-}
-/* 迷你海报: the large card made small; filled once signed up. */
-.ec-post {
-  min-height: 92px;
-  padding: 11px 12px 11px calc(14px + var(--g-edge));
-}
-.ec-post .sp-court {
-  top: -40px;
-  right: 30px;
-  width: 150px;
-  color: var(--acc);
-  opacity: 0.12;
-}
-.ec-post .rs-x,
-.ec-post > :last-child {
-  position: relative;
-}
-.ec-when {
-  display: block;
-  font-size: var(--fs-date);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-.ec-when span {
-  margin-left: 7px;
-  font-size: var(--fs-body);
-  font-weight: 700;
-  letter-spacing: 0;
-}
-.ec-post .rs-x strong {
-  font-size: var(--fs-sub);
-  font-weight: 600;
-}
-.ec-post.on {
-  background: var(--sp-colour);
-  box-shadow: none;
-}
-.rl-sp a.ec-post.on {
-  color: #ffffff;
-}
-.ec-post.on .sp-court {
-  color: #ffffff;
-  opacity: 0.2;
-}
-.ec-post.on .rs-x small {
-  color: rgba(255, 255, 255, 0.9);
 }
 /* Every card is in one's own look (Ke Li 2026-12-28); whose event it is shows as the edge and the tag
    of the group's colour (sport/events.css, groupMark.tsx). */
