@@ -256,6 +256,32 @@ describe("coming from the 总入口 at the same address", () => {
     expect((await session(bob)).email).toBe("bob@gmail.com");
   });
 
+  it("brings the account's Google picture, also to who was signed in long before (Ke Li 2026-12-28)", async () => {
+    const PIC = "https://lh3.googleusercontent.com/a/alice=s96-c";
+    const pictures = async () =>
+      (
+        await env.DB.prepare(
+          "SELECT picture FROM member_sessions WHERE google_sub = 'google-alice' ORDER BY rowid",
+        ).all<{ picture: string | null }>()
+      ).results.map((r) => r.picture);
+    // An old sign-in, from when the 总入口 said nothing of a picture: 头像 was empty.
+    const first = (await come(await mine())).headers.get("set-cookie")!.match(/jb_member=[^; ,]+/)![0];
+    expect(await pictures()).toEqual([null]);
+    // The same browser comes by again, still signed in: no new sign-in, and the picture is there.
+    const withPicture = { use: "signin", google: { ...alice.google, picture: PIC } };
+    const again = await come(await mine(withPicture), { cookie: `__Host-enter=${number}; ${first}` });
+    expect(again.headers.get("set-cookie")).not.toContain("jb_member=");
+    expect(await pictures()).toEqual([PIC]);
+    // Not any address: only Google's own picture hosts.
+    await come(await mine({ use: "signin", google: { ...alice.google, picture: "https://evil.example/a.png" } }), {
+      cookie: `__Host-enter=${number}; ${first}`,
+    });
+    expect(await pictures()).toEqual([PIC]);
+    // Another browser signs in by a note without one: it has the picture her other sign-in knows.
+    await come(await mine());
+    expect(await pictures()).toEqual([PIC, PIC]);
+  });
+
   it("signs out of the 总入口 too", async () => {
     const out = (bindings: object) =>
       worker.fetch(

@@ -58,7 +58,7 @@ export class AppError extends Error {
 const refused = () => new AppError(401, "login_failed");
 
 /** Accept only HTTPS avatar URLs from Google's image hosts. */
-function picture(value: unknown): string | undefined {
+export function picture(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length > 2048) return undefined;
   try {
     const url = new URL(value);

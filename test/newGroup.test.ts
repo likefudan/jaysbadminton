@@ -575,6 +575,18 @@ describe("making a group", () => {
     // A sign-in without one (Apple, or an older one) takes nothing away; 不用头像 still holds.
     await env.DB.prepare("UPDATE member_sessions SET picture = NULL WHERE google_sub = 'sub-lily'").run();
     expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(PIC);
+    // Any page of Rally keeps a newer picture on the account, not only 我的: the groups show it at
+    // once, with nothing copied into them.
+    const NEW = "https://lh3.googleusercontent.com/a/lily-new=s96-c";
+    await env.DB.prepare("UPDATE member_sessions SET picture = ? WHERE google_sub = 'sub-lily'").bind(NEW).run();
+    await lily("/api/groups");
+    await env.DB.prepare("UPDATE member_sessions SET picture = NULL WHERE google_sub = 'sub-lily'").run();
+    expect(await db.prepare("SELECT google_picture FROM accounts WHERE sub = 'sub-lily'").first("google_picture")).toBe(
+      NEW,
+    );
+    expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(NEW);
+    await env.DB.prepare("UPDATE member_sessions SET picture = ? WHERE google_sub = 'sub-lily'").bind(PIC).run();
+    await lily("/api/groups");
     expect((await lily("/api/groups/avatar/mode", { mode: "none" })).data).toMatchObject({ avatar: null });
     expect((await lily("/api/groups/avatar/mode", { mode: "google" })).data).toMatchObject({ avatar: PIC });
   });

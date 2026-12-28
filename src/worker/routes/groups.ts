@@ -165,9 +165,16 @@ async function who(c: C) {
   };
   // One trip to the directory for both, and nothing written when the account is as it was: every
   // page of 群组 and 管理, and each group's own for the look, starts here.
-  const [found, named] = await db.batch<{ id: string; email: string; name: string; lang: string | null; role: Named }>([
+  const [found, named] = await db.batch<{
+    id: string;
+    email: string;
+    name: string;
+    lang: string | null;
+    google_picture: string | null;
+    role: Named;
+  }>([
     db
-      .prepare("SELECT id, email, name, lang FROM accounts WHERE provider = ? AND sub = ?")
+      .prepare("SELECT id, email, name, lang, google_picture FROM accounts WHERE provider = ? AND sub = ?")
       .bind(signedIn.provider, signedIn.sub),
     db.prepare("SELECT role FROM reviewers WHERE email = ?").bind(signedIn.email),
   ]);
@@ -177,6 +184,10 @@ async function who(c: C) {
   const account: Account = same
     ? { id: kept.id, ...signedIn }
     : await accountFor(db, signedIn, isSiteLang(lang) ? lang : null);
+  // The Google picture this sign-in came with is the account's (accountAvatar.ts): every group shows
+  // it from there, whether or not its own member ever had one. Written only when it is another.
+  if (!apple && session.picture && session.picture !== kept?.google_picture)
+    await keepAccountPicture(c.env, account.id, session.picture);
   const role: ManageRole = apple
     ? null
     : account.email === superAdmin(c.env)
@@ -533,7 +544,6 @@ const mineThere = async (c: C) => {
   // (avatars.ts keepGooglePicture).
   const session = await googleSession(c);
   if (!session?.picture || known.apple) return { account, all };
-  await keepAccountPicture(c.env, account.id, session.picture);
   return {
     account,
     all: await Promise.all(all.map(async (t) => ({ ...t, member: await keepGooglePicture(t.env, t.member, session) }))),
