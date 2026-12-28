@@ -611,12 +611,6 @@
   position: absolute;
   inset: -9px -6px;
 }
-.hub-do {
-  flex: none;
-  color: var(--acc-ink);
-  font-weight: 700;
-  font-size: var(--fs-sub);
-}
 .hub-now {
   display: inline-flex;
   align-items: center;
@@ -1264,6 +1258,26 @@ button.rs-row {
 }
 div.rs-row {
   cursor: default;
+}
+/* A group asked for and not there yet: its letter in an outline. */
+.rs-face.rm-asked {
+  background: none;
+  border: 1.5px dashed var(--muted);
+  color: var(--muted);
+}
+/* What became of it is told in full: nothing else on the page says it. */
+.rm-asked + .rs-x small {
+  white-space: normal;
+}
+.rs-face.rm-pen svg {
+  display: block;
+}
+.rs-chip.rm-tag.no {
+  background: color-mix(in srgb, #d0453a 14%, transparent);
+  color: #b53a30;
+}
+[data-mode="dark"] .rs-chip.rm-tag.no {
+  color: #f09a92;
 }
 .rm-one .sp-rows {
   margin-top: -12px;

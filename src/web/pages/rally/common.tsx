@@ -64,10 +64,6 @@ export interface HomeMe {
   } | null;
 }
 
-/** Within a week of the approval that made the group. */
-export const justMade = (decidedAt?: string | null) =>
-  !!decidedAt && Date.now() - Date.parse(decidedAt) < 7 * 86_400_000;
-
 export const ROLES: Record<string, string> = { owner: tk("群主"), admin: tk("管理员"), organizer: tk("组织者") };
 export const money = (cents: number) => (cents / 100).toFixed(2);
 export const initial = (s: string) => Array.from(s.trim())[0]?.toUpperCase() ?? "?";

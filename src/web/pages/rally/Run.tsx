@@ -152,27 +152,6 @@ function GroupRows(props: {
 }
 
 /**
- * 我的 › 邀请加入 (Ke Li 2026-12-26): everyone in a group can invite people to it (「所有在群里面的人他都
- * 能够分享」), not only whoever runs it. A row a group; the invitation opens over the page.
- */
-export function InviteCard(props: { groups: HomeGroup[] }) {
-  const mine = props.groups.filter((g) => !g.member.pending);
-  const [open, setOpen] = useState<HomeGroup | null>(null);
-  if (mine.length === 0) return null;
-  return (
-    <section class="card rs-own">
-      <h2>{t("邀请加入")}</h2>
-      <GroupRows groups={mine} row={(g) => ({ onClick: () => setOpen(g) })} />
-      {open && (
-        <Panel title={named(open.name)} label={t("邀请加入")} onClose={() => setOpen(null)}>
-          <Invite home={open.home} name={open.name} />
-        </Panel>
-      )}
-    </section>
-  );
-}
-
-/**
  * 新建活动 on Rally's 活动 (Ke Li 2026-12-26: 「不用每次都去管理里面新建」), for whoever runs a group:
  * straight to that group's form, or first which group when they run several.
  */
