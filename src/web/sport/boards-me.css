@@ -266,6 +266,17 @@ html.sport .sp-card:active {
 .sp-heat-grid i.later {
   background: none;
 }
+.sp-heat-tag {
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: var(--acc-soft);
+  color: var(--acc);
+  font-size: var(--fs-tab);
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 1px;
+}
 .sp-heat-months {
   margin-top: 5px;
 }

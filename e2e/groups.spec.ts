@@ -2203,6 +2203,11 @@ test("我的 is one page for every group: the year added up on the card, 我的�
         }),
       ),
       page.route(`**/g/${slug}/api/m/session/year`, (r) => r.fulfill({ json: { hours, venues } })),
+      page.route(`**/g/${slug}/api/m/session/profile`, (r) =>
+        r.fulfill({
+          json: { activity: dates.map((date) => ({ date, code: "", title: "", location: "", status: "done" })) },
+        }),
+      ),
     ]);
   await year(
     "jay",
@@ -2241,6 +2246,13 @@ test("我的 is one page for every group: the year added up on the card, 我的�
   ]);
   await expect(numbers).toContainText("2 个群的合计");
   await expect(numbers).toContainText("Bay Badminton最常去的球馆 · 35 次");
+  // 出勤 of both groups on one map: three times in all, two weeks in a row across the two groups.
+  const heat = page.locator(".sp-heat");
+  await expect(heat).toContainText("出勤所有群");
+  await expect(heat).toContainText("来了 3 次 · 连续 2 周");
+  // Today was played with both groups: one square of the map, not two.
+  await expect(heat.locator("i.done")).toHaveCount(2);
+  await expect(heat).toHaveAttribute("href", "/groups/past?from=me");
   // 新界面 is the whole app's, so it is switched here and not in a group's own 我的.
   await expect(page.getByRole("button", { name: /新界面/ })).toContainText("已开启");
   await expect(numbers.getByRole("button")).toHaveCount(0);

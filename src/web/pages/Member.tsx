@@ -256,6 +256,7 @@ export function MemberProfilePage(props: { token?: string }) {
                       activity={p.activity}
                       today={toLocal(new Date(), siteZone()).date}
                       onOpen={() => setOpen("activity")}
+                      title={whole ? t("这个群的出勤") : undefined}
                     />
                   </div>
                 )}

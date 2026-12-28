@@ -16,7 +16,16 @@ const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
  * up for one still to come, faint when marked absent. The whole card opens 活动记录, where the
  * full year and each day's event are.
  */
-export function SportHeat(props: { activity: ActivityDay[]; today: string; onOpen: () => void }) {
+export function SportHeat(props: {
+  activity: ActivityDay[];
+  today: string;
+  /** What a tap opens: a panel of the page, or (href) another page, as a link so the router takes it. */
+  onOpen?: () => void;
+  href?: string;
+  /** Whose it is, where there are two: this group's on its page, 所有群 on Rally's 我的 (Ke Li 2026-12-28). */
+  title?: string;
+  tag?: string;
+}) {
   const by = new Map<string, ActivityDay["status"]>();
   for (const a of props.activity) {
     // A day with two events: having come to one counts.
@@ -31,10 +40,13 @@ export function SportHeat(props: { activity: ActivityDay[]; today: string; onOpe
   const came = props.activity.filter((a) => a.status === "done").map((a) => a.date);
   const streak = weekStreak(came, props.today);
   const inRange = came.filter((d) => weekOf(d) > weekOf(props.today) - WEEKS && d <= props.today).length;
-  return (
-    <button type="button" class="sp-card sp-heat" onClick={props.onOpen}>
+  const body = (
+    <>
       <span class="sp-card-head">
-        <b>{t("出勤")}</b>
+        <b>
+          {props.title ?? t("出勤")}
+          {props.tag && <em class="sp-heat-tag">{props.tag}</em>}
+        </b>
         <small>{t("最近 {n} 周", { n: WEEKS })}</small>
       </span>
       <span class="sp-heat-grid" aria-hidden="true">
@@ -56,6 +68,15 @@ export function SportHeat(props: { activity: ActivityDay[]; today: string; onOpe
         {t("来了 {n} 次", { n: inRange })}
         {streak > 0 && ` · ${t("连续 {n} 周", { n: streak })}`}
       </span>
+    </>
+  );
+  return props.href ? (
+    <a class="sp-card sp-heat" href={props.href}>
+      {body}
+    </a>
+  ) : (
+    <button type="button" class="sp-card sp-heat" onClick={props.onOpen}>
+      {body}
     </button>
   );
 }
