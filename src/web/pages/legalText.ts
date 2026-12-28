@@ -14,7 +14,7 @@ export interface LegalDoc {
 
 export const PRIVACY: Record<Lang, LegalDoc> = {
   "zh-CN": {
-    updated: "最后更新：2026 年 12 月 26 日",
+    updated: "最后更新：2026 年 12 月 28 日",
     sections: [
       {
         h: "这个网站是谁的",
@@ -30,7 +30,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "申请入群：你填写的用户名、昵称和给群主的留言（选填，申请通过或被拒绝后删除）；以前用邮箱注册的成员还有邮箱。",
             "Google 登录：Google 账号编号、邮箱和头像链接。网站只请求最基本的登录信息，读不到你的 Gmail 邮件、通讯录、云端硬盘或其他 Google 数据。",
             "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 里登录一次，App 就用这个账号进入你所有的群。Apple 登录时，网站得到 Apple 账号编号和邮箱（你可以选择隐藏邮箱，用 Apple 转发的地址）；Google 登录同上。App 在手机上保存一张登录凭证，90 天内打开过 App 就自动续期，最长一年后要重新登录。",
-            "Rally约球 的账号：群在 Rally约球 上时，网站在各群之外另存一份账号记录：你的 Google 或 Apple 账号编号、邮箱和名字，你在哪些群、在每个群里是什么身份，以及你选的外观、你用的语言和你给各群选的颜色。靠它，你登录一次就能进自己所有的群，「群组」也是照它列出来的。一个账号可以绑定 Google 和 Apple 两种登录方式（「我的 › 登录方式」），后绑定的那一种也只存账号编号和邮箱。如果 Apple 登录给的是你的真实邮箱，并且和你 Google 账号的邮箱相同，网站会自动把两者绑成同一个账号；你可以随时在那里解绑。",
+            "Rally约球 的账号：群在 Rally约球 上时，网站在各群之外另存一份账号记录：你的 Google 或 Apple 账号编号、邮箱和名字，你在哪些群、在每个群里是什么身份，以及你选的外观和你用的语言。靠它，你登录一次就能进自己所有的群，「群组」也是照它列出来的。一个账号可以绑定 Google 和 Apple 两种登录方式（「我的 › 登录方式」），后绑定的那一种也只存账号编号和邮箱。如果 Apple 登录给的是你的真实邮箱，并且和你 Google 账号的邮箱相同，网站会自动把两者绑成同一个账号；你可以随时在那里解绑。",
             "申请建群（Rally约球）：你填的群名、群号、主题色、入群要不要审核、你在群里用的名字、打球的地方、大概人数和介绍，连同你的账号邮箱；还有你同意的是哪一版《群主条款》、审核的结果、审核的人写给你的话和时间。群建好以后有人申请改群名时，也会记下新旧群名、申请人的名字和邮箱，以及审核结果。",
             "群的概况（Rally约球）：每个群会把一组只关于整个群的数字交给 Rally约球：成员人数、最近来打球的人数、活动场数和平均人数、常去的球馆、还没结束的活动数和 AI 用量。里面没有任何成员的名字，也没有任何账单或付款的信息。",
             "邀请码和分享链接（Rally约球）：每个群每天有一个邀请码，过了群主定的有效期（1、3 或 7 天）就不能再用；每场活动有一个随机的分享链接。这些都不含任何人的信息。填错邀请码时，只记下是哪个账号在什么时间填错的，保存一天，用来防止有人一个一个地试；建群时查一个群号能不能用，也同样只记账号和时间，保存一天。你从活动分享链接报名、而入群还要审核时，会记下你想报的是哪一场，审核通过后替你报上，随后删除；没通过的，和申请一起删除。",
@@ -115,7 +115,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   "zh-TW": {
-    updated: "最後更新：2026 年 12 月 26 日",
+    updated: "最後更新：2026 年 12 月 28 日",
     sections: [
       {
         h: "這個網站是誰的",
@@ -131,7 +131,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "申請入群：你填寫的使用者名稱、暱稱和給群主的留言（選填，申請通過或被拒絕後刪除）；以前用電子郵件註冊的成員還有電子郵件。",
             "Google 登入：Google 帳號編號、電子郵件和頭像連結。網站只請求最基本的登入資訊，讀不到你的 Gmail 郵件、聯絡人、雲端硬碟或其他 Google 資料。",
             "Badminton Rally App（iPhone 和 Android）：你可以用 Apple 或 Google 在 App 裡登入一次，App 就用這個帳號進入你所有的群。Apple 登入時，網站得到 Apple 帳號編號和電子郵件（你可以選擇隱藏郵件，用 Apple 轉寄的地址）；Google 登入同上。App 在手機上保存一張登入憑證，90 天內打開過 App 就自動續期，最長一年後要重新登入。",
-            "Rally約球 的帳號：群在 Rally約球 上時，網站在各群之外另存一份帳號記錄：你的 Google 或 Apple 帳號編號、電子郵件和名字，你在哪些群、在每個群裡是什麼身分，以及你選的外觀、你用的語言和你給各群選的顏色。靠它，你登入一次就能進自己所有的群，「群組」也是照它列出來的。一個帳號可以綁定 Google 和 Apple 兩種登入方式（「我的 › 登入方式」），後綁定的那一種也只存帳號編號和電子郵件。如果 Apple 登入給的是你的真實電子郵件，並且和你 Google 帳號的電子郵件相同，網站會自動把兩者綁成同一個帳號；你可以隨時在那裡解除綁定。",
+            "Rally約球 的帳號：群在 Rally約球 上時，網站在各群之外另存一份帳號記錄：你的 Google 或 Apple 帳號編號、電子郵件和名字，你在哪些群、在每個群裡是什麼身分，以及你選的外觀和你用的語言。靠它，你登入一次就能進自己所有的群，「群組」也是照它列出來的。一個帳號可以綁定 Google 和 Apple 兩種登入方式（「我的 › 登入方式」），後綁定的那一種也只存帳號編號和電子郵件。如果 Apple 登入給的是你的真實電子郵件，並且和你 Google 帳號的電子郵件相同，網站會自動把兩者綁成同一個帳號；你可以隨時在那裡解除綁定。",
             "申請建群（Rally約球）：你填的群名、群號、主題色、入群要不要審核、你在群裡用的名字、打球的地方、大概人數和介紹，連同你的帳號電子郵件；還有你同意的是哪一版《群主條款》、審核的結果、審核的人寫給你的話和時間。群建好以後有人申請改群名時，也會記下新舊群名、申請人的名字和電子郵件，以及審核結果。",
             "群的概況（Rally約球）：每個群會把一組只關於整個群的數字交給 Rally約球：成員人數、最近來打球的人數、活動場數和平均人數、常去的球館、還沒結束的活動數和 AI 用量。裡面沒有任何成員的名字，也沒有任何帳單或付款的資訊。",
             "邀請碼和分享連結（Rally約球）：每個群每天有一個邀請碼，過了群主定的有效期（1、3 或 7 天）就不能再用；每場活動有一個隨機的分享連結。這些都不含任何人的資訊。填錯邀請碼時，只記下是哪個帳號在什麼時間填錯的，儲存一天，用來防止有人一個一個地試；建群時查一個群號能不能用，也同樣只記帳號和時間，儲存一天。你從活動分享連結報名、而入群還要審核時，會記下你想報的是哪一場，審核通過後替你報上，隨後刪除；沒通過的，和申請一起刪除。",
@@ -216,7 +216,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   en: {
-    updated: "Last updated: December 26, 2026",
+    updated: "Last updated: December 28, 2026",
     sections: [
       {
         h: "Who runs this site",
@@ -232,7 +232,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "When you apply to join: the username, nickname and optional note to the group owner that you enter (the note is deleted once the application is approved or refused), plus the email address of members who signed up by email before.",
             "When you sign in with Google: your Google account ID, email address and profile photo link. The site asks only for basic sign-in information and cannot read your Gmail, contacts, Drive or any other Google data.",
             "Badminton Rally app (iPhone and Android): you can sign in once in the app with Apple or Google, and the app opens all your groups with that account. With Apple, the site gets your Apple account ID and email address (you may hide your email and use Apple's relay address); with Google, the same as above. The app keeps a sign-in pass on your phone, renewed whenever you open the app within 90 days, and asks you to sign in again after a year at most.",
-            'Your Badminton Rally account: for groups on Badminton Rally, the site keeps an account record beside the groups: your Google or Apple account ID, email address and name, which groups you are in and your role in each, and the appearance and language you chose and the colour you picked for each group. With it you sign in once for all your groups, and "My groups" is listed from it. One account can have both Google and Apple as sign-in methods ("Me › Sign-in methods"); for the one linked later the site also keeps only the account ID and email address. If Apple gives the site your real email address and it is the same as the one of your Google account, the site links the two as one account automatically; you can unlink it there at any time.',
+            'Your Badminton Rally account: for groups on Badminton Rally, the site keeps an account record beside the groups: your Google or Apple account ID, email address and name, which groups you are in and your role in each, and the appearance and language you chose. With it you sign in once for all your groups, and "My groups" is listed from it. One account can have both Google and Apple as sign-in methods ("Me › Sign-in methods"); for the one linked later the site also keeps only the account ID and email address. If Apple gives the site your real email address and it is the same as the one of your Google account, the site links the two as one account automatically; you can unlink it there at any time.',
             "Applying to start a group (Badminton Rally): the group name, Group ID, colour, whether joining needs approval, the name you use in the group, where you play, the rough size and the introduction you enter, together with your account's email address; and which version of the Owner Terms you agreed to, the decision, what the person who decided wrote to you, and when. When someone later asks to rename a group, the old and new names, the name and email address of who asked, and the decision are recorded too.",
             "A group's overview (Badminton Rally): each group hands Badminton Rally a set of figures about the group as a whole: number of members, how many played recently, number of events and average turnout, the venues it uses most, events not yet over, and AI usage. It holds no member's name and nothing about bills or payments.",
             "Invite codes and share links (Badminton Rally): each group has one invite code a day, which stops working after the time the Owner chose (1, 3 or 7 days); each event has one random share link. Neither holds anything about a person. When a wrong invite code is entered, only which account entered it and when is recorded, for one day, so that nobody can try codes one after another; asking whether a Group ID is free when starting a group is recorded the same way, account and time only, for one day. When you sign up from an event's share link and joining still needs approval, the event you asked for is recorded, you are signed up once approved, and the record is then deleted; if you are not approved, it is deleted with your application.",

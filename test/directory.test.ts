@@ -162,4 +162,24 @@ describe("the directory of all groups", () => {
     expect(await applications(db, "approved")).toEqual([]);
     expect(await groupsOf(db, kevin.id)).toEqual([]);
   });
+
+  it("forgets the colours people had picked for their groups (Ke Li 2026-12-28)", async () => {
+    const kevin = await approved("kevin");
+    const g = await createGroup(db, kevin.id, GROUP);
+    await db.prepare("UPDATE memberships SET color = 'teal'").run();
+    const [sql] = Object.values(
+      import.meta.glob("../migrations-directory/0029_*.sql", { query: "?raw", import: "default", eager: true }),
+    ) as string[];
+    await db
+      .prepare(
+        sql!
+          .replace(/^--.*$/gm, "")
+          .trim()
+          .replace(/;$/, ""),
+      )
+      .run();
+    expect(await db.prepare("SELECT account_id, group_id, color FROM memberships").all()).toMatchObject({
+      results: [{ account_id: kevin.id, group_id: g.id, color: null }],
+    });
+  });
 });
