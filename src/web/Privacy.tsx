@@ -15,12 +15,48 @@ import { besideRally } from "./site";
  * what the site keeps: 参加的排行榜, then 隐私政策 and 删除账号. Privacy switches added later go here.
  * 「我的上榜设置 ›」 under the boards opens it straight away (startOpen).
  */
-export function PrivacyRow(props: { base: string; active: boolean; startOpen?: boolean; onChange?: () => void }) {
+export function PrivacyRow(props: {
+  base: string;
+  active: boolean;
+  startOpen?: boolean;
+  onChange?: () => void;
+  /**
+   * A group's 我的 beside Rally holds only what is this group's (Ke Li 2026-12-28): the boards, one's
+   * data here and a report are rows of their own, and 隐私政策 is read on Rally's 我的.
+   */
+  apart?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   // Opened after 设置 has mounted, so its panel goes on top of 设置's rather than under it.
   useEffect(() => {
     if (props.startOpen) setOpen(true);
   }, []);
+  const remove = (close: () => void) => (
+    <DeleteAccountForm
+      what={
+        t(
+          "删除后，你的登录、名字、头像、邮箱、昵称、卡路里、点赞和自付费用记录都会删掉，不能恢复。以前活动的名单和账单会留着，但只显示为「已删除成员」。以后想回来，要重新申请加入。",
+        ) + (besideRally() ? t("这里只删除你在这个群里的资料；要删除整个账号，请到 Rally约球「我的」›「账号」。") : "")
+      }
+      remove={() => api(`${props.base}/account/delete`, { confirm: true })}
+      signOut={() => endSignIn()}
+      after={() => go("/")}
+      close={close}
+    />
+  );
+  if (props.apart)
+    return (
+      <>
+        {props.active && <SettingRow label={t("参加哪些排行榜")} onClick={() => setOpen(true)} />}
+        <SettingRow label={t("删除我在这个群的资料")} panel={remove} />
+        <SettingRow label={t("举报不当内容")} panel={(close) => <ReportForm base={props.base} close={close} />} />
+        {open && props.active && (
+          <Panel title={t("参加哪些排行榜")} label={t("参加哪些排行榜")} onClose={() => setOpen(false)}>
+            <MyBoardsCard base={props.base} onChange={props.onChange} />
+          </Panel>
+        )}
+      </>
+    );
   return (
     <>
       <SettingRow icon={<LockIcon />} label={t("隐私")} onClick={() => setOpen(true)} />
@@ -35,26 +71,7 @@ export function PrivacyRow(props: { base: string; active: boolean; startOpen?: b
           <SectionTitle>{t("其他")}</SectionTitle>
           <section class="card set-list">
             <SettingRow icon={<DocIcon />} label={t("隐私政策")} href="/privacy" />
-            <SettingRow
-              icon={<TrashIcon />}
-              label={t("删除账号")}
-              panel={(close) => (
-                <DeleteAccountForm
-                  what={
-                    t(
-                      "删除后，你的登录、名字、头像、邮箱、昵称、卡路里、点赞和自付费用记录都会删掉，不能恢复。以前活动的名单和账单会留着，但只显示为「已删除成员」。以后想回来，要重新申请加入。",
-                    ) +
-                    (besideRally()
-                      ? t("这里只删除你在这个群里的资料；要删除整个账号，请到 Rally约球「我的」›「账号」。")
-                      : "")
-                  }
-                  remove={() => api(`${props.base}/account/delete`, { confirm: true })}
-                  signOut={() => endSignIn()}
-                  after={() => go("/")}
-                  close={close}
-                />
-              )}
-            />
+            <SettingRow icon={<TrashIcon />} label={t("删除账号")} panel={remove} />
             <SettingRow
               icon={<FlagIcon />}
               label={t("举报不当内容")}

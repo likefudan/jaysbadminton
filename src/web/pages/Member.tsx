@@ -259,7 +259,7 @@ export function MemberProfilePage(props: { token?: string }) {
                     />
                   </div>
                 )}
-                <SectionTitle>{t("我的")}</SectionTitle>
+                <SectionTitle>{whole ? t("我在这个群") : t("我的")}</SectionTitle>
                 <section class="card set-list bare">
                   <SettingRow label={t("我的资料")} value={m.username} onClick={() => setOpen("details")} />
                   <SettingRow label={t("历史活动")} onClick={() => setOpen("past")} />
@@ -278,13 +278,14 @@ export function MemberProfilePage(props: { token?: string }) {
                     />
                   )}
                 </section>
-                <SectionTitle>{t("设置")}</SectionTitle>
+                <SectionTitle>{whole ? t("这个群的设置") : t("设置")}</SectionTitle>
                 <AppSettingsList
                   me={m}
                   base={base}
                   home={home}
                   boards={boardsLink}
                   onChange={reload}
+                  group={whole}
                   own={!props.token && session.state === "ok" && !!session.data.hasMember && !session.data.pending}
                 />
                 {whole && m.active && <LeaveRow base={base} />}

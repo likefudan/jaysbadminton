@@ -20,6 +20,7 @@ import { SignInsRow } from "./SignIns";
 import { MyGroups, useYears } from "./mine";
 import { MyYear } from "./numbers";
 import { PastRow } from "./past";
+import { setSportUi, sportUi } from "../../sport";
 import { todayIs } from "./sport";
 
 /** The tick beside the choice that holds. */
@@ -155,6 +156,16 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
                 </button>
               ))}
           </div>
+          {/* Was a row of each group's 我的; it is the whole app's (Ke Li 2026-12-28). */}
+          <button type="button" class="menu-row" onClick={() => setSportUi(!sportUi())}>
+            <span>
+              <strong>{t("新界面")}</strong>
+            </span>
+            <span class="hub-now">
+              {sportUi() ? t("已开启") : t("未开启")}
+              <Chevron />
+            </span>
+          </button>
         </div>
       </section>
       {/* What each group's pages had at their foot, once for all of them (Ke Li 2026-12-24). */}
