@@ -24,6 +24,12 @@ import { groupBackupKey, openGroupBackup } from "./open-group-backup.mjs";
 /** As saveDump() names them: <group>/<time>.json.gz.enc. */
 const FILE = /^([a-z0-9-]{1,64})\/\d{8}T\d{6}(?:\.\d+)?Z\.json\.gz\.enc$/;
 const DIRECTORY = "directory";
+/**
+ * An object's own id, which a store that was never told its name saves its backup under (GroupStore
+ * alarm): not a group. The drill's object once left such a file, with the directory's tables, and
+ * bringing it back as a group stopped two releases.
+ */
+const UNNAMED = /^[0-9a-f]{64}$/;
 /** The groups rehearsed in one release: the largest, as most rows meet most of a migration. */
 export const AT_MOST = 50;
 
@@ -36,7 +42,8 @@ export function newest(objects, atMost = AT_MOST) {
   for (const { key, size } of objects) {
     const group = FILE.exec(key)?.[1];
     // The names begin with the time, so the greatest is the newest.
-    if (group && !(last.get(group)?.key > key)) last.set(group, { group, key, size: size ?? 0 });
+    if (group && !UNNAMED.test(group) && !(last.get(group)?.key > key))
+      last.set(group, { group, key, size: size ?? 0 });
   }
   const directory = last.get(DIRECTORY);
   last.delete(DIRECTORY);

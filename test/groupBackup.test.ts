@@ -138,6 +138,23 @@ describe("backups of a group's object", () => {
     expect((await store.backupStatus()).at).toBeTruthy();
     expect((await site.BACKUPS.list({ prefix: "directory/" })).objects).toHaveLength(2);
   });
+
+  it("leave the drill's own object without a weekly backup, among the groups and beside the directory", async () => {
+    const { id } = await group();
+    await drill(site, id, false);
+    await drill(site, "directory", false);
+    for (const objects of [site.GROUPS, site.DIRECTORY!]) {
+      const copy = objects.get(objects.idFromName("drill"));
+      // Asking it anything starts it again: still no alarm of its own.
+      await copy.digest();
+      expect(await runInDurableObject(copy, (_, ctx) => ctx.storage.getAlarm())).toBeNull();
+      // One set by an earlier release ends without a file under the object's id.
+      await runInDurableObject(copy, (_, ctx) => ctx.storage.setAlarm(Date.now() + 1000));
+      expect(await runDurableObjectAlarm(copy)).toBe(true);
+      expect(await runInDurableObject(copy, (_, ctx) => ctx.storage.getAlarm())).toBeNull();
+      expect((await site.BACKUPS.list({ prefix: `${copy.id.toString()}/` })).objects).toHaveLength(0);
+    }
+  });
 });
 
 describe("asking for one from CI", () => {
