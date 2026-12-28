@@ -278,6 +278,12 @@ export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
     // To the Owner of a group under /g/, whether it has a 安全 PIN: what asks for one has them set it
     // first, and a group still on the password of its old website asks for that (auth.ts).
     ...(role === "owner" && { pin: (await pinState(c.env)) ?? undefined }),
+    // To whoever lets people in, how many are waiting: the number on 管理这个群 of their own 我的.
+    ...((role === "owner" || role === "admin") && {
+      waiting:
+        (await c.env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE status = 'pending'").first<{ n: number }>())
+          ?.n ?? 0,
+    }),
   };
 }
 googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));

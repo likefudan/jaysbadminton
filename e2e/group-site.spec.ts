@@ -332,7 +332,7 @@ test("beside the 总入口 a group's pages have Rally's bar, and the group's nam
 test("beside the 总入口 a group's 我的 has the invitation, its 管理, what is owed and the way out", async ({
   page,
 }) => {
-  const outside = await serve(page, true, { hasMember: true, pending: false, role: "admin" });
+  const outside = await serve(page, true, { hasMember: true, pending: false, role: "admin", waiting: 2 });
   await page.route(`**${G}/api/public/site`, (r) =>
     r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "court-blue", rally: true, groups: true } }),
   );
@@ -395,7 +395,8 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   await expect(page.locator("a.sp-pill.sp-group")).toHaveAttribute("href", at("/groups/me"));
   // Under the card: the invitation for everyone, the group's 管理 for whoever runs it, then what is owed.
   const acts = page.locator(".go-acts .go-act");
-  await expect(acts).toHaveText(["邀请朋友加入邀请码和二维码", "管理这个群管理员"]);
+  // Two people are waiting to be let in: the tile says so, where it would name the role.
+  await expect(acts).toHaveText(["邀请朋友加入邀请码和二维码", "管理这个群2 人待审核"]);
   await expect(acts.nth(1)).toHaveAttribute("href", `${G}/admin/google`);
   await expect(page.locator(".go-acts + .sp-owing")).toContainText("$12");
   await expect(page.locator(".go-acts + .sp-owing")).toHaveAttribute("href", `${G}/e/26-1101`);

@@ -192,9 +192,13 @@ export function MemberProfilePage(props: { token?: string }) {
     if (boardsLink) history.replaceState(history.state, "", location.pathname);
   }, [boardsLink]);
   const tabs = useAppTabs();
-  const [session] = useApi<{ email: string | null; hasMember?: boolean; pending?: boolean; role?: string }>(
-    "/api/auth/session",
-  );
+  const [session] = useApi<{
+    email: string | null;
+    hasMember?: boolean;
+    pending?: boolean;
+    role?: string;
+    waiting?: number;
+  }>("/api/auth/session");
   // Beside Rally this is the group's one page for its member, reached from Rally's 我的群 (Ke Li
   // 2026-12-28): inviting, running the group, what is owed and leaving are here too.
   const beside = besideRally(useRally()) && !props.token;
@@ -237,6 +241,7 @@ export function MemberProfilePage(props: { token?: string }) {
                       whole && (
                         <GroupActs
                           role={session.state === "ok" ? session.data.role : undefined}
+                          waiting={session.state === "ok" ? session.data.waiting : undefined}
                           events={mine.state === "ok" ? mine.data.events : []}
                         />
                       )
