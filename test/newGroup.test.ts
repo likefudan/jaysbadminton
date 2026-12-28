@@ -487,6 +487,30 @@ describe("making a group", () => {
     expect([await photo(here), await photo(there)]).toEqual([null, null]);
   });
 
+  it("the Google picture of a sign-in reaches her groups, where signing in is the website's (Ke Li 2026-12-28)", async () => {
+    const PIC = "https://lh3.googleusercontent.com/a/lily=s96-c";
+    const there = (await objectEnv(site, (await groupBySlug(db, "wed-night"))!.id))!;
+    const here = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
+    const kept = (g: typeof here) =>
+      g.DB.prepare("SELECT google_picture FROM members WHERE google_sub = 'sub-lily'").first<string | null>(
+        "google_picture",
+      );
+    // Neither group heard of it: she joined, and the first was made, with nothing said of a picture.
+    expect([await kept(here), await kept(there)]).toEqual([null, null]);
+    await env.DB.prepare("UPDATE member_sessions SET picture = ? WHERE google_sub = 'sub-lily'").bind(PIC).run();
+    // A page of one group: that group has it from then on, the other not yet.
+    expect((await lily("/g/sv-weekend/api/m/session/me")).data).toMatchObject({ avatar: PIC, avatarMode: "google" });
+    expect([await kept(here), await kept(there)]).toEqual([PIC, null]);
+    // Rally's 我的 brings it to every group of hers.
+    expect((await lily("/api/groups/avatar")).data).toMatchObject({ avatar: PIC, avatarMode: "google" });
+    expect(await kept(there)).toBe(PIC);
+    // A sign-in without one (Apple, or an older one) takes nothing away; 不用头像 still holds.
+    await env.DB.prepare("UPDATE member_sessions SET picture = NULL WHERE google_sub = 'sub-lily'").run();
+    expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(PIC);
+    expect((await lily("/api/groups/avatar/mode", { mode: "none" })).data).toMatchObject({ avatar: null });
+    expect((await lily("/api/groups/avatar/mode", { mode: "google" })).data).toMatchObject({ avatar: PIC });
+  });
+
   // Last: Lily is gone after it.
   it("删除账号 under 我的 takes the whole account: every group's member, the record, every sign-in", async () => {
     const nora = await signIn("nora");

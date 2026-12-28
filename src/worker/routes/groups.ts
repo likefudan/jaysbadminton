@@ -1,4 +1,5 @@
 import { accountAvatar, everywhere, membersOf } from "../accountAvatar";
+import { keepGooglePicture } from "../avatars";
 import { deleteAccount, GroupRefuses } from "../accountDelete";
 import { errorText, requestLang } from "../errorText";
 import { type Context, Hono } from "hono";
@@ -527,7 +528,11 @@ groupRoutes.post("/push/test", async (c) => {
  */
 const mineThere = async (c: C) => {
   const { account, known } = await who(c);
-  return membersOf(c.env, account.id, known);
+  const all = await membersOf(c.env, account.id, known);
+  // The Google picture of this sign-in, to every group that lacks it (avatars.ts keepGooglePicture).
+  const session = await googleSession(c);
+  if (!session?.picture) return all;
+  return Promise.all(all.map(async (t) => ({ ...t, member: await keepGooglePicture(t.env, t.member, session) })));
 };
 groupRoutes.get("/avatar", async (c) =>
   c.json(await accountAvatar(await mineThere(c)), 200, { "Cache-Control": "no-store" }),

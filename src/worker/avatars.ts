@@ -86,3 +86,22 @@ export const syncGooglePicture = (db: D1Database, googleSub: string, picture: st
   db
     .prepare("UPDATE members SET google_picture = ? WHERE google_sub = ? AND deleted_at IS NULL")
     .bind(picture, googleSub);
+
+/**
+ * On the website of all groups a sign-in is the website's, not a group's, so the line above reaches no
+ * group: the Owner of a new group, and whoever's picture changed since they joined, had none here
+ * (Ke Li 2026-12-28, 谁会来 showed letters). So the picture of the sign-in this request came with is
+ * kept beside its own member when it differs. Nothing is taken away: a sign-in without a picture
+ * (Apple, or an account reached through another) leaves what is there.
+ */
+export async function keepGooglePicture<M extends Pick<MemberRow, "id" | "google_sub" | "google_picture">>(
+  env: Env,
+  m: M,
+  session: { google_sub: string; picture: string | null },
+): Promise<M> {
+  if (!session.picture || m.google_sub !== session.google_sub || m.google_picture === session.picture) return m;
+  await env.DB.prepare("UPDATE members SET google_picture = ? WHERE id = ? AND google_sub = ?")
+    .bind(session.picture, m.id, session.google_sub)
+    .run();
+  return { ...m, google_picture: session.picture };
+}
