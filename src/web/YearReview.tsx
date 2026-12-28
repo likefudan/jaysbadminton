@@ -4,7 +4,7 @@ import { MILESTONES, type MilestoneKey } from "../shared/milestones";
 import { shareColours } from "../shared/themes";
 import type { YearReview } from "../shared/types";
 import { kcalText } from "./Calories";
-import { SectionTitle, SettingRow } from "./components";
+import { SectionTitle } from "./components";
 import { type Loaded, useApi } from "./hooks";
 import { t, tk } from "./i18n";
 import { Panel } from "./Panel";
@@ -12,6 +12,7 @@ import { Avatar } from "./Avatar";
 import { MeCard, type MeCardProps } from "./Profile";
 import { ShareGlyph, SystemShare, drawQr, fitText, loadImage, roundRect, shareSans } from "./ShareCard";
 import { myThemeId, shareSite, useSiteTitle } from "./site";
+import { sportUi } from "./sport";
 
 /** Each badge's name, unit and line icon (24×24 path data, also drawn on the share image). */
 const BADGES: Record<MilestoneKey, { name: string; unit: string; icon: string }> = {
@@ -77,16 +78,64 @@ function Medal(props: { k: MilestoneKey; tier: number }) {
 }
 
 /**
+ * A badge in the new look (Ke Li 2026-12-28, picked the rings): the disc in its level's colour, grey
+ * until the first, and around it how far the next level is.
+ */
+function Ring(props: { k: MilestoneKey; tier: number; value: number }) {
+  const c = props.tier ? TIER_COLOURS[props.tier - 1]! : null;
+  const tiers = MILESTONES.find((x) => x.key === props.k)!.tiers;
+  const from = tiers[props.tier - 1] ?? 0;
+  const next = tiers[props.tier];
+  const part = next === undefined ? 1 : Math.max(0, Math.min(1, (props.value - from) / (next - from)));
+  const R = 21;
+  const round = 2 * Math.PI * R;
+  const id = `ring-${props.k}`;
+  return (
+    <svg class="medal-svg medal-ring" viewBox="0 0 50 50" aria-hidden="true">
+      {c && (
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color={c[0]} />
+            <stop offset="1" stop-color={c[1]} />
+          </linearGradient>
+        </defs>
+      )}
+      <circle class="ring-track" cx="25" cy="25" r={R} />
+      {part > 0 && (
+        <circle
+          class="ring-done"
+          cx="25"
+          cy="25"
+          r={R}
+          stroke-dasharray={`${round * part} ${round}`}
+          transform="rotate(-90 25 25)"
+        />
+      )}
+      <circle class="ring-disc" cx="25" cy="25" r="15.5" style={c ? { fill: `url(#${id})` } : undefined} />
+      <g transform="translate(14.2 14.2) scale(0.9)">
+        <path class="glyph" d={BADGES[props.k].icon} />
+      </g>
+    </svg>
+  );
+}
+
+/** The badge as this look draws it. */
+function Badge(props: { k: MilestoneKey; tier: number; value: number }) {
+  return sportUi() ? <Ring {...props} /> : <Medal k={props.k} tier={props.tier} />;
+}
+
+/**
  * The top of a member's own 个人信息 (Ke Li 2026-11-10, option C): who they are with the year's
  * numbers inside the same accent card (any earlier year from the arrows, 分享 as an image), then
- * the badges in one row and the members they played with most (only here, never in the image).
+ * the badges in one row and the members they played with most (only here, never in the image;
+ * back on the page in the new look too, Ke Li 2026-12-28).
  * Earlier the year was a card of its own under the profile card, whose counts didn't match it.
  */
 export function YearReviewTop(props: {
   base: string;
   me: MeCardProps;
   thisYear: Loaded<YearReview>;
-  /** The new look (12/25): the year as one line, the badges as one row; 最常一起打球 is a row of the page. */
+  /** The new look: the year's numbers bare on the card, the badges as rings. */
   compact?: boolean;
 }) {
   const [year, setYear] = useState<number | null>(null);
@@ -104,8 +153,8 @@ export function YearReviewTop(props: {
       <MeCard {...props.me}>
         {r && <YearInCard review={r} name={props.me.name} pick={setYear} compact={props.compact} />}
       </MeCard>
-      {r && (props.compact ? <MilestoneRow review={r} /> : <Milestones review={r} />)}
-      {r && r.buddies.length > 0 && !props.compact && <Buddies review={r} />}
+      {r && <Milestones review={r} />}
+      {r && r.buddies.length > 0 && <Buddies review={r} />}
     </>
   );
 }
@@ -145,10 +194,21 @@ function YearInCard(props: { review: YearReview; name: string; pick: (y: number)
         </button>
       </div>
       {props.compact ? (
+        // The numbers the old card had, drawn this look's way: big and bare, a hairline between them.
         <>
-          <p class="me-year-big">{t("{n} 场 · {h} 小时", { n: r.count, h: r.hours })}</p>
+          <div class="me-nums">
+            {yearTiles(r).map((x) => (
+              <div key={x.label}>
+                <b>{x.value}</b>
+                <span>{x.label}</span>
+              </div>
+            ))}
+          </div>
           {r.venue && (
-            <p class="me-year-line">{t("最常去 {name} · {n} 次", { name: r.venue.name, n: r.venue.count })}</p>
+            <p class="me-venue">
+              <b>{r.venue.name}</b>
+              <span>{t("最常去的球馆 · {n} 次", { n: r.venue.count })}</span>
+            </p>
           )}
         </>
       ) : (
@@ -194,7 +254,7 @@ function Milestones(props: { review: YearReview; bare?: boolean }) {
               title={title}
               onClick={() => setOpen(m)}
             >
-              <Medal k={m.key} tier={m.tier} />
+              <Badge k={m.key} tier={m.tier} value={m.value} />
               <span class="medal-name">{t(b.name)}</span>
               <small>{next === undefined ? m.value : `${m.value} / ${next}`}</small>
             </button>
@@ -202,54 +262,6 @@ function Milestones(props: { review: YearReview; bare?: boolean }) {
         })}
       </section>
       {open && <BadgeInfo m={open} onClose={() => setOpen(null)} />}
-    </>
-  );
-}
-
-/**
- * The badges as one row (the new look): the one furthest along and what it takes next; the six open
- * underneath in a page of their own.
- */
-function MilestoneRow(props: { review: YearReview }) {
-  const [open, setOpen] = useState(false);
-  const all = props.review.milestones;
-  // The highest level reached, then the one closest to its next.
-  const lead = [...all].sort((a, b) => b.tier - a.tier || b.value - a.value)[0];
-  if (!lead) return null;
-  const b = BADGES[lead.key];
-  const next = MILESTONES.find((x) => x.key === lead.key)!.tiers[lead.tier];
-  return (
-    <>
-      <SectionTitle>{t("里程碑")}</SectionTitle>
-      <section class="card set-list bare">
-        <SettingRow
-          label={`${t(b.name)} ${lead.value} ${t(b.unit)}`.trim()}
-          value={next === undefined ? undefined : t("下一个 {amount}", { amount: `${next} ${t(b.unit)}`.trim() })}
-          onClick={() => setOpen(true)}
-        />
-      </section>
-      {open && (
-        <Panel title={t("里程碑")} label={t("里程碑")} onClose={() => setOpen(false)}>
-          <Milestones review={props.review} bare />
-        </Panel>
-      )}
-    </>
-  );
-}
-
-/** 最常一起打球 as a row of 我的 (the new look), the faces one tap away. */
-export function BuddiesRow(props: { review: YearReview }) {
-  const [open, setOpen] = useState(false);
-  const first = props.review.buddies[0];
-  if (!first) return null;
-  return (
-    <>
-      <SettingRow label={t("最常一起打球")} value={first.name} onClick={() => setOpen(true)} />
-      {open && (
-        <Panel title={t("最常一起打球")} label={t("最常一起打球")} onClose={() => setOpen(false)}>
-          <Buddies review={props.review} bare />
-        </Panel>
-      )}
     </>
   );
 }
@@ -277,7 +289,7 @@ function BadgeInfo(props: { m: YearReview["milestones"][number]; onClose: () => 
     // biome-ignore lint/a11y/useKeyWithClickEvents: same as above
     <div class="badge-backdrop" onClick={props.onClose}>
       <div class="badge-info" role="dialog" aria-label={t(b.name)}>
-        <Medal k={m.key} tier={m.tier} />
+        <Badge k={m.key} tier={m.tier} value={m.value} />
         <h3>{t(b.name)}</h3>
         <p class="badge-desc">{t(BADGE_DESC[m.key])}</p>
         <p class="badge-now">

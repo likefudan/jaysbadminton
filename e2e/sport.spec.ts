@@ -457,6 +457,58 @@ test("我的 shows 出勤 as a map, 花费 and 资料 as rows, each opening its 
   await expect(page.getByRole("dialog", { name: "活动记录" })).toBeVisible();
 });
 
+test("我的 has the year's numbers on the card, the badges as rings and 最常一起打球 on the page", async ({ page }) => {
+  await member(page);
+  await page.route("**/api/m/session/year*", (route) =>
+    route.fulfill({
+      json: {
+        year: 2026,
+        years: [2026, 2025],
+        count: 11,
+        hours: 58.3,
+        kcal: 776,
+        early: 3,
+        friends: 2,
+        queue: 1,
+        venue: { name: "Bintang Badminton - Fremont", count: 11 },
+        buddies: [
+          { name: "Lina", count: 8, avatar: null },
+          { name: "arturo", count: 5, avatar: null },
+        ],
+        milestones: [
+          { key: "attendance", value: 11, tier: 1 },
+          { key: "hours", value: 58.3, tier: 2 },
+          { key: "streak", value: 4, tier: 1 },
+          { key: "early", value: 3, tier: 1 },
+          { key: "friends", value: 2, tier: 0 },
+          { key: "queue", value: 1, tier: 0 },
+        ],
+      },
+    }),
+  );
+  await page.goto("/me/profile");
+  // Ke Li 2026-12-28: the card said too little, and the badges were a row leading to a page of their own.
+  const nums = page.locator(".me-card .me-nums > div");
+  await expect(nums).toHaveText(["11次活动", "58.3小时在场上", "776千卡", "3次早鸟"]);
+  await expect(page.locator(".me-venue")).toHaveText("Bintang Badminton - Fremont最常去的球馆 · 11 次");
+  await expect(page.getByRole("button", { name: "上一年" })).toBeEnabled();
+  const medals = page.locator(".medal");
+  await expect(medals).toHaveCount(6);
+  await expect(medals.locator(".medal-ring")).toHaveCount(6);
+  await expect(medals.nth(1)).toContainText("58.3 / 100");
+  // The ring is the way from the level held to the next: 58.3 of 40 → 100.
+  const round = 2 * Math.PI * 21;
+  const dash = await medals.nth(1).locator(".ring-done").getAttribute("stroke-dasharray");
+  expect(Number(dash?.split(" ")[0])).toBeCloseTo((round * 18.3) / 60, 1);
+  // Nothing yet towards the first level of a badge: no arc at all.
+  await expect(medals.nth(3).locator(".ring-done")).toHaveCount(0);
+  await medals.nth(1).click();
+  await expect(page.getByRole("dialog", { name: "时长" })).toContainText("还差 41.7 小时升到金牌");
+  await page.getByRole("dialog", { name: "时长" }).click();
+  await expect(page.locator(".buddy")).toHaveText(["LLina8 次", "Aarturo5 次"]);
+  await expect(page.getByRole("button", { name: /^最常一起打球/ })).toHaveCount(0);
+});
+
 test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await member(page);
   await page.goto("/me/profile");
