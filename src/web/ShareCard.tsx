@@ -4,10 +4,11 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { shownInvite } from "../shared/invite";
 import { eventCardText, inviteCardText, siteCardText, type CardText } from "../shared/shareCard";
-import { shareColours, type ThemeId } from "../shared/themes";
+import { tagShareColours } from "../shared/groupTags";
+import { shareColours } from "../shared/themes";
 import type { EventSummary } from "../shared/types";
 import { CalendarButton, canAddToCalendar } from "./Calendar";
-import { shareSite, siteThemeId, useJoinPage, useSiteTitle } from "./site";
+import { shareSite, siteTagColour, siteThemeId, useJoinPage, useSiteTitle } from "./site";
 import { useMemberSession } from "./hooks";
 import { CopyButton } from "./components";
 import { currentLang, fmtDate, t } from "./i18n";
@@ -50,10 +51,11 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
 /**
  * Draws the 分享名片 as a PNG data URL: the logo and site title on the brand gradient, then a
  * white panel with the QR code and the link. The logo is the site's own /icon.svg, so a new logo
- * shows up here without touching this code. `theme` is the Owner's default look of the group the
- * card is for, when that is not the group this page is in (建群's invitation).
+ * shows up here without touching this code. A group's picture is in its tag colour, with dark
+ * words; `tag` is that of the group the card is for, when it is not the group this page is in
+ * (建群's invitation). A website that is one group alone keeps its Owner's look.
  */
-export async function drawShareCard(siteTitle: string, text: CardText, theme?: ThemeId): Promise<string> {
+export async function drawShareCard(siteTitle: string, text: CardText, tag?: string): Promise<string> {
   const SANS = shareSans();
   const [QRCode, logo] = await Promise.all([import("qrcode"), loadImage("/icon.svg")]);
   // Level H survives the logo covering the middle.
@@ -67,7 +69,8 @@ export async function drawShareCard(siteTitle: string, text: CardText, theme?: T
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
 
-  const colours = shareColours(theme ?? siteThemeId());
+  const colours = tagShareColours(tag ?? siteTagColour()) ?? shareColours(siteThemeId());
+  const words = colours.text ?? "#fff";
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, colours.from);
   bg.addColorStop(1, colours.to);
@@ -94,7 +97,7 @@ export async function drawShareCard(siteTitle: string, text: CardText, theme?: T
   ctx.restore();
   ctx.drawImage(logo, lx, ly, L, L);
 
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = words;
   ctx.font = `700 76px ${SANS}`;
   ctx.fillText(fitText(ctx, siteTitle, W - 140), W / 2, 470);
 
@@ -104,12 +107,13 @@ export async function drawShareCard(siteTitle: string, text: CardText, theme?: T
     y += 82;
     ctx.fillText(fitText(ctx, text.heading, W - 140), W / 2, y);
   }
-  ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+  ctx.globalAlpha = 0.9;
   ctx.font = `400 38px ${SANS}`;
   for (const line of text.lines) {
     y += 60;
     ctx.fillText(fitText(ctx, line, W - 140), W / 2, y);
   }
+  ctx.globalAlpha = 1;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
@@ -412,13 +416,13 @@ function ShareCardSheet(props: { text: CardText; onClose: () => void }) {
  * The share image and what is under it (the hint, 分享链接, 分享二维码): what the 分享 sheet shows, and
  * the invitation of a group just made, so the two are one picture (Ke Li 2026-12-26).
  */
-export function ShareCardView(props: { site: string; text: CardText; theme?: ThemeId }) {
+export function ShareCardView(props: { site: string; text: CardText; tag?: string }) {
   const [png, setPng] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    drawShareCard(props.site, props.text, props.theme).then(setPng, () => setFailed(true));
-  }, [props.site, props.text.url, props.theme]);
+    drawShareCard(props.site, props.text, props.tag).then(setPng, () => setFailed(true));
+  }, [props.site, props.text.url, props.tag]);
 
   const words = [props.text.heading || props.site, ...props.text.lines].filter(Boolean).join("\n");
   if (failed) return <p class="muted">{t("名片生成失败，请刷新后再试。")}</p>;

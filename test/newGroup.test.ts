@@ -5,7 +5,7 @@ import type { Env } from "../src/worker/env";
 import { objectEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
-import { GROUP_TAGS, groupTagOf, tagInTurn } from "../src/shared/groupTags";
+import { GROUP_TAGS, groupTagOf, tagInTurn, tagShareColours } from "../src/shared/groupTags";
 import { setSetting } from "../src/worker/db";
 import { noteGroup } from "../src/worker/newGroup";
 import { newGroupSettings } from "../src/worker/siteSettings";
@@ -236,6 +236,15 @@ describe("making a group", () => {
     await setSetting(g.DB, "group_tag", other.id).run();
     await noteGroup(site, g);
     expect(await seen(lily)).toEqual([other.hex, other.hex, other.hex]);
+    // The group's pages are told it too, for the share pictures. The look and the tab bar's glass are
+    // not the group's any more: whoever never picked has the app's, whatever its 设置 once held.
+    await setSetting(g.DB, "theme", "court-green").run();
+    await setSetting(g.DB, "tab_glass", "3").run();
+    expect((await lily("/g/sv-weekend/api/public/site")).data).toMatchObject({
+      tag: other.hex,
+      theme: "court-night",
+      glass: 1,
+    });
     expect(await seen(kevin)).toEqual([other.hex, other.hex, other.hex]);
     expect((await lily("/api/groups/color?group=sv-weekend")).data.name).toBeTruthy();
     // Not of a group one is not in; and nobody picks a colour of their own for a group.
@@ -245,6 +254,9 @@ describe("making a group", () => {
     expect(tagInTurn(GROUP_TAGS.length)).toBe(tagInTurn(0));
     expect(new Set(GROUP_TAGS.map((_, n) => tagInTurn(n))).size).toBe(GROUP_TAGS.length);
     expect(groupTagOf({ tag: "#000000", number: 0 })).toBe(hex(tagInTurn(0)));
+    // Its share pictures: the tag colour as ground, the words and the QR code in its dark shade.
+    expect(tagShareColours("#a9d8f5")).toMatchObject({ from: "#a9d8f5", text: "#2c3840", link: "#2c3840" });
+    expect(tagShareColours("court-night")).toBeUndefined();
   });
 
   it("keeps the account's 外观, the newest pick of any phone", async () => {
@@ -259,6 +271,10 @@ describe("making a group", () => {
     expect(later.at).toBeLessThanOrEqual(Date.now());
     expect((await lily("/api/groups/look")).data.look).toEqual(later);
     expect((await lily("/api/groups/look", { theme: "pink", mode: "dark" })).status).toBe(400);
+    // 导航栏透明度 is part of it; what is no such choice is none picked.
+    const glass = (await lily("/api/groups/look", { theme: null, mode: "auto", glass: 3 })).data.look;
+    expect(glass).toMatchObject({ glass: 3 });
+    expect((await lily("/api/groups/look", { theme: null, mode: "auto", glass: 9 })).data.look.glass).toBeUndefined();
     // Each account its own.
     expect((await kevin("/api/groups/look")).data).toEqual({ look: null });
   });

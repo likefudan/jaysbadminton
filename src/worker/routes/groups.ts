@@ -2,7 +2,7 @@ import { accountAvatar, everywhere, membersOf } from "../accountAvatar";
 import { deleteAccount, GroupRefuses } from "../accountDelete";
 import { errorText, requestLang } from "../errorText";
 import { type Context, Hono } from "hono";
-import { isSiteLang } from "../../shared/rules";
+import { GLASSES, type Glass, isSiteLang } from "../../shared/rules";
 import { DEFAULT_TZ } from "../../shared/time";
 import { announce, announced, announcedTo, owners, SUBJECT_MAX, sentOfLate, TEXT_MAX } from "../announce";
 import { sendEmail, site } from "../approvalEmail";
@@ -550,7 +550,7 @@ groupRoutes.post("/avatar/mode", async (c) => {
  * last on any phone or computer, with when. The page keeps its own copy and the newer of the two holds
  * (site.ts), so a pick made offline is not lost to an older one from here.
  */
-type Look = { theme: ThemeId | null; mode: "auto" | "light" | "dark"; at: number };
+type Look = { theme: ThemeId | null; mode: "auto" | "light" | "dark"; glass?: Glass; at: number };
 const lookOf = async (db: D1Database, accountId: string): Promise<Look | null> => {
   const row = await db
     .prepare("SELECT look FROM accounts WHERE id = ?")
@@ -573,7 +573,9 @@ groupRoutes.post("/look", async (c) => {
   const kept = await lookOf(db, account.id);
   // An older pick, sent late by another phone, changes nothing.
   if (kept && kept.at > at) return c.json({ look: kept });
-  const look: Look = { theme, mode, at };
+  // 导航栏透明度 is part of one's look (Ke Li 2026-12-28); none picked is the default.
+  const glass = GLASSES.includes(body.glass as Glass) ? (body.glass as Glass) : undefined;
+  const look: Look = { theme, mode, ...(glass && { glass }), at };
   await db.prepare("UPDATE accounts SET look = ? WHERE id = ?").bind(JSON.stringify(look), account.id).run();
   return c.json({ look });
 });

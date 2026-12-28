@@ -735,7 +735,7 @@ export function TagCard(props: { base: string; name: string; initial: GroupTagId
           ))}
         </div>
       </section>
-      <p class="set-foot">{t("活动卡片上用这个颜色标出你的群，所有人看到的都一样。它和上面的外观是两套颜色。")}</p>
+      <p class="set-foot">{t("活动卡片、分享图片和群的图标都用这个颜色，所有人看到的都一样。")}</p>
       {error && <p class="error">{error}</p>}
     </>
   );

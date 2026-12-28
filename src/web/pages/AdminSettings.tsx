@@ -215,14 +215,20 @@ function SettingsSubPage(props: { base: string; sub: "looks" | "join" | "appName
   if (props.sub === "looks")
     return (
       <SubPage title={t("外观和公共页面")} back={() => props.open(null)}>
-        <ThemeCard base={props.base} />
         <Load result={s}>
           {(v) => (
             <>
-              {v.tagInTurn && (
+              {/* A group of the website of all groups has one colour, its tag's: the look and the tab
+                  bar's glass are each person's own, under 我的 › 外观 (Ke Li 2026-12-28). A website that
+                  is one group alone keeps its Owner's. */}
+              {v.tagInTurn ? (
                 <TagCard base={props.base} name={v.siteTitle} initial={v.tag ?? null} inTurn={v.tagInTurn} />
+              ) : (
+                <>
+                  <ThemeCard base={props.base} />
+                  <GlassCard base={props.base} initial={v.glass} />
+                </>
               )}
-              <GlassCard base={props.base} initial={v.glass} />
               <PublicPageCard
                 initial={v}
                 openNames={() => props.open("appNames")}

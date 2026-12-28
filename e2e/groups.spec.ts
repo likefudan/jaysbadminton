@@ -238,11 +238,24 @@ test("once approved the group is there, with its number, and its Owner is led to
   await expect(page.getByRole("link", { name: "申请建群" })).toBeVisible();
   await expect(page.getByText(`${application.groupName} 建好了`)).toHaveCount(0);
   // The first steps are where the approval's email leads.
+  await page.route("**/g/sv-weekend/api/public/site", (r) =>
+    r.fulfill({ json: { title: application.groupName, theme: "court-night", tag: "#a8e6c4" } }),
+  );
   await page.goto("/groups/create");
   await expect(page.getByRole("heading", { name: `${application.groupName} 建好了` })).toBeVisible();
   await expect(page.getByText("编号 #004 · 群号 sv-weekend")).toBeVisible();
   // The invitation is the group's own 分享 picture with today's invite code, not a bare QR code.
   await expect(page.locator(".card img.sharecard")).toBeVisible();
+  // The picture is in the group's tag colour, not in anyone's look (Ke Li 2026-12-28).
+  const corner = await page.locator(".card img.sharecard").evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = c.height = 4;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, 4, 4, 0, 0, 4, 4);
+    return [...ctx.getImageData(1, 1, 1, 1).data].slice(0, 3);
+  });
+  expect(corner).toEqual([168, 230, 196]);
   await expect(page.getByText("K7MP-4XQ9")).toBeVisible();
   await expect(page.getByText(/有效期至 12\/29/)).toBeVisible();
   await expect(page.locator(".linkcard")).toHaveCount(0);
@@ -977,6 +990,18 @@ test("外观 goes with the account: the newer pick holds, here or on another pho
   await page.reload();
   await expect.poll(() => kept).toMatchObject({ theme: "court-teal", mode: "light", at: mine });
   await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+  // 导航栏透明度 is one's own too (Ke Li 2026-12-28): the clearest until picked, then kept with the look.
+  await expect(page.locator("html")).toHaveAttribute("data-glass", "1");
+  const glass = page.getByRole("group", { name: "导航栏透明度" });
+  await expect(glass.getByRole("button", { name: "最透明" })).toHaveClass("on");
+  await glass.getByRole("button", { name: "磨砂" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-glass", "4");
+  await expect.poll(() => kept).toMatchObject({ theme: "court-teal", mode: "light", glass: 4 });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-glass", "4");
+  await expect(page.getByRole("group", { name: "导航栏透明度" }).getByRole("button", { name: "磨砂" })).toHaveClass(
+    "on",
+  );
 });
 
 /**
@@ -1355,7 +1380,7 @@ test("whoever runs a group has 新建活动 on 活动; a group's row under 我�
   await page.route("**/home.json", (r) => r.fulfill({ json: { groups } }));
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.route("**/g/jay/api/public/site", (r) =>
-    r.fulfill({ json: { title: "SBBC 羽毛球", theme: "court-blue" } }),
+    r.fulfill({ json: { title: "SBBC 羽毛球", theme: "court-night", tag: "#a9d8f5" } }),
   );
 
   // One group to run: 新建活动 goes straight to its form, also when nothing is coming.

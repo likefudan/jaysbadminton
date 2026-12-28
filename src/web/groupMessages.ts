@@ -354,9 +354,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   青绿: { tw: "青綠", en: "Teal" },
   群的标签颜色: { tw: "群的標籤顏色", en: "Group tag colour" },
-  "活动卡片上用这个颜色标出你的群，所有人看到的都一样。它和上面的外观是两套颜色。": {
-    tw: "活動卡片上用這個顏色標出你的群，所有人看到的都一樣。它和上面的外觀是兩套顏色。",
-    en: "Event cards mark your group with this colour, the same for everyone. It is a separate set from the looks above.",
+  "活动卡片、分享图片和群的图标都用这个颜色，所有人看到的都一样。": {
+    tw: "活動卡片、分享圖片和群的圖示都用這個顏色，所有人看到的都一樣。",
+    en: "Event cards, share pictures and the group's icon use this colour, the same for everyone.",
   },
   蜜桃: { tw: "蜜桃", en: "Peach" },
   柠檬: { tw: "檸檬", en: "Lemon" },

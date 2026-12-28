@@ -320,7 +320,7 @@ function Join(props: { me: Home; reload: () => void }) {
   );
   const face = found && (
     <div class="rs-row rl-invited">
-      <span class="rs-face" style={`--g:${found.color}`}>
+      <span class="rs-face g-face" style={`--g:${found.color}`}>
         {[...found.name][0]}
       </span>
       <span class="rs-x">

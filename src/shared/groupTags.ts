@@ -1,3 +1,4 @@
+import type { ShareColours } from "./themes";
 /**
  * The colours a group's mark can have on its events' cards: the edge down the left and the tag with its
  * name (src/web/groupMark.tsx). A set of their own, apart from the eight looks of 外观 (themes.ts), so
@@ -53,3 +54,31 @@ export const groupTagOf = (g: { tag: string | null; number: number }): string =>
   const id = isGroupTag(g.tag) ? g.tag : tagInTurn(g.number);
   return GROUP_TAGS.find((c) => c.id === id)!.hex;
 };
+
+/** A tag colour made darker: `part` of it, the rest black. The shade of the letters on it is 0.33. */
+export function shadeOf(hex: string, part: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const one = (v: number) =>
+    Math.round(v * part)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${one((n >> 16) & 255)}${one((n >> 8) & 255)}${one(n & 255)}`;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+/**
+ * A group's share pictures in its tag colour (Ke Li 2026-12-28, picked on the drawing): the light
+ * colour as ground, a little deeper at the bottom, with the words and the QR code in its dark shade.
+ * Nothing for what is not a colour.
+ */
+export function tagShareColours(hex: unknown): ShareColours | undefined {
+  if (typeof hex !== "string" || !HEX.test(hex)) return undefined;
+  const dark = shadeOf(hex, 0.26);
+  return {
+    from: hex,
+    to: shadeOf(hex, 0.86),
+    link: dark,
+    ink: [shadeOf(hex, 0.18), dark, shadeOf(hex, 0.34)],
+    text: dark,
+  };
+}

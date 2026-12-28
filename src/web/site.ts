@@ -9,7 +9,7 @@ import {
   themeById,
   type ThemeId,
 } from "../shared/themes";
-import { DEFAULT_GLASS, type AppNames, appNameFor, normalizeGlass } from "../shared/rules";
+import { DEFAULT_GLASS, type AppNames, appNameFor, type Glass, normalizeGlass } from "../shared/rules";
 import { ApiError, api } from "./api";
 import { chosenLang, listeners as langListeners } from "./lang";
 import { setSiteZone } from "./zone";
@@ -22,9 +22,11 @@ const APP_NAME_KEY = ownKey("app-name");
 const ZONE_KEY = ownKey("time-zone");
 const SITE_THEME_KEY = ownKey("site-theme");
 const SITE_GLASS_KEY = ownKey("site-glass");
+const SITE_TAG_KEY = ownKey("site-tag");
 // One's own look is the same in Rally and in every group (Ke Li 2026-12-24): not kept per group.
 const MY_THEME_KEY = "my-theme";
 const MY_MODE_KEY = "my-mode";
+const MY_GLASS_KEY = "my-glass";
 const ADDRESS_KEY = ownKey("site-address");
 const DEFAULT = "Jay's 羽毛球";
 
@@ -122,6 +124,7 @@ function load() {
       title: string;
       appNames?: AppNames;
       theme: string;
+      tag?: string;
       glass?: number;
       staging?: boolean;
       icon?: string | null;
@@ -150,6 +153,8 @@ function load() {
         );
         setAppNames(r.appNames ?? null);
         setSiteTheme(r.theme);
+        siteTag = r.tag;
+        write(SITE_TAG_KEY, r.tag ?? "");
         setSiteGlass(r.glass);
         staging = !!r.staging;
         if (staging)
@@ -348,6 +353,8 @@ export interface Appearance {
   site: ThemeId; // the Owner's default
   mine: ThemeId | null; // this visitor's override
   mode: Mode;
+  /** 导航栏透明度 as this visitor picked it under 我的 › 外观; null is the default. */
+  glass: Glass | null;
 }
 
 /** One's own pick as stored, here or with the account: a look of today, an older one as its nearest, else none. */
@@ -358,7 +365,10 @@ let look: Appearance = {
   site: normalizeSiteTheme(read(SITE_THEME_KEY, DEFAULT_THEME)),
   mine: ownTheme(read(MY_THEME_KEY, "")),
   mode: (["light", "dark"].includes(read(MY_MODE_KEY, "")) ? read(MY_MODE_KEY, "") : "auto") as Mode,
+  glass: read(MY_GLASS_KEY, "") ? normalizeGlass(read(MY_GLASS_KEY, "")) : null,
 };
+// What holds for whoever never picked: the app's default, or the Owner's on a website that is one group alone.
+let siteGlass: Glass = DEFAULT_GLASS;
 const lookListeners = new Set<(a: Appearance) => void>();
 const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -370,6 +380,7 @@ function apply() {
   root.dataset.style = t.style;
   root.dataset.accent = t.accent;
   root.dataset.mode = dark ? "dark" : "light";
+  root.dataset.glass = String(look.glass ?? siteGlass);
   const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
   if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
   lookListeners.forEach((l) => l(look));
@@ -385,6 +396,7 @@ function update(next: Partial<Appearance>) {
   write(SITE_THEME_KEY, look.site);
   write(MY_THEME_KEY, look.mine ?? "");
   write(MY_MODE_KEY, look.mode === "auto" ? "" : look.mode);
+  write(MY_GLASS_KEY, look.glass ? String(look.glass) : "");
   apply();
 }
 
@@ -398,7 +410,7 @@ async function sendLook(at: number) {
     await fetch("/api/groups/look", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: look.mine, mode: look.mode, at }),
+      body: JSON.stringify({ theme: look.mine, mode: look.mode, glass: look.glass, at }),
     });
   } catch {
     /* offline: sent with the next page */
@@ -417,18 +429,19 @@ export async function syncLook() {
     const res = await fetch("/api/groups/look");
     if (!res.ok) return;
     const { look: theirs } = (await res.json()) as {
-      look: { theme: unknown; mode: unknown; at: number } | null;
+      look: { theme: unknown; mode: unknown; glass?: unknown; at: number } | null;
     };
     const mine = lookAt();
     if (theirs && theirs.at > mine) {
       update({
         mine: ownTheme(theirs.theme),
         mode: theirs.mode === "light" || theirs.mode === "dark" ? theirs.mode : "auto",
+        glass: theirs.glass ? normalizeGlass(theirs.glass) : null,
       });
       write(LOOK_AT_KEY, String(theirs.at));
     } else if (mine && (!theirs || mine > theirs.at)) await sendLook(mine);
     // Picked here before picks went with the account: the account's first, older than any later one.
-    else if (!theirs && (look.mine || look.mode !== "auto")) await sendLook(1);
+    else if (!theirs && (look.mine || look.mode !== "auto" || look.glass)) await sendLook(1);
   } catch {
     /* offline, or not the website of all groups */
   }
@@ -436,19 +449,28 @@ export async function syncLook() {
 
 /** The Owner's default look: the group's share cards use it whatever this visitor picked. */
 export const siteThemeId = (): ThemeId => look.site;
+/** The tag colour of the group this page is in, which its share pictures are drawn in; none outside a group. */
+let siteTag: string | undefined = read(SITE_TAG_KEY, "") || undefined;
+export const siteTagColour = (): string | undefined => siteTag;
 /** The look this visitor sees: their own pick, else the Owner's default. Personal images use it. */
 export const myThemeId = (): ThemeId => look.mine ?? look.site;
 
 /**
- * How see-through the app's bottom tabs are, for the whole group (设置 › 外观和公共页面). Kept on
- * <html data-glass>; the CSS picks the glass for it. Remembered so the next visit starts right.
+ * How see-through the app's bottom tabs are, kept on <html data-glass>; the CSS picks the glass for it.
+ * One's own pick under 我的 › 外观 holds (Ke Li 2026-12-28: 「导航栏透明度，这个都应该是 app 层面的」);
+ * without one it is what the website says: the app's default, or the Owner's on a website that is one
+ * group alone. Remembered so the next visit starts right.
  */
 export function setSiteGlass(glass: unknown) {
-  const g = normalizeGlass(glass);
-  document.documentElement.dataset.glass = String(g);
-  write(SITE_GLASS_KEY, g === DEFAULT_GLASS ? "" : String(g));
+  siteGlass = normalizeGlass(glass);
+  write(SITE_GLASS_KEY, siteGlass === DEFAULT_GLASS ? "" : String(siteGlass));
+  document.documentElement.dataset.glass = String(look.glass ?? siteGlass);
 }
 setSiteGlass(read(SITE_GLASS_KEY, ""));
+/** This visitor's own 导航栏透明度, for Rally and every group. */
+export function setMyGlass(glass: Glass) {
+  pick({ glass });
+}
 
 /** The Owner's default, from the server or from a change in settings. */
 export function setSiteTheme(theme: string) {
@@ -460,6 +482,10 @@ export function setMyTheme(theme: ThemeId | null) {
 }
 export function setMyMode(mode: Mode) {
   pick({ mode });
+}
+/** 恢复网站默认: no scheme and no glass of one's own; light or dark stays as picked. */
+export function resetMyLook() {
+  pick({ mine: null, glass: null });
 }
 
 export function useAppearance(): Appearance {

@@ -639,7 +639,7 @@ export async function noteMembers(
 export async function allGroups(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT g.slug, g.number, g.name, g.theme, g.icon, g.created_at, g.suspended_at, g.figures, a.name AS owner, a.email AS owner_email,
+      `SELECT g.slug, g.number, g.name, g.theme, g.tag, g.icon, g.created_at, g.suspended_at, g.figures, a.name AS owner, a.email AS owner_email,
          (SELECT place FROM applications p WHERE p.group_id = g.id LIMIT 1) AS place,
          (SELECT COUNT(*) FROM memberships m WHERE m.group_id = g.id AND m.pending = 0 AND m.has_left = 0) AS members
        FROM groups g LEFT JOIN accounts a ON a.id = g.owner_id ORDER BY g.created_at DESC, g.id`,
@@ -649,6 +649,7 @@ export async function allGroups(db: D1Database) {
       number: number;
       name: string;
       theme: string;
+      tag: string | null;
       icon: string | null;
       created_at: string;
       suspended_at: string | null;

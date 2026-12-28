@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GLASS,
   SITE_LANGS,
   normalizeGlass,
   normalizeGreeting,
@@ -9,7 +10,7 @@ import {
 } from "../shared/rules";
 import { getSettings } from "./db";
 import type { Env } from "./env";
-import { normalizeSiteTheme, type ThemeId } from "../shared/themes";
+import { DEFAULT_THEME, normalizeSiteTheme, type ThemeId } from "../shared/themes";
 
 export const DEFAULT_SITE_TITLE = "Jay's 羽毛球";
 export const SITE_TITLE_MAX = 30;
@@ -33,13 +34,31 @@ export async function appNames(env: Env): Promise<{ names: AppNames; title: stri
   return { names, title: titleFrom(s, env) };
 }
 
+/**
+ * The look of whoever never picked one. A group of the website of all groups has none of its own (Ke Li
+ * 2026-12-28: 「这个外观它应该是用户整个 app 选的」): it is the app's, 夜场. At the address it had as a
+ * website of its own the people there keep the colour they know: Jay's 珊瑚, SBBC 紫青. A website that
+ * is one group alone still has its Owner's (设置 › 外观和公共页面).
+ */
+const OLD_ADDRESS_LOOKS: Record<string, ThemeId> = {
+  "jaysbadminton.llmat.dev": "court-coral",
+  "sbbc.llmat.dev": "court-violet",
+};
 export async function siteTheme(env: Env): Promise<ThemeId> {
+  if (env.GROUP) {
+    return OLD_ADDRESS_LOOKS[env.GROUP.oldHost ?? ""] ?? DEFAULT_THEME;
+  }
   const s = await getSettings(env.DB, ["theme"]);
   return normalizeSiteTheme(s.theme); // an older look maps to its nearest scheme, the old default to today's
 }
 
-/** How see-through the app's floating tab bar is (设置 › 外观和公共页面). */
+/**
+ * How see-through the app's floating tab bar is, for whoever never picked: each person's own choice
+ * under 我的 › 外观 in a group of the website of all groups (Ke Li 2026-12-28: 「导航栏透明度，这个都应该是
+ * app 层面的」), the Owner's (设置 › 外观和公共页面) on a website that is one group alone.
+ */
 export async function siteGlass(env: Env): Promise<Glass> {
+  if (env.GROUP) return DEFAULT_GLASS;
   return normalizeGlass((await getSettings(env.DB, ["tab_glass"])).tab_glass);
 }
 

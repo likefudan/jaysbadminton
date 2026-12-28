@@ -197,6 +197,10 @@ test("群的标签颜色 in a group's 设置: the one in turn until picked, then
   });
   await page.goto(`${G}/admin/google?tab=settings&sub=looks`);
   await expect(page.getByRole("heading", { name: "群的标签颜色" })).toBeVisible();
+  // A group has that one colour: the look and the tab bar's glass are each person's, under 我的 › 外观.
+  await expect(page.getByRole("heading", { name: "导航栏透明度" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "默认外观" })).toHaveCount(0);
+  await expect(page.locator(".schemes, .glass-sample")).toHaveCount(0);
   const card = page.locator(".tag-card");
   // Twelve to pick from; nothing picked yet, so the one the group's number gives it is marked.
   await expect(card.getByRole("button")).toHaveCount(12);

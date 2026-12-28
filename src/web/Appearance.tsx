@@ -1,7 +1,8 @@
 import { Panel } from "./Panel";
 import { THEMES, type ThemeId } from "../shared/themes";
 import { CourtMark } from "./CourtMark";
-import { setMyMode, setMyTheme, useAppearance, type Mode } from "./site";
+import { DEFAULT_GLASS, GLASS_NAME, GLASSES } from "../shared/rules";
+import { resetMyLook, setMyGlass, setMyMode, setMyTheme, useAppearance, type Mode } from "./site";
 import { t, tk } from "./i18n";
 
 const MODES: { id: Mode; label: string }[] = [
@@ -72,10 +73,31 @@ export function AppearanceChoices() {
           </button>
         ))}
       </div>
+      <p class="sheet-label">{t("导航栏透明度")}</p>
+      <div class="glass-sample" aria-hidden="true">
+        <span class="glass-sample-text">11/21 20:00</span>
+        <span class="glass-sample-bar" data-glass={a.glass ?? DEFAULT_GLASS}>
+          <span class="on">{t("活动")}</span>
+          <span>{t("排行榜")}</span>
+          <span>{t("我的")}</span>
+        </span>
+      </div>
+      <div class="seg" role="group" aria-label={t("导航栏透明度")}>
+        {GLASSES.map((g) => (
+          <button
+            type="button"
+            key={g}
+            class={g === (a.glass ?? DEFAULT_GLASS) ? "on" : ""}
+            onClick={() => setMyGlass(g)}
+          >
+            {t(GLASS_NAME[g])}
+          </button>
+        ))}
+      </div>
       <p class="muted small sheet-note">
         {t("只对这台手机生效。")}
-        {a.mine && (
-          <button type="button" class="text-button" onClick={() => setMyTheme(null)}>
+        {(a.mine || a.glass) && (
+          <button type="button" class="text-button" onClick={resetMyLook}>
             {t("恢复网站默认")}
           </button>
         )}

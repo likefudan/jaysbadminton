@@ -207,7 +207,7 @@ export function GroupRow({ g, sort }: { g: OneOfAll; sort?: Sort }) {
   const about = sort === "recent" || sort === "created" ? where(g) : lastAndNext({ last: g.last, next: null });
   return (
     <a class="rl-group" href={`${ROOT}/groups/${g.slug}`}>
-      <span class="rl-face" style={{ "--acc": g.color }} aria-hidden="true">
+      <span class="rl-face g-face" style={{ "--g": g.color }} aria-hidden="true">
         {[...g.name.trim()][0] ?? ""}
       </span>
       <span class="rl-name">
