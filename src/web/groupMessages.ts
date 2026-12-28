@@ -622,7 +622,8 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   // Rally's pages in the new look (pages/RallyHome.tsx)
   已报名: { tw: "已報名", en: "Signed up" },
   已截止: { tw: "已截止", en: "Closed" },
-  接下来的活动: { tw: "接下來的活動", en: "Coming events" },
+  "点赞 · 卡路里": { tw: "點讚 · 卡路里", en: "Likes · Calories" },
+  今天的活动: { tw: "今天的活動", en: "Today's events" },
   场活动: { tw: "場活動", en: "more events" },
   全部活动: { tw: "全部活動", en: "All events" },
   活动卡片样式: { tw: "活動卡片樣式", en: "Event card style" },
@@ -827,7 +828,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   报名已截止: { tw: "報名已截止", en: "Sign-up closed" },
   "已申请，等群主审核": { tw: "已申請，等群主審核", en: "Applied, waiting for the Owner" },
   今年时长: { tw: "今年時長", en: "Hours this year" },
-  今年合计: { tw: "今年合計", en: "This year in total" },
   "{n} 个群的合计，共 {all} 个群": { tw: "{n} 個群的合計，共 {all} 個群", en: "Total of {n} of your {all} groups" },
   "{n} 个群的合计": { tw: "{n} 個群的合計", en: "Total of your {n} groups" },
   "待付 {amount}": { tw: "待付 {amount}", en: "{amount} to pay" },

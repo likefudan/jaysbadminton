@@ -237,6 +237,50 @@ describe("what a site tells the 总入口", () => {
     ({ data } = await ask(await question("alice@gmail.com")));
     expect(data.member).toMatchObject({ role: "admin", waiting: 1 });
   });
+
+  it("tells an event they just played for a day after its end, apart from the coming ones", async () => {
+    const ctx = await setUpAdmin();
+    const joined = await googleJoin("Alice", "alice-wx", { email: "alice@gmail.com" });
+    expect((await ctx.admin.call(`${ctx.base}/members/${joined.data.id}/approve`, {})).status).toBe(200);
+    const event = await createTestEvent(ctx);
+    const res = await worker.fetch(
+      new Request(`${ORIGIN}/api/m/session/events/${event.id}/signup`, {
+        method: "POST",
+        headers: { Cookie: joined.cookie, Origin: ORIGIN, "Content-Type": "application/json" },
+        body: JSON.stringify({ friends: [] }),
+      }),
+      withHub as typeof env,
+      {} as ExecutionContext,
+    );
+    expect(res.status).toBe(200);
+    const ended = (hoursAgo: number) =>
+      env.DB.prepare("UPDATE events SET status = 'closed', start_at = ?, end_at = ? WHERE id = ?")
+        .bind(
+          new Date(Date.now() - (hoursAgo + 2) * 3600_000).toISOString(),
+          new Date(Date.now() - hoursAgo * 3600_000).toISOString(),
+          event.id,
+        )
+        .run();
+    // An hour after its end: there, marked, and not something to sign up for.
+    await ended(1);
+    let { data } = await ask(await question("alice@gmail.com"));
+    expect(data.events).toHaveLength(1);
+    expect(data.events[0]).toMatchObject({ id: event.id, played: true, status: "closed", signedUp: true });
+    // Marked absent: they didn't play it.
+    await env.DB.prepare("UPDATE registrations SET attended = 0 WHERE event_id = ?").bind(event.id).run();
+    ({ data } = await ask(await question("alice@gmail.com")));
+    expect(data.events).toHaveLength(0);
+    await env.DB.prepare("UPDATE registrations SET attended = 1 WHERE event_id = ?").bind(event.id).run();
+    // Past the hours likes may be given and past a day: gone. Nor is a cancelled one told.
+    await setSetting(env.DB, "like_hours", "2").run();
+    await ended(25);
+    ({ data } = await ask(await question("alice@gmail.com")));
+    expect(data.events).toHaveLength(0);
+    await ended(1);
+    await env.DB.prepare("UPDATE events SET status = 'cancelled' WHERE id = ?").bind(event.id).run();
+    ({ data } = await ask(await question("alice@gmail.com")));
+    expect(data.events).toHaveLength(0);
+  });
 });
 
 describe("someone in more groups than one answer holds", () => {

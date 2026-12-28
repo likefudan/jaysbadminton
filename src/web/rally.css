@@ -1269,15 +1269,6 @@ button.rs-row {
 }
 
 /* 我的 as one page for every group (pages/rally/mine.tsx): the year's totals, 我的群, and one group's own. */
-.rm-totals {
-  margin-bottom: 12px;
-}
-.rm-totals .sp-trio {
-  margin-bottom: 6px;
-}
-.rm-totals p {
-  margin: 0 2px;
-}
 .rs-face.rm-plus {
   background: var(--line);
   color: var(--muted);
@@ -1291,7 +1282,7 @@ div.rs-row {
   margin-top: -12px;
 }
 
-/* 我的数据 on 活动 (pages/rally/numbers.tsx): the card's name, the menu of whose numbers at its end, three tiles. */
+/* 我的数据 on 我的 (pages/rally/numbers.tsx): the card's name, the menu of whose numbers at its end, the tiles two abreast. */
 .rn {
   margin: 14px 0;
 }
@@ -1312,8 +1303,17 @@ div.rs-row {
   left: auto;
   right: 0;
 }
-.rn .sp-trio {
-  margin: 0;
+.rn-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+/* An odd one out (one group's 连续出勤) takes the row. */
+.rn-tiles > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.rn > p {
+  margin: 8px 2px 0;
 }
 
 /* 邀请: today's code under its picture, large enough to read out; what the Owner and admins can do with it. */

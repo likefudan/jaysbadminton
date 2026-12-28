@@ -1276,14 +1276,16 @@ test("in the new look Rally opens on 活动 with the next event large, and 我�
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
   );
+  // The day of the event: it is today's, so it is the large card, and not in the list again.
+  await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
   await page.goto("/groups");
-  // /groups is 活动: the next event as a large card, what is owed, and the events as low cards.
+  // /groups is 活动: today's event as a large card, and what is owed.
   const poster = page.locator("a.sp-poster");
   await expect(poster).toHaveAttribute("href", "/g/jay/e/26-1228");
   await expect(poster).toContainText("19:00");
   await expect(poster).toContainText("Bay Badminton");
   await expect(page.getByRole("link", { name: /\$23\.92.*去付款/ })).toBeVisible();
-  await expect(page.locator("a.ec")).toHaveAttribute("href", "/g/jay/e/26-1228");
+  await expect(page.locator("a.ec")).toHaveCount(0);
   // The tabs are the new look's: four, the same for everyone, with no 群组 among them (Ke Li 2026-12-26).
   const bar = page.locator("nav.app-tabs.sp-tabs");
   await expect(bar.getByRole("link")).toHaveText(["活动", "排行榜", "我的", "管理"]);
@@ -1386,15 +1388,18 @@ test("everyone in a group has its invitation under 我的; whoever runs it can c
   await expect(page.getByRole("button", { name: /现在换一个新码/ })).toHaveCount(0);
 });
 
-test("in the new look, several groups: 活动 has the coming events as large cards to swipe, over low cards in the picked style", async ({
+test("in the new look, several groups: 活动 has today's events as large cards to swipe, over the later ones as low cards in the picked style", async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
-  const day = "2026-12-28";
-  const event = (code: string, startTime: string, location: string) => ({
+  // The days as the page's own clock has them (Pacific), not the runner's.
+  const ymd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(d);
+  const today = ymd(new Date());
+  const later = ymd(new Date(Date.now() + 2 * 86_400_000));
+  const event = (code: string, date: string, startTime: string, location: string) => ({
     code,
-    date: day,
+    date,
     startTime,
     endTime: "23:00",
     location,
@@ -1411,36 +1416,35 @@ test("in the new look, several groups: 活动 has the coming events as large car
     events,
   });
   const groups = [
-    group(1, [event("26-1228", "09:00", "馆一")]),
-    group(2, [event("26-1228", "11:00", "馆二")]),
-    group(3, [event("26-1228", "13:00", "馆三")]),
-    group(4, [event("26-1228", "15:00", "馆四")]),
+    group(1, [event("26-A", today, "09:00", "馆一"), event("26-D", later, "08:00", "馆四")]),
+    group(2, [event("26-A", today, "11:00", "馆二")]),
+    group(3, [event("26-A", today, "13:00", "馆三")]),
     group(5, [
-      event("26-1228", "17:00", "馆五"),
-      event("26-1228B", "19:00", "馆六"),
-      event("26-1228C", "21:00", "馆七"),
+      event("26-E", later, "17:00", "馆五"),
+      event("26-F", later, "19:00", "馆六"),
+      event("26-G", later, "21:00", "馆七"),
     ]),
   ];
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.goto("/groups");
   // The tab below already says 活动: the page does not say it again in large.
   await expect(page.locator(".sp-head")).toHaveCount(0);
-  // Six events as large cards, the soonest first; every one of the seven is in the list below.
-  const cards = page.getByRole("group", { name: "接下来的活动" });
+  // Today's three as large cards, the soonest first, and they are not in the list below.
+  const cards = page.getByRole("group", { name: "今天的活动" });
   const posters = cards.locator("a.sp-poster");
-  await expect(posters).toHaveCount(6);
-  await expect(posters.first()).toHaveAttribute("href", "/g/g1/e/26-1228");
+  await expect(posters).toHaveCount(3);
+  await expect(posters.first()).toHaveAttribute("href", "/g/g1/e/26-A");
   // It shows that there is more: the next card's edge is on the screen, and a dot for each card.
   const second = (await posters.nth(1).boundingBox())!;
   expect(second.x).toBeLessThan(page.viewportSize()!.width);
-  await expect(cards.locator(".car-dots i")).toHaveCount(6);
+  await expect(cards.locator(".car-dots i")).toHaveCount(3);
   await expect(cards.locator(".car-dots i.on")).toHaveCount(1);
   // A phone is swiped: no arrows over the cards.
   await expect(cards.getByRole("button", { name: "下一页" })).toBeHidden();
   // A low card an event, the date as a block (日历事件) until one picks 迷你海报 under 我的.
   const bar = page.locator("nav.app-tabs.sp-tabs");
-  await expect(page.locator("a.ec.ec-cal")).toHaveCount(7);
-  await expect(page.locator("a.ec").first()).toHaveAttribute("href", "/g/g1/e/26-1228");
+  await expect(page.locator("a.ec.ec-cal")).toHaveCount(4);
+  await expect(page.locator("a.ec").first()).toHaveAttribute("href", "/g/g1/e/26-D");
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
   );
@@ -1449,9 +1453,9 @@ test("in the new look, several groups: 活动 has the coming events as large car
   await page.getByRole("button", { name: "迷你海报" }).click();
   await expect(page.getByRole("button", { name: /活动卡片样式.*迷你海报/ })).toBeVisible();
   await bar.getByRole("link", { name: "活动" }).click();
-  await expect(page.locator("a.ec.ec-post")).toHaveCount(7);
+  await expect(page.locator("a.ec.ec-post")).toHaveCount(4);
   await expect(page.locator("a.ec.ec-cal")).toHaveCount(0);
-  await expect(page.locator("a.ec").first()).toContainText("09:00");
+  await expect(page.locator("a.ec").first()).toContainText("08:00");
 });
 
 test.describe("on a computer", () => {
@@ -1461,7 +1465,7 @@ test.describe("on a computer", () => {
     await serve(page, null, true);
     const event = (code: string, startTime: string) => ({
       code,
-      date: "2026-12-28",
+      date: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()),
       startTime,
       endTime: "23:00",
       location: "Gym",
@@ -1481,7 +1485,7 @@ test.describe("on a computer", () => {
     ];
     await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
     await page.goto("/groups");
-    const cards = page.getByRole("group", { name: "接下来的活动" });
+    const cards = page.getByRole("group", { name: "今天的活动" });
     const dots = cards.locator(".car-dots i");
     await expect(dots).toHaveCount(3);
     // At the start there is nothing before.
@@ -1504,6 +1508,8 @@ test("groups in other time zones: each event keeps its group's clock, says whose
 }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
+  // A week before the events: they are in the list (today's would be large cards on top).
+  await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
   const event = (code: string, date: string, startTime: string, startAt: string, timeZone: string) => ({
     code,
     date,
@@ -1896,6 +1902,8 @@ test("报名 on Rally's cards: a sheet over the card signs up, changes and cance
 }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
+  // A week before the event: it is a low card in the list (on its day it is the large card, below).
+  await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
   const mine = {
     id: 41,
     code: "26-1228",
@@ -2020,7 +2028,8 @@ test("报名 on Rally's cards: a sheet over the card signs up, changes and cance
   await expect(page.locator("a.ec.ec-post").first()).toContainText("报名");
   await expect(page.locator("a.ec.ec-post").first()).not.toContainText("已报名");
 
-  // 群组's large card: the same; the ✕ closes it and nothing is sent.
+  // On its day it is the large card: the same; 返回 closes it and nothing is sent.
+  await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
   await page.goto("/groups");
   const posters = page.locator("a.sp-poster.rs-hero");
   await posters.first().click();
@@ -2037,7 +2046,7 @@ test("报名 on Rally's cards: a sheet over the card signs up, changes and cance
   await expect(sheet).toContainText("报名已截止，不能再修改");
   await sheet.getByRole("button", { name: "返回" }).click();
   // Past its deadline: no sheet, the card leads to the event's page in its group.
-  await expect(posters.nth(1)).toHaveAttribute("href", "/g/two/e/26-1229");
+  await expect(page.locator("a.ec").first()).toHaveAttribute("href", "/g/two/e/26-1229");
 });
 
 test("我的 is one page for every group: the year added up, 我的群 with who waits and 加群, a group's own a page in", async ({
@@ -2064,13 +2073,36 @@ test("我的 is one page for every group: the year added up, 我的群 with who 
   };
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: groups }));
   await page.route("**/home.json", (r) => r.fulfill({ json: groups }));
-  const year = (slug: string, yearCount: number, hours: number, yearSpendCents: number) =>
+  // SBBC: here today and a week ago; Coco: today only.
+  // The days as the page's own clock has them (Pacific), not the runner's.
+  const ymd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(d);
+  const today = ymd(new Date());
+  const weekAgo = ymd(new Date(Date.now() - 7 * 86_400_000));
+  const year = (slug: string, yearCount: number, hours: number, yearSpendCents: number, dates: string[]) =>
     Promise.all([
-      page.route(`**/g/${slug}/api/m/session/stats`, (r) => r.fulfill({ json: { yearCount, yearSpendCents } })),
+      page.route(`**/g/${slug}/api/m/session/stats`, (r) =>
+        r.fulfill({
+          json: {
+            yearCount,
+            yearSpendCents,
+            history: dates.map((date, id) => ({
+              id,
+              date,
+              title: "",
+              location: "",
+              cents: 0,
+              extraCents: 0,
+              attended: true,
+            })),
+          },
+        }),
+      ),
       page.route(`**/g/${slug}/api/m/session/year`, (r) => r.fulfill({ json: { hours } })),
     ]);
-  await year("jay", 41, 82.5, 32000);
-  await year("coco", 27, 49.5, 22000);
+  await year("jay", 41, 82.5, 32000, [weekAgo, today]);
+  // A week ago is this month's too, unless the month has just begun.
+  const jayMonth = weekAgo.slice(0, 7) === today.slice(0, 7) ? 2 : 1;
+  await year("coco", 27, 49.5, 22000, [today]);
   let asked = 0;
   await page.route("**/g/wed/api/**", (r) => {
     asked++;
@@ -2078,10 +2110,33 @@ test("我的 is one page for every group: the year added up, 我的群 with who 
   });
 
   await page.goto("/groups/me");
-  // What adds up, over the two groups one is in.
-  const totals = page.getByRole("region", { name: "今年合计" });
-  await expect(totals.locator(".sp-num")).toHaveText([/68\s*次\s*今年出勤/, /132\s*h\s*今年时长/, /\$540\s*今年花费/]);
-  await expect(totals).toContainText("2 个群的合计");
+  // 我的数据: what adds up, over the two groups one is in.
+  const numbers = page.getByRole("region", { name: "我的数据" });
+  await expect(numbers.getByRole("button", { name: "选择群" })).toContainText("全部群");
+  await expect(numbers.locator(".sp-num")).toHaveText([
+    new RegExp(`${jayMonth + 1}\\s*次\\s*本月出勤`),
+    /68\s*次\s*今年出勤/,
+    /132\s*h\s*今年时长/,
+    /\$540\s*今年花费/,
+  ]);
+  await expect(numbers).toContainText("2 个群的合计");
+  // One group picked in the card: that group's own, with the weeks in a row.
+  await numbers.getByRole("button", { name: "选择群" }).click();
+  await numbers.getByRole("menuitemradio", { name: "SBBC 羽毛球" }).click();
+  await expect(numbers.locator(".sp-num")).toHaveText([
+    new RegExp(`${jayMonth}\\s*次\\s*本月出勤`),
+    /41\s*次\s*今年出勤/,
+    /82\.5\s*h\s*今年时长/,
+    /\$320\s*今年花费/,
+    /2\s*周\s*连续出勤/,
+  ]);
+  await expect(numbers).not.toContainText("个群的合计");
+  // The choice is kept.
+  await page.reload();
+  await expect(numbers.getByRole("button", { name: "选择群" })).toContainText("SBBC 羽毛球");
+  await numbers.getByRole("button", { name: "选择群" }).click();
+  await numbers.getByRole("menuitemradio", { name: "全部群" }).click();
+  await expect(numbers.locator(".sp-num")).toHaveCount(4);
   // 我的群: each group, the one still waiting, and the way to another.
   const mine = page.locator("section.card", { has: page.getByRole("heading", { name: "我的群" }) });
   await expect(mine.getByRole("button", { name: /SBBC 羽毛球.*群主 · Kevin · 待付 \$23\.92/ })).toBeVisible();
@@ -2104,15 +2159,12 @@ test("我的 is one page for every group: the year added up, 我的群 with who 
   expect(await page.evaluate(() => localStorage.getItem("boards-group"))).toMatch(/\/g\/jay$/);
 });
 
-test("活动 leads with what is owed, the soonest events as large cards and one's numbers, of every group or of one", async ({
-  page,
-}) => {
+test("活动 leads with what is owed and the soonest events as large cards", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
-  const now = new Date();
-  const ymd = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const today = ymd(now);
+  // The days as the page's own clock has them (Pacific), not the runner's.
+  const ymd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(d);
+  const today = ymd(new Date());
   const event = (code: string, startTime: string) => ({
     id: 1,
     code,
@@ -2132,52 +2184,33 @@ test("活动 leads with what is owed, the soonest events as large cards and one'
     member: { name: "Kevin", pending: false, role: "member", unpaidCents },
     events,
   });
+  // Coco's other one was played yesterday evening: over, and still here for 点赞 and 卡路里.
+  const yesterday = ymd(new Date(Date.now() - 86_400_000));
+  const played = { ...event("26-P", "21:00"), date: yesterday, signedUp: true, played: true };
   const groups = {
     groups: [
       group("SBBC 羽毛球", "jay", 1600, [event("26-A", "19:00")]),
-      group("Coco 羽毛球", "coco", 0, [event("26-B", "20:00")]),
+      group("Coco 羽毛球", "coco", 0, [played, event("26-B", "20:00")]),
     ],
   };
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: groups }));
   await page.route("**/home.json", (r) => r.fulfill({ json: groups }));
-  // SBBC: here today and a week ago; Coco: today only.
-  const came = (dates: string[]) =>
-    dates.map((date, id) => ({ id, date, title: "", location: "", cents: 0, extraCents: 0, attended: true }));
-  const year = (slug: string, dates: string[], hours: number) =>
-    Promise.all([
-      page.route(`**/g/${slug}/api/m/session/stats`, (r) =>
-        r.fulfill({ json: { yearCount: dates.length, yearSpendCents: 0, history: came(dates) } }),
-      ),
-      page.route(`**/g/${slug}/api/m/session/year`, (r) => r.fulfill({ json: { hours } })),
-    ]);
-  const weekAgo = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
-  await year("jay", [weekAgo, today], 4);
-  await year("coco", [today], 2.5);
-
   await page.goto("/groups/events");
   // What is owed is on top, then the events as large cards, with no card leading to "all": they are below.
   await expect(page.locator(".rs-owe")).toContainText("$16");
-  const cards = page.getByRole("group", { name: "接下来的活动" });
-  await expect(cards.locator("a.sp-poster")).toHaveCount(2);
-  await expect(page.locator("a.ec")).toHaveCount(2);
-  // 我的数据 of all one's groups: what adds up.
-  const numbers = page.getByRole("region", { name: "我的数据" });
-  await expect(numbers.getByRole("button", { name: "选择群" })).toContainText("全部群");
-  await expect(numbers).toContainText("6.5");
-  await expect(numbers).toContainText("今年时长");
-  await expect(numbers).not.toContainText("连续出勤");
-  // One group picked in the card: that group's own, with the weeks in a row; the events below stay everyone's.
-  await numbers.getByRole("button", { name: "选择群" }).click();
-  await numbers.getByRole("menuitemradio", { name: "SBBC 羽毛球" }).click();
-  await expect(numbers).toContainText("连续出勤");
-  await expect(numbers.locator(".sp-num").nth(1)).toHaveText(/2\s*周\s*连续出勤/);
-  await expect(page.locator("a.ec")).toHaveCount(2);
-  // The choice is kept.
-  await page.reload();
-  await expect(numbers.getByRole("button", { name: "选择群" })).toContainText("SBBC 羽毛球");
-  await numbers.getByRole("button", { name: "选择群" }).click();
-  await numbers.getByRole("menuitemradio", { name: "全部群" }).click();
-  await expect(numbers).toContainText("今年时长");
+  const cards = page.getByRole("group", { name: "今天的活动" });
+  const posters = cards.locator("a.sp-poster");
+  await expect(posters).toHaveCount(3);
+  // The one just played leads them, and opens its own page.
+  await expect(posters.first()).toContainText("刚打完");
+  await expect(posters.first()).toContainText("点赞 · 卡路里");
+  await expect(posters.first()).toHaveAttribute("href", "/g/coco/e/26-P");
+  await expect(posters.nth(1)).toHaveAttribute("href", "/g/jay/e/26-A");
+  // Today's are not in the list again.
+  await expect(page.locator("a.ec")).toHaveCount(0);
+  await expect(page.getByText("最近没有活动。")).toHaveCount(0);
+  // One's numbers are under 我的, not here.
+  await expect(page.getByRole("region", { name: "我的数据" })).toHaveCount(0);
 });
 
 test("活动 for someone in no group yet is the way to join one", async ({ page }) => {

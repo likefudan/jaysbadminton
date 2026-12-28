@@ -70,7 +70,7 @@ export function useYears(groups: HomeGroup[]): Years {
 }
 
 export const hoursText = (h: number) => String(Math.round(h * 10) / 10);
-const dollars = (cents: number) => `$${Math.round(cents / 100)}`;
+export const dollars = (cents: number) => `$${Math.round(cents / 100)}`;
 
 function Trio({ y }: { y: Pick<Year, "count" | "hours" | "cents"> }) {
   return (
@@ -80,33 +80,6 @@ function Trio({ y }: { y: Pick<Year, "count" | "hours" | "cents"> }) {
       <Stat value={hoursText(y.hours)} unit="h" label={t("今年时长")} icon={null} />
       <Stat value={dollars(y.cents)} unit="" label={t("今年花费")} icon={null} />
     </div>
-  );
-}
-
-/** The year over all one's groups: only what adds up (a streak or a place on a board is one group's). */
-export function Totals(props: { groups: HomeGroup[]; years: Record<string, Year> }) {
-  const got = asked(props.groups)
-    .map((g) => props.years[g.home])
-    .filter((y): y is Year => !!y);
-  if (got.length === 0) return null;
-  const sum = got.reduce((a, y) => ({
-    count: a.count + y.count,
-    hours: a.hours + y.hours,
-    cents: a.cents + y.cents,
-    came: [],
-  }));
-  const all = props.groups.filter((g) => !g.member.pending).length;
-  return (
-    <section class="rm-totals" aria-label={t("今年合计")}>
-      <Trio y={sum} />
-      {all > 1 && (
-        <p class="muted small">
-          {got.length < all
-            ? t("{n} 个群的合计，共 {all} 个群", { n: got.length, all })
-            : t("{n} 个群的合计", { n: all })}
-        </p>
-      )}
-    </section>
   );
 }
 
