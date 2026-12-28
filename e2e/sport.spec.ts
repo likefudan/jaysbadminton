@@ -342,13 +342,13 @@ test("an event's page shows who is coming as faces, with one wide button and no 
   await expect(cta).toHaveCSS("background-color", "rgb(23, 24, 29)");
   const box = (await cta.boundingBox())!;
   expect(box.width).toBeGreaterThan(300);
-  // … and 莓红 once that is picked.
+  // … and 烈焰橙 once that is picked.
   await page.evaluate(() => {
-    localStorage.setItem("my-theme", "court-berry");
+    localStorage.setItem("my-theme", "court-flame");
     localStorage.setItem("my-mode", "light");
   });
   await page.reload();
-  await expect(cta).toHaveCSS("background-color", "rgb(224, 40, 106)");
+  await expect(cta).toHaveCSS("background-color", "rgb(244, 81, 30)");
   await expect(cta).toHaveCSS("color", "rgb(255, 255, 255)");
 });
 
