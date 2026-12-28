@@ -949,6 +949,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   隐私政策: { tw: "隱私政策", en: "Privacy Policy" },
   页面不存在: { tw: "頁面不存在", en: "Page not found" },
   "（Google）": { tw: "（Google）", en: "(Google)" },
+  "{name}带": { tw: "{name}帶", en: "with {name}" },
+  "{n} 人，{absent} 人未到": { tw: "{n} 人，{absent} 人未到", en: "{n} people, {absent} absent" },
   "（{name}带）": { tw: "（{name}帶）", en: "(with {name})" },
   "（我）": { tw: "（我）", en: "(me)" },
   "，": { tw: "，", en: ", " },

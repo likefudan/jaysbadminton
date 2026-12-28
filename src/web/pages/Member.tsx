@@ -32,7 +32,8 @@ import {
 import { PaymentBox } from "../PaymentBox";
 import { AccountList, AppSettingsList, Heatmap, MeCard, activityCounts } from "../Profile";
 import { AvatarForm } from "../Avatar";
-import { RosterList } from "../Roster";
+import { byArrival, RosterList, stays } from "../Roster";
+import { StayChart, stayText } from "../Stay";
 import { useApi } from "../hooks";
 import { CardCornerIcons, ShareCardButton } from "../ShareCard";
 import { siteCardText } from "../../shared/shareCard";
@@ -516,16 +517,29 @@ function MyEvents(props: { base: string; board?: ComponentChildren }) {
   );
 }
 
-/** 谁会来: one round face per person with the first letter of the name; a friend's is an outline. */
-function SportFaces(props: { roster: NonNullable<MyEvent["roster"]> }) {
+/**
+ * 谁会来: one round face per person with the first letter of the name; a friend's is an outline.
+ * It is the whole list (Ke Li 2026-12-27: 「名单也重复了」): whoever gave a time has it under the name,
+ * a friend says who brings them, and 各时段人数 stands below. No folded 名单 with the names again.
+ */
+function SportFaces(props: {
+  roster: NonNullable<MyEvent["roster"]>;
+  start: string;
+  end: string;
+  mine: { arrive: string | null; leave: string | null } | null;
+}) {
+  const list = byArrival(props.roster, props.start);
+  const absent = list.filter((r) => r.absent).length;
   return (
     <div class="sp-who">
       <h3>
         {t("谁会来")}
-        <small>{t("{n} 人", { n: props.roster.length })}</small>
+        <small>
+          {absent > 0 ? t("{n} 人，{absent} 人未到", { n: list.length, absent }) : t("{n} 人", { n: list.length })}
+        </small>
       </h3>
       <ul>
-        {props.roster.map((r, i) => (
+        {list.map((r, i) => (
           <li
             key={i}
             class={[r.friendOf ? "friend" : "", r.mine ? "mine" : "", r.absent ? "absent" : ""].join(" ").trim()}
@@ -533,9 +547,12 @@ function SportFaces(props: { roster: NonNullable<MyEvent["roster"]> }) {
           >
             <i aria-hidden="true">{[...r.name][0]?.toUpperCase()}</i>
             <span>{r.name}</span>
+            {r.friendOf && !r.name.startsWith(r.friendOf) && <small>{t("{name}带", { name: r.friendOf })}</small>}
+            {r.arrive && <small class="stay">{stayText(r)}</small>}
           </li>
         ))}
       </ul>
+      <StayChart start={props.start} end={props.end} stays={stays(props.roster)} mine={props.mine} />
     </div>
   );
 }
@@ -650,9 +667,11 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
           </div>
         )}
         {!e.roster?.length && <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>}
-        {/* 谁会来 in the new look: everyone at a glance; the list with times is folded underneath. */}
-        {sportUi() && e.roster && e.roster.length > 0 && <SportFaces roster={e.roster} />}
-        {e.roster && e.roster.length > 0 && (
+        {/* The new look: 谁会来 is the list, faces with times. The old one: the folded 名单. */}
+        {e.roster && e.roster.length > 0 && sportUi() && (
+          <SportFaces roster={e.roster} start={e.startTime} end={e.endTime} mine={signedUp ? myStay : null} />
+        )}
+        {e.roster && e.roster.length > 0 && !sportUi() && (
           <RosterList
             eventId={String(e.id)}
             roster={e.roster}

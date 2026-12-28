@@ -767,7 +767,7 @@ html.sport .sp-row:active {
 }
 .sp-who ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
   gap: 12px 4px;
   margin: 0;
   padding: 0;
@@ -813,6 +813,23 @@ html.sport .sp-row:active {
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Under the name: who brings a friend, and the time someone gave. */
+.sp-who li small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-who li.mine small.stay {
+  color: var(--acc-ink);
+}
+.sp-who .stay-chart {
+  margin: 10px 0 4px;
 }
 /* On a phone a page opened from another has no tab bar (the back button leads out), and the
    event's 报名 / 修改 is one wide dark button at the bottom instead. */
