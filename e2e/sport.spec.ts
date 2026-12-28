@@ -348,7 +348,9 @@ test("an event's page shows who is coming as faces, with one wide button and no 
   await expect(cta).toHaveCSS("background-color", "rgb(23, 24, 29)");
   const box = (await cta.boundingBox())!;
   expect(box.width).toBeGreaterThan(300);
-  // … and 烈焰橙 once that is picked.
+  // … and 烈焰橙 once that is picked. (The page writes its own look back whenever the website's answer
+  // about itself arrives, site.ts update(): the pick is written here only once the page is quiet.)
+  await page.waitForLoadState("networkidle");
   await page.evaluate(() => {
     localStorage.setItem("my-theme", "court-flame");
     localStorage.setItem("my-mode", "light");
@@ -358,6 +360,7 @@ test("an event's page shows who is coming as faces, with one wide button and no 
   await expect(cta).toHaveCSS("color", "rgb(255, 255, 255)");
   // 紫青 is two colours: its button runs from one to the other as its card does, and what counts
   // (the number of people) is the blue-violet between them (Ke Li 2026-12-28).
+  await page.waitForLoadState("networkidle");
   await page.evaluate(() => localStorage.setItem("my-theme", "court-violet"));
   await page.reload();
   await expect(cta).toHaveCSS("background-image", "linear-gradient(135deg, rgb(138, 120, 210), rgb(85, 159, 186))");
@@ -548,7 +551,8 @@ test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Me" })).toBeVisible();
 });
 
-test("with the switch off the website is as before", async ({ page }) => {
+// Until the old pages are deleted, the specs written for them still ask for them (sport.ts oldForTests).
+test("on this machine a browser test can still ask for the old pages", async ({ page }) => {
   await member(page, false);
   await page.goto("/me");
   await expect(page).toHaveURL(/\/me$/);
@@ -556,24 +560,17 @@ test("with the switch off the website is as before", async ({ page }) => {
   await expect(page.locator(".sp")).toHaveCount(0);
 });
 
-test("新界面 is what a visitor gets, on any site; its row turns it off for this phone and on again", async ({
+test("the new look is the only one: nothing to switch, and a phone that had turned it off gets it too", async ({
   page,
 }) => {
   await member(page, false);
   await page.goto("/me/profile");
-  // Nothing chosen on this phone (Ke Li 2026-12-24: 全部都默认使用新界面).
+  // Nothing kept on this phone.
   await page.evaluate(() => localStorage.removeItem("ui-sport"));
   await page.goto("/me/profile");
   await expect(page.locator("html")).toHaveClass(/sport/);
   await expect(page.locator(".sp")).toBeVisible();
-  const row = page.getByRole("button", { name: /新界面/ });
-  await expect(row).toContainText("已开启");
-  await row.click();
-  await expect(page.locator("html")).not.toHaveClass(/sport/);
-  const again = page.getByRole("button", { name: /新界面/ });
-  await expect(again).toContainText("未开启");
-  await again.click();
-  await expect(page.locator("html")).toHaveClass(/sport/);
+  await expect(page.getByRole("button", { name: /新界面/ })).toHaveCount(0);
 });
 
 test("管理页: a page one level down has its own bar in place of the group pill, the title and the tabs", async ({

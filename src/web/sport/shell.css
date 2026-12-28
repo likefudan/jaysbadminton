@@ -320,3 +320,8 @@ html.under-clock .sp-top:not(.after-banner) {
     width: 66px;
   }
 }
+
+/* The WeChat strip (WeChat.tsx) between the top row and the page: clear of the first card. */
+.sp .wechat-banner {
+  margin: 4px 0 12px;
+}

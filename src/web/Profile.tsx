@@ -13,7 +13,6 @@ import { InstallRow } from "./Install";
 import { PushRow } from "./Push";
 import { PrivacyRow } from "./Privacy";
 import { useManyGroups, useRally } from "./site";
-import { SportRow } from "./SportShell";
 import { fmtDate, fmtDay, month, t, tk, tm, tx } from "./i18n";
 import { siteZone } from "./zone";
 
@@ -344,7 +343,7 @@ export function AppSettingsList(props: {
   own?: boolean;
   /**
    * The group's whole page beside Rally: only what is this group's. What is the app's and the
-   * account's (主屏幕, 新界面, 外观, 语言, 退出登录) is on Rally's 我的, one tap back (Ke Li 2026-12-28).
+   * account's (主屏幕, 外观, 语言, 退出登录) is on Rally's 我的, one tap back (Ke Li 2026-12-28).
    */
   group?: boolean;
 }) {
@@ -368,7 +367,6 @@ export function AppSettingsList(props: {
       <InstallRow home={props.home} />
       <PushRow base={props.base} home={props.home} memberId={props.me.id} />
       <PrivacyRow base={props.base} active={props.me.active} startOpen={props.boards} onChange={props.onChange} />
-      <SportRow />
       {many && (
         <SettingRow icon={<UserIcon />} label={t("群组")} href={`${location.origin}/${rally ? "" : "groups"}`} />
       )}
