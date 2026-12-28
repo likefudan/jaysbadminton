@@ -17,13 +17,17 @@ const onThisSite = (g: HomeGroup) => at(g, "").startsWith("/");
 
 /**
  * 报名 on Rally's cards without going into the group (Ke Li 2026-12-26: 「直接在卡片上…报名参加活动就完了」).
- * The card stays a link to the event's page in its group; a tap on an event still open brings up the
- * sheet instead. An event that is closed, or of a group on a website of its own, opens its page as before.
+ * The card is a link to the event's page in its group, and a tap on it goes there, signed up or not;
+ * only a tap on its 报名 button (marked `data-signup`), on an event still open that one is not on,
+ * brings up the sheet (Ke Li 2026-12-27: 「只有点击“报名”按钮才是快捷报名」). Changing or cancelling is
+ * done on the event's page. A group on a website of its own has no sheet: its button opens the page too.
  */
+export const SIGNUP_BUTTON = { "data-signup": "" };
 export function useSignup(c: Coming): { onClick: (ev: MouseEvent) => void; sheet: VNode | null } {
   const [open, setOpen] = useState(false);
   const onClick = (ev: MouseEvent) => {
-    if (c.e.status !== "open" || !onThisSite(c.g)) return;
+    if (c.e.status !== "open" || c.e.signedUp || !onThisSite(c.g)) return;
+    if (!(ev.target instanceof Element) || !ev.target.closest("[data-signup]")) return;
     // A new tab or window asked for: the link as it is.
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button) return;
     ev.preventDefault();

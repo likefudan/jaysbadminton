@@ -1,6 +1,6 @@
 import { AppleFirstTime } from "./SignIns";
 import { NewEvent } from "./Run";
-import { useSignup } from "./signup";
+import { SIGNUP_BUTTON, useSignup } from "./signup";
 import {
   Chevron,
   type HomeEvent,
@@ -62,7 +62,9 @@ export const Act = ({ e }: { e: HomeEvent }) =>
   e.signedUp ? (
     <span class="rs-chip ok">{t("已报名")}</span>
   ) : e.status === "open" ? (
-    <span class="rs-do">{t("报名")}</span>
+    <span class="rs-do" {...SIGNUP_BUTTON}>
+      {t("报名")}
+    </span>
   ) : (
     <span class="rs-chip">{t("已截止")}</span>
   );
@@ -100,10 +102,17 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
         </span>
         <span class="sp-poster-foot">
           <span>{t("{n} 人", { n: e.headcount })}</span>
-          <span class="sp-go">
-            {e.played ? t("点赞 · 卡路里") : e.status !== "open" ? t("查看") : e.signedUp ? t("修改") : t("报名")}
-            <Arrow />
-          </span>
+          {/* 报名 is the one part of the card that signs up here; the rest of it opens the event's page. */}
+          {e.status === "open" && !e.signedUp && !e.played ? (
+            <span class="sp-go" {...SIGNUP_BUTTON}>
+              {t("报名")}
+            </span>
+          ) : (
+            <span class="sp-go">
+              {e.played ? t("点赞 · 卡路里") : t("查看")}
+              <Arrow />
+            </span>
+          )}
         </span>
       </a>
       {signup.sheet}
