@@ -271,22 +271,45 @@ test("an event opened from the notification's 报名 button has the sign-up shee
   await expect(sheet).toHaveCount(0);
 });
 
-test("谁会来 is the whole list: times under the names, the chart below, and no folded 名单 again", async ({ page }) => {
+test("谁会来 is the whole list, folded with a few small faces until it is opened", async ({ page }) => {
   await member(page);
   const roster = [
     { name: "Jay", friendOf: null, mine: false, absent: false, arrive: null, leave: null },
     { name: "小明", friendOf: null, mine: true, absent: false, arrive: "20:30", leave: "21:30" },
     { name: "阿强", friendOf: "小明", mine: true, absent: false, arrive: "20:30", leave: "21:30" },
+    ...["A", "B", "C", "D", "E", "F"].map((name) => ({
+      name,
+      friendOf: null,
+      mine: false,
+      absent: false,
+      arrive: null,
+      leave: null,
+    })),
   ];
   await page.route("**/api/m/session/events/9", (route) => route.fulfill({ json: { event: { ...event, roster } } }));
   await page.goto("/e/30-1118");
-  // Whoever gave a time comes first; a friend says who brings them.
-  await expect(page.locator(".sp-who li span")).toHaveText(["小明", "阿强", "Jay"]);
-  await expect(page.locator(".sp-who li").nth(0).locator("small")).toHaveText(["20:30–21:30"]);
-  await expect(page.locator(".sp-who li").nth(1).locator("small")).toHaveText(["小明带", "20:30–21:30"]);
-  await expect(page.locator(".sp-who li").nth(2).locator("small")).toHaveCount(0);
-  await expect(page.locator(".sp-who h3 small")).toHaveText("3 人");
-  await expect(page.locator(".sp-who .stay-chart")).toBeVisible();
+  const who = page.locator(".sp-who");
+  // Folded: the count, five small faces, and the chart all the same.
+  await expect(who.locator("summary small")).toHaveText("9 人");
+  await expect(who.locator(".sp-who-peek i")).toHaveText(["小", "阿", "J", "A", "B"]);
+  await expect(who.locator("li").first()).toBeHidden();
+  await expect(who.locator(".stay-chart")).toBeVisible();
+  // Opened: whoever gave a time comes first, a friend says who brings them; six stand in a row.
+  await who.locator("summary").click();
+  await expect(who.locator(".sp-who-peek")).toBeHidden();
+  await expect(who.locator("li span")).toHaveText(["小明", "阿强", "Jay", "A", "B", "C", "D", "E", "F"]);
+  await expect(who.locator("li").nth(0).locator("small")).toHaveText(["20:30–21:30"]);
+  await expect(who.locator("li").nth(1).locator("small")).toHaveText(["小明带", "20:30–21:30"]);
+  await expect(who.locator("li").nth(2).locator("small")).toHaveCount(0);
+  const y = async (i: number) => (await who.locator("li").nth(i).boundingBox())!.y;
+  expect(await y(5)).toBe(await y(0));
+  expect(await y(6)).toBeGreaterThan(await y(0));
+  // Remembered for this event on this device, like the old 名单.
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("roster-open-events") ?? "[]")))
+    .toHaveLength(1);
+  await page.reload();
+  await expect(who.locator("li").first()).toBeVisible();
   await expect(page.locator(".roster-fold")).toHaveCount(0);
   await expect(page.locator(".names")).toHaveCount(0);
 });
