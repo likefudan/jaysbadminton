@@ -49,11 +49,13 @@ export function lately(): string[] {
   }
 }
 export type Coming = { g: HomeGroup; e: HomeEvent };
-export const comingOf = (groups: HomeGroup[]): Coming[] =>
+/** Every group's events, the soonest first: the coming ones, or the ones just played (刚打完). */
+const eventsOf = (groups: HomeGroup[], played: boolean): Coming[] =>
   groups
     .filter((g) => !g.member.pending)
-    .flatMap((g) => g.events.map((e) => ({ g, e })))
+    .flatMap((g) => g.events.filter((e) => !!e.played === played).map((e) => ({ g, e })))
     .sort((a, b) => byTime(a.e, b.e));
+export const comingOf = (groups: HomeGroup[]): Coming[] => eventsOf(groups, false);
 
 /** What a row says of an event at its end: signed up, or the way to. */
 export const Act = ({ e }: { e: HomeEvent }) =>
@@ -80,8 +82,8 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
         <CourtLines />
         <span class="sp-poster-top">
           <span class="sp-chip">
-            {e.signedUp && <Tick />}
-            {e.signedUp ? t("已报名") : e.status === "open" ? t("报名中") : t("已截止")}
+            {e.signedUp && !e.played && <Tick />}
+            {e.played ? t("刚打完") : e.signedUp ? t("已报名") : e.status === "open" ? t("报名中") : t("已截止")}
           </span>
           <span class="sp-kicker">{named(g.name)}</span>
         </span>
@@ -99,7 +101,7 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
         <span class="sp-poster-foot">
           <span>{t("{n} 人", { n: e.headcount })}</span>
           <span class="sp-go">
-            {e.status !== "open" ? t("查看") : e.signedUp ? t("修改") : t("报名")}
+            {e.played ? t("点赞 · 卡路里") : e.status !== "open" ? t("查看") : e.signedUp ? t("修改") : t("报名")}
             <Arrow />
           </span>
         </span>
@@ -109,13 +111,16 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
   );
 }
 
-/** How many events are large cards on top; every one is in the list below. */
-export const LARGE = 6;
-/** The coming events as large cards to swipe through, the soonest first. */
+/**
+ * Today's events as large cards to swipe through, the soonest first (Ke Li 2026-12-27: 「上面的卡片只放今天的，
+ * 下面的就不显示了」): an event is on the page once, large today and in the list before. One they just played
+ * leads them, for a day after its end, and opens its own page, where 点赞 and 卡路里 are (「刚打完的要留着点赞
+ * 卡路里用」).
+ */
 export function Heroes({ coming, today }: { coming: Coming[]; today: string }) {
   return (
-    <Carousel label={t("接下来的活动")}>
-      {coming.slice(0, LARGE).map((c) => (
+    <Carousel label={t("今天的活动")}>
+      {coming.map((c) => (
         <Hero key={c.g.home + c.e.code} {...c} today={today} />
       ))}
     </Carousel>
@@ -255,7 +260,7 @@ function NoGroup({ me }: { me: HomeMe }) {
 /**
  * 活动 in the new look: every group's events by day, a low card each (Ke Li 2026-12-26: 「不要用纯文本」).
  * It is the first page of the one bar (Ke Li 2026-12-26: 活动 / 排行榜 / 我的 / 管理), so what 群组 led with is
- * here too: what is owed and the soonest events as large cards to swipe. One's numbers are under 我的.
+ * here too: what is owed and today's events as large cards to swipe. One's numbers are under 我的.
  */
 export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
@@ -271,18 +276,16 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
       <Wait result={found}>
         {({ groups, left = [] }) => {
           const coming = comingOf(groups);
-          const week = coming.filter((c) => c.e.date < soon);
-          const after = coming.filter((c) => c.e.date >= soon);
-          const top = (
+          // Today's are the large cards and nowhere else; a day without any has no large card.
+          const now = [...eventsOf(groups, true), ...coming.filter((c) => c.e.date <= today)];
+          const later = coming.filter((c) => c.e.date > today);
+          const week = later.filter((c) => c.e.date < soon);
+          const after = later.filter((c) => c.e.date >= soon);
+          if (groups.length === 0) return <NoGroup me={props.me} />;
+          return (
             <>
               <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />
-              {coming.length > 0 && <Heroes coming={coming} today={today} />}
-            </>
-          );
-          if (groups.length === 0) return <NoGroup me={props.me} />;
-          return coming.length ? (
-            <>
-              {top}
+              {now.length > 0 && <Heroes coming={now} today={today} />}
               <NewEvent groups={groups} />
               {week.length > 0 && (
                 <>
@@ -296,14 +299,11 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
                   <div class="ec-list">{after.map(card)}</div>
                 </>
               )}
-            </>
-          ) : (
-            <>
-              {top}
-              <NewEvent groups={groups} />
-              <section class="card">
-                <p class="muted">{t("最近没有活动。")}</p>
-              </section>
+              {coming.length === 0 && (
+                <section class="card">
+                  <p class="muted">{t("最近没有活动。")}</p>
+                </section>
+              )}
             </>
           );
         }}

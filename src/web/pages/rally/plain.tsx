@@ -17,7 +17,7 @@ export function Events(props: { me: HomeMe; tabs: TabsAt }) {
         {({ groups, partial, more }) => {
           const events = groups
             .filter((g) => !g.member.pending)
-            .flatMap((g) => g.events.map((e) => ({ g, e })))
+            .flatMap((g) => g.events.filter((e) => !e.played).map((e) => ({ g, e })))
             .sort((a, b) => byTime(a.e, b.e));
           return (
             <>

@@ -7,6 +7,7 @@ import { directory, groupsOf, lastApplication, runs } from "./directory";
 import type { Env } from "./env";
 import { besideHub, groupEnv, servedAt } from "./groupEnv";
 import { HttpError } from "./http";
+import { JUST_PLAYED_MIN_HOURS, PLAYED, likeSettings } from "./likes";
 import { logins } from "./logins";
 import { manageRole, waitingFor } from "./manage";
 import type { MemberRow } from "./members";
@@ -49,6 +50,11 @@ export interface HubEvent {
   /** The moment it starts and the zone its date and clock times are in, for a page that shows several groups'. */
   startAt: string;
   timeZone: string;
+  /**
+   * 刚打完 (Ke Li 2026-12-27: 「刚打完的要留着点赞卡路里用」): it is over and they played it, a little while
+   * ago (likes.ts justPlayed). Not a coming event: it is told for 点赞 and 卡路里 alone.
+   */
+  played?: true;
 }
 
 export interface HubAnswer {
@@ -191,7 +197,10 @@ export async function hubAnswer(
   const own = { nickname: m.wechat_nickname ?? "", avatar: avatarUrl(m) };
   if (pending)
     return { site, member: { name: m.username, pending, role: "member", unpaidCents: 0, ...own }, events: [] };
-  const [events, owed] = await env.DB.batch([
+  const now = new Date();
+  // As long as likes may be given, and at least a day (justPlayed in likes.ts).
+  const since = new Date(now.getTime() - Math.max((await likeSettings(env)).hours, JUST_PLAYED_MIN_HOURS) * 3600_000);
+  const [events, owed, played] = await env.DB.batch([
     env.DB.prepare(
       `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.title, e.status,
          (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS headcount,
@@ -200,8 +209,16 @@ export async function hubAnswer(
          AND (e.status = 'open' OR EXISTS
            (SELECT 1 FROM registrations r WHERE r.event_id = e.id AND (r.member_id = ?1 OR r.paid_by = ?1)))
        ORDER BY e.start_at LIMIT 30`,
-    ).bind(m.id, new Date().toISOString()),
+    ).bind(m.id, now.toISOString()),
     env.DB.prepare(OWED_SQL).bind(m.id),
+    env.DB.prepare(
+      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.title, e.status,
+         (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS headcount, 1 AS mine
+       FROM events e JOIN registrations pr ON pr.event_id = e.id AND pr.member_id = ?1
+         JOIN members pm ON pm.id = pr.member_id AND ${PLAYED("pr", "pm")}
+       WHERE e.status != 'cancelled' AND e.end_at <= ?2 AND e.end_at > ?3
+       ORDER BY e.start_at LIMIT 5`,
+    ).bind(m.id, now.toISOString(), since.toISOString()),
   ]);
   type Row = {
     id: number;
@@ -210,10 +227,25 @@ export async function hubAnswer(
     end_at: string;
     location: string;
     title: string;
-    status: "open" | "closed";
+    status: string;
     headcount: number;
     mine: number;
   };
+  const told = (e: Row, over: boolean): HubEvent => ({
+    id: e.id,
+    code: e.code,
+    date: toLocal(e.start_at, zoneOf(env)).date,
+    startTime: toLocal(e.start_at, zoneOf(env)).time,
+    endTime: toLocal(e.end_at, zoneOf(env)).time,
+    location: e.location,
+    title: e.title,
+    status: e.status === "open" && !over ? "open" : "closed",
+    headcount: e.headcount,
+    signedUp: e.mine === 1,
+    startAt: e.start_at,
+    timeZone: zoneOf(env),
+    ...(over && { played: true as const }),
+  });
   const role = memberRole(env, m);
   const lets = role === "owner" || role === "admin";
   const waiting = lets
@@ -233,20 +265,10 @@ export async function hubAnswer(
       unpaidCents: (owed!.results[0] as { cents: number } | undefined)?.cents ?? 0,
       ...own,
     },
-    events: (events!.results as Row[]).map((e) => ({
-      id: e.id,
-      code: e.code,
-      date: toLocal(e.start_at, zoneOf(env)).date,
-      startTime: toLocal(e.start_at, zoneOf(env)).time,
-      endTime: toLocal(e.end_at, zoneOf(env)).time,
-      location: e.location,
-      title: e.title,
-      status: e.status,
-      headcount: e.headcount,
-      signedUp: e.mine === 1,
-      startAt: e.start_at,
-      timeZone: zoneOf(env),
-    })),
+    events: [
+      ...(played!.results as Row[]).map((e) => told(e, true)),
+      ...(events!.results as Row[]).map((e) => told(e, false)),
+    ],
   };
 }
 

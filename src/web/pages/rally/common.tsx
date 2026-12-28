@@ -20,6 +20,8 @@ export interface HomeEvent {
   /** The moment it starts and its group's time zone (a site from before 2026-12-24 says neither). */
   startAt?: string;
   timeZone?: string;
+  /** 刚打完: over, and they played it a little while ago; here for 点赞 and 卡路里, not a coming event. */
+  played?: true;
 }
 export interface HomeGroup {
   name: string;
