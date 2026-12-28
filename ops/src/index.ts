@@ -9,7 +9,18 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { forget, MainMoved, release, releaseList, restore, state } from "./github";
 import { homePage, TAB_OF } from "./home";
 import { HUB_CSS } from "./hubCss";
-import { AppError, appCors, appGroups, appPass, entryNote, newSignIn, PASS_MS, readPass, verifyNative } from "./app";
+import {
+  AppError,
+  appCors,
+  appGroups,
+  appPass,
+  entryNote,
+  newSignIn,
+  PASS_MS,
+  picture,
+  readPass,
+  verifyNative,
+} from "./app";
 import { forgetHubKey, groupsOf, type HubKey, keptHubKey } from "./hub";
 import { type Env, pickSites, randomToken, sha256, sha256Hex, sign, sites, TAG, unsign } from "./logic";
 import { isLang, LANG_COOKIE, type Lang, langOf, tr } from "./i18n";
@@ -314,7 +325,19 @@ async function finishLogin(req: Request, env: Env, ctx: ExecutionContext, here: 
       clear,
       cookie(SESSION, await sign(env.OPS_SESSION_KEY!, session, SESSION_DAYS * DAY), SESSION_DAYS * DAY),
       ...(!here.release && typeof payload.sub === "string" && payload.sub
-        ? [cookie(ACCOUNT, await sign(env.OPS_SESSION_KEY!, `${payload.sub} ${email}`, 7 * DAY), 7 * DAY)]
+        ? [
+            // With the account's Google picture, so the groups' site hears of it on the way in (/enter):
+            // 头像 is that picture until someone picks another (Ke Li 2026-12-28).
+            cookie(
+              ACCOUNT,
+              await sign(
+                env.OPS_SESSION_KEY!,
+                [payload.sub, email, picture(payload.picture)].filter(Boolean).join(" "),
+                7 * DAY,
+              ),
+              7 * DAY,
+            ),
+          ]
         : []),
     ]);
   } catch (err) {
@@ -417,11 +440,11 @@ export default {
         );
       if (!to) return redirect("/");
       const [, group = "", next] = to;
-      const [sub, email] = ((await unsign(env.OPS_SESSION_KEY ?? "", readCookie(req, ACCOUNT))) ?? "").split(" ");
+      const [sub, email, pic] = ((await unsign(env.OPS_SESSION_KEY ?? "", readCookie(req, ACCOUNT))) ?? "").split(" ");
       if (!me || !sub || email !== me.email) return redirect(group + next);
       try {
         const number = randomToken();
-        const account = { provider: "google" as const, sub, email };
+        const account = { provider: "google" as const, sub, email, ...(picture(pic) && { picture: picture(pic) }) };
         // A note for the website all these groups are on, 我的群 (/groups) included.
         const site = here.origin + (group || "/g/any");
         const note = await entryNote(env, await signingKey(env), account, site, false, await sha256Hex(number));

@@ -198,13 +198,23 @@ async function startSession(c: Ctx, sub: string, email: string, picture: string 
     expires = new Date(Date.now() + 30 * 86400_000);
   const old = getCookie(c, MEMBER_COOKIE);
   const db = sessionsDb(c.env);
+  // A sign-in that says nothing of a picture (Apple, a way linked to this account, the 总入口 handing
+  // the browser over) keeps the one this account's other sign-ins know: 头像 would be empty without.
+  const known =
+    picture ??
+    (await db
+      .prepare(
+        "SELECT picture FROM member_sessions WHERE google_sub = ? AND picture IS NOT NULL ORDER BY expires_at DESC LIMIT 1",
+      )
+      .bind(sub)
+      .first<string>("picture"));
   await db.batch([
     db
       .prepare("DELETE FROM member_sessions WHERE expires_at < ? OR id_hash = ?")
       .bind(now(), old ? await sha256(old) : ""),
     db
       .prepare("INSERT INTO member_sessions (id_hash, google_sub, email, expires_at, picture) VALUES (?, ?, ?, ?, ?)")
-      .bind(await sha256(raw), sub, email, expires.toISOString(), picture ?? null),
+      .bind(await sha256(raw), sub, email, expires.toISOString(), known ?? null),
     ...(picture === undefined ? [] : [syncGooglePicture(db, sub, picture)]),
   ]);
   setCookie(c, MEMBER_COOKIE, raw, { ...cookieOptions(c), expires });
@@ -629,7 +639,9 @@ googleRoutes.get("/hub", async (c) => {
   if (!besideHub(c.env) || !googleEnabled(c.env) || !number) return open();
   const payload = await hubSigned(c.env, c.req.query("note"), ["jti"]).catch(() => null);
   const who =
-    payload?.use === "signin" ? (payload.google as { sub?: unknown; email?: unknown } | undefined) : undefined;
+    payload?.use === "signin"
+      ? (payload.google as { sub?: unknown; email?: unknown; picture?: unknown } | undefined)
+      : undefined;
   if (
     !payload ||
     typeof payload.browser !== "string" ||
@@ -645,8 +657,20 @@ googleRoutes.get("/hub", async (c) => {
   const as = linked ? { sub: sessionSub(linked), email: linked.email } : { sub: who.sub, email: who.email };
   // Signed in here already as the same account, or by hand as a member with another one: left so.
   const { session, member } = await googleSessionMember(c);
+  // The account's own Google picture, which the 总入口 passes on from its sign-in; not a linked one's.
+  const picture = linked ? null : profilePicture(who.picture);
   if (session?.google_sub !== as.sub && !(member && !(await memberByGoogle(c.env, as.sub))))
-    await startSession(c, as.sub, as.email, undefined);
+    await startSession(c, as.sub, as.email, picture ?? undefined);
+  else if (picture && session?.google_sub === as.sub && session.picture !== picture) {
+    // Signed in here already, by a sign-in that knew of no picture or an older one: it has it now.
+    const raw = getCookie(c, MEMBER_COOKIE);
+    if (raw)
+      await sessionsDb(c.env)
+        .prepare("UPDATE member_sessions SET picture = ? WHERE id_hash = ?")
+        .bind(picture, await sha256(raw))
+        .run();
+    forgetSession(c);
+  }
   return open();
 });
 

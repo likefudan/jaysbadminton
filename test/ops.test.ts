@@ -1,5 +1,14 @@
 import { systemLang } from "../src/shared/rules";
-import { decodeProtectedHeader, exportJWK, generateKeyPair, importJWK, type JWK, jwtVerify, SignJWT } from "jose";
+import {
+  decodeJwt,
+  decodeProtectedHeader,
+  exportJWK,
+  generateKeyPair,
+  importJWK,
+  type JWK,
+  jwtVerify,
+  SignJWT,
+} from "jose";
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { forget, state } from "../ops/src/github";
@@ -1327,6 +1336,26 @@ describe("from the 总入口 into a group at the same address", () => {
     expect(manage.headers.get("location")).toContain("next=%2Fgroups%2Fmanage");
     const groups = await go("/groups", await account("member@x.com"));
     expect(groups.headers.get("location")).toMatch(/^\/api\/auth\/hub\?/);
+  });
+
+  it("passes the Google picture its sign-in came with on in the note (Ke Li 2026-12-28)", async () => {
+    const PIC = "https://lh3.googleusercontent.com/a/member=s96-c";
+    const noted = async (kept: string) => {
+      const res = await go(
+        "/groups/me",
+        `__Host-ops-sub=${await sign(ENV.OPS_SESSION_KEY!, kept, 3600)}; ${await signedIn("member@x.com")}`,
+      );
+      const note = new URL(res.headers.get("location")!, ENV.OPS_ORIGIN).searchParams.get("note")!;
+      return (decodeJwt(note) as { google: object }).google;
+    };
+    expect(await noted(`1234567890 member@x.com ${PIC}`)).toEqual({
+      sub: "1234567890",
+      email: "member@x.com",
+      picture: PIC,
+    });
+    // Only an address of Google's picture hosts, and a sign-in from before has none.
+    expect(await noted("1234567890 member@x.com https://evil.example/a.png")).not.toHaveProperty("picture");
+    expect(await noted("1234567890 member@x.com")).not.toHaveProperty("picture");
   });
 
   it("opens the page as it is for others, and nothing but the groups' pages", async () => {
