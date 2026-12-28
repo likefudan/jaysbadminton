@@ -147,6 +147,8 @@ describe("scheduled notifications", () => {
     await env.DB.prepare("UPDATE events SET deadline_at = ? WHERE id = ?")
       .bind(new Date(Date.now() - 20_000).toISOString(), e.id)
       .run();
+    // This run is at the real time: on a Monday at the reminder hour it would send the digest too.
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('weekly_digest', '0')").run();
     const c = createExecutionContext();
     await worker.scheduled!(
       { scheduledTime: Date.now(), cron: "* * * * *", noRetry() {} } as ScheduledController,

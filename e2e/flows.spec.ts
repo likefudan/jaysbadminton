@@ -878,8 +878,8 @@ test("a visitor's appearance choice survives a reload", async ({ page }) => {
   await expect(page.locator(".topbar").getByRole("button", { name: "外观" })).toHaveCount(0);
   await page.locator("footer").getByRole("button", { name: "外观" }).click();
   const sheet = page.getByRole("dialog", { name: "外观" });
-  // Eight schemes, each drawn as the app's icon (Ke Li 2026-12-25).
-  await expect(sheet.getByRole("radio")).toHaveCount(8);
+  // Seven schemes, each drawn as the app's icon (Ke Li 2026-12-25; 荧光 went into 夜场 2026-12-28).
+  await expect(sheet.getByRole("radio")).toHaveCount(7);
   await expect(sheet.getByRole("radio", { name: "夜场" })).toBeChecked();
   await sheet.getByRole("radio", { name: "青绿" }).click();
   await sheet.getByRole("button", { name: "深色" }).click();

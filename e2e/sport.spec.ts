@@ -460,6 +460,17 @@ test("我的 shows 出勤 as a map, 花费 and 资料 as rows, each opening its 
   await expect(heat.locator(".sp-heat-grid > span")).toHaveCount(26);
   await expect(heat.locator("i.done")).toHaveCount(1);
   await expect(heat).toContainText("来了 1 次 · 连续 1 周");
+  // No month's name runs out past the squares, also one that begins in the last week.
+  const over = await heat.locator(".sp-heat-months").evaluate((row) => {
+    const edge = row.getBoundingClientRect().right;
+    return [...row.children].filter((c) => {
+      if (!c.textContent) return false;
+      const r = document.createRange();
+      r.selectNodeContents(c);
+      return r.getBoundingClientRect().right > edge + 0.5;
+    }).length;
+  });
+  expect(over).toBe(0);
   // 花费 is a row of 我的 now (12/25): this year's total, opening the page with every bill.
   await expect(page.getByRole("button", { name: /^我的花费/ })).toContainText("今年 $15");
   // 资料 is one row; 头像, 名字 and the rest are behind it.

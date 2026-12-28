@@ -976,7 +976,7 @@ test("外观 goes with the account: the newer pick holds, here or on another pho
     if (r.request().method() === "POST") kept = r.request().postDataJSON();
     return r.fulfill({ json: { look: kept } });
   });
-  // A new phone: the look picked elsewhere arrives by itself (one from before the eight schemes, as its nearest).
+  // A new phone: the look picked elsewhere arrives by itself (one from before these schemes, as its nearest).
   await page.goto("/groups/looks");
   await expect(page.locator("html")).toHaveAttribute("data-accent", "teal");
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");

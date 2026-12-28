@@ -24,7 +24,7 @@ export function AppearanceSheet(props: { onClose: () => void }) {
 }
 
 /**
- * The eight schemes, each shown as the app's icon in its colours (Ke Li 2026-12-25); used for one's
+ * The schemes, each shown as the app's icon in its colours (Ke Li 2026-12-25); used for one's
  * own look here and for a group's default in its 设置.
  */
 export function SchemePicker(props: { value: ThemeId; onPick: (id: ThemeId) => void }) {

@@ -1,7 +1,7 @@
 import type { ShareColours } from "./themes";
 /**
  * The colours a group's mark can have on its events' cards: the edge down the left and the tag with its
- * name (src/web/groupMark.tsx). A set of their own, apart from the eight looks of 外观 (themes.ts), so
+ * name (src/web/groupMark.tsx). A set of their own, apart from the looks of 外观 (themes.ts), so
  * that a group's mark never is the colour of the card it sits on whichever look one picked (Ke Li
  * 2026-12-28: 「app 的外观是我们这几套配色，然后群的标签颜色应该是另一套颜色」 … 「那就方案二吧」). All
  * light, with the name in dark letters: lighter than every look's colour, and at least 19 (CIE76) from

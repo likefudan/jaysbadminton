@@ -1,5 +1,5 @@
 /**
- * Appearance = one of eight colour schemes (Ke Li 2026-12-26), each shown as the app's icon in its
+ * Appearance = one of seven colour schemes (Ke Li 2026-12-26; eight until 荧光 went), each shown as the app's icon in its
  * colours. The Owner picks the group's default in settings; each visitor can override it (and
  * light/dark) on their own phone. The palettes live in styles/themes.css, keyed by data-accent on
  * <html>; `icon` is what the picker and the top bar's mark draw (shared/courtMark.ts).
@@ -10,7 +10,6 @@ export const STYLES = [
     name: "配色",
     accents: [
       { id: "night", name: "夜场", swatch: ["#23262e", "#0b0c10"], line: "#ffffff", ball: "#c9f227" },
-      { id: "volt", name: "荧光", swatch: ["#23262e", "#0b0c10"], line: "#c9f227", ball: "#c9f227" },
       { id: "flame", name: "烈焰橙", swatch: ["#ff7a3d", "#f0401f"], line: "#ffffff", ball: "#ffffff" },
       { id: "coral", name: "珊瑚", swatch: ["#e8a588", "#c9785a"], line: "#ffffff", ball: "#ffffff" },
       { id: "green", name: "球场绿", swatch: ["#1cc47a", "#06875a"], line: "#ffffff", ball: "#ffffff" },
@@ -53,7 +52,7 @@ export const DEFAULT_THEME: ThemeId = "court-night";
 export const isTheme = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
 
 /**
- * Looks from before the eight schemes, mapped to the nearest one: the 简约 / 极光 pairs of 2026, and
+ * Looks from before these schemes, mapped to the nearest one: the 简约 / 极光 pairs of 2026, and
  * the seven palette names before those. 紫青 is 极光's old first accent, brought back.
  */
 export const LEGACY_THEMES: Record<string, ThemeId> = {
@@ -74,6 +73,9 @@ export const LEGACY_THEMES: Record<string, ThemeId> = {
   graphite: "court-blue",
   // 莓红 was one of the eight for two days (Ke Li 2026-12-28: 紫青 back in its place).
   "court-berry": "court-flame",
+  // 荧光 was 夜场 with yellow-green letters on its buttons and lines in its mark, the same on a dark
+  // page: one of the two is enough (Ke Li 2026-12-28).
+  "court-volt": "court-night",
 };
 
 /** Any stored value, old or new, to a valid theme: a look somebody picked for themselves. */
@@ -115,7 +117,6 @@ export interface ShareColours {
 }
 export const SHARE_COLOURS: Record<string, ShareColours> = {
   night: { from: "#2c303a", to: "#0b0c10", link: "#23262e", ink: ["#0b0c10", "#23262e", "#3a3f4b"] },
-  volt: { from: "#2c303a", to: "#0b0c10", link: "#23262e", ink: ["#0b0c10", "#23262e", "#3a3f4b"] },
   flame: { from: "#ff7a3d", to: "#d2330f", link: "#c93a0c", ink: ["#5e1703", "#8a2607", "#b0340c"] },
   coral: { from: "#e29a7b", to: "#b5634a", link: "#bf6f52", ink: ["#5a2214", "#7e3a24", "#9c4a2c"] },
   green: { from: "#1cc47a", to: "#06754e", link: "#087a50", ink: ["#04321f", "#064d31", "#086843"] },

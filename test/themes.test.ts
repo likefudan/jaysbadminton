@@ -13,9 +13,9 @@ import favicon from "../src/web/public/favicon.svg?raw";
 import iconFile from "../src/web/public/icon.svg?raw";
 import init from "../src/web/public/theme-init.js?raw";
 
-describe("the eight schemes", () => {
-  it("has eight, 夜场 first and the default", () => {
-    expect(THEMES).toHaveLength(8);
+describe("the schemes", () => {
+  it("has seven, 夜场 first and the default", () => {
+    expect(THEMES).toHaveLength(7);
     expect(THEMES[0]!.id).toBe(DEFAULT_THEME);
     expect(themeById(DEFAULT_THEME).name).toBe("夜场");
   });
@@ -31,6 +31,8 @@ describe("the eight schemes", () => {
     // 莓红 left the eight (Ke Li 2026-12-28); 紫青 came back for the looks it was mapped away from.
     expect(normalizeTheme("court-berry")).toBe("court-flame");
     expect(normalizeTheme("aurora-violet")).toBe("court-violet");
+    // 荧光 was 夜场 but for the letters on its buttons: whoever had it has 夜场 (Ke Li 2026-12-28).
+    expect(normalizeTheme("court-volt")).toBe("court-night");
     expect(normalizeTheme("nonsense")).toBe(DEFAULT_THEME);
   });
 

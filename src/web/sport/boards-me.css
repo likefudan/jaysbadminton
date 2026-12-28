@@ -287,6 +287,11 @@ html.sport .sp-card:active {
   font-weight: 600;
   white-space: nowrap;
 }
+/* A month that begins in the last weeks: its name runs leftwards from its column, not out of the card. */
+.sp-heat-months span:nth-last-child(-n + 2) {
+  display: flex;
+  justify-content: flex-end;
+}
 .sp-spend {
   display: flex;
   align-items: flex-end;

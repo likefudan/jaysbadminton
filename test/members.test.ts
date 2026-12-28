@@ -363,7 +363,7 @@ describe("tab bar transparency", () => {
 });
 
 describe("default appearance", () => {
-  it("defaults to 夜场, accepts the eight schemes and nothing else", async () => {
+  it("defaults to 夜场, accepts the schemes and nothing else", async () => {
     expect((await anon.call("/api/public/site")).data.theme).toBe("court-night");
     const { admin, base } = await setUpAdmin();
     expect((await admin.call(`${base}/settings`, { theme: "court-violet" })).status).toBe(200);
@@ -372,7 +372,7 @@ describe("default appearance", () => {
     expect((await admin.call(`${base}/settings`, { theme: "minimal-ocean" })).status).toBe(400);
   });
 
-  it("maps a look saved before the eight schemes to its nearest one", async () => {
+  it("maps a look saved before these schemes to its nearest one", async () => {
     await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('theme', 'sakura')").run();
     expect((await anon.call("/api/public/site")).data.theme).toBe("court-flame");
     await env.DB.prepare("UPDATE settings SET value = 'minimal-forest' WHERE key = 'theme'").run();

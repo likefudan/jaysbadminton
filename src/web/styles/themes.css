@@ -1,5 +1,5 @@
 /* ======================================================================================
- * Appearance: data-accent (one of the eight schemes of shared/themes.ts) × data-mode (light | dark)
+ * Appearance: data-accent (one of the schemes of shared/themes.ts) × data-mode (light | dark)
  * on <html>. The page itself is flat warm paper with thin lines in every scheme; a scheme sets the
  * accent (buttons, the chosen tab, links), the big colour blocks and the app's mark.
  * Every colour below is a plain value — no color-mix(), so older WeChat browsers render it too.
@@ -90,9 +90,9 @@
   --danger-soft: rgba(240, 138, 128, 0.12);
   color-scheme: dark;
 }
-/* ---- The eight schemes. 夜场 and 荧光 are black with the shuttle's fluorescent yellow-green: black is
-   the accent on a light page and the yellow-green on a dark one (white text does not read on it, so
-   their big colour blocks stay charcoal there). ---- */
+/* ---- The schemes. 夜场 is black with the shuttle's fluorescent yellow-green: black is the accent
+   on a light page and the yellow-green on a dark one (white text does not read on it, so its big
+   colour blocks stay charcoal there). ---- */
 [data-accent="night"] {
   --acc: #17181d;
   --acc-ink: #17181d;
@@ -106,20 +106,7 @@
   --icon-line: #ffffff;
   --icon-ball: #c9f227;
 }
-[data-accent="volt"] {
-  --acc: #17181d;
-  --acc-ink: #17181d;
-  --acc-soft: #ebe7e0;
-  --acc-line: #d6d1c7;
-  --acc-1: #2c303a;
-  --acc-2: #0b0c10;
-  --on-acc: #c9f227;
-  --icon-a: #23262e;
-  --icon-b: #0b0c10;
-  --icon-line: #c9f227;
-  --icon-ball: #c9f227;
-}
-[data-mode="dark"]:is([data-accent="night"], [data-accent="volt"], :not([data-accent])) {
+[data-mode="dark"]:is([data-accent="night"], :not([data-accent])) {
   --acc: #c9f227;
   --acc-ink: #d4f25a;
   --acc-soft: rgba(201, 242, 39, 0.13);
@@ -278,8 +265,8 @@
   --btn-fill: var(--acc);
 }
 
-/* 夜场 and 荧光 on a dark page: the accent is the shuttle's yellow-green, which white text can't sit on. */
-html[data-mode="dark"]:is([data-accent="night"], [data-accent="volt"], :not([data-accent])) {
+/* 夜场 on a dark page: the accent is the shuttle's yellow-green, which white text can't sit on. */
+html[data-mode="dark"]:is([data-accent="night"], :not([data-accent])) {
   --acc-block: var(--acc-1);
   --acc-block-2: var(--acc-2);
 }
