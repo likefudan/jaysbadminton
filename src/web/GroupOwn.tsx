@@ -37,7 +37,7 @@ const Glyph = (props: { d: preact.ComponentChildren }) => (
 );
 
 /** Under the top card: 邀请朋友 for every member, 管理这个群 beside it for whoever runs the group; then what is owed. */
-export function GroupActs(props: { role?: string; events: MyEvent[] }) {
+export function GroupActs(props: { role?: string; waiting?: number; events: MyEvent[] }) {
   const site = useSiteTitle();
   const [inviting, setInviting] = useState(false);
   // The invitation is Rally's own form; it and its texts come when it is first asked for, not with every 我的.
@@ -70,7 +70,11 @@ export function GroupActs(props: { role?: string; events: MyEvent[] }) {
               <Glyph d={RUN} />
             </i>
             <b>{t("管理这个群")}</b>
-            <small>{t(role)}</small>
+            {props.waiting ? (
+              <small class="go-wait">{t("{n} 人待审核", { n: props.waiting })}</small>
+            ) : (
+              <small>{t(role)}</small>
+            )}
           </a>
         )}
       </div>

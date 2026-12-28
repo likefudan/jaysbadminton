@@ -1946,6 +1946,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "查看帳單",
     en: "View bills",
   },
+  "{n} 人待审核": { tw: "{n} 人待審核", en: "{n} waiting to join" },
   管理这个群: { tw: "管理這個群", en: "Manage this group" },
   邀请码和二维码: { tw: "邀請碼和 QR Code", en: "Invite code and QR code" },
   退出这个群: {

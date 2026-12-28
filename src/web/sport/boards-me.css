@@ -522,6 +522,10 @@ html.sport .sp-times button:active {
   font-size: var(--fs-label);
   color: var(--muted);
 }
+.go-act small.go-wait {
+  color: var(--acc);
+  font-weight: 700;
+}
 .go-acts.one .go-act {
   display: grid;
   grid-template-columns: auto 1fr;

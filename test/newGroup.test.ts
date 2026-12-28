@@ -321,6 +321,9 @@ describe("making a group", () => {
     expect((await kevin(`${G}/api/auth/session`)).data).toMatchObject({ role: "owner", stopReason: "三个月没有活动" });
     expect((await lily(`${G}/api/auth/session`)).data).toMatchObject({ signedIn: true, hasMember: true });
     expect((await lily(`${G}/api/auth/session`)).data).not.toHaveProperty("stopReason");
+    // How many wait to be let in is told to whoever lets them in, and to nobody else.
+    expect((await kevin(`${G}/api/auth/session`)).data.waiting).toBe(0);
+    expect((await lily(`${G}/api/auth/session`)).data).not.toHaveProperty("waiting");
     expect(JSON.stringify(site)).not.toContain("三个月");
     // The Owner can still take the group's data along; nobody else, and nothing but the export.
     const csv = await rawGet(`${G}/api/admin/google/export/members.csv`, "raw-kevin");

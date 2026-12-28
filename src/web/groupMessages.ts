@@ -264,7 +264,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   我管理的群: { tw: "我管理的群", en: "Groups I run" },
   全部群: { tw: "全部群", en: "All groups" },
-  "{n} 人待审核": { tw: "{n} 人待審核", en: "{n} waiting to join" },
   管理员: { tw: "管理員", en: "Admin" },
   组织者: { tw: "組織者", en: "Organizer" },
   你还没有要管理的群: { tw: "你還沒有要管理的群", en: "You have no group to run yet" },
