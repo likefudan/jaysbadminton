@@ -1,3 +1,4 @@
+import { useAskPicture } from "../askPicture";
 import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { useEffect } from "preact/hooks";
@@ -109,6 +110,7 @@ export function Screen(props: {
   end?: ComponentChildren;
   children: ComponentChildren;
 }) {
+  useAskPicture();
   const test = useStaging();
   const { route } = useLocation();
   // The language chosen in Rally, without changing what this browser keeps for the groups' pages.
