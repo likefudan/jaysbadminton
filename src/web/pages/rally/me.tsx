@@ -97,6 +97,10 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           <AvatarForm base="/api/groups" me={pic.data} onDone={reloadPic} />
         </Panel>
       )}
+      {/* What adds up across one's groups is on the card above, then the groups themselves, on the first
+          screen (Ke Li 2026-12-28): what differs from group to group (昵称, its own numbers and badges)
+          is that group's own 我的. */}
+      {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} application={a} />}
       {/* 出勤 of every group on one map (Ke Li 2026-12-28): a day is a day, whichever group it was with,
           and the weeks in a row run across groups. Each group's own map stays on its own 我的. */}
       {sportUi() && days.length > 0 && (
@@ -124,9 +128,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           </div>
         </section>
       )}
-      {/* What adds up across one's groups is on the card above, then the groups themselves: what
-          differs from group to group (昵称, its own numbers and badges) is that group's own 我的. */}
-      {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} application={a} />}
       <section class="card">
         <h2>{t("设置")}</h2>
         <div class="hub-rows">

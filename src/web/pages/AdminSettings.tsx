@@ -27,7 +27,9 @@ import { go } from "../base";
 import { api } from "../api";
 import { Card, Load, SettingRow } from "../components";
 import { OwnerOfferCard } from "./AdminOwner";
+import { besideRally } from "../AppTabs";
 import { signOutGoogle } from "../GoogleAccount";
+import { useRally } from "../site";
 import { type Loaded, useApi, useWide } from "../hooks";
 import type { ComponentChildren } from "preact";
 import { BoardsPage } from "./AdminBoards";
@@ -188,33 +190,59 @@ function SheetsRow(props: { readOnly?: boolean; open: () => void }) {
   );
 }
 
+/**
+ * 退出登录, the last thing in 设置. Beside Rally one signs out of the whole account, which is on Rally's
+ * 我的 alone (Ke Li 2026-12-28: what is the account's belongs one level up), so a group there has none.
+ */
+function SignOut(props: { onClick: () => void }) {
+  if (besideRally(useRally())) return null;
+  return (
+    <button type="button" class="button secondary block" onClick={props.onClick}>
+      {t("退出登录")}
+    </button>
+  );
+}
+
+/**
+ * The row and page that held the group's look. A group of the website of all groups has only its tag's
+ * colour there now, so the name says that (Ke Li 2026-12-28); a website that is one group alone keeps its look.
+ */
+const looksName = (g: GeneralSettings | null): string => (g?.tagInTurn ? t("标签颜色和公共页面") : t("外观和公共页面"));
+
 /** The group settings both the Owner and admins change, by sub-page. */
 function GroupSubPage(props: {
   base: string;
   sub: "looks" | "join" | "appNames" | "boards";
+  /** The 外观和公共页面 page's name here. */
+  looks: string;
   open: (s: Sub | null) => void;
 }) {
   if (props.sub === "boards")
     return (
-      <SubPage title={t("排行榜")} back={() => props.open("looks")} backLabel={t("外观和公共页面")}>
+      <SubPage title={t("排行榜")} back={() => props.open("looks")} backLabel={props.looks}>
         <BoardsPage base={props.base} />
       </SubPage>
     );
-  return <SettingsSubPage base={props.base} sub={props.sub} open={props.open} />;
+  return <SettingsSubPage base={props.base} sub={props.sub} looks={props.looks} open={props.open} />;
 }
 
 /** The group sub-pages built on the general settings. */
-function SettingsSubPage(props: { base: string; sub: "looks" | "join" | "appNames"; open: (s: Sub | null) => void }) {
+function SettingsSubPage(props: {
+  base: string;
+  sub: "looks" | "join" | "appNames";
+  looks: string;
+  open: (s: Sub | null) => void;
+}) {
   const [s] = useApi<GeneralSettings>(`${props.base}/settings`);
   if (props.sub === "appNames")
     return (
-      <SubPage title={t("名称")} back={() => props.open("looks")} backLabel={t("外观和公共页面")}>
+      <SubPage title={t("名称")} back={() => props.open("looks")} backLabel={props.looks}>
         <Load result={s}>{(v) => <NamesPage base={props.base} initial={v} />}</Load>
       </SubPage>
     );
   if (props.sub === "looks")
     return (
-      <SubPage title={t("外观和公共页面")} back={() => props.open(null)}>
+      <SubPage title={props.looks} back={() => props.open(null)}>
         <Load result={s}>
           {(v) => (
             <>
@@ -397,7 +425,15 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
 
   const detail = (() => {
     if (sub === "looks" || sub === "join" || sub === "appNames" || sub === "boards")
-      return <GroupSubPage key={sub} base={props.base} sub={sub} open={open} />;
+      return (
+        <GroupSubPage
+          key={sub}
+          base={props.base}
+          sub={sub}
+          looks={looksName(general.state === "ok" ? general.data : null)}
+          open={open}
+        />
+      );
     if (sub === "log")
       return (
         <SubPage title={t("群操作记录")} back={() => open("advanced")} backLabel={t("高级设置")}>
@@ -463,7 +499,7 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
         />
         <SettingRow
           icon={<LooksIcon />}
-          label={t("外观和公共页面")}
+          label={looksName(g)}
           value={g?.siteTitle}
           current={top === "looks"}
           onClick={() => open("looks")}
@@ -508,9 +544,7 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
       <section class="card set-list bare">
         <SettingRow label={t("使用指南")} current={top === "guide"} onClick={() => open("guide")} />
       </section>
-      <button type="button" class="button secondary block" onClick={logout}>
-        {t("退出登录")}
-      </button>
+      <SignOut onClick={logout} />
     </MasterDetail>
   );
 }
@@ -545,9 +579,7 @@ function OrganizerSettingsPage(props: { base: string }) {
         telegram={done(telegram, (d) => (d.botReady ? d.connected : null))}
       />
       <RetireCard base={props.base} />
-      <button type="button" class="button secondary block" onClick={() => signOutGoogle().catch(() => go("/login"))}>
-        {t("退出登录")}
-      </button>
+      <SignOut onClick={() => signOutGoogle().catch(() => go("/login"))} />
     </>
   );
 }
@@ -571,7 +603,15 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
 
   const detail = (() => {
     if (sub === "looks" || sub === "join" || sub === "appNames" || sub === "boards")
-      return <GroupSubPage key={sub} base={props.base} sub={sub} open={open} />;
+      return (
+        <GroupSubPage
+          key={sub}
+          base={props.base}
+          sub={sub}
+          looks={looksName(general.state === "ok" ? general.data : null)}
+          open={open}
+        />
+      );
     if (sub === "log")
       return (
         <SubPage title={t("群操作记录")} back={() => open("advanced")} backLabel={t("高级设置")}>
@@ -652,7 +692,7 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
         />
         <SettingRow
           icon={<LooksIcon />}
-          label={t("外观和公共页面")}
+          label={looksName(g)}
           value={g?.siteTitle}
           current={top === "looks"}
           onClick={() => open("looks")}
@@ -684,9 +724,7 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
         <SettingRow label={t("给管理员的说明")} current={top === "guide"} onClick={() => open("guide")} />
       </section>
       <RetireCard base={props.base} title={tk("管理员")} />
-      <button type="button" class="button secondary block" onClick={() => signOutGoogle().catch(() => go("/login"))}>
-        {t("退出登录")}
-      </button>
+      <SignOut onClick={() => signOutGoogle().catch(() => go("/login"))} />
     </MasterDetail>
   );
 }

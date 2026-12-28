@@ -843,16 +843,37 @@ test("加群: without a camera the page says so and the invite code still works"
   await expect(page.getByLabel("邀请码")).toBeVisible();
 });
 
-test("someone who only runs a group has 管理 too, with their groups and nothing of the whole site", async ({
-  page,
-}) => {
+test("someone who runs one group and nothing else goes from 管理 straight into that group's 管理", async ({ page }) => {
   await serve(page, null);
+  await page.goto("/groups");
+  await page.locator("nav.app-tabs").getByRole("link", { name: "管理", exact: true }).click();
+  // A list of one row was only a step in the way (Ke Li 2026-12-28).
+  await expect(page).toHaveURL(/\/g\/jay\/admin\/google$/);
+});
+
+test("someone who runs two groups has 管理 with both and nothing of the whole site", async ({ page }) => {
+  await serve(page, null);
+  const group = (slug: string, name: string, role: string) => ({ slug, name, color: "#6d8fb0", pending: false, role });
+  await page.route("**/api/groups", (r) =>
+    r.fulfill({
+      json: {
+        email: "kevin@example.com",
+        role: null,
+        rally: false,
+        groups: [group("jay", "SBBC 羽毛球", "owner"), group("sv-weekend", "Sunnyvale 周末羽毛球", "admin")],
+        manages: true,
+        application: null,
+        waiting: 0,
+      },
+    }),
+  );
   await page.goto("/groups");
   await page.locator("nav.app-tabs").getByRole("link", { name: "管理", exact: true }).click();
   await expect(page.getByRole("heading", { name: "我管理的群" })).toBeVisible();
   await expect(page.getByRole("link", { name: /SBBC 羽毛球/ })).toHaveAttribute("href", "/g/jay/admin/google");
   // What waits in each group shows before going in: two applications here.
   await expect(page.getByRole("link", { name: /SBBC 羽毛球/ })).toContainText("群主 · 2 人待审核");
+  await expect(page.getByRole("link", { name: /Sunnyvale 周末羽毛球/ })).toContainText("管理员");
   await expect(page.getByText("全站管理")).toHaveCount(0);
 });
 
@@ -1343,6 +1364,10 @@ test("in the new look Rally opens on 活动 with the next event large, and 我�
   await page.goBack();
   const mine = page.locator("section.card", { has: page.getByRole("heading", { name: "我的群" }) });
   await expect(mine.getByRole("link", { name: /SBBC 羽毛球.*Kevin/ })).toHaveAttribute("href", "/g/jay/me/profile");
+  // 我的群 is right under the year's card, above 历史活动 and the rest (Ke Li 2026-12-28).
+  const past = page.locator("section.ph-entry");
+  await expect(past).toBeVisible();
+  expect((await mine.boundingBox())!.y).toBeLessThan((await past.boundingBox())!.y);
   await expect(page.getByRole("link", { name: "使用条款" })).toHaveAttribute("href", "/terms");
   await expect(page.getByRole("link", { name: "隐私政策" })).toHaveAttribute("href", "/privacy");
   // The Owners' terms, for who started a group before they were written.

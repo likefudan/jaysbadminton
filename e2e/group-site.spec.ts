@@ -211,6 +211,19 @@ test("群的标签颜色 in a group's 设置: the one in turn until picked, then
   await expect.poll(() => sent).toEqual({ tag: "rose" });
   await expect(card.getByRole("button", { name: "玫瑰" })).toHaveAttribute("aria-pressed", "true");
   await expect(card.locator(".g-tag")).toHaveCSS("background-color", "rgb(232, 138, 172)");
+  // The page is named for what it holds now (Ke Li 2026-12-28), and beside Rally 设置 has no 退出登录:
+  // the account is signed out of on Rally's 我的.
+  await expect(page.getByRole("heading", { name: "标签颜色和公共页面" })).toBeVisible();
+  await page.goto(`${G}/admin/google?tab=settings`);
+  await expect(page.getByRole("button", { name: "退出登录" })).toBeVisible();
+  await page.route(`**${G}/api/public/site`, (r) =>
+    r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "court-night", rally: true, groups: true } }),
+  );
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^标签颜色和公共页面/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^外观和公共页面/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "使用指南" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "退出登录" })).toHaveCount(0);
 });
 
 test("the Owner asks an admin to take the group over with the PIN; the admin accepts on their 设置 page", async ({

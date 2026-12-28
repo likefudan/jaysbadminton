@@ -53,6 +53,13 @@ function MineHome() {
   const homes = useGroups(false);
   const waits = (slug: string) =>
     (homes.state === "ok" && homes.data.groups.find((g) => g.home === `/g/${slug}`)?.member.waiting) || 0;
+  // One group and nothing above the groups: a list of one row is only a step in the way (Ke Li
+  // 2026-12-28), so 管理 is that group's. Replaced, so that going back does not land here again.
+  const runs = mine.state === "ok" ? mine.data.groups.filter((g) => g.role in RUNS && !g.pending && !g.stopped) : [];
+  const only = mine.state === "ok" && runs.length === 1 && !mine.data.role ? runs[0]! : null;
+  useEffect(() => {
+    if (only) location.replace(`/g/${only.slug}/admin/google`);
+  }, [only?.slug]);
   if (mine.state === "error" && mine.code === "login_required")
     return (
       <Screen title={t("管理")}>
@@ -72,7 +79,13 @@ function MineHome() {
       </Screen>
     );
   const me = mine.data;
-  const run = me.groups.filter((g) => g.role in RUNS && !g.pending && !g.stopped);
+  const run = runs;
+  if (only)
+    return (
+      <Screen title={t("管理")}>
+        <Wait result={{ state: "loading" }}>{() => null}</Wait>
+      </Screen>
+    );
   const tabs: TabsAt = { on: "manage", waiting: me.role || me.manages ? me.waiting : null };
   return (
     <Screen title={t("管理")} tabs={tabs}>
