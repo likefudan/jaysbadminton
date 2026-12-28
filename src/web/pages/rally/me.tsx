@@ -1,7 +1,5 @@
-import { Chevron, type HomeMe, initial, justMade, useGroups } from "./common";
-import type { ComponentChildren } from "preact";
+import { Chevron, type HomeMe, initial, useGroups } from "./common";
 import { useState } from "preact/hooks";
-import { groupNo } from "../../../shared/groupNumber";
 import { refreshAll, useApi } from "../../hooks";
 import { GROUP_COLORS, type GroupColorId } from "../../../shared/groupColors";
 import { appSignOut, capApp } from "../../native";
@@ -21,7 +19,6 @@ import { Panel } from "../../Panel";
 import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
 import { SignInsRow } from "./SignIns";
-import { InviteCard } from "./Run";
 import { MyGroups, useYears } from "./mine";
 import { MyNumbers } from "./numbers";
 import { todayIs } from "./sport";
@@ -44,12 +41,10 @@ const Picked = () => (
   </svg>
 );
 
-/** 我的: the account, a group of one's own, and what is set once for Rally and every group. */
+/** 我的: the account, one's groups, and what is set once for Rally and every group. */
 export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const { me } = props;
-  // A group made of it: the application is done with, and one may apply for another. For a week after
-  // the approval made the group, its Owner is led to the first steps instead.
-  const made = me.application?.made && justMade(me.application.decidedAt) ? me.application.made : null;
+  // A group made of it: the application is done with, and one may apply for another.
   const a = me.application?.status === "approved" && me.application.used ? null : me.application;
   const lang = useLangChoice();
   const sponsor = useSponsor();
@@ -106,31 +101,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   }
   const [deleting, setDeleting] = useState(false);
   const face = pic.state === "ok" ? pic.data.avatar : null;
-  const own = (href: string | undefined, title: string, subs: string[], end?: ComponentChildren) => {
-    const inside = (
-      <>
-        <span>
-          <strong>{title}</strong>
-          {subs.map((s) => (
-            <small key={s}>{s}</small>
-          ))}
-        </span>
-        {end}
-      </>
-    );
-    return (
-      <section class="card">
-        <h2>{t("我要建群")}</h2>
-        {href ? (
-          <a class="menu-row" href={href}>
-            {inside}
-          </a>
-        ) : (
-          <div class="menu-row">{inside}</div>
-        )}
-      </section>
-    );
-  };
   return (
     <Screen title={t("我的")} tabs={props.tabs} bare>
       <section class="card">
@@ -155,8 +125,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
       {/* What adds up across one's groups, then the groups themselves: what differs from group to
           group (昵称, its own numbers) is a page further in (Ke Li 2026-12-26). */}
       <MyNumbers groups={joined} years={years} today={todayIs()} />
-      {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} years={years} />}
-      <InviteCard groups={mine} />
+      {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} years={years} application={a} />}
       {colouring && (
         <Panel title={t("群的颜色")} label={t("群的颜色")} onClose={() => setColouring(false)}>
           <p class="muted small">
@@ -195,42 +164,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           {error && <p class="error">{error}</p>}
         </Panel>
       )}
-      {/* One at a time: waiting, or approved with the group not made yet; refused, one may apply again. */}
-      {made
-        ? own(
-            "/groups/create",
-            t("{name} 建好了", { name: made.name }),
-            [t("编号 {no} · 群号 {slug}", { no: groupNo(made.number), slug: made.slug })],
-            <span class="hub-do">{t("邀请大家加入")}</span>,
-          )
-        : a?.status === "approved"
-          ? own(
-              "/groups/create",
-              a.groupName,
-              [t("申请已通过，现在可以建群")],
-              <span class="hub-do">{t("去建群")}</span>,
-            )
-          : a?.status === "pending"
-            ? own(
-                "/groups/apply",
-                a.groupName,
-                [
-                  t("申请审核中，有结果会发邮件告诉你"),
-                  ...(a.groupSlug ? [t("群号 {slug} 为你留着，通过以后群自动建好。", { slug: a.groupSlug })] : []),
-                ],
-                <span class="hub-do">{t("修改或撤回")}</span>,
-              )
-            : own(
-                "/groups/apply",
-                t("申请创建群"),
-                a
-                  ? [
-                      t("「{name}」没有通过，可以修改以后再申请", { name: a.groupName }),
-                      ...(a.note ? [t("审核的人说：{note}", { note: a.note })] : []),
-                    ]
-                  : [],
-                <Chevron />,
-              )}
       <section class="card">
         <h2>{t("设置")}</h2>
         <div class="hub-rows">

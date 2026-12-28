@@ -151,7 +151,9 @@ test("someone applies once, with all the group needs, and sees it waiting with i
   await expect(page.getByText("建群申请", { exact: true })).toHaveCount(0);
   // Most come to play: starting a group is under 我的, a tab that opens without loading a page.
   await page.getByRole("navigation").getByRole("link", { name: "我的", exact: true }).click();
-  await page.getByRole("link", { name: /申请创建群/ }).click();
+  // 我的 has one list, 我的群 (Ke Li 2026-12-28): the way to a group of one's own is its last row.
+  await expect(page.getByRole("heading", { name: "我要建群" })).toHaveCount(0);
+  await page.getByRole("link", { name: "申请建群" }).click();
   await page.getByLabel("群名称").fill(application.groupName);
   // No password anywhere: the group's Owner signs in with their account (Ke Li 2026-12-24).
   await expect(page.getByLabel(/密码/)).toHaveCount(0);
@@ -183,7 +185,12 @@ test("someone applies once, with all the group needs, and sees it waiting with i
   await expect(page.getByText("申请审核中，有结果会发邮件告诉你")).toBeVisible();
   await expect(page.getByText("群号 sv-weekend 为你留着，通过以后群自动建好。")).toBeVisible();
   await expect(page).toHaveURL(/\/groups\/me$/);
-  await expect(page.getByRole("link", { name: /申请创建群/ })).toHaveCount(0);
+  // The application is a row of 我的群 while it waits, and there is no applying for a second.
+  const asked = page
+    .locator("section.card", { has: page.getByRole("heading", { name: "我的群" }) })
+    .getByRole("link", { name: new RegExp(`${application.groupName}.*审核中`) });
+  await expect(asked).toBeVisible();
+  await expect(page.getByRole("link", { name: "申请建群" })).toHaveCount(0);
   expect(state.sent).toMatchObject({
     groupName: application.groupName,
     slug: "sv-weekend",
@@ -199,7 +206,7 @@ test("someone applies once, with all the group needs, and sees it waiting with i
     state.application = null;
     return r.fulfill({ json: { ok: true } });
   });
-  await page.getByRole("link", { name: /修改或撤回/ }).click();
+  await asked.click();
   await expect(
     page.getByText(`「${application.groupName}」的申请正在审核。可以改好重新提交，也可以撤回。`),
   ).toBeVisible();
@@ -209,10 +216,10 @@ test("someone applies once, with all the group needs, and sees it waiting with i
   await page.getByRole("button", { name: "重新提交" }).click();
   await expect(page).toHaveURL(/\/groups\/me$/);
   expect(state.sent).toMatchObject({ slug: "sv-weekend", intro: "每周六下午，四片场", replace: true });
-  await page.getByRole("link", { name: /修改或撤回/ }).click();
+  await asked.click();
   await page.getByRole("button", { name: "撤回申请" }).click();
   await page.getByRole("button", { name: "确定" }).click();
-  await expect(page.getByRole("link", { name: /申请创建群/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "申请建群" })).toBeVisible();
 });
 
 test("once approved the group is there, with its number, and its Owner is led to invite people", async ({ page }) => {
@@ -225,10 +232,15 @@ test("once approved the group is there, with its number, and its Owner is led to
     groupSlug: "sv-weekend",
     made: { slug: "sv-weekend", number: 4, name: application.groupName },
   };
+  // 我的 says nothing of it apart: the group is a row of 我的群 like any other (Ke Li 2026-12-28),
+  // and one may apply for another.
   await page.goto("/groups/me");
-  await expect(page.getByText(`${application.groupName} 建好了`)).toBeVisible();
+  await expect(page.getByRole("link", { name: "申请建群" })).toBeVisible();
+  await expect(page.getByText(`${application.groupName} 建好了`)).toHaveCount(0);
+  // The first steps are where the approval's email leads.
+  await page.goto("/groups/create");
+  await expect(page.getByRole("heading", { name: `${application.groupName} 建好了` })).toBeVisible();
   await expect(page.getByText("编号 #004 · 群号 sv-weekend")).toBeVisible();
-  await page.getByRole("link", { name: /邀请大家加入/ }).click();
   // The invitation is the group's own 分享 picture with today's invite code, not a bare QR code.
   await expect(page.locator(".card img.sharecard")).toBeVisible();
   await expect(page.getByText("K7MP-4XQ9")).toBeVisible();
@@ -1368,10 +1380,14 @@ test("everyone in a group has its invitation under 我的; whoever runs it can c
     "href",
     "/g/jay/admin/google?tab=events&event=new",
   );
-  // 我的: the group's own 分享 picture, for good.
+  // 我的 › the group (Ke Li 2026-12-28: no list of its own for inviting): its first rows are the
+  // invitation, the group's own 分享 picture, and for whoever runs it the way to its 管理.
   await page.goto("/groups/me");
-  const invite = page.locator("section.card", { has: page.getByRole("heading", { name: "邀请加入" }) });
-  await invite.getByRole("button", { name: /SBBC 羽毛球/ }).click();
+  await expect(page.getByRole("heading", { name: "邀请加入" })).toHaveCount(0);
+  const mineCard = page.locator("section.card", { has: page.getByRole("heading", { name: "我的群" }) });
+  await mineCard.getByRole("button", { name: /SBBC 羽毛球/ }).click();
+  await expect(page.getByRole("link", { name: /管理这个群/ })).toHaveAttribute("href", "/g/jay/admin/google");
+  await page.getByRole("button", { name: /邀请朋友加入/ }).click();
   await expect(page.locator("img.sharecard")).toBeVisible();
   // Today's code, to read out or copy; its Owner can have a new one at once.
   await expect(page.getByText("K7MP-4XQ9")).toBeVisible();
@@ -1399,7 +1415,9 @@ test("everyone in a group has its invitation under 我的; whoever runs it can c
   await expect(page.getByText("新建活动")).toHaveCount(0);
   await page.goto("/groups/me");
   await expect(page.getByRole("heading", { name: "我的群" })).toBeVisible();
-  await invite.getByRole("button", { name: /SBBC 羽毛球/ }).click();
+  await mineCard.getByRole("button", { name: /SBBC 羽毛球/ }).click();
+  await expect(page.getByRole("link", { name: /管理这个群/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /邀请朋友加入/ }).click();
   await expect(page.getByText("K7MP-4XQ9")).toBeVisible();
   await expect(page.getByRole("button", { name: /现在换一个新码/ })).toHaveCount(0);
 });

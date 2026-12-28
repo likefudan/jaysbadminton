@@ -843,7 +843,11 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "掃群的 QR code，或者填群號。",
     en: "Scan a group's QR code, or type its group ID.",
   },
-  我要建群: { tw: "我要建群", en: "Your own group" },
+  申请建群: { tw: "申請建群", en: "Apply to start a group" },
+  审核中: { tw: "審核中", en: "In review" },
+  没通过: { tw: "沒通過", en: "Rejected" },
+  管理这个群: { tw: "管理這個群", en: "Manage this group" },
+  邀请码和二维码: { tw: "邀請碼和 QR Code", en: "Invite code and QR code" },
   "申请已通过，现在可以建群": { tw: "申請已通過，現在可以建群", en: "Approved. You can start the group now." },
   "申请审核中，有结果会发邮件告诉你": {
     tw: "申請審核中，有結果會寄電子郵件告訴你",

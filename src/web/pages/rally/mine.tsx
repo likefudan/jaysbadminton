@@ -7,7 +7,11 @@ import { t } from "../../lang";
 import { Panel } from "../../Panel";
 import { Arrow, Stat } from "../Today";
 import { keepBoardsGroup } from "./boards";
-import { type HomeGroup, ROLES, at, colourOf, enter, initial, money, named } from "./common";
+import { type HomeGroup, type HomeMe, ROLES, at, colourOf, enter, initial, money, named } from "./common";
+import { Invite } from "./Run";
+
+/** A group's 管理, as 管理's own list of one's groups leads to it. */
+const ADMIN = "/admin/google";
 
 /** The member's own api in a group on this website, as this signed-in browser. */
 const mineIn = (g: HomeGroup) => `${g.home}/api/m/session`;
@@ -86,11 +90,63 @@ function Trio({ y }: { y: Pick<Year, "count" | "hours" | "cents"> }) {
 const owed = (g: HomeGroup) =>
   g.member.unpaidCents > 0 ? t("待付 {amount}", { amount: `$${money(g.member.unpaidCents)}` }) : "";
 
+type Application = NonNullable<HomeMe["application"]>;
+
 /**
- * 我的群: every group one is in or waits to be let into, and the way to join another. A group's row
- * opens what is that group's own.
+ * A group one asked for, among one's groups until it is one (Ke Li 2026-12-28: 「只有一栏就是我的群」):
+ * waiting, refused, or approved with the group still to be made. One at a time. Once the group is
+ * made it is a row like any other, with no mark (Ke Li 2026-12-28).
  */
-export function MyGroups(props: { groups: HomeGroup[]; left?: HomeGroup[]; years: Record<string, Year> }) {
+function Asked({ a }: { a: Application }) {
+  const [href, tag, tone, subs] =
+    a.status === "pending"
+      ? [
+          "/groups/apply",
+          t("审核中"),
+          "due",
+          [
+            t("申请审核中，有结果会发邮件告诉你"),
+            ...(a.groupSlug ? [t("群号 {slug} 为你留着，通过以后群自动建好。", { slug: a.groupSlug })] : []),
+          ],
+        ]
+      : a.status === "approved"
+        ? ["/groups/create", t("去建群"), "ok", [t("申请已通过，现在可以建群")]]
+        : [
+            "/groups/apply",
+            t("没通过"),
+            "no",
+            [
+              t("「{name}」没有通过，可以修改以后再申请", { name: a.groupName }),
+              ...(a.note ? [t("审核的人说：{note}", { note: a.note })] : []),
+            ],
+          ];
+  return (
+    <a class="rs-row" href={href}>
+      <span class="rs-face rm-asked" aria-hidden="true">
+        {initial(a.groupName)}
+      </span>
+      <span class="rs-x">
+        <strong>{a.groupName}</strong>
+        {subs.map((s) => (
+          <small key={s}>{s}</small>
+        ))}
+      </span>
+      <span class={`rs-chip rm-tag ${tone}`}>{tag}</span>
+    </a>
+  );
+}
+
+/**
+ * 我的群: every group one is in, waits to be let into or has asked to start, and the ways to one more:
+ * joining, or applying for one's own. A group's row opens what is that group's own.
+ */
+export function MyGroups(props: {
+  groups: HomeGroup[];
+  left?: HomeGroup[];
+  years: Record<string, Year>;
+  /** One's application for a group of one's own, until a group was made of it. */
+  application?: HomeMe["application"];
+}) {
   const [open, setOpen] = useState<HomeGroup | null>(null);
   const [gone, setGone] = useState<HomeGroup | null>(null);
   const left = props.left ?? [];
@@ -127,6 +183,7 @@ export function MyGroups(props: { groups: HomeGroup[]; left?: HomeGroup[]; years
               </button>
             );
           })}
+          {props.application && <Asked a={props.application} />}
           <a class="rs-row" href="/groups/join">
             <span class="rs-face rm-plus" aria-hidden="true">
               +
@@ -136,6 +193,28 @@ export function MyGroups(props: { groups: HomeGroup[]; left?: HomeGroup[]; years
             </span>
             <Arrow />
           </a>
+          {/* Most come to play: starting a group is the last row, and gone while an application is open. */}
+          {!props.application && (
+            <a class="rs-row" href="/groups/apply">
+              <span class="rs-face rm-plus rm-pen" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M4 20h4L19 9l-4-4L4 16v4z" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="rs-x">
+                <strong>{t("申请建群")}</strong>
+              </span>
+              <Arrow />
+            </a>
+          )}
         </div>
         {open && (
           <Panel title={named(open.name)} label={named(open.name)} onClose={() => setOpen(null)}>
@@ -204,6 +283,9 @@ function LeftGroup({ g, onBack }: { g: HomeGroup; onBack: () => void }) {
 /** What is one group's own: its numbers for the year, and the pages that group keeps for this person. */
 function OneGroup({ g, year, onLeft }: { g: HomeGroup; year?: Year; onLeft: () => void }) {
   const [leaving, setLeaving] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const role = ROLES[g.member.role];
+  const waiting = g.member.waiting ?? 0;
   const row = (path: string, title: string, sub?: string) => (
     <a class="rs-row" href={at(g, path)} rel="external" onClick={enter(g, path)}>
       <span class="rs-x">
@@ -216,6 +298,34 @@ function OneGroup({ g, year, onLeft }: { g: HomeGroup; year?: Year; onLeft: () =
   return (
     <>
       {year && <Trio y={year} />}
+      {/* Bringing people in and running the group lead the group's own page (Ke Li 2026-12-28): everyone
+          in it can invite (2026-12-26), and whoever runs it goes on to its 管理. */}
+      <section class="card rs-own rm-one">
+        <div class="sp-rows">
+          <button type="button" class="rs-row" onClick={() => setInviting(true)}>
+            <span class="rs-x">
+              <strong>{t("邀请朋友加入")}</strong>
+              <small>{t("邀请码和二维码")}</small>
+            </span>
+            <Arrow />
+          </button>
+          {role && (
+            <a class="rs-row" href={at(g, ADMIN)} rel="external" onClick={enter(g, ADMIN)}>
+              <span class="rs-x">
+                <strong>{t("管理这个群")}</strong>
+                <small>{waiting > 0 ? `${t(role)} · ${t("{n} 人待审核", { n: waiting })}` : t(role)}</small>
+              </span>
+              {waiting > 0 && <span class="rs-chip rm-tag no">{waiting}</span>}
+              <Arrow />
+            </a>
+          )}
+        </div>
+      </section>
+      {inviting && (
+        <Panel title={named(g.name)} label={t("邀请朋友加入")} onClose={() => setInviting(false)}>
+          <Invite home={g.home} name={g.name} />
+        </Panel>
+      )}
       <section class="card rs-own rm-one">
         <div class="sp-rows">
           {g.member.unpaidCents > 0 && row("/me", t("去付款"), owed(g))}
