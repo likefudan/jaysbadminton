@@ -148,6 +148,61 @@ describe("Google authorization flow", () => {
     const res = await request(`/api/auth/google/callback?state=${state}&error=access_denied`, cookie);
     expect(res.headers.get("Location")).toBe(back);
   });
+  it("asks Google unseen for the picture of who has been signed in long since (Ke Li 2026-12-28)", async () => {
+    const PIC = "https://lh3.googleusercontent.com/a/alice=s96-c";
+    const old = await session("google-alice", new Date(Date.now() + 20 * 86400_000).toISOString());
+    const info = async (cookie = old) => (await (await request("/api/auth/session", cookie)).json()) as any;
+    // The page is told to ask, since this sign-in knows no picture.
+    expect(await info()).toMatchObject({ signedIn: true, picture: null, askPicture: true });
+    const quiet = async (answer: string, claims: Record<string, unknown> = {}, sub = "google-alice") => {
+      const start = await request("/api/auth/google?quiet=1&next=/groups/me", old);
+      const url = new URL(start.headers.get("Location")!);
+      expect(url.searchParams.get("prompt")).toBe("none");
+      expect(url.searchParams.get("login_hint")).toBe("alice@gmail.com");
+      const token = await new SignJWT({
+        email: "alice@gmail.com",
+        email_verified: true,
+        nonce: url.searchParams.get("nonce"),
+        ...claims,
+      })
+        .setProtectedHeader({ alg: "RS256", kid: "google-test" })
+        .setSubject(sub)
+        .setIssuer("https://accounts.google.com")
+        .setAudience("test-client")
+        .setIssuedAt()
+        .setExpirationTime("5m")
+        .sign(privateKey);
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+        String(input instanceof Request ? input.url : input).endsWith("/certs")
+          ? Response.json({ keys: [jwk] })
+          : Response.json({ id_token: token }),
+      );
+      const cookies = [old, ...start.headers.getSetCookie().map((c) => c.split(";")[0])].join("; ");
+      const res = await request(`/api/auth/google/callback?state=${url.searchParams.get("state")}&${answer}`, cookies);
+      // Always back to the page, never an error page, and nobody is signed in anew.
+      expect(res.headers.get("Location")).toBe("/groups/me");
+      expect(res.headers.get("Set-Cookie") ?? "").not.toContain("jb_member=");
+      vi.restoreAllMocks();
+    };
+    // Google has nothing to say (signed out there), or answers for another account: nothing changes.
+    await quiet("error=login_required");
+    await quiet("code=c", { picture: PIC }, "google-someone-else");
+    expect((await info()).picture).toBeNull();
+    await quiet("code=c", { picture: PIC });
+    const now = await info();
+    expect(now).toMatchObject({ signedIn: true, email: "alice@gmail.com", picture: PIC });
+    expect(now.askPicture).toBeUndefined();
+    // Her other browser, signed in as long ago, has it at its next page without asking anyone.
+    const other = await session("google-alice");
+    expect(await info(other)).toMatchObject({ picture: PIC });
+    // Nobody signed in, or an Apple sign-in: the quiet way does nothing at all.
+    expect((await request("/api/auth/google?quiet=1&next=/groups/me")).headers.get("Location")).toBe("/groups/me");
+    const apple = await session("apple:001", undefined, "a@privaterelay.appleid.com");
+    expect((await info(apple)).askPicture).toBeUndefined();
+    expect((await request("/api/auth/google?quiet=1&next=/groups/me", apple)).headers.get("Location")).toBe(
+      "/groups/me",
+    );
+  });
   it.each([
     { audience: "different-client" },
     { issuer: "https://evil.test" },

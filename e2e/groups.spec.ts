@@ -2750,3 +2750,31 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
   await expect(page.getByText("明细（3 场）")).toBeVisible();
   await shot("5-spend", true);
 });
+
+test("a sign-in that knows no picture asks Google for it once, unseen, and comes back to the page", async ({
+  page,
+}) => {
+  await serve(page, null, true);
+  const picture: string | null = null;
+  await page.route("**/api/auth/session", (r) =>
+    r.fulfill({
+      json: { signedIn: true, email: "kevin@example.com", picture, ...(!picture && { askPicture: true }) },
+    }),
+  );
+  // Google, which had nothing to say the first time: the page opens again as it was.
+  const asked: string[] = [];
+  await page.route(/\/api\/auth\/google\?/, (r) => {
+    const url = new URL(r.request().url());
+    asked.push(url.search);
+    return r.fulfill({ status: 302, headers: { Location: url.searchParams.get("next")! } });
+  });
+  await page.goto("/groups/me");
+  await expect.poll(() => asked).toEqual(["?quiet=1&next=%2Fgroups%2Fme"]);
+  await expect(page.getByText("kevin@example.com")).toBeVisible();
+  // Not again on the next pages, though the picture is still unknown.
+  await page.reload();
+  await expect(page.getByText("kevin@example.com")).toBeVisible();
+  await page.goto("/groups");
+  await page.waitForLoadState("networkidle");
+  expect(asked).toHaveLength(1);
+});

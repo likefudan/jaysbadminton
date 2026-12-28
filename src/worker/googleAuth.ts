@@ -22,6 +22,7 @@ type Ctx = Context<{ Bindings: Env }>;
 export const MEMBER_COOKIE = "jb_member";
 const STATE_COOKIE = "jb_google_state";
 const NEXT_COOKIE = "jb_google_next";
+const QUIET_COOKIE = "jb_google_quiet";
 /** Where to land after Google: only this site's own pages, never another host. */
 const safeNext = (v: string | undefined) =>
   v && /^(\/g\/[a-z0-9-]+)?\/(me|groups(\/[\w-]+){0,3}|admin\/[\w-]+|e\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
@@ -100,14 +101,31 @@ function forgetSession<E extends { Bindings: Env }>(c: Context<E>) {
   sessionMembers.delete(c.req.raw);
 }
 
+/**
+ * A sign-in from before the picture came along (Ke Li 2026-12-28) takes the one another sign-in of the
+ * same account knows, once, with nobody signing in again.
+ */
+async function withKnownPicture(db: D1Database, hash: string, row: SessionRow | null) {
+  if (!row || row.picture || row.google_sub.startsWith(APPLE_PREFIX)) return row;
+  const known = await db
+    .prepare(
+      "UPDATE member_sessions SET picture = (SELECT picture FROM member_sessions WHERE google_sub = ?1 AND picture IS NOT NULL ORDER BY expires_at DESC LIMIT 1) WHERE id_hash = ?2 AND EXISTS (SELECT 1 FROM member_sessions WHERE google_sub = ?1 AND picture IS NOT NULL) RETURNING picture",
+    )
+    .bind(row.google_sub, hash)
+    .first<string>("picture");
+  return known ? { ...row, picture: known } : row;
+}
 export function googleSession<E extends { Bindings: Env }>(c: Context<E>): Promise<SessionRow | null> {
   return once(c, sessions, async () => {
     const raw = getCookie(c, MEMBER_COOKIE);
     if (!raw) return null;
-    return sessionsDb(c.env)
+    const db = sessionsDb(c.env),
+      hash = await sha256(raw);
+    const row = await db
       .prepare("SELECT google_sub, email, picture FROM member_sessions WHERE id_hash = ? AND expires_at > ?")
-      .bind(await sha256(raw), now())
+      .bind(hash, now())
       .first<SessionRow>();
+    return withKnownPicture(db, hash, row);
   });
 }
 /** The live member a Google account belongs to; deleted members no longer hold their account. */
@@ -142,7 +160,7 @@ async function sessionMemberNow<E extends { Bindings: Env }>(c: Context<E>): Pro
          (SELECT google_sub FROM member_sessions WHERE id_hash = ? AND expires_at > ?)`,
     ).bind(hash, at),
   ]);
-  const session = (s!.results[0] as SessionRow | undefined) ?? null;
+  const session = await withKnownPicture(c.env.DB, hash, (s!.results[0] as SessionRow | undefined) ?? null);
   return { session, member: session ? ((m!.results[0] as MemberRow | undefined) ?? null) : null };
 }
 
@@ -284,6 +302,11 @@ export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
     organizers: organizersEnabled(c.env),
     // Signed in with an Apple ID alone (the iPhone app): 申请加入 then offers binding it to a member.
     apple: !!session?.google_sub.startsWith(APPLE_PREFIX),
+    // A Google sign-in that knows no picture: the page asks Google for it once, unseen (askPicture.ts).
+    ...(session &&
+      !session.picture &&
+      !session.google_sub.startsWith(APPLE_PREFIX) &&
+      googleEnabled(c.env) && { askPicture: true }),
     // Why a stopped group was stopped, for its Owner and admins: it was written for the Owner, and may be
     // about someone. Everyone else reads on its page only that it is stopped, and since when.
     ...(stop?.reason && (role === "owner" || role === "admin") && { stopReason: stop.reason }),
@@ -304,7 +327,7 @@ googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));
  * begun on an event's share link or on 加群 comes back there, where the same button is: the website of
  * all groups has no /login of its own (that address is the 总入口's).
  */
-const signInPage = (next: string | null, error: string) => {
+const failedAt = (next: string | null, error: string) => {
   if (next === "/groups/join" || (next?.startsWith("/e/") && typedShare(next.slice(3))))
     return `${next}?error=${error}`;
   const at = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(next ?? "")?.[0];
@@ -317,7 +340,12 @@ googleRoutes.get("/google", async (c) => {
     return c.redirect(`/api/auth/google?next=${encodeURIComponent(page)}`);
   }
   const next = safeNext(c.req.query("next"));
-  if (!googleEnabled(c.env)) return c.redirect(signInPage(next, "not_configured"));
+  // Only to ask Google for the picture of who is signed in already (askPicture.ts): nothing is shown,
+  // and whatever comes of it the page they were on opens again.
+  const quiet = c.req.query("quiet") ? await googleSession(c) : null;
+  if (c.req.query("quiet") && (!quiet || quiet.google_sub.startsWith(APPLE_PREFIX) || !googleEnabled(c.env)))
+    return c.redirect(next ?? "/");
+  if (!googleEnabled(c.env)) return c.redirect(failedAt(next, "not_configured"));
   const state = randomToken(),
     nonce = randomToken(),
     verifier = randomToken();
@@ -338,6 +366,7 @@ googleRoutes.get("/google", async (c) => {
   ]);
   setCookie(c, STATE_COOKIE, state, { ...cookieOptions(c), maxAge: 600 });
   if (next) setCookie(c, NEXT_COOKIE, next, { ...cookieOptions(c), maxAge: 600 });
+  if (quiet) setCookie(c, QUIET_COOKIE, "1", { ...cookieOptions(c), maxAge: 600 });
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
     client_id: c.env.GOOGLE_CLIENT_ID!,
@@ -348,7 +377,7 @@ googleRoutes.get("/google", async (c) => {
     nonce,
     code_challenge: challenge,
     code_challenge_method: "S256",
-    prompt: "select_account",
+    ...(quiet ? { prompt: "none", login_hint: quiet.email } : { prompt: "select_account" }),
   }).toString();
   return c.redirect(url.toString());
 });
@@ -358,6 +387,11 @@ googleRoutes.get("/google/callback", async (c) => {
   const next = safeNext(getCookie(c, NEXT_COOKIE)) ?? "/me";
   deleteCookie(c, STATE_COOKIE, cookieOptions(c));
   if (getCookie(c, NEXT_COOKIE)) deleteCookie(c, NEXT_COOKIE, cookieOptions(c));
+  // Asked without a word (see /google): no error page whatever Google said, and nobody is signed in
+  // or out by it. Only the picture of the very account that is signed in here is kept.
+  const quiet = !!getCookie(c, QUIET_COOKIE);
+  if (quiet) deleteCookie(c, QUIET_COOKIE, cookieOptions(c));
+  const signInPage = quiet ? () => next : failedAt;
   if (!googleEnabled(c.env) || !state || !cookie || !timingSafeEqual(state, cookie))
     return c.redirect(signInPage(next, "invalid_state"));
   const saved = await c.env.DB.prepare(
@@ -400,6 +434,17 @@ googleRoutes.get("/google/callback", async (c) => {
       (payload.azp !== undefined && payload.azp !== c.env.GOOGLE_CLIENT_ID)
     )
       throw new Error("invalid claims");
+    if (quiet) {
+      const session = await googleSession(c),
+        picture = profilePicture(payload.picture),
+        raw = getCookie(c, MEMBER_COOKIE);
+      if (raw && picture && session?.google_sub === payload.sub)
+        await sessionsDb(c.env)
+          .prepare("UPDATE member_sessions SET picture = ? WHERE id_hash = ?")
+          .bind(picture, await sha256(raw))
+          .run();
+      return c.redirect(next);
+    }
     await startGoogleSession(c, payload.sub, payload.email, profilePicture(payload.picture));
     return c.redirect(next);
   } catch {

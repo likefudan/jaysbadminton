@@ -1,3 +1,4 @@
+import { useAskPicture } from "./askPicture";
 import { useAppGroupName } from "./AppShell";
 import { CourtMark } from "./CourtMark";
 import { BASE } from "./base";
@@ -25,6 +26,8 @@ import { WidgetFeed } from "./WidgetFeed";
 
 /** Every page: in the new look (运动风, sport.ts) its own shell, otherwise the website's as before. */
 export function Page(props: PageProps) {
+  // In either look: a sign-in that knows no picture gets it from Google once (askPicture.ts).
+  useAskPicture();
   return (
     <>
       {appWidgets() && <WidgetFeed />}
