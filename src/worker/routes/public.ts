@@ -117,7 +117,9 @@ async function publicBoard(c: Context<{ Bindings: Env }>) {
 
 /** 头像: a member's own photo, under a random id that changes on every upload. */
 publicRoutes.get("/avatars/:id", async (c) => {
-  const image = await readAvatar(c.env, c.req.param("id"));
+  const id = c.req.param("id");
+  // The group's own copy, else the account's photo, which the website keeps (accountAvatar.ts).
+  const image = (await readAvatar(c.env, id)) ?? (await c.env.ACCOUNT_AVATAR?.photo(id)) ?? null;
   if (!image) throw new HttpError(404, "not_found", "找不到这个头像");
   return c.body(image, 200, { "Content-Type": "image/jpeg" });
 });

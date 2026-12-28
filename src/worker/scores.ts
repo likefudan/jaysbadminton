@@ -1,6 +1,6 @@
 import { checkGames, GUEST_NAME_MAX, SCORE_DAYS } from "../shared/rules";
 import type { Match, MatchPlayer, MatchStatus, ScorePeople, ScoreSummary } from "../shared/types";
-import { avatarUrl } from "./avatars";
+import { FACE_COLUMNS, type FaceFields, avatarUrls } from "./avatars";
 import { getSettings, now } from "./db";
 import type { Env } from "./env";
 import type { EventRow } from "./events";
@@ -131,12 +131,13 @@ export async function scoreSummary(
 export async function scorePeople(env: Env, m: MemberRow, e: EventRow): Promise<ScorePeople> {
   await mustRecord(env, m, e);
   const { results } = await env.DB.prepare(
-    `SELECT m.id, m.username, m.avatar, m.google_picture FROM registrations r JOIN members m ON m.id = r.member_id
+    `SELECT m.id, m.username, ${FACE_COLUMNS("m")} FROM registrations r JOIN members m ON m.id = r.member_id
      WHERE r.event_id = ?1 AND m.id != ?2 AND ${PLAYED("r", "m")} ORDER BY r.created_at, r.id`,
   )
     .bind(e.id, m.id)
-    .all<{ id: string; username: string; avatar: string | null; google_picture: string | null }>();
-  return { people: results.map((p) => ({ id: p.id, name: p.username, avatar: avatarUrl(p) })) };
+    .all<FaceFields & { id: string; username: string }>();
+  const faces = await avatarUrls(env, results);
+  return { people: results.map((p, i) => ({ id: p.id, name: p.username, avatar: faces[i]! })) };
 }
 
 async function mustRecord(env: Env, m: MemberRow, e: EventRow) {

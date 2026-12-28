@@ -204,15 +204,33 @@ describe("making a group", () => {
     const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
     const set = (await lily("/api/groups/avatar", { image })).data;
     expect(set.avatarMode).toBe("own");
-    const id = await hers();
+    // The account keeps it (Ke Li 2026-12-28), and the group still has its own copy of it.
+    const kept = () =>
+      db
+        .prepare("SELECT avatar, avatar_at IS NOT NULL AS settled FROM accounts WHERE sub = 'sub-lily'")
+        .first<{ avatar: string | null; settled: number }>();
+    const id = (await kept())!.avatar;
     expect(set.avatar).toBe(`/g/sv-weekend/api/public/avatars/${id}`);
+    expect(await hers()).toMatch(/^[\w-]{20,}$/);
+    expect(await hers()).not.toBe(id);
+    // Her group's address serves the account's photo like its own copy, and shows hers by the account's.
+    expect((await lily(set.avatar)).status).toBe(200);
+    expect((await lily(`/g/sv-weekend/api/public/avatars/${await hers()}`)).status).toBe(200);
+    expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${id}`);
+    // The group's copy lost or stale: what the group shows is still the account's.
+    await g.DB.prepare("UPDATE members SET avatar = NULL WHERE google_sub = 'sub-lily'").run();
+    expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${id}`);
     // None, on purpose, in every group; and what isn't a photo is refused.
     expect((await lily("/api/groups/avatar/mode", { mode: "none" })).data).toMatchObject({
       avatar: null,
       avatarMode: "none",
     });
     expect(await hers()).toBe("none");
+    expect(await kept()).toEqual({ avatar: "none", settled: 1 });
+    expect(await db.prepare("SELECT COUNT(*) AS n FROM account_avatars").first<number>("n")).toBe(0);
+    expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBeNull();
     expect((await lily("/api/groups/avatar", { image: "bm90IGEgcGhvdG8=" })).status).toBe(400);
+    expect(await kept()).toEqual({ avatar: "none", settled: 1 });
     // Someone in no group has nowhere to keep one.
     expect((await boss("/api/groups/avatar", { image })).status).toBe(409);
   });
@@ -483,8 +501,55 @@ describe("making a group", () => {
     expect((await lily("/g/sv-weekend/api/m/session/avatar", { image: next })).status).toBe(200);
     expect(await photo(here)).toBe(next);
     expect(await photo(there)).toBe(next);
+    // And the account has it, from whichever group it was changed in.
+    const onAccount = async () => {
+      const row = await db
+        .prepare(
+          "SELECT a.avatar, p.image FROM accounts a LEFT JOIN account_avatars p ON p.id = a.avatar WHERE a.sub = 'sub-lily'",
+        )
+        .first<{ avatar: string | null; image: ArrayBuffer | null }>();
+      return row?.image ? Buffer.from(new Uint8Array(row.image)).toString("base64") : (row?.avatar ?? null);
+    };
+    expect(await onAccount()).toBe(next);
     expect((await lily("/g/sv-weekend/api/m/session/avatar/mode", { mode: "google" })).status).toBe(200);
-    expect([await photo(here), await photo(there)]).toEqual([null, null]);
+    expect([await photo(here), await photo(there), await onAccount()]).toEqual([null, null, null]);
+  });
+
+  it("an account from before takes its 头像 from its groups once, and they keep theirs (Ke Li 2026-12-28)", async () => {
+    // Nora's photo is in her group only, as every photo was before the account kept one.
+    const nora = await signIn("nora");
+    const there = (await objectEnv(site, (await groupBySlug(db, "wed-night"))!.id))!;
+    const old = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 5, 5, 5]);
+    const her = (await there.DB.prepare("SELECT id FROM members WHERE google_sub = 'sub-nora'").first<string>("id"))!;
+    await there.DB.batch([
+      there.DB.prepare(
+        "INSERT INTO member_avatars (id, member_id, image, created_at) VALUES ('old-photo', ?, ?, ?)",
+      ).bind(her, old, "2026-12-01T00:00:00.000Z"),
+      there.DB.prepare("UPDATE members SET avatar = 'old-photo' WHERE id = ?").bind(her),
+    ]);
+    const account = () =>
+      db
+        .prepare("SELECT avatar, avatar_at FROM accounts WHERE sub = 'sub-nora'")
+        .first<{ avatar: string | null; avatar_at: string | null }>();
+    expect(await account()).toEqual({ avatar: null, avatar_at: null });
+    // Until the account has one, the group shows its own.
+    expect((await nora("/g/wed-night/api/m/session/me")).data.avatar).toBe("/api/public/avatars/old-photo");
+    // Rally's 我的 looks at it: the account takes a copy, and from then on the group shows the account's.
+    const seen = (await nora("/api/groups/avatar")).data;
+    const kept = (await account())!;
+    expect(kept.avatar_at).toBeTruthy();
+    expect(seen).toMatchObject({ avatar: `/g/wed-night/api/public/avatars/${kept.avatar}`, avatarMode: "own" });
+    const copy = await db.prepare("SELECT image FROM account_avatars WHERE id = ?").bind(kept.avatar).first<{
+      image: ArrayBuffer;
+    }>();
+    expect(Buffer.from(new Uint8Array(copy!.image)).equals(old)).toBe(true);
+    expect((await nora("/g/wed-night/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${kept.avatar}`);
+    // Nothing of the group's was touched, and asking again changes nothing.
+    expect(await there.DB.prepare("SELECT avatar FROM members WHERE id = ?").bind(her).first("avatar")).toBe(
+      "old-photo",
+    );
+    await nora("/api/groups/avatar");
+    expect((await account())!.avatar).toBe(kept.avatar);
   });
 
   it("the Google picture of a sign-in reaches her groups, where signing in is the website's (Ke Li 2026-12-28)", async () => {
@@ -504,6 +569,9 @@ describe("making a group", () => {
     // Rally's 我的 brings it to every group of hers.
     expect((await lily("/api/groups/avatar")).data).toMatchObject({ avatar: PIC, avatarMode: "google" });
     expect(await kept(there)).toBe(PIC);
+    expect(await db.prepare("SELECT google_picture FROM accounts WHERE sub = 'sub-lily'").first("google_picture")).toBe(
+      PIC,
+    );
     // A sign-in without one (Apple, or an older one) takes nothing away; 不用头像 still holds.
     await env.DB.prepare("UPDATE member_sessions SET picture = NULL WHERE google_sub = 'sub-lily'").run();
     expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(PIC);
@@ -526,6 +594,12 @@ describe("making a group", () => {
     expect(id).toBeTruthy();
     // Stopped (已停用) in one of them by its Owner: what that group holds about her goes all the same.
     const stopped = (await objectEnv(site, (await groupBySlug(db, "wed-night"))!.id))!;
+    // With a photo on the account, which goes with it.
+    const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 6, 6, 6]).toString("base64");
+    expect((await lily("/api/groups/avatar", { image })).data.avatarMode).toBe("own");
+    const photos = () =>
+      db.prepare("SELECT COUNT(*) AS n FROM account_avatars WHERE account_id = ?").bind(id).first<number>("n");
+    expect(await photos()).toBe(1);
     await stopped.DB.prepare("UPDATE members SET status = 'inactive' WHERE google_sub = 'sub-lily'").run();
     expect((await lily("/api/groups/account/delete", { confirm: true })).data).toEqual({ ok: true });
     for (const slug of ["sv-weekend", "wed-night"]) {
@@ -538,6 +612,7 @@ describe("making a group", () => {
       expect(gone.results[0]).toMatchObject({ wechat_nickname: "", google_email: null });
     }
     expect(await account()).toBeNull();
+    expect(await photos()).toBe(0);
     expect(await db.prepare("SELECT COUNT(*) AS n FROM memberships WHERE account_id = ?").bind(id).first("n")).toBe(0);
     // Signed out on every device: the sign-in she had is no more.
     expect((await lily("/api/groups/home")).status).toBe(401);

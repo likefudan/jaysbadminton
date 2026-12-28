@@ -63,7 +63,7 @@ import {
 } from "../push";
 import { googleMember, requireSameOrigin } from "../googleAuth";
 import { readCourtPhoto } from "../courtPhoto";
-import { avatarMode, avatarUrl, avatarsById, setAvatarMode, uploadAvatar } from "../avatars";
+import { avatarMode, avatarOf, avatarsById, setAvatarMode, uploadAvatar } from "../avatars";
 import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
@@ -131,7 +131,7 @@ memberRoutes.get("/:token/me", async (c) => {
       memberRole(c.env, m) !== "member",
     active: m.status === "active",
     ...(m.status === "inactive" && m.left_at && { left: true, rejoinAsked: !!m.rejoin_asked_at }),
-    avatar: avatarUrl(m),
+    avatar: await avatarOf(c.env, m),
     avatarMode: avatarMode(m),
     googlePicture: !!m.google_picture,
     greeting: await siteGreeting(c.env),

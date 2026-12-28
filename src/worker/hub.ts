@@ -1,4 +1,4 @@
-import { avatarUrl } from "./avatars";
+import { avatarOf } from "./avatars";
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { toLocal } from "../shared/time";
@@ -195,7 +195,7 @@ export async function hubAnswer(
   }
   const pending = m.status === "pending";
   // Someone still waiting to be let in sees the group, not what it is doing.
-  const own = { nickname: m.wechat_nickname ?? "", avatar: avatarUrl(m) };
+  const own = { nickname: m.wechat_nickname ?? "", avatar: await avatarOf(env, m) };
   if (pending)
     return { site, member: { name: m.username, pending, role: "member", unpaidCents: 0, ...own }, events: [] };
   const now = new Date();

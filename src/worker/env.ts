@@ -37,6 +37,10 @@ export interface Env {
   ACCOUNT_AVATAR?: {
     also: (m: import("./members").MemberRow, change: { image: unknown } | { mode: unknown }) => Promise<void>;
     bring: (here: Env, m: import("./members").MemberRow) => Promise<void>;
+    /** What each of these accounts keeps of its 头像, in their order; null for one the website doesn't know. */
+    faces: (keys: import("./avatars").AccountKey[]) => Promise<(import("./avatars").AccountFace | null)[]>;
+    /** An account's photo by its id, which a group's address serves like its own members'. */
+    photo: (id: string) => Promise<ArrayBuffer | null>;
   };
   /** There: what the 超级管理员 set for every group, and this group's own AI limit (siteSettings.ts). */
   SITE_SETTINGS?: () => Promise<import("./siteSettings").SiteSettings>;

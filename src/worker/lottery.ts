@@ -19,7 +19,7 @@ import {
 } from "../shared/lottery";
 import { isDate, isTime, localToUtc, toLocal } from "../shared/time";
 import type { Actor } from "./access";
-import { avatarUrl } from "./avatars";
+import { FACE_COLUMNS, type FaceFields, avatarUrls } from "./avatars";
 import { type BotLang, bt, botInstant } from "./botLang";
 import { now } from "./db";
 import type { Env } from "./env";
@@ -87,59 +87,60 @@ async function ranksOf(env: Env): Promise<Map<string, number>> {
   return new Map(results.map((r) => [r.id, r.rank]));
 }
 
-interface PersonRow {
+interface PersonRow extends FaceFields {
   rank: number;
   id: string;
   username: string;
-  avatar: string | null;
-  google_picture: string | null;
   seen_at: string | null;
   cheers: number | null;
 }
 
-const toEntry = (p: PersonRow, at: number): LotteryEntry => ({
-  rank: p.rank,
-  id: p.id,
-  name: p.username,
-  avatar: avatarUrl(p),
-  online: !!p.seen_at && at - Date.parse(p.seen_at) < LOTTERY_ONLINE_MS,
-  cheers: p.cheers ?? 0,
-});
+async function toEntries(env: Env, people: PersonRow[], at: number): Promise<LotteryEntry[]> {
+  const faces = await avatarUrls(env, people);
+  return people.map((p, i) => ({
+    rank: p.rank,
+    id: p.id,
+    name: p.username,
+    avatar: faces[i]!,
+    online: !!p.seen_at && at - Date.parse(p.seen_at) < LOTTERY_ONLINE_MS,
+    cheers: p.cheers ?? 0,
+  }));
+}
 
 /** The locked list, with who has the page open now. */
 async function lockedEntries(env: Env, l: LotteryRow, at: number): Promise<LotteryEntry[]> {
   const { results } = await env.DB.prepare(
-    `SELECT e.rank, m.id, m.username, m.avatar, m.google_picture, w.seen_at, w.cheers
+    `SELECT e.rank, m.id, m.username, ${FACE_COLUMNS("m")}, w.seen_at, w.cheers
      FROM lottery_entries e JOIN members m ON m.id = e.member_id
      LEFT JOIN lottery_watchers w ON w.lottery_id = e.lottery_id AND w.member_id = m.id
      WHERE e.lottery_id = ? ORDER BY e.rank`,
   )
     .bind(l.id)
     .all<PersonRow>();
-  return results.map((p) => toEntry(p, at));
+  return toEntries(env, results, at);
 }
 
 /** The first `size` members as the list would be locked now (设置 → 抽奖 before publishing). */
 async function previewEntries(env: Env, size: number): Promise<LotteryEntry[]> {
   const { results } = await env.DB.prepare(
-    `SELECT rank, id, username, avatar, google_picture, NULL AS seen_at, 0 AS cheers FROM (
+    `SELECT rank, id, username, avatar, google_picture, google_sub, apple_sub, NULL AS seen_at, 0 AS cheers FROM (
        SELECT *, ROW_NUMBER() OVER (ORDER BY ${ORDER}) AS rank FROM members WHERE ${ELIGIBLE}
      ) WHERE rank <= ? ORDER BY rank`,
   )
     .bind(size)
     .all<PersonRow>();
-  return results.map((p) => toEntry(p, 0));
+  return toEntries(env, results, 0);
 }
 
 /** Those taken off the list by hand. */
 async function excludedEntries(env: Env, l: LotteryRow): Promise<LotteryEntry[]> {
   const { results } = await env.DB.prepare(
-    `SELECT x.rank, m.id, m.username, m.avatar, m.google_picture, NULL AS seen_at, 0 AS cheers
+    `SELECT x.rank, m.id, m.username, ${FACE_COLUMNS("m")}, NULL AS seen_at, 0 AS cheers
      FROM lottery_excluded x JOIN members m ON m.id = x.member_id WHERE x.lottery_id = ? ORDER BY x.rank`,
   )
     .bind(l.id)
     .all<PersonRow>();
-  return results.map((p) => toEntry(p, 0));
+  return toEntries(env, results, 0);
 }
 
 /** Those who took themselves off the list. */
