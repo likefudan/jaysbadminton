@@ -1,22 +1,22 @@
 /**
- * 运动风 (Ke Li 2026-12-15, 方案 C): the new look, on every site and in the app and a browser alike.
- * It began as a trial each phone turned on for itself; since 2026-12-24 it is what everyone gets
- * (Ke Li: 「全部都默认使用新界面。之前没有启用，现在我们就把它启用了」). 新界面 in 我的 › 设置 still
- * turns it off for this phone, while the old pages are there to go back to.
+ * 运动风 (Ke Li 2026-12-15, 方案 C): the look of every site, in the app and a browser alike. It began as
+ * a trial each phone turned on for itself, became what everyone gets on 2026-12-24, and since
+ * 2026-12-28 is the only look (Ke Li: 「把这个选项去掉了，就用新界面」): a phone that had turned it off gets
+ * it too. The old pages are still in the code until they are deleted in a second step.
  */
 const KEY = "ui-sport";
 
-function chosen(): boolean | null {
+/** Only the browser tests on this machine can still ask for the old pages, while those are in the code. */
+function oldForTests(): boolean {
   try {
-    const v = localStorage.getItem(KEY);
-    return v === "1" ? true : v === "0" ? false : null;
+    return location.hostname === "localhost" && localStorage.getItem(KEY) === "0";
   } catch {
-    return null;
+    return false;
   }
 }
 
 /** Decided once as the page loads: the pages and the shell around them are drawn one way or the other. */
-const on = typeof document !== "undefined" && chosen() !== false;
+const on = typeof document !== "undefined" && !oldForTests();
 if (on) document.documentElement.classList.add("sport");
 
 /**
@@ -33,16 +33,6 @@ function underClock(): boolean {
 if (on && underClock()) document.documentElement.classList.add("under-clock");
 
 export const sportUi = () => on;
-
-/** This phone's own choice. The page loads afresh in the other look. */
-export function setSportUi(next: boolean) {
-  try {
-    localStorage.setItem(KEY, next ? "1" : "0");
-  } catch {
-    return; // nowhere to keep the choice: stay as it is
-  }
-  location.reload();
-}
 
 /** Pages drawn since this one loaded: 0 while the first is on its way. */
 let shown = 0;

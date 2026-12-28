@@ -2253,8 +2253,8 @@ test("我的 is one page for every group: the year added up on the card, 我的�
   // Today was played with both groups: one square of the map, not two.
   await expect(heat.locator("i.done")).toHaveCount(2);
   await expect(heat).toHaveAttribute("href", "/groups/past?from=me");
-  // 新界面 is the whole app's, so it is switched here and not in a group's own 我的.
-  await expect(page.getByRole("button", { name: /新界面/ })).toContainText("已开启");
+  // The new look is the only one (Ke Li 2026-12-28): no row to switch it.
+  await expect(page.getByRole("button", { name: /新界面/ })).toHaveCount(0);
   await expect(numbers.getByRole("button")).toHaveCount(0);
   // The badges are each group's own: with two groups, none here.
   await expect(page.locator(".medal")).toHaveCount(0);

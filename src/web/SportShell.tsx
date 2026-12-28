@@ -7,6 +7,7 @@ import { LangSwitch } from "./LangSwitch";
 import { LanguageRow, LooksRow } from "./OwnSettings";
 import { DeveloperSwitch } from "./DeveloperTools";
 import { SettingRow } from "./components";
+import { inWeChat, WeChatBanner, WeChatSheet } from "./WeChat";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { fmtDate, isAdminPath, t, tk, tx } from "./i18n";
 import { type Tab, besideRally, rallyHref, rallyTabs, tabLabel, toRally } from "./AppTabs";
@@ -16,7 +17,7 @@ import { useStaleAt } from "./offline";
 import { Logout } from "./pages/Account";
 import { useRally, useSiteTitle, useSponsor, useStaging } from "./site";
 import { noteOpened } from "./recentGroups";
-import { notePage, setSportUi, sportUi } from "./sport";
+import { notePage, sportUi } from "./sport";
 import { slideBack } from "./transitions";
 import { siteZone } from "./zone";
 
@@ -155,13 +156,11 @@ export function SportPage(props: PageProps) {
         )}
         <span class="sp-gap" />
         {/* Signed in, only 语言 at the bar's end: the account and 外观 are under 我的, a tab below. */}
-        {session && !session.signedIn && !SIGN_IN.test(path) && !isAdminPath(path) && (
-          <a class="sp-pill sp-pill-acc" href="/login">
-            {t("登录 / 注册")}
-          </a>
-        )}
+        {session && !session.signedIn && !SIGN_IN.test(path) && !isAdminPath(path) && <SignInPill />}
         <LangSwitch />
       </header>
+      {/* Google sign-in fails inside WeChat: whoever is not signed in is told how to get to a browser. */}
+      {session && !session.signedIn && !isAdminPath(path) && <WeChatBanner />}
       <main>
         {/* A tab's page is named by the bar below, so not again in large (Ke Li 2026-12-24: 「群里的页面
             这个大标题也要去掉」); a page outside the tabs still says what it is. */}
@@ -188,6 +187,25 @@ export function SportPage(props: PageProps) {
       {staging && <DeveloperSwitch />}
       {tabs && <SportTabs tabs={tabs} current={tab} away={away} />}
     </div>
+  );
+}
+
+/** 登录 / 注册 at the bar's end. In WeChat it shows the way to Safari / the browser first (Ke Li). */
+function SignInPill() {
+  const [steps, setSteps] = useState(false);
+  const onClick = (e: MouseEvent) => {
+    if (!inWeChat()) return;
+    e.preventDefault();
+    e.stopPropagation(); // the router follows links from the document and ignores preventDefault
+    setSteps(true);
+  };
+  return (
+    <>
+      <a class="sp-pill sp-pill-acc" href="/login" onClick={onClick}>
+        {t("登录 / 注册")}
+      </a>
+      {steps && <WeChatSheet onClose={() => setSteps(false)} />}
+    </>
   );
 }
 
@@ -418,12 +436,4 @@ function About(props: { signedIn: boolean; own?: boolean; email?: string | null 
       )}
     </>
   );
-}
-
-/**
- * 新界面 in 设置: this phone's (or browser's) own switch (sport.ts), on every site. On unless turned off.
- */
-export function SportRow() {
-  const on = sportUi();
-  return <SettingRow label={t("新界面")} value={on ? t("已开启") : t("未开启")} onClick={() => setSportUi(!on)} />;
 }

@@ -48,6 +48,26 @@ test.describe("in WeChat on iPhone", () => {
     await expect(page.locator(".wechat-banner")).toHaveCount(0);
   });
 
+  /** The same in the new look, which is the one visitors get. */
+  test("the new look has the strip and the steps too", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+    await page.route("**/api/auth/session", (route) =>
+      route.fulfill({ json: { enabled: true, signedIn: false, hasMember: false } }),
+    );
+    await page.route("**/api/public/events/AB12", (route) => route.fulfill({ json: event }));
+    await page.goto("/e/AB12");
+    const banner = page.locator(".sp .wechat-banner");
+    await expect(banner).toContainText("微信里不能用 Google 登录");
+    await expect(banner).toContainText("选「在 Safari 中打开」");
+    await page.locator(".sp-top").getByRole("link", { name: "登录 / 注册" }).click();
+    const sheet = page.getByRole("dialog", { name: "用 Safari 登录" });
+    await expect(sheet).toContainText("选「在 Safari 中打开」");
+    await expect(page).toHaveURL(/\/e\/AB12$/);
+    await sheet.getByRole("button", { name: "返回" }).click();
+    await banner.getByRole("button", { name: "关闭" }).click();
+    await expect(banner).toHaveCount(0);
+  });
+
   test("the Google button on the sign-in page shows the steps instead", async ({ page }) => {
     await page.route("**/api/auth/session", (route) =>
       route.fulfill({ json: { enabled: true, signedIn: false, hasMember: false } }),

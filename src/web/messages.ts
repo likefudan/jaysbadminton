@@ -1732,7 +1732,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   去付款: { tw: "去付款", en: "Pay" },
   "{n} 场活动待付款": { tw: "{n} 場活動待付款", en: "{n} events to pay for" },
   "待付款 · {what} · 付给 {name}": { tw: "待付款 · {what} · 付給 {name}", en: "Unpaid · {what} · pay {name}" },
-  新界面: { tw: "新介面", en: "New look" },
   "运动风的新样子；关掉就回到原来的样子": {
     tw: "運動風的新樣子；關掉就回到原來的樣子",
     en: "The sportier look; turn it off to go back to the old one",
