@@ -20,7 +20,6 @@ import { SportHeat } from "../../SportMe";
 import { SignInsRow } from "./SignIns";
 import { MyGroups, useYears } from "./mine";
 import { MyYear } from "./numbers";
-import { PastRow } from "./past";
 import { sportUi } from "../../sport";
 import { todayIs } from "./sport";
 
@@ -97,6 +96,10 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           <AvatarForm base="/api/groups" me={pic.data} onDone={reloadPic} />
         </Panel>
       )}
+      {/* What adds up across one's groups is on the card above, then the groups themselves, on the first
+          screen (Ke Li 2026-12-28): what differs from group to group (昵称, its own numbers and badges)
+          is that group's own 我的. */}
+      {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} application={a} />}
       {/* 出勤 of every group on one map (Ke Li 2026-12-28): a day is a day, whichever group it was with,
           and the weeks in a row run across groups. Each group's own map stays on its own 我的. */}
       {sportUi() && days.length > 0 && (
@@ -110,11 +113,11 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           />
         </div>
       )}
-      {/* What is over, of every group at once (Ke Li 2026-12-28): no group to go into first. */}
+      {/* What was spent, of every group at once (Ke Li 2026-12-28): no group to go into first. 历史活动 is
+          the last row of 活动, its main way in, and the map above leads there too, so it has no row here. */}
       {mine.length > 0 && (
         <section class="card rs-own ph-entry">
           <div class="sp-rows">
-            <PastRow from="me" />
             <a class="rs-row ph-row" href="/groups/spend">
               <span class="rs-x">
                 <strong>{t("我的花费")}</strong>
@@ -124,9 +127,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           </div>
         </section>
       )}
-      {/* What adds up across one's groups is on the card above, then the groups themselves: what
-          differs from group to group (昵称, its own numbers and badges) is that group's own 我的. */}
-      {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} application={a} />}
       <section class="card">
         <h2>{t("设置")}</h2>
         <div class="hub-rows">

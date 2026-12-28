@@ -323,10 +323,10 @@ function PastSheet({ p, onClose, onSaved }: { p: Played; onClose: () => void; on
   );
 }
 
-/** The way here, as one row: under 活动's events, and on 我的. */
-export function PastRow(props: { from: "events" | "me"; sub?: string }) {
+/** The way here, as one row under 活动's events. */
+export function PastRow(props: { sub?: string }) {
   return (
-    <a class="rs-row ph-row" href={`/groups/past${props.from === "me" ? "?from=me" : ""}`}>
+    <a class="rs-row ph-row" href="/groups/past">
       <span class="rs-x">
         <strong>{t("历史活动")}</strong>
         {props.sub && <small>{props.sub}</small>}

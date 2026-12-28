@@ -1480,6 +1480,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   活动详情: { tw: "活動詳情", en: "Event" },
   外观和公共页面: { tw: "外觀和公共頁面", en: "Look & public page" },
+  标签颜色和公共页面: { tw: "標籤顏色和公共頁面", en: "Tag color & public page" },
   入群和报名: { tw: "入群和報名", en: "Joining & sign-ups" },
   入群要审核: { tw: "入群要審核", en: "Joining needs approval" },
   高级设置: { tw: "進階設定", en: "Advanced" },
