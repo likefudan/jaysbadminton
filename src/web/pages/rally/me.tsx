@@ -17,7 +17,6 @@ import { Panel } from "../../Panel";
 import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
 import { SportHeat } from "../../SportMe";
-import { go } from "../../base";
 import { SignInsRow } from "./SignIns";
 import { MyGroups, useYears } from "./mine";
 import { MyYear } from "./numbers";
@@ -107,7 +106,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
             today={todayIs()}
             title={t("出勤")}
             tag={mine.length > 1 ? t("所有群") : undefined}
-            onOpen={() => go("/groups/past?from=me")}
+            href="/groups/past?from=me"
           />
         </div>
       )}

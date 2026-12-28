@@ -19,7 +19,9 @@ const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export function SportHeat(props: {
   activity: ActivityDay[];
   today: string;
-  onOpen: () => void;
+  /** What a tap opens: a panel of the page, or (href) another page, as a link so the router takes it. */
+  onOpen?: () => void;
+  href?: string;
   /** Whose it is, where there are two: this group's on its page, 所有群 on Rally's 我的 (Ke Li 2026-12-28). */
   title?: string;
   tag?: string;
@@ -38,8 +40,8 @@ export function SportHeat(props: {
   const came = props.activity.filter((a) => a.status === "done").map((a) => a.date);
   const streak = weekStreak(came, props.today);
   const inRange = came.filter((d) => weekOf(d) > weekOf(props.today) - WEEKS && d <= props.today).length;
-  return (
-    <button type="button" class="sp-card sp-heat" onClick={props.onOpen}>
+  const body = (
+    <>
       <span class="sp-card-head">
         <b>
           {props.title ?? t("出勤")}
@@ -66,6 +68,15 @@ export function SportHeat(props: {
         {t("来了 {n} 次", { n: inRange })}
         {streak > 0 && ` · ${t("连续 {n} 周", { n: streak })}`}
       </span>
+    </>
+  );
+  return props.href ? (
+    <a class="sp-card sp-heat" href={props.href}>
+      {body}
+    </a>
+  ) : (
+    <button type="button" class="sp-card sp-heat" onClick={props.onOpen}>
+      {body}
     </button>
   );
 }
