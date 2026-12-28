@@ -1,8 +1,12 @@
+import { useState } from "preact/hooks";
 import type { MyEventResponse, PublicEvent } from "../../shared/types";
+import { go, herePath } from "../base";
 import { fmtDate, t, tx } from "../i18n";
-import { Load, Page } from "../components";
+import { Card, Load, Page } from "../components";
 import { EventHero, FeeLine, mapLink, publicStatus } from "../events";
 import { useApi, useMemberSession } from "../hooks";
+import { useJoinPage } from "../site";
+import { inWeChat, WeChatSheet } from "../WeChat";
 import { CardCornerIcons } from "../ShareCard";
 import { SignupCard } from "./Member";
 
@@ -13,6 +17,11 @@ import { SignupCard } from "./Member";
 export function EventPage(props: { code?: string }) {
   const [ev] = useApi<PublicEvent>(`/api/public/events/${props.code}`);
   const member = useMemberSession();
+  // One of a website's groups shows its events to its members only: to anyone else the answer is that
+  // there is none, and the page says how to get in instead of only that.
+  const join = useJoinPage();
+  if (ev.state === "error" && ev.code === "event_not_found" && join && member !== "member")
+    return member === "loading" ? null : <MembersOnly member={member} join={join} />;
   return (
     <Load result={ev}>
       {(e) => (
@@ -36,6 +45,50 @@ export function EventPage(props: { code?: string }) {
         </Page>
       )}
     </Load>
+  );
+}
+
+/**
+ * An event's address opened by someone the group does not show it to: a member who is not signed in
+ * on this browser (a link tapped in WeChat) signs in and comes back to this event; whoever waits for
+ * the review is told so; anyone else is shown the way to join, which is an invite code.
+ */
+function MembersOnly(props: { member: "none" | "pending"; join: string }) {
+  const [session] = useApi<{ signedIn: boolean }>("/api/auth/session");
+  const [steps, setSteps] = useState(false);
+  const signedIn = session.state === "ok" && session.data.signedIn;
+  return (
+    <Page title={t("羽毛球活动")}>
+      <Card>
+        {props.member === "pending" ? (
+          <p>{t("你的入群申请正在等待审核，通过后就能看到这场活动。")}</p>
+        ) : signedIn ? (
+          <>
+            <p>{t("这场活动只有群成员能看到，你现在登录的账号还不是成员。")}</p>
+            <p class="muted">{t("加入这个群需要邀请码或二维码，请向群里的朋友要一个。")}</p>
+            <a class="button block" href={props.join} rel="external">
+              {t("用邀请码加群")}
+            </a>
+          </>
+        ) : (
+          <>
+            <p>{t("这场活动只有群成员能看到。已经是成员的话，登录后就能查看和报名。")}</p>
+            <button
+              type="button"
+              class="button block"
+              // WeChat can't do Google sign-in: the button shows how to get to the browser instead.
+              onClick={() =>
+                inWeChat() ? setSteps(true) : go(`/api/auth/google?next=${encodeURIComponent(herePath())}`)
+              }
+            >
+              {t("使用 Google 登录")}
+            </button>
+            <p class="muted small">{t("还不是成员？加群需要邀请码或二维码，请向群里的朋友要一个。")}</p>
+          </>
+        )}
+      </Card>
+      {steps && <WeChatSheet onClose={() => setSteps(false)} />}
+    </Page>
   );
 }
 

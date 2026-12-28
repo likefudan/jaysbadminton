@@ -1316,20 +1316,7 @@ div.rs-row {
   margin: 8px 2px 0;
 }
 
-/* 邀请: today's code under its picture, large enough to read out; what the Owner and admins can do with it. */
-.invite-code {
-  margin: 12px 0 4px;
-  text-align: center;
-}
-.invite-code strong {
-  display: block;
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 26px;
-  letter-spacing: 2px;
-}
-.invite-code small {
-  color: var(--muted);
-}
+/* 邀请: what the Owner and admins can do with the code (the code itself: styles/profile.css). */
 .invite-manage {
   margin-top: 12px;
 }

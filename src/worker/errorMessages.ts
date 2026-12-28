@@ -10,6 +10,14 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "開啟的人太多了，請過一會兒再試",
     en: "Too many people are opening this. Please try again in a while.",
   },
+  "你的账号已停用，不能邀请别人": {
+    tw: "你的帳號已停用，不能邀請別人",
+    en: "Your account is inactive and can't invite others.",
+  },
+  "这个群已经停用，不能邀请别人": {
+    tw: "這個群已經停用，不能邀請別人",
+    en: "This group has been stopped, so nobody can be invited.",
+  },
   "你的账号已停用，不能分享活动": {
     tw: "你的帳號已停用，不能分享活動",
     en: "Your account is inactive and can't share events.",

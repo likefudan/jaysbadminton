@@ -226,6 +226,44 @@ describe("a group's address", () => {
     ]);
   });
 
+  it("gives its members today's invite code on its own pages, at the address it had before too", async () => {
+    type Answer = { invite: { code: string; endsOn: string; link: string } };
+    const old = await (await ask("/api/m/session/invite", "in", {}, "https://old-club.test")).json<Answer>();
+    expect(old.invite.code).toMatch(/^[2-9A-Z]{8}$/);
+    // The join address is the website's own, whichever address the page was opened at.
+    expect(old.invite.link).toBe(`${ORIGIN}/j/${old.invite.code.slice(0, 4)}-${old.invite.code.slice(4)}`);
+    // The same code a day, and the one Rally's 邀请 gives.
+    expect(await (await ask("/api/m/session/invite", "in", {}, "https://old-club.test")).json()).toEqual(old);
+    await root.DB.prepare(
+      "INSERT INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES (?, 'owner-old-club', 'old-club@x.co', '2099')",
+    )
+      .bind(await sha256("owner"))
+      .run();
+    const rally = await (await ask("/api/groups/invite?group=old-club", "owner")).json<{ code: string }>();
+    expect(rally.code).toBe(old.invite.code);
+    // It lets a stranger in, on the website's join page.
+    const opened = await post("/api/groups/invite/open", "stranger", { code: old.invite.code });
+    expect(await opened.json()).toMatchObject({ name: "群 old-club" });
+
+    // One event's own share link, asked for at the old address, is at the website's address as well.
+    const [event] = (
+      await (
+        await ask("/api/public/home", "in", {}, "https://old-club.test")
+      ).json<{ currentEvents: { id: number }[] }>()
+    ).currentEvents;
+    const shared = await ask(`/api/m/session/events/${event!.id}/share`, "in", {}, "https://old-club.test");
+    expect((await shared.json<{ share: { url: string } }>()).share.url).toMatch(
+      new RegExp(`^${ORIGIN}/e/[2-9A-Z]{12}$`),
+    );
+
+    const under = await (await ask("/g/closed-club/api/m/session/invite", "in")).json<Answer>();
+    expect(under.invite.code).not.toBe(old.invite.code);
+    // Not for who waits for the review, nor for anyone outside.
+    expect((await ask("/api/m/session/invite", "waiting", {}, "https://old-club.test")).ok).toBe(false);
+    expect((await ask("/api/m/session/invite", "stranger", {}, "https://old-club.test")).ok).toBe(false);
+    expect((await ask("/api/m/session/invite", "", {}, "https://old-club.test")).ok).toBe(false);
+  });
+
   it("is not found by its 群号, and asking which 群号 are taken has a limit", async () => {
     expect((await ask("/api/groups/find?name=closed-club")).status).toBe(404);
     expect((await ask("/api/groups/find?name=closed-club", "in")).status).toBe(404);

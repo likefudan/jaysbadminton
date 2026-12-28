@@ -608,6 +608,20 @@ p.center a {
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
 }
 
+/* 邀请: today's code under its picture, large enough to read out (a group's 分享, Rally's 邀请). */
+.invite-code {
+  margin: 12px 0 4px;
+  text-align: center;
+}
+.invite-code strong {
+  display: block;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 26px;
+  letter-spacing: 2px;
+}
+.invite-code small {
+  color: var(--muted);
+}
 .share-actions {
   display: flex;
   gap: 10px;

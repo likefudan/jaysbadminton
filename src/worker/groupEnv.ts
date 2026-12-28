@@ -1,4 +1,5 @@
 import { shareLinksOf } from "./shareLinks";
+import { inviteOf } from "./invites";
 import { isZone } from "../shared/time";
 import { accountAvatarOf } from "./accountAvatar";
 import { directory, type Group, groupByOldHost, groupBySlug, groupZoneNow, setGroupZone } from "./directory";
@@ -48,6 +49,7 @@ export async function groupEnv(
     ACCOUNT_AVATAR: accountAvatarOf(env, group.id),
     LOGINS: loginsOf(env),
     SHARE_LINKS: shareLinksOf(directory(env), group.id),
+    INVITES: { today: (days) => inviteOf(directory(env), { id: group.id, time_zone: group.time_zone ?? null }, days) },
     ZONE: {
       now: () => groupZoneNow(directory(env), group.id),
       set: (timeZone) => setGroupZone(directory(env), group, timeZone),

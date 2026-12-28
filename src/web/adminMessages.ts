@@ -632,6 +632,18 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   每天把数据备份到你自己的表格: { tw: "每天把資料備份到你自己的表格", en: "A daily backup to your own spreadsheet" },
   怎么做: { tw: "怎麼做", en: "How to" },
   "把登录页发到微信群：": { tw: "把登入頁發到微信群：", en: "Post the sign-in page in the WeChat group:" },
+  "在「活动」页最下面点「邀请朋友加入」，把图片或邀请码发到微信群。群里每位成员都可以这样邀请。": {
+    tw: "在「活動」頁最下面點「邀請朋友加入」，把圖片或邀請碼發到微信群。群裡每位成員都可以這樣邀請。",
+    en: "At the bottom of Events, tap Invite friends and post the picture or the invite code in your chat group. Every member can invite this way.",
+  },
+  "新成员扫码或打开邀请链接，用 Google 账号登录后申请加入。": {
+    tw: "新成員掃碼或打開邀請連結，用 Google 帳號登入後申請加入。",
+    en: "New members scan the code or open the invite link, sign in with Google and ask to join.",
+  },
+  "邀请码每天自动换新的，过期后要重新发；有效期在「设置 › 高级设置 › 邀请和分享」里改。": {
+    tw: "邀請碼每天自動換新的，過期後要重新發；有效期在「設定 › 進階設定 › 邀請和分享」裡改。",
+    en: "The invite code changes every day and has to be sent again once it expires. Set how long it lasts in Settings › Advanced › Invites and sharing.",
+  },
   "新成员点「登录 / 注册」，用 Google 账号申请。": {
     tw: "新成員點「登入 / 註冊」，用 Google 帳號申請。",
     en: 'Newcomers tap "Sign in / Register" and apply with their Google account.',
