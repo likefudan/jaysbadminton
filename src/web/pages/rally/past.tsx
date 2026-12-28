@@ -5,7 +5,7 @@ import { parseDollars } from "../../../shared/spending";
 import type { AdminEventSummary, MyEventResponse, MyEventsResponse, MyStats } from "../../../shared/types";
 import { api } from "../../api";
 import { CalorieRow } from "../../Calories";
-import { GroupEdge, GroupTag, useGroupLook } from "../../groupMark";
+import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
 import { onRefresh, useApi } from "../../hooks";
 import { t, tm } from "../../lang";
 import { SheetClose } from "../../Signup";
@@ -184,9 +184,9 @@ export function PastEvents(props: { me: HomeMe; tabs: TabsAt; back: [string, str
 
 /** The group's tag with its own colour, in a line of small words. */
 function GroupMarkTag({ g }: { g: HomeGroup }) {
-  const look = useGroupLook(colourOf(g));
+  const look = groupLook(colourOf(g));
   return (
-    <span class={`ph-mark${look.same}`} style={look.style}>
+    <span class="ph-mark" style={look}>
       <GroupTag name={g.name} />
     </span>
   );
@@ -194,9 +194,9 @@ function GroupMarkTag({ g }: { g: HomeGroup }) {
 
 function PastCard({ p, onOpen }: { p: Played; onOpen: () => void }) {
   const { g, e } = p;
-  const look = useGroupLook(colourOf(g));
+  const look = groupLook(colourOf(g));
   return (
-    <button type="button" class={`ec ec-cal ph-card${look.same}`} style={look.style} onClick={onOpen}>
+    <button type="button" class="ec ec-cal ph-card" style={look} onClick={onOpen}>
       <GroupEdge />
       <span class="ec-date">
         <b>{md(e.date)}</b>
