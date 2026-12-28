@@ -366,8 +366,8 @@ describe("default appearance", () => {
   it("defaults to 夜场, accepts the eight schemes and nothing else", async () => {
     expect((await anon.call("/api/public/site")).data.theme).toBe("court-night");
     const { admin, base } = await setUpAdmin();
-    expect((await admin.call(`${base}/settings`, { theme: "court-berry" })).status).toBe(200);
-    expect((await anon.call("/api/public/site")).data.theme).toBe("court-berry");
+    expect((await admin.call(`${base}/settings`, { theme: "court-violet" })).status).toBe(200);
+    expect((await anon.call("/api/public/site")).data.theme).toBe("court-violet");
     expect((await admin.call(`${base}/settings`, { theme: "lagoon" })).status).toBe(400);
     expect((await admin.call(`${base}/settings`, { theme: "minimal-ocean" })).status).toBe(400);
   });

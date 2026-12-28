@@ -154,19 +154,6 @@
   --icon-line: #ffffff;
   --icon-ball: #ffffff;
 }
-[data-accent="berry"] {
-  --acc: #e0286a;
-  --acc-ink: #b8154f;
-  --acc-soft: #fde8ef;
-  --acc-line: #f7c5d6;
-  --acc-1: #f5487f;
-  --acc-2: #cf1d5c;
-  --on-acc: #ffffff;
-  --icon-a: #ff5c8a;
-  --icon-b: #d81e5b;
-  --icon-line: #ffffff;
-  --icon-ball: #ffffff;
-}
 [data-accent="green"] {
   --acc: #0c9f66;
   --acc-ink: #087a50;
@@ -206,6 +193,19 @@
   --icon-line: #ffffff;
   --icon-ball: #ffffff;
 }
+[data-accent="violet"] {
+  --acc: #7f6fd0;
+  --acc-ink: #5b4bb0;
+  --acc-soft: #eeebfa;
+  --acc-line: #d5cff2;
+  --acc-1: #9680d6;
+  --acc-2: #60acc4;
+  --on-acc: #ffffff;
+  --icon-a: #9680d6;
+  --icon-b: #60acc4;
+  --icon-line: #ffffff;
+  --icon-ball: #ffffff;
+}
 [data-mode="dark"][data-accent="flame"] {
   --acc: #f05a2a;
   --acc-ink: #ff9a76;
@@ -221,14 +221,6 @@
   --acc-line: rgba(211, 138, 108, 0.38);
   --acc-1: #c08068;
   --acc-2: #c08068;
-}
-[data-mode="dark"][data-accent="berry"] {
-  --acc: #e63c79;
-  --acc-ink: #ff8fb3;
-  --acc-soft: rgba(224, 40, 106, 0.16);
-  --acc-line: rgba(224, 40, 106, 0.38);
-  --acc-1: #f5487f;
-  --acc-2: #cf1d5c;
 }
 [data-mode="dark"][data-accent="green"] {
   --acc: #12a86e;
@@ -253,6 +245,14 @@
   --acc-line: rgba(43, 92, 240, 0.38);
   --acc-1: #3d7dff;
   --acc-2: #1f47dc;
+}
+[data-mode="dark"][data-accent="violet"] {
+  --acc: #8f7fe0;
+  --acc-ink: #c6bde8;
+  --acc-soft: rgba(150, 128, 214, 0.18);
+  --acc-line: rgba(150, 128, 214, 0.4);
+  --acc-1: #9680d6;
+  --acc-2: #60acc4;
 }
 
 /* ---- Names the component rules below use ---- */
@@ -289,6 +289,9 @@ html[data-accent="flame"]:not([data-mode="dark"]) {
 }
 html[data-accent="green"]:not([data-mode="dark"]) {
   --acc-tag: #0a8a59;
+}
+html[data-accent="violet"]:not([data-mode="dark"]) {
+  --acc-tag: #6a59c0;
 }
 html[data-accent="teal"]:not([data-mode="dark"]) {
   --acc-tag: #0c868b;

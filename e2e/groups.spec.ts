@@ -1532,7 +1532,7 @@ test("a group whose colour is the look's own: on a filled card its edge and tag 
   await expect(other.locator(".g-edge")).toHaveCSS("background-color", "rgb(109, 143, 176)");
   await expect(other.locator(".g-tag")).toHaveCSS("background-color", "rgb(109, 143, 176)");
   // Under another look the first group's colour is no longer the look's: it shows again.
-  await page.evaluate(() => localStorage.setItem("my-theme", "court-berry"));
+  await page.evaluate(() => localStorage.setItem("my-theme", "court-violet"));
   await page.reload();
   await expect(same).not.toHaveClass(/g-same/);
   await expect(same.locator(".g-tag")).toHaveCSS("background-color", "rgb(211, 138, 108)");

@@ -1000,7 +1000,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   荧光: { tw: "螢光", en: "Volt" },
   烈焰橙: { tw: "烈焰橙", en: "Flame" },
   珊瑚: { tw: "珊瑚", en: "Coral" },
-  莓红: { tw: "莓紅", en: "Berry" },
+  紫青: { tw: "紫青", en: "Violet" },
   球场绿: { tw: "球場綠", en: "Court green" },
   电光蓝: { tw: "電光藍", en: "Electric blue" },
   珊瑚橙: { tw: "珊瑚橙", en: "Coral" },

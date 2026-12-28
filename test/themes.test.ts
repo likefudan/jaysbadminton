@@ -28,6 +28,9 @@ describe("the eight schemes", () => {
     for (const to of Object.values(LEGACY_THEMES)) expect(THEMES.map((t) => t.id)).toContain(to);
     expect(normalizeTheme("minimal-coral")).toBe("court-coral");
     expect(normalizeTheme("aurora-mint")).toBe("court-teal");
+    // 莓红 left the eight (Ke Li 2026-12-28); 紫青 came back for the looks it was mapped away from.
+    expect(normalizeTheme("court-berry")).toBe("court-flame");
+    expect(normalizeTheme("aurora-violet")).toBe("court-violet");
     expect(normalizeTheme("nonsense")).toBe(DEFAULT_THEME);
   });
 

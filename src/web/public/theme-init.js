@@ -7,18 +7,19 @@
       "minimal-coral": "court-coral",
       "minimal-ocean": "court-blue",
       "minimal-forest": "court-green",
-      "minimal-grape": "court-blue",
-      "aurora-violet": "court-blue",
+      "minimal-grape": "court-violet",
+      "aurora-violet": "court-violet",
       "aurora-sunset": "court-flame",
       "aurora-sea": "court-blue",
       "aurora-mint": "court-teal",
       lagoon: "court-coral",
       ocean: "court-blue",
-      grape: "court-blue",
+      grape: "court-violet",
       sunset: "court-coral",
       sakura: "court-flame",
       forest: "court-green",
       graphite: "court-blue",
+      "court-berry": "court-flame",
     };
     // Each group's own on the website of all groups (base.ts).
     var g = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(location.pathname);

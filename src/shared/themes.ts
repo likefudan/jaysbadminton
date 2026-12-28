@@ -13,10 +13,10 @@ export const STYLES = [
       { id: "volt", name: "荧光", swatch: ["#23262e", "#0b0c10"], line: "#c9f227", ball: "#c9f227" },
       { id: "flame", name: "烈焰橙", swatch: ["#ff7a3d", "#f0401f"], line: "#ffffff", ball: "#ffffff" },
       { id: "coral", name: "珊瑚", swatch: ["#e8a588", "#c9785a"], line: "#ffffff", ball: "#ffffff" },
-      { id: "berry", name: "莓红", swatch: ["#ff5c8a", "#d81e5b"], line: "#ffffff", ball: "#ffffff" },
       { id: "green", name: "球场绿", swatch: ["#1cc47a", "#06875a"], line: "#ffffff", ball: "#ffffff" },
       { id: "teal", name: "青绿", swatch: ["#19c2b8", "#0a7f86"], line: "#ffffff", ball: "#ffffff" },
       { id: "blue", name: "电光蓝", swatch: ["#3d7dff", "#1b3fd6"], line: "#ffffff", ball: "#ffffff" },
+      { id: "violet", name: "紫青", swatch: ["#9680d6", "#60acc4"], line: "#ffffff", ball: "#ffffff" },
     ],
   },
 ] as const;
@@ -54,25 +54,26 @@ export const isTheme = (v: unknown): v is ThemeId => THEMES.some((t) => t.id ===
 
 /**
  * Looks from before the eight schemes, mapped to the nearest one: the 简约 / 极光 pairs of 2026, and
- * the seven palette names before those. There is no purple scheme (the test site's mark is purple),
- * so the purples go to blue.
+ * the seven palette names before those. 紫青 is 极光's old first accent, brought back.
  */
 export const LEGACY_THEMES: Record<string, ThemeId> = {
   "minimal-coral": "court-coral",
   "minimal-ocean": "court-blue",
   "minimal-forest": "court-green",
-  "minimal-grape": "court-blue",
-  "aurora-violet": "court-blue",
+  "minimal-grape": "court-violet",
+  "aurora-violet": "court-violet",
   "aurora-sunset": "court-flame",
   "aurora-sea": "court-blue",
   "aurora-mint": "court-teal",
   lagoon: "court-coral",
   ocean: "court-blue",
-  grape: "court-blue",
+  grape: "court-violet",
   sunset: "court-coral",
   sakura: "court-flame",
   forest: "court-green",
   graphite: "court-blue",
+  // 莓红 was one of the eight for two days (Ke Li 2026-12-28: 紫青 back in its place).
+  "court-berry": "court-flame",
 };
 
 /** Any stored value, old or new, to a valid theme: a look somebody picked for themselves. */
@@ -114,9 +115,9 @@ export const SHARE_COLOURS: Record<string, ShareColours> = {
   volt: { from: "#2c303a", to: "#0b0c10", link: "#23262e", ink: ["#0b0c10", "#23262e", "#3a3f4b"] },
   flame: { from: "#ff7a3d", to: "#d2330f", link: "#c93a0c", ink: ["#5e1703", "#8a2607", "#b0340c"] },
   coral: { from: "#e29a7b", to: "#b5634a", link: "#bf6f52", ink: ["#5a2214", "#7e3a24", "#9c4a2c"] },
-  berry: { from: "#ff5c8a", to: "#bd164d", link: "#c21858", ink: ["#580a25", "#851238", "#a8174a"] },
   green: { from: "#1cc47a", to: "#06754e", link: "#087a50", ink: ["#04321f", "#064d31", "#086843"] },
   teal: { from: "#19c2b8", to: "#086d74", link: "#0b7a80", ink: ["#043437", "#064f54", "#086a70"] },
   blue: { from: "#3d7dff", to: "#1735b8", link: "#2448c8", ink: ["#0b1a5c", "#132a8a", "#1c3cb4"] },
+  violet: { from: "#9680d6", to: "#4f8fb0", link: "#5b4bb0", ink: ["#2a2060", "#40338a", "#5646ac"] },
 };
 export const shareColours = (id: ThemeId): ShareColours => SHARE_COLOURS[themeById(id).accent] ?? SHARE_COLOURS.night!;
