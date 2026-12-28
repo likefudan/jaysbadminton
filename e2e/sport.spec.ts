@@ -356,6 +356,14 @@ test("an event's page shows who is coming as faces, with one wide button and no 
   await page.reload();
   await expect(cta).toHaveCSS("background-color", "rgb(244, 81, 30)");
   await expect(cta).toHaveCSS("color", "rgb(255, 255, 255)");
+  // 紫青 is two colours: its button runs from one to the other as its card does, and what counts
+  // (the number of people) is the blue-violet between them (Ke Li 2026-12-28).
+  await page.evaluate(() => localStorage.setItem("my-theme", "court-violet"));
+  await page.reload();
+  await expect(cta).toHaveCSS("background-image", "linear-gradient(135deg, rgb(138, 120, 210), rgb(85, 159, 186))");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--acc"))).toBe(
+    "#6b88d2",
+  );
 });
 
 test("under /g/ an event's page marks its group as its card does: the edge and the tag of one's colour for it", async ({

@@ -185,10 +185,11 @@ a.ev-meta {
 [data-mode="dark"] .board .p1 .step {
   background: linear-gradient(145deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5)), var(--acc-block);
 }
-[data-style="aurora"] .tone-hero .ev-head,
-[data-style="aurora"] .next-card.tone-hero,
-[data-style="aurora"] .board .p1 .step {
-  background: linear-gradient(135deg, var(--acc), var(--acc-2));
+/* 紫青 is two colours: its blocks run from one to the other, as the new look's cards do. */
+[data-accent="violet"] .tone-hero .ev-head,
+[data-accent="violet"] .next-card.tone-hero,
+[data-accent="violet"] .board .p1 .step {
+  background: linear-gradient(135deg, var(--fill-1), var(--fill-2));
 }
 .tone-soft .ev-head,
 .next-card.tone-soft {
