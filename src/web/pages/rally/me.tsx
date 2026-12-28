@@ -1,7 +1,6 @@
 import { Chevron, type HomeMe, initial, useGroups } from "./common";
 import { useState } from "preact/hooks";
-import { refreshAll, useApi } from "../../hooks";
-import { GROUP_COLORS, type GroupColorId } from "../../../shared/groupColors";
+import { useApi } from "../../hooks";
 import { appSignOut, capApp } from "../../native";
 import { useLangChoice } from "../../i18n";
 import { LANGS, type LangChoice, SYSTEM, t } from "../../lang";
@@ -83,22 +82,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   // 头像 is the account's, one for every group (Ke Li 2026-12-24); changed here or in any group.
   const [pic, reloadPic] = useApi<Pick<MeResponse, "avatar" | "avatarMode" | "googlePicture">>("/api/groups/avatar");
   const [facing, setFacing] = useState(false);
-  // One's own colour for each group (Ke Li 2026-12-26): what was just picked shows at once, by group.
-  const [colouring, setColouring] = useState(false);
-  const [picked, setPicked] = useState<Record<string, string>>({});
-  async function colour(g: (typeof mine)[number], to: GroupColorId) {
-    const hex = GROUP_COLORS.find((x) => x.id === to)!.hex;
-    const before = picked[g.home];
-    setPicked((p) => ({ ...p, [g.home]: hex }));
-    setError(undefined);
-    try {
-      await api("/api/groups/color", { slug: g.home.replace(/\/$/, "").split("/").pop(), color: to });
-      refreshAll();
-    } catch (e) {
-      setPicked((p) => ({ ...p, [g.home]: before ?? g.color }));
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }
   const [deleting, setDeleting] = useState(false);
   const face = pic.state === "ok" ? pic.data.avatar : null;
   return (
@@ -126,44 +109,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           group (昵称, its own numbers) is a page further in (Ke Li 2026-12-26). */}
       <MyNumbers groups={joined} years={years} today={todayIs()} />
       {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} years={years} application={a} />}
-      {colouring && (
-        <Panel title={t("群的颜色")} label={t("群的颜色")} onClose={() => setColouring(false)}>
-          <p class="muted small">
-            {t("给每个群选一个颜色，活动卡片一眼就能分清是哪个群的。")}
-            {t("只是你自己看到的颜色，别人不受影响。没选的群按加入的先后依次配色。")}
-          </p>
-          {mine.map((g) => {
-            const now = picked[g.home] ?? g.color;
-            return (
-              <section key={g.home} class="card rs-colour">
-                <div class="rs-row">
-                  <span class="rs-face" style={`--g:${now}`}>
-                    {initial(g.name)}
-                  </span>
-                  <span class="rs-x">
-                    <strong>{g.name}</strong>
-                  </span>
-                </div>
-                <div class="group-colours" role="group" aria-label={g.name}>
-                  {GROUP_COLORS.map((x) => (
-                    <button
-                      type="button"
-                      key={x.id}
-                      title={t(x.name)}
-                      aria-label={t(x.name)}
-                      aria-pressed={x.hex === now}
-                      class={x.hex === now ? "swatch on" : "swatch"}
-                      style={{ background: x.hex }}
-                      onClick={() => colour(g, x.id)}
-                    />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-          {error && <p class="error">{error}</p>}
-        </Panel>
-      )}
       <section class="card">
         <h2>{t("设置")}</h2>
         <div class="hub-rows">
@@ -183,21 +128,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
             </span>
             <Chevron />
           </a>
-          {mine.length > 0 && (
-            <button type="button" class="menu-row" onClick={() => setColouring(true)}>
-              <span>
-                <strong>{t("群的颜色")}</strong>
-              </span>
-              <span class="hub-now">
-                <span class="rs-dots" aria-hidden="true">
-                  {mine.slice(0, 4).map((g) => (
-                    <i key={g.home} style={{ background: picked[g.home] ?? g.color }} />
-                  ))}
-                </span>
-                <Chevron />
-              </span>
-            </button>
-          )}
           <div class={picking ? "hub-pick open" : "hub-pick"}>
             <button type="button" class="menu-row" aria-expanded={picking} onClick={() => setPicking(!picking)}>
               <span>

@@ -7,8 +7,9 @@ import { sportUi } from "./sport";
 /**
  * Whose event a card is, under one's own 外观 (Ke Li 2026-12-28: 「它应该统一在我自己选的玫红这个主题下面」, then
  * 「按 B + C 做」): every card and an event's page are in the look one picked, and the group shows as an edge
- * of its colour down the card's left side and its name in a tag of that colour. The colour is the one this
- * person has for the group (我的 › 设置 › 群的颜色), given as `--g` on the card.
+ * of its colour down the card's left side and its name in a tag of that colour. The colour is the group's
+ * own, the one its Owner set as its 默认外观 and the same for everyone (Ke Li 2026-12-28: 「让群主自己来设
+ * 颜色。然后每个人呢只能设自己的主题色」), given as `--g` on the card.
  */
 export type GroupMark = { name: string; color: string };
 
@@ -35,6 +36,9 @@ const lab = (hex: string): [number, number, number] | null => {
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 };
 const SAME = 18;
+/** Lab lightness under which a colour, or a page, counts as dark. */
+const DARK = 30;
+const NIGHT_ON_DARK = "#9aa1b2";
 export function sameColour(a: string, b: string): boolean {
   const [p, q] = [lab(a), lab(b)];
   return !!p && !!q && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < SAME;
@@ -42,7 +46,7 @@ export function sameColour(a: string, b: string): boolean {
 
 /**
  * What a card is given for its group: `--g`, and `g-same` when the group's colour is the look's own
- * (珊瑚 with a 珊瑚橙 group, 青绿 with 青绿, 夜场 at night with 石墨灰). On a card filled with the look's
+ * (the look one picked is also the group's 默认外观). On a card filled with the look's
  * colour the edge and the tag would then be colour on the same colour, so they turn white there, the
  * name in dark letters (Ke Li 2026-12-28: 「按你的建议做」).
  */
@@ -52,7 +56,11 @@ export function useGroupLook(color: string | null | undefined): { style?: { "--g
   if (!color) return { same: "" };
   const root = typeof document === "undefined" ? null : getComputedStyle(document.documentElement);
   const fills = root ? [root.getPropertyValue("--fill-1"), root.getPropertyValue("--fill-2")] : [];
-  return { style: { "--g": color }, same: fills.some((f) => sameColour(color, f)) ? " g-same" : "" };
+  const same = fills.some((f) => sameColour(color, f)) ? " g-same" : "";
+  // A group left on 夜场 is charcoal, which a dark page would swallow: there its mark is a lighter grey.
+  const [ink, page] = [lab(color), root ? lab(root.getPropertyValue("--surface")) : null];
+  const lost = !!ink && !!page && ink[0] < DARK && page[0] < DARK;
+  return { style: { "--g": lost ? NIGHT_ON_DARK : color }, same };
 }
 
 const KEY = "group-marks";
@@ -81,7 +89,7 @@ export function rememberMarks(groups: { name: string; color: string; home: strin
 }
 
 /**
- * On a group's own page in the new look: the mark this person has for the group, from what the list
+ * On a group's own page in the new look: the group's mark, from what the list
  * left here and then from the account, whose answer holds. Null where there is none to show: the old
  * look, a group at an address of its own, nobody signed in.
  */

@@ -10,7 +10,6 @@ import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
 import { groupNo } from "../../shared/groupNumber";
 import { spentOn } from "../../shared/figures";
-import { isGroupColor } from "../../shared/groupColors";
 import { isTheme, LEGACY_THEMES, normalizeTheme, type ThemeId } from "../../shared/themes";
 import { aiChoicesIn, aiMenu } from "../ai";
 import {
@@ -25,7 +24,6 @@ import {
   decide,
   directory,
   groupsOf,
-  pickGroupColor,
   lastApplication,
   removeReviewer,
   type Group,
@@ -76,6 +74,7 @@ import {
   applicationDetail,
   decidedApplications,
   groupColor,
+  lookColor,
   groupDetail,
   groupNamed,
   groupsNear,
@@ -580,24 +579,16 @@ groupRoutes.post("/look", async (c) => {
 });
 
 /**
- * One's own colour for a group of theirs (Ke Li 2026-12-26), as the menu of groups and the mark on its
- * events' cards show it (groupMark.tsx); `color: null` is back to the colour in turn. Asked for by an
- * event's own page, which marks its group the same way.
+ * The colour a group goes by, with its name, for the mark on an event's own page (groupMark.tsx): the
+ * one its Owner set as the group's 默认外观, the same for everyone (Ke Li 2026-12-28: 「给群分配颜色这个功能
+ * 干脆去掉算了，就让群主自己来设颜色」). Only for a group one is in.
  */
 groupRoutes.get("/color", async (c) => {
   const { db, account } = await who(c);
   const slug = c.req.query("group");
   const group = (await groupsOf(db, account.id)).find((g) => g.slug === slug && within(g));
   if (!group) throw new HttpError(404, "not_found", "你不在这个群里");
-  return c.json({ name: group.name, color: group.mine });
-});
-groupRoutes.post("/color", async (c) => {
-  const { db, account } = await who(c);
-  const body = await readJson(c.req.raw);
-  if (body.color !== null && !isGroupColor(body.color)) throw badRequest("没有这个颜色");
-  if (!(await pickGroupColor(db, account.id, str(body.slug), body.color)))
-    throw new HttpError(404, "not_found", "你不在这个群里");
-  return c.json({ ok: true });
+  return c.json({ name: group.name, color: lookColor(group) });
 });
 
 /**
@@ -690,7 +681,7 @@ groupRoutes.get("/", async (c) => {
         slug: g.slug,
         number: g.number,
         name: g.name,
-        color: g.mine,
+        color: lookColor(g),
         next: inShort(g).next,
         role: g.role,
         pending: !!g.pending,

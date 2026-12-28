@@ -863,22 +863,13 @@ test("外观 chosen on Rally's page is the look of 管理 and of every group", a
   await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
 });
 
-test("我的 › 群的颜色: one's own colour for a group shows at once and is kept with the account", async ({ page }) => {
+test("我的 has no 群的颜色: a group's colour is its Owner's to set, one's own is only the 外观 (Ke Li 2026-12-28)", async ({
+  page,
+}) => {
   await serve(page, null, true);
-  let sent: unknown;
-  await page.route("**/api/groups/color", (r) => {
-    sent = r.request().postDataJSON();
-    return r.fulfill({ json: { ok: true } });
-  });
   await page.goto("/groups/me");
-  await page.getByRole("button", { name: /群的颜色/ }).click();
-  const panel = page.getByRole("dialog", { name: "群的颜色" });
-  // The colour it has now is the one marked.
-  await expect(panel.getByRole("button", { name: "海蓝" })).toHaveAttribute("aria-pressed", "true");
-  await panel.getByRole("button", { name: "玫瑰粉" }).click();
-  await expect(panel.getByRole("button", { name: "玫瑰粉" })).toHaveAttribute("aria-pressed", "true");
-  await expect(panel.locator(".rs-face")).toHaveCSS("background-color", "rgb(210, 126, 158)");
-  expect(sent).toEqual({ slug: "jay", color: "rose" });
+  await expect(page.getByText("外观").first()).toBeVisible();
+  await expect(page.getByText("群的颜色")).toHaveCount(0);
 });
 
 test("推送通知 under Rally's 我的: on for every group at once, then off for one of them", async ({ page }) => {
@@ -1511,7 +1502,7 @@ test("a group whose colour is the look's own: on a filled card its edge and tag 
     localStorage.setItem("ui-sport", "1");
     // 珊瑚 at first; the pick made further down stays over the reload.
     if (!localStorage.getItem("my-theme")) localStorage.setItem("my-theme", "court-coral");
-    localStorage.setItem("my-mode", "light");
+    if (!localStorage.getItem("my-mode")) localStorage.setItem("my-mode", "light");
     localStorage.setItem("event-cards", "poster");
   });
   await serve(page, null, true);
@@ -1535,8 +1526,8 @@ test("a group whose colour is the look's own: on a filled card its edge and tag 
       },
     ],
   });
-  // 珊瑚 as one's look; the first group goes by 珊瑚橙, the second by 海蓝.
-  const groups = [group(1, "#d38a6c"), group(2, "#6d8fb0")];
+  // 珊瑚 as one's look; the first group's Owner set 珊瑚 too, the second's a blue, the third left it on 夜场.
+  const groups = [group(1, "#d38a6c"), group(2, "#6d8fb0"), group(3, "#23262e")];
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.goto("/groups/events");
   const white = "rgb(255, 255, 255)";
@@ -1554,6 +1545,13 @@ test("a group whose colour is the look's own: on a filled card its edge and tag 
   await page.reload();
   await expect(same).not.toHaveClass(/g-same/);
   await expect(same.locator(".g-tag")).toHaveCSS("background-color", "rgb(211, 138, 108)");
+  // 夜场's charcoal shows as it is on a light page; a dark page would swallow it, so there it is a lighter grey.
+  const night = page.locator("a.ec").nth(2).locator(".g-edge");
+  await expect(night).toHaveCSS("background-color", "rgb(35, 38, 46)");
+  await page.evaluate(() => localStorage.setItem("my-mode", "dark"));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+  await expect(night).toHaveCSS("background-color", "rgb(154, 161, 178)");
 });
 
 test.describe("on a computer", () => {
