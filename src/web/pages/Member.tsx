@@ -48,7 +48,6 @@ import { AppBadge } from "../badge";
 import { SIGNUP_HASH } from "../native";
 import { faceHue, sportUi } from "../sport";
 import { SportHeat, SportSpend } from "../SportMe";
-import { BuddiesRow } from "../YearReview";
 import { toLocal } from "../../shared/time";
 import { InstallPrompt } from "../Install";
 import { PushPrompt } from "../Push";
@@ -215,8 +214,8 @@ export function MemberProfilePage(props: { token?: string }) {
             <MemberNav token={props.token} current="profile" />
             {sportUi() ? (
               <>
-                {/* The new look (12/25, page rearrangement): the year in one line, the badges in one row,
-                    出勤 to look at, then two short lists. */}
+                {/* The new look (12/28): the year's numbers, the badges and 最常一起打球 as the old page had
+                    them, 出勤 to look at, then two short lists. */}
                 {m.active ? <YearReviewTop base={base} me={card} thisYear={year} compact /> : <MeCard {...card} />}
                 {p && (
                   <div class="sp-me-cards">
@@ -245,7 +244,6 @@ export function MemberProfilePage(props: { token?: string }) {
                       onClick={() => setOpen("calories")}
                     />
                   )}
-                  {m.active && year.state === "ok" && <BuddiesRow review={year.data} />}
                 </section>
                 <SectionTitle>{t("设置")}</SectionTitle>
                 <AppSettingsList
