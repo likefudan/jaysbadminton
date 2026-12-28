@@ -21,10 +21,8 @@ export function RosterList(props: {
   end: string;
   mine: { arrive: string | null; leave: string | null } | null;
 }) {
-  // 在场时间: by arrival once anyone gave one, those without a time last. Friends share their
-  // member's time, so a stable sort keeps them right after the member.
   const timed = props.roster.some((r) => r.arrive);
-  const list = timed ? [...props.roster].sort((a, b) => key(props.start, a) - key(props.start, b)) : props.roster;
+  const list = byArrival(props.roster, props.start);
   const absent = list.filter((r) => r.absent).length;
   const [remembered, setRemembered] = useState(() => readOpen().includes(props.eventId));
   const open = props.open && remembered;
@@ -63,7 +61,13 @@ export function RosterList(props: {
 }
 
 const key = (start: string, r: MyRosterEntry) => (r.arrive ? offsetOf(start, r.arrive) : Number.POSITIVE_INFINITY);
-const stays = (list: MyRosterEntry[]) => list.map((r) => ({ arrive: r.arrive, leave: r.leave }));
+/**
+ * 在场时间: by arrival once anyone gave one, those without a time last. Friends share their member's
+ * time, so a stable sort keeps them right after the member.
+ */
+export const byArrival = (roster: MyRosterEntry[], start: string) =>
+  roster.some((r) => r.arrive) ? [...roster].sort((a, b) => key(start, a) - key(start, b)) : roster;
+export const stays = (list: MyRosterEntry[]) => list.map((r) => ({ arrive: r.arrive, leave: r.leave }));
 
 /** Upcoming events whose 名单 the viewer left open, newest last, kept on this device only. */
 const FOLD_KEY = ownKey("roster-open-events");

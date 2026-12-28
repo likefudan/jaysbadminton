@@ -271,6 +271,26 @@ test("an event opened from the notification's 报名 button has the sign-up shee
   await expect(sheet).toHaveCount(0);
 });
 
+test("谁会来 is the whole list: times under the names, the chart below, and no folded 名单 again", async ({ page }) => {
+  await member(page);
+  const roster = [
+    { name: "Jay", friendOf: null, mine: false, absent: false, arrive: null, leave: null },
+    { name: "小明", friendOf: null, mine: true, absent: false, arrive: "20:30", leave: "21:30" },
+    { name: "阿强", friendOf: "小明", mine: true, absent: false, arrive: "20:30", leave: "21:30" },
+  ];
+  await page.route("**/api/m/session/events/9", (route) => route.fulfill({ json: { event: { ...event, roster } } }));
+  await page.goto("/e/30-1118");
+  // Whoever gave a time comes first; a friend says who brings them.
+  await expect(page.locator(".sp-who li span")).toHaveText(["小明", "阿强", "Jay"]);
+  await expect(page.locator(".sp-who li").nth(0).locator("small")).toHaveText(["20:30–21:30"]);
+  await expect(page.locator(".sp-who li").nth(1).locator("small")).toHaveText(["小明带", "20:30–21:30"]);
+  await expect(page.locator(".sp-who li").nth(2).locator("small")).toHaveCount(0);
+  await expect(page.locator(".sp-who h3 small")).toHaveText("3 人");
+  await expect(page.locator(".sp-who .stay-chart")).toBeVisible();
+  await expect(page.locator(".roster-fold")).toHaveCount(0);
+  await expect(page.locator(".names")).toHaveCount(0);
+});
+
 test("on a computer the tabs stand down the left side", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await member(page);
