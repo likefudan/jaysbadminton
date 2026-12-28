@@ -168,7 +168,7 @@ test("an event's page has a back button that returns to 活动", async ({ page }
   await page.locator(".sp-poster").click();
   await expect(page).toHaveURL(/\/e\/30-1118$/);
   await expect(page.locator(".sp-top-title")).toHaveText("快乐星期二");
-  await expect(page.getByRole("link", { name: "所有活动" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "所有活动" })).toHaveCount(0);
   // Back is the way in turned round: the page leaves to the right (transitions.ts slideBack).
   await page.evaluate(() => {
     const seen: string[] = [];
