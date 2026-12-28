@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { MyStats, YearReview } from "../../../shared/types";
+import type { ActivityDay, MemberProfile, MyStats, YearReview } from "../../../shared/types";
 import { api } from "../../api";
 import { onRefresh } from "../../hooks";
 import { Rejoin } from "../../Leave";
@@ -31,6 +31,8 @@ interface Year {
   milestones: YearReview["milestones"];
   /** The year's venues in that group, by how often. */
   venues: { name: string; count: number }[];
+  /** Their days there, as the group's own 出勤 map has them; none when the group didn't say. */
+  activity: ActivityDay[];
 }
 /** So many groups are asked, each two questions; someone in more sees the sum of these. */
 const ASKED = 8;
@@ -53,8 +55,10 @@ export function useYears(groups: HomeGroup[]): Years {
       void Promise.all([
         api<MyStats>(`${home}/api/m/session/stats`),
         api<YearReview>(`${home}/api/m/session/year`),
+        // The map is one more card: a group that can't give it still counts in the numbers.
+        api<MemberProfile>(`${home}/api/m/session/profile`).catch(() => null),
       ]).then(
-        ([stats, year]) =>
+        ([stats, year, profile]) =>
           alive &&
           setYears((y) => ({
             ...y,
@@ -65,6 +69,7 @@ export function useYears(groups: HomeGroup[]): Years {
               came: (stats.history ?? []).filter((h) => h.attended).map((h) => h.date),
               milestones: year.milestones ?? [],
               venues: year.venues ?? (year.venue ? [year.venue] : []),
+              activity: profile?.activity ?? [],
             },
           })),
         // A group that doesn't answer is left out of the sum, which then says of how many it is.

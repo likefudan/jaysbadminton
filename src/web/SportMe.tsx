@@ -16,7 +16,14 @@ const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
  * up for one still to come, faint when marked absent. The whole card opens 活动记录, where the
  * full year and each day's event are.
  */
-export function SportHeat(props: { activity: ActivityDay[]; today: string; onOpen: () => void }) {
+export function SportHeat(props: {
+  activity: ActivityDay[];
+  today: string;
+  onOpen: () => void;
+  /** Whose it is, where there are two: this group's on its page, 所有群 on Rally's 我的 (Ke Li 2026-12-28). */
+  title?: string;
+  tag?: string;
+}) {
   const by = new Map<string, ActivityDay["status"]>();
   for (const a of props.activity) {
     // A day with two events: having come to one counts.
@@ -34,7 +41,10 @@ export function SportHeat(props: { activity: ActivityDay[]; today: string; onOpe
   return (
     <button type="button" class="sp-card sp-heat" onClick={props.onOpen}>
       <span class="sp-card-head">
-        <b>{t("出勤")}</b>
+        <b>
+          {props.title ?? t("出勤")}
+          {props.tag && <em class="sp-heat-tag">{props.tag}</em>}
+        </b>
         <small>{t("最近 {n} 周", { n: WEEKS })}</small>
       </span>
       <span class="sp-heat-grid" aria-hidden="true">

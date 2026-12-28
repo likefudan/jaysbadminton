@@ -16,6 +16,8 @@ import { AvatarForm } from "../../Avatar";
 import { Panel } from "../../Panel";
 import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
+import { SportHeat } from "../../SportMe";
+import { go } from "../../base";
 import { SignInsRow } from "./SignIns";
 import { MyGroups, useYears } from "./mine";
 import { MyYear } from "./numbers";
@@ -74,6 +76,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const joined = home.state === "ok" ? home.data.groups : [];
   const mine = joined.filter((g) => !g.member.pending);
   const years = useYears(joined);
+  const days = Object.values(years).flatMap((y) => y.activity);
   // 头像 is the account's, one for every group (Ke Li 2026-12-24); changed here or in any group.
   const [pic, reloadPic] = useApi<Pick<MeResponse, "avatar" | "avatarMode" | "googlePicture">>("/api/groups/avatar");
   const [facing, setFacing] = useState(false);
@@ -94,6 +97,19 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           <p class="muted small">{t("头像在所有群通用，换了以后每个群一起变。")}</p>
           <AvatarForm base="/api/groups" me={pic.data} onDone={reloadPic} />
         </Panel>
+      )}
+      {/* 出勤 of every group on one map (Ke Li 2026-12-28): a day is a day, whichever group it was with,
+          and the weeks in a row run across groups. Each group's own map stays on its own 我的. */}
+      {sportUi() && days.length > 0 && (
+        <div class="sp-me-cards">
+          <SportHeat
+            activity={days}
+            today={todayIs()}
+            title={t("出勤")}
+            tag={mine.length > 1 ? t("所有群") : undefined}
+            onOpen={() => go("/groups/past?from=me")}
+          />
+        </div>
       )}
       {/* What is over, of every group at once (Ke Li 2026-12-28): no group to go into first. */}
       {mine.length > 0 && (
