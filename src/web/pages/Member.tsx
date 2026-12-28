@@ -11,6 +11,7 @@ import type {
   MyCalories,
   MyEvent,
   MyEventsResponse,
+  MyRosterEntry,
   MyStats,
   PaymentStatus,
   YearReview,
@@ -548,7 +549,26 @@ function MyEvents(props: { base: string; board?: ComponentChildren }) {
 const WHO_PEEK = 5;
 
 /**
- * 谁会来: one round face per person with the first letter of the name; a friend's is an outline.
+ * One face of 谁会来: the member's 头像 (their own photo, else their Google picture; Ke Li 2026-12-28),
+ * and the first letter of the name on their colour when there is none or it does not load.
+ */
+function WhoFace(props: { r: MyRosterEntry }) {
+  const { r } = props;
+  const [failed, setFailed] = useState<string | null>(null);
+  const src = r.avatar && failed !== r.avatar ? r.avatar : null;
+  return (
+    <i aria-hidden="true">
+      {src ? (
+        <img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onError={() => setFailed(src)} />
+      ) : (
+        [...r.name][0]?.toUpperCase()
+      )}
+    </i>
+  );
+}
+
+/**
+ * 谁会来: one round face per person, their 头像 or the first letter of the name; a friend's is an outline.
  * It is the whole list (Ke Li 2026-12-27: 「名单也重复了」): whoever gave a time has it under the name,
  * a friend says who brings them. With many people it would run for screens, so it folds like the old
  * 名单 did (her pick 2026-12-27): folded by default with a few small faces beside the count, six a
@@ -575,9 +595,9 @@ function SportFaces(props: {
           <h3>{t("谁会来")}</h3>
           <span class="sp-who-peek" aria-hidden="true">
             {list.slice(0, WHO_PEEK).map((r, i) => (
-              <i key={i} class={cls(r)} style={{ "--h": faceHue(r.friendOf ?? r.name) }}>
-                {[...r.name][0]?.toUpperCase()}
-              </i>
+              <span key={i} class={cls(r)} style={{ "--h": faceHue(r.friendOf ?? r.name) }}>
+                <WhoFace r={r} />
+              </span>
             ))}
           </span>
           <small>
@@ -587,7 +607,7 @@ function SportFaces(props: {
         <ul>
           {list.map((r, i) => (
             <li key={i} class={cls(r)} style={{ "--h": faceHue(r.friendOf ?? r.name) }}>
-              <i aria-hidden="true">{[...r.name][0]?.toUpperCase()}</i>
+              <WhoFace r={r} />
               <span>{r.name}</span>
               {r.friendOf && !r.name.startsWith(r.friendOf) && <small>{t("{name}带", { name: r.friendOf })}</small>}
               {/* Six a row leaves no room for 20:15–21:45 on one line: 走 goes under 到. */}

@@ -85,6 +85,20 @@ describe("头像", () => {
       { name: "Bob", count: 1, avatar: GOOGLE_PIC },
     ]);
 
+    // 谁会来 (Ke Li 2026-12-28): the same faces, for whoever is on the list; a friend by name has none.
+    const next = await createTestEvent(ctx);
+    await anon.call(`${alice.base}/events/${next.id}/signup`, { friends: ["Tom"] });
+    await anon.call(`${bob.base}/events/${next.id}/signup`, { friends: [] });
+    const who = (await anon.call(`${alice.base}/events`)).data.events.find((x: any) => x.id === next.id).roster;
+    expect(who.map((r: any) => [r.name, r.avatar])).toEqual([
+      ["Alice", photo],
+      ["Tom", null],
+      ["Bob", GOOGLE_PIC],
+    ]);
+    expect(await post(bob.base, "/avatar/mode", { mode: "none" })).toBe(200);
+    const after = (await anon.call(`${alice.base}/events`)).data.events.find((x: any) => x.id === next.id).roster;
+    expect(after.find((r: any) => r.name === "Bob").avatar).toBeNull();
+
     // 没登录也能看: visitors get the names without faces.
     await ctx.admin.call(`${ctx.base}/settings`, { leaderboardBoards: ["attendance"], leaderboardAnon: true });
     const visitor = (await anon.call("/api/public/home")).data.leaderboard;

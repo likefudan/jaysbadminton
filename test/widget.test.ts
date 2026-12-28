@@ -24,8 +24,8 @@ const event = (over: Partial<MyEvent>): MyEvent =>
     broughtBy: null,
     payment: null,
     roster: [
-      { name: "jay", friendOf: null, mine: false, absent: false, arrive: null, leave: null },
-      { name: "小明", friendOf: null, mine: true, absent: false, arrive: null, leave: null },
+      { name: "jay", avatar: null, friendOf: null, mine: false, absent: false, arrive: null, leave: null },
+      { name: "小明", avatar: null, friendOf: null, mine: true, absent: false, arrive: null, leave: null },
       { name: "小明的朋友", friendOf: "小明", mine: false, absent: false, arrive: null, leave: null },
     ],
     ...over,
