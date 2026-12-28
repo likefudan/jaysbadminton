@@ -4,7 +4,6 @@ import { inviteLink, shownInvite } from "../../../shared/invite";
 import { inviteCardText, siteCardText } from "../../../shared/shareCard";
 import { api } from "../../api";
 import { ask } from "../../ask";
-import { DEFAULT_THEME, normalizeSiteTheme, type ThemeId } from "../../../shared/themes";
 import { CopyButton, useAction } from "../../components";
 import { t } from "../../lang";
 import { NEW_EVENT, Plus } from "../../newEvent";
@@ -41,15 +40,15 @@ const slugAt = (home: string) => {
 export function Invite(props: { home: string; name: string }) {
   const home = new URL(props.home, location.origin).href.replace(/\/$/, "");
   const slug = slugAt(props.home);
-  const [site, setSite] = useState<{ title: string; theme: ThemeId }>();
+  const [site, setSite] = useState<{ title: string; tag?: string }>();
   const [invite, setInvite] = useState<Invitation>();
   const { busy, error, run } = useAction();
   useEffect(() => {
-    const plain = { title: props.name, theme: DEFAULT_THEME };
+    const plain = { title: props.name };
     fetch(`${home}/api/public/site`)
-      .then((r) => (r.ok ? (r.json() as Promise<{ title?: string; theme?: string }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ title?: string; tag?: string }>) : null))
       .then(
-        (r) => setSite(r ? { title: r.title || props.name, theme: normalizeSiteTheme(r.theme) } : plain),
+        (r) => setSite(r ? { title: r.title || props.name, tag: r.tag } : plain),
         () => setSite(plain),
       );
     if (slug) void run(() => api<Invitation>(`${ROOT}/api/groups/invite?group=${slug}`)).then(setInvite);
@@ -65,7 +64,7 @@ export function Invite(props: { home: string; name: string }) {
   if (!invite)
     return (
       <>
-        <ShareCardView site={site.title} text={siteCardText(home, t)} theme={site.theme} />
+        <ShareCardView site={site.title} text={siteCardText(home, t)} tag={site.tag} />
         {!("share" in navigator) && (
           <div class="share-actions">
             <CopyButton text={home} label={t("复制链接")} />
@@ -83,11 +82,7 @@ export function Invite(props: { home: string; name: string }) {
   ].join("\n");
   return (
     <>
-      <ShareCardView
-        site={site.title}
-        text={inviteCardText(link, shownInvite(invite.code), until, t)}
-        theme={site.theme}
-      />
+      <ShareCardView site={site.title} text={inviteCardText(link, shownInvite(invite.code), until, t)} tag={site.tag} />
       <p class="invite-code">
         <strong>{shownInvite(invite.code)}</strong>
         <small>
@@ -129,7 +124,7 @@ function GroupRows(props: {
         const { href, onClick } = props.row(g);
         const inside = (
           <>
-            <span class="rs-face" style={`--g:${colourOf(g)}`}>
+            <span class="rs-face g-face" style={`--g:${colourOf(g)}`}>
               {initial(named(g.name))}
             </span>
             <span class="rs-x">

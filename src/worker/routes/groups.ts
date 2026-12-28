@@ -2,7 +2,7 @@ import { accountAvatar, everywhere, membersOf } from "../accountAvatar";
 import { deleteAccount, GroupRefuses } from "../accountDelete";
 import { errorText, requestLang } from "../errorText";
 import { type Context, Hono } from "hono";
-import { isSiteLang } from "../../shared/rules";
+import { GLASSES, type Glass, isSiteLang } from "../../shared/rules";
 import { DEFAULT_TZ } from "../../shared/time";
 import { announce, announced, announcedTo, owners, SUBJECT_MAX, sentOfLate, TEXT_MAX } from "../announce";
 import { sendEmail, site } from "../approvalEmail";
@@ -10,6 +10,7 @@ import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
 import { groupNo } from "../../shared/groupNumber";
 import { spentOn } from "../../shared/figures";
+import { groupTagOf } from "../../shared/groupTags";
 import { isTheme, LEGACY_THEMES, normalizeTheme, type ThemeId } from "../../shared/themes";
 import { aiChoicesIn, aiMenu } from "../ai";
 import {
@@ -74,7 +75,6 @@ import {
   applicationDetail,
   decidedApplications,
   groupColor,
-  lookColor,
   groupDetail,
   groupNamed,
   groupsNear,
@@ -550,7 +550,7 @@ groupRoutes.post("/avatar/mode", async (c) => {
  * last on any phone or computer, with when. The page keeps its own copy and the newer of the two holds
  * (site.ts), so a pick made offline is not lost to an older one from here.
  */
-type Look = { theme: ThemeId | null; mode: "auto" | "light" | "dark"; at: number };
+type Look = { theme: ThemeId | null; mode: "auto" | "light" | "dark"; glass?: Glass; at: number };
 const lookOf = async (db: D1Database, accountId: string): Promise<Look | null> => {
   const row = await db
     .prepare("SELECT look FROM accounts WHERE id = ?")
@@ -573,22 +573,24 @@ groupRoutes.post("/look", async (c) => {
   const kept = await lookOf(db, account.id);
   // An older pick, sent late by another phone, changes nothing.
   if (kept && kept.at > at) return c.json({ look: kept });
-  const look: Look = { theme, mode, at };
+  // 导航栏透明度 is part of one's look (Ke Li 2026-12-28); none picked is the default.
+  const glass = GLASSES.includes(body.glass as Glass) ? (body.glass as Glass) : undefined;
+  const look: Look = { theme, mode, ...(glass && { glass }), at };
   await db.prepare("UPDATE accounts SET look = ? WHERE id = ?").bind(JSON.stringify(look), account.id).run();
   return c.json({ look });
 });
 
 /**
- * The colour a group goes by, with its name, for the mark on an event's own page (groupMark.tsx): the
- * one its Owner set as the group's 默认外观, the same for everyone (Ke Li 2026-12-28: 「给群分配颜色这个功能
- * 干脆去掉算了，就让群主自己来设颜色」). Only for a group one is in.
+ * The colour a group's mark has, with its name, for an event's own page (groupMark.tsx): the tag colour
+ * its Owner picked in the group's 设置, else the one in turn (shared/groupTags.ts), the same for everyone
+ * (Ke Li 2026-12-28: 「就让群主自己来设颜色」). Only for a group one is in.
  */
 groupRoutes.get("/color", async (c) => {
   const { db, account } = await who(c);
   const slug = c.req.query("group");
   const group = (await groupsOf(db, account.id)).find((g) => g.slug === slug && within(g));
   if (!group) throw new HttpError(404, "not_found", "你不在这个群里");
-  return c.json({ name: group.name, color: lookColor(group) });
+  return c.json({ name: group.name, color: groupTagOf(group) });
 });
 
 /**
@@ -681,7 +683,7 @@ groupRoutes.get("/", async (c) => {
         slug: g.slug,
         number: g.number,
         name: g.name,
-        color: lookColor(g),
+        color: groupTagOf(g),
         next: inShort(g).next,
         role: g.role,
         pending: !!g.pending,

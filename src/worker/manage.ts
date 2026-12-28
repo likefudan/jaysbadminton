@@ -2,7 +2,7 @@ import type { AiPrices } from "../shared/ai";
 import { now } from "./db";
 import { type AiMonth, activityOf, type Figures, rising, spentOn } from "../shared/figures";
 import { toLocal } from "../shared/time";
-import { ICON_COLORS, normalizeSiteTheme, themeById } from "../shared/themes";
+import { groupTagOf } from "../shared/groupTags";
 import { type Account, allGroups, type Application, type Group, namedAs } from "./directory";
 import type { Env } from "./env";
 import { readyCount } from "./groupEnd";
@@ -124,8 +124,10 @@ export function inShort(g: { figures: string | null; created_at: string }, price
 export async function wholeSite(db: D1Database) {
   const prices = await pricesOf(db);
   const { results } = await db
-    .prepare("SELECT slug, name, theme, icon, created_at, suspended_at, figures FROM groups")
-    .all<Pick<Group, "slug" | "name" | "theme" | "icon" | "created_at" | "suspended_at" | "figures">>();
+    .prepare("SELECT slug, number, name, theme, tag, icon, created_at, suspended_at, figures FROM groups")
+    .all<
+      Pick<Group, "slug" | "number" | "name" | "theme" | "tag" | "icon" | "created_at" | "suspended_at" | "figures">
+    >();
   const months = new Map<string, AiMonth>();
   let active = 0;
   let events = 0;
@@ -178,14 +180,10 @@ export async function groupsNear(db: D1Database, place: string) {
 }
 
 /**
- * The colour its Owner gave a group: that of the 默认外观 they set in the group's 设置, the same for everyone
- * (Ke Li 2026-12-28: 「让群主自己来设颜色。然后每个人呢只能设自己的主题色」). The mark on its events' cards
- * (src/web/groupMark.tsx) goes by this one alone, so that what the Owner sets always shows.
+ * The colour a group goes by in 管理 and on invitations: its tag colour, as on its events' cards (Ke Li
+ * 2026-12-28, picked on the drawing of the share pictures and the groups' icons).
  */
-export const lookColor = (g: { theme: string }) => themeById(normalizeSiteTheme(g.theme)).swatch[0];
-
-/** The colour a group goes by in 管理 and on invitations: its icon's if it moved from a website of its own, else its look's. */
-export const groupColor = (g: { theme: string; icon: string | null }) => ICON_COLORS[g.icon ?? ""] ?? lookColor(g);
+export const groupColor = (g: { tag: string | null; number: number }) => groupTagOf(g);
 
 /** The name an email signs in under, else the part before the @. */
 const NAMED = (email: string) =>

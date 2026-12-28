@@ -23,7 +23,7 @@ import { t } from "../../lang";
 import { InstallPrompt } from "../../Install";
 import { SitePushPrompt } from "../../Push";
 import { Carousel } from "../../Carousel";
-import { GroupEdge, GroupTag, useGroupLook } from "../../groupMark";
+import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
 import { Screen, type TabsAt, Wait } from "../RallyLook";
 import { Arrow, CourtLines, Tick } from "../Today";
 
@@ -76,16 +76,10 @@ export const Act = ({ e }: { e: HomeEvent }) =>
  */
 export function Hero({ g, e, today }: Coming & { today: string }) {
   const signup = useSignup({ g, e });
-  const look = useGroupLook(colourOf(g));
+  const look = groupLook(colourOf(g));
   return (
     <>
-      <a
-        class={`sp-poster rs-hero${look.same}`}
-        style={look.style}
-        href={at(g, `/e/${e.code}`)}
-        rel="external"
-        onClick={signup.onClick}
-      >
+      <a class={`sp-poster rs-hero`} style={look} href={at(g, `/e/${e.code}`)} rel="external" onClick={signup.onClick}>
         <GroupEdge />
         <CourtLines />
         <span class="sp-poster-top">
@@ -157,10 +151,10 @@ export function EventCard({ g, e, today }: Coming & { today: string }) {
   );
   const what = e.title || e.location;
   const signup = useSignup({ g, e });
-  const look = useGroupLook(colourOf(g));
-  const link = { style: look.style, href: at(g, `/e/${e.code}`), rel: "external", onClick: signup.onClick };
+  const look = groupLook(colourOf(g));
+  const link = { style: look, href: at(g, `/e/${e.code}`), rel: "external", onClick: signup.onClick };
   const card = (
-    <a class={`ec ec-cal${look.same}`} {...link}>
+    <a class="ec ec-cal" {...link}>
       <GroupEdge />
       <span class="ec-date">
         <b>{day}</b>

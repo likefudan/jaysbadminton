@@ -72,7 +72,10 @@ export function OneGroup({ home, reload, slug }: At & { slug: string }) {
       <Wait result={result}>
         {(g) => (
           <>
-            <div class={g.stopped ? "rl-hero off" : "rl-hero"} style={{ "--acc": g.stopped ? "#77777d" : g.color }}>
+            <div
+              class={g.stopped ? "rl-hero off" : "rl-hero g-face"}
+              style={g.stopped ? { "--acc": "#77777d" } : { "--g": g.color }}
+            >
               <b>{g.stopped ? t("已停用@groups") : t(ACTIVITY[g.activity])}</b>
               {g.stopped && (
                 <small>

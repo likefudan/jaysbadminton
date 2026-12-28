@@ -19,6 +19,7 @@ import { can, ROLE_TITLE, payeeProfile } from "../organizers";
 import { assertAccountFree, outstandingBills, payeeName, readPaymentInput, savePaymentProfile } from "../payees";
 import { quietBills } from "../health";
 import { siteTitle, SITE_TITLE_MAX, appNameKey, appNames, siteGlass, siteGreeting, siteTheme } from "../site";
+import { isGroupTag, tagInTurn } from "../../shared/groupTags";
 import { isTheme } from "../../shared/themes";
 import { GMAIL_CONFIRM_HOURS } from "../inbound";
 import { message, notifySettings } from "../notify";
@@ -57,7 +58,8 @@ export const adminSettingsRoutes = new Hono<AdminEnv>();
 
 adminSettingsRoutes.get("/settings", async (c) => {
   // The Owner's own payment settings are theirs (owner): left out for an admin, not shown as empty.
-  const s = await getSettings(c.env.DB, ["venmo_username", "venmo_email", "zelle_account"]);
+  const s = await getSettings(c.env.DB, ["venmo_username", "venmo_email", "zelle_account", "group_tag"]);
+  const tagNow = s.group_tag;
   const payment = can(c.get("actor").role, "owner")
     ? { venmoUsername: s.venmo_username ?? "", venmoEmail: s.venmo_email ?? "", zelleAccount: s.zelle_account ?? "" }
     : {};
@@ -88,6 +90,11 @@ adminSettingsRoutes.get("/settings", async (c) => {
     // Empty until set: the icon then carries Simplified's name, or the site title.
     appNames: site.names,
     theme: await siteTheme(c.env),
+    // The colour of the group's mark on event cards: the Owner's pick, and the one its number gives it.
+    ...(c.env.GROUP && {
+      tag: isGroupTag(tagNow) ? tagNow : null,
+      tagInTurn: tagInTurn(c.env.GROUP.number ?? 0),
+    }),
     glass: await siteGlass(c.env),
     greeting: await siteGreeting(c.env),
     publicBoards: (await boardSettings(c.env)).public.length,
@@ -292,6 +299,11 @@ adminSettingsRoutes.post("/settings", async (c) => {
     if (!isTheme(b.theme)) throw badRequest("没有这个配色");
     writes.push(setSetting(c.env.DB, "theme", b.theme));
     said.push(`默认外观 ${b.theme}`);
+  }
+  if (b.tag !== undefined) {
+    if (b.tag !== null && !isGroupTag(b.tag)) throw badRequest("没有这个颜色");
+    writes.push(setSetting(c.env.DB, "group_tag", b.tag ?? ""));
+    said.push(`群的标签颜色 ${b.tag ?? "按编号"}`);
   }
   if (b.glass !== undefined) {
     if (!GLASSES.includes(b.glass as Glass)) throw badRequest("没有这个透明度");

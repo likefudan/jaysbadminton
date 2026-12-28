@@ -4,7 +4,8 @@ import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { localToUtc } from "../src/shared/time";
 import worker from "../src/worker/index";
 import { hubGroupsWhole } from "../src/worker/hub";
-import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
+import { groupTagOf } from "../src/shared/groupTags";
+import { accountFor, apply, createGroup, decide, directory, groupBySlug, suspendGroup } from "../src/worker/directory";
 import { setSetting } from "../src/worker/db";
 import type { Env } from "../src/worker/env";
 import { groupEnv } from "../src/worker/groupEnv";
@@ -90,16 +91,14 @@ describe("what the website of all groups tells the 总入口", () => {
     expect(alice.data.groups).toHaveLength(1);
     expect(alice.data.groups[0]).toMatchObject({
       slug: "hub-north",
-      // The colour its Owner set as the group's look, the same for everyone (Ke Li 2026-12-28).
-      color: "#3d7dff",
+      // The tag colour its number gives it, whatever look the group has (Ke Li 2026-12-28).
+      color: groupTagOf({ tag: null, number: (await groupBySlug(db, "hub-north"))!.number }),
       site: { name: "hub-north" },
       member: { name: "Alice", pending: false },
     });
-    // Also for one that moved here from a website of its own with an icon; a colour kept from when
-    // each member picked their own is not read any more.
-    await directory(withHub).prepare("UPDATE groups SET icon = 'green' WHERE slug = 'hub-north'").run();
-    await directory(withHub).prepare("UPDATE memberships SET color = 'forest' WHERE role = 'member'").run();
-    expect((await groups(await question("alice@x.co"))).data.groups[0].color).toBe("#3d7dff");
+    // The one its Owner picked, also for a group that moved here from a website of its own with an icon.
+    await directory(withHub).prepare("UPDATE groups SET icon = 'green', tag = 'rose' WHERE slug = 'hub-north'").run();
+    expect((await groups(await question("alice@x.co"))).data.groups[0].color).toBe("#e88aac");
     const apple = await new SignJWT({ apple: "a.alice" })
       .setProtectedHeader({ alg: "ES256", kid: "hub-test" })
       .setIssuer(HUB)

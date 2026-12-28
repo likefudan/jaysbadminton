@@ -138,7 +138,7 @@ export async function deleteGroup(
   }
   // Everyone's place in it, so that who is in no other group is forgotten here; then the group itself,
   // which takes its chats, notes and waiting names along. What stays holds its 群号 and number.
-  await noteMembers(db, g.id, { name: g.name, theme: g.theme, members: [] });
+  await noteMembers(db, g.id, { name: g.name, theme: g.theme, tag: g.tag, members: [] });
   await db.batch([
     db
       .prepare("INSERT OR REPLACE INTO deleted_groups (slug, number, deleted_at) VALUES (?, ?, ?)")

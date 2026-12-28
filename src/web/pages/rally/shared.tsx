@@ -72,7 +72,7 @@ export function SharedEvent(props: { token: string }) {
   const card = (
     <div class="card rl-shared">
       <div class="rs-row rl-invited">
-        <span class="rs-face" style={`--g:${ev.color}`}>
+        <span class="rs-face g-face" style={`--g:${ev.color}`}>
           {[...ev.group][0]}
         </span>
         <span class="rs-x">

@@ -48,9 +48,9 @@
   opacity: 0.9;
 }
 /* Whose event a card is, under one's own look (groupMark.tsx): an edge of the group's colour (--g, set
-   on the card) down its left side, and the group's name in a tag of that colour. On a card filled with
-   the look's colour the edge has a white line and the tag a white rim, so a group whose colour is near
-   the look's still shows. */
+   on the card) down its left side, and the group's name in a tag of that colour. The tag colours are a
+   light set of their own (shared/groupTags.ts), lighter than any look's colour, so the mark is drawn the
+   same on a filled card and on a plain one: the colour itself, the name in a dark shade of it. */
 .g-edge {
   position: absolute;
   z-index: 1;
@@ -60,46 +60,20 @@
   width: 7px;
   background: var(--g, transparent);
 }
-.sp-poster .g-edge,
-.tone-hero .g-edge {
-  box-shadow: 2px 0 0 #ffffff;
-}
 .g-tag {
   display: inline-block;
   max-width: 100%;
   overflow: hidden;
   padding: 0 7px;
-  border: 1.5px solid transparent;
   border-radius: calc(var(--r-s) / 2);
-  background: color-mix(in srgb, var(--g, var(--muted)) 22%, var(--surface));
-  color: color-mix(in srgb, var(--g, var(--muted)) 62%, var(--text));
+  background: var(--g, var(--fill));
+  color: color-mix(in srgb, var(--g, var(--text)) 33%, #000000);
   font-size: var(--fs-label);
   font-weight: 700;
   line-height: 1.45;
   text-overflow: ellipsis;
   vertical-align: bottom;
   white-space: nowrap;
-}
-.sp-poster .g-tag,
-.tone-hero .g-tag {
-  border-color: #ffffff;
-  background: var(--g, transparent);
-  color: #ffffff;
-}
-/* The group's colour is the look's own (g-same, groupMark.tsx): on a filled card both turn white, the
-   name in dark letters; beside the date block of a low card the edge is set off by a line. */
-.sp-poster.g-same .g-edge,
-.tone-hero .g-same .g-edge {
-  background: #ffffff;
-  box-shadow: none;
-}
-.sp-poster.g-same .g-tag,
-.tone-hero .g-same .g-tag {
-  background: #ffffff;
-  color: color-mix(in srgb, var(--g) 45%, #000000);
-}
-.ec-cal.g-same .g-edge {
-  box-shadow: 2px 0 0 var(--surface);
 }
 .sp .ev-head:has(.g-edge) {
   padding-left: 27px;

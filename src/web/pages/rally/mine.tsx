@@ -150,7 +150,7 @@ export function MyGroups(props: {
             const role = ROLES[g.member.role];
             const inside = (
               <>
-                <span class="rs-face" style={`--g:${colourOf(g)}`}>
+                <span class="rs-face g-face" style={`--g:${colourOf(g)}`}>
                   {initial(named(g.name))}
                 </span>
                 <span class="rs-x">

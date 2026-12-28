@@ -34,7 +34,7 @@ import { AccountList, AppSettingsList, Heatmap, MeCard, activityCounts } from ".
 import { AvatarForm } from "../Avatar";
 import { byArrival, RosterList, stays, useRosterFold } from "../Roster";
 import { clock, StayChart, stayText } from "../Stay";
-import { GroupEdge, GroupTag, useGroupLook, useOwnMark } from "../groupMark";
+import { GroupEdge, GroupTag, groupLook, useOwnMark } from "../groupMark";
 import { useApi } from "../hooks";
 import { CardCornerIcons, GroupShareButton } from "../ShareCard";
 import { SwipeSection } from "../Swipe";
@@ -669,7 +669,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
 
   // Whose event it is, as its card in 活动 says it: the edge and the tag of the group's colour.
   const mark = useOwnMark();
-  const groupLook = useGroupLook(mark?.color);
+  const marked = groupLook(mark?.color);
   const startEditing = () => setEditing(true);
   // From the 报名 button on a new event's notification (the phone app): the form opens by itself,
   // once, on the event's own page and only for someone who could tap 报名 here.
@@ -686,7 +686,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
   }, [e.id, canStart]);
   return (
     <section class={`card ev-card tone-${tone}`}>
-      <div class={`ev-head${groupLook.same}`} style={groupLook.style}>
+      <div class="ev-head" style={marked}>
         {mark && <GroupEdge />}
         <EventHero
           e={e}

@@ -485,6 +485,18 @@ pre.gmail-confirm {
     0 2px 6px rgba(0, 0, 0, 0.15);
   cursor: pointer;
 }
+/* 群的标签颜色 in a group's 设置: the tag as cards will show it, over the colours to pick from. */
+.tag-card .tag-sample {
+  margin: 0 0 10px;
+}
+.tag-card .g-tag {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 6px;
+  background: var(--g);
+  color: color-mix(in srgb, var(--g) 33%, #000000);
+  font-weight: 700;
+}
 .swatch.on {
   outline: 2px solid var(--accent);
   outline-offset: 3px;

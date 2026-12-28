@@ -1,3 +1,4 @@
+import { siteTheme } from "../src/worker/site";
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error a plain script, without types
@@ -226,6 +227,11 @@ describe("the website of all groups", () => {
     // What it shares from there names the address it has now (Ke Li 2026-12-24).
     expect(info).toMatchObject({ title: "南湾", icon: "blue", address: `${ORIGIN}/g/sbbc` });
     expect(info.groups).toBeUndefined();
+    // Who never picked a look has the app's; at the two real old addresses, the colour known there.
+    expect(info.theme).toBe("court-night");
+    const lookAt = (oldHost: string) => siteTheme({ ...group, GROUP: { ...group.GROUP!, oldHost } });
+    expect(await lookAt("jaysbadminton.llmat.dev")).toBe("court-coral");
+    expect(await lookAt("sbbc.llmat.dev")).toBe("court-violet");
     const who = async (cookie: string) =>
       ((await (await at("/api/auth/session", { Cookie: `jb_member=${cookie}` })).json()) as { signedIn: boolean })
         .signedIn;

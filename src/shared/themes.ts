@@ -99,7 +99,8 @@ export const ICON_COLORS: Record<string, string> = { blue: "#3d7bd9", green: "#3
 
 /**
  * Colours of the share images, by accent. 活动/网站 cards follow the Owner's default look so the
- * group's images all match; the personal 年度回顾 image follows the member's own look (Ke Li 2026-11-11).
+ * images all match (a group of the website of all groups has its tag colour instead, groupTags.ts);
+ * the personal 年度回顾 image follows the member's own look (Ke Li 2026-11-11).
  * `from`/`to` is the background, dark enough at the bottom for white words; `link` is the address
  * under the QR code; `ink` shades the QR code from its centre outward, all dark enough on white
  * for phone cameras.
@@ -109,6 +110,8 @@ export interface ShareColours {
   to: string;
   link: string;
   ink: readonly [string, string, string];
+  /** The words over the background; white where none is given. */
+  text?: string;
 }
 export const SHARE_COLOURS: Record<string, ShareColours> = {
   night: { from: "#2c303a", to: "#0b0c10", link: "#23262e", ink: ["#0b0c10", "#23262e", "#3a3f4b"] },

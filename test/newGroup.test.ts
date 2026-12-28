@@ -5,7 +5,9 @@ import type { Env } from "../src/worker/env";
 import { objectEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
-import { DEFAULT_THEME, themeById } from "../src/shared/themes";
+import { GROUP_TAGS, groupTagOf, tagInTurn, tagShareColours } from "../src/shared/groupTags";
+import { setSetting } from "../src/worker/db";
+import { noteGroup } from "../src/worker/newGroup";
 import { newGroupSettings } from "../src/worker/siteSettings";
 import { pinGiven } from "./helpers";
 
@@ -215,25 +217,46 @@ describe("making a group", () => {
     expect((await boss("/api/groups/avatar", { image })).status).toBe(409);
   });
 
-  it("gives a group the colour its Owner set, the same for everyone; nobody picks one of their own (Ke Li 2026-12-28)", async () => {
+  it("gives a group's mark the tag colour its Owner picked, else the one in turn, the same for everyone (Ke Li 2026-12-28)", async () => {
     const seen = async (who: typeof lily) => [
       (await who("/api/groups/home")).data.groups[0].color,
       (await who("/api/groups")).data.groups[0].color,
       (await who("/api/groups/color?group=sv-weekend")).data.color,
     ];
-    // A group nobody set a look for: 夜场's charcoal, in the list, on the cards and on an event's page.
-    const night = themeById(DEFAULT_THEME).swatch[0];
-    expect(await seen(lily)).toEqual([night, night, night]);
-    // The Owner's 默认外观 is the group's colour, for its Owner and for a member alike.
+    const hex = (id: string) => GROUP_TAGS.find((c) => c.id === id)!.hex;
+    // A group nobody picked for: the tag colour its number gives it, whatever its look.
+    const group = (await groupBySlug(db, "sv-weekend"))!;
+    const turn = hex(tagInTurn(group.number));
+    expect(await seen(lily)).toEqual([turn, turn, turn]);
     await db.prepare("UPDATE groups SET theme = 'court-green' WHERE slug = 'sv-weekend'").run();
-    const green = themeById("court-green").swatch[0];
-    expect(await seen(lily)).toEqual([green, green, green]);
-    expect(await seen(kevin)).toEqual([green, green, green]);
+    expect(await seen(lily)).toEqual([turn, turn, turn]);
+    // What its Owner picks in the group's 设置 reaches the directory with the group's name and look.
+    const g = (await objectEnv(site, group.id))!;
+    const other = GROUP_TAGS.find((c) => c.hex !== turn)!;
+    await setSetting(g.DB, "group_tag", other.id).run();
+    await noteGroup(site, g);
+    expect(await seen(lily)).toEqual([other.hex, other.hex, other.hex]);
+    // The group's pages are told it too, for the share pictures. The look and the tab bar's glass are
+    // not the group's any more: whoever never picked has the app's, whatever its 设置 once held.
+    await setSetting(g.DB, "theme", "court-green").run();
+    await setSetting(g.DB, "tab_glass", "3").run();
+    expect((await lily("/g/sv-weekend/api/public/site")).data).toMatchObject({
+      tag: other.hex,
+      theme: "court-night",
+      glass: 1,
+    });
+    expect(await seen(kevin)).toEqual([other.hex, other.hex, other.hex]);
     expect((await lily("/api/groups/color?group=sv-weekend")).data.name).toBeTruthy();
-    // Not of a group one is not in; and there is no picking a colour of one's own any more.
+    // Not of a group one is not in; and nobody picks a colour of their own for a group.
     expect((await boss("/api/groups/color?group=sv-weekend")).status).toBe(404);
     expect((await lily("/api/groups/color", { slug: "sv-weekend", color: "teal" })).status).toBe(404);
-    expect(await seen(lily)).toEqual([green, green, green]);
+    // In turn by number, round again past the last; what is not a tag colour counts as not picked.
+    expect(tagInTurn(GROUP_TAGS.length)).toBe(tagInTurn(0));
+    expect(new Set(GROUP_TAGS.map((_, n) => tagInTurn(n))).size).toBe(GROUP_TAGS.length);
+    expect(groupTagOf({ tag: "#000000", number: 0 })).toBe(hex(tagInTurn(0)));
+    // Its share pictures: the tag colour as ground, the words and the QR code in its dark shade.
+    expect(tagShareColours("#a9d8f5")).toMatchObject({ from: "#a9d8f5", text: "#2c3840", link: "#2c3840" });
+    expect(tagShareColours("court-night")).toBeUndefined();
   });
 
   it("keeps the account's 外观, the newest pick of any phone", async () => {
@@ -248,6 +271,10 @@ describe("making a group", () => {
     expect(later.at).toBeLessThanOrEqual(Date.now());
     expect((await lily("/api/groups/look")).data.look).toEqual(later);
     expect((await lily("/api/groups/look", { theme: "pink", mode: "dark" })).status).toBe(400);
+    // 导航栏透明度 is part of it; what is no such choice is none picked.
+    const glass = (await lily("/api/groups/look", { theme: null, mode: "auto", glass: 3 })).data.look;
+    expect(glass).toMatchObject({ glass: 3 });
+    expect((await lily("/api/groups/look", { theme: null, mode: "auto", glass: 9 })).data.look.glass).toBeUndefined();
     // Each account its own.
     expect((await kevin("/api/groups/look")).data).toEqual({ look: null });
   });

@@ -1,5 +1,7 @@
 import { besideHub, groupPath } from "../groupEnv";
 import { type Context, Hono } from "hono";
+import { groupTagOf, isGroupTag } from "../../shared/groupTags";
+import { getSettings } from "../db";
 import { calendarEntry, icsFile } from "../../shared/calendar";
 import type { EventSummary, HomeResponse, PublicEvent } from "../../shared/types";
 import { summaries, type EventRow } from "../events";
@@ -18,17 +20,23 @@ export const publicRoutes = new Hono<{ Bindings: Env }>();
 
 /** The site's name, theme and the like: /api/public/site, and written into every page (boot.ts). */
 export async function siteInfo(env: Env) {
-  const [{ names, title }, theme, glass, autoJoin] = await Promise.all([
+  const [{ names, title }, theme, glass, autoJoin, picked] = await Promise.all([
     appNames(env),
     siteTheme(env),
     siteGlass(env),
     autoJoinEnabled(env),
+    env.GROUP?.number != null ? getSettings(env.DB, ["group_tag"]) : undefined,
   ]);
   return {
     title,
     // 桌面图标名称 as set, by language: the page picks the visitor's (iPhone offers it when adding).
     appNames: names,
     theme,
+    // The group's tag colour (shared/groupTags.ts): what it shares is drawn in it.
+    ...(picked &&
+      env.GROUP?.number != null && {
+        tag: groupTagOf({ tag: isGroupTag(picked.group_tag) ? picked.group_tag : null, number: env.GROUP.number }),
+      }),
     // How see-through the app's bottom tabs are, 1 (clearest) to 4 (frosted).
     glass,
     staging: isStaging(env),
