@@ -24,19 +24,9 @@ export function RosterList(props: {
   const timed = props.roster.some((r) => r.arrive);
   const list = byArrival(props.roster, props.start);
   const absent = list.filter((r) => r.absent).length;
-  const [remembered, setRemembered] = useState(() => readOpen().includes(props.eventId));
-  const open = props.open && remembered;
+  const [open, onToggle] = useRosterFold(props.eventId, props.open);
   return (
-    <details
-      class="roster-fold"
-      open={open}
-      onToggle={(ev) => {
-        const now = (ev.currentTarget as HTMLDetailsElement).open;
-        if (!props.open || now === open) return; // a past event, or the render that set it
-        writeOpen(props.eventId, now);
-        setRemembered(now);
-      }}
-    >
+    <details class="roster-fold" open={open} onToggle={onToggle}>
       <summary>
         {absent > 0
           ? t("名单（{n} 人，{absent} 人未到）", { n: list.length, absent })
@@ -58,6 +48,24 @@ export function RosterList(props: {
       </ul>
     </details>
   );
+}
+
+/**
+ * Whether an event's list is open, and what its <details> does on a tap. Folded by default; while
+ * `allow` (the event is upcoming) the choice is kept on this device for that event alone.
+ */
+export function useRosterFold(eventId: string, allow: boolean): [boolean, (ev: Event) => void] {
+  const [remembered, setRemembered] = useState(() => readOpen().includes(eventId));
+  const open = allow && remembered;
+  return [
+    open,
+    (ev) => {
+      const now = (ev.currentTarget as HTMLDetailsElement).open;
+      if (!allow || now === open) return; // a past event, or the render that set it
+      writeOpen(eventId, now);
+      setRemembered(now);
+    },
+  ];
 }
 
 const key = (start: string, r: MyRosterEntry) => (r.arrive ? offsetOf(start, r.arrive) : Number.POSITIVE_INFINITY);
