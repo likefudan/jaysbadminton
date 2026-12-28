@@ -1962,7 +1962,13 @@ test("排行榜 is a tab of Rally's own: one's groups in a menu over the board, 
   await expect(page.getByRole("link", { name: "我的上榜设置 ›" })).toHaveAttribute("href", "/g/jay/me/profile?boards");
   // Another group from the menu: its board, and the page opens on it the next time.
   await pick.click();
-  await page.getByRole("menuitemradio", { name: "Coco 羽毛球" }).click();
+  // Each group by a small dot of its tag colour, as in the button, and its name alone: no first
+  // character in a circle (Ke Li 2026-12-28).
+  const coco = page.getByRole("menuitemradio", { name: "Coco 羽毛球" });
+  await expect(coco).toHaveText("Coco 羽毛球");
+  await expect(coco.locator(".rb-dot")).toHaveCSS("background-color", "rgb(138, 99, 210)");
+  await expect(coco.locator(".rb-dot")).toHaveCSS("width", "12px");
+  await coco.click();
   await expect(pick).toHaveText("Coco 羽毛球");
   await expect(page.locator(".sp-first")).toContainText("Coco");
   await page.reload();

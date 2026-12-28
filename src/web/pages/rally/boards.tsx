@@ -6,7 +6,7 @@ import { t } from "../../lang";
 import { sportUi } from "../../sport";
 import { Nothing, Screen, type TabsAt, Wait } from "../RallyLook";
 import { Race } from "../SportBoards";
-import { type HomeGroup, type HomeMe, More, Partial, at, colourOf, initial, named, useGroups } from "./common";
+import { type HomeGroup, type HomeMe, More, Partial, at, colourOf, named, useGroups } from "./common";
 import { lately } from "./sport";
 
 /**
@@ -173,7 +173,7 @@ export function Picker(props: {
                 props.pick(null);
               }}
             >
-              <span class="group-menu-face plain">∑</span>
+              <i class="rb-dot plain" aria-hidden="true" />
               <span class="group-menu-what">
                 <strong>{t("全部群")}</strong>
               </span>
@@ -194,9 +194,7 @@ export function Picker(props: {
                   props.pick(g);
                 }}
               >
-                <span class="group-menu-face" style={{ background: colourOf(g) }}>
-                  {initial(g.name)}
-                </span>
+                <i class="rb-dot" aria-hidden="true" style={{ background: colourOf(g) }} />
                 <span class="group-menu-what">
                   <strong>{named(g.name)}</strong>
                 </span>

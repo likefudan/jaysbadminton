@@ -1144,6 +1144,21 @@ button.rs-row {
   text-align: left;
   cursor: pointer;
 }
+/* Each group by a dot of its tag colour, as in the pill above (Ke Li 2026-12-28: no first character in a
+   circle); 全部群 by an empty one. */
+.rb-pick .group-menu-row {
+  min-height: 44px;
+}
+.rb-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px;
+  border-radius: 50%;
+}
+.rb-dot.plain {
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
 .rb-pick .group-menu-row.on {
   background: var(--acc-soft);
 }
