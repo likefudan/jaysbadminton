@@ -1,6 +1,6 @@
 import { DEFAULT_LIKE_HOURS, DEFAULT_LIKE_PCT, LIKE_HOURS_MAX, likeCap } from "../shared/rules";
 import type { EventLikes, LikeSummary } from "../shared/types";
-import { avatarUrl } from "./avatars";
+import { FACE_COLUMNS, type FaceFields, avatarUrls } from "./avatars";
 import { getSettings, now } from "./db";
 import type { EventRow } from "./events";
 import type { Env } from "./env";
@@ -147,7 +147,7 @@ export async function eventLikes(env: Env, m: MemberRow, e: EventRow): Promise<E
   const cfg = await likeSettings(env);
   const [people, counts, max] = await Promise.all([
     env.DB.prepare(
-      `SELECT m.id, m.username, m.avatar, m.google_picture,
+      `SELECT m.id, m.username, ${FACE_COLUMNS("m")},
          EXISTS (SELECT 1 FROM likes l WHERE l.event_id = ?1 AND l.from_member = ?2 AND l.to_member = m.id) AS liked
        FROM members m LEFT JOIN registrations r ON r.event_id = ?1 AND r.member_id = m.id AND r.friend_index = 0
        WHERE m.id != ?2 AND ((r.id IS NOT NULL AND ${PLAYED("r", "m")})
@@ -155,18 +155,19 @@ export async function eventLikes(env: Env, m: MemberRow, e: EventRow): Promise<E
        ORDER BY r.id IS NULL OR NOT (${PLAYED("r", "m")}), r.created_at, r.id`,
     )
       .bind(e.id, m.id)
-      .all<{ id: string; username: string; avatar: string | null; google_picture: string | null; liked: number }>(),
+      .all<FaceFields & { id: string; username: string; liked: number }>(),
     likeCounts(env, m.id, [e.id]),
     likeMax(env, e.id, cfg.pct),
   ]);
   const c = counts.get(e.id);
+  const faces = await avatarUrls(env, people.results);
   return {
     open: likeOpen(e, cfg.hours),
     hours: cfg.hours,
     max,
     given: c?.given ?? 0,
     received: c?.received ?? 0,
-    people: people.results.map((p) => ({ id: p.id, name: p.username, avatar: avatarUrl(p), liked: p.liked === 1 })),
+    people: people.results.map((p, i) => ({ id: p.id, name: p.username, avatar: faces[i]!, liked: p.liked === 1 })),
   };
 }
 

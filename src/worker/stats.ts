@@ -12,7 +12,7 @@ import {
   type YearReview,
 } from "../shared/types";
 import { MILESTONES, type MilestoneKey, tierOf } from "../shared/milestones";
-import { avatarsById, avatarUrl } from "./avatars";
+import { FACE_COLUMNS, type FaceFields, avatarsById, avatarUrls } from "./avatars";
 import { getSettings } from "./db";
 import { COUNTED_LIKE } from "./likes";
 import type { Env } from "./env";
@@ -517,7 +517,7 @@ export async function yearReview(env: Env, memberId: string, asked?: number): Pr
   const venue = ranked[0];
 
   const { results: buddies } = await env.DB.prepare(
-    `SELECT m.username AS name, COUNT(*) AS count, m.avatar, m.google_picture
+    `SELECT m.username AS name, COUNT(*) AS count, ${FACE_COLUMNS("m")}
      FROM registrations r JOIN events e ON e.id = r.event_id
      JOIN registrations o ON o.event_id = r.event_id AND o.friend_index = 0 AND o.attended = 1 AND o.member_id != r.member_id
      JOIN members m ON m.id = o.member_id
@@ -525,7 +525,8 @@ export async function yearReview(env: Env, memberId: string, asked?: number): Pr
      GROUP BY o.member_id ORDER BY count DESC, m.username LIMIT 3`,
   )
     .bind(memberId, `${year}-%`)
-    .all<{ name: string; count: number; avatar: string | null; google_picture: string | null }>();
+    .all<FaceFields & { name: string; count: number }>();
+  const buddyFaces = await avatarUrls(env, buddies);
 
   const hours = (rows: Mine[]) => toHours(rows.reduce((t, r) => t + stayMinutes(r, tz), 0));
   const yearKcal = kcalRows.filter((r) => inYear(r.date));
@@ -555,7 +556,7 @@ export async function yearReview(env: Env, memberId: string, asked?: number): Pr
     queue: dates(queue!).filter(inYear).length,
     venue: venue ? { name: venue[0], count: venue[1] } : null,
     venues: ranked.slice(0, 8).map(([name, count]) => ({ name, count })),
-    buddies: buddies.map((b) => ({ name: b.name, count: b.count, avatar: avatarUrl(b) })),
+    buddies: buddies.map((b, i) => ({ name: b.name, count: b.count, avatar: buddyFaces[i]! })),
     milestones: MILESTONES.map(({ key, tiers }) => ({ key, value: totals[key], tier: tierOf(tiers, totals[key]) })),
   };
 }

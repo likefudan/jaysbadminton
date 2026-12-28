@@ -1,4 +1,4 @@
-import { accountAvatar, everywhere, membersOf } from "../accountAvatar";
+import { accountAvatar, everywhere, keepAccountPicture, keepOnAccount, membersOf } from "../accountAvatar";
 import { keepGooglePicture } from "../avatars";
 import { deleteAccount, GroupRefuses } from "../accountDelete";
 import { errorText, requestLang } from "../errorText";
@@ -529,25 +529,37 @@ groupRoutes.post("/push/test", async (c) => {
 const mineThere = async (c: C) => {
   const { account, known } = await who(c);
   const all = await membersOf(c.env, account.id, known);
-  // The Google picture of this sign-in, to every group that lacks it (avatars.ts keepGooglePicture).
+  // The Google picture of this sign-in: to the account, and to every group that lacks it
+  // (avatars.ts keepGooglePicture).
   const session = await googleSession(c);
-  if (!session?.picture) return all;
-  return Promise.all(all.map(async (t) => ({ ...t, member: await keepGooglePicture(t.env, t.member, session) })));
+  if (!session?.picture || known.apple) return { account, all };
+  await keepAccountPicture(c.env, account.id, session.picture);
+  return {
+    account,
+    all: await Promise.all(all.map(async (t) => ({ ...t, member: await keepGooglePicture(t.env, t.member, session) }))),
+  };
 };
-groupRoutes.get("/avatar", async (c) =>
-  c.json(await accountAvatar(await mineThere(c)), 200, { "Cache-Control": "no-store" }),
-);
+const myAvatar = async (c: C) => {
+  const { account, all } = await mineThere(c);
+  return accountAvatar(c.env, account.id, all);
+};
+groupRoutes.get("/avatar", async (c) => c.json(await myAvatar(c), 200, { "Cache-Control": "no-store" }));
 groupRoutes.post("/avatar", async (c) => {
-  const all = await mineThere(c);
+  const { account, all } = await mineThere(c);
   if (!all.length) throw new HttpError(409, "no_group", "加入一个群以后才能设置头像");
-  await everywhere.upload(all, (await readJson(c.req.raw)).image);
-  return c.json(await accountAvatar(await mineThere(c)));
+  const { image } = await readJson(c.req.raw);
+  // The account's first, then each group's copy as before.
+  await keepOnAccount(c.env, account.id, { image });
+  await everywhere.upload(all, image);
+  return c.json(await myAvatar(c));
 });
 groupRoutes.post("/avatar/mode", async (c) => {
-  const all = await mineThere(c);
+  const { account, all } = await mineThere(c);
   if (!all.length) throw new HttpError(409, "no_group", "加入一个群以后才能设置头像");
-  await everywhere.mode(all, (await readJson(c.req.raw)).mode);
-  return c.json(await accountAvatar(await mineThere(c)));
+  const { mode } = await readJson(c.req.raw);
+  await keepOnAccount(c.env, account.id, { mode });
+  await everywhere.mode(all, mode);
+  return c.json(await myAvatar(c));
 });
 
 /**

@@ -1,4 +1,5 @@
 import type { AvatarMode } from "../shared/types";
+import { APPLE_PREFIX } from "./appleTokens";
 import { now } from "./db";
 import type { Env } from "./env";
 import { badRequest, jpegBytes } from "./http";
@@ -29,12 +30,61 @@ export function avatarMode(m: AvatarFields): AvatarMode {
   return m.avatar === "none" ? "none" : m.avatar ? "own" : "google";
 }
 
-/** Every active member's avatar URL by member id, for lists of names (排行榜). */
+/** What a list of people reads beside each name to show their 头像: `FACE_COLUMNS("m")` in its SELECT. */
+export type FaceFields = AvatarFields & { google_sub: string | null; apple_sub?: string | null };
+export const FACE_COLUMNS = (m: string) => `${m}.avatar, ${m}.google_picture, ${m}.google_sub, ${m}.apple_sub`;
+
+/** The account a member is, as the website knows accounts: the way in it was made with. */
+export const accountKey = (m: Pick<FaceFields, "google_sub" | "apple_sub">): AccountKey | null =>
+  m.google_sub && !m.google_sub.startsWith(APPLE_PREFIX)
+    ? { provider: "google", sub: m.google_sub }
+    : m.apple_sub
+      ? { provider: "apple", sub: m.apple_sub }
+      : null;
+export type AccountKey = { provider: "google" | "apple"; sub: string };
+/** What an account keeps of its 头像 (accountAvatar.ts); `settled` false until it has one of its own. */
+export type AccountFace = { avatar: string | null; settled: boolean; googlePicture: string | null };
+
+/** One member's 头像 with what their account keeps, if anything. */
+export function faceUrl(m: AvatarFields, account: AccountFace | null | undefined): string | null {
+  // The account's own word, once it has one: a photo, none, or the Google picture.
+  if (account?.settled)
+    return account.avatar === "none"
+      ? null
+      : account.avatar
+        ? `/api/public/avatars/${account.avatar}`
+        : (account.googlePicture ?? m.google_picture);
+  // Until then what this group has, as before; only a Google picture it never heard of is filled in.
+  return avatarUrl(m) ?? (m.avatar ? null : (account?.googlePicture ?? null));
+}
+
+/**
+ * The 头像 of each of these people, in their order. 头像 is the account's (Ke Li 2026-12-28): where the
+ * group is on the website of all groups and the member has an account there, the account's holds, and
+ * the group's own copy only until the account has settled one. Elsewhere it is the group's, as before.
+ * One question to the website for the whole list.
+ */
+export async function avatarUrls(env: Env, rows: FaceFields[]): Promise<(string | null)[]> {
+  const keys = rows.map(accountKey);
+  const asked = keys.filter((k): k is AccountKey => !!k);
+  let faces: (AccountFace | null)[] = [];
+  if (env.ACCOUNT_AVATAR && asked.length)
+    faces = await env.ACCOUNT_AVATAR.faces(asked).catch((err) => {
+      console.error("account avatars not read:", err);
+      return [];
+    });
+  let next = 0;
+  return rows.map((m, i) => faceUrl(m, keys[i] ? faces[next++] : null));
+}
+export const avatarOf = async (env: Env, m: FaceFields) => (await avatarUrls(env, [m]))[0]!;
+
+/** Every active member's avatar URL by member id, for lists of names (排行榜, 谁会来). */
 export async function avatarsById(env: Env): Promise<Map<string, string | null>> {
   const { results } = await env.DB.prepare(
-    "SELECT id, avatar, google_picture FROM members WHERE status = 'active'",
-  ).all<AvatarFields & { id: string }>();
-  return new Map(results.map((m) => [m.id, avatarUrl(m)]));
+    `SELECT m.id, ${FACE_COLUMNS("m")} FROM members m WHERE m.status = 'active'`,
+  ).all<FaceFields & { id: string }>();
+  const urls = await avatarUrls(env, results);
+  return new Map(results.map((m, i) => [m.id, urls[i]!]));
 }
 
 /** A new photo replaces the old one (whose URL stops working). */

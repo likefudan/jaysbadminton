@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TZ, toLocal } from "../src/shared/time";
+import { faceUrl } from "../src/worker/avatars";
 import { Client, approveMember, createTestEvent, googleJoin, request, setUpAdmin } from "./helpers";
 
 const anon = new Client();
@@ -11,6 +12,27 @@ const JPEG = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4));
 
 const me = async (base: string) => (await anon.call(`${base}/me`)).data;
 const post = (base: string, path: string, body: unknown) => anon.call(`${base}${path}`, body).then((r) => r.status);
+
+describe("whose 头像 a list shows, where the account keeps one", () => {
+  const PIC2 = "https://lh3.googleusercontent.com/a/other=s96-c";
+  const m = (avatar: string | null, google_picture: string | null) => ({ avatar, google_picture });
+  it("is the account's own word once it has one", () => {
+    const own = { avatar: "acc", settled: true, googlePicture: PIC2 };
+    expect(faceUrl(m("grp", GOOGLE_PIC), own)).toBe("/api/public/avatars/acc");
+    expect(faceUrl(m("grp", GOOGLE_PIC), { ...own, avatar: "none" })).toBeNull();
+    expect(faceUrl(m("grp", GOOGLE_PIC), { ...own, avatar: null })).toBe(PIC2);
+    expect(faceUrl(m("none", GOOGLE_PIC), { ...own, avatar: null, googlePicture: null })).toBe(GOOGLE_PIC);
+  });
+  it("is the group's until then, with only a missing Google picture filled in", () => {
+    const not = { avatar: null, settled: false, googlePicture: PIC2 };
+    expect(faceUrl(m("grp", null), not)).toBe("/api/public/avatars/grp");
+    expect(faceUrl(m("none", null), not)).toBeNull();
+    expect(faceUrl(m(null, GOOGLE_PIC), not)).toBe(GOOGLE_PIC);
+    expect(faceUrl(m(null, null), not)).toBe(PIC2);
+    expect(faceUrl(m("grp", null), null)).toBe("/api/public/avatars/grp");
+    expect(faceUrl(m(null, null), undefined)).toBeNull();
+  });
+});
 
 describe("头像", () => {
   it("starts empty without Google, takes a photo, serves it, and goes back to none", async () => {
