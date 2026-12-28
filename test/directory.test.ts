@@ -76,7 +76,7 @@ describe("the directory of all groups", () => {
     const g = await createGroup(db, a.id, GROUP);
     expect(await groupBySlug(db, "sv-weekend")).toEqual(g);
     expect(await groupsOf(db, a.id)).toEqual([
-      { ...g, role: "owner", pending: 0, has_left: 0, picked: null, mine: "#d38a6c" },
+      { ...g, role: "owner", pending: 0, has_left: 0 },
     ]);
     await expect(createGroup(db, a.id, { ...GROUP, slug: "second" })).rejects.toThrow("要先申请并通过审核");
     expect(await groupBySlug(db, "second")).toBeNull();
