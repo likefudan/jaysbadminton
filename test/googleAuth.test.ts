@@ -132,6 +132,10 @@ describe("Google authorization flow", () => {
   });
   it.each([
     ["/groups/apply", "/groups?error=cancelled"],
+    // 加群 and an event's share link have the button themselves: back there, not to a /login that is not this site's.
+    ["/groups/join", "/groups/join?error=cancelled"],
+    ["/e/K7MP4XQ9AB2C", "/e/K7MP4XQ9AB2C?error=cancelled"],
+    ["/e/26-1228", "/login?error=cancelled"],
     ["/g/sv-weekend/me", "/g/sv-weekend/login?error=cancelled"],
     ["/me/profile", "/login?error=cancelled"],
   ])("says that signing in for %s failed where it began", async (next, back) => {

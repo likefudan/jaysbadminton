@@ -16,6 +16,7 @@ import { randomToken, sha256, timingSafeEqual } from "./lib/crypto";
 import { emailTaken, memberByToken, type MemberRow } from "./members";
 import { HttpError, readJson, str } from "./http";
 import { memberRole, organizersEnabled } from "./organizers";
+import { typedShare } from "../shared/invite";
 
 type Ctx = Context<{ Bindings: Env }>;
 export const MEMBER_COOKIE = "jb_member";
@@ -280,8 +281,14 @@ export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
   };
 }
 googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));
-/** Where a sign-in that failed says so: the group it was for, 我的群, or the site's own sign-in page. */
+/**
+ * Where a sign-in that failed says so: the group it was for, 我的群, or the site's own sign-in page. One
+ * begun on an event's share link or on 加群 comes back there, where the same button is: the website of
+ * all groups has no /login of its own (that address is the 总入口's).
+ */
 const signInPage = (next: string | null, error: string) => {
+  if (next === "/groups/join" || (next?.startsWith("/e/") && typedShare(next.slice(3))))
+    return `${next}?error=${error}`;
   const at = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(next ?? "")?.[0];
   return `${/^\/groups(\/|$)/.test(next ?? "") ? "/groups" : `${at ?? ""}/login`}?error=${error}`;
 };

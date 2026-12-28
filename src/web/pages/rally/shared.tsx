@@ -5,6 +5,7 @@ import { AppAccountSignIn } from "../../AppShell";
 import { useAction } from "../../components";
 import { fmtDate, t } from "../../lang";
 import { capApp, enterAppGroup } from "../../native";
+import { signInError } from "../Account";
 import { Oops, Screen } from "../RallyLook";
 
 /** What an event's share link shows (/api/groups/shared/<token>): that event, and nothing else of its group. */
@@ -133,9 +134,12 @@ export function SharedEvent(props: { token: string }) {
           {capApp() ? (
             <AppAccountSignIn />
           ) : (
-            <a class="button block" href={`/api/auth/google?next=/e/${props.token}`} rel="external">
-              {t("用 Google 登录")}
-            </a>
+            <>
+              <Oops error={signInError()} />
+              <a class="button block" href={`/api/auth/google?next=/e/${props.token}`} rel="external">
+                {t("用 Google 登录")}
+              </a>
+            </>
           )}
         </div>
       </Screen>

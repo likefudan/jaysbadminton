@@ -12,6 +12,20 @@ const application = {
   appliedAt: "2026-12-23T01:00:00Z",
   used: false,
 };
+/**
+ * Taps 用 Google 登录 and comes back: the browser must ask the server for it. The router once took the
+ * link for a page of its own, on pages opened at /e/… or /j/…, and showed 「页面不存在」 (Ke Li 2026-12-28).
+ */
+async function signInLeavesFor(page: Page, next: string) {
+  await page.route(/\/api\/auth\/google\?/, (r) =>
+    r.fulfill({ contentType: "text/html", body: "<title>Google</title><p>choose an account</p>" }),
+  );
+  const here = page.url();
+  await page.getByRole("link", { name: "用 Google 登录" }).click();
+  await expect(page.getByText("choose an account")).toBeVisible();
+  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(`/api/auth/google?next=${next}`);
+  await page.goto(here);
+}
 async function serve(page: Page, role: string | null, rally = false) {
   const state = {
     application: null as (typeof application & Record<string, unknown>) | null,
@@ -701,6 +715,8 @@ test("a join address keeps its code while they sign in, and a group without revi
   await expect(page.getByRole("heading", { name: "有人邀请你加入一个群" })).toBeVisible();
   await expect(page.getByText("SV 周末")).toHaveCount(0);
   expect(state.opened).toEqual([]);
+  await signInLeavesFor(page, "/groups/join");
+  await expect(page.getByRole("heading", { name: "有人邀请你加入一个群" })).toBeVisible();
   // Signed in, on the same tab: the code is still there and opens its group by itself.
   await page.unroute("**/api/auth/session");
   await page.unroute("**/api/groups");
@@ -2350,10 +2366,11 @@ test("an event's share link shows that event alone, and 报名 joins the group a
   await expect(page.getByText("19:00–21:00")).toBeVisible();
   await expect(page.getByText("Bay Badminton")).toBeVisible();
   await expect(page.getByText(/已报名 7 人/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveAttribute(
-    "href",
-    `/api/auth/google?next=/e/${TOKEN}`,
-  );
+  await signInLeavesFor(page, `/e/${TOKEN}`);
+  // A sign-in that failed comes back here and says so, with the button again.
+  await page.goto(`/e/${TOKEN}?error=cancelled`);
+  await expect(page.getByText("你取消了 Google 登录，可以再试一次。")).toBeVisible();
+  await expect(page.getByRole("link", { name: "用 Google 登录" })).toBeVisible();
   // Signed in and new to the group: the two names, then waiting with the event asked for.
   shared.signedIn = true;
   await page.reload();
@@ -2373,6 +2390,29 @@ test("an event's share link shows that event alone, and 报名 joins the group a
   await page.goto("/e/AAAAAAAAAAAA");
   await expect(page.getByRole("heading", { name: "这个链接已经失效" })).toBeVisible();
 });
+/** Signed out, a page under another has its name and 登录 / 注册 in one bar: in English on a phone they ran into each other. */
+for (const width of [390, 320])
+  test(`a signed-out page's name stays clear of Sign in / Register at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.addInitScript(() => {
+      localStorage.setItem("ui-sport", "1");
+      localStorage.setItem("lang", "en");
+    });
+    await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
+    await page.goto("/no-such-page");
+    const name = page.locator(".sp-top-title");
+    await expect(name).toHaveText("Page not found");
+    const pill = page.getByRole("link", { name: "Sign in / Register" });
+    const [a, b, back] = await Promise.all([
+      name.boundingBox(),
+      pill.boundingBox(),
+      page.locator(".sp-top .sp-cir").boundingBox(),
+    ]);
+    expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
+    expect(a!.x).toBeGreaterThanOrEqual(back!.x + back!.width);
+    expect(b!.x + b!.width).toBeLessThan(width);
+  });
+
 /** 退群 (Ke Li 2026-12-26): asked with what it does, done at once, and a group one left stays for what is owed there. */
 test("退群 is at the end of a group's own page; a group one left shows what is still owed there", async ({ page }) => {
   const SHOTS = process.env.LEAVE_SHOTS;

@@ -148,7 +148,8 @@ if (BASE || GROUPS_PAGES.test(location.pathname)) setTimeout(() => void syncLook
 
 function App() {
   return (
-    <LocationProvider scope={SCOPE}>
+    // The router only ever calls scope.test(href) (preact-iso's isInScope).
+    <LocationProvider scope={SCOPE as RegExp}>
       <InGroup>
         <RouterHandle />
         <Localized>

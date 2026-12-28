@@ -213,6 +213,26 @@ html.under-clock .sp-top:not(.after-banner) {
   white-space: nowrap;
   pointer-events: none;
 }
+/* Signed out the bar's end has 登录 / 注册 as well, and a name centred on the whole bar would run under it
+   (「Page not found」 on a phone): the name takes the room between the two, a little smaller and the
+   button a little tighter so that it fits, and cut short only if it still must be. */
+.sp-top:has(.sp-pill-acc) {
+  gap: 8px;
+}
+.sp-top:has(.sp-pill-acc) .sp-top-title {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-body);
+}
+.sp-top:has(.sp-pill-acc) .sp-top-title ~ .sp-gap {
+  display: none;
+}
+.sp-top .sp-top-title ~ .sp-pill-acc {
+  flex: none;
+  padding: 0 11px;
+  font-size: var(--fs-label);
+}
 .sp-head {
   margin: 4px 4px 14px;
 }
