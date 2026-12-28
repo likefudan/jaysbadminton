@@ -597,25 +597,67 @@ button.sp-row.on {
   background: var(--acc-soft);
 }
 
-/* 我的 (12/28): the year's four numbers bare on the top card, two by two with a hairline between,
-   then the venue; 退出登录 as the last row of 设置, in red. */
+/* 我的 (12/28): the year's four numbers on the top card are a court seen from above (Ke Li: 「更像一个
+   羽毛球场地」): its boundary, the doubles side lines and the back lines, the centre line between the
+   numbers and the net across the middle, one number to a service box. Above it, where the head ends,
+   a strip of net. Then the venue; 退出登录 as the last row of 设置, in red. */
 .me-nums {
+  --court: rgba(255, 255, 255, 0.7);
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  border: 2px solid var(--court);
+}
+.me-nums::before,
+.me-nums::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+/* The doubles side lines… */
+.me-nums::before {
+  top: 0;
+  bottom: 0;
+  left: 9px;
+  right: 9px;
+  border-inline: 2px solid var(--court);
+}
+/* …and the long service lines at both ends. */
+.me-nums::after {
+  left: 0;
+  right: 0;
+  top: 9px;
+  bottom: 9px;
+  border-block: 2px solid var(--court);
 }
 .me-nums > div {
   min-width: 0;
-  padding: 8px 0 9px;
+  padding: 20px 8px 18px 22px;
 }
 .me-nums > div:nth-child(odd) {
-  padding-right: 12px;
-  border-right: 1px solid rgba(255, 255, 255, 0.2);
+  border-right: 2px solid var(--court);
 }
 .me-nums > div:nth-child(even) {
-  padding-left: 16px;
+  padding-left: 14px;
 }
 .me-nums > div:nth-child(n + 3) {
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 3px solid var(--court);
+}
+.sp .me-card .year-card.me-year {
+  position: relative;
+  padding-top: 26px;
+  border-top: 3px solid #ffffff;
+}
+.sp .me-card .year-card.me-year::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 11px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.4) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.4) 0 1px, transparent 1px 6px);
+  content: "";
 }
 .me-nums b {
   display: block;
@@ -630,7 +672,7 @@ button.sp-row.on {
   opacity: 0.85;
 }
 .me-venue {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   padding: 9px 12px 10px;
   border-radius: var(--r-s);
   background: rgba(255, 255, 255, 0.14);
@@ -644,6 +686,12 @@ button.sp-row.on {
   white-space: nowrap;
 }
 .me-venue span {
+  font-size: var(--fs-label);
+  opacity: 0.85;
+}
+/* Rally's card: of how many groups the numbers are the sum. */
+.me-sum {
+  margin: 8px 2px 0;
   font-size: var(--fs-label);
   opacity: 0.85;
 }

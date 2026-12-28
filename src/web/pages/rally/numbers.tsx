@@ -27,6 +27,15 @@ export function MyYear(props: {
   const sum = (of: (y: (typeof got)[number]) => number) => got.reduce((n, y) => n + of(y), 0);
   const all = props.groups.filter((g) => !g.member.pending).length;
   const only = mine.length === 1 && all === 1 ? got[0] : undefined;
+  // 最常去的球馆 over all one's groups (Ke Li 2026-12-28): a venue two groups play at counts once, by its
+  // name without case, spaces or punctuation, as groups don't write it alike.
+  const venues = new Map<string, { name: string; count: number }>();
+  for (const v of got.flatMap((y) => y.venues)) {
+    const key = v.name.toLowerCase().replace(/[\s\p{P}]/gu, "");
+    const had = venues.get(key);
+    venues.set(key, { name: had?.name ?? v.name, count: (had?.count ?? 0) + v.count });
+  }
+  const venue = [...venues.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
   const tiles = [
     { value: String(sum((y) => y.count)), label: t("次活动") },
     { value: hoursText(sum((y) => y.hours)), label: t("小时在场上") },
@@ -59,8 +68,14 @@ export function MyYear(props: {
                 </div>
               ))}
             </div>
-            {all > 1 && any && (
+            {venue && (
               <p class="me-venue">
+                <b>{venue.name}</b>
+                <span>{t("最常去的球馆 · {n} 次", { n: venue.count })}</span>
+              </p>
+            )}
+            {all > 1 && any && (
+              <p class="me-sum">
                 <span>
                   {got.length < all
                     ? t("{n} 个群的合计，共 {all} 个群", { n: got.length, all })

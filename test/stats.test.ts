@@ -212,6 +212,7 @@ describe("年度回顾", () => {
       friends: 1,
       queue: 1,
       venue: { name: "Bay Badminton Center", count: 3 },
+      venues: [{ name: "Bay Badminton Center", count: 3 }],
       buddies: [{ name: "Bob", count: 1 }],
     });
     expect(r.milestones).toEqual([
