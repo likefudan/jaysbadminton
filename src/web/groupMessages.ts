@@ -22,10 +22,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "加入",
     en: "Join",
   },
-  复制邀请: {
-    tw: "複製邀請",
-    en: "Copy invitation",
-  },
   "对准邀请二维码或活动的二维码。": {
     tw: "對準邀請 QR Code 或活動的 QR Code。",
     en: "Point at an invitation's or an event's QR code.",
@@ -41,14 +37,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   有人邀请你加入一个群: {
     tw: "有人邀請你加入一個群",
     en: "You are invited to join a group",
-  },
-  "有效期至 {date}": {
-    tw: "有效期至 {date}",
-    en: "Valid until {date}",
-  },
-  每天自动换新码: {
-    tw: "每天自動換新碼",
-    en: "a new code every day",
   },
   "点「加群」填群友给的邀请码，或者扫邀请二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。": {
     tw: "點「加群」填群友給的邀請碼，或者掃邀請 QR Code。用這個帳號（{email}）加入以後，群和活動就會出現在這裡。",
@@ -93,14 +81,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "这个浏览器不能扫码，请直接填邀请码。": {
     tw: "這個瀏覽器不能掃碼，請直接填邀請碼。",
     en: "This browser can't scan codes. Type the invite code.",
-  },
-  "邀请你加入「{name}」": {
-    tw: "邀請你加入「{name}」",
-    en: "You are invited to join {name}",
-  },
-  邀请码: {
-    tw: "邀請碼",
-    en: "Invite code",
   },
   "邀请码传到外面去了就点这个；已经加入的人不受影响": {
     tw: "邀請碼傳到外面去了就點這個；已經加入的人不受影響",

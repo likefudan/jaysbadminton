@@ -15,6 +15,42 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "加群需要邀請碼或二維碼，請向群裡的朋友要一個。",
     en: "Joining a group takes an invite code or QR code. Ask a friend in the group for one.",
   },
+  "有效期至 {date}": {
+    tw: "有效期至 {date}",
+    en: "Valid until {date}",
+  },
+  每天自动换新码: {
+    tw: "每天自動換新碼",
+    en: "a new code every day",
+  },
+  "邀请你加入「{name}」": {
+    tw: "邀請你加入「{name}」",
+    en: "You are invited to join {name}",
+  },
+  邀请码: {
+    tw: "邀請碼",
+    en: "Invite code",
+  },
+  复制邀请: {
+    tw: "複製邀請",
+    en: "Copy invitation",
+  },
+  邀请朋友加入: {
+    tw: "邀請朋友加入",
+    en: "Invite friends",
+  },
+  "你的入群申请正在等待审核，通过后就能看到这场活动。": {
+    tw: "你的入群申請正在等待審核，通過後就能看到這場活動。",
+    en: "Your request to join is waiting for approval. You can see this event once it is approved.",
+  },
+  "这场活动只有群成员能看到，你现在登录的账号还不是成员。": {
+    tw: "這場活動只有群成員能看到，你現在登入的帳號還不是成員。",
+    en: "Only members of the group can see this event, and the account you are signed in with is not a member yet.",
+  },
+  "这场活动只有群成员能看到。已经是成员的话，登录后就能查看和报名。": {
+    tw: "這場活動只有群成員能看到。已經是成員的話，登入後就能查看和報名。",
+    en: "Only members of the group can see this event. If you are a member, sign in to view it and sign up.",
+  },
   "还不是成员？加群需要邀请码或二维码，请向群里的朋友要一个。": {
     tw: "還不是成員？加群需要邀請碼或二維碼，請向群裡的朋友要一個。",
     en: "Not a member yet? Joining takes an invite code or QR code. Ask a friend in the group for one.",

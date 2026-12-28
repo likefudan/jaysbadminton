@@ -29,6 +29,8 @@ export interface Env {
   };
   /** There: the share links of this group's events, which the directory keeps (shareLinks.ts). */
   SHARE_LINKS?: import("./shareLinks").ShareLinks;
+  /** There: the group's invite code of today, which the directory keeps (invites.ts). */
+  INVITES?: { today(days: number): Promise<import("./invites").Invite> };
   /** There: which account a Google or Apple sign-in is a way in to, which the directory knows (logins.ts). */
   LOGINS?: import("./logins").Logins;
   /** There: 头像 is the account's, one for every group, which only the website can reach (accountAvatar.ts). */

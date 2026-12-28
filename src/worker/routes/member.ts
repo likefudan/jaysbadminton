@@ -1,4 +1,6 @@
 import { shareOf } from "../eventShares";
+import { inviteDays } from "../joining";
+import { inviteLink } from "../../shared/invite";
 import { report } from "../report";
 import { Hono } from "hono";
 import { settle } from "../../shared/settle";
@@ -560,6 +562,21 @@ memberRoutes.get("/:token/events/:id/share", async (c) => {
   const m = c.get("member");
   if (m.status !== "active") throw badRequest("你的账号已停用，不能分享活动");
   return c.json({ share: await shareOf(c.env, await getEvent(c.env, Number(c.req.param("id")))) });
+});
+
+/**
+ * 分享 of the group itself, from its own pages: the invite code of today and the join address with it
+ * in (Ke Li 2026-12-26: 「所有在群里面的人他都能够分享」), the same code Rally's 邀请 gives. At the address
+ * a group had before too, where Rally's pages are not. `invite` null: a website of one group, which
+ * shares its own address.
+ */
+memberRoutes.get("/:token/invite", async (c) => {
+  const m = c.get("member");
+  if (!c.env.INVITES) return c.json({ invite: null });
+  if (m.status !== "active") throw badRequest("你的账号已停用，不能邀请别人");
+  if (c.env.GROUP?.suspended) throw badRequest("这个群已经停用，不能邀请别人");
+  const invite = await c.env.INVITES.today(await inviteDays(c.env));
+  return c.json({ invite: { ...invite, link: inviteLink(new URL(c.env.SITE_ORIGIN).origin, invite.code) } });
 });
 
 memberRoutes.post("/:token/events/:id/signup", async (c) => {

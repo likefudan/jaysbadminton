@@ -2,11 +2,14 @@ import { api } from "./api";
 import { Panel } from "./Panel";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { eventCardText, type CardText } from "../shared/shareCard";
+import { shownInvite } from "../shared/invite";
+import { eventCardText, inviteCardText, siteCardText, type CardText } from "../shared/shareCard";
 import { shareColours, type ThemeId } from "../shared/themes";
 import type { EventSummary } from "../shared/types";
 import { CalendarButton, canAddToCalendar } from "./Calendar";
-import { shareSite, siteThemeId, useSiteTitle } from "./site";
+import { shareSite, siteThemeId, useJoinPage, useSiteTitle } from "./site";
+import { useMemberSession } from "./hooks";
+import { CopyButton } from "./components";
 import { currentLang, fmtDate, t } from "./i18n";
 
 const W = 1080;
@@ -232,6 +235,77 @@ export function ShareCardButton(props: { text: CardText }) {
       </button>
       {open && <ShareCardSheet {...props} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/**
+ * 分享 of the group itself, at the bottom of its pages. One of a website's groups is joined only with
+ * an invite code (Ke Li 2026-12-26), so there the picture is the invitation: today's code, and a QR code
+ * of the join address with the code in it, the same as Rally's 邀请 gives. For its members only, as
+ * nobody else has a code to give. On a website of one group, as before: the group's own address.
+ */
+export function GroupShareButton() {
+  const [open, setOpen] = useState(false);
+  const invited = !!useJoinPage();
+  const member = useMemberSession();
+  if (!invited) return <ShareCardButton text={siteCardText(shareSite(), t)} />;
+  if (member !== "member") return null;
+  return (
+    <>
+      <button class="share-site" type="button" onClick={() => setOpen(true)}>
+        <ShareGlyph />
+        {t("邀请朋友加入")}
+      </button>
+      {open && <InviteSheet onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+type GroupInvite = { code: string; endsOn: string; link: string };
+function InviteSheet(props: { onClose: () => void }) {
+  const site = useSiteTitle();
+  const [invite, setInvite] = useState<GroupInvite | null>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ invite: GroupInvite | null }>("/api/m/session/invite").then(
+      (r) => setInvite(r.invite),
+      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+    );
+  }, []);
+  const [, m, d] = (invite?.endsOn ?? "").split("-").map(Number);
+  const until = t("有效期至 {date}", { date: `${m}/${d}` });
+  return (
+    <Panel title={t("邀请朋友加入")} label={t("邀请朋友加入")} onClose={props.onClose}>
+      {error ? (
+        <p class="error" role="alert">
+          {error}
+        </p>
+      ) : invite === undefined ? (
+        <p class="muted">{t("正在生成…")}</p>
+      ) : invite === null ? (
+        <ShareCardView site={site} text={siteCardText(shareSite(), t)} />
+      ) : (
+        <>
+          <ShareCardView site={site} text={inviteCardText(invite.link, shownInvite(invite.code), until, t)} />
+          <p class="invite-code">
+            <strong>{shownInvite(invite.code)}</strong>
+            <small>
+              {until} · {t("每天自动换新码")}
+            </small>
+          </p>
+          <div class="share-actions">
+            <CopyButton
+              text={[
+                t("邀请你加入「{name}」", { name: site }),
+                `${t("邀请码")} ${shownInvite(invite.code)}，${until}`,
+                invite.link,
+              ].join("\n")}
+              label={t("复制邀请")}
+            />
+          </div>
+        </>
+      )}
+    </Panel>
   );
 }
 

@@ -1,4 +1,4 @@
-import { shareSite } from "../site";
+import { joinPage, shareSite } from "../site";
 import type { ComponentChildren, Ref } from "preact";
 import { useRef } from "preact/hooks";
 import { BASE } from "../base";
@@ -240,17 +240,28 @@ export function AdminGuide(props: {
 
       <h3 class="guide-head">{t("怎么做")}</h3>
       <Section title={t("邀请成员")}>
-        <Steps>
-          <>
-            {t("把登录页发到微信群：")}
-            <div class="inline-copy">
-              <code>{join}</code> <CopyButton text={join} label={t("复制")} />
-            </div>
-          </>
-          {t("新成员点「登录 / 注册」，用 Google 账号申请。")}
-          {t("你在「成员」最上面的待审核申请里点「通过」，对方用 Google 登录就能报名。")}
-          {t("不想每个都审：在「设置 › 入群和报名」关掉「入群要审核」。")}
-        </Steps>
+        {joinPage() ? (
+          // One of a website's groups is joined only with an invite code (Ke Li 2026-12-26): its address lets nobody in.
+          <Steps>
+            {t("在「活动」页最下面点「邀请朋友加入」，把图片或邀请码发到微信群。群里每位成员都可以这样邀请。")}
+            {t("新成员扫码或打开邀请链接，用 Google 账号登录后申请加入。")}
+            {t("你在「成员」最上面的待审核申请里点「通过」，对方用 Google 登录就能报名。")}
+            {t("不想每个都审：在「设置 › 入群和报名」关掉「入群要审核」。")}
+            {t("邀请码每天自动换新的，过期后要重新发；有效期在「设置 › 高级设置 › 邀请和分享」里改。")}
+          </Steps>
+        ) : (
+          <Steps>
+            <>
+              {t("把登录页发到微信群：")}
+              <div class="inline-copy">
+                <code>{join}</code> <CopyButton text={join} label={t("复制")} />
+              </div>
+            </>
+            {t("新成员点「登录 / 注册」，用 Google 账号申请。")}
+            {t("你在「成员」最上面的待审核申请里点「通过」，对方用 Google 登录就能报名。")}
+            {t("不想每个都审：在「设置 › 入群和报名」关掉「入群要审核」。")}
+          </Steps>
+        )}
       </Section>
       <RunAnEvent deadlineWhere={t("，在「设置 › 收款设置」里改")} />
       <EventHowTos admin />

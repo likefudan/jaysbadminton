@@ -1,4 +1,3 @@
-import { shareSite } from "../site";
 import { herePath } from "../base";
 import { ScoreRow } from "../Scores";
 import type { ComponentChildren } from "preact";
@@ -35,8 +34,7 @@ import { AvatarForm } from "../Avatar";
 import { byArrival, RosterList, stays, useRosterFold } from "../Roster";
 import { clock, StayChart, stayText } from "../Stay";
 import { useApi } from "../hooks";
-import { CardCornerIcons, ShareCardButton } from "../ShareCard";
-import { siteCardText } from "../../shared/shareCard";
+import { CardCornerIcons, GroupShareButton } from "../ShareCard";
 import { SwipeSection } from "../Swipe";
 import { SpendingCard, thisYear } from "../Stats";
 import { YearReviewTop } from "../YearReview";
@@ -113,7 +111,7 @@ export function Member(props: { token?: string }) {
               }
             />
             {/* 分享 the whole group, at the bottom of 我的活动 as on the public home page (Ke Li 2026-11-19). */}
-            <ShareCardButton text={siteCardText(shareSite(), t)} />
+            <GroupShareButton />
           </Page>
         );
       }}

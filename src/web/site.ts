@@ -98,6 +98,18 @@ const manyListeners = new Set<(on: boolean) => void>();
 let joinAt: string | null = null;
 /** Where this group is joined, with an invite code: null on a website of one group, which has its own form. */
 export const joinPage = () => joinAt;
+const joinListeners = new Set<(at: string | null) => void>();
+/** As joinPage, for what is drawn: afresh once the site has said. */
+export function useJoinPage(): string | null {
+  const [at, setAt] = useState(joinAt);
+  useEffect(() => {
+    joinListeners.add(setAt);
+    load();
+    setAt(joinAt);
+    return () => void joinListeners.delete(setAt);
+  }, []);
+  return at;
+}
 let noGroup = false;
 const noGroupListeners = new Set<(on: boolean) => void>();
 let stopped = false;
@@ -128,6 +140,7 @@ function load() {
       .then((r) => {
         if (r.nogroup) return none();
         joinAt = r.joinAt ?? null;
+        joinListeners.forEach((l) => l(joinAt));
         setSiteTitle(r.title);
         write(ADDRESS_KEY, r.address ?? "");
         // Kept only where it is not Pacific time.

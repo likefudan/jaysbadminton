@@ -4,9 +4,8 @@ import { Empty, Load, Page, SectionTitle } from "../components";
 import { CourtsLine, EventHero, EventLink, MiniEventCard } from "../events";
 import { Account } from "./Account";
 import { useApi, useMemberSession } from "../hooks";
-import { shareSite, useSiteTitle, joinPage } from "../site";
-import { siteCardText } from "../../shared/shareCard";
-import { ShareCardButton } from "../ShareCard";
+import { useSiteTitle, joinPage } from "../site";
+import { GroupShareButton } from "../ShareCard";
 import { Leaders } from "../Boards";
 import { SwipeSection } from "../Swipe";
 import { t, tx } from "../i18n";
@@ -58,7 +57,7 @@ function BoardAndPast(props: { data: HomeResponse }) {
     return (
       <>
         {data.leaderboard && <Leaders board={data.leaderboard} />}
-        <ShareCardButton text={siteCardText(shareSite(), t)} />
+        <GroupShareButton />
       </>
     );
   return (
@@ -77,7 +76,7 @@ function BoardAndPast(props: { data: HomeResponse }) {
           />
         ))}
       </SwipeSection>
-      <ShareCardButton text={siteCardText(shareSite(), t)} />
+      <GroupShareButton />
     </>
   );
 }

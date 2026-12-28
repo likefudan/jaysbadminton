@@ -1,6 +1,5 @@
 import type { ComponentChildren } from "preact";
 import { dollars } from "../../shared/settle";
-import { siteCardText } from "../../shared/shareCard";
 import { weekStreak } from "../../shared/streak";
 import { toLocal } from "../../shared/time";
 import type { HomeResponse, MeResponse, MemberProfile, MyEvent, MyEventsResponse } from "../../shared/types";
@@ -13,8 +12,7 @@ import { currentLang, t, weekdayOf } from "../i18n";
 import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { LotteryCard } from "../heavy";
 import { PushPrompt } from "../Push";
-import { ShareCardButton } from "../ShareCard";
-import { shareSite } from "../site";
+import { GroupShareButton } from "../ShareCard";
 import { clock } from "../Stay";
 import { siteZone } from "../zone";
 import { byTime, settledForMe } from "./Member";
@@ -69,7 +67,7 @@ export function Today() {
                 />
               )}
             </Load>
-            <ShareCardButton text={siteCardText(shareSite(), t)} />
+            <GroupShareButton />
           </>
         )}
       </Load>
