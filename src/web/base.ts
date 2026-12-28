@@ -47,15 +47,26 @@ export const go = (path: string) => location.assign(full(path));
 /** What a browser remembers about one group (its name and colours) is kept apart from the others'. */
 export const ownKey = (key: string) => (BASE ? `${BASE}:${key}` : key);
 
+const PAGES = BASE ? new RegExp(`^${BASE}(/|$)`) : GROUPS_PAGES.test(at?.pathname ?? "") ? GROUPS_PAGES : /^(?!\/g\/)/;
+
 /**
  * The addresses the router answers itself: this group's, or on the website's own pages all but the groups'.
  * From /groups only those: on badminton.llmat.dev the home page beside them is the 总入口's (ops/).
+ * Never /api/…: a link there (用 Google 登录, a file to download) is the server's to answer, and the
+ * router would show 「页面不存在」 in its place. The router asks with a link's href as written, which
+ * may be a whole address, so this is not a RegExp but answers as one.
  */
-export const SCOPE = BASE
-  ? new RegExp(`^${BASE}(/|$)`)
-  : GROUPS_PAGES.test(at?.pathname ?? "")
-    ? GROUPS_PAGES
-    : /^(?!\/g\/)/;
+export const SCOPE = {
+  test(href: string): boolean {
+    let path = href;
+    try {
+      path = new URL(href, at?.origin ?? "http://localhost").pathname;
+    } catch {
+      // not an address: the router leaves it alone below or shows its own 404
+    }
+    return PAGES.test(path) && !inner(path).startsWith("/api/");
+  },
+};
 
 /** Links and pictures drawn from now on get this group's address. */
 export function startBase() {
