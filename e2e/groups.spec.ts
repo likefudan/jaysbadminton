@@ -2216,6 +2216,8 @@ test("我的 is one page for every group: the year added up on the card, 我的�
     `${jayMonth + 1}次本月出勤`,
   ]);
   await expect(numbers).toContainText("2 个群的合计");
+  // 新界面 is the whole app's, so it is switched here and not in a group's own 我的.
+  await expect(page.getByRole("button", { name: /新界面/ })).toContainText("已开启");
   await expect(numbers.getByRole("button")).toHaveCount(0);
   // The badges are each group's own: with two groups, none here.
   await expect(page.locator(".medal")).toHaveCount(0);

@@ -384,7 +384,7 @@ export function usePush(base: string, home: string, memberId: string) {
 }
 
 /** 个人信息 → 推送通知: a row saying whether it's on here, opening the switch and what it does. */
-export function PushRow(props: { base: string; home: string; memberId: string }) {
+export function PushRow(props: { base: string; home: string; memberId: string; label?: string }) {
   const push = usePush(props.base, props.home, props.memberId);
   if (push.state === "loading") return null;
   const value =
@@ -398,7 +398,7 @@ export function PushRow(props: { base: string; home: string; memberId: string })
   return (
     <SettingRow
       icon={<BellIcon />}
-      label={t("推送通知")}
+      label={props.label ?? t("推送通知")}
       value={value}
       panel={() => (
         <>

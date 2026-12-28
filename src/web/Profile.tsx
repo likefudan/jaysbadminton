@@ -342,9 +342,27 @@ export function AppSettingsList(props: {
    * second list and an 账号 card under the page (SportShell About leaves them out then).
    */
   own?: boolean;
+  /**
+   * The group's whole page beside Rally: only what is this group's. What is the app's and the
+   * account's (主屏幕, 新界面, 外观, 语言, 退出登录) is on Rally's 我的, one tap back (Ke Li 2026-12-28).
+   */
+  group?: boolean;
 }) {
   const many = useManyGroups();
   const rally = useRally();
+  if (props.group)
+    return (
+      <section class="card set-list no-icons">
+        <PushRow base={props.base} home={props.home} memberId={props.me.id} label={t("这个群的推送")} />
+        <PrivacyRow
+          apart
+          base={props.base}
+          active={props.me.active}
+          startOpen={props.boards}
+          onChange={props.onChange}
+        />
+      </section>
+    );
   return (
     <section class={sportUi() ? "card set-list no-icons" : "card set-list"}>
       <InstallRow home={props.home} />

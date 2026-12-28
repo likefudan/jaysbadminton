@@ -450,6 +450,13 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   expect(changed).toBe("/api/groups/invite/new");
   await expect(sheet.getByRole("button", { name: /让所有旧码立刻失效/ })).toBeVisible();
   await sheet.locator(".panel-back").click();
+  // 设置 holds only what is this group's; the app's and the account's rows are on Rally's 我的.
+  const main = page.getByRole("main");
+  for (const name of ["参加哪些排行榜", "删除我在这个群的资料", "举报不当内容"])
+    await expect(main.getByRole("button", { name })).toBeVisible();
+  for (const name of ["外观", "语言", "退出登录", "新界面", "隐私", "添加到主屏幕"])
+    await expect(main.getByRole("button", { name, exact: true })).toHaveCount(0);
+  await expect(main.getByRole("link", { name: "群组" })).toHaveCount(0);
   // No row for 排行榜: it is a tab of the bar.
   await expect(page.getByRole("main").getByRole("link", { name: "排行榜" })).toHaveCount(0);
   // The invitation is the website's to give; everything else was asked of the group.

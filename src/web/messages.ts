@@ -1952,6 +1952,11 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "View bills",
   },
   "{n} 人待审核": { tw: "{n} 人待審核", en: "{n} waiting to join" },
+  我在这个群: { tw: "我在這個群", en: "Me in this group" },
+  这个群的设置: { tw: "這個群的設定", en: "Settings for this group" },
+  这个群的推送: { tw: "這個群的推播", en: "Notifications from this group" },
+  参加哪些排行榜: { tw: "參加哪些排行榜", en: "Leaderboards I'm on" },
+  删除我在这个群的资料: { tw: "刪除我在這個群的資料", en: "Delete my data in this group" },
   管理这个群: { tw: "管理這個群", en: "Manage this group" },
   邀请码和二维码: { tw: "邀請碼和 QR Code", en: "Invite code and QR code" },
   退出这个群: {
