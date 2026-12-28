@@ -20,7 +20,6 @@ import { SportHeat } from "../../SportMe";
 import { SignInsRow } from "./SignIns";
 import { MyGroups, useYears } from "./mine";
 import { MyYear } from "./numbers";
-import { PastRow } from "./past";
 import { sportUi } from "../../sport";
 import { todayIs } from "./sport";
 
@@ -114,11 +113,11 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           />
         </div>
       )}
-      {/* What is over, of every group at once (Ke Li 2026-12-28): no group to go into first. */}
+      {/* What was spent, of every group at once (Ke Li 2026-12-28): no group to go into first. 历史活动 is
+          the last row of 活动, its main way in, and the map above leads there too, so it has no row here. */}
       {mine.length > 0 && (
         <section class="card rs-own ph-entry">
           <div class="sp-rows">
-            <PastRow from="me" />
             <a class="rs-row ph-row" href="/groups/spend">
               <span class="rs-x">
                 <strong>{t("我的花费")}</strong>

@@ -1364,7 +1364,7 @@ test("in the new look Rally opens on 活动 with the next event large, and 我�
   await page.goBack();
   const mine = page.locator("section.card", { has: page.getByRole("heading", { name: "我的群" }) });
   await expect(mine.getByRole("link", { name: /SBBC 羽毛球.*Kevin/ })).toHaveAttribute("href", "/g/jay/me/profile");
-  // 我的群 is right under the year's card, above 历史活动 and the rest (Ke Li 2026-12-28).
+  // 我的群 is right under the year's card, above 我的花费 and the rest (Ke Li 2026-12-28).
   const past = page.locator("section.ph-entry");
   await expect(past).toBeVisible();
   expect((await mine.boundingBox())!.y).toBeLessThan((await past.boundingBox())!.y);
@@ -2768,7 +2768,8 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
 
   // From 我的, where 我的花费 adds the groups up.
   await page.goto("/groups/me");
-  await expect(page.getByRole("link", { name: "历史活动" })).toHaveAttribute("href", "/groups/past?from=me");
+  // 历史活动 has no row of its own there: 活动's last row is its way in (Ke Li 2026-12-28).
+  await expect(page.getByRole("link", { name: "历史活动", exact: true })).toHaveCount(0);
   await shot("4-me", true);
   await page.getByRole("link", { name: "我的花费" }).click();
   await expect(page.getByRole("heading", { name: "我的花费" })).toBeVisible();

@@ -295,7 +295,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
               {/* What is over is one row further down (Ke Li 2026-12-28). */}
               <section class="card rs-own ph-entry">
                 <div class="sp-rows">
-                  <PastRow from="events" sub={t("打过的活动，补自付花费和卡路里")} />
+                  <PastRow sub={t("打过的活动，补自付花费和卡路里")} />
                 </div>
               </section>
             </>
