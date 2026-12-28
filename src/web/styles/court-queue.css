@@ -45,6 +45,13 @@
 .cq:last-child .cq-bar:last-child {
   margin-bottom: -8px;
 }
+/* There the bar is the card's last row: no ground of its own, or its square corners cover the
+   card's round ones (nothing scrolls under it either). */
+.cq-bar:last-child {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 .cq-bar .button {
   flex: 1;
   margin: 0;

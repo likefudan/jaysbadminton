@@ -15,7 +15,7 @@ html.sport {
   --sp-inv-text: #ffffff;
   /* The one button to press (报名, 修改, 新建活动, 去付款): in one's own look, as every .button is
      (Ke Li 2026-12-28: 「这个下面的修改按钮为何不是主题色？」). */
-  --sp-btn: var(--acc);
+  --sp-btn: var(--btn-fill);
   --sp-btn-text: var(--on-acc);
   /* The big block of the group's colour: lighter at the top left, deeper at the bottom right, so
      white text reads on every accent. */

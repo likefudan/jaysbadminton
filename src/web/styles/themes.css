@@ -193,18 +193,19 @@
   --icon-line: #ffffff;
   --icon-ball: #ffffff;
 }
+/* 紫青: the accent sits in the middle of the card's purple-to-teal, and the one button to press is
+   drawn in that same run of colour (Ke Li 2026-12-28, picked 「C 按钮也用渐变」: the purple of its own
+   that stood here before did not go with the card above it). */
 [data-accent="violet"] {
-  --acc: #7f6fd0;
-  --acc-ink: #5b4bb0;
-  --acc-soft: #eeebfa;
-  --acc-line: #d5cff2;
+  --acc: #6b88d2;
+  --acc-ink: #4763b4;
+  --acc-soft: #e8eefa;
+  --acc-line: #cdd8f3;
   --acc-1: #9680d6;
   --acc-2: #60acc4;
   --on-acc: #ffffff;
   --icon-a: #9680d6;
   --icon-b: #60acc4;
-  --icon-line: #ffffff;
-  --icon-ball: #ffffff;
 }
 [data-mode="dark"][data-accent="flame"] {
   --acc: #f05a2a;
@@ -247,10 +248,10 @@
   --acc-2: #1f47dc;
 }
 [data-mode="dark"][data-accent="violet"] {
-  --acc: #8f7fe0;
-  --acc-ink: #c6bde8;
-  --acc-soft: rgba(150, 128, 214, 0.18);
-  --acc-line: rgba(150, 128, 214, 0.4);
+  --acc: #7d9ae0;
+  --acc-ink: #bccbee;
+  --acc-soft: rgba(110, 140, 214, 0.2);
+  --acc-line: rgba(110, 140, 214, 0.4);
   --acc-1: #9680d6;
   --acc-2: #60acc4;
 }
@@ -273,6 +274,8 @@
   --fill-2: var(--acc-2);
   /* The accent as a block under white text (a poster's head, the podium's first step). */
   --acc-block: var(--acc);
+  /* The one button to press: the accent, or a scheme's own run of colour (紫青). */
+  --btn-fill: var(--acc);
 }
 
 /* 夜场 and 荧光 on a dark page: the accent is the shuttle's yellow-green, which white text can't sit on. */
@@ -291,7 +294,11 @@ html[data-accent="green"]:not([data-mode="dark"]) {
   --acc-tag: #0a8a59;
 }
 html[data-accent="violet"]:not([data-mode="dark"]) {
-  --acc-tag: #6a59c0;
+  --acc-tag: #5874c4;
+  --btn-fill: linear-gradient(135deg, #8a78d2, #559fba);
+}
+html[data-mode="dark"][data-accent="violet"] {
+  --btn-fill: linear-gradient(135deg, var(--acc-1), var(--acc-2));
 }
 html[data-accent="teal"]:not([data-mode="dark"]) {
   --acc-tag: #0c868b;
