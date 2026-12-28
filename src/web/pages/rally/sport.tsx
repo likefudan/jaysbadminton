@@ -22,7 +22,6 @@ import { t } from "../../lang";
 import { InstallPrompt } from "../../Install";
 import { SitePushPrompt } from "../../Push";
 import { Carousel } from "../../Carousel";
-import { useEventCards } from "../../eventCards";
 import { GroupEdge, GroupTag, useGroupLook } from "../../groupMark";
 import { Screen, type TabsAt, Wait } from "../RallyLook";
 import { Arrow, CourtLines, Tick } from "../Today";
@@ -143,11 +142,10 @@ export function Heroes({ coming, today }: { coming: Coming[]; today: string }) {
 }
 
 /**
- * An event of 活动, as a low card, in the way picked under 我的 (eventCards.ts): the date as a block
- * of one's own look, or the large card made small, filled once one has signed up. Its group is the edge
- * and the tag (groupMark.tsx).
+ * An event of 活动, as a low card: the date as a block of one's own look. Its group is the edge and the
+ * tag (groupMark.tsx).
  */
-export function EventCard({ g, e, today, poster }: Coming & { today: string; poster: boolean }) {
+export function EventCard({ g, e, today }: Coming & { today: string }) {
   const day = e.date === today ? t("今天") : md(e.date);
   const whose = (
     <small>
@@ -160,30 +158,7 @@ export function EventCard({ g, e, today, poster }: Coming & { today: string; pos
   const signup = useSignup({ g, e });
   const look = useGroupLook(colourOf(g));
   const link = { style: look.style, href: at(g, `/e/${e.code}`), rel: "external", onClick: signup.onClick };
-  const card = poster ? (
-    <a class={`ec ec-post${e.signedUp ? " on" : ""}${look.same}`} {...link}>
-      <GroupEdge />
-      <CourtLines />
-      <span class="rs-x">
-        <b class="ec-when">
-          {day}
-          <span>
-            {weekday(e.date)} {e.startTime}
-          </span>
-        </b>
-        <strong>{what}</strong>
-        {whose}
-      </span>
-      {e.signedUp ? (
-        <span class="sp-chip">
-          <Tick />
-          {t("已报名")}
-        </span>
-      ) : (
-        <Act e={e} />
-      )}
-    </a>
-  ) : (
+  const card = (
     <a class={`ec ec-cal${look.same}`} {...link}>
       <GroupEdge />
       <span class="ec-date">
@@ -285,8 +260,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   const today = todayIs();
   const soon = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * DAY_MS).toISOString().slice(0, 10);
-  const poster = useEventCards() === "poster";
-  const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} poster={poster} />;
+  const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} />;
   return (
     <Screen title={t("活动")} tabs={props.tabs} bare>
       {/* Rally is the app to add to a home screen, with every group in it (Ke Li 2026-12-24). */}

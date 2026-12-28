@@ -6,7 +6,6 @@ import { useLangChoice } from "../../i18n";
 import { LANGS, type LangChoice, SYSTEM, t } from "../../lang";
 import { pickLang } from "../../LangSwitch";
 import { endSignIn, signOutGoogle } from "../../GoogleAccount";
-import { type EventCards, setEventCards, useEventCards } from "../../eventCards";
 import { RallyInstallRow } from "../../Install";
 import { useSponsor } from "../../site";
 import { Oops, Screen, type TabsAt } from "../RallyLook";
@@ -48,12 +47,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const lang = useLangChoice();
   const sponsor = useSponsor();
   const [picking, setPicking] = useState(false);
-  const cards = useEventCards();
-  const [carding, setCarding] = useState(false);
-  const CARDS: { id: EventCards; name: string }[] = [
-    { id: "calendar", name: t("日历事件") },
-    { id: "poster", name: t("迷你海报") },
-  ];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   function pick(id: LangChoice) {
@@ -150,34 +143,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
                 >
                   <span>{l.name}</span>
                   {l.id === lang && <Picked />}
-                </button>
-              ))}
-          </div>
-          {/* How 活动 lists the events: she liked both ways, so each person picks (Ke Li 2026-12-26). */}
-          <div class={carding ? "hub-pick open" : "hub-pick"}>
-            <button type="button" class="menu-row" aria-expanded={carding} onClick={() => setCarding(!carding)}>
-              <span>
-                <strong>{t("活动卡片样式")}</strong>
-              </span>
-              <span class="hub-now">
-                {CARDS.find((c) => c.id === cards)?.name}
-                <Chevron />
-              </span>
-            </button>
-            {carding &&
-              CARDS.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  class="menu-row hub-choice"
-                  aria-current={c.id === cards ? "true" : undefined}
-                  onClick={() => {
-                    setEventCards(c.id);
-                    setCarding(false);
-                  }}
-                >
-                  <span>{c.name}</span>
-                  {c.id === cards && <Picked />}
                 </button>
               ))}
           </div>

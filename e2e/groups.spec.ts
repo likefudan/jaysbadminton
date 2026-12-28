@@ -1466,8 +1466,7 @@ test("in the new look, several groups: 活动 has today's events as large cards 
   await expect(cards.locator(".car-dots i.on")).toHaveCount(1);
   // A phone is swiped: no arrows over the cards.
   await expect(cards.getByRole("button", { name: "下一页" })).toBeHidden();
-  // A low card an event, the date as a block (日历事件) until one picks 迷你海报 under 我的.
-  const bar = page.locator("nav.app-tabs.sp-tabs");
+  // A low card an event, the date as a block.
   await expect(page.locator("a.ec.ec-cal")).toHaveCount(4);
   await expect(page.locator("a.ec").first()).toHaveAttribute("href", "/g/g1/e/26-D");
   // Every card is in one's own look (Ke Li 2026-12-28): whose event it is shows as an edge of the group's
@@ -1482,17 +1481,6 @@ test("in the new look, several groups: 活动 has today's events as large cards 
   await expect(posters.first().locator(".g-tag")).toHaveText("群 1");
   await expect(posters.first().locator(".g-tag")).toHaveCSS("background-color", blue);
   await expect(posters.first().locator(".g-tag")).toHaveCSS("border-top-color", "rgb(255, 255, 255)");
-  await page.route("**/api/groups/avatar", (r) =>
-    r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
-  );
-  await bar.getByRole("link", { name: "我的", exact: true }).click();
-  await page.getByRole("button", { name: /活动卡片样式.*日历事件/ }).click();
-  await page.getByRole("button", { name: "迷你海报" }).click();
-  await expect(page.getByRole("button", { name: /活动卡片样式.*迷你海报/ })).toBeVisible();
-  await bar.getByRole("link", { name: "活动" }).click();
-  await expect(page.locator("a.ec.ec-post")).toHaveCount(4);
-  await expect(page.locator("a.ec.ec-cal")).toHaveCount(0);
-  await expect(page.locator("a.ec").first()).toContainText("08:00");
 });
 
 test("a group whose colour is the look's own: on a filled card its edge and tag are white, the name in dark letters", async ({
@@ -1503,10 +1491,9 @@ test("a group whose colour is the look's own: on a filled card its edge and tag 
     // 珊瑚 at first; the pick made further down stays over the reload.
     if (!localStorage.getItem("my-theme")) localStorage.setItem("my-theme", "court-coral");
     if (!localStorage.getItem("my-mode")) localStorage.setItem("my-mode", "light");
-    localStorage.setItem("event-cards", "poster");
   });
   await serve(page, null, true);
-  await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
   const group = (n: number, color: string) => ({
     name: `群 ${n}`,
     color,
@@ -1529,9 +1516,10 @@ test("a group whose colour is the look's own: on a filled card its edge and tag 
   // 珊瑚 as one's look; the first group's Owner set 珊瑚 too, the second's a blue, the third left it on 夜场.
   const groups = [group(1, "#d38a6c"), group(2, "#6d8fb0"), group(3, "#23262e")];
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
-  await page.goto("/groups/events");
+  // The day's events are the large cards, filled with the look's colour.
+  await page.goto("/groups");
   const white = "rgb(255, 255, 255)";
-  const [same, other] = [page.locator("a.ec").nth(0), page.locator("a.ec").nth(1)];
+  const [same, other] = [page.locator("a.sp-poster.rs-hero").nth(0), page.locator("a.sp-poster.rs-hero").nth(1)];
   await expect(same).toHaveClass(/g-same/);
   await expect(same.locator(".g-edge")).toHaveCSS("background-color", white);
   await expect(same.locator(".g-tag")).toHaveCSS("background-color", white);
@@ -1546,7 +1534,7 @@ test("a group whose colour is the look's own: on a filled card its edge and tag 
   await expect(same).not.toHaveClass(/g-same/);
   await expect(same.locator(".g-tag")).toHaveCSS("background-color", "rgb(211, 138, 108)");
   // 夜场's charcoal shows as it is on a light page; a dark page would swallow it, so there it is a lighter grey.
-  const night = page.locator("a.ec").nth(2).locator(".g-edge");
+  const night = page.locator("a.sp-poster.rs-hero").nth(2).locator(".g-edge");
   await expect(night).toHaveCSS("background-color", "rgb(35, 38, 46)");
   await page.evaluate(() => localStorage.setItem("my-mode", "dark"));
   await page.reload();
@@ -2119,25 +2107,8 @@ test("报名 on Rally's cards: only the 报名 button signs up in a sheet; the c
   await page.waitForURL("**/g/jay/e/26-1228");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // 迷你海报: the same, signed up and not.
-  await page.goto("/groups/events");
-  await page.evaluate(() => localStorage.setItem("event-cards", "poster"));
-  await page.reload();
-  const post = page.locator("a.ec.ec-post").first();
-  await post.getByText("已报名").click();
-  await page.waitForURL("**/g/jay/e/26-1228");
   mine.selfSignedUp = false;
   mine.myFriends = null;
-  await page.goto("/groups/events");
-  await expect(post).not.toContainText("已报名");
-  await post.locator("strong").click();
-  await page.waitForURL("**/g/jay/e/26-1228");
-  await page.goto("/groups/events");
-  await post.getByText("报名", { exact: true }).click();
-  await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
-  await sheet.getByRole("button", { name: "返回" }).click();
-  await expect(sheet).toBeHidden();
-
   // On its day it is the large card: the same; 返回 closes the sheet and nothing is sent.
   await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
   await page.goto("/groups");
