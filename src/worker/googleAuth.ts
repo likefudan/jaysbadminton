@@ -1,4 +1,4 @@
-import { syncGooglePicture } from "./avatars";
+import { keepGooglePicture, syncGooglePicture } from "./avatars";
 import { developerMember, endDeveloperSession } from "./developer";
 import { APPLE_PREFIX, keepAppleToken } from "./appleTokens";
 import { applyToJoin } from "./joining";
@@ -129,7 +129,9 @@ async function sessionMemberNow<E extends { Bindings: Env }>(c: Context<E>): Pro
   if (c.env.SESSIONS) {
     // Two databases: who is signed in, then who that is in this group.
     const session = await googleSession(c);
-    return { session, member: session && (await memberByGoogle(c.env, session.google_sub)) };
+    const member = session && (await memberByGoogle(c.env, session.google_sub));
+    // Signing in happened at the website, so the group hears of the account's picture here (avatars.ts).
+    return { session, member: session && member && (await keepGooglePicture(c.env, member, session)) };
   }
   const [s, m] = await c.env.DB.batch([
     c.env.DB.prepare(
