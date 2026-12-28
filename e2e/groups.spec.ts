@@ -1470,6 +1470,58 @@ test("in the new look, several groups: 活动 has today's events as large cards 
   await expect(page.locator("a.ec").first()).toContainText("08:00");
 });
 
+test("a group whose colour is the look's own: on a filled card its edge and tag are white, the name in dark letters", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("ui-sport", "1");
+    // 珊瑚 at first; the pick made further down stays over the reload.
+    if (!localStorage.getItem("my-theme")) localStorage.setItem("my-theme", "court-coral");
+    localStorage.setItem("my-mode", "light");
+    localStorage.setItem("event-cards", "poster");
+  });
+  await serve(page, null, true);
+  await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
+  const group = (n: number, color: string) => ({
+    name: `群 ${n}`,
+    color,
+    home: `/g/g${n}`,
+    member: { name: "Kevin", pending: false, role: "member", unpaidCents: 0 },
+    events: [
+      {
+        code: "26-A",
+        date: "2026-12-28",
+        startTime: `1${n}:00`,
+        endTime: "23:00",
+        location: "馆",
+        title: "",
+        status: "open",
+        headcount: 5,
+        signedUp: true,
+      },
+    ],
+  });
+  // 珊瑚 as one's look; the first group goes by 珊瑚橙, the second by 海蓝.
+  const groups = [group(1, "#d38a6c"), group(2, "#6d8fb0")];
+  await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
+  await page.goto("/groups/events");
+  const white = "rgb(255, 255, 255)";
+  const [same, other] = [page.locator("a.ec").nth(0), page.locator("a.ec").nth(1)];
+  await expect(same).toHaveClass(/g-same/);
+  await expect(same.locator(".g-edge")).toHaveCSS("background-color", white);
+  await expect(same.locator(".g-tag")).toHaveCSS("background-color", white);
+  await expect(same.locator(".g-tag")).not.toHaveCSS("color", white);
+  // Any other group keeps its own colour on both.
+  await expect(other).not.toHaveClass(/g-same/);
+  await expect(other.locator(".g-edge")).toHaveCSS("background-color", "rgb(109, 143, 176)");
+  await expect(other.locator(".g-tag")).toHaveCSS("background-color", "rgb(109, 143, 176)");
+  // Under another look the first group's colour is no longer the look's: it shows again.
+  await page.evaluate(() => localStorage.setItem("my-theme", "court-berry"));
+  await page.reload();
+  await expect(same).not.toHaveClass(/g-same/);
+  await expect(same.locator(".g-tag")).toHaveCSS("background-color", "rgb(211, 138, 108)");
+});
+
 test.describe("on a computer", () => {
   test.use({ viewport: { width: 1200, height: 900 }, isMobile: false, hasTouch: false });
   test("活动's large cards turn with ‹ › over their sides, and with ← →", async ({ page }) => {
