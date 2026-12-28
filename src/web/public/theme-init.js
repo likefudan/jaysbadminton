@@ -2,7 +2,7 @@
 (function () {
   var d = document.documentElement;
   try {
-    // Looks from before the eight schemes (shared/themes.ts LEGACY_THEMES).
+    // Looks from before these schemes (shared/themes.ts LEGACY_THEMES).
     var old = {
       "minimal-coral": "court-coral",
       "minimal-ocean": "court-blue",
@@ -20,6 +20,7 @@
       forest: "court-green",
       graphite: "court-blue",
       "court-berry": "court-flame",
+      "court-volt": "court-night",
     };
     // Each group's own on the website of all groups (base.ts).
     var g = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(location.pathname);

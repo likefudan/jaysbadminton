@@ -132,7 +132,7 @@ html.panel-open body {
   font-weight: 500;
   color: var(--muted);
 }
-/* The eight schemes, each as the app's icon in its colours (Appearance.tsx SchemePicker). */
+/* The schemes, each as the app's icon in its colours (Appearance.tsx SchemePicker). */
 .schemes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -593,7 +593,7 @@ groupRoutes.post("/look", async (c) => {
   const { db, account } = await who(c);
   const body = await readJson(c.req.raw);
   const mode = body.mode === "light" || body.mode === "dark" ? body.mode : "auto";
-  // A page loaded before the eight schemes still sends a look of its day: kept as its nearest.
+  // A page loaded before these schemes still sends a look of its day: kept as its nearest.
   const theme = typeof body.theme === "string" && body.theme in LEGACY_THEMES ? normalizeTheme(body.theme) : body.theme;
   if (theme !== null && !isTheme(theme)) throw badRequest("没有这个外观");
   const at = typeof body.at === "number" && Number.isFinite(body.at) ? Math.min(body.at, Date.now()) : Date.now();
