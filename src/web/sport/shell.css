@@ -10,9 +10,13 @@ html.sport {
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, "Segoe UI", Roboto,
     "Microsoft YaHei", sans-serif;
   --mono: var(--font);
-  /* The dark card (and the dark button): black on a light page, near-white on a dark one. */
+  /* The dark card and the picked chip: black on a light page, near-white on a dark one. */
   --sp-inv: #111113;
   --sp-inv-text: #ffffff;
+  /* The one button to press (报名, 修改, 新建活动, 去付款): in one's own look, as every .button is
+     (Ke Li 2026-12-28: 「这个下面的修改按钮为何不是主题色？」). */
+  --sp-btn: var(--acc);
+  --sp-btn-text: var(--on-acc);
   /* The big block of the group's colour: lighter at the top left, deeper at the bottom right, so
      white text reads on every accent. */
   --sp-colour:
@@ -167,9 +171,9 @@ html.under-clock .sp-top:not(.after-banner) {
   }
 }
 .sp-pill-acc {
-  background: var(--sp-inv);
+  background: var(--sp-btn);
   box-shadow: none;
-  color: var(--sp-inv-text);
+  color: var(--sp-btn-text);
 }
 .sp-cir {
   flex: none;

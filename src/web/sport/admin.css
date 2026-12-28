@@ -30,15 +30,15 @@
 [data-mode="dark"] .sp .tabs.admin-tabs button.active {
   background: rgba(255, 255, 255, 0.16);
 }
-/* 新建活动 is the dark button, the one thing to press on this page. */
+/* 新建活动 is the filled button, the one thing to press on this page. */
 .sp .md-list > .button.block:first-child,
 .sp .page-body > .button.block:first-child {
   min-height: 52px;
   border: 0;
   border-radius: 999px;
-  background: var(--sp-inv);
+  background: var(--sp-btn);
   box-shadow: none;
-  color: var(--sp-inv-text);
+  color: var(--sp-btn-text);
   font-weight: 700;
 }
 /* A row of the 活动 list: one line of time and place, the count as a small pill. */
@@ -322,9 +322,9 @@ html.sport .panel-bar {
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
-  background: var(--sp-inv);
+  background: var(--sp-btn);
   box-shadow: none;
-  color: var(--sp-inv-text);
+  color: var(--sp-btn-text);
   font-size: var(--fs-sub);
   font-weight: 700;
 }

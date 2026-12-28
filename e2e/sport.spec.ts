@@ -338,8 +338,18 @@ test("an event's page shows who is coming as faces, with one wide button and no 
   await expect(page.getByRole("navigation", { name: "主导航" })).toBeHidden();
   const cta = page.getByRole("button", { name: "修改", exact: true });
   await expect(cta).toHaveCSS("position", "fixed");
+  // The button to press is in one's own look, as the card above it is (Ke Li 2026-12-28): 夜场 by default, …
+  await expect(cta).toHaveCSS("background-color", "rgb(23, 24, 29)");
   const box = (await cta.boundingBox())!;
   expect(box.width).toBeGreaterThan(300);
+  // … and 莓红 once that is picked.
+  await page.evaluate(() => {
+    localStorage.setItem("my-theme", "court-berry");
+    localStorage.setItem("my-mode", "light");
+  });
+  await page.reload();
+  await expect(cta).toHaveCSS("background-color", "rgb(224, 40, 106)");
+  await expect(cta).toHaveCSS("color", "rgb(255, 255, 255)");
 });
 
 test("under /g/ an event's page marks its group as its card does: the edge and the tag of one's colour for it", async ({
