@@ -792,13 +792,10 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   // Rally's own tabs (pages/RallyHome.tsx).
   报名已截止: { tw: "報名已截止", en: "Sign-up closed" },
   "已申请，等群主审核": { tw: "已申請，等群主審核", en: "Applied, waiting for the Owner" },
-  今年时长: { tw: "今年時長", en: "Hours this year" },
   "{n} 个群的合计，共 {all} 个群": { tw: "{n} 個群的合計，共 {all} 個群", en: "Total of {n} of your {all} groups" },
   "{n} 个群的合计": { tw: "{n} 個群的合計", en: "Total of your {n} groups" },
   "待付 {amount}": { tw: "待付 {amount}", en: "{amount} to pay" },
   我的群: { tw: "我的群", en: "My groups" },
-  资料和昵称: { tw: "資料和暱稱", en: "Profile and nickname" },
-  "花费、历史活动和我的数据": { tw: "花費、歷史活動和我的數據", en: "Spending, past events and my stats" },
   // 历史活动 of every group (pages/rally/past.tsx).
   等你处理: { tw: "等你處理", en: "Waiting for you" },
   "{n} 场活动": { tw: "{n} 場活動", en: "{n} events" },
@@ -853,8 +850,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   申请建群: { tw: "申請建群", en: "Apply to start a group" },
   审核中: { tw: "審核中", en: "In review" },
   没通过: { tw: "沒通過", en: "Rejected" },
-  管理这个群: { tw: "管理這個群", en: "Manage this group" },
-  邀请码和二维码: { tw: "邀請碼和 QR Code", en: "Invite code and QR code" },
   "申请已通过，现在可以建群": { tw: "申請已通過，現在可以建群", en: "Approved. You can start the group now." },
   "申请审核中，有结果会发邮件告诉你": {
     tw: "申請審核中，有結果會寄電子郵件告訴你",

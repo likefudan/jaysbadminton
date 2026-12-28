@@ -1,4 +1,4 @@
-import { Chevron, type HomeMe, initial, useGroups } from "./common";
+import { Chevron, type HomeMe, useGroups } from "./common";
 import { useState } from "preact/hooks";
 import { useApi } from "../../hooks";
 import { appSignOut, capApp } from "../../native";
@@ -18,7 +18,7 @@ import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
 import { SignInsRow } from "./SignIns";
 import { MyGroups, useYears } from "./mine";
-import { MyNumbers } from "./numbers";
+import { MyYear } from "./numbers";
 import { PastRow } from "./past";
 import { todayIs } from "./sport";
 
@@ -80,28 +80,20 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const face = pic.state === "ok" ? pic.data.avatar : null;
   return (
     <Screen title={t("我的")} tabs={props.tabs} bare>
-      <section class="card">
-        <div class="hub-me">
-          {face ? <img class="hub-face" src={face} alt="" /> : <span class="hub-face">{initial(me.email)}</span>}
-          <span>
-            <strong>{me.email}</strong>
-            {pic.state === "ok" && mine.length > 0 && (
-              <button type="button" class="link-button rs-pic" onClick={() => setFacing(true)}>
-                {t("更换头像")}
-              </button>
-            )}
-          </span>
-        </div>
-      </section>
+      <MyYear
+        me={me}
+        face={face}
+        onFace={pic.state === "ok" && mine.length > 0 ? () => setFacing(true) : undefined}
+        groups={joined}
+        years={years}
+        today={todayIs()}
+      />
       {facing && pic.state === "ok" && (
         <Panel title={t("头像")} label={t("头像")} onClose={() => setFacing(false)}>
           <p class="muted small">{t("头像在所有群通用，换了以后每个群一起变。")}</p>
           <AvatarForm base="/api/groups" me={pic.data} onDone={reloadPic} />
         </Panel>
       )}
-      {/* What adds up across one's groups, then the groups themselves: what differs from group to
-          group (昵称, its own numbers) is a page further in (Ke Li 2026-12-26). */}
-      <MyNumbers groups={joined} years={years} today={todayIs()} />
       {/* What is over, of every group at once (Ke Li 2026-12-28): no group to go into first. */}
       {mine.length > 0 && (
         <section class="card rs-own ph-entry">
@@ -116,7 +108,9 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           </div>
         </section>
       )}
-      {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} years={years} application={a} />}
+      {/* What adds up across one's groups is on the card above, then the groups themselves: what
+          differs from group to group (昵称, its own numbers and badges) is that group's own 我的. */}
+      {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} application={a} />}
       <section class="card">
         <h2>{t("设置")}</h2>
         <div class="hub-rows">

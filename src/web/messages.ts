@@ -372,6 +372,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "一起打了 {n} 次": { tw: "一起打了 {n} 次", en: "{n} times together" },
   次活动: { tw: "次活動", en: "events" },
+  次本月出勤: { tw: "次本月出勤", en: "times this month" },
   小时在场上: { tw: "小時在場上", en: "hours on court" },
   人次带朋友: { tw: "人次帶朋友", en: "friends brought" },
   次早鸟: { tw: "次早鳥", en: "early sign-ups" },
@@ -1945,6 +1946,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "查看帳單",
     en: "View bills",
   },
+  管理这个群: { tw: "管理這個群", en: "Manage this group" },
+  邀请码和二维码: { tw: "邀請碼和 QR Code", en: "Invite code and QR code" },
   退出这个群: {
     tw: "退出這個群",
     en: "Leave this group",

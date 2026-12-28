@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
 import { MILESTONES, type MilestoneKey } from "../shared/milestones";
@@ -137,6 +138,8 @@ export function YearReviewTop(props: {
   thisYear: Loaded<YearReview>;
   /** The new look: the year's numbers bare on the card, the badges as rings. */
   compact?: boolean;
+  /** Right under the card, before the badges. */
+  after?: ComponentChildren;
 }) {
   const [year, setYear] = useState<number | null>(null);
   // This year comes with the page (个人信息 waits for it, so nothing jumps in later); another year
@@ -153,6 +156,7 @@ export function YearReviewTop(props: {
       <MeCard {...props.me}>
         {r && <YearInCard review={r} name={props.me.name} pick={setYear} compact={props.compact} />}
       </MeCard>
+      {props.after}
       {r && <Milestones review={r} />}
       {r && r.buddies.length > 0 && <Buddies review={r} />}
     </>
@@ -233,7 +237,7 @@ function YearInCard(props: { review: YearReview; name: string; pick: (y: number)
 }
 
 /** The six badges in one row: the colour is the level, underneath the way to the next one. Tap one for what it means. */
-function Milestones(props: { review: YearReview; bare?: boolean }) {
+export function Milestones(props: { review: Pick<YearReview, "milestones">; bare?: boolean }) {
   const [open, setOpen] = useState<YearReview["milestones"][number] | null>(null);
   return (
     <>

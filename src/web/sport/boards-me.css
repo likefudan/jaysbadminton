@@ -477,3 +477,113 @@ html.sport .sp-times button:active {
   margin: 0 -18px 12px;
   padding: 8px 18px;
 }
+
+/* A group's 我的 beside Rally (12/28): under the top card, 邀请朋友 and 管理这个群 as two tiles, then
+   what is owed. */
+.go-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.go-acts.one {
+  grid-template-columns: 1fr;
+}
+.go-act {
+  display: block;
+  min-width: 0;
+  padding: 12px 14px 13px;
+  border: 0;
+  border-radius: var(--r-l);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.go-act i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 7px;
+  border-radius: 50%;
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+.go-act b {
+  display: block;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.go-act small {
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+.go-acts.one .go-act {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+}
+.go-acts.one .go-act i {
+  grid-row: span 2;
+  margin: 0;
+}
+.go-acts + .sp-owing {
+  margin-bottom: 12px;
+}
+/* The invitation opened from there: what the Owner and admins can do with the code. Rally's own
+   stylesheet draws these rows on its pages, and wins there (these weigh nothing). */
+:where(.invite-manage) :where(button.rs-row) {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+:where(.invite-manage) :where(button.rs-row) strong {
+  display: block;
+}
+:where(.invite-manage) :where(button.rs-row.danger) strong {
+  color: #c0392b;
+}
+:where(.invite-manage) :where(button.rs-row) small {
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+/* Rally's 我的: the same card with the account on it, an address in place of a name, and 更换头像 under it. */
+.me-card .me-name:has(+ .me-under) {
+  font-size: var(--fs-title);
+  overflow-wrap: anywhere;
+}
+.me-card .link-button.me-under {
+  display: block;
+  margin: 3px 0 0;
+  padding: 0;
+  color: inherit;
+  font-size: var(--fs-label);
+  text-align: left;
+  opacity: 0.85;
+}
+/* 退群 (Leave.tsx): what leaving does, on the group's own 我的. */
+.leave-what {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+.leave-what li {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.go-leave {
+  margin-top: 12px;
+}

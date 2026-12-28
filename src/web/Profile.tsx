@@ -205,6 +205,8 @@ export interface MeCardProps {
   avatar: string | null;
   /** A tap on the avatar opens 头像 (left out where it can't be changed). */
   onAvatar?: () => void;
+  /** A small line under the name. */
+  under?: ComponentChildren;
 }
 
 /**
@@ -225,6 +227,7 @@ export function MeCard(props: MeCardProps & { children?: ComponentChildren }) {
           )}
           <div class="grow">
             <h2 class="me-name">{props.name}</h2>
+            {props.under}
           </div>
         </div>
         {props.children}
