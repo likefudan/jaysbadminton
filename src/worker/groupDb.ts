@@ -95,6 +95,8 @@ abstract class SqlStore extends DurableObject<Env> {
 export const ONLY_GROUP = "main";
 /** The directory (directory.ts) is one object, under this name; a group's is its id, never this. */
 export const DIRECTORY_NAME = "directory";
+/** The object the drill of getting data back works on (groupBackup.ts), among the groups' and beside the directory. */
+export const DRILL = "drill";
 /** Rows read from D1 at once when a site moves: few, as a photo comes over as a long list of numbers. */
 const COPY_PAGE = 50;
 const quoted = (name: string) => `"${name}"`;
@@ -105,7 +107,7 @@ abstract class BackedUpStore extends SqlStore {
   protected async prepare(): Promise<void> {
     const { env, ctx } = this;
     // The first backup within a day, at a time of its own, so that not all groups do it at once.
-    if (backupsOn(env) && (await ctx.storage.getAlarm()) === null)
+    if (backupsOn(env) && !this.isDrill() && (await ctx.storage.getAlarm()) === null)
       await ctx.storage.setAlarm(Date.now() + Math.random() * DAY_MS);
   }
 
@@ -184,10 +186,22 @@ abstract class BackedUpStore extends SqlStore {
     this.ctx.storage.kv.put("group", group);
   }
 
+  /**
+   * The drill's own object holds a copy for a moment and nothing of its own: it has no weekly backup.
+   * One it made was a file under its id, which the rehearsal before a release took for a group's.
+   */
+  private isDrill(): boolean {
+    const { id } = this.ctx;
+    const { GROUPS, DIRECTORY } = this.env;
+    return [GROUPS, DIRECTORY].some((objects) => !!objects && id.equals(objects.idFromName(DRILL)));
+  }
+
   /** Once a week. A failed one is tried again in an hour. */
   async alarm(): Promise<void> {
     const { storage, id } = this.ctx;
     const { GROUPS, DIRECTORY } = this.env;
+    // An alarm set before the drill's object was told apart: it ends here.
+    if (this.isDrill()) return;
     const only = GROUPS && id.equals(GROUPS.idFromName(ONLY_GROUP)) ? ONLY_GROUP : undefined;
     const directory = DIRECTORY && id.equals(DIRECTORY.idFromName(DIRECTORY_NAME)) ? DIRECTORY_NAME : undefined;
     try {

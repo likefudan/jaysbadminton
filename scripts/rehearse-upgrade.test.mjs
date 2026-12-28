@@ -19,6 +19,8 @@ test("the newest backup of each group, the directory first, then the largest gro
     { key: "moved-sbbc/export.sql", size: 5000 },
     { key: "large/20261225T000000.000Z.json.gz.enc.part", size: 5000 },
     { key: "UPPER/20261224T000000.000Z.json.gz.enc", size: 5000 },
+    // Saved by an object that was never told its name, under its own id: not a group.
+    at("7e9d6eb131cefd640fa77a4e3e5295f2577b6dc862fb5272c7f48e382185b9ba", "28T144106.215Z", 5000),
   ];
   const { files, left } = newest(objects);
   assert.deepEqual(

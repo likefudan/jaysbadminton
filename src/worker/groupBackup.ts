@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Env } from "./env";
-import { DIRECTORY_NAME, type GroupStore, ONLY_GROUP } from "./groupDb";
+import { DIRECTORY_NAME, DRILL, type GroupStore, ONLY_GROUP } from "./groupDb";
 import { hmac, sha256 } from "./lib/crypto";
 
 /*
@@ -86,9 +86,6 @@ const stubOf = (env: BackupEnv, group: string, name = group): Stub => {
 
 /** Restarts the object; the call itself always fails, as the object is gone. */
 const restart = (stub: Stub) => stub.restart().catch(() => {});
-
-/** The object the drill works on, so that no group's data is touched. */
-const DRILL = "drill";
 
 /**
  * Backs `group` up and brings the backup back in an object of its own, three times: from the file, by
