@@ -4,6 +4,7 @@ import { appHome, capApp, enterAppGroup } from "../../native";
 import { chosenLang, t, tk } from "../../lang";
 import { toLocal } from "../../../shared/time";
 import { deviceZone, zoneShort } from "../../zones";
+import { named, rememberMarks } from "../../groupMark";
 
 export interface HomeEvent {
   /** Its number in its group, for signing up from the card (an answer from before 2026-12-26 has none). */
@@ -77,13 +78,11 @@ export const md = (date: string) => {
 export const weekday = (date: string) =>
   new Intl.DateTimeFormat(chosenLang(), { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 /**
- * The colour a group is drawn in, wherever it is: its dot, its letter, the date block of its events.
- * Every page asks here, so that a colour of one's own choosing for a group has one place to come from.
+ * The colour a group goes by for this person, wherever it shows: its letter, and the edge and tag of
+ * its events' cards (groupMark.tsx). Every page asks here, so that the colour has one place to come from.
  */
 export const colourOf = (g: HomeGroup): string => g.color;
-/** Group names end in 羽毛球, which English shows as Badminton. */
-export const named = (name: string) =>
-  chosenLang() === "en" ? name.replace(/\s*\u7fbd\u6bdb\u7403$/, " Badminton") : name;
+export { named };
 // By the moment each starts: two groups' clocks can be hours apart.
 export const byTime = (a: HomeEvent, b: HomeEvent) =>
   a.startAt && b.startAt
@@ -131,6 +130,9 @@ export function useGroups(rally: boolean) {
   const byRally = rally && !app && here.state === "error";
   const [there] = useApi<Groups>(byRally ? "/home.json" : "");
   const found = byApp ? mine : byRally ? there : here;
+  useEffect(() => {
+    if (found.state === "ok") rememberMarks(found.data.groups);
+  }, [found]);
   // A group they left (退群) is no group of theirs on any page: it is listed apart, for what is owed there.
   return useMemo(
     (): Loaded<Groups> =>

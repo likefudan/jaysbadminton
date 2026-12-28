@@ -342,6 +342,34 @@ test("an event's page shows who is coming as faces, with one wide button and no 
   expect(box.width).toBeGreaterThan(300);
 });
 
+test("under /g/ an event's page marks its group as its card does: the edge and the tag of one's colour for it", async ({
+  page,
+}) => {
+  await member(page);
+  let asked = "";
+  await page.route("**/api/groups/color?*", (r) => {
+    asked = new URL(r.request().url()).searchParams.get("group") ?? "";
+    return r.fulfill({ json: { name: "周末群 羽毛球", color: "#6f9a7e" } });
+  });
+  await page.route("**/g/weekend/api/public/site", (r) =>
+    r.fulfill({ json: { title: "周末群 羽毛球", theme: "court-night", rally: true, groups: true } }),
+  );
+  await page.goto("/g/weekend/e/30-1118");
+  const head = page.locator(".ev-head");
+  await expect(head.locator(".g-tag")).toHaveText("周末群 羽毛球");
+  await expect(head.locator(".g-edge")).toHaveCSS("background-color", "rgb(111, 154, 126)");
+  expect(asked).toBe("weekend");
+  // Not in the group any more, or signed out: what the earlier visit left in this browser is not shown.
+  await page.route("**/api/groups/color?*", (r) => r.fulfill({ status: 404, json: {} }));
+  await page.reload();
+  await expect(head.locator(".hero-date")).toBeVisible();
+  await expect(head.locator(".g-tag")).toHaveCount(0);
+  // A group at an address of its own is the only one there: nothing to tell apart.
+  await page.goto("/e/30-1118");
+  await expect(page.locator(".ev-head .hero-date")).toBeVisible();
+  await expect(page.locator(".g-tag")).toHaveCount(0);
+});
+
 test("排行榜 is a race: first place on a card, the rest as bars, the member's own row marked", async ({ page }) => {
   await member(page);
   const keys = ["calories", "attendance", "hours", "progress", "streak", "friends", "queue", "early", "likes"];

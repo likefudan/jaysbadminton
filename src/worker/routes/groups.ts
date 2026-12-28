@@ -580,9 +580,17 @@ groupRoutes.post("/look", async (c) => {
 });
 
 /**
- * One's own colour for a group of theirs (Ke Li 2026-12-26), as 群组, 活动 and the menu of groups show
- * it; `color: null` is back to the colour in turn.
+ * One's own colour for a group of theirs (Ke Li 2026-12-26), as the menu of groups and the mark on its
+ * events' cards show it (groupMark.tsx); `color: null` is back to the colour in turn. Asked for by an
+ * event's own page, which marks its group the same way.
  */
+groupRoutes.get("/color", async (c) => {
+  const { db, account } = await who(c);
+  const slug = c.req.query("group");
+  const group = (await groupsOf(db, account.id)).find((g) => g.slug === slug && within(g));
+  if (!group) throw new HttpError(404, "not_found", "你不在这个群里");
+  return c.json({ name: group.name, color: group.mine });
+});
 groupRoutes.post("/color", async (c) => {
   const { db, account } = await who(c);
   const body = await readJson(c.req.raw);

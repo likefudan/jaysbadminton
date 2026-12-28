@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 
 /**
  * How 活动 lists every group's events (Ke Li 2026-12-26: she liked both, so each person picks under
- * 我的): 日历事件, a low card with the date as a block of the group's colour, or 迷你海报, the large
+ * 我的): 日历事件, a low card with the date as a block of one's own look, or 迷你海报, the large
  * card of 群组 made small. Kept on this device.
  */
 export type EventCards = "calendar" | "poster";

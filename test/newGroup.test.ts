@@ -222,6 +222,12 @@ describe("making a group", () => {
     expect((await lily("/api/groups")).data.groups[0].color).toBe(GROUP_COLORS[0].hex);
     expect((await lily("/api/groups/color", { slug: "sv-weekend", color: "teal" })).status).toBe(200);
     expect(await hers()).toBe(GROUP_COLORS.find((c) => c.id === "teal")!.hex);
+    // An event's own page asks for its group's mark: the name and that colour; not of a group one is not in.
+    expect((await lily("/api/groups/color?group=sv-weekend")).data).toMatchObject({
+      color: GROUP_COLORS.find((c) => c.id === "teal")!.hex,
+    });
+    expect((await lily("/api/groups/color?group=sv-weekend")).data.name).toBeTruthy();
+    expect((await boss("/api/groups/color?group=sv-weekend")).status).toBe(404);
     // Not a colour of ours, or not her group: refused, and nothing changes.
     expect((await lily("/api/groups/color", { slug: "sv-weekend", color: "#000000" })).status).toBe(400);
     expect((await lily("/api/groups/color", { slug: "nope", color: "rose" })).status).toBe(404);
