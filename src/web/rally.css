@@ -1365,3 +1365,12 @@ div.rs-row {
 .rm-note {
   margin: 0 2px 24px;
 }
+/* The 报名 button on a card is small: the finger gets a little more of it. */
+[data-signup] {
+  position: relative;
+}
+[data-signup]::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}

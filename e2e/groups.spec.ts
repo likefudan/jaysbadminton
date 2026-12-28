@@ -1897,7 +1897,7 @@ test("排行榜 without a group says so, with the way to join one", async ({ pag
   );
 });
 
-test("报名 on Rally's cards: a sheet over the card signs up, changes and cancels in the event's group, without going there", async ({
+test("报名 on Rally's cards: only the 报名 button signs up in a sheet; the card itself, signed up or not, opens the event's page", async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
@@ -1996,11 +1996,14 @@ test("报名 on Rally's cards: a sheet over the card signs up, changes and cance
     return r.fulfill({ json: { ok: true } });
   });
 
-  // 活动, 日历事件: the card is still a link to the event's page, and a tap brings the sheet up here.
+  // 活动, 日历事件: a tap on the card opens the event's page in its group; only 报名 brings the sheet up.
   await page.goto("/groups/events");
   const card = page.locator("a.ec.ec-cal").first();
   await expect(card).toHaveAttribute("href", "/g/jay/e/26-1228");
-  await card.click();
+  await card.locator("strong").click();
+  await page.waitForURL("**/g/jay/e/26-1228");
+  await page.goto("/groups/events");
+  await card.getByText("报名", { exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "报名" });
   await expect(sheet).toContainText("SBBC 羽毛球");
   await expect(sheet).toContainText("活动后由 Jay 结算");
@@ -2012,39 +2015,59 @@ test("报名 on Rally's cards: a sheet over the card signs up, changes and cance
   await expect(sheet).toBeHidden();
   expect(page.url()).toContain("/groups/events");
   expect(sent).toEqual([{ path: "signup", body: expect.objectContaining({ friends: [""] }) }]);
-  // The card says so at once.
+  // The card says so at once, and from now on every part of it, 已报名 too, opens the event's page:
+  // a sign-up is changed there.
   await expect(card).toContainText("已报名");
+  await card.getByText("已报名").click();
+  await page.waitForURL("**/g/jay/e/26-1228");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // 迷你海报: the same sheet, now to change or cancel.
+  // 迷你海报: the same, signed up and not.
+  await page.goto("/groups/events");
   await page.evaluate(() => localStorage.setItem("event-cards", "poster"));
   await page.reload();
-  await page.locator("a.ec.ec-post").first().click();
-  const change = page.getByRole("dialog", { name: "修改" });
-  await expect(change.getByRole("button", { name: "保存修改" })).toBeVisible();
-  await change.getByRole("button", { name: "取消报名" }).click();
-  await page.getByRole("button", { name: "确定", exact: true }).click();
-  await expect(change).toBeHidden();
-  expect(sent[1]!.path).toBe("cancel");
-  await expect(page.locator("a.ec.ec-post").first()).toContainText("报名");
-  await expect(page.locator("a.ec.ec-post").first()).not.toContainText("已报名");
-
-  // On its day it is the large card: the same; 返回 closes it and nothing is sent.
-  await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
-  await page.goto("/groups");
-  const posters = page.locator("a.sp-poster.rs-hero");
-  await posters.first().click();
+  const post = page.locator("a.ec.ec-post").first();
+  await post.getByText("已报名").click();
+  await page.waitForURL("**/g/jay/e/26-1228");
+  mine.selfSignedUp = false;
+  mine.myFriends = null;
+  await page.goto("/groups/events");
+  await expect(post).not.toContainText("已报名");
+  await post.locator("strong").click();
+  await page.waitForURL("**/g/jay/e/26-1228");
+  await page.goto("/groups/events");
+  await post.getByText("报名", { exact: true }).click();
   await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
   await sheet.getByRole("button", { name: "返回" }).click();
   await expect(sheet).toBeHidden();
-  expect(sent).toHaveLength(2);
+
+  // On its day it is the large card: the same; 返回 closes the sheet and nothing is sent.
+  await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
+  await page.goto("/groups");
+  const poster = page.locator("a.sp-poster.rs-hero").first();
+  await poster.locator(".sp-poster-what").click();
+  await page.waitForURL("**/g/jay/e/26-1228");
+  await page.goto("/groups");
+  await poster.getByText("报名", { exact: true }).click();
+  await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
+  await sheet.getByRole("button", { name: "返回" }).click();
+  await expect(sheet).toBeHidden();
+  expect(sent).toHaveLength(1);
   // What the group's server refuses is said in the sheet, and the sheet stays.
   await page.route("**/g/jay/api/m/session/events/41/signup", (r) =>
     r.fulfill({ status: 400, json: { error: { code: "bad_request", message: "报名已截止，不能再修改" } } }),
   );
-  await posters.first().click();
+  await poster.getByText("报名", { exact: true }).click();
   await sheet.getByRole("button", { name: "确认报名" }).click();
   await expect(sheet).toContainText("报名已截止，不能再修改");
   await sheet.getByRole("button", { name: "返回" }).click();
+  // Signed up, the large card says 查看 and opens the event's page from there too.
+  mine.selfSignedUp = true;
+  await page.reload();
+  await expect(poster).toContainText("已报名");
+  await poster.getByText("查看").click();
+  await page.waitForURL("**/g/jay/e/26-1228");
+  await page.goto("/groups");
   // Past its deadline: no sheet, the card leads to the event's page in its group.
   await expect(page.locator("a.ec").first()).toHaveAttribute("href", "/g/two/e/26-1229");
 });
