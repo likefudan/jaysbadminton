@@ -18,6 +18,7 @@ import {
   ScoresCard,
   ShortcutCard,
   SignupCard,
+  TagCard,
   ThemeCard,
   ZoneCard,
 } from "./admin/settings/general";
@@ -218,6 +219,9 @@ function SettingsSubPage(props: { base: string; sub: "looks" | "join" | "appName
         <Load result={s}>
           {(v) => (
             <>
+              {v.tagInTurn && (
+                <TagCard base={props.base} name={v.siteTitle} initial={v.tag ?? null} inTurn={v.tagInTurn} />
+              )}
               <GlassCard base={props.base} initial={v.glass} />
               <PublicPageCard
                 initial={v}

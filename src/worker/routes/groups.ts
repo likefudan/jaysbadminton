@@ -10,6 +10,7 @@ import { APPLE_PREFIX } from "../appleTokens";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
 import { groupNo } from "../../shared/groupNumber";
 import { spentOn } from "../../shared/figures";
+import { groupTagOf } from "../../shared/groupTags";
 import { isTheme, LEGACY_THEMES, normalizeTheme, type ThemeId } from "../../shared/themes";
 import { aiChoicesIn, aiMenu } from "../ai";
 import {
@@ -74,7 +75,6 @@ import {
   applicationDetail,
   decidedApplications,
   groupColor,
-  lookColor,
   groupDetail,
   groupNamed,
   groupsNear,
@@ -579,16 +579,16 @@ groupRoutes.post("/look", async (c) => {
 });
 
 /**
- * The colour a group goes by, with its name, for the mark on an event's own page (groupMark.tsx): the
- * one its Owner set as the group's 默认外观, the same for everyone (Ke Li 2026-12-28: 「给群分配颜色这个功能
- * 干脆去掉算了，就让群主自己来设颜色」). Only for a group one is in.
+ * The colour a group's mark has, with its name, for an event's own page (groupMark.tsx): the tag colour
+ * its Owner picked in the group's 设置, else the one in turn (shared/groupTags.ts), the same for everyone
+ * (Ke Li 2026-12-28: 「就让群主自己来设颜色」). Only for a group one is in.
  */
 groupRoutes.get("/color", async (c) => {
   const { db, account } = await who(c);
   const slug = c.req.query("group");
   const group = (await groupsOf(db, account.id)).find((g) => g.slug === slug && within(g));
   if (!group) throw new HttpError(404, "not_found", "你不在这个群里");
-  return c.json({ name: group.name, color: lookColor(group) });
+  return c.json({ name: group.name, color: groupTagOf(group) });
 });
 
 /**
@@ -681,7 +681,7 @@ groupRoutes.get("/", async (c) => {
         slug: g.slug,
         number: g.number,
         name: g.name,
-        color: lookColor(g),
+        color: groupTagOf(g),
         next: inShort(g).next,
         role: g.role,
         pending: !!g.pending,

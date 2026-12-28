@@ -71,6 +71,8 @@ export interface Group {
   number: number;
   name: string;
   theme: string;
+  /** The colour of its mark on event cards, as its Owner picked it (shared/groupTags.ts); null is the one in turn. */
+  tag: string | null;
   owner_id: string | null;
   created_at: string;
   suspended_at: string | null;
@@ -570,14 +572,16 @@ export interface GroupMember extends SignedIn {
 export async function noteMembers(
   db: D1Database,
   groupId: string,
-  is: { name: string; theme: string; members: GroupMember[] },
+  is: { name: string; theme: string; tag?: string | null; members: GroupMember[] },
 ): Promise<void> {
   const list = JSON.stringify(is.members);
   const HERE = `SELECT a.id, j.value ->> 'role' AS role, j.value ->> 'pending' AS pending,
       COALESCE(j.value ->> 'left', 0) AS has_left
     FROM json_each(?) j JOIN accounts a ON a.provider = j.value ->> 'provider' AND a.sub = j.value ->> 'sub'`;
   const [, , , , gone] = await db.batch<{ account_id: string }>([
-    db.prepare("UPDATE groups SET name = ?, theme = ? WHERE id = ?").bind(is.name, is.theme, groupId),
+    db
+      .prepare("UPDATE groups SET name = ?, theme = ?, tag = ? WHERE id = ?")
+      .bind(is.name, is.theme, is.tag ?? null, groupId),
     db
       .prepare(
         `INSERT INTO accounts (id, provider, sub, email, name, created_at)

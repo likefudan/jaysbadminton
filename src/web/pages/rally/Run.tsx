@@ -129,7 +129,7 @@ function GroupRows(props: {
         const { href, onClick } = props.row(g);
         const inside = (
           <>
-            <span class="rs-face" style={`--g:${colourOf(g)}`}>
+            <span class="rs-face g-face" style={`--g:${colourOf(g)}`}>
               {initial(named(g.name))}
             </span>
             <span class="rs-x">

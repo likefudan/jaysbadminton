@@ -1,4 +1,5 @@
 import { checkPassword as checkPasswordRule } from "../shared/rules";
+import { isGroupTag } from "../shared/groupTags";
 import { isTheme, normalizeSiteTheme } from "../shared/themes";
 import { issueAdminToken, OWNER_PIN, setPassword, syncEnvPassword, takePassword } from "./auth";
 import { APPLE_PREFIX } from "./appleTokens";
@@ -179,8 +180,13 @@ export async function noteGroup(site: Env, env: Env): Promise<void> {
     status: string;
     role: GroupMember["role"];
   }>();
-  const s = await getSettings(env.DB, ["site_title", "theme", "directory_noted"]);
-  const now = { name: s.site_title || env.SITE_NAME || "", theme: normalizeSiteTheme(s.theme), members: results };
+  const s = await getSettings(env.DB, ["site_title", "theme", "group_tag", "directory_noted"]);
+  const now = {
+    name: s.site_title || env.SITE_NAME || "",
+    theme: normalizeSiteTheme(s.theme),
+    tag: isGroupTag(s.group_tag) ? s.group_tag : null,
+    members: results,
+  };
   // `v`: what the directory is told changed (an Apple ID bound here is a way in, not an account), so
   // every group tells it once more.
   const digest = await sha256(JSON.stringify({ ...now, v: 2 }));

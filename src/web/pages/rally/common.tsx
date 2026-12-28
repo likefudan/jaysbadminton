@@ -74,7 +74,7 @@ export const md = (date: string) => {
 export const weekday = (date: string) =>
   new Intl.DateTimeFormat(chosenLang(), { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 /**
- * The colour a group goes by, the one its Owner set, wherever it shows: its letter, and the edge and tag
+ * The colour of a group's mark, one of the tag colours (its Owner's pick, else by its number), wherever it shows: its letter, and the edge and tag
  * of its events' cards (groupMark.tsx). Every page asks here, so that the colour has one place to come from.
  */
 export const colourOf = (g: HomeGroup): string => g.color;

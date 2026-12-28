@@ -863,7 +863,7 @@ test("外观 chosen on Rally's page is the look of 管理 and of every group", a
   await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
 });
 
-test("我的 has no 群的颜色: a group's colour is its Owner's to set, one's own is only the 外观 (Ke Li 2026-12-28)", async ({
+test("我的 has no 群的颜色: a group's tag colour is its Owner's to set, one's own is only the 外观 (Ke Li 2026-12-28)", async ({
   page,
 }) => {
   await serve(page, null, true);
@@ -1454,13 +1454,12 @@ test("in the new look, several groups: 活动 has today's events as large cards 
   await expect(low.locator(".g-tag")).toHaveText("群 1");
   await expect(low.locator(".ec-date")).not.toHaveCSS("background-color", blue);
   await expect(posters.first().locator(".g-edge")).toHaveCSS("background-color", blue);
-  // On a card filled with the look's colour the tag is the group's colour itself, rimmed in white.
+  // On a card filled with the look's colour the tag is the group's colour itself.
   await expect(posters.first().locator(".g-tag")).toHaveText("群 1");
   await expect(posters.first().locator(".g-tag")).toHaveCSS("background-color", blue);
-  await expect(posters.first().locator(".g-tag")).toHaveCSS("border-top-color", "rgb(255, 255, 255)");
 });
 
-test("a group whose colour is the look's own: on a filled card its edge and tag are white, the name in dark letters", async ({
+test("a group's mark is its tag colour with the name in dark letters, the same on a filled card and a plain one, under any look", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -1471,7 +1470,7 @@ test("a group whose colour is the look's own: on a filled card its edge and tag 
   });
   await serve(page, null, true);
   await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
-  const group = (n: number, color: string) => ({
+  const group = (n: number, color: string, date: string) => ({
     name: `群 ${n}`,
     color,
     home: `/g/g${n}`,
@@ -1479,44 +1478,44 @@ test("a group whose colour is the look's own: on a filled card its edge and tag 
     events: [
       {
         code: "26-A",
-        date: "2026-12-28",
+        date,
         startTime: `1${n}:00`,
         endTime: "23:00",
         location: "馆",
         title: "",
         status: "open",
         headcount: 5,
-        signedUp: true,
+        signedUp: false,
       },
     ],
   });
-  // 珊瑚 as one's look; the first group's Owner set 珊瑚 too, the second's a blue, the third left it on 夜场.
-  const groups = [group(1, "#d38a6c"), group(2, "#6d8fb0"), group(3, "#23262e")];
+  // 蜜桃, the tag colour nearest to 珊瑚, on today's large card, filled with the look's colour; 天空 on
+  // a low card of the list.
+  const groups = [group(1, "#ffc9a8", "2026-12-28"), group(2, "#a9d8f5", "2026-12-29")];
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
-  // The day's events are the large cards, filled with the look's colour.
   await page.goto("/groups");
-  const white = "rgb(255, 255, 255)";
-  const [same, other] = [page.locator("a.sp-poster.rs-hero").nth(0), page.locator("a.sp-poster.rs-hero").nth(1)];
-  await expect(same).toHaveClass(/g-same/);
-  await expect(same.locator(".g-edge")).toHaveCSS("background-color", white);
-  await expect(same.locator(".g-tag")).toHaveCSS("background-color", white);
-  await expect(same.locator(".g-tag")).not.toHaveCSS("color", white);
-  // Any other group keeps its own colour on both.
-  await expect(other).not.toHaveClass(/g-same/);
-  await expect(other.locator(".g-edge")).toHaveCSS("background-color", "rgb(109, 143, 176)");
-  await expect(other.locator(".g-tag")).toHaveCSS("background-color", "rgb(109, 143, 176)");
-  // Under another look the first group's colour is no longer the look's: it shows again.
-  await page.evaluate(() => localStorage.setItem("my-theme", "court-violet"));
-  await page.reload();
-  await expect(same).not.toHaveClass(/g-same/);
-  await expect(same.locator(".g-tag")).toHaveCSS("background-color", "rgb(211, 138, 108)");
-  // 夜场's charcoal shows as it is on a light page; a dark page would swallow it, so there it is a lighter grey.
-  const night = page.locator("a.sp-poster.rs-hero").nth(2).locator(".g-edge");
-  await expect(night).toHaveCSS("background-color", "rgb(35, 38, 46)");
-  await page.evaluate(() => localStorage.setItem("my-mode", "dark"));
+  const [filled, plain] = [page.locator("a.sp-poster.rs-hero").first(), page.locator("a.ec").first()];
+  const marks = async () => {
+    await expect(filled.locator(".g-edge")).toHaveCSS("background-color", "rgb(255, 201, 168)");
+    await expect(filled.locator(".g-tag")).toHaveCSS("background-color", "rgb(255, 201, 168)");
+    await expect(plain.locator(".g-edge")).toHaveCSS("background-color", "rgb(169, 216, 245)");
+    await expect(plain.locator(".g-tag")).toHaveCSS("background-color", "rgb(169, 216, 245)");
+    // The name in a dark shade of the tag's colour, never white.
+    for (const card of [filled, plain]) {
+      const ink = await card.locator(".g-tag").evaluate((el) => getComputedStyle(el).color);
+      const [r, g, b] = (ink.match(/[\d.]+/g) ?? []).map(Number).map((v) => (v <= 1 ? v * 255 : v));
+      expect(Math.max(r!, g!, b!)).toBeLessThan(110);
+    }
+  };
+  await marks();
+  // Another look, and the dark mode: nothing about the marks changes.
+  await page.evaluate(() => {
+    localStorage.setItem("my-theme", "court-violet");
+    localStorage.setItem("my-mode", "dark");
+  });
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
-  await expect(night).toHaveCSS("background-color", "rgb(154, 161, 178)");
+  await marks();
 });
 
 test.describe("on a computer", () => {

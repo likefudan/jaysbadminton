@@ -9,7 +9,8 @@ import { besideHub, groupEnv, servedAt } from "./groupEnv";
 import { HttpError } from "./http";
 import { JUST_PLAYED_MIN_HOURS, PLAYED, likeSettings } from "./likes";
 import { logins } from "./logins";
-import { lookColor, manageRole, waitingFor } from "./manage";
+import { groupTagOf } from "../shared/groupTags";
+import { manageRole, waitingFor } from "./manage";
 import type { MemberRow } from "./members";
 import { memberRole } from "./organizers";
 import { siteTitle } from "./site";
@@ -332,7 +333,7 @@ export async function hubGroupsWhole(
     groups.map(async (g) => {
       try {
         const answer = await hubAnswer(await groupEnv(env, g), email, sub, apple);
-        return { slug: g.slug, color: lookColor(g), ...answer };
+        return { slug: g.slug, color: groupTagOf(g), ...answer };
       } catch (err) {
         console.error("a group's answer to the 总入口 failed:", err);
         return null;

@@ -14,6 +14,7 @@ import {
   checkAutoJoinCap,
   checkLeaveDays,
 } from "../../../../shared/rules";
+import { GROUP_TAGS, type GroupTagId } from "../../../../shared/groupTags";
 import type { ThemeId } from "../../../../shared/themes";
 import { SchemePicker } from "../../../Appearance";
 import { api } from "../../../api";
@@ -693,6 +694,48 @@ export function ThemeCard(props: { base: string }) {
         <SchemePicker value={a.site} onPick={choose} />
       </section>
       {a.mine && <p class="set-foot">{t("（你自己选了别的外观，所以这里换了你看不到变化。）")}</p>}
+      {error && <p class="error">{error}</p>}
+    </>
+  );
+}
+
+/**
+ * 群的标签颜色 (Ke Li 2026-12-28: 「就让群主自己来设颜色」): the colour of the group's mark on its events'
+ * cards in everyone's 活动, the edge and the tag with its name. One of the tag colours, which are apart
+ * from the looks above; until picked, the one the group's number gives it. Saved at once.
+ */
+export function TagCard(props: { base: string; name: string; initial: GroupTagId | null; inTurn: GroupTagId }) {
+  const [tag, setTag] = useState(props.initial);
+  const { error, run } = useAction();
+  const now = tag ?? props.inTurn;
+  async function pick(id: GroupTagId) {
+    const was = tag;
+    setTag(id);
+    if (!(await run(() => api(`${props.base}/settings`, { tag: id })))) setTag(was);
+  }
+  return (
+    <>
+      <h3 class="set-head">{t("群的标签颜色")}</h3>
+      <section class="card tag-card">
+        <p class="tag-sample" style={{ "--g": GROUP_TAGS.find((c) => c.id === now)!.hex }}>
+          <span class="g-tag">{props.name}</span>
+        </p>
+        <div class="group-colours" role="group" aria-label={t("群的标签颜色")}>
+          {GROUP_TAGS.map((c) => (
+            <button
+              type="button"
+              key={c.id}
+              title={t(c.name)}
+              aria-label={t(c.name)}
+              aria-pressed={c.id === now}
+              class={c.id === now ? "swatch on" : "swatch"}
+              style={{ background: c.hex }}
+              onClick={() => pick(c.id)}
+            />
+          ))}
+        </div>
+      </section>
+      <p class="set-foot">{t("活动卡片上用这个颜色标出你的群，所有人看到的都一样。它和上面的外观是两套颜色。")}</p>
       {error && <p class="error">{error}</p>}
     </>
   );

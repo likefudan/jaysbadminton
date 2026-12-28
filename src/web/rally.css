@@ -842,6 +842,10 @@ button.hub-choice {
   font-size: var(--fs-title);
   font-weight: 800;
 }
+/* A group's letter on its tag colour, which is light (shared/groupTags.ts): a dark shade of it. */
+.rs-face.g-face {
+  color: color-mix(in srgb, var(--g) 33%, #000000);
+}
 .rs-chip,
 .rs-do {
   flex: none;

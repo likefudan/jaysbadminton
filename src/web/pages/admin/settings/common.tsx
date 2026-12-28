@@ -1,3 +1,4 @@
+import type { GroupTagId } from "../../../../shared/groupTags";
 import type { ComponentChildren } from "preact";
 import type { AiDaily, AiPicks, AiUse } from "../../../../shared/ai";
 import type { QueueAccountsView } from "../../../../shared/courtQueue";
@@ -36,6 +37,9 @@ export interface GeneralSettings {
   /** For the admin the Owner has asked to take the group over: who asks, and until when. */
   ownerOffer?: { from: string; until: string } | null;
   glass: Glass;
+  /** The colour of the group's mark on event cards: the Owner's pick (null: the one in turn), in a group of the website of all groups. */
+  tag?: GroupTagId | null;
+  tagInTurn?: GroupTagId;
   greeting: Greeting;
   appNames: AppNames;
   publicBoards: number;

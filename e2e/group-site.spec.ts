@@ -174,6 +174,41 @@ test("the Owner gives the group another time zone with the PIN; an admin only re
   await expect(page.getByRole("button", { name: "修改", exact: true })).toHaveCount(0);
 });
 
+test("群的标签颜色 in a group's 设置: the one in turn until picked, then the Owner's pick, saved at once", async ({
+  page,
+}) => {
+  await serve(page, true, { role: "owner", pin: "set" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  const settings = {
+    theme: "court-night",
+    glass: {},
+    siteTitle: "Sunnyvale 周末羽毛球",
+    appNames: null,
+    tag: null,
+    tagInTurn: "mint",
+  };
+  let sent: unknown;
+  await page.route(`**${G}/api/admin/google/settings`, (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: settings });
+    sent = r.request().postDataJSON();
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto(`${G}/admin/google?tab=settings&sub=looks`);
+  await expect(page.getByRole("heading", { name: "群的标签颜色" })).toBeVisible();
+  const card = page.locator(".tag-card");
+  // Twelve to pick from; nothing picked yet, so the one the group's number gives it is marked.
+  await expect(card.getByRole("button")).toHaveCount(12);
+  await expect(card.getByRole("button", { name: "薄荷" })).toHaveAttribute("aria-pressed", "true");
+  await expect(card.locator(".g-tag")).toHaveText("Sunnyvale 周末羽毛球");
+  await expect(card.locator(".g-tag")).toHaveCSS("background-color", "rgb(168, 230, 196)");
+  await card.getByRole("button", { name: "玫瑰" }).click();
+  await expect.poll(() => sent).toEqual({ tag: "rose" });
+  await expect(card.getByRole("button", { name: "玫瑰" })).toHaveAttribute("aria-pressed", "true");
+  await expect(card.locator(".g-tag")).toHaveCSS("background-color", "rgb(232, 138, 172)");
+});
+
 test("the Owner asks an admin to take the group over with the PIN; the admin accepts on their 设置 page", async ({
   page,
 }) => {

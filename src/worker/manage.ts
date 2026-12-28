@@ -177,15 +177,9 @@ export async function groupsNear(db: D1Database, place: string) {
   }));
 }
 
-/**
- * The colour its Owner gave a group: that of the 默认外观 they set in the group's 设置, the same for everyone
- * (Ke Li 2026-12-28: 「让群主自己来设颜色。然后每个人呢只能设自己的主题色」). The mark on its events' cards
- * (src/web/groupMark.tsx) goes by this one alone, so that what the Owner sets always shows.
- */
-export const lookColor = (g: { theme: string }) => themeById(normalizeSiteTheme(g.theme)).swatch[0];
-
 /** The colour a group goes by in 管理 and on invitations: its icon's if it moved from a website of its own, else its look's. */
-export const groupColor = (g: { theme: string; icon: string | null }) => ICON_COLORS[g.icon ?? ""] ?? lookColor(g);
+export const groupColor = (g: { theme: string; icon: string | null }) =>
+  ICON_COLORS[g.icon ?? ""] ?? themeById(normalizeSiteTheme(g.theme)).swatch[0];
 
 /** The name an email signs in under, else the part before the @. */
 const NAMED = (email: string) =>
