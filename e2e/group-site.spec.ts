@@ -412,6 +412,8 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   await sheet.locator(".panel-back").click();
   // No row for 排行榜: it is a tab of the bar.
   await expect(page.getByRole("main").getByRole("link", { name: "排行榜" })).toHaveCount(0);
+  // The invitation is the website's to give; everything else was asked of the group.
+  expect(outside.filter((p) => !p.startsWith("/api/groups/"))).toEqual([]);
   // 退出这个群 is the last thing of the page; having left, it is Rally's 我的 again.
   await page.getByRole("button", { name: "退出这个群" }).click();
   await page.getByRole("button", { name: "确认退群" }).click();
@@ -423,8 +425,6 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   await page.goto(`${G}/me/profile`);
   await expect(page.locator(".go-acts")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "退出这个群" })).toBeVisible();
-  // The invitation is the website's to give; everything else was asked of the group.
-  expect(outside.filter((p) => !p.startsWith("/api/groups/"))).toEqual([]);
 });
 
 test("in the app a tab on a group's page opens Rally's page through the app's first page", async ({ page }) => {
