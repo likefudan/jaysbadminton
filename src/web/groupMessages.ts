@@ -801,7 +801,7 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "花费、历史活动和我的数据": { tw: "花費、歷史活動和我的數據", en: "Spending, past events and my stats" },
   // 历史活动 of every group (pages/rally/past.tsx).
   等你处理: { tw: "等你處理", en: "Waiting for you" },
-  "{n} 场": { tw: "{n} 場", en: "{n} events" },
+  "{n} 场活动": { tw: "{n} 場活動", en: "{n} events" },
   还没结算: { tw: "還沒結算", en: "Not settled yet" },
   改账单: { tw: "改帳單", en: "Edit bills" },
   去结算: { tw: "去結算", en: "Settle" },

@@ -118,7 +118,7 @@ export function PastEvents(props: { me: HomeMe; tabs: TabsAt; back: [string, str
         <section class="card ph-todo" aria-label={t("等你处理")}>
           <h2>
             {t("等你处理")}
-            <small>{t("{n} 场", { n: waiting.length })}</small>
+            <small>{t("{n} 场活动", { n: waiting.length })}</small>
           </h2>
           <div class="sp-rows">
             {waiting.map(({ g, e }) => (
@@ -160,7 +160,7 @@ export function PastEvents(props: { me: HomeMe; tabs: TabsAt; back: [string, str
             <h2 class="sp-sec">
               {[
                 t("{y} 年 {m} 月", { y: y!, m: mo! }),
-                t("{n} 场", { n: of.length }),
+                t("{n} 场活动", { n: of.length }),
                 ...(sum > 0 ? [t("共 {amount}", { amount: `$${dollars(sum)}` })] : []),
               ].join(" · ")}
             </h2>

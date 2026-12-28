@@ -2668,8 +2668,8 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
     /12\/20.*CBA Milpitas.*周末羽毛球.*每人自付场地费.*自付 \$15\.00/,
     /11\/28.*Bay Badminton.*SBBC.*\$10\.25.*＋自付/,
   ]);
-  await expect(page.getByRole("heading", { name: "2026 年 12 月 · 2 场 · 共 $24.00" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "2026 年 11 月 · 1 场 · 共 $10.25" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2026 年 12 月 · 2 场活动 · 共 $24.00" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2026 年 11 月 · 1 场活动 · 共 $10.25" })).toBeVisible();
   // The Owner's own work: the one to settle and the one being collected, not what is still to come.
   const todo = page.getByRole("region", { name: "等你处理" });
   await expect(todo.getByRole("link")).toHaveCount(2);
@@ -2698,7 +2698,7 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
   await expect(sheet).toHaveCount(0);
   expect(saved).toEqual({ eventId: 7, cents: 800 });
   await expect(page.locator(".ph-card").first()).toContainText("自付 $8.00");
-  await expect(page.getByRole("heading", { name: "2026 年 12 月 · 2 场 · 共 $32.00" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2026 年 12 月 · 2 场活动 · 共 $32.00" })).toBeVisible();
 
   // One group alone.
   await page.getByRole("button", { name: "选择群" }).click();
