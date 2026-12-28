@@ -63,7 +63,7 @@ import {
 } from "../push";
 import { googleMember, requireSameOrigin } from "../googleAuth";
 import { readCourtPhoto } from "../courtPhoto";
-import { avatarMode, avatarUrl, setAvatarMode, uploadAvatar } from "../avatars";
+import { avatarMode, avatarUrl, avatarsById, setAvatarMode, uploadAvatar } from "../avatars";
 import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
@@ -422,6 +422,8 @@ async function myEvents(
     if (!managers.has(id)) managers.set(id, payeeName(env.DB, id));
     return managers.get(id)!;
   };
+  // 谁会来's faces (Ke Li 2026-12-28): read once, and only when a list is shown at all.
+  let faces: Promise<Map<string, string | null>> | null = null;
   const [list, readDays, shortcut, likeCfg, always] = await Promise.all([
     summaries(env, results),
     calorieReadDays(env),
@@ -467,8 +469,12 @@ async function myEvents(
       // Who else is coming: only for members on the list themselves (the public pages show a count).
       let names: MyRosterEntry[] | null = null;
       if (selfOn) {
+        faces ??= avatarsById(env);
+        const face = await faces;
         names = people.map((r) => ({
           name: r.name,
+          // Their own photo, else their Google picture, as on the 排行榜; a friend by name has none.
+          avatar: r.friendIndex === 0 ? (face.get(r.memberId) ?? null) : null,
           // A group member someone brought shows who did, except to themselves (they see 我).
           friendOf: r.friendIndex > 0 ? r.memberName : r.memberId !== m.id ? r.paidByName : null,
           mine: r.memberId === m.id || r.paidBy === m.id,

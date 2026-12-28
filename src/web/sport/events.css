@@ -855,6 +855,15 @@ html.sport .sp-row:active {
 .sp-who details[open] .sp-who-peek {
   display: none;
 }
+.sp-who-peek span {
+  display: contents;
+}
+.sp-who i img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .sp-who-peek i {
   display: grid;
   place-items: center;
@@ -869,14 +878,14 @@ html.sport .sp-row:active {
   font-style: normal;
   font-weight: 800;
 }
-.sp-who-peek i.friend {
+.sp-who-peek .friend i {
   background: var(--surface);
   box-shadow:
     inset 0 0 0 1.5px hsl(var(--h) 42% 58%),
     0 0 0 2px var(--surface);
   color: hsl(var(--h) 42% 48%);
 }
-[data-mode="dark"] .sp-who-peek i.friend {
+[data-mode="dark"] .sp-who-peek .friend i {
   color: hsl(var(--h) 50% 70%);
 }
 .sp-who ul {

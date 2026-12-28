@@ -484,6 +484,8 @@ export interface MyHistoryEvent {
 
 export interface MyRosterEntry {
   name: string;
+  /** 头像: a member's own photo, else their Google picture; null for none, and always for a friend known only by name. */
+  avatar: string | null;
   /** For a friend: the member who brought them. */
   friendOf: string | null;
   /** The viewing member or one of their own friends. */
