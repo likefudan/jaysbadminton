@@ -24,6 +24,8 @@ interface Invitation {
 }
 
 /** The group's 群号 where its address is below this website; null for a group somewhere else. */
+/** The website's own api, also from a group's page, where a path from the root would be read as the group's. */
+const ROOT = location.origin;
 const slugAt = (home: string) => {
   const u = new URL(home, location.origin);
   return u.origin === location.origin ? (/^\/g\/([^/]+)/.exec(u.pathname)?.[1] ?? null) : null;
@@ -50,11 +52,11 @@ export function Invite(props: { home: string; name: string }) {
         (r) => setSite(r ? { title: r.title || props.name, theme: normalizeSiteTheme(r.theme) } : plain),
         () => setSite(plain),
       );
-    if (slug) void run(() => api<Invitation>(`/api/groups/invite?group=${slug}`)).then(setInvite);
+    if (slug) void run(() => api<Invitation>(`${ROOT}/api/groups/invite?group=${slug}`)).then(setInvite);
   }, [home]);
   async function change(what: "new" | "revoke") {
     if (what === "revoke" && !(await ask(t("让以前发出去的邀请码和二维码全部失效？已经加入的人不受影响。")))) return;
-    const next = await run(() => api<Invitation>(`/api/groups/invite/${what}`, { group: slug }));
+    const next = await run(() => api<Invitation>(`${ROOT}/api/groups/invite/${what}`, { group: slug }));
     if (next) setInvite(next);
   }
   if (error && !invite) return <p class="error">{error}</p>;

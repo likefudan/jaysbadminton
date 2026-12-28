@@ -325,6 +325,103 @@ test("beside the 总入口 a group's pages have Rally's bar, and the group's nam
   await expect(capsule.nth(3)).toHaveAttribute("href", at("/groups/manage"));
 });
 
+/**
+ * Ke Li 2026-12-28: the page between Rally's 我的群 and a group's 我的 led here by two of its rows, so it
+ * went; a group's 我的 is all of that group for its member: inviting, running it, what is owed, leaving.
+ */
+test("beside the 总入口 a group's 我的 has the invitation, its 管理, what is owed and the way out", async ({
+  page,
+}) => {
+  const outside = await serve(page, true, { hasMember: true, pending: false, role: "admin" });
+  await page.route(`**${G}/api/public/site`, (r) =>
+    r.fulfill({ json: { title: "Sunnyvale 周末羽毛球", theme: "court-blue", rally: true, groups: true } }),
+  );
+  await page.route(`**${G}/api/m/session/me`, (r) =>
+    r.fulfill({ json: { id: "M007", username: "小明", wechatNickname: "xm", active: true, isOwner: false } }),
+  );
+  const owed = {
+    id: 8,
+    code: "26-1101",
+    date: "2026-11-01",
+    startTime: "09:00",
+    endTime: "11:00",
+    location: "Bay Badminton",
+    title: "周六早场",
+    status: "finalized",
+    payment: { amountCents: 1200, paidCents: 0, refundCents: 0, status: "unpaid", payeeName: "Jay" },
+  };
+  await page.route(`**${G}/api/m/session/events`, (r) =>
+    r.fulfill({ json: { events: [owed], history: [], friendCap: 2 } }),
+  );
+  await page.route(`**${G}/api/m/session/year*`, (r) =>
+    r.fulfill({
+      json: {
+        year: 2026,
+        years: [2026],
+        count: 11,
+        hours: 58.3,
+        kcal: null,
+        early: 3,
+        friends: 2,
+        queue: 1,
+        venue: { name: "Bay Badminton", count: 11 },
+        buddies: [],
+        milestones: [{ key: "attendance", value: 11, tier: 1 }],
+      },
+    }),
+  );
+  await page.route("**/api/groups/invite?group=sv-weekend", (r) =>
+    r.fulfill({ json: { code: "K7MP4XQ9", endsOn: "2026-12-31", manages: true } }),
+  );
+  let changed = "";
+  await page.route("**/api/groups/invite/*", (r) => {
+    changed = new URL(r.request().url()).pathname;
+    return r.fulfill({ json: { code: "NEW22222", endsOn: "2026-12-31", manages: true } });
+  });
+  let left = 0;
+  await page.route(`**${G}/api/m/session/leave`, (r) => {
+    if (r.request().method() === "POST") left++;
+    return r.fulfill({
+      json:
+        r.request().method() === "POST"
+          ? { ok: true, owingCents: 0 }
+          : { refused: null, cancels: [], stays: [], owingCents: 0, days: 30, staff: false },
+    });
+  });
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await page.goto(`${G}/me/profile`);
+  const at = (path: string) => new URL(path, page.url()).href;
+  // Back is Rally's 我的, by the group's name at the top left.
+  await expect(page.locator("a.sp-pill.sp-group")).toHaveAttribute("href", at("/groups/me"));
+  // Under the card: the invitation for everyone, the group's 管理 for whoever runs it, then what is owed.
+  const acts = page.locator(".go-acts .go-act");
+  await expect(acts).toHaveText(["邀请朋友加入邀请码和二维码", "管理这个群管理员"]);
+  await expect(acts.nth(1)).toHaveAttribute("href", `${G}/admin/google`);
+  await expect(page.locator(".go-acts + .sp-owing")).toContainText("$12");
+  await expect(page.locator(".go-acts + .sp-owing")).toHaveAttribute("href", `${G}/e/26-1101`);
+  // The badges follow, as on every 我的.
+  await expect(page.locator(".go-acts ~ .card.medals .medal")).toHaveCount(1);
+  await acts.nth(0).click();
+  const sheet = page.getByRole("dialog", { name: "邀请朋友加入" });
+  await expect(sheet.getByText("K7MP-4XQ9")).toBeVisible();
+  // Whoever runs the group can have a new code at once: asked of the website, not of the group.
+  await sheet.getByRole("button", { name: /现在换一个新码/ }).click();
+  await expect(sheet.getByText("NEW2-2222")).toBeVisible();
+  expect(changed).toBe("/api/groups/invite/new");
+  await expect(sheet.getByRole("button", { name: /让所有旧码立刻失效/ })).toBeVisible();
+  await sheet.locator(".panel-back").click();
+  // No row for 排行榜: it is a tab of the bar.
+  await expect(page.getByRole("main").getByRole("link", { name: "排行榜" })).toHaveCount(0);
+  // 退出这个群 is the last thing of the page; having left, it is Rally's 我的 again.
+  await page.getByRole("button", { name: "退出这个群" }).click();
+  await page.getByRole("button", { name: "确认退群" }).click();
+  await page.getByRole("button", { name: "确定" }).click();
+  await expect.poll(() => left).toBe(1);
+  await expect(page).toHaveURL(at("/groups/me"));
+  // The invitation is the website's to give; everything else was asked of the group.
+  expect(outside.filter((p) => !p.startsWith("/api/groups/"))).toEqual([]);
+});
+
 test("in the app a tab on a group's page opens Rally's page through the app's first page", async ({ page }) => {
   await serve(page, true, { hasMember: true, pending: false, role: "member" });
   await page.route(`**${G}/api/public/site`, (r) =>

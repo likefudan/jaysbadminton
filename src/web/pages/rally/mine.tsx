@@ -2,16 +2,14 @@ import { useEffect, useState } from "preact/hooks";
 import type { MyStats, YearReview } from "../../../shared/types";
 import { api } from "../../api";
 import { onRefresh } from "../../hooks";
-import { LeaveForm, Rejoin } from "../../Leave";
+import { Rejoin } from "../../Leave";
 import { t } from "../../lang";
 import { Panel } from "../../Panel";
-import { Arrow, Stat } from "../Today";
-import { keepBoardsGroup } from "./boards";
+import { Arrow } from "../Today";
 import { type HomeGroup, type HomeMe, ROLES, at, colourOf, enter, initial, money, named } from "./common";
-import { Invite } from "./Run";
 
-/** A group's 管理, as 管理's own list of one's groups leads to it. */
-const ADMIN = "/admin/google";
+/** A group's own 我的: its member's year, badges, 资料, and the ways to invite, run and leave it. */
+const OWN = "/me/profile";
 
 /** The member's own api in a group on this website, as this signed-in browser. */
 const mineIn = (g: HomeGroup) => `${g.home}/api/m/session`;
@@ -29,6 +27,8 @@ interface Year {
   cents: number;
   /** The days they came, of every year, as the group dates them. */
   came: string[];
+  /** The group's badges, all-time. */
+  milestones: YearReview["milestones"];
 }
 /** So many groups are asked, each two questions; someone in more sees the sum of these. */
 const ASKED = 8;
@@ -61,6 +61,7 @@ export function useYears(groups: HomeGroup[]): Years {
               hours: year.hours,
               cents: stats.yearSpendCents,
               came: (stats.history ?? []).filter((h) => h.attended).map((h) => h.date),
+              milestones: year.milestones ?? [],
             },
           })),
         // A group that doesn't answer is left out of the sum, which then says of how many it is.
@@ -75,17 +76,6 @@ export function useYears(groups: HomeGroup[]): Years {
 
 export const hoursText = (h: number) => String(Math.round(h * 10) / 10);
 export const dollars = (cents: number) => `$${Math.round(cents / 100)}`;
-
-function Trio({ y }: { y: Pick<Year, "count" | "hours" | "cents"> }) {
-  return (
-    <div class="sp-trio">
-      <Stat value={y.count} unit={t("次")} label={t("今年出勤")} icon={<path d="M5 12.5l4.5 4.5L19 7.5" />} />
-      {/* No drawing beside these two: a long number needs the tile's whole width. */}
-      <Stat value={hoursText(y.hours)} unit="h" label={t("今年时长")} icon={null} />
-      <Stat value={dollars(y.cents)} unit="" label={t("今年花费")} icon={null} />
-    </div>
-  );
-}
 
 const owed = (g: HomeGroup) =>
   g.member.unpaidCents > 0 ? t("待付 {amount}", { amount: `$${money(g.member.unpaidCents)}` }) : "";
@@ -138,16 +128,14 @@ function Asked({ a }: { a: Application }) {
 
 /**
  * 我的群: every group one is in, waits to be let into or has asked to start, and the ways to one more:
- * joining, or applying for one's own. A group's row opens what is that group's own.
+ * joining, or applying for one's own. A group's row opens that group's own 我的.
  */
 export function MyGroups(props: {
   groups: HomeGroup[];
   left?: HomeGroup[];
-  years: Record<string, Year>;
   /** One's application for a group of one's own, until a group was made of it. */
   application?: HomeMe["application"];
 }) {
-  const [open, setOpen] = useState<HomeGroup | null>(null);
   const [gone, setGone] = useState<HomeGroup | null>(null);
   const left = props.left ?? [];
   return (
@@ -177,10 +165,12 @@ export function MyGroups(props: {
                 <span class="rs-chip">{t("待审核")}</span>
               </div>
             ) : (
-              <button key={g.home} type="button" class="rs-row" onClick={() => setOpen(g)}>
+              // Straight to the group's own 我的, which is all of that group for its member (Ke Li
+              // 2026-12-28: the page in between led there by two of its rows).
+              <a key={g.home} class="rs-row" href={at(g, OWN)} rel="external" onClick={enter(g, OWN)}>
                 {inside}
                 <Arrow />
-              </button>
+              </a>
             );
           })}
           {props.application && <Asked a={props.application} />}
@@ -216,11 +206,6 @@ export function MyGroups(props: {
             </a>
           )}
         </div>
-        {open && (
-          <Panel title={named(open.name)} label={named(open.name)} onClose={() => setOpen(null)}>
-            <OneGroup g={open} year={props.years[open.home]} onLeft={() => setOpen(null)} />
-          </Panel>
-        )}
       </section>
       {/* 退群 with something still open there (Ke Li 2026-12-26: 「有欠款的话会一直保留显示」). */}
       {left.length > 0 && (
@@ -275,99 +260,6 @@ function LeftGroup({ g, onBack }: { g: HomeGroup; onBack: () => void }) {
         <div class="rm-back">
           <Rejoin base={mineIn(g)} asked={false} onBack={onBack} />
         </div>
-      )}
-    </>
-  );
-}
-
-/** What is one group's own: its numbers for the year, and the pages that group keeps for this person. */
-function OneGroup({ g, year, onLeft }: { g: HomeGroup; year?: Year; onLeft: () => void }) {
-  const [leaving, setLeaving] = useState(false);
-  const [inviting, setInviting] = useState(false);
-  const role = ROLES[g.member.role];
-  const waiting = g.member.waiting ?? 0;
-  const row = (path: string, title: string, sub?: string) => (
-    <a class="rs-row" href={at(g, path)} rel="external" onClick={enter(g, path)}>
-      <span class="rs-x">
-        <strong>{title}</strong>
-        {sub && <small>{sub}</small>}
-      </span>
-      <Arrow />
-    </a>
-  );
-  return (
-    <>
-      {year && <Trio y={year} />}
-      {/* Bringing people in and running the group lead the group's own page (Ke Li 2026-12-28): everyone
-          in it can invite (2026-12-26), and whoever runs it goes on to its 管理. */}
-      <section class="card rs-own rm-one">
-        <div class="sp-rows">
-          <button type="button" class="rs-row" onClick={() => setInviting(true)}>
-            <span class="rs-x">
-              <strong>{t("邀请朋友加入")}</strong>
-              <small>{t("邀请码和二维码")}</small>
-            </span>
-            <Arrow />
-          </button>
-          {role && (
-            <a class="rs-row" href={at(g, ADMIN)} rel="external" onClick={enter(g, ADMIN)}>
-              <span class="rs-x">
-                <strong>{t("管理这个群")}</strong>
-                <small>{waiting > 0 ? `${t(role)} · ${t("{n} 人待审核", { n: waiting })}` : t(role)}</small>
-              </span>
-              {waiting > 0 && <span class="rs-chip rm-tag no">{waiting}</span>}
-              <Arrow />
-            </a>
-          )}
-        </div>
-      </section>
-      {inviting && (
-        <Panel title={named(g.name)} label={t("邀请朋友加入")} onClose={() => setInviting(false)}>
-          <Invite home={g.home} name={g.name} />
-        </Panel>
-      )}
-      <section class="card rs-own rm-one">
-        <div class="sp-rows">
-          {g.member.unpaidCents > 0 && row("/me", t("去付款"), owed(g))}
-          {row(
-            "/me/profile",
-            t("资料和昵称"),
-            g.member.nickname ? `${g.member.name} · ${t("昵称")} ${g.member.nickname}` : g.member.name,
-          )}
-          {row("/me/profile", t("花费、历史活动和我的数据"))}
-          <a class="rs-row" href="/groups/boards" onClick={() => keepBoardsGroup(g)}>
-            <span class="rs-x">
-              <strong>{t("排行榜")}</strong>
-            </span>
-            <Arrow />
-          </a>
-        </div>
-      </section>
-      {/* 退群, at the very end of what is the group's own (Ke Li 2026-12-26). */}
-      {g.home.startsWith("/") && (
-        <section class="card rs-own rm-one">
-          <div class="sp-rows">
-            <button type="button" class="rs-row rm-leave" onClick={() => setLeaving(true)}>
-              <span class="rs-x">
-                <strong>{t("退出这个群")}</strong>
-              </span>
-              <Arrow />
-            </button>
-          </div>
-        </section>
-      )}
-      {leaving && (
-        <Panel title={t("退出这个群")} label={t("退出这个群")} onClose={() => setLeaving(false)}>
-          <LeaveForm
-            base={mineIn(g)}
-            group={named(g.name)}
-            close={() => setLeaving(false)}
-            onLeft={() => {
-              setLeaving(false);
-              onLeft();
-            }}
-          />
-        </Panel>
       )}
     </>
   );

@@ -515,22 +515,10 @@
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
-.hub-g,
-.hub-me {
+.hub-g {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.hub-face {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--g, var(--acc-block));
-  color: #fff;
-  font-weight: 800;
 }
 .hub-x {
   flex: 1;
@@ -540,13 +528,11 @@
 .hub-g {
   position: relative;
 }
-.hub-x strong,
-.hub-me strong {
+.hub-x strong {
   display: block;
   overflow-wrap: anywhere;
 }
-.hub-x small,
-.hub-me small {
+.hub-x small {
   display: block;
   color: var(--muted);
   font-size: var(--fs-label);
@@ -955,9 +941,6 @@ html.sport .rs-row:active {
 }
 
 /* 我的: the account's picture, and what one typed for each group. */
-img.hub-face {
-  object-fit: cover;
-}
 .rs-own h2 small {
   margin-left: 8px;
   color: var(--muted);
@@ -970,23 +953,6 @@ img.hub-face {
   border-radius: 0;
   background: none;
   box-shadow: none;
-}
-.rl .hub-me .rs-pic {
-  display: block;
-  width: auto;
-  min-height: 0;
-  margin: 6px 0 0;
-  padding: 0;
-  color: var(--acc-ink);
-  font-size: var(--fs-label);
-  font-weight: 700;
-  text-align: left;
-  text-decoration: none;
-}
-.hub-me:has(.rs-pic) .hub-face {
-  width: 56px;
-  height: 56px;
-  font-size: var(--fs-head);
 }
 /* 群组 (12/26): the coming events as large cards to swipe through. The next card's edge shows at the
    side and dots under them count the cards; with a mouse ‹ › float over the sides (Carousel.tsx). */
@@ -1220,39 +1186,6 @@ div.rs-row {
   margin-top: -12px;
 }
 
-/* 我的数据 on 我的 (pages/rally/numbers.tsx): the card's name, the menu of whose numbers at its end, the tiles two abreast. */
-.rn {
-  margin: 14px 0;
-}
-.rn-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-.rn-head h2 {
-  margin: 0;
-}
-.rn-head .rb-pick {
-  margin: 0;
-}
-.rn-head .rb-pick .group-menu {
-  left: auto;
-  right: 0;
-}
-.rn-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-/* An odd one out (one group's 连续出勤) takes the row. */
-.rn-tiles > :last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-.rn > p {
-  margin: 8px 2px 0;
-}
 
 /* 邀请: what the Owner and admins can do with the code (the code itself: styles/profile.css). */
 .invite-manage {
@@ -1264,25 +1197,13 @@ div.rs-row {
 .rl-invited {
   margin-bottom: 12px;
 }
-/* 退群 (Leave.tsx, pages/rally/mine.tsx): the row at the end of a group's own page, what leaving does, and a group one left. */
-.rm-leave strong {
-  color: var(--danger, #c0392b);
-  font-weight: 600;
-}
+/* 退群 (Leave.tsx, pages/rally/mine.tsx): a group one left. What leaving does is drawn where the group's own page can read it too (sport/boards-me.css). */
 .rs-face.rm-left {
   background: var(--line);
   color: var(--muted);
 }
 .rm-back {
   margin-top: 12px;
-}
-.leave-what {
-  margin: 0 0 16px;
-  padding-left: 20px;
-}
-.leave-what li {
-  margin-bottom: 8px;
-  line-height: 1.5;
 }
 .left-notice p {
   margin: 0 0 8px;

@@ -48,6 +48,8 @@ import { AppBadge } from "../badge";
 import { SIGNUP_HASH } from "../native";
 import { faceHue, sportUi } from "../sport";
 import { SportHeat, SportSpend } from "../SportMe";
+import { GroupActs, LeaveRow } from "../GroupOwn";
+import { besideRally } from "../AppTabs";
 import { toLocal } from "../../shared/time";
 import { InstallPrompt } from "../Install";
 import { PushPrompt } from "../Push";
@@ -58,6 +60,7 @@ import { CourtQueue, LotteryCard } from "../heavy";
 import { t, tk, tx } from "../i18n";
 import { SheetClose, SignupForm } from "../Signup";
 import { siteZone } from "../zone";
+import { useRally } from "../site";
 import { LeftNotice } from "../Leave";
 
 /** On your own page a settled event shows where your bill stands, not the group's. */
@@ -188,7 +191,13 @@ export function MemberProfilePage(props: { token?: string }) {
     if (boardsLink) history.replaceState(history.state, "", location.pathname);
   }, [boardsLink]);
   const tabs = useAppTabs();
-  const [session] = useApi<{ email: string | null; hasMember?: boolean; pending?: boolean }>("/api/auth/session");
+  const [session] = useApi<{ email: string | null; hasMember?: boolean; pending?: boolean; role?: string }>(
+    "/api/auth/session",
+  );
+  // Beside Rally this is the group's one page for its member, reached from Rally's 我的群 (Ke Li
+  // 2026-12-28): inviting, running the group, what is owed and leaving are here too.
+  const whole = besideRally(useRally()) && sportUi() && !props.token;
+  const [mine] = useApi<MyEventsResponse>(whole ? `${base}/events` : "");
   const [open, setOpen] = useState<"spend" | "activity" | "calories" | "avatar" | "details" | "past" | null>(null);
   const close = () => setOpen(null);
   const p = profile.state === "ok" ? profile.data : null;
@@ -216,7 +225,24 @@ export function MemberProfilePage(props: { token?: string }) {
               <>
                 {/* The new look (12/28): the year's numbers, the badges and 最常一起打球 as the old page had
                     them, 出勤 to look at, then two short lists. */}
-                {m.active ? <YearReviewTop base={base} me={card} thisYear={year} compact /> : <MeCard {...card} />}
+                {m.active ? (
+                  <YearReviewTop
+                    base={base}
+                    me={card}
+                    thisYear={year}
+                    compact
+                    after={
+                      whole && (
+                        <GroupActs
+                          role={session.state === "ok" ? session.data.role : undefined}
+                          events={mine.state === "ok" ? mine.data.events : []}
+                        />
+                      )
+                    }
+                  />
+                ) : (
+                  <MeCard {...card} />
+                )}
                 {p && (
                   <div class="sp-me-cards">
                     <SportHeat
@@ -254,6 +280,7 @@ export function MemberProfilePage(props: { token?: string }) {
                   onChange={reload}
                   own={!props.token && session.state === "ok" && !!session.data.hasMember && !session.data.pending}
                 />
+                {whole && m.active && <LeaveRow base={base} />}
                 {open === "past" && (
                   <Panel title={t("历史活动")} label={t("历史活动")} onClose={close}>
                     <SportHistory />

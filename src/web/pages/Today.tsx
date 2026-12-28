@@ -266,16 +266,19 @@ export function Stat(props: {
   );
 }
 
-/** What they still owe, on a dark card: one event names it and who to pay; more than one, how many. */
-function Owing(props: { events: MyEvent[] }) {
+/**
+ * What they still owe, on a dark card: one event names it and who to pay; more than one, how many.
+ * `home`: shown on another page than 活动, whose 待付款 rows the card of several leads to.
+ */
+export function Owing(props: { events: MyEvent[]; home?: boolean }) {
   const due = props.events.reduce((sum, e) => sum + Math.max(0, e.payment!.amountCents - e.payment!.paidCents), 0);
   const one = props.events.length === 1 ? props.events[0]! : null;
   return (
     <a
       class="sp-owing"
-      href={one ? `/e/${one.code}` : "#sp-due"}
+      href={one ? `/e/${one.code}` : props.home ? "/" : "#sp-due"}
       onClick={(ev) => {
-        if (one) return;
+        if (one || props.home) return;
         // Several: the rows are further down this page.
         ev.preventDefault();
         document.getElementById("sp-due")?.scrollIntoView({ behavior: "smooth", block: "start" });
