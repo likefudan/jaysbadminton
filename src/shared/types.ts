@@ -601,6 +601,8 @@ export interface YearReview {
   friends: number;
   queue: number;
   venue: { name: string; count: number } | null;
+  /** The year's venues, most visited first: Rally adds them up over one's groups for its own card. */
+  venues?: { name: string; count: number }[];
   /** 最常一起打球: only on their own page, never in the share image. */
   buddies: { name: string; count: number; avatar: string | null }[];
   /** All-time totals for each badge, with the level reached (0–3). */

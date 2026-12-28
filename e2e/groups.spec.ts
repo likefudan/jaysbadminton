@@ -2170,7 +2170,14 @@ test("我的 is one page for every group: the year added up on the card, 我的�
   const ymd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(d);
   const today = ymd(new Date());
   const weekAgo = ymd(new Date(Date.now() - 7 * 86_400_000));
-  const year = (slug: string, yearCount: number, hours: number, yearSpendCents: number, dates: string[]) =>
+  const year = (
+    slug: string,
+    yearCount: number,
+    hours: number,
+    yearSpendCents: number,
+    dates: string[],
+    venues: object[] = [],
+  ) =>
     Promise.all([
       page.route(`**/g/${slug}/api/m/session/stats`, (r) =>
         r.fulfill({
@@ -2189,12 +2196,23 @@ test("我的 is one page for every group: the year added up on the card, 我的�
           },
         }),
       ),
-      page.route(`**/g/${slug}/api/m/session/year`, (r) => r.fulfill({ json: { hours } })),
+      page.route(`**/g/${slug}/api/m/session/year`, (r) => r.fulfill({ json: { hours, venues } })),
     ]);
-  await year("jay", 41, 82.5, 32000, [weekAgo, today]);
+  await year(
+    "jay",
+    41,
+    82.5,
+    32000,
+    [weekAgo, today],
+    [
+      { name: "CBA Sunnyvale", count: 21 },
+      { name: "Bay Badminton", count: 20 },
+    ],
+  );
   // A week ago is this month's too, unless the month has just begun.
   const jayMonth = weekAgo.slice(0, 7) === today.slice(0, 7) ? 2 : 1;
-  await year("coco", 27, 49.5, 22000, [today]);
+  // The same venue as one of Jay's, written another way: the two count as one, and it leads.
+  await year("coco", 27, 49.5, 22000, [today], [{ name: "bay  badminton", count: 15 }]);
   let asked = 0;
   await page.route("**/g/wed/api/**", (r) => {
     asked++;
@@ -2216,6 +2234,7 @@ test("我的 is one page for every group: the year added up on the card, 我的�
     `${jayMonth + 1}次本月出勤`,
   ]);
   await expect(numbers).toContainText("2 个群的合计");
+  await expect(numbers).toContainText("Bay Badminton最常去的球馆 · 35 次");
   // 新界面 is the whole app's, so it is switched here and not in a group's own 我的.
   await expect(page.getByRole("button", { name: /新界面/ })).toContainText("已开启");
   await expect(numbers.getByRole("button")).toHaveCount(0);

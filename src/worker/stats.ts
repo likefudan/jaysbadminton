@@ -513,7 +513,8 @@ export async function yearReview(env: Env, memberId: string, asked?: number): Pr
 
   const venues = new Map<string, number>();
   for (const r of yearRows) venues.set(r.location, (venues.get(r.location) ?? 0) + 1);
-  const venue = [...venues].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  const ranked = [...venues].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const venue = ranked[0];
 
   const { results: buddies } = await env.DB.prepare(
     `SELECT m.username AS name, COUNT(*) AS count, m.avatar, m.google_picture
@@ -553,6 +554,7 @@ export async function yearReview(env: Env, memberId: string, asked?: number): Pr
     friends: dates(friends!).filter(inYear).length,
     queue: dates(queue!).filter(inYear).length,
     venue: venue ? { name: venue[0], count: venue[1] } : null,
+    venues: ranked.slice(0, 8).map(([name, count]) => ({ name, count })),
     buddies: buddies.map((b) => ({ name: b.name, count: b.count, avatar: avatarUrl(b) })),
     milestones: MILESTONES.map(({ key, tiers }) => ({ key, value: totals[key], tier: tierOf(tiers, totals[key]) })),
   };

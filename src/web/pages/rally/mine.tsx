@@ -29,6 +29,8 @@ interface Year {
   came: string[];
   /** The group's badges, all-time. */
   milestones: YearReview["milestones"];
+  /** The year's venues in that group, by how often. */
+  venues: { name: string; count: number }[];
 }
 /** So many groups are asked, each two questions; someone in more sees the sum of these. */
 const ASKED = 8;
@@ -62,6 +64,7 @@ export function useYears(groups: HomeGroup[]): Years {
               cents: stats.yearSpendCents,
               came: (stats.history ?? []).filter((h) => h.attended).map((h) => h.date),
               milestones: year.milestones ?? [],
+              venues: year.venues ?? (year.venue ? [year.venue] : []),
             },
           })),
         // A group that doesn't answer is left out of the sum, which then says of how many it is.
