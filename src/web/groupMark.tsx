@@ -46,8 +46,8 @@ export function rememberMarks(groups: { name: string; color: string; home: strin
 
 /**
  * On a group's own page in the new look: the mark this person has for the group, from what the list
- * left here and then from the account. Null where there is none to show: the old look, a group at an
- * address of its own, nobody signed in.
+ * left here and then from the account, whose answer holds. Null where there is none to show: the old
+ * look, a group at an address of its own, nobody signed in.
  */
 export function useOwnMark(): GroupMark | null {
   const slug = sportUi() ? BASE.slice(3) : "";
@@ -56,11 +56,15 @@ export function useOwnMark(): GroupMark | null {
     if (!slug) return;
     let alive = true;
     fetch(`/api/groups/color?group=${slug}`)
-      .then((res) => (res.ok ? (res.json() as Promise<GroupMark>) : null))
-      .then((found) => {
-        if (!alive || !found || typeof found.color !== "string" || typeof found.name !== "string") return;
-        setMark(found);
-        keep({ ...kept(), [slug]: { name: found.name, color: found.color } });
+      .then(async (res) => {
+        const found = res.ok ? ((await res.json()) as GroupMark) : null;
+        const all = kept();
+        // Signed out, or no longer in the group: what an earlier visit left here is not shown.
+        if (found && typeof found.color === "string" && typeof found.name === "string")
+          all[slug] = { name: found.name, color: found.color };
+        else delete all[slug];
+        keep(all);
+        if (alive) setMark(all[slug] ?? null);
       })
       .catch(() => {
         /* offline: what was kept stays */

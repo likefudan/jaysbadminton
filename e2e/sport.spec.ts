@@ -359,6 +359,11 @@ test("under /g/ an event's page marks its group as its card does: the edge and t
   await expect(head.locator(".g-tag")).toHaveText("周末群 羽毛球");
   await expect(head.locator(".g-edge")).toHaveCSS("background-color", "rgb(111, 154, 126)");
   expect(asked).toBe("weekend");
+  // Not in the group any more, or signed out: what the earlier visit left in this browser is not shown.
+  await page.route("**/api/groups/color?*", (r) => r.fulfill({ status: 404, json: {} }));
+  await page.reload();
+  await expect(head.locator(".hero-date")).toBeVisible();
+  await expect(head.locator(".g-tag")).toHaveCount(0);
   // A group at an address of its own is the only one there: nothing to tell apart.
   await page.goto("/e/30-1118");
   await expect(page.locator(".ev-head .hero-date")).toBeVisible();
