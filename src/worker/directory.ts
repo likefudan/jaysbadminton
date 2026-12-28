@@ -1,7 +1,6 @@
 import { OWNER_TERMS_VERSION } from "../shared/ownerTerms";
 import type { SiteLang } from "../shared/rules";
 import { isZone } from "../shared/time";
-import { type GroupColorId, ownGroupColor } from "../shared/groupColors";
 import { DEFAULT_THEME } from "../shared/themes";
 import { now } from "./db";
 import type { Env } from "./env";
@@ -540,38 +539,19 @@ export const runs = (g: { role: Role; pending: number | boolean; suspended_at: s
 export const within = (g: { pending: number | boolean; suspended_at: string | null; has_left: number }) =>
   !g.suspended_at && !g.pending && !g.has_left;
 
-/**
- * The groups an account is in, as 「我的群」 lists them, each with the colour it goes by for this person
- * (`mine`): the one they picked (`picked`), else the next in turn by when they joined.
- */
+/** The groups an account is in, as 「我的群」 lists them, in the order they joined them. */
 export async function groupsOf(
   db: D1Database,
   accountId: string,
-): Promise<(Group & { role: Role; pending: number; has_left: number; picked: string | null; mine: string })[]> {
+): Promise<(Group & { role: Role; pending: number; has_left: number })[]> {
   const { results } = await db
     .prepare(
-      `SELECT g.*, m.role, m.pending, m.has_left, m.color AS picked FROM memberships m JOIN groups g ON g.id = m.group_id
+      `SELECT g.*, m.role, m.pending, m.has_left FROM memberships m JOIN groups g ON g.id = m.group_id
        WHERE m.account_id = ? ORDER BY m.joined_at, g.id`,
     )
     .bind(accountId)
-    .all<Group & { role: Role; pending: number; has_left: number; picked: string | null }>();
-  return results.map((g, nth) => ({ ...g, mine: ownGroupColor(g.picked, nth) }));
-}
-
-/** One's own colour for a group of theirs; null is back to the one in turn. False: they are not in it. */
-export async function pickGroupColor(
-  db: D1Database,
-  accountId: string,
-  slug: string,
-  color: GroupColorId | null,
-): Promise<boolean> {
-  const done = await db
-    .prepare(
-      "UPDATE memberships SET color = ? WHERE account_id = ? AND group_id = (SELECT id FROM groups WHERE slug = ?)",
-    )
-    .bind(color, accountId, slug)
-    .run();
-  return done.meta.changes > 0;
+    .all<Group & { role: Role; pending: number; has_left: number }>();
+  return results;
 }
 
 export interface GroupMember extends SignedIn {

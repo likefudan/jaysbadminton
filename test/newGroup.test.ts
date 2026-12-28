@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
-import { GROUP_COLORS, ownGroupColor } from "../src/shared/groupColors";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { accountFor, apply, decide, directory, groupBySlug } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
 import { objectEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
+import { DEFAULT_THEME, themeById } from "../src/shared/themes";
 import { newGroupSettings } from "../src/worker/siteSettings";
 import { pinGiven } from "./helpers";
 
@@ -215,30 +215,25 @@ describe("making a group", () => {
     expect((await boss("/api/groups/avatar", { image })).status).toBe(409);
   });
 
-  it("gives each of one's groups a colour: the next in turn, or the one they picked (Ke Li 2026-12-26)", async () => {
-    const hers = async () => (await lily("/api/groups/home")).data.groups[0].color;
-    // Her first group: the first colour, whatever look the group's Owner chose.
-    expect(await hers()).toBe(GROUP_COLORS[0].hex);
-    expect((await lily("/api/groups")).data.groups[0].color).toBe(GROUP_COLORS[0].hex);
-    expect((await lily("/api/groups/color", { slug: "sv-weekend", color: "teal" })).status).toBe(200);
-    expect(await hers()).toBe(GROUP_COLORS.find((c) => c.id === "teal")!.hex);
-    // An event's own page asks for its group's mark: the name and that colour; not of a group one is not in.
-    expect((await lily("/api/groups/color?group=sv-weekend")).data).toMatchObject({
-      color: GROUP_COLORS.find((c) => c.id === "teal")!.hex,
-    });
+  it("gives a group the colour its Owner set, the same for everyone; nobody picks one of their own (Ke Li 2026-12-28)", async () => {
+    const seen = async (who: typeof lily) => [
+      (await who("/api/groups/home")).data.groups[0].color,
+      (await who("/api/groups")).data.groups[0].color,
+      (await who("/api/groups/color?group=sv-weekend")).data.color,
+    ];
+    // A group nobody set a look for: 夜场's charcoal, in the list, on the cards and on an event's page.
+    const night = themeById(DEFAULT_THEME).swatch[0];
+    expect(await seen(lily)).toEqual([night, night, night]);
+    // The Owner's 默认外观 is the group's colour, for its Owner and for a member alike.
+    await db.prepare("UPDATE groups SET theme = 'court-green' WHERE slug = 'sv-weekend'").run();
+    const green = themeById("court-green").swatch[0];
+    expect(await seen(lily)).toEqual([green, green, green]);
+    expect(await seen(kevin)).toEqual([green, green, green]);
     expect((await lily("/api/groups/color?group=sv-weekend")).data.name).toBeTruthy();
+    // Not of a group one is not in; and there is no picking a colour of one's own any more.
     expect((await boss("/api/groups/color?group=sv-weekend")).status).toBe(404);
-    // Not a colour of ours, or not her group: refused, and nothing changes.
-    expect((await lily("/api/groups/color", { slug: "sv-weekend", color: "#000000" })).status).toBe(400);
-    expect((await lily("/api/groups/color", { slug: "nope", color: "rose" })).status).toBe(404);
-    expect((await boss("/api/groups/color", { slug: "sv-weekend", color: "rose" })).status).toBe(404);
-    expect(await hers()).toBe(GROUP_COLORS.find((c) => c.id === "teal")!.hex);
-    // Back to the colour in turn; with more groups than colours they come round again.
-    expect((await lily("/api/groups/color", { slug: "sv-weekend", color: null })).status).toBe(200);
-    expect(await hers()).toBe(GROUP_COLORS[0].hex);
-    expect(ownGroupColor(null, 1)).toBe(GROUP_COLORS[1].hex);
-    expect(ownGroupColor(null, GROUP_COLORS.length)).toBe(GROUP_COLORS[0].hex);
-    expect(ownGroupColor("rose", 0)).toBe(GROUP_COLORS.find((c) => c.id === "rose")!.hex);
+    expect((await lily("/api/groups/color", { slug: "sv-weekend", color: "teal" })).status).toBe(404);
+    expect(await seen(lily)).toEqual([green, green, green]);
   });
 
   it("keeps the account's 外观, the newest pick of any phone", async () => {

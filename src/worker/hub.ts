@@ -9,7 +9,7 @@ import { besideHub, groupEnv, servedAt } from "./groupEnv";
 import { HttpError } from "./http";
 import { JUST_PLAYED_MIN_HOURS, PLAYED, likeSettings } from "./likes";
 import { logins } from "./logins";
-import { manageRole, waitingFor } from "./manage";
+import { lookColor, manageRole, waitingFor } from "./manage";
 import type { MemberRow } from "./members";
 import { memberRole } from "./organizers";
 import { siteTitle } from "./site";
@@ -311,7 +311,7 @@ export async function hubAccount(env: Env, email: string, sub: string | null, ap
 }
 
 /**
- * The same for every group the account is in on the website of all groups, each with its address and colour.
+ * The same for every group the account is in on the website of all groups, each with its address and the colour its Owner gave it.
  * `partial`: a group didn't answer, so the list may not be whole. `more`: how many of their groups are
  * left out of one answer. The page says either, not nothing (the review of 2026-12-24, F10).
  */
@@ -332,7 +332,7 @@ export async function hubGroupsWhole(
     groups.map(async (g) => {
       try {
         const answer = await hubAnswer(await groupEnv(env, g), email, sub, apple);
-        return { slug: g.slug, color: g.mine, ...answer };
+        return { slug: g.slug, color: lookColor(g), ...answer };
       } catch (err) {
         console.error("a group's answer to the 总入口 failed:", err);
         return null;

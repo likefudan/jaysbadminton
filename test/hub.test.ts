@@ -90,15 +90,16 @@ describe("what the website of all groups tells the 总入口", () => {
     expect(alice.data.groups).toHaveLength(1);
     expect(alice.data.groups[0]).toMatchObject({
       slug: "hub-north",
-      // Her own colour for it: the first in turn, whatever look the group has (Ke Li 2026-12-26).
-      color: "#d38a6c",
+      // The colour its Owner set as the group's look, the same for everyone (Ke Li 2026-12-28).
+      color: "#3d7dff",
       site: { name: "hub-north" },
       member: { name: "Alice", pending: false },
     });
-    // The colour she picked for it, also for one that moved here from a website of its own with an icon.
+    // Also for one that moved here from a website of its own with an icon; a colour kept from when
+    // each member picked their own is not read any more.
     await directory(withHub).prepare("UPDATE groups SET icon = 'green' WHERE slug = 'hub-north'").run();
     await directory(withHub).prepare("UPDATE memberships SET color = 'forest' WHERE role = 'member'").run();
-    expect((await groups(await question("alice@x.co"))).data.groups[0].color).toBe("#6f9a7e");
+    expect((await groups(await question("alice@x.co"))).data.groups[0].color).toBe("#3d7dff");
     const apple = await new SignJWT({ apple: "a.alice" })
       .setProtectedHeader({ alg: "ES256", kid: "hub-test" })
       .setIssuer(HUB)

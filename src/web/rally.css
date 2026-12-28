@@ -1183,22 +1183,6 @@ html.sport .ec:active {
   margin-right: 6px;
 }
 
-/* 群的颜色 in 我的: the first few groups' colours on the row, and a group with its swatches in the panel. */
-.rs-dots {
-  flex: none;
-  display: inline-flex;
-  gap: 4px;
-}
-.rs-dots i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-}
-.rs-colour .group-colours {
-  gap: 12px;
-  padding: 12px 4px 4px;
-}
-
 /* A row that opens something over the page is a button, drawn as the rows that are links. */
 button.rs-row {
   width: 100%;
