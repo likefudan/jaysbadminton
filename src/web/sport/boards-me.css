@@ -482,7 +482,7 @@ html.sport .sp-times button:active {
     bottom: 0;
     padding-bottom: calc(9px + env(safe-area-inset-bottom));
   }
-  .sp-sub.has-app-tabs:has(.ev-cta) .cq-legend {
+  .sp-sub.has-app-tabs:has(.ev-cta:not(.ev-cta-in)) .cq-legend {
     bottom: calc(78px + env(safe-area-inset-bottom));
     padding-bottom: 9px;
   }

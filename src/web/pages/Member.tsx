@@ -704,8 +704,15 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
           )}
         </EventHero>
         {/* 报名 / 修改 in the top's corner, like 查看 / 报名 on the home card (Ke Li 2026-11-07). */}
+        {/* On a phone 报名 is one wide button fixed at the bottom; once one is on the event, or one's
+            friends are, 修改 / 我也报名 stays in the card's corner and scrolls away with it (Ke Li
+            2026-12-28). */}
         {e.canEdit && !editing && (
-          <button type="button" class="next-cta ev-cta" onClick={startEditing}>
+          <button
+            type="button"
+            class={`next-cta ev-cta${brought || signedUp ? " ev-cta-in" : friendsOnly ? " ev-cta-in ev-cta-long" : ""}`}
+            onClick={startEditing}
+          >
             {brought || signedUp ? t("修改") : friendsOnly ? t("我也报名") : t("报名")}
           </button>
         )}

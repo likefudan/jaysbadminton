@@ -930,13 +930,27 @@ html.sport .sp-row:active {
 .sp-who .stay-chart {
   margin: 10px 0 4px;
 }
+/* 修改 / 我也报名 in the card's corner (someone already on the event, or whose friends are): the venue wraps before it; the time's line ends above it. */
+.sp .ev-head > .ev-cta-in {
+  right: 16px;
+  bottom: 16px;
+  min-height: 38px;
+  border-radius: 999px;
+}
+.sp .ev-head:has(.ev-cta-in) :is(.hero-what, .hero-group) {
+  padding-right: 88px;
+}
+.sp .ev-head:has(.ev-cta-long) :is(.hero-what, .hero-group) {
+  padding-right: 124px;
+}
 /* On a phone a page opened from another has no tab bar (the back button leads out), and the
-   event's 报名 / 修改 is one wide button at the bottom instead. */
+   event's 报名 is one wide button at the bottom instead. Once signed up, 修改 is the small button
+   in the card's corner and scrolls away with it (Ke Li 2026-12-28). */
 @media (max-width: 999.98px) {
   .sp-sub .app-tabs.sp-tabs {
     display: none;
   }
-  .sp-sub .ev-head > .ev-cta {
+  .sp-sub .ev-head > .ev-cta:not(.ev-cta-in) {
     position: fixed;
     left: 16px;
     right: 16px;
@@ -951,7 +965,7 @@ html.sport .sp-row:active {
     font-size: var(--fs-title);
     font-weight: 700;
   }
-  .sp-sub:has(.ev-cta) {
+  .sp-sub:has(.ev-cta:not(.ev-cta-in)) {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 }

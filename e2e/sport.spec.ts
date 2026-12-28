@@ -335,14 +335,29 @@ test("on a computer the tabs stand down the left side", async ({ page }) => {
   expect(poster.x).toBeGreaterThan(first.x + first.width);
 });
 
-test("an event's page shows who is coming as faces, with one wide button and no tab bar", async ({ page }) => {
+test("an event's page shows who is coming as faces, 修改 in the card, 报名 as one wide button, and no tab bar", async ({
+  page,
+}) => {
   await member(page);
   await page.goto("/e/30-1118");
   await expect(page.locator(".sp-who h3")).toContainText("谁会来");
   await expect(page.locator(".sp-who li")).toHaveText(["小小明"]);
   await expect(page.locator(".sp-who li")).toHaveClass(/mine/);
   await expect(page.getByRole("navigation", { name: "主导航" })).toBeHidden();
-  const cta = page.getByRole("button", { name: "修改", exact: true });
+  // Signed up: 修改 is a small button in the colour card's corner and scrolls away with it; nothing
+  // stays over the faces (Ke Li 2026-12-28).
+  const edit = page.getByRole("button", { name: "修改", exact: true });
+  await expect(edit).toHaveCSS("position", "absolute");
+  const head = (await page.locator(".ev-head").boundingBox())!;
+  const small = (await edit.boundingBox())!;
+  expect(small.width).toBeLessThan(120);
+  expect(small.x + small.width).toBeLessThanOrEqual(head.x + head.width);
+  expect(small.y + small.height).toBeLessThanOrEqual(head.y + head.height);
+  // Not signed up yet: 报名 is the one wide button at the bottom.
+  await page.route("**/api/public/events/30-1120", (route) => route.fulfill({ json: open }));
+  await page.route("**/api/m/session/events/10", (route) => route.fulfill({ json: { event: open } }));
+  await page.goto("/e/30-1120");
+  const cta = page.getByRole("button", { name: "报名", exact: true });
   await expect(cta).toHaveCSS("position", "fixed");
   // The button to press is in one's own look, as the card above it is (Ke Li 2026-12-28): 夜场 by default, …
   await expect(cta).toHaveCSS("background-color", "rgb(23, 24, 29)");
