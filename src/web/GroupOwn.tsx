@@ -1,12 +1,13 @@
+import type { ComponentType } from "preact";
 import { useState } from "preact/hooks";
 import type { MyEvent } from "../shared/types";
 import { rallyHref } from "./AppTabs";
 import { BASE } from "./base";
 import { t } from "./i18n";
+import { addMessages } from "./lang";
 import { LeaveForm } from "./Leave";
 import { capApp, openAppGroups } from "./native";
 import { Panel } from "./Panel";
-import { Invite } from "./pages/rally/Run";
 import { ROLES } from "./pages/rally/common";
 import { Owing } from "./pages/Today";
 import { useSiteTitle } from "./site";
@@ -39,12 +40,24 @@ const Glyph = (props: { d: preact.ComponentChildren }) => (
 export function GroupActs(props: { role?: string; events: MyEvent[] }) {
   const site = useSiteTitle();
   const [inviting, setInviting] = useState(false);
+  // The invitation is Rally's own form; it and its texts come when it is first asked for, not with every 我的.
+  const [Invite, setInvite] = useState<ComponentType<{ home: string; name: string }> | null>(null);
+  const invite = () => {
+    setInviting(true);
+    if (Invite) return;
+    void Promise.all([import("./pages/rally/Run"), import("./groupMessages")])
+      .then(([run, texts]) => {
+        addMessages(texts.GROUP_MESSAGES);
+        setInvite(() => run.Invite);
+      })
+      .catch(() => setInviting(false));
+  };
   const role = ROLES[props.role ?? ""];
   const owing = props.events.filter((e) => e.payment && e.payment.status !== "paid");
   return (
     <>
       <div class={role ? "go-acts" : "go-acts one"}>
-        <button type="button" class="go-act" onClick={() => setInviting(true)}>
+        <button type="button" class="go-act" onClick={invite}>
           <i>
             <Glyph d={SHARE} />
           </i>
@@ -62,7 +75,7 @@ export function GroupActs(props: { role?: string; events: MyEvent[] }) {
         )}
       </div>
       {owing.length > 0 && <Owing events={owing} home />}
-      {inviting && (
+      {inviting && Invite && (
         <Panel title={site} label={t("邀请朋友加入")} onClose={() => setInviting(false)}>
           <Invite home={BASE} name={site} />
         </Panel>
