@@ -11,7 +11,7 @@ import { clock } from "../Stay";
 import { byTime, settledForMe } from "./Member";
 
 const BASE = "/api/m/session";
-type Past = MyHistoryEvent & { startTime?: string };
+export type Past = MyHistoryEvent & { startTime?: string };
 
 /**
  * 历史活动, a page under 我的 in the new look (Ke Li 2026-12-25; it was the second half of the
@@ -66,9 +66,10 @@ function Tag(props: { e: MyEvent }) {
   return <span class="sp-tag go">{t("报名")}</span>;
 }
 
-function History(props: { r: MyEventsResponse }) {
-  const past: Past[] = [
-    ...props.r.events.filter(settledForMe).map((e) => ({
+/** What 历史活动 lists of one group's answer: the events they took part in that are over and settled, newest first. */
+export function pastOf(r: MyEventsResponse): Past[] {
+  return [
+    ...r.events.filter(settledForMe).map((e) => ({
       id: e.id,
       code: e.code,
       date: e.date,
@@ -85,8 +86,24 @@ function History(props: { r: MyEventsResponse }) {
       noFee: e.noFee,
       unsettled: e.unsettled,
     })),
-    ...props.r.history,
+    ...r.history,
   ].sort((a, b) => byTime(b, a));
+}
+
+/** What a past event cost them, in a word: the bill, or why there is none. */
+export const costText = (h: Pick<Past, "noFee" | "unsettled" | "paidBy" | "amountCents">) =>
+  h.noFee
+    ? t("每人自付场地费")
+    : h.unsettled
+      ? t("未结算，不收费")
+      : h.paidBy
+        ? t("{name} 已付清", { name: h.paidBy })
+        : h.amountCents
+          ? `$${dollars(h.amountCents)}`
+          : t("没有费用");
+
+function History(props: { r: MyEventsResponse }) {
+  const past = pastOf(props.r);
   if (past.length === 0) return <Empty>{t("还没有历史活动")}</Empty>;
   // By year, newest first, so a long list still says where one is.
   const years = [...new Set(past.map((h) => h.date.slice(0, 4)))];
@@ -120,19 +137,7 @@ function History(props: { r: MyEventsResponse }) {
                       )}
                     </>
                   }
-                  tag={
-                    <span class="sp-tag none">
-                      {h.noFee
-                        ? t("每人自付场地费")
-                        : h.unsettled
-                          ? t("未结算，不收费")
-                          : h.paidBy
-                            ? t("{name} 已付清", { name: h.paidBy })
-                            : h.amountCents
-                              ? `$${dollars(h.amountCents)}`
-                              : t("没有费用")}
-                    </span>
-                  }
+                  tag={<span class="sp-tag none">{costText(h)}</span>}
                 />
               ))}
           </div>

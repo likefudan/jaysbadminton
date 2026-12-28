@@ -1,4 +1,5 @@
 import { AppleFirstTime } from "./SignIns";
+import { PastRow } from "./past";
 import { NewEvent } from "./Run";
 import { SIGNUP_BUTTON, useSignup } from "./signup";
 import {
@@ -297,6 +298,12 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
                   <p class="muted">{t("最近没有活动。")}</p>
                 </section>
               )}
+              {/* What is over is one row further down (Ke Li 2026-12-28). */}
+              <section class="card rs-own ph-entry">
+                <div class="sp-rows">
+                  <PastRow from="events" sub={t("打过的活动，补自付花费和卡路里")} />
+                </div>
+              </section>
             </>
           );
         }}

@@ -27,6 +27,7 @@ import { useRally } from "../site";
 import { signInError } from "./Account";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 import { RallyHome } from "./RallyHome";
+import { AllSpend, PastEvents } from "./rally/past";
 import { ScanGroup } from "./ScanGroup";
 import { Panel } from "../Panel";
 import { useSitePush } from "../Push";
@@ -202,6 +203,18 @@ export function Groups(props: { page?: string }) {
         </div>
       </Screen>
     );
+  // 历史活动 and 我的花费 of every group (Ke Li 2026-12-28), from the end of 活动 and from 我的.
+  if (props.page === "past") {
+    const fromMe = new URLSearchParams(location.search).get("from") === "me";
+    return (
+      <PastEvents
+        me={me}
+        tabs={tabsOf(me, fromMe ? "me" : "events")}
+        back={fromMe ? ["/groups/me", t("我的")] : ["/groups/events", t("活动")]}
+      />
+    );
+  }
+  if (props.page === "spend") return <AllSpend me={me} tabs={tabsOf(me, "me")} />;
   // Rally's own tabs (RallyHome.tsx): 活动, 排行榜 and 我的. /groups itself is 活动, the first of them.
   const tab = props.page === "boards" || props.page === "me" ? props.page : "events";
   return <RallyHome page={tab} me={me} tabs={tabsOf(me, tab)} />;

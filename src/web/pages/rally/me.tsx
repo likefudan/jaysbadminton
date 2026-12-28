@@ -19,6 +19,7 @@ import { Arrow } from "../Today";
 import { SignInsRow } from "./SignIns";
 import { MyGroups, useYears } from "./mine";
 import { MyNumbers } from "./numbers";
+import { PastRow } from "./past";
 import { todayIs } from "./sport";
 
 /** The tick beside the choice that holds. */
@@ -101,6 +102,20 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
       {/* What adds up across one's groups, then the groups themselves: what differs from group to
           group (昵称, its own numbers) is a page further in (Ke Li 2026-12-26). */}
       <MyNumbers groups={joined} years={years} today={todayIs()} />
+      {/* What is over, of every group at once (Ke Li 2026-12-28): no group to go into first. */}
+      {mine.length > 0 && (
+        <section class="card rs-own ph-entry">
+          <div class="sp-rows">
+            <PastRow from="me" />
+            <a class="rs-row ph-row" href="/groups/spend">
+              <span class="rs-x">
+                <strong>{t("我的花费")}</strong>
+              </span>
+              <Arrow />
+            </a>
+          </div>
+        </section>
+      )}
       {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} years={years} application={a} />}
       <section class="card">
         <h2>{t("设置")}</h2>
