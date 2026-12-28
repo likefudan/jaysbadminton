@@ -88,6 +88,23 @@
   background: var(--g, transparent);
   color: #ffffff;
 }
+/* The group's colour is the look's own (g-same, groupMark.tsx): on a filled card both turn white, the
+   name in dark letters; beside the date block of 日历事件 the edge is set off by a line. */
+.sp-poster.g-same .g-edge,
+.ec-post.on.g-same .g-edge,
+.tone-hero .g-same .g-edge {
+  background: #ffffff;
+  box-shadow: none;
+}
+.sp-poster.g-same .g-tag,
+.ec-post.on.g-same .g-tag,
+.tone-hero .g-same .g-tag {
+  background: #ffffff;
+  color: color-mix(in srgb, var(--g) 45%, #000000);
+}
+.ec-cal.g-same .g-edge {
+  box-shadow: 2px 0 0 var(--surface);
+}
 .sp .ev-head:has(.g-edge) {
   padding-left: 27px;
 }

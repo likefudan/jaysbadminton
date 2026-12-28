@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { BASE } from "./base";
 import { chosenLang } from "./lang";
+import { useAppearance } from "./site";
 import { sportUi } from "./sport";
 
 /**
@@ -18,6 +19,41 @@ export const named = (name: string) =>
 /** The edge: the first thing in a card that has `--g`. */
 export const GroupEdge = () => <i class="g-edge" aria-hidden="true" />;
 export const GroupTag = ({ name }: { name: string }) => <span class="g-tag">{named(name)}</span>;
+
+// How far apart two colours look (CIE76 over Lab): under about 18 they read as the same colour side by side.
+const lab = (hex: string): [number, number, number] | null => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+  if (!m) return null;
+  const [r, g, b] = m.slice(1).map((v) => {
+    const x = Number.parseInt(v, 16) / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const f = (v: number) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+  const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+};
+const SAME = 18;
+export function sameColour(a: string, b: string): boolean {
+  const [p, q] = [lab(a), lab(b)];
+  return !!p && !!q && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < SAME;
+}
+
+/**
+ * What a card is given for its group: `--g`, and `g-same` when the group's colour is the look's own
+ * (珊瑚 with a 珊瑚橙 group, 青绿 with 青绿, 夜场 at night with 石墨灰). On a card filled with the look's
+ * colour the edge and the tag would then be colour on the same colour, so they turn white there, the
+ * name in dark letters (Ke Li 2026-12-28: 「按你的建议做」).
+ */
+export function useGroupLook(color: string | null | undefined): { style?: { "--g": string }; same: string } {
+  // Asked again whenever the look changes, the phone's own light and dark included.
+  useAppearance();
+  if (!color) return { same: "" };
+  const root = typeof document === "undefined" ? null : getComputedStyle(document.documentElement);
+  const fills = root ? [root.getPropertyValue("--fill-1"), root.getPropertyValue("--fill-2")] : [];
+  return { style: { "--g": color }, same: fills.some((f) => sameColour(color, f)) ? " g-same" : "" };
+}
 
 const KEY = "group-marks";
 const kept = (): Record<string, GroupMark> => {
