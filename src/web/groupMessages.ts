@@ -799,6 +799,28 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   我的群: { tw: "我的群", en: "My groups" },
   资料和昵称: { tw: "資料和暱稱", en: "Profile and nickname" },
   "花费、历史活动和我的数据": { tw: "花費、歷史活動和我的數據", en: "Spending, past events and my stats" },
+  // 历史活动 of every group (pages/rally/past.tsx).
+  等你处理: { tw: "等你處理", en: "Waiting for you" },
+  "{n} 场活动": { tw: "{n} 場活動", en: "{n} events" },
+  还没结算: { tw: "還沒結算", en: "Not settled yet" },
+  改账单: { tw: "改帳單", en: "Edit bills" },
+  去结算: { tw: "去結算", en: "Settle" },
+  "{y} 年 {m} 月": { tw: "{y} 年 {m} 月", en: "{y}-{m}" },
+  "共 {amount}": { tw: "共 {amount}", en: "{amount} in all" },
+  群里收: { tw: "群裡收", en: "Billed by the group" },
+  "这场你没到场，也没有账单，所以不记自付费用。": {
+    tw: "這場你沒到場，也沒有帳單，所以不記自付費用。",
+    en: "You did not come and were not billed, so nothing paid yourself is kept for this one.",
+  },
+  "名单、点赞、比分": { tw: "名單、按讚、比分", en: "Roster, likes, scores" },
+  "打过的活动，补自付花费和卡路里": {
+    tw: "打過的活動，補自付花費和卡路里",
+    en: "Events you played; add what you paid yourself and calories",
+  },
+  "要补自付费用，先在上面选一个群，或者去「历史活动」。": {
+    tw: "要補自付費用，先在上面選一個群，或者去「歷史活動」。",
+    en: "To add what you paid yourself, choose a group above or go to Past events.",
+  },
   选择群: { tw: "選擇群", en: "Choose a group" },
   还没有排行榜: { tw: "還沒有排行榜", en: "No leaderboard yet" },
   "加入一个群之后，这里显示群里的排行榜。": {

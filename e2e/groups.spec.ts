@@ -2511,3 +2511,207 @@ test("a group's address shows nothing to who is not in it: sign in, or join with
   await expect(page.getByRole("link", { name: "回到 Rally" })).toHaveAttribute("href", `${origin}/groups`);
   await expect(page.getByRole("link", { name: "用 Google 登录" })).toHaveCount(0);
 });
+
+test("历史活动 lists every group's past events on one page, where 自付 is typed and an organizer's open ones lead", async ({
+  page,
+}) => {
+  const SHOTS = process.env.PAST_SHOTS;
+  const shot = async (name: string, fullPage = false) => {
+    if (!SHOTS) return;
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
+  };
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await page.clock.setFixedTime(new Date("2026-12-28T20:00:00Z"));
+  await serve(page, null, true);
+  await page.route("**/api/groups/avatar", (r) =>
+    r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
+  );
+  await page.route("**/g/*/api/m/session/year", (r) => r.fulfill({ json: { hours: 24 } }));
+  const group = (name: string, color: string, home: string, role: string) => ({
+    name,
+    color,
+    home,
+    member: { name: "Kevin", pending: false, role, unpaidCents: 0 },
+    events: [],
+  });
+  await page.route("**/api/groups/home", (r) =>
+    r.fulfill({
+      json: {
+        groups: [
+          group("SBBC 羽毛球", "#6d8fb0", "/g/jay", "owner"),
+          group("周末羽毛球", "#c98a70", "/g/weekend", "member"),
+        ],
+      },
+    }),
+  );
+  const past = (id: number, code: string, date: string, location: string, amountCents: number | null, more = {}) => ({
+    id,
+    code,
+    date,
+    title: "",
+    location,
+    amountCents,
+    attended: true,
+    friends: 0,
+    paidBy: null,
+    kcal: null,
+    likes: 0,
+    likeOpen: false,
+    noFee: false,
+    unsettled: false,
+    ...more,
+  });
+  const spent = (id: number, date: string, location: string, cents: number, extraCents: number) => ({
+    id,
+    date,
+    title: "",
+    location,
+    cents,
+    extraCents,
+    attended: true,
+  });
+  let extra = 0;
+  let saved: unknown = null;
+  await page.route("**/g/jay/api/m/session/events", (r) =>
+    r.fulfill({
+      json: {
+        events: [],
+        friendCap: 3,
+        history: [
+          past(7, "26-1223", "2026-12-23", "Synergy Badminton", 900),
+          past(5, "26-1128", "2026-11-28", "Bay Badminton", 1025),
+        ],
+      },
+    }),
+  );
+  await page.route("**/g/jay/api/m/session/stats", (r) =>
+    r.fulfill({
+      json: {
+        yearCount: 2,
+        yearSpendCents: 1925 + extra,
+        today: "2026-12-28",
+        history: [
+          spent(5, "2026-11-28", "Bay Badminton", 1025, 0),
+          spent(7, "2026-12-23", "Synergy Badminton", 900, extra),
+        ],
+      },
+    }),
+  );
+  await page.route("**/g/jay/api/m/session/stats/extra", (r) => {
+    saved = r.request().postDataJSON();
+    extra = (saved as { cents: number }).cents;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/g/jay/api/m/session/events/7", (r) => r.fulfill({ json: { event: null } }));
+  await page.route("**/g/weekend/api/m/session/events", (r) =>
+    r.fulfill({
+      json: {
+        events: [],
+        friendCap: 3,
+        history: [past(3, "26-1220", "2026-12-20", "CBA Milpitas", null, { noFee: true })],
+      },
+    }),
+  );
+  await page.route("**/g/weekend/api/m/session/stats", (r) =>
+    r.fulfill({
+      json: {
+        yearCount: 1,
+        yearSpendCents: 1500,
+        today: "2026-12-28",
+        history: [spent(3, "2026-12-20", "CBA Milpitas", 0, 1500)],
+      },
+    }),
+  );
+  const run = (id: number, date: string, status: string) => ({
+    id,
+    code: `26-${date.slice(5, 7)}${date.slice(8)}`,
+    date,
+    startTime: "19:00",
+    endTime: "21:00",
+    location: "Bintang",
+    address: "",
+    queueRoundMin: null,
+    noFee: false,
+    unsettled: false,
+    title: "",
+    deadlineAt: `${date}T03:00:00Z`,
+    noDeadline: false,
+    status,
+    headcount: 8,
+    manager: { id: null, name: "Kevin" },
+  });
+  await page.route("**/g/jay/api/admin/google/events", (r) =>
+    r.fulfill({
+      json: {
+        current: [
+          run(9, "2026-12-26", "closed"),
+          run(8, "2026-12-19", "finalized"),
+          run(10, "2026-12-30", "closed"),
+          run(11, "2026-12-31", "open"),
+        ],
+        past: [],
+      },
+    }),
+  );
+
+  // From the end of 活动.
+  await page.goto("/groups/events");
+  const entry = page.getByRole("link", { name: /历史活动/ });
+  await expect(entry).toHaveAttribute("href", "/groups/past");
+  await shot("1-events");
+  await entry.click();
+  await expect(page.getByRole("heading", { name: "历史活动" })).toBeVisible();
+  // Both groups' events, the newest first, by month with what the month cost.
+  await expect(page.locator(".ph-card")).toHaveText([
+    /12\/23.*Synergy Badminton.*SBBC.*\$9\.00.*＋自付/,
+    /12\/20.*CBA Milpitas.*周末羽毛球.*每人自付场地费.*自付 \$15\.00/,
+    /11\/28.*Bay Badminton.*SBBC.*\$10\.25.*＋自付/,
+  ]);
+  await expect(page.getByRole("heading", { name: "2026 年 12 月 · 2 场活动 · 共 $24.00" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2026 年 11 月 · 1 场活动 · 共 $10.25" })).toBeVisible();
+  // The Owner's own work: the one to settle and the one being collected, not what is still to come.
+  const todo = page.getByRole("region", { name: "等你处理" });
+  await expect(todo.getByRole("link")).toHaveCount(2);
+  await expect(todo.getByRole("link", { name: /12\/26 Bintang.*还没结算.*去结算/ })).toHaveAttribute(
+    "href",
+    "/g/jay/admin/google?tab=events&event=9",
+  );
+  await expect(todo.getByRole("link", { name: /12\/19 Bintang.*待收款.*改账单/ })).toHaveAttribute(
+    "href",
+    "/g/jay/admin/google?tab=events&event=8",
+  );
+  await shot("2-past", true);
+
+  // A tap brings the event up; 自付 is saved to its own group and the list shows it.
+  await page.locator(".ph-card").first().click();
+  const sheet = page.getByRole("dialog", { name: /12\/23.*Synergy Badminton/ });
+  await expect(sheet.getByText("$9.00")).toBeVisible();
+  await expect(sheet.getByRole("link", { name: /打开活动页面/ })).toHaveAttribute("href", "/g/jay/e/26-1223");
+  await sheet.getByRole("textbox", { name: "自付费用" }).fill("abc");
+  await sheet.getByRole("button", { name: "保存" }).click();
+  await expect(sheet.getByText("请输入金额，比如 15")).toBeVisible();
+  await sheet.getByRole("textbox", { name: "自付费用" }).fill("8");
+  await expect(sheet.getByText("请输入金额，比如 15")).toHaveCount(0);
+  await shot("3-sheet");
+  await sheet.getByRole("button", { name: "保存" }).click();
+  await expect(sheet).toHaveCount(0);
+  expect(saved).toEqual({ eventId: 7, cents: 800 });
+  await expect(page.locator(".ph-card").first()).toContainText("自付 $8.00");
+  await expect(page.getByRole("heading", { name: "2026 年 12 月 · 2 场活动 · 共 $32.00" })).toBeVisible();
+
+  // One group alone.
+  await page.getByRole("button", { name: "选择群" }).click();
+  await page.getByRole("menuitemradio", { name: /周末/ }).click();
+  await expect(page.locator(".ph-card")).toHaveCount(1);
+  await expect(todo).toHaveCount(0);
+
+  // From 我的, where 我的花费 adds the groups up.
+  await page.goto("/groups/me");
+  await expect(page.getByRole("link", { name: "历史活动" })).toHaveAttribute("href", "/groups/past?from=me");
+  await shot("4-me", true);
+  await page.getByRole("link", { name: "我的花费" }).click();
+  await expect(page.getByRole("heading", { name: "我的花费" })).toBeVisible();
+  await expect(page.getByText("明细（3 场）")).toBeVisible();
+  await shot("5-spend", true);
+});
