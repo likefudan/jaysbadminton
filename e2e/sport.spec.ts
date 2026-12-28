@@ -348,7 +348,9 @@ test("an event's page shows who is coming as faces, with one wide button and no 
   await expect(cta).toHaveCSS("background-color", "rgb(23, 24, 29)");
   const box = (await cta.boundingBox())!;
   expect(box.width).toBeGreaterThan(300);
-  // … and 烈焰橙 once that is picked.
+  // … and 烈焰橙 once that is picked. (The page writes its own look back whenever the website's answer
+  // about itself arrives, site.ts update(): the pick is written here only once the page is quiet.)
+  await page.waitForLoadState("networkidle");
   await page.evaluate(() => {
     localStorage.setItem("my-theme", "court-flame");
     localStorage.setItem("my-mode", "light");
@@ -358,6 +360,7 @@ test("an event's page shows who is coming as faces, with one wide button and no 
   await expect(cta).toHaveCSS("color", "rgb(255, 255, 255)");
   // 紫青 is two colours: its button runs from one to the other as its card does, and what counts
   // (the number of people) is the blue-violet between them (Ke Li 2026-12-28).
+  await page.waitForLoadState("networkidle");
   await page.evaluate(() => localStorage.setItem("my-theme", "court-violet"));
   await page.reload();
   await expect(cta).toHaveCSS("background-image", "linear-gradient(135deg, rgb(138, 120, 210), rgb(85, 159, 186))");
