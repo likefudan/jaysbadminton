@@ -377,7 +377,10 @@ googleRoutes.get("/google", async (c) => {
     nonce,
     code_challenge: challenge,
     code_challenge_method: "S256",
-    ...(quiet ? { prompt: "none", login_hint: quiet.email } : { prompt: "select_account" }),
+    // "show": asked for by a tap on 用 Google 头像, so Google may show its page if it has to.
+    ...(quiet
+      ? { ...(c.req.query("quiet") !== "show" && { prompt: "none" }), login_hint: quiet.email }
+      : { prompt: "select_account" }),
   }).toString();
   return c.redirect(url.toString());
 });

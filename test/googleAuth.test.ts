@@ -195,6 +195,9 @@ describe("Google authorization flow", () => {
     // Her other browser, signed in as long ago, has it at its next page without asking anyone.
     const other = await session("google-alice");
     expect(await info(other)).toMatchObject({ picture: PIC });
+    // By a tap on 用 Google 头像 Google may show its page: no prompt=none, the rest the same.
+    const shown = new URL((await request("/api/auth/google?quiet=show&next=/groups/me", old)).headers.get("Location")!);
+    expect([shown.searchParams.get("prompt"), shown.searchParams.get("login_hint")]).toEqual([null, "alice@gmail.com"]);
     // Nobody signed in, or an Apple sign-in: the quiet way does nothing at all.
     expect((await request("/api/auth/google?quiet=1&next=/groups/me")).headers.get("Location")).toBe("/groups/me");
     const apple = await session("apple:001", undefined, "a@privaterelay.appleid.com");

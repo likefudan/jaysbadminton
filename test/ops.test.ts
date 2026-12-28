@@ -210,6 +210,9 @@ describe("release site", () => {
     const url = new URL(res.headers.get("Location")!);
     expect(url.host).toBe("accounts.google.com");
     expect(url.searchParams.get("redirect_uri")).toBe("https://badminton.llmat.dev/auth/callback");
+    // Rally asks for the profile too: without it Google sends no picture, and 头像 stays empty for
+    // everyone who signs in here (Ke Li 2026-12-28).
+    expect(url.searchParams.get("scope")).toBe("openid email profile");
     // The allowed email is not shown to visitors.
     expect(url.search).not.toContain("example.com");
     expect(url.searchParams.get("login_hint")).toBeNull();
@@ -1014,6 +1017,8 @@ describe("站点管理 at an address of its own", () => {
     expect(page).not.toContain('href="https://badminton.llmat.dev/"');
     const google = new URL((await at("/login")).headers.get("Location")!);
     expect(google.searchParams.get("redirect_uri")).toBe(`${NEW}/auth/callback`);
+    // The release site needs the address alone.
+    expect(google.searchParams.get("scope")).toBe("openid email");
     expect(await (await at("/", { headers: { Cookie: await session() } })).text()).toContain("/app.js");
     // A session of one address is none at the other.
     expect((await at("/api/users", { headers: { Cookie: await signedIn() } })).status).toBe(401);

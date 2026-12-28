@@ -265,7 +265,9 @@ async function startLogin(env: Env, here: Here, dev: boolean): Promise<Response>
     client_id: env.GOOGLE_CLIENT_ID!,
     redirect_uri: `${here.origin}/auth/callback`,
     response_type: "code",
-    scope: "openid email",
+    // Rally also takes the account's picture, which is its 头像 until someone picks another (Ke Li
+    // 2026-12-28); the release site asks for the address alone.
+    scope: here.release ? "openid email" : "openid email profile",
     state,
     nonce,
     code_challenge: await sha256(verifier),
