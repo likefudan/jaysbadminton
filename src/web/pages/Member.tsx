@@ -33,6 +33,7 @@ import { AccountList, AppSettingsList, Heatmap, MeCard, activityCounts } from ".
 import { AvatarForm } from "../Avatar";
 import { byArrival, RosterList, stays, useRosterFold } from "../Roster";
 import { clock, StayChart, stayText } from "../Stay";
+import { GroupEdge, GroupTag, useOwnMark } from "../groupMark";
 import { useApi } from "../hooks";
 import { CardCornerIcons, GroupShareButton } from "../ShareCard";
 import { SwipeSection } from "../Swipe";
@@ -613,6 +614,8 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
         ? "hero"
         : "plain";
 
+  // Whose event it is, as its card in 活动 says it: the edge and the tag of the group's colour.
+  const mark = useOwnMark();
   const startEditing = () => setEditing(true);
   // From the 报名 button on a new event's notification (the phone app): the form opens by itself,
   // once, on the event's own page and only for someone who could tap 报名 here.
@@ -629,14 +632,21 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
   }, [e.id, canStart]);
   return (
     <section class={`card ev-card tone-${tone}`}>
-      <div class="ev-head">
+      <div class="ev-head" style={mark ? { "--g": mark.color } : undefined}>
+        {mark && <GroupEdge />}
         <EventHero
           e={e}
           status={badge}
           action={
             <CardCornerIcons e={e} calendar={signedUp && onIt && (e.status === "open" || e.status === "closed")} />
           }
-        />
+        >
+          {mark && (
+            <span class="hero-group">
+              <GroupTag name={mark.name} />
+            </span>
+          )}
+        </EventHero>
         {/* 报名 / 修改 in the top's corner, like 查看 / 报名 on the home card (Ke Li 2026-11-07). */}
         {e.canEdit && !editing && (
           <button type="button" class="next-cta ev-cta" onClick={startEditing}>

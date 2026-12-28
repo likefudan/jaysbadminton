@@ -47,6 +47,54 @@
   letter-spacing: 0.03em;
   opacity: 0.9;
 }
+/* Whose event a card is, under one's own look (groupMark.tsx): an edge of the group's colour (--g, set
+   on the card) down its left side, and the group's name in a tag of that colour. On a card filled with
+   the look's colour the edge has a white line and the tag a white rim, so a group whose colour is near
+   the look's still shows. */
+.g-edge {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  background: var(--g, transparent);
+}
+.sp-poster .g-edge,
+.ec-post.on .g-edge,
+.tone-hero .g-edge {
+  box-shadow: 2px 0 0 #ffffff;
+}
+.g-tag {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 7px;
+  border: 1.5px solid transparent;
+  border-radius: calc(var(--r-s) / 2);
+  background: color-mix(in srgb, var(--g, var(--muted)) 22%, var(--surface));
+  color: color-mix(in srgb, var(--g, var(--muted)) 62%, var(--text));
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.sp-poster .g-tag,
+.ec-post.on .g-tag,
+.tone-hero .g-tag {
+  border-color: #ffffff;
+  background: var(--g, transparent);
+  color: #ffffff;
+}
+.sp .ev-head:has(.g-edge) {
+  padding-left: 27px;
+}
+.hero-group {
+  display: block;
+  margin-top: 12px;
+}
 .sp-poster-when {
   margin-top: 14px;
   font-size: 50px;

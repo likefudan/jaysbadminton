@@ -1445,6 +1445,18 @@ test("in the new look, several groups: 活动 has today's events as large cards 
   const bar = page.locator("nav.app-tabs.sp-tabs");
   await expect(page.locator("a.ec.ec-cal")).toHaveCount(4);
   await expect(page.locator("a.ec").first()).toHaveAttribute("href", "/g/g1/e/26-D");
+  // Every card is in one's own look (Ke Li 2026-12-28): whose event it is shows as an edge of the group's
+  // colour down the left side and the group's name in a tag of that colour, not as the card's colour.
+  const blue = "rgb(109, 143, 176)";
+  const low = page.locator("a.ec").first();
+  await expect(low.locator(".g-edge")).toHaveCSS("background-color", blue);
+  await expect(low.locator(".g-tag")).toHaveText("群 1");
+  await expect(low.locator(".ec-date")).not.toHaveCSS("background-color", blue);
+  await expect(posters.first().locator(".g-edge")).toHaveCSS("background-color", blue);
+  // On a card filled with the look's colour the tag is the group's colour itself, rimmed in white.
+  await expect(posters.first().locator(".g-tag")).toHaveText("群 1");
+  await expect(posters.first().locator(".g-tag")).toHaveCSS("background-color", blue);
+  await expect(posters.first().locator(".g-tag")).toHaveCSS("border-top-color", "rgb(255, 255, 255)");
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
   );

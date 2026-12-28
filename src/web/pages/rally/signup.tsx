@@ -5,10 +5,11 @@ import type { MyEventResponse, PublicEvent } from "../../../shared/types";
 import { toLocal } from "../../../shared/time";
 import { tm } from "../../i18n";
 import { FeeLine, mapLink } from "../../events";
+import { GroupTag } from "../../groupMark";
 import { refreshAll, useApi } from "../../hooks";
 import { t } from "../../lang";
 import { SheetClose, SignupForm } from "../../Signup";
-import { Chevron, type HomeEvent, type HomeGroup, at, colourOf, md, named, weekday } from "./common";
+import { Chevron, type HomeEvent, type HomeGroup, at, colourOf, md, weekday } from "./common";
 
 type Coming = { g: HomeGroup; e: HomeEvent };
 
@@ -77,8 +78,8 @@ function SignupSheet({ g, e, onClose }: Coming & { onClose: () => void }) {
         </h3>
         <div class="rs-signup-what">
           <div class="ev-meta">
-            <i class="rs-dot" />
-            {named(g.name)} · {t("{n} 人已报名", { n: mine?.headcount ?? e.headcount })}
+            <GroupTag name={g.name} />
+            {t("{n} 人已报名", { n: mine?.headcount ?? e.headcount })}
           </div>
           {mine?.address && (
             <a class="ev-meta address" href={mapLink(mine.address)} target="_blank" rel="noreferrer">

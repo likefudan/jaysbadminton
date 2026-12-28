@@ -850,14 +850,6 @@ button.hub-choice {
   position: relative;
   z-index: 1;
 }
-.rs-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: var(--g, var(--acc));
-}
 .rs-face {
   flex: none;
   display: grid;
@@ -1106,7 +1098,7 @@ img.hub-face {
 html.sport .ec:active {
   opacity: 0.75;
 }
-/* 日历事件: the date as a block of the group's colour. */
+/* 日历事件: the date as a block of one's own look. */
 .ec-cal {
   min-height: 76px;
   padding-right: 12px;
@@ -1119,11 +1111,8 @@ html.sport .ec:active {
   align-items: center;
   justify-content: center;
   width: 76px;
-  background: linear-gradient(
-    135deg,
-    var(--g, var(--acc-block)),
-    color-mix(in srgb, var(--g, var(--acc-block)) 72%, #ffffff)
-  );
+  margin-left: var(--g-edge);
+  background: var(--sp-colour);
   color: #ffffff;
 }
 .ec-date b {
@@ -1136,16 +1125,16 @@ html.sport .ec:active {
   font-size: var(--fs-label);
   font-weight: 700;
 }
-/* 迷你海报: the large card of 群组 made small; in colour once signed up. */
+/* 迷你海报: the large card made small; filled once signed up. */
 .ec-post {
   min-height: 92px;
-  padding: 11px 12px 11px 14px;
+  padding: 11px 12px 11px calc(14px + var(--g-edge));
 }
 .ec-post .sp-court {
   top: -40px;
   right: 30px;
   width: 150px;
-  color: var(--g, var(--acc));
+  color: var(--acc);
   opacity: 0.12;
 }
 .ec-post .rs-x,
@@ -1170,7 +1159,7 @@ html.sport .ec:active {
   font-weight: 600;
 }
 .ec-post.on {
-  background: var(--rs-colour);
+  background: var(--sp-colour);
   box-shadow: none;
 }
 .rl-sp a.ec-post.on {
@@ -1183,23 +1172,19 @@ html.sport .ec:active {
 .ec-post.on .rs-x small {
   color: rgba(255, 255, 255, 0.9);
 }
-.ec-post.on .rs-dot {
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
-}
-/* A card in its group's colour (colourOf in pages/rally/common.tsx), so whose event it is shows at a
-   glance (Ke Li 2026-12-26): the large cards of 群组 and a signed-up 迷你海报. */
-.rs-hero,
-.ec-post {
-  --rs-colour: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--g, var(--acc)) 84%, #ffffff),
-    var(--g, var(--acc)) 55%,
-    color-mix(in srgb, var(--g, var(--acc)) 78%, #000000)
-  );
+/* Every card is in one's own look (Ke Li 2026-12-28); whose event it is shows as the edge and the tag
+   of the group's colour (sport/events.css, groupMark.tsx). */
+.ec,
+.rs-hero {
+  --g-edge: 7px;
 }
 .rs-hero {
-  background: var(--rs-colour);
-  box-shadow: 0 14px 30px -10px var(--g, var(--acc));
+  padding-left: calc(18px + var(--g-edge));
+  box-shadow: 0 14px 30px -10px var(--fill-2);
+}
+.rs-x small .g-tag,
+.rs-signup-what .g-tag {
+  margin-right: 6px;
 }
 
 /* 群的颜色 in 我的: the first few groups' colours on the row, and a group with its swatches in the panel. */

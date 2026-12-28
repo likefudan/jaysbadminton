@@ -23,6 +23,7 @@ import { InstallPrompt } from "../../Install";
 import { SitePushPrompt } from "../../Push";
 import { Carousel } from "../../Carousel";
 import { useEventCards } from "../../eventCards";
+import { GroupEdge, GroupTag } from "../../groupMark";
 import { Screen, type TabsAt, Wait } from "../RallyLook";
 import { Arrow, CourtLines, Tick } from "../Today";
 
@@ -69,7 +70,10 @@ export const Act = ({ e }: { e: HomeEvent }) =>
     <span class="rs-chip">{t("已截止")}</span>
   );
 
-/** An event of any group as a large block, as 今天 has it in a group (Today.tsx), in its group's colour. */
+/**
+ * An event of any group as a large block, as 今天 has it in a group (Today.tsx): in one's own look, the
+ * group as an edge and a tag of its colour (groupMark.tsx).
+ */
 export function Hero({ g, e, today }: Coming & { today: string }) {
   const signup = useSignup({ g, e });
   return (
@@ -81,13 +85,13 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
         rel="external"
         onClick={signup.onClick}
       >
+        <GroupEdge />
         <CourtLines />
         <span class="sp-poster-top">
           <span class="sp-chip">
             {e.signedUp && !e.played && <Tick />}
             {e.played ? t("刚打完") : e.signedUp ? t("已报名") : e.status === "open" ? t("报名中") : t("已截止")}
           </span>
-          <span class="sp-kicker">{named(g.name)}</span>
         </span>
         <span class="sp-poster-when">
           {dayWord(e.date, today)}
@@ -101,6 +105,7 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
           {e.title && e.location && ` · ${e.location}`}
         </span>
         <span class="sp-poster-foot">
+          <GroupTag name={g.name} />
           <span>{t("{n} 人", { n: e.headcount })}</span>
           {/* 报名 is the one part of the card that signs up here; the rest of it opens the event's page. */}
           {e.status === "open" && !e.signedUp && !e.played ? (
@@ -138,15 +143,16 @@ export function Heroes({ coming, today }: { coming: Coming[]; today: string }) {
 
 /**
  * An event of 活动, as a low card, in the way picked under 我的 (eventCards.ts): the date as a block
- * of its group's colour, or the large card made small, in colour once one has signed up.
+ * of one's own look, or the large card made small, filled once one has signed up. Its group is the edge
+ * and the tag (groupMark.tsx).
  */
 export function EventCard({ g, e, today, poster }: Coming & { today: string; poster: boolean }) {
   const day = e.date === today ? t("今天") : md(e.date);
   const whose = (
     <small>
-      <i class="rs-dot" />
-      {named(g.name)}
-      {elsewhere(e) && ` ·${elsewhere(e)}`} · {t("{n} 人", { n: e.headcount })}
+      <GroupTag name={g.name} />
+      {elsewhere(e) && `${elsewhere(e)} · `}
+      {t("{n} 人", { n: e.headcount })}
     </small>
   );
   const what = e.title || e.location;
@@ -154,6 +160,7 @@ export function EventCard({ g, e, today, poster }: Coming & { today: string; pos
   const link = { style: { "--g": colourOf(g) }, href: at(g, `/e/${e.code}`), rel: "external", onClick: signup.onClick };
   const card = poster ? (
     <a class={e.signedUp ? "ec ec-post on" : "ec ec-post"} {...link}>
+      <GroupEdge />
       <CourtLines />
       <span class="rs-x">
         <b class="ec-when">
@@ -176,6 +183,7 @@ export function EventCard({ g, e, today, poster }: Coming & { today: string; pos
     </a>
   ) : (
     <a class="ec ec-cal" {...link}>
+      <GroupEdge />
       <span class="ec-date">
         <b>{day}</b>
         <span>{weekday(e.date)}</span>
