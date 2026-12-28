@@ -892,8 +892,8 @@ button.hub-choice {
   height: 30px;
   padding: 0 14px;
   border-radius: 999px;
-  background: var(--sp-inv);
-  color: var(--sp-inv-text);
+  background: var(--sp-btn);
+  color: var(--sp-btn-text);
   font-size: var(--fs-label);
   font-weight: 800;
 }
@@ -938,7 +938,9 @@ html.sport .rs-row:active {
 .rl-sp .sp-top a.sp-cir {
   color: var(--acc-ink);
 }
-.rl-sp a.rs-do,
+.rl-sp a.rs-do {
+  color: var(--sp-btn-text);
+}
 .rl-sp a.sp-owing {
   color: var(--sp-inv-text);
 }

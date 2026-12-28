@@ -398,8 +398,8 @@ html.sport .sp-times button:active {
 .sp .paybox .button.venmo {
   min-height: 54px;
   border-radius: 999px;
-  background: var(--sp-inv);
-  color: var(--sp-inv-text);
+  background: var(--sp-btn);
+  color: var(--sp-btn-text);
   font-size: var(--fs-title);
   font-weight: 700;
 }
@@ -450,8 +450,8 @@ html.sport .sp-times button:active {
   font-weight: 700;
 }
 .sp .cq-bar .button:not(.secondary) {
-  background: var(--sp-inv);
-  color: var(--sp-inv-text);
+  background: var(--sp-btn);
+  color: var(--sp-btn-text);
 }
 .sp .cq-legend {
   margin: 0 -18px;

@@ -484,8 +484,8 @@ html.sport .sp-row:active {
   color: #7fd6a2;
 }
 .sp-tag.go {
-  background: var(--sp-inv);
-  color: var(--sp-inv-text);
+  background: var(--sp-btn);
+  color: var(--sp-btn-text);
 }
 .sp-tag.due,
 .rs-chip.due {
@@ -935,7 +935,7 @@ html.sport .sp-row:active {
   margin: 10px 0 4px;
 }
 /* On a phone a page opened from another has no tab bar (the back button leads out), and the
-   event's 报名 / 修改 is one wide dark button at the bottom instead. */
+   event's 报名 / 修改 is one wide button at the bottom instead. */
 @media (max-width: 999.98px) {
   .sp-sub .app-tabs.sp-tabs {
     display: none;
@@ -949,9 +949,9 @@ html.sport .sp-row:active {
     justify-content: center;
     min-height: 54px;
     border-radius: 999px;
-    background: var(--sp-inv);
+    background: var(--sp-btn);
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
-    color: var(--sp-inv-text);
+    color: var(--sp-btn-text);
     font-size: var(--fs-title);
     font-weight: 700;
   }
