@@ -6,6 +6,7 @@ import { Card, Load, Page } from "../components";
 import { EventHero, FeeLine, mapLink, publicStatus } from "../events";
 import { useApi, useMemberSession } from "../hooks";
 import { useJoinPage } from "../site";
+import { sportUi } from "../sport";
 import { inWeChat, WeChatSheet } from "../WeChat";
 import { CardCornerIcons } from "../ShareCard";
 import { SignupCard } from "./Member";
@@ -34,14 +35,20 @@ export function EventPage(props: { code?: string }) {
               {member === "pending" && <p class="muted small">{t("你的入群申请正在等待审核，通过后就能报名。")}</p>}
             </>
           )}
-          {(member === "member" || member === "pending") && (
-            <a class="button block" href="/me">
-              {t("我的活动")}
-            </a>
+          {/* The new look has the back button and the tab bar for this (and under /g/<slug> the links'
+              addresses differ, so they are left out here, not hidden by their address). */}
+          {!sportUi() && (
+            <>
+              {(member === "member" || member === "pending") && (
+                <a class="button block" href="/me">
+                  {t("我的活动")}
+                </a>
+              )}
+              <a class="button secondary block" href="/">
+                {t("所有活动")}
+              </a>
+            </>
           )}
-          <a class="button secondary block" href="/">
-            {t("所有活动")}
-          </a>
         </Page>
       )}
     </Load>

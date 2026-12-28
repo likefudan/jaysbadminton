@@ -232,11 +232,8 @@ html.under-clock .sp-top:not(.after-banner) {
 .sp-head .subtitle {
   margin: 6px 0 0;
 }
-/* The old look's own page tabs and the two buttons under an event's page: the tab bar and the back
-   button do that here. */
-.sp .page-tabs,
-.sp .page-body > a.button.block[href="/me"],
-.sp .page-body > a.button.block[href="/"] {
+/* The old look's own page tabs: the tab bar does that here. */
+.sp .page-tabs {
   display: none;
 }
 .sp-about {
