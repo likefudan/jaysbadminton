@@ -206,6 +206,8 @@ export interface MeCardProps {
   onAvatar?: () => void;
   /** A small line under the name. */
   under?: ComponentChildren;
+  /** The name is an address (Rally's 我的): smaller, so it stays on one line. */
+  mail?: boolean;
 }
 
 /**
@@ -225,7 +227,7 @@ export function MeCard(props: MeCardProps & { children?: ComponentChildren }) {
             <Avatar src={props.avatar} size={56} class="me-avatar" />
           )}
           <div class="grow">
-            <h2 class="me-name">{props.name}</h2>
+            <h2 class={props.mail ? "me-name me-mail" : "me-name"}>{props.name}</h2>
             {props.under}
           </div>
         </div>

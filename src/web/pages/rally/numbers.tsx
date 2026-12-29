@@ -46,6 +46,7 @@ export function MyYear(props: {
     <>
       <MeCard
         name={props.me.email}
+        mail
         avatar={props.face}
         under={
           props.onFace && (

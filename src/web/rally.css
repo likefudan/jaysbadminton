@@ -1182,8 +1182,10 @@ button.rs-row {
   gap: 4px;
   margin-bottom: 14px;
 }
+/* The sheet's last row starts and ends where the sheet's own words and buttons do. */
 .rs-signup-more {
   margin-top: 12px;
+  padding-inline: 0;
   border-radius: var(--r-m);
   text-decoration: none;
 }
@@ -1510,4 +1512,34 @@ button.ph-card {
 }
 .td-sec a {
   color: var(--text);
+}
+
+/* 全站管理's lists of people and of notes: who or what, a small line under it, and a button at the end. */
+.rl-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 18px;
+}
+.rl-row + .rl-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 16px;
+  border-top: 1px solid var(--line);
+}
+.rl-what {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rl-what small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-weight: 400;
 }

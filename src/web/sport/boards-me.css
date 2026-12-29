@@ -586,7 +586,8 @@ html.sport .sp-times button:active {
   color: var(--muted);
 }
 /* Rally's 我的: the same card with the account on it, an address in place of a name, and 更换头像 under it. */
-.me-card .me-name:has(+ .me-under) {
+.me-card .me-name:has(+ .me-under),
+.me-card .me-name.me-mail {
   font-size: var(--fs-title);
   overflow-wrap: anywhere;
 }
