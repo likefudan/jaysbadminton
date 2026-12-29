@@ -258,10 +258,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   加群: { tw: "加群", en: "Join a group" },
   全站管理: { tw: "全站管理", en: "The whole site" },
-  "建群申请、所有的群、全站设置": {
-    tw: "建群申請、所有的群、全站設定",
-    en: "Applications, all groups, site settings",
-  },
   我管理的群: { tw: "我管理的群", en: "Groups I run" },
   全部群: { tw: "全部群", en: "All groups" },
   管理员: { tw: "管理員", en: "Admin" },
@@ -825,15 +821,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這場你沒到場，也沒有帳單，所以不記自付費用。",
     en: "You did not come and were not billed, so nothing paid yourself is kept for this one.",
   },
-  "名单、点赞、比分": { tw: "名單、按讚、比分", en: "Roster, likes, scores" },
-  "打过的活动，补自付花费和卡路里": {
-    tw: "打過的活動，補自付花費和卡路里",
-    en: "Events you played; add what you paid yourself and calories",
-  },
-  "要补自付费用，先在上面选一个群，或者去「历史活动」。": {
-    tw: "要補自付費用，先在上面選一個群，或者去「歷史活動」。",
-    en: "To add what you paid yourself, choose a group above or go to Past events.",
-  },
   选择群: { tw: "選擇群", en: "Choose a group" },
   还没有排行榜: { tw: "還沒有排行榜", en: "No leaderboard yet" },
   "加入一个群之后，这里显示群里的排行榜。": {
@@ -971,10 +958,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   我在各群的资料: { tw: "我在各群的資料", en: "My details in each group" },
   每个群可以不同: { tw: "每個群可以不同", en: "May differ from group to group" },
   更换头像: { tw: "更換頭像", en: "Change picture" },
-  "头像在所有群通用，换了以后每个群一起变。": {
-    tw: "頭像在所有群通用，換了以後每個群一起變。",
-    en: "Your picture is the same in every group: a change here shows in all of them.",
-  },
   指定新群主: {
     tw: "指定新群主",
     en: "Name a new Owner",
@@ -1070,7 +1053,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "（没有邮箱）": { tw: "（沒有電子郵件）", en: "(no email)" },
   // 报名 on Rally's cards (pages/rally/signup.tsx).
   打开活动页面: { tw: "打開活動頁面", en: "Open the event page" },
-  "名单、球场排队、分享": { tw: "名單、球場排隊、分享", en: "Roster, court queue, share" },
   "现在不能在这里改报名，可以打开活动页面看。": {
     tw: "現在不能在這裡改報名，可以打開活動頁面看。",
     en: "Your sign-up can't be changed here right now. Open the event page to see it.",

@@ -451,7 +451,7 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   // Under the card: the invitation for everyone, the group's 管理 for whoever runs it, then what is owed.
   const acts = page.locator(".go-acts .go-act");
   // Two people are waiting to be let in: the tile says so, where it would name the role.
-  await expect(acts).toHaveText(["邀请朋友加入邀请码和二维码", "管理这个群2 人待审核"]);
+  await expect(acts).toHaveText(["邀请朋友加入", "管理这个群2 人待审核"]);
   await expect(acts.nth(1)).toHaveAttribute("href", `${G}/admin/google`);
   await expect(page.locator(".go-acts + .sp-owing")).toContainText("$12");
   await expect(page.locator(".go-acts + .sp-owing")).toHaveAttribute("href", `${G}/e/26-1101`);

@@ -92,7 +92,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
       />
       {facing && pic.state === "ok" && (
         <Panel title={t("头像")} label={t("头像")} onClose={() => setFacing(false)}>
-          <p class="muted small">{t("头像在所有群通用，换了以后每个群一起变。")}</p>
           <AvatarForm base="/api/groups" me={pic.data} onDone={reloadPic} />
         </Panel>
       )}

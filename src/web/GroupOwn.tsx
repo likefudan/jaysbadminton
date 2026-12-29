@@ -62,7 +62,6 @@ export function GroupActs(props: { role?: string; waiting?: number; events: MyEv
             <Glyph d={SHARE} />
           </i>
           <b>{t("邀请朋友加入")}</b>
-          <small>{t("邀请码和二维码")}</small>
         </button>
         {role && (
           <a class="go-act" href="/admin/google">

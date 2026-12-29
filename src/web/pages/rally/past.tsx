@@ -312,7 +312,6 @@ function PastSheet({ p, onClose, onSaved }: { p: Played; onClose: () => void; on
         <a class="rs-row rs-signup-more" href={at(g, `/e/${e.code}`)} rel="external" onClick={enter(g, `/e/${e.code}`)}>
           <span class="rs-x">
             <strong>{t("打开活动页面")}</strong>
-            <small>{t("名单、点赞、比分")}</small>
           </span>
           <Chevron />
         </a>
@@ -323,13 +322,12 @@ function PastSheet({ p, onClose, onSaved }: { p: Played; onClose: () => void; on
   );
 }
 
-/** The way here, as one row under 活动's events. */
-export function PastRow(props: { sub?: string }) {
+/** The way here, as one row under 活动's events: the name alone, no line under it (Ke Li 2026-12-28). */
+export function PastRow() {
   return (
     <a class="rs-row ph-row" href="/groups/past">
       <span class="rs-x">
         <strong>{t("历史活动")}</strong>
-        {props.sub && <small>{props.sub}</small>}
       </span>
       <Arrow />
     </a>
@@ -369,7 +367,6 @@ export function AllSpend(props: { me: HomeMe; tabs: TabsAt }) {
       {found.state === "error" && <p class="error">{tm(found.message)}</p>}
       {!stats && !done && <p class="muted">{t("加载中…")}</p>}
       {stats && <SpendingCard stats={stats} base={one ? mineIn(one) : undefined} onChanged={again} />}
-      {stats && !one && <p class="muted small">{t("要补自付费用，先在上面选一个群，或者去「历史活动」。")}</p>}
       {done && answers.length < groups.length && (
         <p class="muted small" role="status">
           {t("有的群暂时读不到，下面可能不全。")}

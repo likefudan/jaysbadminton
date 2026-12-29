@@ -75,7 +75,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "This page is for members of the group. Please sign in first.",
   },
   "只有群里的成员看得到。": { tw: "只有群裡的成員看得到。", en: "Only members of the group can see it." },
-  "关掉的榜上不显示你。": { tw: "關掉的榜上不顯示你。", en: "You don't appear on leaderboards you turn off." },
   其他付款方式: { tw: "其他付款方式", en: "Other ways to pay" },
   我的资料: { tw: "我的資料", en: "My details" },
   // iPhone app (AppShell.tsx, native.ts)
@@ -356,7 +355,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   银牌: { tw: "銀牌", en: "Silver" },
   金牌: { tw: "金牌", en: "Gold" },
   "累计 {amount}": { tw: "累計 {amount}", en: "{amount} in total" },
-  "从入群到现在，不分年份": { tw: "從入群到現在，不分年份", en: "Since you joined, across all years" },
   "还差 {amount}升到{tier}": { tw: "還差 {amount}升到{tier}", en: "{amount} more to {tier}" },
   "三级都拿到了！": { tw: "三級都拿到了！", en: "All three levels reached!" },
   我的数据: { tw: "我的資料", en: "My stats" },
@@ -441,10 +439,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   未开启: { tw: "未開啟", en: "Off" },
   已拒绝: { tw: "已拒絕", en: "Blocked" },
   不支持: { tw: "不支援", en: "Not supported" },
-  "现在用的是 Google 账号的邮箱。": {
-    tw: "現在用的是 Google 帳號的電子郵件。",
-    en: "This is your Google account's email.",
-  },
   没有费用: { tw: "沒有費用", en: "No charge" },
   暂时没有可以报名的活动: { tw: "暫時沒有可以報名的活動", en: "Nothing open for sign-up right now" },
   上一页: { tw: "上一頁", en: "Previous" },
@@ -1958,7 +1952,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   这个群的出勤: { tw: "這個群的出席", en: "Attendance in this group" },
   所有群: { tw: "所有群", en: "All groups" },
   管理这个群: { tw: "管理這個群", en: "Manage this group" },
-  邀请码和二维码: { tw: "邀請碼和 QR Code", en: "Invite code and QR code" },
   退出这个群: {
     tw: "退出這個群",
     en: "Leave this group",

@@ -271,18 +271,10 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   群主密码: { tw: "群主密碼", en: "Owner password" },
   登录: { tw: "登入", en: "Sign in" },
-  "登录后这台设备 30 天内不用再输密码。": {
-    tw: "登入後這臺裝置 30 天內不用再輸密碼。",
-    en: "This device stays signed in for 30 days.",
-  },
   "备注：{note}": { tw: "備註：{note}", en: "Note: {note}" },
   群主: { tw: "群主", en: "Owner" },
   我管理的其他群: { tw: "我管理的其他群", en: "Other groups I run" },
   全站管理: { tw: "全站管理", en: "The whole site" },
-  "建群申请、所有的群、全站设置": {
-    tw: "建群申請、所有的群、全站設定",
-    en: "Applications, all groups, site settings",
-  },
   管理员: { tw: "管理員", en: "Admin" },
   组织者: { tw: "組織者", en: "Organizer" },
   "昵称：{name}": { tw: "暱稱：{name}", en: "Nickname: {name}" },
@@ -452,10 +444,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Personal links no longer work; past sign-ups and payments stay in the stats and exports.",
   },
   群操作记录: { tw: "群操作記錄", en: "Group activity log" },
-  "谁通过了申请、改了设置、导出了数据": {
-    tw: "誰通過了申請、改了設定、匯出了資料",
-    en: "Who approved applications, changed settings, exported data",
-  },
   还没有记录: { tw: "還沒有記錄", en: "Nothing logged yet" },
   显示更早的记录: { tw: "顯示更早的記錄", en: "Show older entries" },
   通知邮件发送失败: { tw: "通知郵件傳送失敗", en: "the notice email failed to send" },
@@ -1486,8 +1474,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   高级设置: { tw: "進階設定", en: "Advanced" },
   小工具: { tw: "小工具", en: "Tools" },
   "球场图 · 抽奖": { tw: "球場圖 · 抽獎", en: "Court map · Lucky draw" },
-  每个球馆的场地号和位置: { tw: "每個球館的場地號和位置", en: "Court numbers and layout for each venue" },
-  "发布抽奖、预演、历次抽奖": { tw: "發布抽獎、預演、歷次抽獎", en: "Set up, rehearse and look back at draws" },
   账号与安全: { tw: "帳號與安全", en: "Account & security" },
   版本和更新记录: { tw: "版本和更新記錄", en: "Version & release notes" },
   当前版本: { tw: "目前版本", en: "Current version" },
@@ -1541,10 +1527,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "The old link no longer works; bookmark the new one.",
   },
   打开新链接: { tw: "開啟新連結", en: "Open new link" },
-  "怀疑管理链接泄露时，重新生成一个。": {
-    tw: "懷疑管理連結洩露時，重新生成一個。",
-    en: "If you think the admin link has leaked, regenerate it.",
-  },
   重新生成管理链接: { tw: "重新生成管理連結", en: "Regenerate admin link" },
   看看每天的备份是否正常: { tw: "看看每天的備份是否正常", en: "Check that the daily backups are working" },
   我的收款设置: { tw: "我的收款設定", en: "My payment settings" },
@@ -1553,10 +1535,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   "还没填好 Venmo 用户名和通知邮箱，你的活动不能结算。": {
     tw: "還沒填好 Venmo 使用者名稱和通知電子郵件，你的活動不能結算。",
     en: "Your Venmo username and notification email aren't filled in, so your events can't be billed.",
-  },
-  "你负责的活动，成员的钱付到这里。": {
-    tw: "你負責的活動，成員的錢付到這裡。",
-    en: "Members pay here for events you run.",
   },
   修改收款设置: { tw: "修改收款設定", en: "Change payment settings" },
   "\n\n你还有 {open} 张账单没收齐：60 天内付到旧账户的钱仍然会自动记账。": {
@@ -1729,10 +1707,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   "修改后，成员付款页上的收款账号会立即改变。确定修改吗？": {
     tw: "修改後，成員付款頁上的收款帳號會立即改變。確定修改嗎？",
     en: "The account on members' payment pages changes right away. Save the change?",
-  },
-  "成员付款时用的账号，一般只需要设置一次。": {
-    tw: "成員付款時用的帳號，一般只需要設定一次。",
-    en: "The account members pay to; usually set once.",
   },
   "不用加 @，例如 JayVenmo": { tw: "不用加 @，例如 JayVenmo", en: "Without the @, e.g. JayVenmo" },
   "手机号或邮箱，显示在付款页作为备选": {
