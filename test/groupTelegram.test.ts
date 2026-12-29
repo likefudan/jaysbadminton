@@ -18,7 +18,9 @@ import {
   telegramStatus,
   webhookSecret,
 } from "../src/worker/telegram";
-import { ORIGIN } from "./helpers";
+import worker from "../src/worker/index";
+import { sha256 } from "../src/worker/lib/crypto";
+import { ORIGIN, pinGiven } from "./helpers";
 
 /** The website's bot, shared by the groups under /g/ (src/worker/telegram.ts). */
 const site = withStore(env as unknown as Env);
@@ -220,6 +222,44 @@ describe("leaving a group's own bot for the website's", () => {
     expect(await status()).toMatchObject({ chats: 2, moved: 1 });
   });
 
+  it("shows 管理 › Telegram 机器人 the groups still with a bot of their own, to the 超级管理员 alone", async () => {
+    const boss = { ...on, SUPER_ADMIN_EMAIL: "boss@example.com" };
+    const ask = async (email: string, path: string, method = "GET") => {
+      const raw = `session-${email}`;
+      await env.DB.prepare(
+        "INSERT OR REPLACE INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES (?, ?, ?, '2099-01-01')",
+      )
+        .bind(await sha256(raw), `sub-${email}`, email)
+        .run();
+      await pinGiven(db, raw, email);
+      return worker.fetch(
+        new Request(`${ORIGIN}${path}`, {
+          method,
+          headers: { Cookie: `jb_member=${raw}`, Origin: ORIGIN, "Content-Type": "application/json" },
+          ...(method === "POST" && { body: "{}" }),
+        }),
+        boss as unknown as typeof env,
+        { waitUntil: () => {} } as unknown as ExecutionContext,
+      );
+    };
+    expect((await ask("ivy@example.com", "/api/groups/telegram")).status).toBe(403);
+    const page = await ask("boss@example.com", "/api/groups/telegram");
+    expect(page.status).toBe(200);
+    const body = await page.json<{ bot: string; groups: { slug: string; chats: number }[]; ask: { text: string }[] }>();
+    expect(body.bot).toBe("shared_bot");
+    expect(body.groups).toMatchObject([{ slug: "first", ownBot: true, chats: 2, moved: 1 }]);
+    expect(body.ask.map((a) => a.text.split("\n")[0])).toEqual([
+      "📢 Telegram 通知要换机器人了",
+      "📢 Telegram 通知要換機器人了",
+      "📢 Telegram notices are moving to a new bot",
+    ]);
+    calls = [];
+    const sentNow = await ask("boss@example.com", "/api/groups/all/first/telegram/ask", "POST");
+    expect(sentNow.status).toBe(200);
+    expect(await sentNow.json()).toMatchObject({ ok: true, asked: 1, failed: 0 });
+    expect(via()).toEqual(["own"]);
+  });
+
   it("switches the old bot off: the rest hear so, then nothing until they press Start", async () => {
     calls = [];
     expect(await stopOwnBot(g)).toMatchObject({ ownBot: false, chats: 2, moved: 1 });
@@ -236,5 +276,14 @@ describe("leaving a group's own bot for the website's", () => {
     expect(await sendToMember(g, "M900", () => "hello")).toBe(true);
     expect(await status()).toMatchObject({ ownBot: false, chats: 2, moved: 2 });
     await expect(stopOwnBot(g)).rejects.toThrow();
+  });
+});
+
+describe("a group whose database a release has not reached yet", () => {
+  it("still sends its notices and shows its numbers without the table of moved chats", async () => {
+    const g = groups.other!;
+    await g.DB.prepare("DROP TABLE telegram_moves").run();
+    expect(await sendToOwner(g, () => "hello")).toBe(true);
+    expect(await moveStatus(g)).toMatchObject({ ownBot: false, chats: 1, moved: 1 });
   });
 });
