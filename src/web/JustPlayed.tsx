@@ -1,5 +1,7 @@
 import type { MyEvent } from "../shared/types";
+import { api } from "./api";
 import { CalorieRow } from "./Calories";
+import { useAction } from "./components";
 import { monthDay } from "./events";
 import { isIos } from "./Install";
 import { t, weekdayOf } from "./i18n";
@@ -39,5 +41,26 @@ export function JustPlayedCard(props: { base: string; e: MyEvent; onChange: () =
       <CalorieRow base={props.base} e={e} onChange={props.onChange} />
       <LikeRow base={props.base} e={e} onChange={props.onChange} />
     </section>
+  );
+}
+
+/**
+ * 收起 (Ke Li 2026-12-29), at the foot of the event's own page: a 刚打完 event stays on top for a day (or as
+ * long as likes may be given) unless they put it away into 历史活动 here. One button, no way back (her word).
+ */
+export function PutAwayRow(props: { base: string; e: MyEvent; onChange: () => void }) {
+  const e = props.e;
+  const { busy, error, run } = useAction();
+  if (!e.justPlayed) return null;
+  const put = async () => {
+    if (await run(() => api(`${props.base}/events/${e.id}/put-away`, {}))) props.onChange();
+  };
+  return (
+    <div class="kcal-foot put-away">
+      <button type="button" class="button secondary" disabled={busy} onClick={put}>
+        {t("收进历史活动")}
+      </button>
+      {error && <p class="error">{error}</p>}
+    </div>
   );
 }

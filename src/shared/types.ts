@@ -351,7 +351,7 @@ export interface MyEvent extends EventSummary {
   kcalInstall: string;
   /**
    * 刚打完: they played it and it ended a little while ago (while 点赞 is open, at least a day), so
-   * it shows on top with 点赞 and 卡路里 at hand, paid or not.
+   * it shows on top with 点赞 and 卡路里 at hand, paid or not; not once they put it away themselves (收起).
    */
   justPlayed: boolean;
   /** 点赞: once it is over, for members who played themselves; null otherwise. */

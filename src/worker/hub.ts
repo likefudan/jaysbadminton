@@ -220,6 +220,7 @@ export async function hubAnswer(
        FROM events e JOIN registrations pr ON pr.event_id = e.id AND pr.member_id = ?1
          JOIN members pm ON pm.id = pr.member_id AND ${PLAYED("pr", "pm")}
        WHERE e.status != 'cancelled' AND e.end_at <= ?2 AND e.end_at > ?3
+         AND NOT EXISTS (SELECT 1 FROM put_away pa WHERE pa.member_id = ?1 AND pa.event_id = e.id)
        ORDER BY e.start_at LIMIT 5`,
     ).bind(m.id, now.toISOString(), since.toISOString()),
   ]);

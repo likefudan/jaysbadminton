@@ -93,6 +93,7 @@ import m0061 from "../../migrations/0061_less_kept.sql";
 import m0062 from "../../migrations/0062_signup_wishes.sql";
 import m0063 from "../../migrations/0063_left.sql";
 import m0064 from "../../migrations/0064_push_address.sql";
+import m0065 from "../../migrations/0065_put_away.sql";
 
 export type Migration = [name: string, sql: string];
 
@@ -161,6 +162,7 @@ export const MIGRATIONS: Migration[] = [
   ["0062_signup_wishes.sql", m0062],
   ["0063_left.sql", m0063],
   ["0064_push_address.sql", m0064],
+  ["0065_put_away.sql", m0065],
 ];
 
 export const DIRECTORY_MIGRATIONS: Migration[] = [

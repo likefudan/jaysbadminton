@@ -312,6 +312,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   这场没有其他人可以点赞: { tw: "這場沒有其他人可以點讚", en: "No one else to like at this event" },
   活动结束后才能点赞: { tw: "活動結束後才能點讚", en: "You can give likes once the event is over" },
+  收进历史活动: { tw: "收進歷史活動", en: "Move to Past events" },
   只有来打球的人可以点赞: { tw: "只有來打球的人可以點讚", en: "Only people who played can give likes" },
   只能给一起打球的人点赞: { tw: "只能給一起打球的人點讚", en: "You can only like people who played with you" },
   "这场最多点 {n} 个赞": { tw: "這場最多點 {n} 個讚", en: "Up to {n} likes for this event" },

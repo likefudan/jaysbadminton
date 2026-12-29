@@ -65,6 +65,31 @@ export function justPlayed(e: Pick<EventRow, "status" | "end_at">, hours: number
   return likeOpen(e, Math.max(hours, JUST_PLAYED_MIN_HOURS), at);
 }
 
+/**
+ * 收起 (Ke Li 2026-12-29: 「应该有一个收起、archive之类的按钮让用户可以把它收到历史活动中，就不在顶端显示了。
+ * 否则就是保留24小时」): the events a member put away themselves; such a one is no longer 刚打完 for them.
+ */
+export async function putAwayIds(env: Env, memberId: string): Promise<Set<number>> {
+  const { results } = await env.DB.prepare("SELECT event_id FROM put_away WHERE member_id = ?")
+    .bind(memberId)
+    .all<{ event_id: number }>();
+  return new Set(results.map((r) => r.event_id));
+}
+
+/** Put a 刚打完 event away (only while it would be on top; a second tap changes nothing). */
+export async function putAway(env: Env, m: MemberRow, e: EventRow): Promise<void> {
+  const hours = (await likeSettings(env)).hours;
+  if (!(m.status === "active" && justPlayed(e, hours) && (await played(env, e.id, m.id))))
+    throw badRequest("这场活动已经在历史活动里了");
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO put_away (member_id, event_id) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(m.id, e.id),
+    // Nothing is kept of a choice that no longer shows: the event's time on top has passed anyway.
+    env.DB.prepare(
+      "DELETE FROM put_away WHERE member_id = ?1 AND event_id IN (SELECT id FROM events WHERE end_at <= ?2)",
+    ).bind(m.id, new Date(Date.now() - Math.max(hours, JUST_PLAYED_MIN_HOURS) * 3600_000).toISOString()),
+  ]);
+}
+
 /** It is over (likes may have been given), and wasn't cancelled. */
 export const likeShown = (e: Pick<EventRow, "status" | "end_at">, at = new Date()) =>
   e.status !== "cancelled" && at.getTime() >= Date.parse(e.end_at);
