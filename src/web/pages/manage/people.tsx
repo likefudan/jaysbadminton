@@ -128,6 +128,8 @@ export const DID: Record<string, string> = {
   ai_budget: tk("{who} 改了 AI 预算"),
   group_cap: tk("{who} 改了「{name}」的 AI 上限"),
   old_address: tk("{who} 改了「{name}」老网址显示什么"),
+  bot_ask: tk("{who} 请「{name}」里连着老 Telegram 机器人的人换到共用的"),
+  bot_stop: tk("{who} 停用了「{name}」自己的 Telegram 机器人"),
   shortcut: tk("{who} 换了卡路里快捷指令"),
   pin: tk("{who} 设了新的管理 PIN"),
   announce: tk("{who} 给所有群主发了公告「{name}」"),

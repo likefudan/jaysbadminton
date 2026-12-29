@@ -13,6 +13,8 @@ export interface TelegramStatus {
   botUsername: string;
   connected: boolean;
   chatName: string;
+  /** Still with the group's old bot: the link to the website's, and whether the old one has stopped. */
+  move?: { link: string; stopped: boolean };
   organizers: boolean;
 }
 
@@ -41,7 +43,7 @@ export function TelegramCard(props: {
     const started = Date.now();
     const t = setInterval(async () => {
       const s = await api<TelegramStatus>(`${props.base}/telegram`).catch(() => null);
-      if (s?.connected || Date.now() - started > 600_000) {
+      if ((s?.connected && !s.move) || Date.now() - started > 600_000) {
         setWaiting(false);
         reload();
       }
@@ -54,6 +56,11 @@ export function TelegramCard(props: {
     if (!r) return;
     setWaiting(true);
     if (!window.open(r.link, "_blank")) location.href = r.link;
+  }
+  // To the website's bot from the group's old one: Start there is all it takes, with no code to run out.
+  function move(link: string) {
+    setWaiting(true);
+    if (!window.open(link, "_blank")) location.href = link;
   }
   async function test() {
     setSent(false);
@@ -113,7 +120,25 @@ export function TelegramCard(props: {
                       : t("所有提醒和账单通知只发给连接的这一个账号。")}
                 </p>
               )}
-              {waiting && <p class="hint">{t("等待你在 Telegram 里点 Start…（10 分钟内有效）")}</p>}
+              {s.move && (
+                <>
+                  <p class={s.move.stopped ? "error" : "hint"}>
+                    {s.move.stopped
+                      ? t("原来的机器人已停用，现在收不到通知。点下面的按钮，在新机器人里点「Start / 开始」就恢复。")
+                      : t(
+                          "所有的群要共用一个机器人了。点下面的按钮，在新机器人里点「Start / 开始」就换好；换好之前通知照常发到原来的机器人。",
+                        )}
+                  </p>
+                  <button type="button" class="button block" disabled={busy} onClick={() => move(s.move!.link)}>
+                    {t("换到新的机器人")}
+                  </button>
+                </>
+              )}
+              {waiting && (
+                <p class="hint">
+                  {s.move ? t("等待你在 Telegram 里点 Start…") : t("等待你在 Telegram 里点 Start…（10 分钟内有效）")}
+                </p>
+              )}
               {error && <p class="error">{error}</p>}
               {sent && <p class="muted small">{t("已发送，请在 Telegram 里查看。")}</p>}
               <button

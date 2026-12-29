@@ -1922,6 +1922,20 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "已发送，请在 Telegram 里查看。": { tw: "已傳送，請在 Telegram 裡查看。", en: "Sent; check Telegram." },
   "换一个 Telegram 账号": { tw: "換一個 Telegram 帳號", en: "Use another Telegram account" },
+  "原来的机器人已停用，现在收不到通知。点下面的按钮，在新机器人里点「Start / 开始」就恢复。": {
+    tw: "原來的機器人已停用，現在收不到通知。點下面的按鈕，在新機器人裡點「Start / 開始」就恢復。",
+    en: "The old bot is switched off, so no notices reach you now. Tap the button below, then tap Start in the new bot.",
+  },
+  "所有的群要共用一个机器人了。点下面的按钮，在新机器人里点「Start / 开始」就换好；换好之前通知照常发到原来的机器人。":
+    {
+      tw: "所有的群要共用一個機器人了。點下面的按鈕，在新機器人裡點「Start / 開始」就換好；換好之前通知照常發到原來的機器人。",
+      en: "All groups are moving to one shared bot. Tap the button below, then tap Start in the new bot. Until then, notices keep coming from the old bot.",
+    },
+  换到新的机器人: { tw: "換到新的機器人", en: "Move to the new bot" },
+  "等待你在 Telegram 里点 Start…": {
+    tw: "等待你在 Telegram 裡點 Start…",
+    en: "Waiting for you to tap Start in Telegram…",
+  },
   发送测试消息: { tw: "傳送測試訊息", en: "Send test message" },
   断开连接: { tw: "斷開連線", en: "Disconnect" },
   更换机器人: { tw: "更換機器人", en: "Change bot" },

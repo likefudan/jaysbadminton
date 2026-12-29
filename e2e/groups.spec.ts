@@ -2982,3 +2982,60 @@ test("a sign-in that knows no picture asks Google for it once, unseen, and comes
   await page.waitForLoadState("networkidle");
   expect(asked).toHaveLength(1);
 });
+
+test("管理 › Telegram 机器人 shows who is still with a group's old bot, asks them to move and switches it off", async ({
+  page,
+}) => {
+  await serve(page, "super");
+  const said = (text: string) =>
+    ["简体中文", "繁體中文", "English"].map((lang) => ({ lang, text: `${lang}：${text}` }));
+  const group = {
+    slug: "jays",
+    name: "Jay's 羽毛球",
+    stopped: false,
+    ownBot: true,
+    botUsername: "jays_old_bot",
+    chats: 5,
+    moved: 0,
+    asked: 0,
+    failed: 0,
+    askedAt: null as string | null,
+  };
+  const idle = { ...group, slug: "coco", name: "Coco 羽毛球", stopped: true, botUsername: "coco_old_bot", chats: 1 };
+  await page.route("**/api/groups/telegram", (r) =>
+    r.fulfill({
+      json: {
+        bot: "rally_bot",
+        groups: group.ownBot || group.moved < group.chats ? [group, idle] : [idle],
+        ask: said("要换机器人了"),
+        stop: said("这个机器人现在停用了"),
+      },
+    }),
+  );
+  const done: string[] = [];
+  await page.route("**/api/groups/all/jays/telegram/*", (r) => {
+    const what = r.request().url().split("/").pop()!;
+    done.push(what);
+    if (what === "ask") Object.assign(group, { asked: 4, failed: 1, moved: 1, askedAt: "2026-12-29T18:00:00Z" });
+    else Object.assign(group, { ownBot: false, botUsername: "", moved: 5 });
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/groups/manage/site");
+  await page.getByRole("link", { name: "Telegram 机器人" }).click();
+  await expect(page.getByText("共用的 @rally_bot")).toBeVisible();
+  await expect(page.getByText("@jays_old_bot")).toBeVisible();
+  // A stopped group writes to nobody: its old bot can only be switched off.
+  await expect(page.getByRole("button", { name: /发消息请/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "停用老机器人" })).toHaveCount(2);
+  await expect(page.getByText("English：要换机器人了")).toBeVisible();
+  await page.getByRole("button", { name: "发消息请 5 位换过去" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "确定" }).click();
+  await expect(page.getByRole("button", { name: "再发一次给没换的 4 位" })).toBeVisible();
+  await expect(page.locator(".set-list > *", { hasText: "消息没发到" })).toContainText("1 位");
+  if (process.env.BOT_SHOTS) await page.screenshot({ path: `${process.env.BOT_SHOTS}/manage.png`, fullPage: true });
+  await page.getByRole("button", { name: "停用老机器人" }).first().click();
+  await expect(page.getByRole("alertdialog")).toContainText("还有 4 位没换");
+  await page.getByRole("alertdialog").getByRole("button", { name: "确定" }).click();
+  await expect(page.getByText("@jays_old_bot")).toHaveCount(0);
+  expect(done).toEqual(["ask", "stop"]);
+});

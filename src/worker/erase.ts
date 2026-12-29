@@ -103,6 +103,7 @@ export async function eraseMember(env: Env, m: MemberRow, again = false): Promis
     gone("DELETE FROM board_optouts WHERE member_id = ?"),
     gone("DELETE FROM lottery_excluded WHERE member_id = ?"),
     gone("DELETE FROM telegram_langs WHERE chat_id IN (SELECT chat_id FROM telegram_bindings WHERE member_id = ?)"),
+    gone("DELETE FROM telegram_moves WHERE chat_id IN (SELECT chat_id FROM telegram_bindings WHERE member_id = ?)"),
     gone("DELETE FROM telegram_bindings WHERE member_id = ?"),
     gone("DELETE FROM payment_aliases WHERE member_id = ?"),
     db.prepare("DELETE FROM settings WHERE key = ?").bind(reportKey(m.id)),

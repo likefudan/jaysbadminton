@@ -13,6 +13,7 @@ const TABLES = [
   "calories",
   "release_notices",
   "telegram_langs",
+  "telegram_moves",
   "push_outbox",
   "push_subscriptions",
   "push_old_address",

@@ -1,10 +1,23 @@
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { accountFor, apply, createGroup, decide, directory, suspendGroup } from "../src/worker/directory";
+import { accountFor, apply, createGroup, decide, directory, groupBySlug, suspendGroup } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
 import { withStore } from "../src/worker/groupDb";
 import { groupEnv } from "../src/worker/groupEnv";
-import { saveBotToken, sendToOwner, startBinding, telegramStatus, webhookSecret } from "../src/worker/telegram";
+import { setSetting } from "../src/worker/db";
+import { encryptToken } from "../src/worker/lib/crypto";
+import {
+  askToMove,
+  handleSharedUpdate,
+  moveStatus,
+  saveBotToken,
+  sendToMember,
+  sendToOwner,
+  startBinding,
+  stopOwnBot,
+  telegramStatus,
+  webhookSecret,
+} from "../src/worker/telegram";
 import { ORIGIN } from "./helpers";
 
 /** The website's bot, shared by the groups under /g/ (src/worker/telegram.ts). */
@@ -14,6 +27,8 @@ const groups: Record<string, Env> = {};
 const LONGEST = "a-group-with-the-longest-slug1";
 const OWN = `123:${"x".repeat(35)}`;
 
+/** Chats Telegram will not deliver to. */
+const refused = new Set<number>();
 let calls: { bot: string; method: string; body: any }[] = [];
 beforeEach(() => {
   calls = [];
@@ -21,6 +36,9 @@ beforeEach(() => {
     const m = /^https:\/\/api\.telegram\.org\/bot([^/]+)\/(\w+)$/.exec(String(input))!;
     calls.push({ bot: m[1]!, method: m[2]!, body: JSON.parse(String(init?.body ?? "{}")) });
     const username = m[1] === OWN ? "own_bot" : "shared_bot";
+    const body = calls.at(-1)!.body;
+    if (m[2] === "sendMessage" && refused.has(Number(body.chat_id)))
+      return Response.json({ ok: false, description: "Forbidden: bot was blocked by the user" });
     return Response.json({ ok: true, result: { username, message_id: 1 } });
   });
 });
@@ -101,18 +119,122 @@ describe("the website's bot, shared by the groups under /g/", () => {
     await suspendGroup(db, "first", false);
   });
 
-  it("gives way to a bot of the group's own", async () => {
-    await saveBotToken(groups.other!, OWN);
-    expect(await isConnected("other")).toBe(false);
+  it("no longer takes a bot of a group's own", async () => {
+    await expect(saveBotToken(groups.other!, OWN)).rejects.toThrow("共用");
+  });
+});
+
+/** A group that came with a bot of its own (moved from a website of its own), on its way to the website's. */
+describe("leaving a group's own bot for the website's", () => {
+  const OWNER = 21;
+  const HELPER = 22;
+  // With organizers and admins, who have chats of their own.
+  const on = { ...site, ORGANIZERS: "1" };
+  let g: Env;
+  const say = (text: string, chat: number) =>
+    handleSharedUpdate(on, { message: { text, chat: { id: chat, type: "private", first_name: "Ming" } } });
+  const status = () => moveStatus(g);
+  const via = () => calls.filter((c) => c.method === "sendMessage").map((c) => (c.bot === OWN ? "own" : "shared"));
+
+  beforeAll(async () => {
+    g = await groupEnv(on, (await groupBySlug(db, "first"))!);
+    await g.DB.batch([
+      g.DB.prepare("DELETE FROM telegram_moves"),
+      g.DB.prepare("DELETE FROM telegram_bindings"),
+      setSetting(g.DB, "telegram_bot_token_enc", await encryptToken(OWN, g.TOKEN_KEY)),
+      setSetting(g.DB, "telegram_bot_username", "own_bot"),
+      setSetting(g.DB, "telegram_chat_id", String(OWNER)),
+      g.DB.prepare(
+        "INSERT INTO members (id, username, wechat_nickname, status, role, google_sub, requested_at, approved_at) VALUES ('M900', 'helper', 'helper', 'active', 'admin', 'g900', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+      ),
+      g.DB.prepare("INSERT INTO telegram_bindings (member_id, chat_id, chat_name) VALUES ('M900', ?, 'Helper')").bind(
+        String(HELPER),
+      ),
+      g.DB.prepare("INSERT INTO telegram_langs (chat_id, lang) VALUES (?, 'en') ON CONFLICT DO NOTHING").bind(
+        String(HELPER),
+      ),
+    ]);
+    await db.prepare("DELETE FROM telegram_chats").run();
+  });
+
+  it("keeps writing through the old bot until a chat has moved", async () => {
+    await sendToOwner(g, () => "hello");
+    expect(via()).toEqual(["own"]);
+    expect(sent()).toEqual(["hello"]);
+    expect(await status()).toMatchObject({ ownBot: true, botUsername: "own_bot", chats: 2, moved: 0, asked: 0 });
+    const s = await telegramStatus(g, null);
+    expect(s.move).toEqual({ link: "https://t.me/shared_bot?start=first_move", stopped: false });
+    expect(s.botInSettings).toBe(false);
+  });
+
+  it("asks everyone through the old bot, each in their language, and shows who it did not reach", async () => {
+    refused.add(HELPER);
+    expect(await askToMove(g)).toMatchObject({ chats: 2, moved: 0, asked: 2, failed: 1 });
+    const asked = calls.filter((c) => c.method === "sendMessage");
+    expect(asked.map((c) => c.bot)).toEqual([OWN, OWN]);
+    expect(asked[0]!.body.text).toContain("@shared_bot");
+    expect(asked[0]!.body.reply_markup.inline_keyboard[0][0]).toEqual({
+      text: "换到新的机器人",
+      url: "https://t.me/shared_bot?start=first_move",
+    });
+    expect(asked[1]!.body.reply_markup.inline_keyboard[0][0].text).toBe("Move to the new bot");
+    // The website's bot listens, or Start there would be lost.
+    expect(calls.some((c) => c.method === "setWebhook" && c.bot !== OWN)).toBe(true);
+    refused.clear();
     calls = [];
-    const code = new URL(await startBinding(groups.other!, null)).searchParams.get("start")!;
-    expect(code).not.toContain("two_");
-    const hook = calls.find((c) => c.method === "setWebhook")!;
-    expect(hook.bot).toBe(OWN);
-    expect(hook.body.url).toContain("/g/other/api/telegram/webhook");
+    expect(await askToMove(g)).toMatchObject({ asked: 2, failed: 0 });
+  });
+
+  it("moves a chat that presses Start at the website's bot, and nobody else's", async () => {
+    await say("/start first_move", 999);
+    expect(sent()).toEqual([]);
+    await say("/start first_move", OWNER);
+    expect(via()).toEqual(["shared"]);
+    expect(sent()[0]).toContain("换好了");
+    expect(await status()).toMatchObject({ chats: 2, moved: 1, asked: 1 });
+    expect((await telegramStatus(g, null)).move).toBeUndefined();
     calls = [];
-    await say("管理页面");
-    expect(sent()).toHaveLength(1);
-    expect(sent()[0]).toContain("/g/first/");
+    await sendToOwner(g, () => "hello");
+    await sendToMember(g, "M900", () => "hello");
+    expect(via()).toEqual(["shared", "own"]);
+    expect(sent()[0]).toBe("<b>&lt;first&gt;</b>\nhello");
+    // Asked again: only whoever is still with the old bot.
+    calls = [];
+    await askToMove(g);
+    expect(calls.filter((c) => c.method === "sendMessage").map((c) => c.body.chat_id)).toEqual([String(HELPER)]);
+    // The website's bot answers the moved chat, not the other.
+    calls = [];
+    await say("管理页面", OWNER);
+    expect(via()).toEqual(["shared"]);
+    calls = [];
+    await say("管理页面", HELPER);
+    expect(sent()).toEqual([]);
+  });
+
+  it("connects whoever is new at the website's bot", async () => {
+    const link = new URL(await startBinding(g, "M900"));
+    expect(link.pathname).toBe("/shared_bot");
+    await say(`/start ${link.searchParams.get("start")}`, 23);
+    expect(await status()).toMatchObject({ chats: 2, moved: 2 });
+    await g.DB.prepare("UPDATE telegram_bindings SET chat_id = ? WHERE member_id = 'M900'").bind(String(HELPER)).run();
+    expect(await status()).toMatchObject({ chats: 2, moved: 1 });
+  });
+
+  it("switches the old bot off: the rest hear so, then nothing until they press Start", async () => {
+    calls = [];
+    expect(await stopOwnBot(g)).toMatchObject({ ownBot: false, chats: 2, moved: 1 });
+    expect(calls.filter((c) => c.bot === OWN).map((c) => c.method)).toEqual(["sendMessage", "deleteWebhook"]);
+    expect(sent()[0]).toContain("switched off");
+    calls = [];
+    expect(await sendToMember(g, "M900", () => "hello")).toBe(false);
+    expect(sent()).toEqual([]);
+    expect((await telegramStatus(g, "M900")).move).toEqual({
+      link: "https://t.me/shared_bot?start=first_move",
+      stopped: true,
+    });
+    await say("/start first_move", HELPER);
+    expect(await sendToMember(g, "M900", () => "hello")).toBe(true);
+    expect(await status()).toMatchObject({ ownBot: false, chats: 2, moved: 2 });
+    await expect(stopOwnBot(g)).rejects.toThrow();
   });
 });

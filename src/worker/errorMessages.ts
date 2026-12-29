@@ -82,6 +82,15 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   找不到这个地址: { tw: "找不到這個網址", en: "Page not found" },
   请选择一种: { tw: "請選擇一種", en: "Please pick one" },
   这个群没有老网址: { tw: "這個群沒有舊網址", en: "This group has no old address" },
+  "这个群已停用，不发消息；可以直接停用它的老机器人": {
+    tw: "這個群已停用，不發訊息；可以直接停用它的舊機器人",
+    en: "This group is stopped, so no message is sent. You can switch off its old bot directly.",
+  },
+  "这个网站所有的群共用一个机器人，不能换成自己的": {
+    tw: "這個網站所有的群共用一個機器人，不能換成自己的",
+    en: "All groups on this website share one bot. A group can't use its own.",
+  },
+  这个群没有自己的机器人: { tw: "這個群沒有自己的機器人", en: "This group has no bot of its own" },
   没有这个外观: { tw: "沒有這個外觀", en: "No such look" },
   模型单价填得不对: { tw: "模型單價填得不對", en: "The model prices are not filled in correctly" },
   请填模型的名字: { tw: "請填模型的名稱", en: "Enter the model's name" },

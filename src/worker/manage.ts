@@ -219,6 +219,8 @@ export type Did =
   | "new_groups"
   | "group_cap"
   | "old_address"
+  | "bot_ask"
+  | "bot_stop"
   | "shortcut"
   | "pin"
   | "announce";
