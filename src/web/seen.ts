@@ -15,8 +15,8 @@ const say = (path: string, body: unknown) =>
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    keepalive: true,
-  }).then((res) => res.ok);
+    // Read to its end, so that nothing of the request is left hanging in the browser.
+  }).then((res) => res.text().then(() => res.ok));
 
 /** Once a day: the app is up and has drawn. The day is the server's (UTC), as in its cookie. */
 export function ranToday(): void {
