@@ -466,7 +466,7 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   await expect(page.locator(".go-acts + .sp-owing")).toContainText("$12");
   await expect(page.locator(".go-acts + .sp-owing")).toHaveAttribute("href", `${G}/e/26-1101`);
   // The badges follow, as on every 我的.
-  await expect(page.locator(".go-acts ~ .card.medals .medal")).toHaveCount(1);
+  await expect(page.locator(".go-acts ~ .sp-titled .card.medals .medal")).toHaveCount(1);
   await acts.nth(0).click();
   const sheet = page.getByRole("dialog", { name: "邀请朋友加入" });
   await expect(sheet.getByText("K7MP-4XQ9")).toBeVisible();

@@ -612,3 +612,16 @@ html.sport .sp-times button:active {
 .go-leave {
   margin-top: 12px;
 }
+
+/* 里程碑 and 最常一起打球 on 我的: the name inside the card, as 出勤's, and the old card bare within it. */
+.sp-titled > .card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.sp-me-cards + .card.set-list {
+  margin-top: 12px;
+}

@@ -324,9 +324,7 @@ function Join(props: { me: Home; reload: () => void }) {
   );
   const face = found && (
     <div class="rs-row rl-invited">
-      <span class="rs-face g-face" style={`--g:${found.color}`}>
-        {[...found.name][0]}
-      </span>
+      <i class="rm-dot" style={`--g:${found.color}`} />
       <span class="rs-x">
         <strong>{found.name}</strong>
         <small>{t("{n} 人", { n: found.members })}</small>

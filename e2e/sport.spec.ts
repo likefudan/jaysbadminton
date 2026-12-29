@@ -550,6 +550,10 @@ test("我的 has the year's numbers on the card, the badges as rings and 最常�
   await page.getByRole("dialog", { name: "时长" }).click();
   await expect(page.locator(".buddy")).toHaveText(["LLina8 次", "Aarturo5 次"]);
   await expect(page.getByRole("button", { name: /^最常一起打球/ })).toHaveCount(0);
+  // Ke Li 2026-12-29: no small titles between the cards, as on Rally's 我的; these two cards carry their names.
+  await expect(page.locator(".sp-titled .sp-card-head")).toHaveText(["里程碑", "最常一起打球"]);
+  await expect(page.locator("h2.section-title")).toHaveCount(0);
+  if (process.env.ME_SHOT) await page.screenshot({ path: process.env.ME_SHOT, fullPage: true });
 });
 
 test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {

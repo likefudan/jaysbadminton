@@ -241,30 +241,31 @@ export function Milestones(props: { review: Pick<YearReview, "milestones">; bare
   const [open, setOpen] = useState<YearReview["milestones"][number] | null>(null);
   return (
     <>
-      {!props.bare && <SectionTitle>{t("里程碑")}</SectionTitle>}
-      <section class="card medals">
-        {props.review.milestones.map((m) => {
-          const tiers = MILESTONES.find((x) => x.key === m.key)!.tiers;
-          const b = BADGES[m.key];
-          const shown = tiers[Math.max(0, m.tier - 1)]!;
-          const next = tiers[m.tier];
-          // The level's name in full for screen readers and on hover; the row only has room for the badge's.
-          const title = `${t(b.name)} ${shown} ${t(b.unit)}`.trim();
-          return (
-            <button
-              type="button"
-              key={m.key}
-              class={m.tier ? "medal" : "medal locked"}
-              title={title}
-              onClick={() => setOpen(m)}
-            >
-              <Badge k={m.key} tier={m.tier} value={m.value} />
-              <span class="medal-name">{t(b.name)}</span>
-              <small>{next === undefined ? m.value : `${m.value} / ${next}`}</small>
-            </button>
-          );
-        })}
-      </section>
+      <Titled title={t("里程碑")} bare={props.bare}>
+        <section class="card medals">
+          {props.review.milestones.map((m) => {
+            const tiers = MILESTONES.find((x) => x.key === m.key)!.tiers;
+            const b = BADGES[m.key];
+            const shown = tiers[Math.max(0, m.tier - 1)]!;
+            const next = tiers[m.tier];
+            // The level's name in full for screen readers and on hover; the row only has room for the badge's.
+            const title = `${t(b.name)} ${shown} ${t(b.unit)}`.trim();
+            return (
+              <button
+                type="button"
+                key={m.key}
+                class={m.tier ? "medal" : "medal locked"}
+                title={title}
+                onClick={() => setOpen(m)}
+              >
+                <Badge k={m.key} tier={m.tier} value={m.value} />
+                <span class="medal-name">{t(b.name)}</span>
+                <small>{next === undefined ? m.value : `${m.value} / ${next}`}</small>
+              </button>
+            );
+          })}
+        </section>
+      </Titled>
       {open && <BadgeInfo m={open} onClose={() => setOpen(null)} />}
     </>
   );
@@ -333,10 +334,32 @@ const BADGE_DESC: Record<MilestoneKey, string> = {
 };
 
 /** 最常一起打球: up to five members side by side. */
+/**
+ * A card with its name: over the card in the old look; in the new one inside it, as 出勤's is
+ * (Ke Li 2026-12-29: no small titles between the cards of 我的).
+ */
+function Titled(props: { title: string; bare?: boolean; children: ComponentChildren }) {
+  if (props.bare) return <>{props.children}</>;
+  if (!sportUi())
+    return (
+      <>
+        <SectionTitle>{props.title}</SectionTitle>
+        {props.children}
+      </>
+    );
+  return (
+    <section class="card sp-titled">
+      <span class="sp-card-head">
+        <b>{props.title}</b>
+      </span>
+      {props.children}
+    </section>
+  );
+}
+
 function Buddies(props: { review: YearReview; bare?: boolean }) {
   return (
-    <>
-      {!props.bare && <SectionTitle>{t("最常一起打球")}</SectionTitle>}
+    <Titled title={t("最常一起打球")} bare={props.bare}>
       <section class="card buddies">
         {props.review.buddies.map((b, i) => (
           <div key={`${i}-${b.name}`} class="buddy">
@@ -346,7 +369,7 @@ function Buddies(props: { review: YearReview; bare?: boolean }) {
           </div>
         ))}
       </section>
-    </>
+    </Titled>
   );
 }
 
