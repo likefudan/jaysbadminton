@@ -25,7 +25,7 @@ Google 登录成功后，各页面右上角显示 Google 账号头像和登录�
 5. 添加 **Authorized redirect URIs**，必须完全一致：
    - 本地：`http://localhost:8787/api/auth/google/callback`
    - 正式站：`https://jaysbadminton.llmat.dev/api/auth/google/callback`
-   - 测试环境：`https://staging.jaysbadminton.llmat.dev/api/auth/google/callback`
+   - 测试环境：`https://badminton-staging.llmat.dev/api/auth/google/callback`
 6. 保存 Client ID 和 Client Secret。
 
 这里采用服务端跳转登录，不依赖浏览器 Google JavaScript SDK，不需要为 SDK 添加 JavaScript origins。若更换域名或端口，需要同步修改 redirect URI 和 `SITE_ORIGIN`。测试完成后，在 Audience 中按 Google 控制台要求发布应用，以便测试名单以外的用户使用。

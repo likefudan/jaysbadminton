@@ -62,4 +62,4 @@
 
 第一次部署之前，Google 登录的重定向 URI 加上 `https://badminton-staging.llmat.dev/auth/callback` 和 `https://badminton-staging.llmat.dev/api/auth/google/callback`。
 
-原来的测试站 `staging.jaysbadminton.llmat.dev` 照旧。
+原来的测试站 `staging.jaysbadminton.llmat.dev` 不再更新（2026-12-29 起合并到 `main` 只部署这个测试站），它的数据还留着。备份恢复演练（Actions → Group backups，站点选 `test`）也在这个测试站上做。

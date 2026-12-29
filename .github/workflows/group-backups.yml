@@ -1,6 +1,6 @@
 name: Group backups
 
-# The data of the test site and of the website of all groups is in Durable Objects, which back themselves
+# The data of the website of all groups, and of its test site, is in Durable Objects, which back themselves
 # up every week
 # (src/worker/groupBackup.ts). Every week this rehearses getting it back, on a copy: from the backup
 # file and by going back in time. Also by hand, on main:
@@ -13,16 +13,16 @@ on:
   workflow_dispatch:
     inputs:
       site:
-        description: "groups: badminton.llmat.dev"
+        description: "test: badminton-staging.llmat.dev, groups: badminton.llmat.dev"
         type: choice
-        options: [staging, groups]
-        default: staging
+        options: [test, groups]
+        default: test
       action:
         type: choice
         options: [drill, backup, restore, rewind]
         default: drill
       group:
-        description: "main (the test site's own), a group's id, directory (the list of all groups), or all (drill on groups: the directory and this week's groups). Empty: main on the test site, directory on the other"
+        description: "a group's id, directory (the list of all groups), or all (drill: the directory and this week's groups). Empty: directory"
         type: string
       name:
         description: "restore: the file's name in the bucket, <group>/<time>.json.gz.enc"
@@ -41,13 +41,14 @@ permissions:
   contents: read
 
 jobs:
-  staging:
+  # The test site of the website of all groups, where a restore and going back in time can be tried for real.
+  test:
     if: github.ref == 'refs/heads/main' && inputs.site != 'groups'
-    concurrency: deploy-staging
+    concurrency: deploy-test-rally
     runs-on: ubuntu-latest
     env:
       ACTION: ${{ inputs.action || 'drill' }}
-      GROUP: ${{ inputs.group || 'main' }}
+      GROUP: ${{ inputs.group || (github.event_name == 'schedule' && 'all') || 'directory' }}
     steps:
       - if: inputs.action == 'restore' || inputs.action == 'rewind'
         env:
@@ -60,7 +61,8 @@ jobs:
           node-version: 22
       - run: node scripts/group-ops.mjs
         env:
-          SITE_ORIGIN: https://staging.jaysbadminton.llmat.dev
+          SITE_ORIGIN: https://badminton-staging.llmat.dev
+          SITE: groups-test
           NAME: ${{ inputs.name }}
           AT: ${{ inputs.at }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}

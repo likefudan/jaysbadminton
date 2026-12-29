@@ -35,6 +35,6 @@ jobs:
           REMOVED: ${{ github.event.pull_request.deletions }}
           URL: ${{ github.event.pull_request.html_url }}
         run: |
-          text=$(printf '✅ PR #%s 已合并\n%s\n\n作者：%s · 合并：%s\n改动：%s 个文件，+%s −%s\n%s\n\n测试环境正在自动部署：https://staging.jaysbadminton.llmat.dev' \
+          text=$(printf '✅ PR #%s 已合并\n%s\n\n作者：%s · 合并：%s\n改动：%s 个文件，+%s −%s\n%s\n\n测试环境正在自动部署：https://badminton-staging.llmat.dev' \
             "$NUMBER" "$TITLE" "$AUTHOR" "$MERGER" "$FILES" "$ADDED" "$REMOVED" "$URL")
           scripts/notify-dev.sh "$text"

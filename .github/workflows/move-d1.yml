@@ -2,7 +2,8 @@ name: Move database
 
 # Copies a site's D1 database into a new one in US West (scripts/move-d1.mjs) and switches the site
 # to it. Actions → Move database → Run workflow on main.
-# - staging: then deploys the test site from main. `undo` deletes the copy and deploys again.
+# - staging was the rehearsal on the earlier test site (staging.jaysbadminton.llmat.dev), which is no
+#   longer deployed: not offered any more, though scripts/move-d1.mjs still knows how.
 # - production (Jay's site): first release a version that knows the moved database to Jay's site
 #   (the release site); this then redeploys that same version bound to the copy, seconds after the
 #   copy is checked, and checks that nothing was written to the old database in between. The site
@@ -11,12 +12,12 @@ on:
   workflow_dispatch:
     inputs:
       site:
-        description: "staging（测试站）或 production（Jay's 正式站）"
+        description: "production（Jay's 正式站）"
         type: choice
-        options: [staging, production]
-        default: staging
+        options: [production]
+        default: production
       undo:
-        description: "只对测试站。撤销：删掉美西的新库，测试站回到原来的库"
+        description: "只对原来的测试站，现在已不可用"
         type: boolean
         default: false
 
