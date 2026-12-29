@@ -101,8 +101,8 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           </div>
         </section>
       )}
+      {/* No 设置 or 账号 over these two cards (Ke Li 2026-12-29): the rows say what they are. */}
       <section class="card">
-        <h2>{t("设置")}</h2>
         <div class="hub-rows">
           <RallyInstallRow />
           {/* The app's notifications are the phone's own, turned on in each group's 我的. */}
@@ -174,8 +174,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           </div>
         </div>
       </section>
-      <section class="card">
-        <h2>{t("账号")}</h2>
+      <section class="card rm-account">
         <Oops error={error} />
         <SignInsRow me={me} />
         <button type="button" class="button secondary block" disabled={busy} onClick={() => leave()}>

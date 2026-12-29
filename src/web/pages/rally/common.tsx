@@ -5,6 +5,7 @@ import { chosenLang, t, tk } from "../../lang";
 import { toLocal } from "../../../shared/time";
 import { deviceZone, zoneShort } from "../../zones";
 import { named, rememberMarks } from "../../groupMark";
+import { Arrow } from "../Today";
 
 export interface HomeEvent {
   /** Its number in its group, for signing up from the card (an answer from before 2026-12-26 has none). */
@@ -196,8 +197,9 @@ export function Status({ e }: { e: HomeEvent }) {
   );
 }
 
+/** The arrow at the end of a row that leads somewhere: the one arrow of every row (Ke Li 2026-12-29). */
 export const Chevron = () => (
-  <span class="chevron" aria-hidden="true">
-    ›
+  <span class="chevron rs-chev" aria-hidden="true">
+    <Arrow />
   </span>
 );
