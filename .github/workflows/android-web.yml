@@ -42,7 +42,7 @@ jobs:
   look:
     name: Android ${{ matrix.android }} (API ${{ matrix.api }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

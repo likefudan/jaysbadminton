@@ -16,6 +16,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 const SITE = "http://localhost:8788";
 const PORT = 9222;
+const DEVTOOLS = `http://127.0.0.1:${PORT}`;
 const OUT = process.env.ANDROID_LOOK_OUT ?? "android-look";
 const CHROME = "com.android.chrome";
 const VENUE = "Test Gym";
@@ -89,9 +90,9 @@ async function startChrome() {
   }
   for (let i = 0; i < 60; i++) {
     try {
-      const v = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json();
+      const v = await (await fetch(`${DEVTOOLS}/json/version`)).json();
       console.log(`Browser: ${v.Browser}`);
-      return v.webSocketDebuggerUrl ?? `ws://127.0.0.1:${PORT}/devtools/browser`;
+      return;
     } catch {
       await sleep(2000);
     }
@@ -99,16 +100,34 @@ async function startChrome() {
   throw new Error("Chrome's debugging socket did not answer");
 }
 
-/** The DevTools protocol over one socket: `send` to the browser or, with a session, to a tab. */
-async function connect(wsUrl) {
-  const ws = new WebSocket(wsUrl.replace("localhost", "127.0.0.1"));
-  await new Promise((ok, fail) => {
-    ws.onopen = ok;
-    ws.onerror = () => fail(new Error("could not open Chrome's debugging socket"));
-  });
+/**
+ * A new tab and the DevTools protocol to it over a socket of its own. (One socket to the whole browser
+ * with a session per tab is tidier, but Chrome 109 on Android closes it without a word.)
+ */
+async function openTab() {
+  // Newer Chromes want PUT here, older ones only know GET.
+  let made = await fetch(`${DEVTOOLS}/json/new?about:blank`, { method: "PUT" });
+  if (!made.ok) made = await fetch(`${DEVTOOLS}/json/new?about:blank`);
+  if (!made.ok) throw new Error(`Chrome would not open a tab: ${made.status} ${await made.text()}`);
+  const { id, webSocketDebuggerUrl } = await made.json();
+  const ws = new WebSocket(webSocketDebuggerUrl.replace("localhost", "127.0.0.1"));
   let next = 0;
   const waiting = new Map();
   const listeners = [];
+  let shut = false;
+  await new Promise((ok, fail) => {
+    const late = setTimeout(() => fail(new Error("the tab's debugging socket did not open in 20 s")), 20_000);
+    ws.onopen = () => {
+      clearTimeout(late);
+      ok();
+    };
+    ws.onerror = (e) => fail(new Error(`the tab's debugging socket failed: ${e.message ?? e.type}`));
+    ws.onclose = (e) => {
+      const gone = new Error(`the tab's debugging socket closed (${e.code} ${e.reason})`);
+      fail(gone);
+      if (!shut) for (const w of waiting.values()) w.fail(gone);
+    };
+  });
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.id && waiting.has(msg.id)) {
@@ -117,13 +136,18 @@ async function connect(wsUrl) {
       msg.error ? fail(new Error(`${method}: ${msg.error.message}`)) : ok(msg.result);
     } else for (const l of listeners) l(msg);
   };
-  const send = (method, params = {}, sessionId) =>
+  const send = (method, params = {}) =>
     new Promise((ok, fail) => {
       const id = ++next;
       waiting.set(id, { ok, fail, method });
-      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+      ws.send(JSON.stringify({ id, method, params }));
     });
-  return { send, on: (l) => listeners.push(l), close: () => ws.close() };
+  const close = async () => {
+    shut = true;
+    ws.close();
+    await fetch(`${DEVTOOLS}/json/close/${id}`).catch(() => {});
+  };
+  return { send, on: (l) => listeners.push(l), close };
 }
 
 // What the page is asked: is `text` really on show (drawn, not see-through, nothing lying over it)?
@@ -155,7 +179,7 @@ const SEEN = `(function (text) {
 
 async function main() {
   const { code, session } = await seed();
-  const cdp = await connect(await startChrome());
+  await startChrome();
   const failures = [];
   const fail = (step, what) => {
     failures.push(`${step}: ${what}`);
@@ -164,12 +188,10 @@ async function main() {
 
   /** A tab of its own for each visitor, so nothing of the one before is left. */
   async function visitor(name, signedIn) {
-    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
-    const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
-    const tab = (method, params) => cdp.send(method, params, sessionId);
+    const cdp = await openTab();
+    const tab = cdp.send;
     const thrown = [];
     cdp.on((msg) => {
-      if (msg.sessionId !== sessionId) return;
       if (msg.method === "Runtime.exceptionThrown") {
         const d = msg.params.exceptionDetails;
         thrown.push(`${d.exception?.description ?? d.text} (${d.url ?? ""}:${d.lineNumber})`);
@@ -219,7 +241,7 @@ async function main() {
       } else console.log(`  ✓ 「${text}」 is on show`);
       for (const t of thrown) fail(step, `the page's script broke: ${t}`);
     }
-    return { open, evaluate, close: () => cdp.send("Target.closeTarget", { targetId }) };
+    return { open, evaluate, close: cdp.close };
   }
 
   // Signed out: the group's first page with the event on it, and the event's own page.
@@ -239,13 +261,26 @@ async function main() {
   for (const [href, label] of tabs) if (href !== "/" && label) await member.open(href, label);
   await member.close();
 
-  cdp.close();
+  finished = true;
   if (failures.length) {
     console.log(`\n${failures.length} thing(s) wrong in this phone's Chrome:\n- ${failures.join("\n- ")}`);
     process.exit(1);
   }
   console.log("\nEvery page showed what it should in this phone's Chrome.");
 }
+
+// Never a quiet end: a socket that closes can leave nothing to wait for, and node then stops as if all were well.
+let finished = false;
+process.on("exit", (code) => {
+  if (!finished && code === 0) {
+    console.error("The look stopped before it was through.");
+    process.exitCode = 1;
+  }
+});
+setTimeout(() => {
+  console.error("The look took more than 8 minutes.");
+  process.exit(1);
+}, 8 * 60_000).unref();
 
 main().catch((e) => {
   console.error(e);
