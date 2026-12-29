@@ -1,4 +1,4 @@
-import { type HomeGroup, ROLES, at, colourOf, enter, initial, named } from "./common";
+import { type HomeGroup, ROLES, at, colourOf, enter, named } from "./common";
 import { useEffect, useState } from "preact/hooks";
 import { inviteLink, shownInvite } from "../../../shared/invite";
 import { inviteCardText, siteCardText } from "../../../shared/shareCard";
@@ -126,9 +126,7 @@ function GroupRows(props: {
         const { href, onClick } = props.row(g);
         const inside = (
           <>
-            <span class="rs-face g-face" style={`--g:${colourOf(g)}`}>
-              {initial(named(g.name))}
-            </span>
+            <i class="rm-dot" style={`--g:${colourOf(g)}`} />
             <span class="rs-x">
               <strong>{named(g.name)}</strong>
               {ROLES[g.member.role] && <small>{t(ROLES[g.member.role]!)}</small>}

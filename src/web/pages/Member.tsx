@@ -260,7 +260,8 @@ export function MemberProfilePage(props: { token?: string }) {
                     />
                   </div>
                 )}
-                <SectionTitle>{whole ? t("我在这个群") : t("我的")}</SectionTitle>
+                {/* No 我的 or 设置 over these lists (Ke Li 2026-12-29), as on Rally's 我的: the rows say what they are. */}
+                {whole && <SectionTitle>{t("我在这个群")}</SectionTitle>}
                 <section class="card set-list bare">
                   <SettingRow label={t("我的资料")} value={m.username} onClick={() => setOpen("details")} />
                   <SettingRow label={t("历史活动")} onClick={() => setOpen("past")} />
@@ -279,7 +280,7 @@ export function MemberProfilePage(props: { token?: string }) {
                     />
                   )}
                 </section>
-                <SectionTitle>{whole ? t("这个群的设置") : t("设置")}</SectionTitle>
+                {whole && <SectionTitle>{t("这个群的设置")}</SectionTitle>}
                 <AppSettingsList
                   me={m}
                   base={base}
