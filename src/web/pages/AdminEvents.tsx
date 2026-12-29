@@ -6,6 +6,7 @@ import {
   BookedCourts,
   CopyAct,
   DeleteEvent,
+  DevicesCard,
   EndNoFee,
   MySignup,
   PhotoUsageCard,
@@ -556,6 +557,7 @@ function EventAdminBody(props: {
         ))}
       </Card>
       {e.photoUsage && <PhotoUsageCard u={e.photoUsage} />}
+      {e.devices && <DevicesCard d={e.devices} />}
     </>
   );
   // 费用 / 收款看板: under the roster in one column; beside it on a wide screen, so the long roster

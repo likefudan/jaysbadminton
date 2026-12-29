@@ -696,6 +696,7 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Browsers that opened the site in the last {days} days, each counted once a day. Totals only, never who.",
   },
   系统: { tw: "系統", en: "System" },
+  "其中 {n} 次没跑起来": { tw: "其中 {n} 次沒跑起來", en: "{n} of them never started" },
   浏览器和版本: { tw: "瀏覽器和版本", en: "Browser and version" },
   微信: { tw: "微信", en: "WeChat" },
   未识别: { tw: "未識別", en: "Unrecognized" },

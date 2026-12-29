@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import type { MyEventResponse, PublicEvent } from "../../shared/types";
 import { go, herePath } from "../base";
 import { fmtDate, t, tx } from "../i18n";
@@ -6,6 +6,7 @@ import { Card, Load, Page } from "../components";
 import { EventHero, FeeLine, mapLink, publicStatus } from "../events";
 import { useApi, useMemberSession } from "../hooks";
 import { useJoinPage } from "../site";
+import { eventSeen } from "../seen";
 import { sportUi } from "../sport";
 import { inWeChat, WeChatSheet } from "../WeChat";
 import { CardCornerIcons } from "../ShareCard";
@@ -18,6 +19,10 @@ import { SignupCard } from "./Member";
 export function EventPage(props: { code?: string }) {
   const [ev] = useApi<PublicEvent>(`/api/public/events/${props.code}`);
   const member = useMemberSession();
+  // For the event's 「系统」 card: this page opened, and (Shown, below) the event was then drawn.
+  useEffect(() => {
+    if (props.code) eventSeen(props.code, "opened");
+  }, [props.code]);
   // One of a website's groups shows its events to its members only: to anyone else the answer is that
   // there is none, and the page says how to get in instead of only that.
   const join = useJoinPage();
@@ -27,6 +32,7 @@ export function EventPage(props: { code?: string }) {
     <Load result={ev}>
       {(e) => (
         <Page title={e.title || fmtDate(e.date, false)} eyebrow={`${e.date.slice(0, 4)} · ${t("羽毛球活动")}`}>
+          <Shown code={props.code} />
           {member === "member" ? (
             <MemberView e={e} />
           ) : (
@@ -53,6 +59,14 @@ export function EventPage(props: { code?: string }) {
       )}
     </Load>
   );
+}
+
+/** Drawn with the event: its effect runs only once the page around it is on the screen. */
+function Shown(props: { code?: string }) {
+  useEffect(() => {
+    if (props.code) eventSeen(props.code, "shown");
+  }, [props.code]);
+  return null;
 }
 
 /**

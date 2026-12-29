@@ -490,6 +490,48 @@ test("public pages show the headcount and a link preview, never names", async ({
   await expect(card).toContainText("手机上长按图片即可保存");
 });
 
+test("the event's 系统 card tells which kind of phone opened it and saw it", async ({ page, browser }) => {
+  // An Android phone opens the event: its page says so, and that the event showed. Again: counted once.
+  const phone = await browser.newContext({
+    baseURL: "http://localhost:8788",
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  });
+  const android = await phone.newPage();
+  for (const _ of [1, 2]) {
+    const told = [1, 2].map(() => android.waitForResponse((r) => r.url().endsWith("/seen")).catch(() => null));
+    await android.goto(`/e/${eventCode}`);
+    await expect(android.locator(".card", { hasText: VENUE }).first()).toBeVisible();
+    if (_ === 1) await Promise.all(told);
+  }
+  await phone.close();
+  // An iPhone whose page opened and showed nothing, three times over (as its server would have it).
+  const iphone = {
+    "User-Agent":
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+  };
+  for (const stage of ["opened", "opened", "opened", "shown"])
+    await page.request.post(`/api/public/events/${eventCode}/seen`, { data: { stage }, headers: iphone });
+
+  await openAdmin(page);
+  await page.locator(".card", { hasText: VENUE }).first().click();
+  const card = page.locator(".card", { has: page.getByRole("heading", { name: "系统" }) });
+  await expect(card.locator("tbody tr")).toHaveText(["iPhone / iPad311", "安卓110"].map((t) => new RegExp(t[0]!)));
+  await expect(card.locator("tr", { hasText: "iPhone / iPad" }).locator("td")).toHaveText([
+    "iPhone / iPad",
+    "3",
+    "1",
+    "0",
+  ]);
+  await expect(card.locator("tr", { hasText: "安卓" }).locator("td")).toHaveText(["安卓", "1", "1", "0"]);
+  await expect(card.locator("tr.bad")).toContainText("iPhone / iPad");
+  await expect(card).toContainText("iPhone / iPad有 2 次打开了但没有显示出活动");
+  if (process.env.DEVICE_SHOTS) {
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env.DEVICE_SHOTS}/event-card.png` });
+  }
+});
+
 test("signed in with Google: the member sees the roster on shared pages; the Owner binds Google for the admin page", async ({
   page,
   context,

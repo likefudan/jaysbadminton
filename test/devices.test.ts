@@ -154,7 +154,9 @@ describe("counting who opens the website", () => {
   it("adds up the last 30 days for who runs the website, and forgets after 90", async () => {
     const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
     const put = (d: string, os: string, browser: string, version: string, n: number) =>
-      db.prepare("INSERT INTO device_counts VALUES (?, ?, ?, ?, ?)").bind(d, os, browser, version, n);
+      db
+        .prepare("INSERT INTO device_counts (day, os, browser, version, n) VALUES (?, ?, ?, ?, ?)")
+        .bind(d, os, browser, version, n);
     await db.batch([
       put(day(0), "iOS", "Safari", "18", 3),
       put(day(5), "iOS", "Safari", "18", 4),
@@ -166,8 +168,8 @@ describe("counting who opens the website", () => {
       days: 30,
       total: 9,
       kinds: [
-        { os: "iOS", browser: "Safari", version: "18", n: 7 },
-        { os: "Android", browser: "Chrome", version: "124", n: 2 },
+        { os: "iOS", browser: "Safari", version: "18", n: 7, lost: 0 },
+        { os: "Android", browser: "Chrome", version: "124", n: 2, lost: 0 },
       ],
     });
     await tidyDirectory(db);
@@ -189,5 +191,58 @@ describe("counting who opens the website", () => {
     const boss = await signIn("boss@example.com");
     expect(boss.status).toBe(200);
     expect(await boss.json()).toMatchObject({ total: 9, days: 30 });
+  });
+});
+
+describe("whether the app started, and an event's systems", () => {
+  const post = async (path: string, headers: Record<string, string>, body: unknown = {}) => {
+    const work: Promise<unknown>[] = [];
+    const res = await worker.fetch(
+      new Request(`${ORIGIN}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: ORIGIN, ...headers },
+        body: JSON.stringify(body),
+      }),
+      site() as typeof env,
+      { waitUntil: (p: Promise<unknown>) => void work.push(p) } as unknown as ExecutionContext,
+    );
+    await Promise.all(work);
+    return res;
+  };
+
+  it("counts once that the app started, only for a browser whose page was counted today", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    // Never served a page today: nothing to set against.
+    expect((await post("/api/public/ran", { "User-Agent": ANDROID })).status).toBe(204);
+    expect(await rows()).toEqual([]);
+    await get("/groups", { "User-Agent": ANDROID });
+    await get("/groups", { "User-Agent": ANDROID });
+    const ran = await post("/g/some-group/api/public/ran", { "User-Agent": ANDROID, Cookie: `seen=${day}` });
+    expect(ran.headers.getSetCookie()[0]).toMatch(new RegExp(`^seen=${day}\\.ran; `));
+    // Said again, and the page opened again: neither counts twice.
+    await post("/api/public/ran", { "User-Agent": ANDROID, Cookie: `seen=${day}.ran` });
+    await get("/groups", { "User-Agent": ANDROID, Cookie: `seen=${day}.ran` });
+    expect(
+      await db
+        .prepare("SELECT n, ran FROM device_counts")
+        .all()
+        .then((r) => r.results),
+    ).toEqual([{ n: 2, ran: 1 }]);
+    expect((await deviceCounts(db)).kinds).toEqual([
+      { os: "Android", browser: "Chrome", version: "124", n: 2, lost: 1 },
+    ]);
+  });
+
+  it("does not call lost what was counted before starts were", async () => {
+    const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+    await db.batch([
+      db.prepare("INSERT INTO device_counts VALUES (?, 'iOS', 'Safari', '18', 9, 0)").bind(day(3)),
+      db.prepare("INSERT INTO device_counts VALUES (?, 'iOS', 'Safari', '18', 5, 4)").bind(day(1)),
+      db.prepare("INSERT INTO device_counts VALUES (?, 'Android', 'Chrome', '124', 2, 0)").bind(day(4)),
+    ]);
+    expect((await deviceCounts(db)).kinds).toEqual([
+      { os: "iOS", browser: "Safari", version: "18", n: 14, lost: 1 },
+      { os: "Android", browser: "Chrome", version: "124", n: 2, lost: 0 },
+    ]);
   });
 });

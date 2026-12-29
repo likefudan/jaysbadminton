@@ -655,6 +655,7 @@ const RESET_TABLES = [
   "push_old_address",
   "push_address",
   "put_away",
+  "event_devices",
   "event_audit",
   "payment_aliases",
   "payment_profiles",

@@ -30,6 +30,7 @@ import d0028 from "../../migrations-directory/0028_group_tag.sql";
 import d0029 from "../../migrations-directory/0029_forget_own_group_color.sql";
 import d0030 from "../../migrations-directory/0030_account_avatar.sql";
 import d0031 from "../../migrations-directory/0031_device_counts.sql";
+import d0032 from "../../migrations-directory/0032_device_ran.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -96,6 +97,7 @@ import m0063 from "../../migrations/0063_left.sql";
 import m0064 from "../../migrations/0064_push_address.sql";
 import m0065 from "../../migrations/0065_put_away.sql";
 import m0066 from "../../migrations/0066_telegram_moves.sql";
+import m0067 from "../../migrations/0067_event_devices.sql";
 
 export type Migration = [name: string, sql: string];
 
@@ -166,6 +168,7 @@ export const MIGRATIONS: Migration[] = [
   ["0064_push_address.sql", m0064],
   ["0065_put_away.sql", m0065],
   ["0066_telegram_moves.sql", m0066],
+  ["0067_event_devices.sql", m0067],
 ];
 
 export const DIRECTORY_MIGRATIONS: Migration[] = [
@@ -200,4 +203,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0029_forget_own_group_color.sql", d0029],
   ["0030_account_avatar.sql", d0030],
   ["0031_device_counts.sql", d0031],
+  ["0032_device_ran.sql", d0032],
 ];

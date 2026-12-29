@@ -4,6 +4,7 @@ import { CourtCombo } from "../../../CourtCombo";
 import type {
   AuditEntry,
   EventDetail,
+  EventDevices,
   MemberSummary,
   OrganizersBlock,
   GuestChoice,
@@ -20,6 +21,50 @@ import { ask } from "../../../ask";
 
 export const count = (n: number) => n.toLocaleString("en-US");
 export const dollars = (n: number) => (n > 0 && n < 0.01 ? "< $0.01" : `$${n.toFixed(2)}`);
+
+const SYSTEM_NAMES = { ios: "iPhone / iPad", android: tk("安卓"), desktop: tk("电脑"), other: tk("其他系统") };
+
+/**
+ * 系统 (Ke Li 2026-12-29: 「目的是知道比如安卓那边出问题了」): per kind of system, how often the event's page
+ * was opened, how often the event then showed, and how many signed up. Where clearly fewer showed than
+ * opened, that system has trouble, and the row says so. Totals of nobody (src/worker/eventDevices.ts).
+ */
+export function DevicesCard(props: { d: EventDevices }) {
+  // One that did not show may have closed the page too soon: two or more, and at least three in ten.
+  const lost = (r: EventDevices[number]) => {
+    const n = r.opened - r.shown;
+    return n >= 2 && n * 10 >= r.opened * 3 ? n : 0;
+  };
+  return (
+    <Card title={t("系统")}>
+      <table class="device-table">
+        <thead>
+          <tr>
+            <th />
+            <th>{t("打开活动")}</th>
+            <th>{t("正常显示")}</th>
+            <th>{t("报名")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {props.d.map((r) => (
+            <tr key={r.os} class={lost(r) ? "bad" : undefined}>
+              <td>{t(SYSTEM_NAMES[r.os])}</td>
+              <td>{count(r.opened)}</td>
+              <td>{count(r.shown)}</td>
+              <td>{count(r.signed)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {props.d.filter(lost).map((r) => (
+        <p class="error small device-lost" key={r.os}>
+          {t("{system}有 {n} 次打开了但没有显示出活动", { system: t(SYSTEM_NAMES[r.os]), n: lost(r) })}
+        </p>
+      ))}
+    </Card>
+  );
+}
 
 /**
  * 拍照登记用量 (Ke Li, 2026-11-03): photos read, tokens and an estimated price, for the Owner, admins

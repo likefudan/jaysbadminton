@@ -10,7 +10,7 @@ import { Head, Nothing, Row, Screen, type TabsAt, Wait } from "../RallyLook";
 interface Counts {
   days: number;
   total: number;
-  kinds: { os: string; browser: string; version: string; n: number }[];
+  kinds: { os: string; browser: string; version: string; n: number; lost: number }[];
 }
 
 /** The server's names that read better in the visitor's language; the rest are the makers' own. */
@@ -24,6 +24,8 @@ const NAMES: Record<string, string> = {
   QQ: tk("QQ 浏览器"),
 };
 const name = (n: string) => (NAMES[n] ? t(NAMES[n]) : n);
+/** Counted as opened, and the app never said it started. A few always close the page too soon. */
+const troubled = (k: { n: number; lost: number }) => k.lost >= 3 && k.lost * 2 >= k.n;
 const share = (n: number, total: number) => `${n} · ${Math.round((n / total) * 100)}%`;
 
 export function ManageDevices(props: { tabs: TabsAt; back: [string, string] }) {
@@ -61,6 +63,8 @@ export function ManageDevices(props: { tabs: TabsAt; back: [string, string] }) {
                           ? name(k.os)
                           : `${name(k.os)} · ${name(k.browser)} ${k.version}`.trim()
                     }
+                    bad={troubled(k)}
+                    sub={k.lost > 0 ? t("其中 {n} 次没跑起来", { n: k.lost }) : undefined}
                     end={share(k.n, c.total)}
                   />
                 ))}

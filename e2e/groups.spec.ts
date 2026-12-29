@@ -1398,11 +1398,11 @@ test("管理 › 系统和浏览器 adds up the kinds of browser, and 设备信�
         days: 30,
         total: 40,
         kinds: [
-          { os: "iOS", browser: "Safari", version: "18", n: 20 },
-          { os: "Android", browser: "Chrome", version: "124", n: 10 },
-          { os: "iOS", browser: "WebView", version: "17", n: 6 },
-          { os: "Android", browser: "WeChat", version: "116", n: 3 },
-          { os: "other", browser: "other", version: "", n: 1 },
+          { os: "iOS", browser: "Safari", version: "18", n: 20, lost: 1 },
+          { os: "Android", browser: "Chrome", version: "124", n: 10, lost: 0 },
+          { os: "iOS", browser: "WebView", version: "17", n: 6, lost: 0 },
+          { os: "Android", browser: "WeChat", version: "116", n: 3, lost: 3 },
+          { os: "other", browser: "other", version: "", n: 1, lost: 0 },
         ],
       },
     }),
@@ -1415,6 +1415,11 @@ test("管理 › 系统和浏览器 adds up the kinds of browser, and 设备信�
   await expect(row("iOS 18 · Safari")).toContainText("20 · 50%");
   await expect(row("Android · Chrome 124")).toContainText("10 · 25%");
   await expect(row("iOS 17 · App 内")).toContainText("6 · 15%");
+  // Opened and never started: said under the row, and in red where it is most of them.
+  await expect(row("iOS 18 · Safari")).toContainText("其中 1 次没跑起来");
+  await expect(row("iOS 18 · Safari").locator(".set-row")).not.toHaveClass(/bad/);
+  await expect(row("Android · 微信 116")).toContainText("其中 3 次没跑起来");
+  await expect(row("Android · 微信 116").locator(".set-row")).toHaveClass(/bad/);
   await expect(row("Android · 微信 116")).toContainText("3 · 8%");
   await expect(row("未识别")).toHaveCount(2);
   if (process.env.DEVICE_SHOTS) await page.screenshot({ path: `${process.env.DEVICE_SHOTS}/manage.png` });
