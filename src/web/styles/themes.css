@@ -111,8 +111,9 @@
   --acc-ink: #d4f25a;
   --acc-soft: rgba(201, 242, 39, 0.13);
   --acc-line: rgba(201, 242, 39, 0.32);
-  --acc-1: #5a6172;
-  --acc-2: #383d4a;
+  /* The big blocks are deep charcoal, as the app's icon, not grey-blue (Ke Li 2026-12-28). */
+  --acc-1: #30333c;
+  --acc-2: #17181c;
   --on-acc: #14150f;
 }
 [data-accent="flame"] {

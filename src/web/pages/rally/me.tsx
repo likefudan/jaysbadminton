@@ -223,9 +223,16 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
         <button type="button" class="link-button" disabled={busy} onClick={() => leave(true)}>
           {t("退出所有设备")}
         </button>
-        {/* The whole account, in the app and on the web alike (App Store 5.1.1(v)). */}
-        <button type="button" class="link-button" disabled={busy} onClick={() => setDeleting(true)}>
-          {t("删除账号")}
+      </section>
+      {/* The whole account, in the app and on the web alike (App Store 5.1.1(v)). A card of its own, the
+          last on the page and clear of 退出登录, which it sat right under (Ke Li 2026-12-28). */}
+      <section class="card rm-delete">
+        <button type="button" class="menu-row" disabled={busy} onClick={() => setDeleting(true)}>
+          <span>
+            <strong>{t("删除账号")}</strong>
+            <small>{t("账号和你在每个群的资料都会删掉，不能恢复")}</small>
+          </span>
+          <Chevron />
         </button>
       </section>
       {deleting && (
