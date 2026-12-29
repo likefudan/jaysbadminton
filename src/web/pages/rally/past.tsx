@@ -323,13 +323,12 @@ function PastSheet({ p, onClose, onSaved }: { p: Played; onClose: () => void; on
   );
 }
 
-/** The way here, as one row under 活动's events. */
-export function PastRow(props: { sub?: string }) {
+/** The way here, as one row under 活动's events: the name alone, no line under it (Ke Li 2026-12-28). */
+export function PastRow() {
   return (
     <a class="rs-row ph-row" href="/groups/past">
       <span class="rs-x">
         <strong>{t("历史活动")}</strong>
-        {props.sub && <small>{props.sub}</small>}
       </span>
       <Arrow />
     </a>
