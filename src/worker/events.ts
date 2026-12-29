@@ -13,6 +13,7 @@ import { checkStay } from "../shared/stay";
 import { isDate, isTime, localToUtc, toLocal } from "../shared/time";
 import { getSettings, now, setSetting } from "./db";
 import { photoUsage } from "./ai";
+import { eventDevices } from "./eventDevices";
 import { syncDeadline } from "./deadlines";
 import { eventNumberBase, yearCodeOf, nextEventNumber, parsePaymentCode } from "./paymentCode";
 import type { Env } from "./env";
@@ -173,12 +174,13 @@ export async function roster(env: Env, eventId: number): Promise<RosterEntry[]> 
 
 /** The admin page's view of an event; `viewer` is whoever is looking (their member id). */
 export async function detail(env: Env, e: EventRow, viewer: string | null): Promise<EventDetail> {
-  const [list, payee, manager, usage, canRestore] = await Promise.all([
+  const [list, payee, manager, usage, canRestore, devices] = await Promise.all([
     roster(env, e.id),
     eventPayee(env.DB, e),
     eventManager(env.DB, e),
     photoUsage(env, e.id),
     restorable(env, e),
+    eventDevices(env, e.id),
   ]);
   const payeeLabel = await payeeName(env.DB, payee);
   const managerLabel = manager === payee ? payeeLabel : await payeeName(env.DB, manager);
@@ -194,6 +196,7 @@ export async function detail(env: Env, e: EventRow, viewer: string | null): Prom
     payee: { id: payee, name: payeeLabel, isMe: !!payee && payee === viewer },
     manager: { id: manager, name: managerLabel, isMe: !!manager && manager === viewer },
     photoUsage: usage,
+    devices,
   };
 }
 
@@ -221,6 +224,7 @@ export async function deleteEvent(env: Env, e: EventRow): Promise<void> {
     env.DB.prepare("DELETE FROM calories WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM likes WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM put_away WHERE event_id = ?").bind(e.id),
+    env.DB.prepare("DELETE FROM event_devices WHERE event_id = ?").bind(e.id),
     ...deleteEventMatches(env, e.id),
     env.DB.prepare("DELETE FROM extra_spend WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM calorie_uploads WHERE event_id = ?").bind(e.id),

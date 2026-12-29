@@ -1,5 +1,5 @@
 import { hubRoutes } from "./hub";
-import { countDevice } from "./devices";
+import { countDevice, deviceRan, isRanCall } from "./devices";
 import { appleAppSiteAssociation, assetLinks } from "../shared/apps";
 import { developerRoutes } from "./developer";
 import { type Context, Hono } from "hono";
@@ -333,6 +333,8 @@ async function takeEmail(env: Env, raw: Uint8Array): Promise<void> {
 export default {
   async fetch(request: Request, siteEnv: Env, ctx: ExecutionContext) {
     const env = withStore(siteEnv);
+    // 「我跑起来了」 from the app, wherever on the website it runs: the website's own to count (devices.ts).
+    if (isRanCall(request)) return deviceRan(request, env);
     const found = await groupRequest(request, env);
     if (found && "answer" in found) return found.answer;
     // The website's own for this request: at a group's old address where the whole website is shown, with that address.

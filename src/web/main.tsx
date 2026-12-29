@@ -19,6 +19,7 @@ import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
 import { addMessages, chosenLang, listeners, t, useActiveLang } from "./i18n";
 import { later, page } from "./later";
+import { ranToday } from "./seen";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./styles.css";
@@ -110,6 +111,8 @@ function InGroup(props: { children: ComponentChildren }) {
 /** Hands the router's own way to go to a page to transitions.ts. */
 function RouterHandle() {
   setRouter(useLocation().route);
+  // Drawn once: the app runs in this browser (seen.ts).
+  useEffect(ranToday, []);
   return null;
 }
 

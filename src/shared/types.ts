@@ -281,11 +281,21 @@ export interface EventDetail extends EventSummary {
   manager: { id: string | null; name: string; isMe: boolean };
   /** 拍照登记用量: photos read, tokens and an estimated price; null when no photo was sent. */
   photoUsage: PhotoUsage | null;
+  /** 系统: per kind of system, how often the event was opened, showed, and was signed up for; null with no number yet. */
+  devices: EventDevices | null;
   /** 无需收款: when it ends by itself (an hour after its end time), UTC ISO. */
   autoEndAt: string;
   /** 报名截止时间: minutes before the start, as last set (also kept while it is off, for the edit form). */
   deadlineOffsetMin: number;
 }
+
+/** An event's 「系统」 card (src/worker/eventDevices.ts): totals per kind of system, of nobody in particular. */
+export type EventDevices = {
+  os: "ios" | "android" | "desktop" | "other";
+  opened: number;
+  shown: number;
+  signed: number;
+}[];
 
 /** 操作记录: one change to an event, newest first on the admin page. */
 export interface AuditEntry {

@@ -15,6 +15,7 @@ import { readAvatar } from "../avatars";
 import { createMember } from "../members";
 import { autoJoinEnabled } from "../joining";
 import { zoneOf } from "../zone";
+import { countEventDevice } from "../eventDevices";
 
 export const publicRoutes = new Hono<{ Bindings: Env }>();
 
@@ -135,6 +136,20 @@ publicRoutes.get("/events/:code", async (c) => {
   // Public: the head count only, never who signed up.
   const [summary] = await forViewer(c, [e]);
   return c.json<PublicEvent>(summary!);
+});
+
+// The event's page says that it opened the event, and then that the event showed (eventDevices.ts):
+// a number per kind of system, once per browser (src/web/seen.ts). Sign-ups are counted where they are made.
+publicRoutes.post("/events/:code/seen", async (c) => {
+  const { stage } = await readJson(c.req.raw);
+  if (stage !== "opened" && stage !== "shown") throw new HttpError(400, "bad_request", "请求无效");
+  if (await outside(c)) throw noEvent();
+  const id = await c.env.DB.prepare("SELECT id FROM events WHERE code = ? ORDER BY start_at DESC LIMIT 1")
+    .bind(c.req.param("code").toUpperCase())
+    .first<number>("id");
+  if (!id) throw noEvent();
+  await countEventDevice(c.env, id, c.req.header("User-Agent"), stage);
+  return c.json({ ok: true });
 });
 
 /** 加入日历: the event as an .ics file; iPhone opens it straight into Calendar. */

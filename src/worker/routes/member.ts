@@ -44,6 +44,7 @@ import {
   validateGuests,
 } from "../events";
 import type { Env } from "../env";
+import { countEventDevice } from "../eventDevices";
 import { badRequest, HttpError, invalidLink, readJson, str } from "../http";
 import { type MemberRow, memberByToken, renameMember } from "../members";
 import { developerMember } from "../developer";
@@ -621,7 +622,14 @@ memberRoutes.post("/:token/events/:id/signup", async (c) => {
     body.arrive === undefined && body.leave === undefined
       ? null
       : checkEventStay(e, body.arrive, body.leave, zoneOf(c.env));
+  // A new sign-up, not a change to one: counted for the event's 「系统」 card, by kind of system only.
+  const fresh = !(await c.env.DB.prepare(
+    "SELECT 1 FROM registrations WHERE event_id = ? AND member_id = ? AND friend_index = 0",
+  )
+    .bind(e.id, m.id)
+    .first());
   const { added, removed, missed } = await setSignup(c.env, e.id, m.id, friends, false, guests);
+  if (fresh) await countEventDevice(c.env, e.id, c.req.header("User-Agent"), "signed");
   if (stay) await setStay(c.env, e.id, m.id, stay);
   const pushed = await Promise.all([
     ...added.map((g) => pushBrought(c.env, e, g, m.id, m.id, true)),

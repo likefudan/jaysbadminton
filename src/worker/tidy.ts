@@ -1,6 +1,7 @@
 import { DEVICE_DAYS } from "./devices";
 import { forgetFeedbackDays } from "./feedback";
 import type { Env } from "./env";
+import { EVENT_DEVICE_DAYS } from "./eventDevices";
 
 /*
  * What is kept only for a while (Ke Li 2026-12-25: collect as little as possible). The privacy policy's
@@ -27,6 +28,10 @@ export async function tidyGroup(env: Env, at = new Date()): Promise<void> {
     env.DB.prepare("DELETE FROM group_audit WHERE at < ?").bind(old),
     env.DB.prepare("DELETE FROM event_audit WHERE at < ?").bind(old),
     env.DB.prepare("DELETE FROM ai_usage WHERE created_at < ?").bind(before(at, AI_USAGE_DAYS)),
+    // Which systems opened an event and signed up for it.
+    env.DB.prepare("DELETE FROM event_devices WHERE event_id IN (SELECT id FROM events WHERE end_at < ?)").bind(
+      before(at, EVENT_DEVICE_DAYS),
+    ),
   ]);
 }
 

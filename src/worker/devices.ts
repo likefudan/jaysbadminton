@@ -92,7 +92,7 @@ export function countDevice(request: Request, res: Response, env: Env, ctx: Pick
   if (dest && dest !== "document") return res;
   const device = deviceOf(request.headers.get("User-Agent"));
   const day = now().slice(0, 10);
-  if (!device || cookieOf(request, COOKIE) === day) return res;
+  if (!device || cookieOf(request, COOKIE)?.startsWith(day)) return res;
   ctx.waitUntil(
     directory(env)
       .prepare(
@@ -104,15 +104,49 @@ export function countDevice(request: Request, res: Response, env: Env, ctx: Pick
       .catch((err) => console.error("counting a device failed:", err)),
   );
   const counted = new Response(res.body, res);
-  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
-  counted.headers.append("Set-Cookie", `${COOKIE}=${day}; Path=/; Max-Age=172800; HttpOnly; SameSite=Lax${secure}`);
+  counted.headers.append("Set-Cookie", seenCookie(request, day));
   return counted;
+}
+
+function seenCookie(request: Request, value: string) {
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  return `${COOKIE}=${value}; Path=/; Max-Age=172800; HttpOnly; SameSite=Lax${secure}`;
+}
+
+/** The address the app says "I started" to (src/web/seen.ts), under a group's /g/ part or not. */
+export const isRanCall = (request: Request) =>
+  request.method === "POST" && /^(\/g\/[^/]+)?\/api\/public\/ran$/.test(new URL(request.url).pathname);
+
+/**
+ * The app started in a browser whose page was counted today: one more that ran, once (the cookie then
+ * says so). A browser that takes no cookies is counted at every page and never here.
+ */
+export async function deviceRan(request: Request, env: Env): Promise<Response> {
+  const res = new Response(null, { status: 204 });
+  const device = deviceOf(request.headers.get("User-Agent"));
+  const day = now().slice(0, 10);
+  if (!env.DIRECTORY || !device || cookieOf(request, COOKIE) !== day) return res;
+  try {
+    await directory(env)
+      .prepare(
+        `INSERT INTO device_counts (day, os, browser, version, n, ran) VALUES (?, ?, ?, ?, 0, 1)
+         ON CONFLICT (day, os, browser, version) DO UPDATE SET ran = ran + 1`,
+      )
+      .bind(day, device.os, device.browser, device.version)
+      .run();
+  } catch (err) {
+    console.error("counting a device that ran failed:", err);
+    return res;
+  }
+  res.headers.append("Set-Cookie", seenCookie(request, `${day}.ran`));
+  return res;
 }
 
 export interface DeviceCounts {
   days: number;
   total: number;
-  kinds: (Device & { n: number })[];
+  /** `lost`: how many of the `n` never said that the app started, since the day that began to be counted. */
+  kinds: (Device & { n: number; lost: number })[];
 }
 
 /** For 管理: the last `days` days added up, the most common first. */
@@ -120,10 +154,12 @@ export async function deviceCounts(db: D1Database, days = 30): Promise<DeviceCou
   const from = new Date(Date.parse(now()) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
   const { results } = await db
     .prepare(
-      `SELECT os, browser, version, SUM(n) AS n FROM device_counts WHERE day >= ?
+      `SELECT os, browser, version, SUM(n) AS n,
+         MAX(0, SUM(CASE WHEN day >= (SELECT MIN(day) FROM device_counts WHERE ran > 0) THEN n - ran ELSE 0 END)) AS lost
+       FROM device_counts WHERE day >= ?
        GROUP BY os, browser, version ORDER BY n DESC, os, browser, version`,
     )
     .bind(from)
-    .all<Device & { n: number }>();
+    .all<Device & { n: number; lost: number }>();
   return { days, total: results.reduce((sum, k) => sum + k.n, 0), kinds: results };
 }
