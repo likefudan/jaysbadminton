@@ -114,7 +114,6 @@ function SignupSheet({ g, e, onClose }: Coming & { onClose: () => void }) {
         <a class="rs-row rs-signup-more" href={at(g, `/e/${e.code}`)} rel="external">
           <span class="rs-x">
             <strong>{t("打开活动页面")}</strong>
-            <small>{t("名单、球场排队、分享")}</small>
           </span>
           <Chevron />
         </a>

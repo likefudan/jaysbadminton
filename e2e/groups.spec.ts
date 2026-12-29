@@ -1359,7 +1359,6 @@ test("in the new look Rally opens on 活动 with the next event large, and 我�
   await bar.getByRole("link", { name: "我的", exact: true }).click();
   // The account is one for every group; the name typed for each group is a page in from 我的群, and changed in that group.
   await page.getByRole("button", { name: "更换头像" }).click();
-  await expect(page.getByText("头像在所有群通用，换了以后每个群一起变。")).toBeVisible();
   await expect(page.getByText("上传照片")).toBeVisible();
   await page.goBack();
   const mine = page.locator("section.card", { has: page.getByRole("heading", { name: "我的群" }) });

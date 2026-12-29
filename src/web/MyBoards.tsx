@@ -44,7 +44,6 @@ function BoardSwitches(props: { base: string; mine: MyBoards; onChange: () => vo
   }
   return (
     <div class="board-opts">
-      <p class="board-opts-note">{t("关掉的榜上不显示你。")}</p>
       {BOARD_KEYS.map((k) => (
         <label class="board-opt" key={k}>
           <strong>{t(BOARDS[k].label)}</strong>

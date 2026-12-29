@@ -154,12 +154,6 @@
   margin-top: 0;
 }
 /* 个人信息 › 设置 › 排行榜: one switch per board (Ke Li 2026-11-21, option A). */
-.board-opts-note {
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
 .board-opt {
   display: flex;
   align-items: center;

@@ -308,7 +308,6 @@ export function AccountList(props: {
             <EmailForm
               base={props.base}
               initial={p.emailFromGoogle ? "" : (p.email ?? "")}
-              fromGoogle={p.emailFromGoogle}
               onDone={props.onChange}
               close={close}
             />
@@ -458,13 +457,7 @@ function WechatForm(props: { base: string; current: string; onDone: () => void; 
   );
 }
 
-function EmailForm(props: {
-  base: string;
-  initial: string;
-  fromGoogle: boolean;
-  onDone: () => void;
-  close: () => void;
-}) {
+function EmailForm(props: { base: string; initial: string; onDone: () => void; close: () => void }) {
   const [value, setValue] = useState(props.initial);
   const { busy, error, run } = useAction();
   async function save(e: Event) {
@@ -476,7 +469,6 @@ function EmailForm(props: {
   }
   return (
     <form onSubmit={save}>
-      {props.fromGoogle && <p class="muted small">{t("现在用的是 Google 账号的邮箱。")}</p>}
       <Field label={t("邮箱")} type="email" value={value} onInput={setValue} autocomplete="email" />
       <p class="muted small">{t("留空则用 Google 邮箱")}</p>
       {error && <p class="error">{error}</p>}

@@ -296,10 +296,7 @@ function BadgeInfo(props: { m: YearReview["milestones"][number]; onClose: () => 
         <Badge k={m.key} tier={m.tier} value={m.value} />
         <h3>{t(b.name)}</h3>
         <p class="badge-desc">{t(BADGE_DESC[m.key])}</p>
-        <p class="badge-now">
-          {t("累计 {amount}", { amount: `${m.value} ${unit}`.trim() })}
-          <small>{t("从入群到现在，不分年份")}</small>
-        </p>
+        <p class="badge-now">{t("累计 {amount}", { amount: `${m.value} ${unit}`.trim() })}</p>
         <ol class="badge-tiers">
           {tiers.map((need, i) => (
             <li key={need} class={m.tier > i ? `got tier-${i + 1}` : `tier-${i + 1}`}>
