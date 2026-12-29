@@ -552,6 +552,10 @@ html.sport .sp-times button:active {
   grid-row: span 2;
   margin: 0;
 }
+/* With no line under the name, the name stands at the middle of the circle. */
+.go-acts.one .go-act b:last-child {
+  grid-row: span 2;
+}
 .go-acts + .sp-owing {
   margin-bottom: 12px;
 }
