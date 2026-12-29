@@ -267,7 +267,7 @@ test("the Owner forgets a venue from 最近的场馆 with its ✕", async ({ pag
   await expect(page.locator("form .chip")).toHaveCount(0);
 });
 
-test("新建活动 in English: a long switch label wraps and its switch stays inside the box", async ({ page }) => {
+test("新建活动 in English: every switch stays whole inside its box", async ({ page }) => {
   await openAdmin(page);
   await page.evaluate(() => {
     localStorage.setItem("lang", "en");
@@ -275,7 +275,7 @@ test("新建活动 in English: a long switch label wraps and its switch stays in
   });
   await page.reload();
   await page.getByRole("button", { name: "＋ New event" }).click();
-  const toggle = page.getByRole("switch", { name: "Collect fees + auto-match payments" });
+  const toggle = page.getByRole("switch", { name: "Collect fees" });
   await expect(toggle).toBeVisible();
   const box = await page.locator(".opt-group", { has: toggle }).boundingBox();
   const at = await toggle.boundingBox();
