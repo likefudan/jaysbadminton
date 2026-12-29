@@ -79,6 +79,17 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "檢舉沒有送出，請直接寫郵件給網站維護者：{contact}",
     en: "The report could not be sent. Please email the site maintainer: {contact}",
   },
+  请写下遇到了什么问题: { tw: "請寫下遇到了什麼問題", en: "Say what went wrong" },
+  "请不要超过 {n} 个字": { tw: "請不要超過 {n} 個字", en: "Keep it under {n} characters" },
+  设备信息太长了: { tw: "裝置資訊太長了", en: "The device info is too long" },
+  "今天反馈的次数已满，请明天再试，或者写邮件给网站维护者：{contact}": {
+    tw: "今天回報的次數已滿，請明天再試，或者寫郵件給網站維護者：{contact}",
+    en: "No more reports today. Try again tomorrow, or email the site maintainer: {contact}",
+  },
+  "反馈没有发出去，请直接写邮件给网站维护者：{contact}": {
+    tw: "回報沒有送出，請直接寫郵件給網站維護者：{contact}",
+    en: "This could not be sent. Please email the site maintainer: {contact}",
+  },
   找不到这个地址: { tw: "找不到這個網址", en: "Page not found" },
   请选择一种: { tw: "請選擇一種", en: "Please pick one" },
   这个群没有老网址: { tw: "這個群沒有舊網址", en: "This group has no old address" },

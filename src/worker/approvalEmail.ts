@@ -31,11 +31,11 @@ export async function sendApplicationNotice(env: Env, m: MemberRow, joined = fal
 
 export type SendResult = "sent" | "failed" | "not_configured";
 
+/** `replyTo`: whom an answer goes to, when that is not the website (问题反馈, feedback.ts). */
+type Mail = { to: string; subject: string; text: string; key: string; replyTo?: string };
+
 /** One plain-text email through Resend. Never logs credentials, addresses or provider responses. */
-export async function sendEmail(
-  env: Env,
-  mail: { to: string; subject: string; text: string; key: string },
-): Promise<SendResult> {
+export async function sendEmail(env: Env, mail: Mail): Promise<SendResult> {
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return "not_configured";
   if (!(await underCap(env))) return "failed";
   const result = await post(env, mail);
@@ -81,7 +81,7 @@ const noteMail = (db: D1Database, ok: boolean) =>
         ),
       ]);
 
-async function post(env: Env, mail: { to: string; subject: string; text: string; key: string }): Promise<SendResult> {
+async function post(env: Env, mail: Mail): Promise<SendResult> {
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -90,7 +90,13 @@ async function post(env: Env, mail: { to: string; subject: string; text: string;
         "Content-Type": "application/json",
         "Idempotency-Key": mail.key,
       },
-      body: JSON.stringify({ from: env.EMAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.text }),
+      body: JSON.stringify({
+        from: env.EMAIL_FROM,
+        to: [mail.to],
+        subject: mail.subject,
+        text: mail.text,
+        ...(mail.replyTo && { reply_to: mail.replyTo }),
+      }),
       signal: AbortSignal.timeout(10_000),
     });
     return response.ok ? "sent" : "failed";

@@ -68,6 +68,12 @@ export function deviceOf(ua: string | null | undefined): Device | null {
   return { os, browser, version };
 }
 
+/** 「iOS 18 · Safari」, 「Android · Chrome 124」: a kind in one line, for the maintainer's own reading. */
+export const deviceLabel = (d: Device) =>
+  d.os === "iOS"
+    ? `iOS ${d.version} · ${d.browser}`.replace("  ", " ")
+    : `${d.os} · ${d.browser}${d.version ? ` ${d.version}` : ""}`;
+
 const cookieOf = (request: Request, name: string) =>
   (request.headers.get("Cookie") ?? "")
     .split(/;\s*/)

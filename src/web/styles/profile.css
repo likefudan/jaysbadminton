@@ -719,3 +719,25 @@ p.center a {
   border: 1px solid var(--line);
   box-shadow: 0 4px 20px #0003;
 }
+/* 问题反馈 (pages/rally/feedback.tsx): the device's own words, all of them, before they are sent. */
+.fb-form .card {
+  margin-bottom: 12px;
+}
+.fb-form textarea {
+  width: 100%;
+}
+.fb-device {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--muted);
+  font:
+    12px / 1.6 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: text;
+}
