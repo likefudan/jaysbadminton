@@ -16,12 +16,16 @@ import { sha256 } from "./lib/crypto";
  * Each such address has a switch of its own (管理 › 群 › the group), kept in the website's settings, so one
  * can go first and any can go back at once: "on" for everyone, "me" for the 超级管理员's own sign-in only
  * (to try it on a real phone before the others see it), "off" for the group alone, as it was. Jay's is on
- * unless switched (Ke Li 2026-12-28: 「先做jays，sbbc稍等」, 「直接让jays使用rally」); any other is off.
+ * unless switched (Ke Li 2026-12-28: 「先做jays，sbbc稍等」, 「直接让jays使用rally」), and so is SBBC since she
+ * saw Jay's work (2026-12-29: 「把sbbc的也改过来吧」); any other is off.
  */
 export type OldAddressMode = "on" | "me" | "off";
 const KEY = "old_address_rally";
 const isMode = (v: unknown): v is OldAddressMode => v === "on" || v === "me" || v === "off";
-const UNLESS_SWITCHED: Record<string, OldAddressMode> = { "jaysbadminton.llmat.dev": "on" };
+const UNLESS_SWITCHED: Record<string, OldAddressMode> = {
+  "jaysbadminton.llmat.dev": "on",
+  "sbbc.llmat.dev": "on",
+};
 
 // Asked on every request to such an address: remembered for a moment. The isolate that changes it
 // forgets at once, the others within this time.
