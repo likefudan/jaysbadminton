@@ -15,6 +15,8 @@ import { setSetting } from "../src/worker/db";
 import { syncDeadline } from "../src/worker/deadlines";
 import { createEvent } from "../src/worker/events";
 import { futureDate } from "./helpers";
+// The manifest as it is shipped, for what Android asks of it.
+import shipped from "../src/web/public/manifest.webmanifest?raw";
 
 /** Several groups under one website: /g/<slug>/ (src/worker/groupEnv.ts). */
 const ORIGIN = "https://jaysbadminton.test";
@@ -154,6 +156,34 @@ describe("groups on one website", () => {
       name: "Badminton Rally",
       lang: "en",
     });
+    // What Chrome on Android asks of a manifest before it offers 安装: a name, a page to start on inside
+    // the scope, standalone, and PNG icons of 192 and 512, in every language the pages ask it in.
+    const real = {
+      fetch: async (req: Request) =>
+        new URL(req.url).pathname === "/manifest.webmanifest" ? Response.json(JSON.parse(shipped)) : ASSETS.fetch(req),
+    } as unknown as Env["ASSETS"];
+    for (const lang of ["zh-CN", "zh-TW", "en"]) {
+      const res = await worker.fetch(
+        new Request(`${ORIGIN}/manifest.webmanifest?lang=${lang}`),
+        { ...beside, ASSETS: real } as Env,
+        {} as ExecutionContext,
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toContain("application/manifest+json");
+      const m = await res.json<{
+        name: string;
+        short_name: string;
+        start_url: string;
+        scope: string;
+        display: string;
+        icons: { src: string; sizes: string; type: string; purpose?: string }[];
+      }>();
+      expect(m.name && m.short_name).toBeTruthy();
+      expect(m.start_url.startsWith(m.scope)).toBe(true);
+      expect(m.display).toBe("standalone");
+      const plain = m.icons.filter((i) => i.type === "image/png" && !i.purpose).map((i) => i.sizes);
+      expect(plain).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+    }
   });
 
   it("share who is signed in, but not who is a member", async () => {
