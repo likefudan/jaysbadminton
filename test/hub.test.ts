@@ -266,7 +266,7 @@ describe("what a site tells the 总入口", () => {
     let { data } = await ask(await question("alice@gmail.com"));
     expect(data.events).toHaveLength(1);
     expect(data.events[0]).toMatchObject({ id: event.id, played: true, status: "closed", signedUp: true });
-    // 收起: put away by themselves, it is no longer told; brought back, it is again.
+    // 收起: put away by themselves, it is no longer told.
     const mid = (await env.DB.prepare("SELECT member_id FROM registrations WHERE event_id = ?").bind(event.id).first<{
       member_id: string;
     }>())!.member_id;

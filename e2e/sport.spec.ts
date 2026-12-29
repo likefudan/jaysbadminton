@@ -699,8 +699,8 @@ test("in the app, the group's name opens 我的群 as a sheet on the page; anoth
   await left;
 });
 
-/** 收起 (Ke Li 2026-12-29): on a 刚打完 event's own page, a button puts it away into 历史活动; it can come back. */
-test("a just-played event is put away from its own page, and brought back", async ({ page }) => {
+/** 收起 (Ke Li 2026-12-29): on a 刚打完 event's own page, one button puts it away into 历史活动. */
+test("a just-played event is put away from its own page", async ({ page }) => {
   await member(page);
   let away = false;
   const played = () => ({
@@ -712,29 +712,24 @@ test("a just-played event is put away from its own page, and brought back", asyn
     status: "settled",
     canEdit: false,
     justPlayed: !away,
-    putAway: away,
     likes: { open: true, max: 2, given: 0, received: 0 },
   });
-  await page.route("**/api/m/session/events", (route) =>
-    route.fulfill({ json: { events: away ? [event] : [played(), event], history: [], friendCap: 2 } }),
-  );
   await page.route("**/api/public/events/26-1116", (route) => route.fulfill({ json: played() }));
   await page.route("**/api/m/session/events/7", (route) => route.fulfill({ json: { event: played() } }));
-  const sent: unknown[] = [];
+  let sent = 0;
   await page.route("**/api/m/session/events/7/put-away", (route) => {
-    const body = route.request().postDataJSON();
-    sent.push(body);
-    away = body.on;
+    sent++;
+    away = true;
     return route.fulfill({ json: { ok: true } });
   });
   await page.goto("/e/26-1116");
-  await page.getByRole("button", { name: "收进历史活动" }).click();
-  await expect(page.locator(".put-away")).toContainText("已收起到历史活动");
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/put-away-done.png`, fullPage: true });
-  await page.getByRole("button", { name: "放回最上面" }).click();
-  await expect(page.getByRole("button", { name: "收进历史活动" })).toBeVisible();
+  const button = page.getByRole("button", { name: "收进历史活动" });
+  await expect(button).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/put-away.png`, fullPage: true });
-  expect(sent).toEqual([{ on: true }, { on: false }]);
+  await button.click();
+  await expect(button).toHaveCount(0);
+  await expect(page.locator(".put-away")).toHaveCount(0);
+  expect(sent).toBe(1);
 });
 
 /** 刚打完 (Ke Li 2026-12-17): on top of 活动, with 点个赞 at hand. */

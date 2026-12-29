@@ -76,18 +76,13 @@ export async function putAwayIds(env: Env, memberId: string): Promise<Set<number
   return new Set(results.map((r) => r.event_id));
 }
 
-/** Put a 刚打完 event away, or bring it back to the top (only while it would be there). */
-export async function setPutAway(env: Env, m: MemberRow, e: EventRow, on: boolean): Promise<void> {
+/** Put a 刚打完 event away (only while it would be on top; a second tap changes nothing). */
+export async function putAway(env: Env, m: MemberRow, e: EventRow): Promise<void> {
   const hours = (await likeSettings(env)).hours;
   if (!(m.status === "active" && justPlayed(e, hours) && (await played(env, e.id, m.id))))
     throw badRequest("这场活动已经在历史活动里了");
   await env.DB.batch([
-    on
-      ? env.DB.prepare("INSERT INTO put_away (member_id, event_id) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(
-          m.id,
-          e.id,
-        )
-      : env.DB.prepare("DELETE FROM put_away WHERE member_id = ? AND event_id = ?").bind(m.id, e.id),
+    env.DB.prepare("INSERT INTO put_away (member_id, event_id) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(m.id, e.id),
     // Nothing is kept of a choice that no longer shows: the event's time on top has passed anyway.
     env.DB.prepare(
       "DELETE FROM put_away WHERE member_id = ?1 AND event_id IN (SELECT id FROM events WHERE end_at <= ?2)",

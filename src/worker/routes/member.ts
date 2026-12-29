@@ -76,9 +76,9 @@ import {
   likeOpen,
   likeSettings,
   likeSummary,
+  putAway,
   putAwayIds,
   setLike,
-  setPutAway,
 } from "../likes";
 import { zoneOf } from "../zone";
 import {
@@ -532,7 +532,6 @@ async function myEvents(
         kcalUpdate: canRead(row, selfOn, readDays) && shortcutOutdated(m.calorie_shortcut_v, shortcut.version),
         kcalInstall: canRead(row, selfOn, readDays) ? shortcut.url : "",
         justPlayed: fresh && !mine.putAway.has(e.id),
-        putAway: fresh && mine.putAway.has(e.id),
         likes: await likeSummary(
           env,
           row,
@@ -667,10 +666,10 @@ memberRoutes.post("/:token/events/:id/likes", async (c) => {
   return c.json(await eventLikes(c.env, c.get("member"), e));
 });
 
-/** 收起: put a 刚打完 event away into 历史活动, or bring it back to the top. */
+/** 收起: put a 刚打完 event away into 历史活动. */
 memberRoutes.post("/:token/events/:id/put-away", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
-  await setPutAway(c.env, c.get("member"), e, (await readJson(c.req.raw)).on !== false);
+  await putAway(c.env, c.get("member"), e);
   return c.json({ ok: true });
 });
 

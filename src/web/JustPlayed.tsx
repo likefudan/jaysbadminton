@@ -46,29 +46,20 @@ export function JustPlayedCard(props: { base: string; e: MyEvent; onChange: () =
 
 /**
  * 收起 (Ke Li 2026-12-29), at the foot of the event's own page: a 刚打完 event stays on top for a day (or as
- * long as likes may be given) unless they put it away into 历史活动 here; put away, it can be brought back.
+ * long as likes may be given) unless they put it away into 历史活动 here. One button, no way back (her word).
  */
 export function PutAwayRow(props: { base: string; e: MyEvent; onChange: () => void }) {
   const e = props.e;
   const { busy, error, run } = useAction();
-  if (!e.justPlayed && !e.putAway) return null;
-  const set = async (on: boolean) => {
-    if (await run(() => api(`${props.base}/events/${e.id}/put-away`, { on }))) props.onChange();
+  if (!e.justPlayed) return null;
+  const put = async () => {
+    if (await run(() => api(`${props.base}/events/${e.id}/put-away`, {}))) props.onChange();
   };
   return (
     <div class="kcal-foot put-away">
-      <div class="put-away-row">
-        <span class="kcal-text">{e.putAway ? t("已收起到历史活动") : t("不用再放在最上面了？")}</span>
-        {e.putAway ? (
-          <button type="button" class="link-button" disabled={busy} onClick={() => set(false)}>
-            {t("放回最上面")}
-          </button>
-        ) : (
-          <button type="button" class="button secondary" disabled={busy} onClick={() => set(true)}>
-            {t("收进历史活动")}
-          </button>
-        )}
-      </div>
+      <button type="button" class="button secondary" disabled={busy} onClick={put}>
+        {t("收进历史活动")}
+      </button>
       {error && <p class="error">{error}</p>}
     </div>
   );
