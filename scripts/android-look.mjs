@@ -234,6 +234,11 @@ async function main() {
       const shot = await tab("Page.captureScreenshot", { format: "png" });
       const file = `${OUT}/${name}${path.replace(/\W+/g, "-").replace(/-$/, "") || "-home"}.png`;
       writeFileSync(file, Buffer.from(shot.data, "base64"));
+      // For reading a picture where the artifacts cannot be fetched: the page as a small JPEG in the log.
+      if (process.env.ANDROID_LOOK_PRINT === "1") {
+        const small = await tab("Page.captureScreenshot", { format: "jpeg", quality: 35 });
+        console.log(`    [picture ${file}] ${small.data}`);
+      }
       if (why) {
         fail(step, `「${text}」 cannot be seen: ${why}`);
         const body = await evaluate("document.body.innerText.slice(0, 400)").catch(() => "");
