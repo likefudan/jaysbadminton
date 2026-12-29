@@ -1348,6 +1348,52 @@ test("管理 › 健康 says what the check of all groups found, names the group
   expect(checks).toBe(1);
 });
 
+test("管理 › 系统和浏览器 adds up the kinds of browser, and 设备信息 is a page anyone can copy from", async ({
+  page,
+  context,
+}) => {
+  await serve(page, "super");
+  await page.route("**/api/groups/devices", (r) =>
+    r.fulfill({
+      json: {
+        days: 30,
+        total: 40,
+        kinds: [
+          { os: "iOS", browser: "Safari", version: "18", n: 20 },
+          { os: "Android", browser: "Chrome", version: "124", n: 10 },
+          { os: "iOS", browser: "WebView", version: "17", n: 6 },
+          { os: "Android", browser: "WeChat", version: "116", n: 3 },
+          { os: "other", browser: "other", version: "", n: 1 },
+        ],
+      },
+    }),
+  );
+  await page.goto("/groups/manage/site");
+  await page.getByRole("link", { name: "系统和浏览器" }).click();
+  await expect(page.getByText("最近 30 天打开过网站的浏览器")).toBeVisible();
+  const row = (label: string) => page.locator(".set-list > *", { hasText: label });
+  await expect(row("iOS").first()).toContainText("26 · 65%");
+  await expect(row("iOS 18 · Safari")).toContainText("20 · 50%");
+  await expect(row("Android · Chrome 124")).toContainText("10 · 25%");
+  await expect(row("iOS 17 · App 内")).toContainText("6 · 15%");
+  await expect(row("Android · 微信 116")).toContainText("3 · 8%");
+  await expect(row("未识别")).toHaveCount(2);
+  if (process.env.DEVICE_SHOTS) await page.screenshot({ path: `${process.env.DEVICE_SHOTS}/manage.png` });
+
+  // The page of its own: this browser's words, and a button that copies them.
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/device");
+  await expect(page.getByRole("heading", { name: "设备信息" })).toBeVisible();
+  const info = page.locator("#info");
+  await expect(info).toHaveValue(/^User-Agent: Mozilla.*\nScreen: 390x844 @2/);
+  await page.getByRole("button", { name: "复制" }).click();
+  await expect(page.getByRole("button", { name: "已复制" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await info.inputValue());
+  if (process.env.DEVICE_SHOTS) await page.screenshot({ path: `${process.env.DEVICE_SHOTS}/device.png` });
+  await page.goto("/device?lang=en");
+  await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
+});
+
 test("in the new look Rally opens on 活动 with the next event large, and 我的 holds the account and the groups", async ({
   page,
 }) => {

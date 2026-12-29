@@ -5,6 +5,8 @@
 // /j/<code>: the join address an invitation's QR code holds; /e/<token>: an event's share link
 // (src/shared/invite.ts).
 const pages = ["/g/*", "/groups*", "/j", "/j/*", "/e/*", "/privacy*", "/terms*", "/owner-terms*"];
+// 设备信息: a page that needs none of the app's code (src/web/public/device.html and device.js).
+pages.push("/device*");
 // A route with no * matches only when nothing follows it, a query included: the pages ask for
 // /manifest.webmanifest?lang=…, which went on to the 总入口, was answered 401, and Android's Chrome could no
 // longer install the app (2026-12-28). So an address that may be asked with a query ends in *.

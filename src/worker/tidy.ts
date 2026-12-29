@@ -1,3 +1,4 @@
+import { DEVICE_DAYS } from "./devices";
 import type { Env } from "./env";
 
 /*
@@ -56,5 +57,7 @@ export async function tidyDirectory(db: D1Database, at = new Date()): Promise<vo
     // Share links of events a month over, and how often each link was opened yesterday.
     db.prepare("DELETE FROM event_shares WHERE ends_at < ?").bind(before(at, 30)),
     db.prepare("DELETE FROM event_share_views WHERE hour < ?").bind(before(at, 1).slice(0, 13)),
+    // How many browsers of each kind opened the website on a day.
+    db.prepare("DELETE FROM device_counts WHERE day < ?").bind(before(at, DEVICE_DAYS).slice(0, 10)),
   ]);
 }

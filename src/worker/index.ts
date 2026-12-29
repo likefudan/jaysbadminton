@@ -1,4 +1,5 @@
 import { hubRoutes } from "./hub";
+import { countDevice } from "./devices";
 import { appleAppSiteAssociation, assetLinks } from "../shared/apps";
 import { developerRoutes } from "./developer";
 import { type Context, Hono } from "hono";
@@ -345,7 +346,7 @@ export default {
       }
       if (groupsOnly(site, new URL(request.url).pathname))
         return Response.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
-      return app.fetch(request, site, ctx);
+      return countDevice(request, await app.fetch(request, site, ctx), env, ctx);
     }
     // Only for those inside the group; to anyone else the address is one of no group (gate.ts). Asked
     // again without its body, which the group's code may have read: an address of no group reads none.
@@ -356,7 +357,7 @@ export default {
     );
     if (request.method !== "GET" && request.method !== "HEAD" && res.ok)
       ctx.waitUntil(noteGroup(env, group.env).catch((err) => console.error("noting a group's members failed:", err)));
-    return res;
+    return countDevice(request, res, env, ctx);
   },
   async scheduled(_controller, siteEnv, _ctx) {
     const env = withStore(siteEnv);

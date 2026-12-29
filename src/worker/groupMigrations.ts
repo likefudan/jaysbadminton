@@ -29,6 +29,7 @@ import d0027 from "../../migrations-directory/0027_address_checks.sql";
 import d0028 from "../../migrations-directory/0028_group_tag.sql";
 import d0029 from "../../migrations-directory/0029_forget_own_group_color.sql";
 import d0030 from "../../migrations-directory/0030_account_avatar.sql";
+import d0031 from "../../migrations-directory/0031_device_counts.sql";
 import m0001 from "../../migrations/0001_initial.sql";
 import m0002 from "../../migrations/0002_admin_auth.sql";
 import m0003 from "../../migrations/0003_inbound_reason.sql";
@@ -196,4 +197,5 @@ export const DIRECTORY_MIGRATIONS: Migration[] = [
   ["0028_group_tag.sql", d0028],
   ["0029_forget_own_group_color.sql", d0029],
   ["0030_account_avatar.sql", d0030],
+  ["0031_device_counts.sql", d0031],
 ];
