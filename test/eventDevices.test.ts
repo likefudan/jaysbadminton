@@ -41,7 +41,7 @@ describe("an event's systems", () => {
     await seen(ANDROID, "shown");
     await seen(MAC, "opened");
     // Nothing else may be said, of no other event, and a crawler is nobody.
-    expect((await seen(IPHONE, "signed")).status).toBe(400);
+    expect((await seen(IPHONE, "signed")).status).toBe(404);
     expect((await post("/api/public/events/NO-SUCH/seen", IPHONE, { stage: "opened" })).status).toBe(404);
     await seen("Mozilla/5.0 (compatible; bingbot/2.0)", "opened");
 

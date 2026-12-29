@@ -142,8 +142,7 @@ publicRoutes.get("/events/:code", async (c) => {
 // a number per kind of system, once per browser (src/web/seen.ts). Sign-ups are counted where they are made.
 publicRoutes.post("/events/:code/seen", async (c) => {
   const { stage } = await readJson(c.req.raw);
-  if (stage !== "opened" && stage !== "shown") throw new HttpError(400, "bad_request", "请求无效");
-  if (await outside(c)) throw noEvent();
+  if ((stage !== "opened" && stage !== "shown") || (await outside(c))) throw noEvent();
   const id = await c.env.DB.prepare("SELECT id FROM events WHERE code = ? ORDER BY start_at DESC LIMIT 1")
     .bind(c.req.param("code").toUpperCase())
     .first<number>("id");
