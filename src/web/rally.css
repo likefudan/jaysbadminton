@@ -962,6 +962,18 @@ html.sport .rs-row:active {
   background: none;
   box-shadow: none;
 }
+/* Inside a card the lines between rows end where the card's words end, as its other lines do. */
+.rs-own .sp-rows > .rs-row + .rs-row::before,
+.rs-own .sp-rows > .rs-all::before {
+  right: 14px;
+}
+/* The arrow at a row's end (common.tsx Chevron): the same one on every row. */
+.rs-chev {
+  display: inline-flex;
+  flex: none;
+  color: var(--text);
+  font-size: 0;
+}
 /* 群组 (12/26): the coming events as large cards to swipe through. The next card's edge shows at the
    side and dots under them count the cards; with a mouse ‹ › float over the sides (Carousel.tsx). */
 .car {
@@ -1221,8 +1233,12 @@ div.rs-row {
   cursor: pointer;
 }
 /* 删除账号: the last card of 我的, apart from the account's other buttons. */
-.rm-delete {
-  margin-top: 28px;
+/* 账号: the last line is a link, whose own room stood as a blank under it. */
+.rm-account .link-button {
+  margin: 4px 0 -10px;
+}
+.rm-account .ways-entry {
+  margin-bottom: 14px;
 }
 .rm-delete .menu-row strong {
   color: var(--danger);
@@ -1298,6 +1314,9 @@ div.rs-row {
 }
 .ph-entry .sp-rows {
   margin: 0;
+}
+.ph-entry .rs-row {
+  padding-inline: 18px;
 }
 button.ph-card {
   width: 100%;
