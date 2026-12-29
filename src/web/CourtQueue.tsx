@@ -1,7 +1,7 @@
+import { shareSite } from "./site";
 import { clock } from "./courtQueue/common";
 import { CourtSheet } from "./courtQueue/CourtSheet";
 import { AccountsSheet } from "./courtQueue/accounts";
-import { SITE } from "./base";
 import { useEffect, useState } from "preact/hooks";
 import {
   courtPhase,
@@ -80,7 +80,7 @@ export function CourtQueue(props: { base: string; e: MyEvent; onChange: () => vo
   useEffect(() => {
     if (!live) return;
     if (lines.length === 0) return void setCourtLive(null);
-    const state = { title: props.e.title || props.e.location, url: `${SITE}/e/${props.e.code}`, lines };
+    const state = { title: props.e.title || props.e.location, url: `${shareSite()}/e/${props.e.code}`, lines };
     void setCourtLive(state).then((ok) => setLiveFailed(!ok));
   }, [live, linesKey]);
   function toggleLive() {

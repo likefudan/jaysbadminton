@@ -755,6 +755,21 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "To give one group more or less, or turn its AI off, set it on that group's page.",
   },
   "AI 上限": { tw: "AI 上限", en: "AI limit" },
+  "老网址 {host} 显示": { tw: "舊網址 {host} 顯示", en: "The old address {host} shows" },
+  "Rally 和所有的群": { tw: "Rally 和所有的群", en: "Rally and every group" },
+  "只有我看到 Rally，其他人照旧": {
+    tw: "只有我看到 Rally，其他人照舊",
+    en: "Rally for me only, the group for everyone else",
+  },
+  "只有这个群，和以前一样": { tw: "只有這個群，和以前一樣", en: "Only this group, as before" },
+  "改了以后半分钟内生效，不用发布。": {
+    tw: "改了以後半分鐘內生效，不用發佈。",
+    en: "Takes effect within half a minute, with no release.",
+  },
+  "{who} 改了「{name}」老网址显示什么": {
+    tw: "{who} 改了「{name}」舊網址顯示什麼",
+    en: "{who} changed what the old address of “{name}” shows",
+  },
   跟全站一样: { tw: "跟全站一樣", en: "As the site" },
   单独设: { tw: "單獨設", en: "Its own" },
   "关掉 AI": { tw: "關掉 AI", en: "AI off" },

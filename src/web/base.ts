@@ -14,6 +14,14 @@ const at = (globalThis as { location?: { origin: string; pathname: string } }).l
 
 export const BASE = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(at?.pathname ?? "")?.[0] ?? "";
 
+/**
+ * The whole website at the address a group had as a website of its own (src/worker/oldAddress.ts; the
+ * Worker says so on <html>). The service worker that was there for the group, at "/", goes on looking
+ * after all of it: it holds the push subscriptions people turned on there.
+ */
+export const WHOLE =
+  (globalThis as { document?: Document }).document?.documentElement.hasAttribute("data-whole-site") ?? false;
+
 /** 我的群, 建群 and the rest of /groups: the website's own pages, beside the groups. */
 export const GROUPS_PAGES = /^\/groups([/?#]|$)/;
 
@@ -22,11 +30,16 @@ export const GROUPS_PAGES = /^\/groups([/?#]|$)/;
  * groups' (one for all of them, as a browser has one address for pushes). Null on 我的群 and the
  * other pages beside which the 总入口's own pages are.
  */
-export const SW_SCOPE = BASE
-  ? "/g/"
-  : /^\/(groups|privacy|terms|owner-terms)(\/|$)/.test(at?.pathname ?? "")
-    ? null
-    : "/";
+export const SW_SCOPE = WHOLE
+  ? "/"
+  : BASE
+    ? "/g/"
+    : /^\/(groups|privacy|terms|owner-terms)(\/|$)/.test(at?.pathname ?? "")
+      ? null
+      : "/";
+
+/** The one that holds this browser's push subscription for all groups of the website (Push.tsx). */
+export const SITE_SW_SCOPE = WHOLE ? "/" : "/g/";
 
 /** This group's address, to show or share: "https://…" with no slash at the end. */
 export const SITE = `${at?.origin ?? ""}${BASE}`;

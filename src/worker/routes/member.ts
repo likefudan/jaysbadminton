@@ -59,7 +59,7 @@ import {
   sendSoon,
   subscribe,
   unsubscribe,
-  vapidKeys,
+  pageKeys,
 } from "../push";
 import { googleMember, requireSameOrigin } from "../googleAuth";
 import { readCourtPhoto } from "../courtPhoto";
@@ -783,7 +783,7 @@ memberRoutes.post("/:token/calories/board", async (c) => {
 // 推送通知: the browser asks for the site's public key, then hands over its subscription.
 // (A phone app hands over `{ fcmToken }` instead, where `app` says the site can push to apps.)
 memberRoutes.get("/:token/push", async (c) =>
-  c.json({ publicKey: (await vapidKeys(c.env)).publicKey, app: fcmConfigured(c.env) }),
+  c.json({ publicKey: (await pageKeys(c.env)).publicKey, app: fcmConfigured(c.env) }),
 );
 
 memberRoutes.post("/:token/push/subscribe", async (c) => {

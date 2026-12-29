@@ -44,6 +44,7 @@ import { KEPT_DAYS } from "../../shared/groupEnd";
 import { deleteGroup, endOf, readyToDelete, tellDeleted } from "../groupEnd";
 import { candidates, changeOwner } from "../ownerChange";
 import { besideHub, groupEnv } from "../groupEnv";
+import { oldAddressMode, setOldAddressMode } from "../oldAddress";
 import { accountMember, hubGroupsWhole } from "../hub";
 import {
   drainPushes,
@@ -53,7 +54,7 @@ import {
   pushWelcome,
   subscribe,
   unsubscribe,
-  vapidKeys,
+  pageKeys,
 } from "../push";
 import {
   appleSignInEnabled,
@@ -370,9 +371,14 @@ const invitation = (group: { role: string }, invite: { code: string; endsOn: str
   days,
   manages: group.role === "owner" || group.role === "admin",
 });
+/**
+ * Where the whole website is shown at a group's old address (oldAddress.ts): the link to pass on names the
+ * website's own address all the same (Ke Li 2026-12-27: 「分享出来的网址要是新的 badminton那个」).
+ */
+const linksAt = (env: Env) => (env.AT ? { at: new URL(env.SITE_ORIGIN).origin } : {});
 groupRoutes.get("/invite", async (c) => {
   const { db, group, days } = await inviting(c, c.req.query("group"));
-  return c.json(invitation(group, await inviteOf(db, group, days), days));
+  return c.json({ ...invitation(group, await inviteOf(db, group, days), days), ...linksAt(c.env) });
 });
 groupRoutes.post("/invite/:what{new|revoke}", async (c) => {
   const { db, group, days, account } = await inviting(c, (await readJson(c.req.raw)).group);
@@ -382,7 +388,7 @@ groupRoutes.post("/invite/:what{new|revoke}", async (c) => {
   if (all) await revokeInvites(db, group.id);
   const invite = await inviteOf(db, group, days, true);
   console.log(`invite codes of ${group.slug}: ${all ? "all ended" : "a new one"} by account ${account.id}`);
-  return c.json(invitation(group, invite, days));
+  return c.json({ ...invitation(group, invite, days), ...linksAt(c.env) });
 });
 
 /** The group an invite code leads to, as its join page shows it; one's own place in it, if any. */
@@ -513,7 +519,7 @@ groupRoutes.post("/push", async (c) => {
         .first());
     groups.push({ slug: g.slug, name: g.name, memberId: m.id, on });
   }
-  return c.json({ publicKey: (await vapidKeys(c.env)).publicKey, groups });
+  return c.json({ publicKey: (await pageKeys(c.env)).publicKey, groups });
 });
 
 /**
@@ -936,6 +942,19 @@ groupRoutes.post("/all/:slug/ai-cap", async (c) => {
   return c.json({ ok: true });
 });
 
+/** What the address a group had before shows: the whole website with Rally, that to the 超级管理员 alone, or the group as it was. */
+groupRoutes.post("/all/:slug/old-address", async (c) => {
+  const { db, account } = await confirmed(c, await boss(c));
+  const g = await groupNamed(db, c.req.param("slug"));
+  if (!g.old_host) throw badRequest("这个群没有老网址");
+  const { mode } = await readJson(c.req.raw);
+  const before = await oldAddressMode(c.env, g.old_host);
+  if (mode === before) return c.json({ ok: true });
+  await setOldAddressMode(c.env, g.old_host, mode);
+  await log(db, account.email, "old_address", g.name, `${g.old_host}: ${before} → ${String(mode)}`);
+  return c.json({ ok: true });
+});
+
 groupRoutes.get("/all", async (c) => {
   const { db, role } = await reviewer(c);
   const [list, prices] = await Promise.all([allGroups(db), pricesOf(db)]);
@@ -975,6 +994,9 @@ groupRoutes.get("/all/:slug", async (c) => {
     ...(runsSite(role) && { rising: (await risingGroups(db)).some((r) => r.slug === g.slug) }),
     // Its AI limit: its own (0 = off) or null as every group's, which is `siteCap`.
     timeZone: g.time_zone ?? DEFAULT_TZ,
+    // The address it had as a website of its own, and what is shown there (oldAddress.ts).
+    ...(role === "super" &&
+      g.old_host && { oldAddress: { host: g.old_host, mode: await oldAddressMode(c.env, g.old_host) } }),
     aiCap: g.ai_cap,
     siteCap: siteAiCap(await allSiteSettings(db)),
     application: f.application && { id: f.application, at: f.decided_at, by: f.decided_by },

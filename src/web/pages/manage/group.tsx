@@ -50,6 +50,8 @@ export interface GroupDetail {
   /** Its own AI limit a day (0: off), or null as every group's, which is `siteCap`. */
   aiCap: number | null;
   siteCap: number;
+  /** The address it had as a website of its own, and what is shown there (only for the 超级管理员). */
+  oldAddress?: { host: string; mode: "on" | "me" | "off" };
 }
 export const groupApi = (slug: string) => `/api/groups/all/${encodeURIComponent(slug)}`;
 
@@ -175,6 +177,25 @@ export function OneGroup({ home, reload, slug }: At & { slug: string }) {
                     <Row bad label={t("永久删除这个群")} href={`${ROOT}/delete/${g.slug}`} />
                   )}
                 </div>
+                {g.oldAddress && (
+                  <div class="card">
+                    <label class="field">
+                      <span>{t("老网址 {host} 显示", { host: g.oldAddress.host })}</span>
+                      <select
+                        value={g.oldAddress.mode}
+                        disabled={busy}
+                        onChange={(e) =>
+                          void act(`${groupApi(slug)}/old-address`, { mode: (e.target as HTMLSelectElement).value })
+                        }
+                      >
+                        <option value="on">{t("Rally 和所有的群")}</option>
+                        <option value="me">{t("只有我看到 Rally，其他人照旧")}</option>
+                        <option value="off">{t("只有这个群，和以前一样")}</option>
+                      </select>
+                    </label>
+                    <p class="muted small">{t("改了以后半分钟内生效，不用发布。")}</p>
+                  </div>
+                )}
               </>
             )}
             <p class="rl-lock">

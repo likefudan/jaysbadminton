@@ -77,3 +77,21 @@ test("a member's 活动 ends with the invitation: today's code and its QR code",
   await expect(sheet.getByRole("button", { name: "复制邀请" })).toBeVisible();
   await page.screenshot({ path: "/tmp/shots/invite-sheet.png" });
 });
+
+// The whole website at such an address (src/worker/oldAddress.ts; its server part is test/oldAddress.test.ts).
+// The Worker marks its pages and leads "/" to Rally itself; a page the service worker kept goes there too.
+test("where the whole website is shown, a kept first page goes on to Rally", async ({ page }) => {
+  await page.route(/\/api\//, (r) => r.fulfill({ status: 401, json: { error: { code: "x", message: "x" } } }));
+  await page.route("**/api/public/site", (r) => r.fulfill({ json: { title: "Rally约球", rally: true, groups: true } }));
+  await page.route("**/api/auth/session", (r) => r.fulfill({ json: { enabled: true, signedIn: false } }));
+  for (const path of ["/", "/groups"])
+    await page.route(
+      (url) => url.pathname === path,
+      async (r) => {
+        const res = await r.fetch();
+        await r.fulfill({ response: res, body: (await res.text()).replace("<html", "<html data-whole-site") });
+      },
+    );
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/groups$/);
+});
