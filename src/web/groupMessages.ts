@@ -823,6 +823,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "{n} 个群的合计": { tw: "{n} 個群的合計", en: "Total of your {n} groups" },
   "待付 {amount}": { tw: "待付 {amount}", en: "{amount} to pay" },
   我的群: { tw: "我的群", en: "My groups" },
+  // 今天, a tab of its own (pages/rally/today.tsx).
+  正在进行: { tw: "正在進行", en: "On now" },
+  今天没有活动: { tw: "今天沒有活動", en: "Nothing on today" },
   // 历史活动 of every group (pages/rally/past.tsx).
   等你处理: { tw: "等你處理", en: "Waiting for you" },
   "{n} 场活动": { tw: "{n} 場活動", en: "{n} events" },

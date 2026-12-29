@@ -27,6 +27,7 @@ const SITE_TAG_KEY = ownKey("site-tag");
 const MY_THEME_KEY = "my-theme";
 const MY_MODE_KEY = "my-mode";
 const MY_GLASS_KEY = "my-glass";
+const MY_TODAY_KEY = "my-today";
 const ADDRESS_KEY = ownKey("site-address");
 const DEFAULT = "Jay's 羽毛球";
 
@@ -355,6 +356,8 @@ export interface Appearance {
   mode: Mode;
   /** 导航栏透明度 as this visitor picked it under 我的 › 外观; null is the default. */
   glass: Glass | null;
+  /** 显示今天 (Ke Li 2026-12-29, a trial each person turns on): 今天 as a tab of its own, 管理 as a round button. */
+  today: boolean;
 }
 
 /** One's own pick as stored, here or with the account: a look of today, an older one as its nearest, else none. */
@@ -366,6 +369,7 @@ let look: Appearance = {
   mine: ownTheme(read(MY_THEME_KEY, "")),
   mode: (["light", "dark"].includes(read(MY_MODE_KEY, "")) ? read(MY_MODE_KEY, "") : "auto") as Mode,
   glass: read(MY_GLASS_KEY, "") ? normalizeGlass(read(MY_GLASS_KEY, "")) : null,
+  today: read(MY_TODAY_KEY, "") === "1",
 };
 // What holds for whoever never picked: the app's default, or the Owner's on a website that is one group alone.
 let siteGlass: Glass = DEFAULT_GLASS;
@@ -397,6 +401,7 @@ function update(next: Partial<Appearance>) {
   write(MY_THEME_KEY, look.mine ?? "");
   write(MY_MODE_KEY, look.mode === "auto" ? "" : look.mode);
   write(MY_GLASS_KEY, look.glass ? String(look.glass) : "");
+  write(MY_TODAY_KEY, look.today ? "1" : "");
   apply();
 }
 
@@ -410,7 +415,7 @@ async function sendLook(at: number) {
     await fetch("/api/groups/look", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: look.mine, mode: look.mode, glass: look.glass, at }),
+      body: JSON.stringify({ theme: look.mine, mode: look.mode, glass: look.glass, today: look.today, at }),
     });
   } catch {
     /* offline: sent with the next page */
@@ -429,7 +434,7 @@ export async function syncLook() {
     const res = await fetch("/api/groups/look");
     if (!res.ok) return;
     const { look: theirs } = (await res.json()) as {
-      look: { theme: unknown; mode: unknown; glass?: unknown; at: number } | null;
+      look: { theme: unknown; mode: unknown; glass?: unknown; today?: unknown; at: number } | null;
     };
     const mine = lookAt();
     if (theirs && theirs.at > mine) {
@@ -437,11 +442,12 @@ export async function syncLook() {
         mine: ownTheme(theirs.theme),
         mode: theirs.mode === "light" || theirs.mode === "dark" ? theirs.mode : "auto",
         glass: theirs.glass ? normalizeGlass(theirs.glass) : null,
+        today: theirs.today === true,
       });
       write(LOOK_AT_KEY, String(theirs.at));
     } else if (mine && (!theirs || mine > theirs.at)) await sendLook(mine);
     // Picked here before picks went with the account: the account's first, older than any later one.
-    else if (!theirs && (look.mine || look.mode !== "auto" || look.glass)) await sendLook(1);
+    else if (!theirs && (look.mine || look.mode !== "auto" || look.glass || look.today)) await sendLook(1);
   } catch {
     /* offline, or not the website of all groups */
   }
@@ -471,6 +477,16 @@ setSiteGlass(read(SITE_GLASS_KEY, ""));
 export function setMyGlass(glass: Glass) {
   pick({ glass });
 }
+
+/**
+ * 显示今天, for Rally and every group: off unless they turn it on under 我的 › 外观 (Ke Li 2026-12-29:
+ * 「默认是不开的，我可以手动开，然后试用一段时间」). With it the bar is 今天 · 活动 · 排行榜 · 我的 and 管理 is a
+ * round button beside it; without it everything is as it was.
+ */
+export function setMyToday(today: boolean) {
+  pick({ today });
+}
+export const showsToday = (): boolean => look.today;
 
 /** The Owner's default, from the server or from a change in settings. */
 export function setSiteTheme(theme: string) {

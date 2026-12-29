@@ -326,6 +326,39 @@ html[data-mode="dark"]:is([data-accent="night"], :not([data-accent])) :is(.app-t
     width: 66px;
   }
 }
+/* 显示今天 (Ke Li 2026-12-29, 方案 B): the capsule is the same four tabs for everyone, and 管理 is a round
+   button of its own at its right, of the same glass. The two are centred together. */
+.app-tabs.sp-tabs {
+  --tab-w: 74px;
+  --round: calc(var(--app-tabs-h) + 10px);
+}
+@media (max-width: 400px) {
+  .app-tabs.sp-tabs {
+    --tab-w: 66px;
+  }
+}
+@media (max-width: 999.98px) {
+  .app-tabs.sp-tabs.with-round {
+    margin-left: calc((var(--round) + 8px) / -2);
+  }
+  .app-tabs.sp-tabs a.tab-rail {
+    display: none;
+  }
+  .app-tabs.sp-tabs.sp-round {
+    left: calc(50% + 2 * var(--tab-w) + 5px + 4px);
+    width: var(--round);
+    justify-content: center;
+  }
+  .app-tabs.sp-tabs.sp-round a {
+    width: var(--app-tabs-h);
+    border-radius: 50%;
+  }
+}
+@media (min-width: 1000px) {
+  .app-tabs.sp-tabs.sp-round {
+    display: none;
+  }
+}
 
 /* The WeChat strip (WeChat.tsx) between the top row and the page: clear of the first card. */
 .sp .wechat-banner {

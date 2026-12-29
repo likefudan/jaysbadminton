@@ -581,7 +581,7 @@ function WhoFace(props: { r: MyRosterEntry }) {
  * 名单 did (her pick 2026-12-27): folded by default with a few small faces beside the count, six a
  * row once opened, remembered for each event. 各时段人数 stands below either way.
  */
-function SportFaces(props: {
+export function SportFaces(props: {
   eventId: string;
   roster: NonNullable<MyEvent["roster"]>;
   /** An upcoming event: its fold is remembered. A past one stays folded. */

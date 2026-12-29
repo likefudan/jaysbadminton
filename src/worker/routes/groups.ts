@@ -583,7 +583,7 @@ groupRoutes.post("/avatar/mode", async (c) => {
  * last on any phone or computer, with when. The page keeps its own copy and the newer of the two holds
  * (site.ts), so a pick made offline is not lost to an older one from here.
  */
-type Look = { theme: ThemeId | null; mode: "auto" | "light" | "dark"; glass?: Glass; at: number };
+type Look = { theme: ThemeId | null; mode: "auto" | "light" | "dark"; glass?: Glass; today?: true; at: number };
 const lookOf = async (db: D1Database, accountId: string): Promise<Look | null> => {
   const row = await db
     .prepare("SELECT look FROM accounts WHERE id = ?")
@@ -608,7 +608,8 @@ groupRoutes.post("/look", async (c) => {
   if (kept && kept.at > at) return c.json({ look: kept });
   // 导航栏透明度 is part of one's look (Ke Li 2026-12-28); none picked is the default.
   const glass = GLASSES.includes(body.glass as Glass) ? (body.glass as Glass) : undefined;
-  const look: Look = { theme, mode, ...(glass && { glass }), at };
+  // 显示今天 (Ke Li 2026-12-29) goes with the look too: on one phone, on the next.
+  const look: Look = { theme, mode, ...(glass && { glass }), ...(body.today === true && { today: true as const }), at };
   await db.prepare("UPDATE accounts SET look = ? WHERE id = ?").bind(JSON.stringify(look), account.id).run();
   return c.json({ look });
 });

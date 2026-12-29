@@ -23,7 +23,8 @@ import { ApplicationFields } from "../ApplicationFields";
 import { dropInvite, keepInvite, keptInvite } from "../invite";
 import type { ComponentChildren } from "preact";
 import { AppAccountSignIn } from "../AppShell";
-import { useRally } from "../site";
+import { useAppearance, useRally } from "../site";
+import { sportUi } from "../sport";
 import { signInError } from "./Account";
 import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 import { RallyHome } from "./RallyHome";
@@ -77,7 +78,7 @@ interface Home {
   applyAfter?: string | null;
   waiting: number;
 }
-const tabsOf = (me: Home, on: "events" | "boards" | "me"): TabsAt => ({
+const tabsOf = (me: Home, on: "today" | "events" | "boards" | "me"): TabsAt => ({
   on,
   waiting: me.role || me.manages ? me.waiting : null,
 });
@@ -107,6 +108,7 @@ const ENTERED = "rally-entered";
 
 export function Groups(props: { page?: string }) {
   const [home, reload] = useApi<Home>("/api/groups");
+  const { today } = useAppearance();
   const { route } = useLocation();
   // Where the emails and people's bookmarks from before 管理 lead.
   const moved = MOVED[props.page ?? ""];
@@ -216,7 +218,9 @@ export function Groups(props: { page?: string }) {
   }
   if (props.page === "spend") return <AllSpend me={me} tabs={tabsOf(me, "me")} />;
   // Rally's own tabs (RallyHome.tsx): 活动, 排行榜 and 我的. /groups itself is 活动, the first of them.
-  const tab = props.page === "boards" || props.page === "me" ? props.page : "events";
+  // With 显示今天 on (Ke Li 2026-12-29) 今天 is the first of them, and /groups itself; off, its address is 活动.
+  const first = today && sportUi() ? "today" : "events";
+  const tab = props.page === "boards" || props.page === "me" || props.page === "events" ? props.page : first;
   return <RallyHome page={tab} me={me} tabs={tabsOf(me, tab)} />;
 }
 

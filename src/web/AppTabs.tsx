@@ -2,13 +2,14 @@ import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { standalone } from "./Install";
 import { BASE } from "./base";
-import { useRally } from "./site";
+import { showsToday, useRally } from "./site";
 import { useEffect } from "preact/hooks";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { currentLang, isAdminPath, t, tk } from "./i18n";
 import { capApp, openAppGroups } from "./native";
 
-export type Tab = "events" | "boards" | "me" | "manage";
+/** 今天 is Rally's alone, and only for who turned 显示今天 on (site.ts showsToday). */
+export type Tab = "today" | "events" | "boards" | "me" | "manage";
 
 /**
  * Beside the 总入口 a group's pages have Rally's bar, not one of their own (Ke Li 2026-12-26: one bar,
@@ -17,7 +18,13 @@ export type Tab = "events" | "boards" | "me" | "manage";
  * reached from those, and the name at the top left leads back.
  */
 export const besideRally = (rally: boolean) => rally && !!BASE;
-const RALLY_PAGE: Record<Tab, string> = { events: "/events", boards: "/boards", me: "/me", manage: "/manage" };
+const RALLY_PAGE: Record<Tab, string> = {
+  today: "/today",
+  events: "/events",
+  boards: "/boards",
+  me: "/me",
+  manage: "/manage",
+};
 export const rallyHref = (tab: Tab) => `${location.origin}/groups${RALLY_PAGE[tab]}`;
 export function toRally(e: Event, tab: Tab) {
   if (!capApp()) return;
@@ -42,6 +49,7 @@ function rallyManages(): boolean {
 }
 /** Rally's tabs for whoever is signed in, as a group's page knows them: 管理 for who runs this group or another. */
 export const rallyTabs = (role: string | undefined): Tab[] => [
+  ...(showsToday() ? (["today"] as const) : []),
   "events",
   "boards",
   "me",
@@ -79,12 +87,14 @@ export function tabOf(path: string): Tab | null {
 }
 
 const HREF: Record<Tab, string> = {
+  today: "/me",
   events: "/me",
   boards: "/me/boards",
   me: "/me/profile",
   manage: "/admin/google",
 };
 const LABEL: Record<Tab, string> = {
+  today: tk("今天"),
   events: tk("活动"),
   boards: tk("排行榜"),
   me: tk("我的"),
@@ -132,6 +142,8 @@ export interface TabItem {
   on: boolean;
   /** A red count on the tab (Rally's 管理). */
   count?: number;
+  /** Done at a tap, whatever else follows (a buzz in the app). */
+  tap?: () => void;
   /** A tab that leaves this web app (a group's 群组): a page load, which the app may take over. */
   away?: (e: Event) => void;
 }
@@ -179,6 +191,14 @@ function TabIcon(props: { children: ComponentChildren }) {
 }
 
 export const ICONS: Record<Tab, ComponentChildren> = {
+  // A page of a day calendar: today, where 活动 is the month's sheet.
+  today: (
+    <>
+      <rect x="4" y="4.5" width="16" height="16" rx="3.5" />
+      <path d="M8.5 2.8v3.4M15.5 2.8v3.4" />
+      <circle cx="12" cy="13.5" r="2.6" fill="currentColor" stroke="none" />
+    </>
+  ),
   events: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="3" />

@@ -378,6 +378,16 @@ test("beside the 总入口 a group's pages have Rally's bar, and the group's nam
   await page.reload();
   await expect(capsule).toHaveText(["活动", "排行榜", "我的", "管理"]);
   await expect(capsule.nth(3)).toHaveAttribute("href", at("/groups/manage"));
+  // With 显示今天 on (Ke Li 2026-12-29) the bar here is Rally's too: 今天 first, 管理 a round button beside it.
+  await page.evaluate(() => localStorage.setItem("my-today", "1"));
+  await page.reload();
+  const four = page.locator("nav.app-tabs.sp-tabs:not(.sp-round) a:visible");
+  await expect(four).toHaveText(["今天", "活动", "排行榜", "我的"]);
+  await expect(four.nth(0)).toHaveAttribute("href", at("/groups/today"));
+  await expect(page.locator("nav.sp-round").getByRole("link", { name: "管理" })).toHaveAttribute(
+    "href",
+    at("/groups/manage"),
+  );
 });
 
 /**

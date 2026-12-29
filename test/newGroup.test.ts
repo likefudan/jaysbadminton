@@ -293,6 +293,10 @@ describe("making a group", () => {
     const glass = (await lily("/api/groups/look", { theme: null, mode: "auto", glass: 3 })).data.look;
     expect(glass).toMatchObject({ glass: 3 });
     expect((await lily("/api/groups/look", { theme: null, mode: "auto", glass: 9 })).data.look.glass).toBeUndefined();
+    // 显示今天 too (Ke Li 2026-12-29): kept only when it is on, and only as true.
+    expect((await lily("/api/groups/look", { theme: null, mode: "auto", today: true })).data.look.today).toBe(true);
+    expect((await lily("/api/groups/look", { theme: null, mode: "auto", today: "1" })).data.look.today).toBeUndefined();
+    expect((await lily("/api/groups/look", { theme: null, mode: "auto" })).data.look.today).toBeUndefined();
     // Each account its own.
     expect((await kevin("/api/groups/look")).data).toEqual({ look: null });
   });

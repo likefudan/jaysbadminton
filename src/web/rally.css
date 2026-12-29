@@ -1414,3 +1414,100 @@ button.ph-card {
 .ph-sheet .sp-sheet-title {
   padding-right: 40px;
 }
+
+/* ---- 今天, a tab of its own for who turned 显示今天 on (pages/rally/today.tsx, Ke Li 2026-12-29) ---- */
+/* Today's events, large, one under the other: all of the day at a glance, nothing to swipe. */
+.td-stack {
+  display: grid;
+  gap: 12px;
+}
+.td-one {
+  display: grid;
+  gap: 8px;
+}
+.td-stack .rs-hero {
+  width: auto;
+  margin: 0;
+}
+/* Under way: the chip stands out as the one thing on the card that is new. */
+.sp-chip.td-running {
+  background: #ffffff;
+  color: #17171a;
+}
+.sp-chip.td-running::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2fa35a;
+}
+/* What the event's own page shows of it, under its card. */
+.sp .card.td-live {
+  margin: 0;
+}
+.td-live .ev-main > :first-child {
+  margin-top: 0;
+}
+.td-live .ev-main:empty {
+  display: none;
+}
+/* A day with nothing on: the seven days from today, round, the ones with an event marked. */
+.td-week {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 2px 10px;
+  padding: 0;
+  list-style: none;
+}
+.td-week li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 40px;
+}
+.td-week small {
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+.td-week b {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  font-size: var(--fs-body);
+}
+/* Today is ringed, a day one plays on is filled, a day with something to sign up for has a dot under it. */
+.td-week li.on b {
+  box-shadow: 0 0 0 2px var(--text);
+}
+.td-week li.mine b {
+  background: var(--sp-colour);
+  color: #ffffff;
+  box-shadow: none;
+}
+.td-week li::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.td-week li.has::after {
+  background: var(--muted);
+}
+.td-none {
+  margin: 0 0 4px;
+  color: var(--muted);
+  text-align: center;
+}
+.td-sec {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.td-sec a {
+  color: var(--text);
+}
