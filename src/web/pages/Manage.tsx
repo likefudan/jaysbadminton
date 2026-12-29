@@ -116,12 +116,7 @@ function MineHome() {
         <>
           <Head title="Rally" />
           <div class="card set-list bare">
-            <Row
-              label={t("全站管理")}
-              sub={t("建群申请、所有的群、全站设置")}
-              end={me.waiting > 0 && <Tag tone="red">{me.waiting}</Tag>}
-              href={SITE}
-            />
+            <Row label={t("全站管理")} end={me.waiting > 0 && <Tag tone="red">{me.waiting}</Tag>} href={SITE} />
           </div>
         </>
       )}

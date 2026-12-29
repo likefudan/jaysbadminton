@@ -166,7 +166,6 @@ function Login(props: { base: string; onDone: () => void }) {
           <button type="submit" class="button block" disabled={busy}>
             {busy ? t("登录中…") : t("登录")}
           </button>
-          <p class="muted small">{t("登录后这台设备 30 天内不用再输密码。")}</p>
         </form>
       </Card>
     </Page>

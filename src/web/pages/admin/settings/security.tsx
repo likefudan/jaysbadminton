@@ -194,7 +194,6 @@ export function AdminLinkCard(props: { base: string; onRotated: (path: string) =
         </>
       ) : (
         <>
-          <p class="muted">{t("怀疑管理链接泄露时，重新生成一个。")}</p>
           {link.error && <p class="error">{link.error}</p>}
           <button type="button" class="button secondary block" disabled={link.busy} onClick={rotate}>
             {t("重新生成管理链接")}

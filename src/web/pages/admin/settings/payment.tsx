@@ -56,10 +56,8 @@ export function MyPaymentCard(props: { base: string; profile: Loaded<PaymentProf
               <dt>Zelle</dt>
               <dd>{p.zelleAccount || t("（未填）")}</dd>
             </dl>
-            {!p.venmoUsername || !p.venmoEmail ? (
+            {(!p.venmoUsername || !p.venmoEmail) && (
               <p class="error">{t("还没填好 Venmo 用户名和通知邮箱，你的活动不能结算。")}</p>
-            ) : (
-              <p class="muted small">{t("你负责的活动，成员的钱付到这里。")}</p>
             )}
             <button type="button" class="link-button" onClick={() => setEditing(true)}>
               {t("修改收款设置")}
@@ -243,7 +241,6 @@ export function PaymentForm(props: {
   return (
     <Card title={t("收款账户")}>
       <form onSubmit={save}>
-        {props.first && <p class="muted small">{t("成员付款时用的账号，一般只需要设置一次。")}</p>}
         <Field label={t("你的 Venmo 用户名")} value={venmo} onInput={setVenmo} hint={t("不用加 @，例如 JayVenmo")} />
         <Field
           label={t("Venmo 通知邮箱")}

@@ -123,18 +123,8 @@ function ToolsSubPage(props: { open: (s: Sub) => void; back: () => void }) {
   return (
     <SubPage title={t("小工具")} back={props.back}>
       <section class="card set-list">
-        <SettingRow
-          icon={<MapIcon />}
-          label={t("球场图")}
-          sub={t("每个球馆的场地号和位置")}
-          onClick={() => props.open("courtMaps")}
-        />
-        <SettingRow
-          icon={<GiftIcon />}
-          label={t("抽奖")}
-          sub={t("发布抽奖、预演、历次抽奖")}
-          onClick={() => props.open("lottery")}
-        />
+        <SettingRow icon={<MapIcon />} label={t("球场图")} onClick={() => props.open("courtMaps")} />
+        <SettingRow icon={<GiftIcon />} label={t("抽奖")} onClick={() => props.open("lottery")} />
       </section>
     </SubPage>
   );

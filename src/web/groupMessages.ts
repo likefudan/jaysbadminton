@@ -258,10 +258,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   加群: { tw: "加群", en: "Join a group" },
   全站管理: { tw: "全站管理", en: "The whole site" },
-  "建群申请、所有的群、全站设置": {
-    tw: "建群申請、所有的群、全站設定",
-    en: "Applications, all groups, site settings",
-  },
   我管理的群: { tw: "我管理的群", en: "Groups I run" },
   全部群: { tw: "全部群", en: "All groups" },
   管理员: { tw: "管理員", en: "Admin" },

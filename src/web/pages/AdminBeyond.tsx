@@ -53,7 +53,6 @@ export function Beyond() {
             <a class="menu-row" href={at("/groups/manage/site")} rel="external">
               <span>
                 <strong>{t("全站管理")}</strong>
-                <small>{t("建群申请、所有的群、全站设置")}</small>
               </span>
               <span class="chevron">{mine.waiting > 0 && <i class="tab-count">{Math.min(mine.waiting, 99)}</i>}›</span>
             </a>

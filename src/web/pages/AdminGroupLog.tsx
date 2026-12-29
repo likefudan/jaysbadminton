@@ -15,7 +15,6 @@ export function GroupLogRow(props: { open: () => void }) {
       <button type="button" class="menu-row" onClick={props.open}>
         <span>
           <strong>{t("群操作记录")}</strong>
-          <small>{t("谁通过了申请、改了设置、导出了数据")}</small>
         </span>
         <span class="chevron">›</span>
       </button>
