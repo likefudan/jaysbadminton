@@ -32,6 +32,12 @@ if (process.env.GROUPS_SITE === "true") {
   checks.length = 0;
   checks.push(
     ...kept,
+    // As the pages ask for it: with a query the route has to match too, or Android can't install the app.
+    [
+      "icon manifest in a language",
+      "/manifest.webmanifest?lang=en",
+      (r, body) => r.status === 200 && JSON.parse(body).short_name === "Badminton Rally",
+    ],
     ["my groups", "/groups", page],
     ["applying for a group", "/groups/apply", page],
     ["groups need signing in", "/api/groups", (r) => r.status === 401],

@@ -48,14 +48,17 @@ if (site.groups === true) {
   const zone = site.domain.split(".").slice(-2).join(".");
   // /j/<code>: the join address an invitation's QR code holds; /e/<token>: an event's share link
   // (src/shared/invite.ts).
-  const pages = ["/g/*", "/groups*", "/j", "/j/*", "/e/*", "/privacy", "/terms", "/owner-terms"];
-  const files = ["/assets/*", "/splash/*", "/site-icons/*", "/theme-init.js", "/favicon*", "/icon*"];
-  files.push("/apple-touch-icon.png", "/og-image.jpg", "/manifest.webmanifest", "/sw.js");
-  const api = ["/api/auth/*", "/api/public/*", "/api/groups*", "/api/hub/*", "/api/telegram/webhook", "/api/health"];
-  api.push("/api/csp-report", "/api/ops/groups", "/api/release-notice");
+  // A pattern with no * matches the path only when nothing follows it, a query included: the pages ask
+  // for /manifest.webmanifest?lang=…, which went on to the 总入口, was answered 401, and Android's Chrome
+  // could no longer install the app. So an address that may be asked with a query ends in *.
+  const pages = ["/g/*", "/groups*", "/j", "/j/*", "/e/*", "/privacy*", "/terms*", "/owner-terms*"];
+  const files = ["/assets/*", "/splash/*", "/site-icons/*", "/theme-init.js*", "/favicon*", "/icon*"];
+  files.push("/apple-touch-icon.png*", "/og-image.jpg*", "/manifest.webmanifest*", "/sw.js*");
+  const api = ["/api/auth/*", "/api/public/*", "/api/groups*", "/api/hub/*", "/api/telegram/webhook*", "/api/health*"];
+  api.push("/api/csp-report*", "/api/ops/groups*", "/api/release-notice*");
   // What crawlers and the phones' app links ask of the address: the groups' to answer, as their pages are.
   // The 总入口 keeps the rest of /.well-known/ (its keys).
-  files.push("/robots.txt", "/.well-known/assetlinks.json", "/.well-known/apple-app-site-association");
+  files.push("/robots.txt*", "/.well-known/assetlinks.json*", "/.well-known/apple-app-site-association*");
   config.routes = [...pages, ...files, ...api].map((p) => ({ pattern: site.domain + p, zone_name: zone }));
   // The groups that had a website of their own are open there too.
   for (const host of await keptAddresses(site.domain, name))
