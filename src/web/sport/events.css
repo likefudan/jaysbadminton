@@ -108,6 +108,15 @@ html:not([data-mode="dark"]) :not(.sp-poster, .ev-head) > .g-edge {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Today's card says where, whole: venues of one name are several (Ke Li 2026-12-29). */
+.sp-poster-where {
+  margin-top: 2px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.35;
+  opacity: 0.92;
+  overflow-wrap: anywhere;
+}
 .sp-poster-foot {
   display: flex;
   align-items: center;

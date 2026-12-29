@@ -14,6 +14,8 @@ export interface HomeEvent {
   startTime: string;
   endTime: string;
   location: string;
+  /** The venue's street address (an answer from before 2026-12-29 has none). */
+  address?: string;
   title: string;
   status: "open" | "closed";
   headcount: number;
