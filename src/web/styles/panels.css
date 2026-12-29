@@ -9,6 +9,10 @@
   background: rgba(0, 0, 0, 0.32);
   animation: fade 0.18s ease;
 }
+/* Opened from a bottom sheet (z-index 60, events.css): over it. */
+.panel-backdrop.over-sheet {
+  z-index: 70;
+}
 .panel {
   display: flex;
   flex-direction: column;

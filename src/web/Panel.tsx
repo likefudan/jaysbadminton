@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { createPortal } from "preact/compat";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { followScroll } from "./barsAway";
 import { t } from "./i18n";
 
@@ -51,6 +51,9 @@ export function Panel(props: {
   const panel = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  // Opened from a bottom sheet (读取卡路里 from 历史活动's sheet): over the sheet, which otherwise lay on
+  // top of it and hid its buttons. A sheet opened from a panel still comes over the panel.
+  const [overSheet] = useState(() => !!document.querySelector(".sp-sheet-scrim"));
 
   // The bar lies over the body then, so sliding it moves nothing under it; the body starts below it.
   useLayoutEffect(() => {
@@ -75,8 +78,13 @@ export function Panel(props: {
     stack.push(me);
     document.documentElement.classList.add("panel-open");
     // Esc closes only the panel on top.
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stack[stack.length - 1] === me && close.current();
-    addEventListener("keydown", onKey);
+    // Over a sheet, Esc is this panel's alone: the sheet under it stays open.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || stack[stack.length - 1] !== me) return;
+      if (overSheet) e.stopImmediatePropagation();
+      close.current();
+    };
+    addEventListener("keydown", onKey, overSheet);
     // An entry of our own, so the browser's back closes the panel instead of leaving the page.
     const mark = `panel-${Date.now()}-${Math.random()}`;
     history.pushState({ ...(history.state ?? {}), panel: mark }, "");
@@ -90,7 +98,7 @@ export function Panel(props: {
     return () => {
       stack.splice(stack.indexOf(me), 1);
       if (!stack.length) document.documentElement.classList.remove("panel-open");
-      removeEventListener("keydown", onKey);
+      removeEventListener("keydown", onKey, overSheet);
       removeEventListener("popstate", onPop);
       // Closed with 返回 or Esc: take our entry off again. Not if a link inside moved on.
       if (!popped && history.state?.panel === mark) {
@@ -118,7 +126,10 @@ export function Panel(props: {
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside (wide screens) is a mouse shortcut; Esc and 返回 close it too
     // biome-ignore lint/a11y/useKeyWithClickEvents: same as above
-    <div class="panel-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
+    <div
+      class={overSheet ? "panel-backdrop over-sheet" : "panel-backdrop"}
+      onClick={(e) => e.target === e.currentTarget && props.onClose()}
+    >
       <div
         ref={panel}
         class={["panel", props.barAway && "bar-slides", props.class].filter(Boolean).join(" ")}
