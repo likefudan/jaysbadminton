@@ -1,0 +1,104 @@
+name: Android browser
+
+# Opens the website's main pages in the Chrome of Android emulators and checks that an event can
+# really be seen there, signed out and signed in (scripts/android-look.mjs). Ke Li asked for it
+# (2026-12-29) after an Android member could not see the events: ci.yml's browser tests all run in the
+# newest desktop Chromium, which says nothing about a phone's own, older Chrome. Each system image
+# comes with the Chrome of its day, so the older ones stand in for a phone whose browser was never
+# updated. The pictures of every page are kept as artifacts, for a look at what such a phone draws.
+#
+# Not one of the checks a merge waits for (the ruleset names `check` and `e2e` of ci.yml): an
+# emulator is slower and less steady than those, and a red run here is a thing to look at, not a gate.
+on:
+  pull_request:
+    paths:
+      [
+        "src/**",
+        "package-lock.json",
+        "scripts/android-look.mjs",
+        "scripts/e2e-server.sh",
+        ".github/workflows/android-web.yml",
+      ]
+  push:
+    branches: [main]
+    paths:
+      [
+        "src/**",
+        "package-lock.json",
+        "scripts/android-look.mjs",
+        "scripts/e2e-server.sh",
+        ".github/workflows/android-web.yml",
+      ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  look:
+    name: Android ${{ matrix.android }} (API ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 30, android: 11 }
+          - { api: 33, android: 13 }
+          - { api: 35, android: 15 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: deps
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+      - if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci
+      - run: npm run build
+      # The same throwaway local site as ci.yml's browser tests, with an empty database.
+      - name: Local site
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          nohup sh scripts/e2e-server.sh > "$RUNNER_TEMP/site.log" 2>&1 &
+          for i in $(seq 60); do
+            curl -fsS -m 2 http://localhost:8788/api/health > /dev/null && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/site.log"
+          exit 1
+      # Lets the emulator use the runner's processor directly; without it, it takes many minutes to start.
+      - name: Hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # google_apis images have Chrome (the plain ones only a bare WebView) and let adb set Chrome's flags.
+      # `adb reverse` makes the phone's localhost:8788 the runner's, so the pages have the address the
+      # local site expects.
+      - name: Look at the pages in the phone's Chrome
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb reverse tcp:8788 tcp:8788
+            node scripts/android-look.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-${{ matrix.android }}-pages
+          path: android-look/
+          retention-days: 14
