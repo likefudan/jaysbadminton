@@ -743,3 +743,45 @@ button.sp-row.on {
 .sp-about .set-item + .set-item::before {
   left: 18px;
 }
+
+/* Rows that open something (12/29): the same drawn arrow as Rally's rows (Today.tsx Arrow), in place
+   of the thin grey one and of the "›" letter, and the lines between rows end where the words end. */
+html.sport .set-chev {
+  width: 14px;
+  height: 14px;
+  stroke: var(--text);
+  stroke-width: 3;
+}
+html.sport .chevron:not(.rs-chev) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--text);
+  font-size: 0;
+}
+html.sport .chevron:not(.rs-chev)::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--row-arrow) center / contain no-repeat;
+  mask: var(--row-arrow) center / contain no-repeat;
+}
+html.sport {
+  --row-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E");
+}
+html.sport .set-item + .set-item::before {
+  right: 16px;
+}
+html.sport details.fold summary {
+  align-items: center;
+}
+html.sport details.fold summary::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--text);
+  -webkit-mask: var(--row-arrow) center / contain no-repeat;
+  mask: var(--row-arrow) center / contain no-repeat;
+}
