@@ -132,6 +132,7 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這個讀取連結已經用過或者過期了，請回到活動頁再點一次「讀取」",
     en: "This read link has been used or has expired. Go back to the event page and tap Read again.",
   },
+  这场活动已经在历史活动里了: { tw: "這場活動已經在歷史活動裡了", en: "This event is already in Past events" },
   卡路里数字不对: { tw: "卡路里數字不對", en: "Invalid calorie number" },
   这场活动不在你的花费记录里: { tw: "這場活動不在你的花費記錄裡", en: "This event isn't in your spending records" },
   "金额要在 $0 到 ${max} 之间": { tw: "金額要在 $0 到 ${max} 之間", en: "The amount must be between $0 and ${max}" },

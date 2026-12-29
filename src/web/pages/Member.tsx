@@ -40,7 +40,7 @@ import { CardCornerIcons, GroupShareButton } from "../ShareCard";
 import { SwipeSection } from "../Swipe";
 import { SpendingCard, thisYear } from "../Stats";
 import { YearReviewTop } from "../YearReview";
-import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
+import { JustPlayedCard, PutAwayRow, justPlayedOf } from "../JustPlayed";
 import { HeartIcon, LikeRow } from "../Likes";
 import { CalorieRow, CaloriesPage, FlameIcon, FlameOutline, caloriesShown, kcalText } from "../Calories";
 import { Panel } from "../Panel";
@@ -801,6 +801,8 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
         <LikeRow base={props.base} e={e} onChange={props.onChange} />
         {/* 比分 (Ke Li 2026-11-21): from the start, matches recorded and confirmed by those on court. */}
         <ScoreRow base={props.base} e={e} onChange={props.onChange} />
+        {/* 收起 (Ke Li 2026-12-29): a 刚打完 one leaves the top for 历史活动 when they say so. */}
+        <PutAwayRow base={props.base} e={e} onChange={props.onChange} />
       </div>
     </section>
   );

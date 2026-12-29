@@ -69,7 +69,17 @@ import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
 import { leaveGroup, leavePreview, rejoin } from "../leaving";
 import { errorText, requestLang } from "../errorText";
-import { eventLikes, justPlayed, likeCounts, likeOpen, likeSettings, likeSummary, setLike } from "../likes";
+import {
+  eventLikes,
+  justPlayed,
+  likeCounts,
+  likeOpen,
+  likeSettings,
+  likeSummary,
+  putAwayIds,
+  setLike,
+  setPutAway,
+} from "../likes";
 import { zoneOf } from "../zone";
 import {
   calorieReadDays,
@@ -269,7 +279,7 @@ memberRoutes.get("/:token/events", async (c) => {
   const isHistory = (e: EventRow) =>
     (e.status === "finalized" || e.status === "settled") &&
     e.end_at <= ended &&
-    !(played(e) && justPlayed(e, likeCfg.hours)) &&
+    !(played(e) && justPlayed(e, likeCfg.hours) && !mine.putAway.has(e.id)) &&
     // Brought by someone (带群友): over once whoever brought them has paid.
     (mine.payOf(e.id)?.status ?? mine.broughtOf(e.id)?.status ?? "paid") === "paid";
   const history: MyHistoryEvent[] = results.filter(isHistory).map((e) => {
@@ -332,7 +342,7 @@ type MyRows = Awaited<ReturnType<typeof myRows>>;
 async function myRows(env: Env, m: MemberRow, eventId?: number) {
   const only = eventId === undefined ? "" : " AND event_id = ?";
   const args = eventId === undefined ? [m.id] : [m.id, eventId];
-  const [pays, regs, guests, brought, kcal, likes] = await Promise.all([
+  const [pays, regs, guests, brought, kcal, likes, putAway] = await Promise.all([
     env.DB.prepare(`SELECT * FROM payments WHERE member_id = ?${only}`)
       .bind(...args)
       .all<{
@@ -363,6 +373,7 @@ async function myRows(env: Env, m: MemberRow, eventId?: number) {
       .all<{ event_id: number; paid_by: string; username: string; status: PaymentStatus | null }>(),
     caloriesOf(env, m.id, eventId === undefined ? undefined : [eventId]),
     likeCounts(env, m.id, eventId === undefined ? undefined : [eventId]),
+    putAwayIds(env, m.id),
   ]);
   return {
     payOf: (id: number) => pays.results.find((p) => p.event_id === id),
@@ -371,6 +382,8 @@ async function myRows(env: Env, m: MemberRow, eventId?: number) {
     broughtOf: (id: number) => brought.results.find((r) => r.event_id === id),
     kcalOf: (id: number) => kcal.get(id) ?? null,
     likesOf: (id: number) => likes.get(id),
+    /** 收起: the 刚打完 ones they put away themselves. */
+    putAway,
   };
 }
 
@@ -437,6 +450,11 @@ async function myEvents(
       const row = rowOf.get(e.id)!;
       const runs = await runsEvent(env, m, row);
       const rows = mine.regsOf(e.id);
+      // 刚打完, unless they put it away themselves (收起).
+      const fresh =
+        m.status === "active" &&
+        rows.some((r) => r.friend_index === 0 && r.attended === 1) &&
+        justPlayed(row, likeCfg.hours);
       const friends = rows.filter((r) => r.friend_index > 0).sort((a, b) => a.friend_index - b.friend_index);
       const guests = mine.guestsOf(e.id);
       const brought = mine.broughtOf(e.id);
@@ -513,10 +531,8 @@ async function myEvents(
         kcalOpen: canRead(row, selfOn, readDays),
         kcalUpdate: canRead(row, selfOn, readDays) && shortcutOutdated(m.calorie_shortcut_v, shortcut.version),
         kcalInstall: canRead(row, selfOn, readDays) ? shortcut.url : "",
-        justPlayed:
-          m.status === "active" &&
-          rows.some((r) => r.friend_index === 0 && r.attended === 1) &&
-          justPlayed(row, likeCfg.hours),
+        justPlayed: fresh && !mine.putAway.has(e.id),
+        putAway: fresh && mine.putAway.has(e.id),
         likes: await likeSummary(
           env,
           row,
@@ -649,6 +665,13 @@ memberRoutes.post("/:token/events/:id/likes", async (c) => {
   const body = await readJson(c.req.raw);
   await setLike(c.env, c.get("member"), e, body.to, body.on === true);
   return c.json(await eventLikes(c.env, c.get("member"), e));
+});
+
+/** 收起: put a 刚打完 event away into 历史活动, or bring it back to the top. */
+memberRoutes.post("/:token/events/:id/put-away", async (c) => {
+  const e = await getEvent(c.env, Number(c.req.param("id")));
+  await setPutAway(c.env, c.get("member"), e, (await readJson(c.req.raw)).on !== false);
+  return c.json({ ok: true });
 });
 
 /** 比分: who can be picked; record a match; confirm or reject one; take back one's own. */

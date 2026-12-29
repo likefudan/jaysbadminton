@@ -172,6 +172,30 @@ describe("点赞", () => {
       justPlayed: true,
       likes: { open: true },
     });
+    // 收起: put away by themselves it is in 历史 at once, for them alone; brought back, on top again.
+    const put = (base: string, on: boolean) => anon.call(`${base}/events/${e.id}/put-away`, { on });
+    expect((await put(amy.base, true)).status).toBe(200);
+    const away = (await anon.call(`${amy.base}/events`)).data;
+    expect(away.history.map((h: { id: number }) => h.id)).toContain(e.id);
+    expect(away.events.some((x: { id: number }) => x.id === e.id)).toBe(false);
+    expect((await anon.call(`${amy.base}/events/${e.id}`)).data.event).toMatchObject({
+      justPlayed: false,
+      putAway: true,
+    });
+    expect(
+      (await anon.call(`${bob.base}/events`)).data.events.find((x: { id: number }) => x.id === e.id),
+    ).toMatchObject({
+      justPlayed: true,
+      putAway: false,
+    });
+    expect((await put(amy.base, false)).status).toBe(200);
+    expect(
+      (await anon.call(`${amy.base}/events`)).data.events.find((x: { id: number }) => x.id === e.id),
+    ).toMatchObject({
+      justPlayed: true,
+      putAway: false,
+    });
+    await put(amy.base, true);
     // Marked absent: not theirs to like, so it goes to 历史 as before.
     await env.DB.prepare("UPDATE registrations SET attended = 0 WHERE event_id = ? AND member_id = ?")
       .bind(e.id, bob.id)
@@ -183,5 +207,8 @@ describe("点赞", () => {
     const later = (await anon.call(`${amy.base}/events`)).data;
     expect(later.history.map((h: { id: number }) => h.id)).toContain(e.id);
     expect(later.events.some((x: { id: number }) => x.id === e.id)).toBe(false);
+    // Nothing to put away any more.
+    expect((await put(amy.base, true)).status).toBe(400);
+    expect((await put(bob.base, true)).status).toBe(400);
   });
 });

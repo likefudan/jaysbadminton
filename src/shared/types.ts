@@ -354,6 +354,8 @@ export interface MyEvent extends EventSummary {
    * it shows on top with 点赞 and 卡路里 at hand, paid or not.
    */
   justPlayed: boolean;
+  /** 收起: it would be 刚打完, and they put it away themselves into 历史活动 (they may bring it back). */
+  putAway: boolean;
   /** 点赞: once it is over, for members who played themselves; null otherwise. */
   likes: LikeSummary | null;
   /** 比分: once it starts, for members on the list themselves; null otherwise or when there is nothing to show. */
