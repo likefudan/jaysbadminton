@@ -218,6 +218,7 @@ export type Did =
   | "ai_prices"
   | "new_groups"
   | "group_cap"
+  | "old_address"
   | "shortcut"
   | "pin"
   | "announce";

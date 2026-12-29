@@ -27,6 +27,13 @@ export interface Env {
     suspended?: { at: string; reason: string | null };
     oldHost?: string;
   };
+  /**
+   * Set while a request came to the address a group had as a website of its own and the whole website is
+   * shown there: Rally and every group, as at the website's own address (oldAddress.ts). The host.
+   */
+  AT?: string;
+  /** There: the keys the browsers at such an address subscribed to pushes with, its group's own (push.ts). */
+  ADDRESS_KEYS?: (host: string) => Promise<import("./push").VapidKeys | null>;
   /** There: the share links of this group's events, which the directory keeps (shareLinks.ts). */
   SHARE_LINKS?: import("./shareLinks").ShareLinks;
   /** There: the group's invite code of today, which the directory keeps (invites.ts). */

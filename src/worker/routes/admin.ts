@@ -653,6 +653,7 @@ const RESET_TABLES = [
   "push_outbox",
   "push_subscriptions",
   "push_old_address",
+  "push_address",
   "event_audit",
   "payment_aliases",
   "payment_profiles",

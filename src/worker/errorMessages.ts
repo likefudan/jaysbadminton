@@ -80,6 +80,8 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "The report could not be sent. Please email the site maintainer: {contact}",
   },
   找不到这个地址: { tw: "找不到這個網址", en: "Page not found" },
+  请选择一种: { tw: "請選擇一種", en: "Please pick one" },
+  这个群没有老网址: { tw: "這個群沒有舊網址", en: "This group has no old address" },
   没有这个外观: { tw: "沒有這個外觀", en: "No such look" },
   模型单价填得不对: { tw: "模型單價填得不對", en: "The model prices are not filled in correctly" },
   请填模型的名字: { tw: "請填模型的名稱", en: "Enter the model's name" },

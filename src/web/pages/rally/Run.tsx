@@ -20,6 +20,8 @@ interface Invitation {
   days: number;
   /** The group's Owner or an admin: may change the code. */
   manages: boolean;
+  /** The website's own address, where these pages are open at another (a group's old one): the link names it. */
+  at?: string;
 }
 
 /** The group's 群号 where its address is below this website; null for a group somewhere else. */
@@ -74,7 +76,7 @@ export function Invite(props: { home: string; name: string }) {
     );
   const [, m, d] = invite.endsOn.split("-").map(Number);
   const until = t("有效期至 {date}", { date: `${m}/${d}` });
-  const link = inviteLink(location.origin, invite.code);
+  const link = inviteLink(invite.at ?? location.origin, invite.code);
   const words = [
     t("邀请你加入「{name}」", { name: site.title }),
     `${t("邀请码")} ${shownInvite(invite.code)}，${until}`,

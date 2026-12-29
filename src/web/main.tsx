@@ -13,7 +13,7 @@ import { syncLook, useNoGroup, useSiteTitle, useStopped } from "./site";
 import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
 import { noZoomInApp } from "./noZoom";
-import { BASE, full, GROUPS_PAGES, inner, SCOPE, startBase } from "./base";
+import { BASE, full, GROUPS_PAGES, inner, SCOPE, startBase, WHOLE } from "./base";
 import { typedShare } from "../shared/invite";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
@@ -142,6 +142,10 @@ function Pages() {
     </Router>
   );
 }
+
+// The whole website at a group's old address has Rally at its first page (src/worker/oldAddress.ts leads
+// there itself; this is for a page shown from what the service worker kept while the network was slow).
+if (WHOLE && !BASE && (location.pathname === "/" || location.pathname === "/login")) location.replace("/groups");
 
 // 外观 goes with the account on the website of all groups (site.ts): asked once a page, after it is up.
 if (BASE || GROUPS_PAGES.test(location.pathname)) setTimeout(() => void syncLook(), 1500);

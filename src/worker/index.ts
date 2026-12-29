@@ -332,23 +332,27 @@ async function takeEmail(env: Env, raw: Uint8Array): Promise<void> {
 export default {
   async fetch(request: Request, siteEnv: Env, ctx: ExecutionContext) {
     const env = withStore(siteEnv);
-    const group = await groupRequest(request, env);
+    const found = await groupRequest(request, env);
+    if (found && "answer" in found) return found.answer;
+    // The website's own for this request: at a group's old address where the whole website is shown, with that address.
+    const site = found && !("request" in found) ? found.env : env;
+    const group = found && "request" in found ? found : null;
     if (!group) {
       const moved = await movedTo(env);
       if (moved) {
         const answer = movedAnswer(request, moved);
         if (answer) return answer;
       }
-      if (groupsOnly(env, new URL(request.url).pathname))
+      if (groupsOnly(site, new URL(request.url).pathname))
         return Response.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
-      return app.fetch(request, env, ctx);
+      return app.fetch(request, site, ctx);
     }
     // Only for those inside the group; to anyone else the address is one of no group (gate.ts). Asked
     // again without its body, which the group's code may have read: an address of no group reads none.
     const res = await gated(
       group,
       async () => app.fetch(group.request, group.env, ctx),
-      async () => app.fetch(new Request(request.url, { method: request.method, headers: request.headers }), env, ctx),
+      async () => app.fetch(new Request(request.url, { method: request.method, headers: request.headers }), site, ctx),
     );
     if (request.method !== "GET" && request.method !== "HEAD" && res.ok)
       ctx.waitUntil(noteGroup(env, group.env).catch((err) => console.error("noting a group's members failed:", err)));

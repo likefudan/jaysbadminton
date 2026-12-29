@@ -18,6 +18,12 @@ import { futureDate } from "./helpers";
 // The manifest as it is shipped, for what Android asks of it.
 import shipped from "../src/web/public/manifest.webmanifest?raw";
 
+/** The environment groupRequest finds for a request, if any. */
+const envFor = async (request: Request, site: Env) => {
+  const found = await groupRequest(request, site);
+  return found && "env" in found ? found.env : undefined;
+};
+
 /** Several groups under one website: /g/<slug>/ (src/worker/groupEnv.ts). */
 const ORIGIN = "https://jaysbadminton.test";
 const root = withStore({ ...env, SITE_ORIGIN: ORIGIN, GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" } as Env);
@@ -361,16 +367,16 @@ describe("groups on one website", () => {
       "b",
     );
     await createGroup(db, a.id, { name: "群 east", slug: "east", theme: "court-coral" });
-    expect((await groupRequest(new Request(`${ORIGIN}/g/east/me`), root))?.env.GROUP).toMatchObject({ slug: "east" });
+    expect((await envFor(new Request(`${ORIGIN}/g/east/me`), root))?.GROUP).toMatchObject({ slug: "east" });
     // Stopped, it is stopped at once.
     await suspendGroup(db, "east", true, "boss@x.co", "x");
-    expect((await groupRequest(new Request(`${ORIGIN}/g/east/me`), root))?.env.GROUP?.suspended).toBeTruthy();
+    expect((await envFor(new Request(`${ORIGIN}/g/east/me`), root))?.GROUP?.suspended).toBeTruthy();
     await suspendGroup(db, "east", false);
-    expect((await groupRequest(new Request(`${ORIGIN}/g/east/me`), root))?.env.GROUP?.suspended).toBeFalsy();
+    expect((await envFor(new Request(`${ORIGIN}/g/east/me`), root))?.GROUP?.suspended).toBeFalsy();
     // However many addresses are tried, only so many are kept.
     for (let i = 0; i < 5100; i++) await knownGroup(`nobody-${i}`, async () => null);
     expect(knownCount()).toBeLessThanOrEqual(5000);
-    expect((await groupRequest(new Request(`${ORIGIN}/g/north/me`), root))?.env.GROUP).toMatchObject({ slug: "north" });
+    expect((await envFor(new Request(`${ORIGIN}/g/north/me`), root))?.GROUP).toMatchObject({ slug: "north" });
   });
 
   it("are not looked for on a website without them", async () => {

@@ -127,6 +127,7 @@ export const DID: Record<string, string> = {
   new_groups: tk("{who} 改了新群默认设置"),
   ai_budget: tk("{who} 改了 AI 预算"),
   group_cap: tk("{who} 改了「{name}」的 AI 上限"),
+  old_address: tk("{who} 改了「{name}」老网址显示什么"),
   shortcut: tk("{who} 换了卡路里快捷指令"),
   pin: tk("{who} 设了新的管理 PIN"),
   announce: tk("{who} 给所有群主发了公告「{name}」"),

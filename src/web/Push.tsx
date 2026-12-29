@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { api } from "./api";
-import { BASE, ownKey, SW_SCOPE } from "./base";
+import { BASE, ownKey, SITE_SW_SCOPE, SW_SCOPE } from "./base";
 import { Card, SettingRow, useAction } from "./components";
 import { isIos, standalone } from "./Install";
 import { t } from "./i18n";
@@ -512,7 +512,7 @@ export interface PushGroup {
 }
 type SiteAnswer = { publicKey: string; groups: PushGroup[] };
 /** All groups share one address for pushes (base.ts). */
-const SITE_SCOPE = "/g/";
+const SITE_SCOPE = SITE_SW_SCOPE;
 /** A group whose pushes were turned off here by hand stays off when the others are joined (usePush). */
 const offKey = (slug: string) => `/g/${slug}:push-off`;
 const flag = (key: string, on: boolean) => {

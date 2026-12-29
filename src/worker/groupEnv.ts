@@ -9,6 +9,7 @@ import { knownGroup } from "./knownGroups";
 import { loginsOf } from "./logins";
 import { hmac } from "./lib/crypto";
 import { movedTo } from "./moved";
+import { oldAddress } from "./oldAddress";
 import { renamesOf } from "./renames";
 import { siteSettingsOf } from "./siteSettings";
 
@@ -30,8 +31,10 @@ export const groupPath = (env: Env) => (env.GROUP ? `/g/${env.GROUP.slug}` : "")
 export const basePath = (env: Env) => (env.GROUP?.oldHost ? "" : groupPath(env));
 
 /** The origin this request came to: SITE_ORIGIN's, or the address the group had before. */
-export const servedAt = (env: Env) =>
-  env.GROUP?.oldHost ? `https://${env.GROUP.oldHost}` : new URL(env.SITE_ORIGIN).origin;
+export const servedAt = (env: Env) => {
+  const old = env.GROUP?.oldHost ?? env.AT;
+  return old ? `https://${old}` : new URL(env.SITE_ORIGIN).origin;
+};
 
 /** `env` is the website's own (withStore), not a group's. */
 export async function groupEnv(
@@ -49,6 +52,8 @@ export async function groupEnv(
     ACCOUNT_AVATAR: accountAvatarOf(env, group.id),
     LOGINS: loginsOf(env),
     SHARE_LINKS: shareLinksOf(directory(env), group.id),
+    // Not imported above: push.ts imports this file.
+    ADDRESS_KEYS: async (host) => (await import("./push")).keysAt(env, host),
     INVITES: { today: (days) => inviteOf(directory(env), { id: group.id, time_zone: group.time_zone ?? null }, days) },
     ZONE: {
       now: () => groupZoneNow(directory(env), group.id),
@@ -76,28 +81,44 @@ export async function groupEnv(
   };
 }
 
-/** Which group a request is for, the request as that group's code sees it, and its environment. */
-export async function groupRequest(request: Request, env: Env): Promise<{ request: Request; env: Env } | null> {
+/**
+ * Which group a request is for, the request as that group's code sees it, and its environment. With no
+ * `request`, `env` is the website's own for a request that is no group's: at a group's old address where
+ * the whole website is shown (oldAddress.ts), not the one that came in. `answer`: it leads elsewhere.
+ */
+export async function groupRequest(
+  request: Request,
+  env: Env,
+): Promise<{ request: Request; env: Env } | { env: Env } | { answer: Response } | null> {
   if (!env.DIRECTORY || !env.GROUPS) return null;
   const url = new URL(request.url);
+  let site = env;
   if (url.hostname !== new URL(env.SITE_ORIGIN).hostname) {
     const host = url.hostname;
     const group = await knownGroup(`//${host}`, () => groupByOldHost(directory(env), host));
     if (group) {
-      const own = await groupEnv(env, group);
-      return { request, env: { ...own, GROUP: { ...own.GROUP!, oldHost: host } } };
+      const here = await oldAddress(request, env, group, host);
+      if ("answer" in here) return here;
+      if ("group" in here) {
+        const own = await groupEnv(env, group);
+        return { request, env: { ...own, GROUP: { ...own.GROUP!, oldHost: host } } };
+      }
+      site = here.site;
     }
   }
   const at = /^\/g\/([a-z0-9-]{1,40})(\/.*)?$/.exec(url.pathname);
-  if (!at) return null;
-  const group = await knownGroup(at[1]!, () => groupBySlug(directory(env), at[1]!));
-  if (!group) return null;
+  const group = at && (await knownGroup(at[1]!, () => groupBySlug(directory(env), at[1]!)));
+  if (!at || !group) return site === env ? null : { env: site };
   url.pathname = at[2] ?? "/";
-  return { request: new Request(url, request), env: await groupEnv(env, group) };
+  return { request: new Request(url, request), env: await groupEnv(site, group) };
 }
 
-/** Whether the 总入口's own pages (ops/) are at this website's address too, as on badminton.llmat.dev. */
-export const besideHub = (env: Env) => !!env.HUB_ORIGIN && new URL(env.HUB_ORIGIN).origin === servedAt(env);
+/**
+ * Whether Rally is at this address: the 总入口's own pages (ops/) as on badminton.llmat.dev, or the whole
+ * website at the address a group had before (oldAddress.ts), where the 总入口 itself is not.
+ */
+export const besideHub = (env: Env) =>
+  !!env.AT || (!!env.HUB_ORIGIN && new URL(env.HUB_ORIGIN).origin === servedAt(env));
 
 /*
  * At the root of the website of all groups there is no group: what a group answers has nothing to answer

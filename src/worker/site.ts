@@ -45,9 +45,10 @@ const OLD_ADDRESS_LOOKS: Record<string, ThemeId> = {
   "sbbc.llmat.dev": "court-violet",
 };
 export async function siteTheme(env: Env): Promise<ThemeId> {
-  if (env.GROUP) {
-    return OLD_ADDRESS_LOOKS[env.GROUP.oldHost ?? ""] ?? DEFAULT_THEME;
-  }
+  // Also where the whole website is shown at such an address (oldAddress.ts): Rally's pages there too.
+  const old = OLD_ADDRESS_LOOKS[env.GROUP?.oldHost ?? env.AT ?? ""];
+  if (old) return old;
+  if (env.GROUP) return DEFAULT_THEME;
   const s = await getSettings(env.DB, ["theme"]);
   return normalizeSiteTheme(s.theme); // an older look maps to its nearest scheme, the old default to today's
 }

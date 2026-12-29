@@ -9,6 +9,8 @@ import { siteInfo } from "./routes/public";
  * this). The keys are the API addresses whose answers these are.
  */
 export const BOOT_ID = "boot";
+/** On <html>, where the whole website is shown at the address a group had before (oldAddress.ts). */
+export const WHOLE_ATTRIBUTE = "data-whole-site";
 
 /** A request header for a page without it: the browser tests that answer those addresses themselves. */
 export const PLAIN_PAGE_HEADER = "X-Plain-Page";
@@ -88,6 +90,12 @@ export async function withBoot<E extends { Bindings: Env }>(c: Context<E>, page:
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
   return new HTMLRewriter()
+    .on("html", {
+      element(el) {
+        // The whole website at a group's old address: one service worker for all of it (src/web/base.ts).
+        if (c.env.AT) el.setAttribute(WHOLE_ATTRIBUTE, "");
+      },
+    })
     .on("head", {
       element(el) {
         el.append(`${links}<script type="application/json" id="${BOOT_ID}">${safe}</script>`, { html: true });

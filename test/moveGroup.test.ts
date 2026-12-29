@@ -17,6 +17,12 @@ import { decryptToken, encryptToken, hashPassword, sha256 } from "../src/worker/
 import { mailMovedTo, movedTo, relayEmail } from "../src/worker/moved";
 import { drainPushes, vapidKeys } from "../src/worker/push";
 
+/** The environment groupRequest finds for a request, if any. */
+const envFor = async (request: Request, site: Env) => {
+  const found = await groupRequest(request, site);
+  return found && "env" in found ? found.env : undefined;
+};
+
 /** A website of one group moves to /g/<slug> (scripts/move-group.mjs). */
 const ORIGIN = "https://jaysbadminton.test";
 const NEW = "https://badminton.test/g/sbbc";
@@ -243,7 +249,7 @@ describe("the website of all groups", () => {
       results: [{ endpoint: sub_("old", "a")[0] }],
     });
     // Its own keys there, the website's at the new address.
-    const here = (await groupRequest(new Request(`https://${OLD_HOST}/me`), withStore(all)))!.env;
+    const here = (await envFor(new Request(`https://${OLD_HOST}/me`), withStore(all)))!;
     expect((await vapidKeys(here)).publicKey).toBe("old-key");
     expect((await vapidKeys(group)).publicKey).not.toBe("old-key");
     // A push to each names its own address's page, signed with its own keys.

@@ -1,4 +1,4 @@
-import { besideHub, groupPath } from "../groupEnv";
+import { besideHub, groupPath, servedAt } from "../groupEnv";
 import { type Context, Hono } from "hono";
 import { groupTagOf, isGroupTag } from "../../shared/groupTags";
 import { getSettings } from "../db";
@@ -43,14 +43,15 @@ export async function siteInfo(env: Env) {
     // One website for every group: 我的 has the way to 「我的群」.
     ...((env.GROUP ? !env.GROUP.oldHost : env.DIRECTORY) && { groups: true }),
     // At the address the group had before: what it shares (links, QR codes) names its address here.
-    ...(env.GROUP?.oldHost && { address: env.SITE_ORIGIN }),
+    ...(env.GROUP && (env.GROUP.oldHost || env.AT) && { address: env.SITE_ORIGIN }),
     // The 总入口 is at this address too: a group's pages have the way back to it.
     ...(besideHub(env) && { rally: true }),
     // At the address it had as a website of its own: where the same group is beside Rally, which is
     // the app to add to a home screen (Install.tsx).
     ...(env.GROUP?.oldHost && env.HUB_ORIGIN && { rallyAt: `${new URL(env.HUB_ORIGIN).origin}${groupPath(env)}` }),
     // One of the groups of a website: joined with an invite code, on the website's own 加群 page.
-    ...(env.GROUP && { joinAt: `${new URL(env.SITE_ORIGIN).origin}/groups/join` }),
+    // At the address the pages are open at, so that an app on a home screen stays itself (oldAddress.ts).
+    ...(env.GROUP && { joinAt: `${env.AT ? servedAt(env) : new URL(env.SITE_ORIGIN).origin}/groups/join` }),
     // Since when: why is for those who run it (googleAuth.ts).
     ...(env.GROUP?.suspended && { stopped: true, stoppedAt: env.GROUP.suspended.at }),
     // The group's time zone, where it is not Pacific time: its pages show the clock of the place it plays.
