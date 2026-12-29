@@ -217,7 +217,15 @@ export function MyGroups(props: {
           {props.application && <Asked a={props.application} />}
           <a class="rs-row" href="/groups/join">
             <span class="rm-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+              >
                 <path d="M12 5v14M5 12h14" stroke-linecap="round" />
               </svg>
             </span>
