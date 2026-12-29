@@ -237,17 +237,21 @@ function GroupPill(props: { site: string; signedIn: boolean; tab: Tab | null }) 
   const [open, setOpen] = useState(false);
   if (rally && BASE && (props.signedIn || capApp())) {
     const tab = props.tab ?? "events";
+    // As every page a level down (Ke Li 2026-12-28): a round button back, the group's name as the title.
+    // A pill with the name in it read as a way into the group's details.
     return (
-      <a
-        class="sp-pill sp-group sp-group-back"
-        href={rallyHref(tab)}
-        rel="external"
-        aria-label={t("返回 {name}", { name: tabLabel(tab, LABEL[tab]) })}
-        onClick={(e) => toRally(e, tab)}
-      >
-        <Chevron d="M15 5l-7 7 7 7" size={16} />
-        <span>{props.site}</span>
-      </a>
+      <>
+        <a
+          class="sp-cir sp-group-back"
+          href={rallyHref(tab)}
+          rel="external"
+          aria-label={t("返回 {name}", { name: tabLabel(tab, LABEL[tab]) })}
+          onClick={(e) => toRally(e, tab)}
+        >
+          <Chevron d="M15 5l-7 7 7 7" size={22} />
+        </a>
+        <span class="sp-top-title">{props.site}</span>
+      </>
     );
   }
   return capApp() ? (

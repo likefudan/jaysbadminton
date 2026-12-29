@@ -360,11 +360,14 @@ test("beside the 总入口 a group's pages have Rally's bar, and the group's nam
   await expect(tabs.nth(2)).toHaveAttribute("href", at("/groups/me"));
   await expect(tabs.nth(0)).toHaveAttribute("aria-current", "page");
 
-  // The new look: the name is a pill that leads back to Rally's page this one is under.
+  // The new look: a round button leads back to Rally's page this one is under, and the group's name is
+  // the title, as on every page a level down (Ke Li 2026-12-28).
   await page.evaluate(() => localStorage.setItem("ui-sport", "1"));
   await page.goto(`${G}/me/profile`);
-  const pill = page.locator("a.sp-pill.sp-group");
-  await expect(pill).toContainText("Sunnyvale 周末羽毛球");
+  const pill = page.locator(".sp-top a.sp-cir");
+  await expect(pill).toHaveAccessibleName("返回 我的");
+  await expect(page.locator(".sp-top .sp-top-title")).toHaveText("Sunnyvale 周末羽毛球");
+  await expect(page.locator(".sp-top .sp-pill.sp-group")).toHaveCount(0);
   await expect(pill).toHaveAttribute("href", at("/groups/me"));
   await expect(page.getByRole("menu")).toHaveCount(0);
   const capsule = page.locator("nav.app-tabs.sp-tabs").getByRole("link");
@@ -443,8 +446,8 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   await page.addInitScript(() => localStorage.setItem("ui-sport", sessionStorage.getItem("old-look") ? "0" : "1"));
   await page.goto(`${G}/me/profile`);
   const at = (path: string) => new URL(path, page.url()).href;
-  // Back is Rally's 我的, by the group's name at the top left.
-  await expect(page.locator("a.sp-pill.sp-group")).toHaveAttribute("href", at("/groups/me"));
+  // Back is Rally's 我的, by the round button at the top left.
+  await expect(page.locator(".sp-top a.sp-cir")).toHaveAttribute("href", at("/groups/me"));
   // Under the card: the invitation for everyone, the group's 管理 for whoever runs it, then what is owed.
   const acts = page.locator(".go-acts .go-act");
   // Two people are waiting to be let in: the tile says so, where it would name the role.

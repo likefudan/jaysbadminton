@@ -314,6 +314,12 @@ html.under-clock .sp-top:not(.after-banner) {
   background: var(--sp-colour);
   color: #ffffff;
 }
+/* 夜场 on a dark page: its blocks are charcoal on charcoal, so what is chosen or to be pressed takes the
+   shuttle's yellow-green (Ke Li 2026-12-28). */
+html[data-mode="dark"]:is([data-accent="night"], :not([data-accent])) :is(.app-tabs.sp-tabs a.on, .sp-owing-go) {
+  background: var(--acc);
+  color: var(--on-acc);
+}
 /* Five tabs (with 管理) on a narrow phone. */
 @media (max-width: 400px) {
   .app-tabs.sp-tabs a {

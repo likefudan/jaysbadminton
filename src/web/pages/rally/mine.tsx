@@ -1,3 +1,4 @@
+import type { ComponentType } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { ActivityDay, MemberProfile, MyStats, YearReview } from "../../../shared/types";
 import { api } from "../../api";
@@ -145,6 +146,17 @@ export function MyGroups(props: {
   application?: HomeMe["application"];
 }) {
   const [gone, setGone] = useState<HomeGroup | null>(null);
+  // A group's invitation, opened from its row. The form comes when first asked for, as on the group's own 我的.
+  const [inviting, setInviting] = useState<HomeGroup | null>(null);
+  const [Invite, setInvite] = useState<ComponentType<{ home: string; name: string }> | null>(null);
+  const invite = (g: HomeGroup) => {
+    setInviting(g);
+    if (Invite) return;
+    void import("./Run").then(
+      (run) => setInvite(() => run.Invite),
+      () => setInviting(null),
+    );
+  };
   const left = props.left ?? [];
   return (
     <>
@@ -175,10 +187,33 @@ export function MyGroups(props: {
             ) : (
               // Straight to the group's own 我的, which is all of that group for its member (Ke Li
               // 2026-12-28: the page in between led there by two of its rows).
-              <a key={g.home} class="rs-row" href={at(g, OWN)} rel="external" onClick={enter(g, OWN)}>
-                {inside}
+              // The invitation is one tap from here (Ke Li 2026-12-28); the rest of the row is the link.
+              <div key={g.home} class="rs-row rs-with">
+                <a class="rs-in" href={at(g, OWN)} rel="external" onClick={enter(g, OWN)}>
+                  {inside}
+                </a>
+                <button
+                  type="button"
+                  class="rs-share"
+                  aria-label={t("邀请朋友加入 {name}", { name: named(g.name) })}
+                  onClick={() => invite(g)}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 15V4M8 7.5L12 3.5l4 4M5.5 12v6.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V12" />
+                  </svg>
+                </button>
                 <Arrow />
-              </a>
+              </div>
             );
           })}
           {props.application && <Asked a={props.application} />}
@@ -216,6 +251,11 @@ export function MyGroups(props: {
         </div>
       </section>
       {/* 退群 with something still open there (Ke Li 2026-12-26: 「有欠款的话会一直保留显示」). */}
+      {inviting && Invite && (
+        <Panel title={named(inviting.name)} label={t("邀请朋友加入")} onClose={() => setInviting(null)}>
+          <Invite home={inviting.home} name={named(inviting.name)} />
+        </Panel>
+      )}
       {left.length > 0 && (
         <section class="card rs-own">
           <h2>{t("已退出的群")}</h2>

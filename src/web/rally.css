@@ -1185,6 +1185,47 @@ button.rs-row {
 div.rs-row {
   cursor: default;
 }
+/* A group's row on 我的 with its invitation one tap away: the link is the whole row, the button sits over it. */
+.rs-row.rs-with {
+  cursor: pointer;
+}
+.rs-in {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.rs-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.rs-share {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  cursor: pointer;
+}
+/* 删除账号: the last card of 我的, apart from the account's other buttons. */
+.rm-delete {
+  margin-top: 28px;
+}
+.rm-delete .menu-row strong {
+  color: var(--danger);
+}
 /* A group asked for and not there yet: its letter in an outline. */
 .rs-face.rm-asked {
   background: none;

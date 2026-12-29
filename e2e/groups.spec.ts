@@ -1386,6 +1386,26 @@ test("in the new look Rally opens on 活动 with the next event large, and 我�
   await expect(page.getByRole("link", { name: "群主条款" })).toBeVisible();
 });
 
+test("夜场 on a dark page: charcoal blocks, and the chosen tab and 去付款 in the shuttle's yellow-green", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("ui-sport", "1");
+    localStorage.setItem("my-theme", "court-night");
+    localStorage.setItem("my-mode", "dark");
+  });
+  await serve(page, null, true);
+  await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
+  await page.goto("/groups");
+  const volt = "rgb(201, 242, 39)";
+  const on = page.locator("nav.app-tabs.sp-tabs a.on");
+  await expect(on).toHaveCSS("background-color", volt);
+  await expect(on).toHaveCSS("color", "rgb(20, 21, 15)");
+  await expect(page.locator(".sp-owing-go")).toHaveCSS("background-color", volt);
+  // The large card is deep charcoal (Ke Li 2026-12-28), not the grey-blue it was.
+  await expect(page.locator("a.sp-poster")).toHaveCSS("background-image", /rgb\(48, 51, 60\).*rgb\(23, 24, 28\)/);
+});
+
 test("whoever runs a group has 新建活动 on 活动; a group's row under 我的 leads to the group's own 我的", async ({
   page,
 }) => {
@@ -2290,8 +2310,19 @@ test("我的 is one page for every group: the year added up on the card, 我的�
     "href",
     "/g/jay/me/profile",
   );
-  await expect(mine.locator("div.rs-row")).toContainText("周三夜场");
-  await expect(mine.locator("div.rs-row")).toContainText("待审核");
+  await expect(mine.locator("div.rs-row:not(.rs-with)")).toContainText("周三夜场");
+  await expect(mine.locator("div.rs-row:not(.rs-with)")).toContainText("待审核");
+  // A group's invitation is one tap from its row (Ke Li 2026-12-28); the one still waiting has none.
+  await expect(mine.getByRole("button", { name: /^邀请朋友加入/ })).toHaveCount(2);
+  await mine.getByRole("button", { name: "邀请朋友加入 SBBC 羽毛球" }).click();
+  const sheet = page.getByRole("dialog", { name: "邀请朋友加入" });
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/\/groups\/me$/);
+  await sheet.locator(".panel-back").click();
+  // 删除账号 is the page's last card, by itself, and says what it does; 退出登录 is in the card above.
+  const last = page.locator("main section.card").last();
+  await expect(last.getByRole("button", { name: /删除账号.*不能恢复/ })).toBeVisible();
+  await expect(last.getByRole("button", { name: "退出登录" })).toHaveCount(0);
   await expect(mine.getByRole("link", { name: "加群" })).toHaveAttribute("href", "/groups/join");
   expect(asked).toBe(0);
 });

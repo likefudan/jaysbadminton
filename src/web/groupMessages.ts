@@ -1142,4 +1142,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "提交後就加入這個群，並報上這場活動。",
     en: "Submitting joins the group and signs you up for this event.",
   },
+  "邀请朋友加入 {name}": { tw: "邀請朋友加入 {name}", en: "Invite friends to {name}" },
+  "账号和你在每个群的资料都会删掉，不能恢复": {
+    tw: "帳號和你在每個群的資料都會刪掉，不能恢復",
+    en: "Your account and what each group keeps of you are deleted for good",
+  },
 };
