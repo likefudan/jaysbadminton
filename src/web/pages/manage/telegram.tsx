@@ -30,6 +30,8 @@ interface Said {
 interface Bots {
   bot: string;
   groups: Moving[];
+  /** Groups whose numbers could not be read just now. */
+  unread?: number;
   ask: Said[];
   stop: Said[];
 }
@@ -46,7 +48,11 @@ export function ManageTelegram(props: { tabs: TabsAt; back: [string, string] }) 
     <Screen title={t("Telegram 机器人")} back={props.back} tabs={props.tabs}>
       <Wait result={result}>
         {(b) => {
-          if (!b.groups.length) return <Nothing title={t("都换好了")}>{t("所有的群都在用网站共用的机器人。")}</Nothing>;
+          const unread = !!b.unread && (
+            <p class="error">{t("有 {n} 个群暂时读不到，过一会儿再打开这一页。", { n: b.unread })}</p>
+          );
+          if (!b.groups.length)
+            return unread || <Nothing title={t("都换好了")}>{t("所有的群都在用网站共用的机器人。")}</Nothing>;
           return (
             <>
               <p class="muted small rl-note">
@@ -55,6 +61,7 @@ export function ManageTelegram(props: { tabs: TabsAt; back: [string, string] }) 
                   { bot: b.bot },
                 )}
               </p>
+              {unread}
               {error && <p class="error">{error}</p>}
               {b.groups.map((g) => {
                 const left = g.chats - g.moved;

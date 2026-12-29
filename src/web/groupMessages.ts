@@ -619,6 +619,10 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   系统和浏览器: { tw: "系統和瀏覽器", en: "Systems and browsers" },
   "Telegram 机器人": { tw: "Telegram 機器人", en: "Telegram bot" },
   都换好了: { tw: "都換好了", en: "All moved" },
+  "有 {n} 个群暂时读不到，过一会儿再打开这一页。": {
+    tw: "有 {n} 個群暫時讀不到，過一會兒再打開這一頁。",
+    en: "{n} groups can't be read right now. Open this page again in a moment.",
+  },
   "所有的群都在用网站共用的机器人。": {
     tw: "所有的群都在用網站共用的機器人。",
     en: "Every group uses the website's shared bot.",

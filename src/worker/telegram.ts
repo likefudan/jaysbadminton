@@ -60,9 +60,15 @@ async function botFor(env: Env, chatId: string, via?: Via): Promise<{ token: str
     return token ? { token, via } : null;
   }
   if (!shared) return own ? { token: own, via: "own" } : null;
+  // A notice still goes out should the table not answer (a database a release has not reached yet):
+  // then as before there was one, through the group's own bot where it has one.
   const move = await env.DB.prepare("SELECT moved_at FROM telegram_moves WHERE chat_id = ?")
     .bind(chatId)
-    .first<{ moved_at: string | null }>();
+    .first<{ moved_at: string | null }>()
+    .catch((err) => {
+      console.error("telegram_moves lookup failed:", err);
+      return null;
+    });
   if (own) return move?.moved_at ? { token: shared, via: "shared" } : { token: own, via: "own" };
   return move && !move.moved_at ? null : { token: shared, via: "shared" };
 }
@@ -736,8 +742,8 @@ async function moveChat(site: Env, g: Group, chatId: string): Promise<void> {
 }
 
 /** Every chat the group writes to: the Owner's, and each current organizer's and admin's. */
-async function boundChats(env: Env): Promise<string[]> {
-  const { telegram_chat_id: owner } = await getSettings(env.DB, ["telegram_chat_id"]);
+async function boundChats(env: Env, owner?: string): Promise<string[]> {
+  owner ??= (await getSettings(env.DB, ["telegram_chat_id"])).telegram_chat_id;
   const { results } = organizersEnabled(env)
     ? await env.DB.prepare(
         `SELECT t.chat_id FROM telegram_bindings t JOIN members m ON m.id = t.member_id
@@ -764,20 +770,23 @@ export interface MoveStatus {
 }
 
 export async function moveStatus(env: Env): Promise<MoveStatus> {
-  const own = !!(await ownBotToken(env));
-  const chats = await boundChats(env);
-  const { results } = await env.DB.prepare("SELECT chat_id, asked_at, failed, moved_at FROM telegram_moves").all<{
-    chat_id: string;
-    asked_at: string | null;
-    failed: number;
-    moved_at: string | null;
-  }>();
+  // Few questions to the group's database: the page asks every group in one request.
+  const set = await getSettings(env.DB, ["telegram_bot_token_enc", "telegram_bot_username", "telegram_chat_id"]);
+  const own = !!env.TELEGRAM_BOT_TOKEN || !!set.telegram_bot_token_enc;
+  const botUsername = set.telegram_bot_username;
+  const chats = await boundChats(env, set.telegram_chat_id ?? "");
+  type Move = { chat_id: string; asked_at: string | null; failed: number; moved_at: string | null };
+  const { results } = await env.DB.prepare("SELECT chat_id, asked_at, failed, moved_at FROM telegram_moves")
+    .all<Move>()
+    .catch((err) => {
+      console.error("telegram_moves read failed:", err);
+      return { results: [] as Move[] };
+    });
   const rows = new Map(results.map((r) => [r.chat_id, r]));
   // With no bot of its own left, a chat with no row always was the website's.
   const isMoved = (c: string) => (own ? !!rows.get(c)?.moved_at : !rows.has(c) || !!rows.get(c)!.moved_at);
   const left = chats.filter((c) => !isMoved(c));
   const asked = left.filter((c) => rows.get(c)?.asked_at);
-  const { telegram_bot_username: botUsername } = await getSettings(env.DB, ["telegram_bot_username"]);
   return {
     ownBot: own,
     botUsername: (own && botUsername) || "",

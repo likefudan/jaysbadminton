@@ -975,18 +975,29 @@ groupRoutes.post("/all/:slug/old-address", async (c) => {
 groupRoutes.get("/telegram", async (c) => {
   const { db } = await boss(c);
   const { results } = await db.prepare("SELECT * FROM groups ORDER BY created_at, id").all<Group>();
+  // A group that can't be read just now is counted, and the rest are shown.
+  const read = await Promise.all(
+    results.map(async (g) => {
+      try {
+        const env = await groupEnv(c.env, g);
+        return { g, env, status: await moveStatus(env) };
+      } catch (err) {
+        console.error(`telegram status of ${g.slug} failed:`, err);
+        return null;
+      }
+    }),
+  );
   const groups = [];
   let bot = "";
-  for (const g of results) {
-    const env = await groupEnv(c.env, g);
-    const status = await moveStatus(env);
-    if (!status.ownBot && status.moved === status.chats) continue;
-    if (c.env.TELEGRAM_BOT_TOKEN) bot ||= await sharedUsername(env);
-    groups.push({ slug: g.slug, name: g.name, stopped: !!g.suspended_at, ...status });
+  for (const r of read) {
+    if (!r || (!r.status.ownBot && r.status.moved === r.status.chats)) continue;
+    if (c.env.TELEGRAM_BOT_TOKEN) bot ||= await sharedUsername(r.env).catch(() => "");
+    groups.push({ slug: r.g.slug, name: r.g.name, stopped: !!r.g.suspended_at, ...r.status });
   }
+  const unread = read.filter((r) => !r).length;
   const text = (stopped: boolean) =>
     Promise.all(BOT_LANGS.map(async (l) => ({ lang: l.name, text: await moveText(bot, stopped)(l.id) })));
-  return c.json({ bot, groups, ask: await text(false), stop: await text(true) });
+  return c.json({ bot, groups, unread, ask: await text(false), stop: await text(true) });
 });
 // The old bot writes to whoever has not moved (`ask`, again later for those still left), or says so for
 // the last time and is switched off (`stop`). A stopped group writes to nobody: its bot just goes.
