@@ -104,10 +104,10 @@ beforeEach(async () => {
 });
 
 describe("the address a group had before", () => {
-  it("is the group alone until switched, and Jay's is switched already", async () => {
+  it("is the group alone until switched, and Jay's and SBBC are switched already", async () => {
     expect(await oldAddressMode(root, OLD)).toBe("off");
     expect(await oldAddressMode(root, "jaysbadminton.llmat.dev")).toBe("on");
-    expect(await oldAddressMode(root, "sbbc.llmat.dev")).toBe("off");
+    expect(await oldAddressMode(root, "sbbc.llmat.dev")).toBe("on");
     await setOldAddressMode(root, OLD, "off");
     expect((await ask("/me")).status).toBe(200);
     expect(await (await ask("/me")).text()).not.toContain("data-whole-site");
