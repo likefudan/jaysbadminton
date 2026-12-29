@@ -16,7 +16,7 @@ import {
 } from "../../../../shared/rules";
 import { GROUP_TAGS, type GroupTagId } from "../../../../shared/groupTags";
 import type { ThemeId } from "../../../../shared/themes";
-import { SchemePicker } from "../../../Appearance";
+import { GlassSample, SchemePicker } from "../../../Appearance";
 import { api } from "../../../api";
 import { Card, Field, SettingRow, useAction } from "../../../components";
 import { OwnerSecret } from "../../AdminPin";
@@ -762,14 +762,7 @@ export function GlassCard(props: { base: string; initial: Glass }) {
     <>
       <h3 class="set-head">{t("导航栏透明度")}</h3>
       <section class="card">
-        <div class="glass-sample" aria-hidden="true">
-          <span class="glass-sample-text">11/21 20:00</span>
-          <span class="glass-sample-bar" data-glass={glass}>
-            <span class="on">{t("活动")}</span>
-            <span>{t("排行榜")}</span>
-            <span>{t("我的")}</span>
-          </span>
-        </div>
+        <GlassSample glass={glass} />
         <div class="seg" role="group" aria-label={t("导航栏透明度")}>
           {GLASSES.map((g) => (
             <button key={g} type="button" class={g === glass ? "on" : ""} disabled={busy} onClick={() => pick(g)}>

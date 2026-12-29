@@ -1023,6 +1023,19 @@ test("外观 goes with the account: the newer pick holds, here or on another pho
   await expect(page.getByRole("group", { name: "导航栏透明度" }).getByRole("button", { name: "磨砂" })).toHaveClass(
     "on",
   );
+  // Safari keeps the old colours under the sample's glass until the page is touched (Ke Li 2026-12-28):
+  // another scheme or mode draws the sample anew, another glass does not.
+  const sample = page.locator(".glass-sample");
+  await sample.evaluate((el) => el.setAttribute("data-was", "1"));
+  await page.getByRole("group", { name: "导航栏透明度" }).getByRole("button", { name: "透明", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-glass", "2");
+  await expect(sample).toHaveAttribute("data-was", "1");
+  await page.getByRole("radio", { checked: false }).first().click();
+  await expect(sample).not.toHaveAttribute("data-was");
+  await sample.evaluate((el) => el.setAttribute("data-was", "1"));
+  await page.getByRole("button", { name: "深色" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+  await expect(sample).not.toHaveAttribute("data-was");
 });
 
 /**
