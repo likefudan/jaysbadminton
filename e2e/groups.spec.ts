@@ -542,9 +542,11 @@ test("Rally's tabs are pages of this web app: a tap switches without loading a p
   await expect(page.getByText("kevin@example.com")).toBeVisible();
   await expect(page.getByRole("link", { name: /推送通知/ })).toHaveAttribute("href", "/groups/push");
   await expect(page.getByRole("link", { name: /外观/ })).toHaveAttribute("href", "/groups/looks");
-  // 语言 changes the page where it stands.
-  await page.getByRole("main").getByRole("button", { name: /语言/ }).click();
-  await page.getByRole("main").getByRole("button", { name: "English" }).click();
+  // 语言 has no row here: it is at the top right of every page (Ke Li 2026-12-28), and changes the
+  // page where it stands.
+  await expect(page.getByRole("main").getByRole("button", { name: /语言/ })).toHaveCount(0);
+  await page.locator(".lang-switch > button").click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
   await bar.getByRole("link", { name: "Events" }).click();
   await expect(bar.getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("a.hub-ev")).toHaveAttribute("href", "/g/jay/e/26-1228");
@@ -1368,6 +1370,9 @@ test("in the new look Rally opens on 活动 with the next event large, and 我�
   const past = page.locator("section.ph-entry");
   await expect(past).toBeVisible();
   expect((await mine.boundingBox())!.y).toBeLessThan((await past.boundingBox())!.y);
+  // 关于 is one row, opened to the terms and the policy (Ke Li 2026-12-28).
+  await expect(page.getByRole("link", { name: "使用条款" })).toHaveCount(0);
+  await page.getByRole("button", { name: /关于/ }).click();
   await expect(page.getByRole("link", { name: "使用条款" })).toHaveAttribute("href", "/terms");
   await expect(page.getByRole("link", { name: "隐私政策" })).toHaveAttribute("href", "/privacy");
   // The Owners' terms, for who started a group before they were written.
@@ -1383,6 +1388,7 @@ test("in the new look Rally opens on 活动 with the next event large, and 我�
   await expect(page.getByRole("heading", { name: "五、收款" })).toBeVisible();
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page).toHaveURL(/\/groups\/me$/);
+  await page.getByRole("button", { name: /关于/ }).click();
   await expect(page.getByRole("link", { name: "群主条款" })).toBeVisible();
 });
 
@@ -1404,6 +1410,42 @@ test("夜场 on a dark page: charcoal blocks, and the chosen tab and 去付款 i
   await expect(page.locator(".sp-owing-go")).toHaveCSS("background-color", volt);
   // The large card is deep charcoal (Ke Li 2026-12-28), not the grey-blue it was.
   await expect(page.locator("a.sp-poster")).toHaveCSS("background-image", /rgb\(48, 51, 60\).*rgb\(23, 24, 28\)/);
+});
+
+test("a status colour steps aside in the looks whose own colour is nearly it, and 夜场's 待付款 has a warning edge", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("ui-sport", "1");
+    if (!localStorage.getItem("my-theme")) localStorage.setItem("my-theme", "court-night");
+    localStorage.setItem("my-mode", "light");
+  });
+  await serve(page, null, true);
+  await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
+  await page.goto("/groups");
+  const name = (n: string) =>
+    page.evaluate((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim(), n);
+  // 夜场 on a light page: the bar of what is owed sits under a card as black as itself, so it has an
+  // edge in the warning colour (Ke Li 2026-12-28). The status colours are the usual ones.
+  await expect(page.locator(".sp-owing")).toHaveCSS("box-shadow", /rgb\(224, 154, 45\).*inset/);
+  expect([await name("--warn"), await name("--ok"), await name("--danger")]).toEqual(["#a65a14", "#3f8f5c", "#c2483e"]);
+  const look = async (id: string) => {
+    await page.waitForLoadState("networkidle");
+    await page.evaluate((v) => localStorage.setItem("my-theme", v), id);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-accent", id.replace("court-", ""));
+  };
+  // 珊瑚's links are orange-brown: 待付款 is a yellower amber, and the bar has no edge of its own.
+  await look("court-coral");
+  expect(await name("--warn")).toBe("#8c6a00");
+  await expect(page.locator(".sp-owing")).toHaveCSS("box-shadow", "none");
+  // 球场绿's buttons are green: 已报名 and 已付 are a blue-teal.
+  await look("court-green");
+  expect(await name("--ok")).toBe("#1f6f8b");
+  // 烈焰橙 is orange-red: 退出 and 删除 are a crimson.
+  await look("court-flame");
+  expect(await name("--danger")).toBe("#a61e4d");
+  expect(await name("--warn")).toBe("#a65a14");
 });
 
 test("whoever runs a group has 新建活动 on 活动; a group's row under 我的 leads to the group's own 我的", async ({
@@ -1520,7 +1562,9 @@ test("in the new look, several groups: 活动 has today's events as large cards 
   // colour down the left side and the group's name in a tag of that colour, not as the card's colour.
   const blue = "rgb(109, 143, 176)";
   const low = page.locator("a.ec").first();
-  await expect(low.locator(".g-edge")).toHaveCSS("background-color", blue);
+  // On a white card the edge is a fifth deeper than the tag, so a pale colour still shows.
+  await expect(low.locator(".g-edge")).toHaveCSS("background-color", "color(srgb 0.341961 0.448627 0.552157)");
+  await expect(low.locator(".g-tag")).toHaveCSS("background-color", blue);
   await expect(low.locator(".g-tag")).toHaveText("群 1");
   await expect(low.locator(".ec-date")).not.toHaveCSS("background-color", blue);
   await expect(posters.first().locator(".g-edge")).toHaveCSS("background-color", blue);
@@ -1565,10 +1609,10 @@ test("a group's mark is its tag colour with the name in dark letters, the same o
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups } }));
   await page.goto("/groups");
   const [filled, plain] = [page.locator("a.sp-poster.rs-hero").first(), page.locator("a.ec").first()];
-  const marks = async () => {
+  const marks = async (edge = "rgb(169, 216, 245)") => {
     await expect(filled.locator(".g-edge")).toHaveCSS("background-color", "rgb(255, 201, 168)");
     await expect(filled.locator(".g-tag")).toHaveCSS("background-color", "rgb(255, 201, 168)");
-    await expect(plain.locator(".g-edge")).toHaveCSS("background-color", "rgb(169, 216, 245)");
+    await expect(plain.locator(".g-edge")).toHaveCSS("background-color", edge);
     await expect(plain.locator(".g-tag")).toHaveCSS("background-color", "rgb(169, 216, 245)");
     // The name in a dark shade of the tag's colour, never white.
     for (const card of [filled, plain]) {
@@ -1577,8 +1621,9 @@ test("a group's mark is its tag colour with the name in dark letters, the same o
       expect(Math.max(r!, g!, b!)).toBeLessThan(110);
     }
   };
-  await marks();
-  // Another look, and the dark mode: nothing about the marks changes.
+  // On a light page the edge of a plain card is a fifth deeper, or the palest would be lost on white.
+  await marks("color(srgb 0.530196 0.677647 0.768627)");
+  // Another look, and the dark mode: the marks are the tag's colour as it is.
   await page.evaluate(() => {
     localStorage.setItem("my-theme", "court-violet");
     localStorage.setItem("my-mode", "dark");

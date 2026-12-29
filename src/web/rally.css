@@ -702,7 +702,7 @@ button.hub-choice {
   text-align: left;
   cursor: pointer;
 }
-.hub-pick.open .chevron {
+.hub-pick.open > button .chevron {
   transform: rotate(90deg);
 }
 
