@@ -369,6 +369,13 @@ input[role="switch"]:checked {
 .opt-row > .opt-value {
   flex: 0 1 auto;
 }
+/* A switch never shrinks, so a long label (English) wraps instead of pushing it out of the box. */
+.opt-row.opt-switch > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .opt-range {
   display: flex;
   flex: 0 1 auto;

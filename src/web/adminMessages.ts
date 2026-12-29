@@ -512,7 +512,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   显示更早的活动: { tw: "顯示更早的活動", en: "Show older events" },
   "负责人：{name}": { tw: "負責人：{name}", en: "Run by: {name}" },
   新建活动: { tw: "新建活動", en: "New event" },
-  我自己也报名: { tw: "我自己也報名", en: "Sign me up too" },
+  我自己也报名: { tw: "我自己也報名", en: "I'm playing too" },
   活动标题: { tw: "活動標題", en: "Event title" },
   日期: { tw: "日期", en: "Date" },
   时间: { tw: "時間", en: "Time" },
@@ -526,7 +526,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   排队系统: { tw: "排隊系統", en: "Court queue" },
   每轮多少分钟: { tw: "每輪多少分鐘", en: "Minutes per round" },
   每轮: { tw: "每輪", en: "Each round" },
-  "需要收款 + 自动对账": { tw: "需要收款 + 自動對帳", en: "Collect fees + auto-match payments" },
+  "需要收款 + 自动对账": { tw: "需要收款 + 自動對帳", en: "Collect fees" },
   "备注（选填）": { tw: "備註（選填）", en: "Notes (optional)" },
   最近的场馆: { tw: "最近的場館", en: "Recent venues" },
   "从最近的场馆中删除「{name}」": { tw: "從最近的場館中刪除「{name}」", en: 'Remove "{name}" from recent venues' },
@@ -574,7 +574,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   "这场不收钱，到场自付": { tw: "這場不收錢，到場自付", en: "No fees for this event: everyone pays at the door" },
   "新建活动时关掉「需要收款 + 自动对账」。": {
     tw: "新建活動時關掉「需要收款 + 自動對帳」。",
-    en: 'When creating the event, turn off "Collect fees + auto-match payments".',
+    en: 'When creating the event, turn off "Collect fees".',
   },
   "每个人到球馆自己付钱。活动结束 1 小时后自动结束，不用结算。": {
     tw: "每個人到球館自己付錢。活動結束 1 小時後自動結束，不用結算。",
@@ -1274,7 +1274,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   "{b}：「需要收款 + 自动对账」关掉的话，每人到场自付，活动结束 1 小时后自动结束，不用结算；「排队系统」打开球场排队；「报名截止时间」关掉的话，活动结束前一直能报名。{x}":
     {
       tw: "{b}：「需要收款 + 自動對帳」關掉的話，每人到場自付，活動結束 1 小時後自動結束，不用結算；「排隊系統」打開球場排隊；「報名截止時間」關掉的話，活動結束前一直能報名。{x}",
-      en: '{b}: with "Collect fees + auto-match payments" off, everyone pays at the venue and the event ends by itself 1 hour after it finishes, with no billing. "Court queue" turns on court queuing. With "Sign-up deadline" off, people can sign up until the event ends. {x}',
+      en: '{b}: with "Collect fees" off, everyone pays at the venue and the event ends by itself 1 hour after it finishes, with no billing. "Court queue" turns on court queuing. With "Sign-up deadline" off, people can sign up until the event ends. {x}',
     },
   三个开关: { tw: "三個開關", en: "Three switches" },
   "已经开始的活动也能补建，建好就是截止状态，不发通知。": {

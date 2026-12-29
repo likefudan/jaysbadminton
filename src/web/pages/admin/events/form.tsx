@@ -256,7 +256,7 @@ export function WhenRowsInner(props: {
 
 export function OptionSwitch(props: { label: string; on: boolean; onOn: (on: boolean) => void }) {
   return (
-    <label class="opt-row">
+    <label class="opt-row opt-switch">
       <span>{props.label}</span>
       <input
         type="checkbox"

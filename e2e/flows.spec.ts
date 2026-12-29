@@ -267,6 +267,23 @@ test("the Owner forgets a venue from 最近的场馆 with its ✕", async ({ pag
   await expect(page.locator("form .chip")).toHaveCount(0);
 });
 
+test("新建活动 in English: every switch stays whole inside its box", async ({ page }) => {
+  await openAdmin(page);
+  await page.evaluate(() => {
+    localStorage.setItem("lang", "en");
+    localStorage.setItem("ui-sport", "1");
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "＋ New event" }).click();
+  const toggle = page.getByRole("switch", { name: "Collect fees" });
+  await expect(toggle).toBeVisible();
+  const box = await page.locator(".opt-group", { has: toggle }).boundingBox();
+  const at = await toggle.boundingBox();
+  expect(at?.width).toBe(51);
+  expect((at?.x ?? 0) + (at?.width ?? 0)).toBeLessThanOrEqual((box?.x ?? 0) + (box?.width ?? 0) - 10);
+  await page.screenshot({ path: test.info().outputPath("create-en.png"), fullPage: true });
+});
+
 test("the member signs up with a friend and can add it to a calendar", async ({ page }) => {
   await page.goto(memberPath);
   await expect(page.getByRole("heading", { name: "你好，小明" })).toBeVisible();
