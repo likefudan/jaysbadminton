@@ -2810,6 +2810,11 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
   await page.goto("/groups/events");
   const entry = page.getByRole("link", { name: /历史活动/ });
   await expect(entry).toHaveAttribute("href", "/groups/past");
+  // Its card is no taller than the row, the name in the middle of it (it had a line under it once).
+  const card = (await page.locator("section.ph-entry").boundingBox())!;
+  const name = (await entry.locator("strong").boundingBox())!;
+  expect(card.height).toBeLessThan(70);
+  expect(Math.abs(name.y + name.height / 2 - (card.y + card.height / 2))).toBeLessThan(2);
   await shot("1-events");
   await entry.click();
   await expect(page.getByRole("heading", { name: "历史活动" })).toBeVisible();
@@ -2819,6 +2824,10 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
     /12\/20.*CBA Milpitas.*周末羽毛球.*每人自付场地费.*自付 \$15\.00/,
     /11\/28.*Bay Badminton.*SBBC.*\$10\.25.*＋自付/,
   ]);
+  // The date stands against the group's edge, as on 活动's cards: nothing white between them.
+  const first = page.locator(".ph-card").first();
+  const edge = (await first.locator(".g-edge").boundingBox())!;
+  expect((await first.locator(".ec-date").boundingBox())!.x).toBeCloseTo(edge.x + edge.width, 0);
   await expect(page.getByRole("heading", { name: "2026 年 12 月 · 2 场活动 · 共 $24.00" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "2026 年 11 月 · 1 场活动 · 共 $10.25" })).toBeVisible();
   // The Owner's own work: the one to settle and the one being collected, not what is still to come.

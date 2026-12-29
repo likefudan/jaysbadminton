@@ -971,9 +971,10 @@ html.sport .rs-row:active {
 .car-row {
   display: flex;
   gap: 10px;
-  /* To the screen's edges, and room below for the cards' shadow. */
-  margin: 0 -16px -18px;
-  padding: 0 16px 28px;
+  /* To the screen's edges, and room above and below for the cards' whole shadow: a row that scrolls
+     sideways cuts off what leaves it, which showed as a straight line through the shadow. */
+  margin: -8px -16px -30px;
+  padding: 8px 16px 40px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-padding: 0 16px;
@@ -1291,8 +1292,17 @@ div.rs-row {
 .ph-entry {
   margin-top: 14px;
 }
+/* The card holds that one row and no title: the row fills it, its words in the middle. */
+.card.ph-entry {
+  padding: 0;
+}
+.ph-entry .sp-rows {
+  margin: 0;
+}
 button.ph-card {
   width: 100%;
+  /* A button's own padding would stand between the group's edge and the date. */
+  padding: 0 12px 0 0;
   border: 0;
   font: inherit;
   text-align: left;
