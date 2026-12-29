@@ -65,7 +65,11 @@ export function WeChatBanner() {
 }
 
 /** The steps out of WeChat, as a sheet over the page (like 添加到主屏幕). */
-export function WeChatSheet(props: { onClose: () => void }) {
+export function WeChatSheet(props: {
+  onClose: () => void;
+  /** The button to press once there is 报名, not 登录 / 注册 (an event's share link). */
+  signup?: boolean;
+}) {
   const ios = isIos();
   const title = ios ? t("用 Safari 登录") : t("用浏览器登录");
   return (
@@ -84,7 +88,15 @@ export function WeChatSheet(props: { onClose: () => void }) {
         </li>
         <li>
           <CheckIcon />
-          <span>{ios ? t("在 Safari 里点「登录 / 注册」") : t("在浏览器里点「登录 / 注册」")}</span>
+          <span>
+            {props.signup
+              ? ios
+                ? t("在 Safari 里点「报名」")
+                : t("在浏览器里点「报名」")
+              : ios
+                ? t("在 Safari 里点「登录 / 注册」")
+                : t("在浏览器里点「登录 / 注册」")}
+          </span>
         </li>
       </ol>
     </Panel>

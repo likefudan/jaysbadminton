@@ -22,6 +22,36 @@ const event = {
 test.describe("in WeChat on iPhone", () => {
   test.use({ userAgent: IPHONE_WECHAT });
 
+  /** An event's share link is mostly opened from a WeChat group: 报名 there shows the way to Safari (Ke Li 2026-12-29). */
+  test("报名 on an event's share link shows the steps to Safari, and does not leave for Google", async ({ page }) => {
+    await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
+    await page.route("**/home.json", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/api/groups/shared/K7MP4XQ9AB2C", (route) =>
+      route.fulfill({
+        json: {
+          group: "SV 周末",
+          color: "#a9d6f5",
+          review: true,
+          title: "",
+          date: "2030-10-15",
+          startTime: "19:00",
+          endTime: "21:00",
+          location: "Bay Badminton",
+          address: "1404 S 7th St, San Jose, CA 95112",
+          noFee: true,
+          headcount: 7,
+          signedIn: false,
+          mine: null,
+        },
+      }),
+    );
+    await page.goto("/e/K7MP4XQ9AB2C");
+    await page.getByRole("link", { name: "报名", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "用 Safari 登录" });
+    await expect(sheet).toContainText("在 Safari 里点「报名」");
+    await expect(page).toHaveURL(/\/e\/K7MP4XQ9AB2C$/);
+  });
+
   /** Google sign-in fails in WeChat (Ke Li, A + C): a strip says to open in Safari, 登录 / 注册 shows the steps. */
   test("a visitor is told to open the page in Safari before signing in", async ({ page }) => {
     await page.route("**/api/auth/session", (route) =>

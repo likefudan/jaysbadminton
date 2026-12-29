@@ -1543,3 +1543,12 @@ button.ph-card {
   font-size: var(--fs-label);
   font-weight: 400;
 }
+/* 分享活动 (pages/rally/shared.tsx): the app's large card on a page of its own; its 报名 is the way to sign in. */
+.rl-sp .rl-shared a.sp-go {
+  color: #26211d;
+  text-decoration: none;
+}
+.rl-shared-note {
+  margin: 4px 4px 0;
+  text-align: center;
+}

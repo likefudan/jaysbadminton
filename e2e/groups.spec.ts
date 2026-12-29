@@ -16,12 +16,12 @@ const application = {
  * Taps 用 Google 登录 and comes back: the browser must ask the server for it. The router once took the
  * link for a page of its own, on pages opened at /e/… or /j/…, and showed 「页面不存在」 (Ke Li 2026-12-28).
  */
-async function signInLeavesFor(page: Page, next: string) {
+async function signInLeavesFor(page: Page, next: string, name = "用 Google 登录") {
   await page.route(/\/api\/auth\/google\?/, (r) =>
     r.fulfill({ contentType: "text/html", body: "<title>Google</title><p>choose an account</p>" }),
   );
   const here = page.url();
-  await page.getByRole("link", { name: "用 Google 登录" }).click();
+  await page.getByRole("link", { name, exact: true }).click();
   await expect(page.getByText("choose an account")).toBeVisible();
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(`/api/auth/google?next=${next}`);
   await page.goto(here);
@@ -2514,6 +2514,7 @@ test("an event's share link shows that event alone, and 报名 joins the group a
     startTime: "19:00",
     endTime: "21:00",
     location: "Bay Badminton",
+    address: "1404 S 7th St, San Jose, CA 95112",
     noFee: true,
     headcount: 7,
     signedIn: false,
@@ -2534,13 +2535,16 @@ test("an event's share link shows that event alone, and 报名 joins the group a
   await page.goto(`/e/${TOKEN}`);
   await expect(page.getByText("SV 周末")).toBeVisible();
   await expect(page.getByText("19:00–21:00")).toBeVisible();
-  await expect(page.getByText("Bay Badminton")).toBeVisible();
-  await expect(page.getByText(/已报名 7 人/)).toBeVisible();
-  await signInLeavesFor(page, `/e/${TOKEN}`);
+  // The app's large card, with the address whole (Ke Li 2026-12-29); its 报名 is the way to sign in.
+  const card = page.locator(".sp-poster");
+  await expect(card.getByText("Bay Badminton", { exact: true })).toBeVisible();
+  await expect(card.getByText("1404 S 7th St, San Jose, CA 95112")).toBeVisible();
+  await expect(card.getByText(/7 人/)).toBeVisible();
+  await signInLeavesFor(page, `/e/${TOKEN}`, "报名");
   // A sign-in that failed comes back here and says so, with the button again.
   await page.goto(`/e/${TOKEN}?error=cancelled`);
   await expect(page.getByText("你取消了 Google 登录，可以再试一次。")).toBeVisible();
-  await expect(page.getByRole("link", { name: "用 Google 登录" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "报名", exact: true })).toBeVisible();
   // Signed in and new to the group: the two names, then waiting with the event asked for.
   shared.signedIn = true;
   await page.reload();

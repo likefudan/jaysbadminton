@@ -9,7 +9,7 @@ import { HttpError } from "./http";
 /*
  * 分享活动 (Ke Li 2026-12-26): a group's events are seen by its members only, but one event can be
  * passed on to people outside by a link of its own. Whoever has the link sees that event alone (when,
- * the venue's name, how many are coming) and can join the group through it, so until the event ends
+ * the venue's name and address, how many are coming) and can join the group through it, so until the event ends
  * it is an invitation too. It names neither the group nor the event, and from it no other event of the
  * group can be reached. The Owner can turn sharing outside off for the group (设置 › 高级设置), and
  * whoever runs an event can end its link at once.

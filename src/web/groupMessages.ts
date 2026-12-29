@@ -1090,14 +1090,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "活動已經結束或不再接受報名。想參加以後的活動，請向群友要一個邀請碼。",
     en: "The event is over or no longer taking sign-ups. To join future events, ask a member for an invite code.",
   },
-  邀请你参加活动: {
-    tw: "邀請你參加活動",
-    en: "invites you to an event",
-  },
-  "已报名 {n} 人": {
-    tw: "已報名 {n} 人",
-    en: "{n} signed up",
-  },
   场地费自付: {
     tw: "場地費自付",
     en: "Pay the venue yourself",
@@ -1118,9 +1110,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "到活動頁面報名或修改報名。",
     en: "Sign up or change your sign-up on the event's page.",
   },
-  "登录或注册后就能报名。": {
-    tw: "登入或註冊後就能報名。",
-    en: "Sign in or register to sign up.",
+  "用 Google 登录后就能报名。": {
+    tw: "用 Google 登入後就能報名。",
+    en: "Sign in with Google to sign up.",
   },
   通过后为我报名: {
     tw: "通過後為我報名",

@@ -7,6 +7,10 @@ import { fmtDate, t } from "../../lang";
 import { capApp, enterAppGroup } from "../../native";
 import { signInError } from "../Account";
 import { Oops, Screen } from "../RallyLook";
+import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
+import { inWeChat, WeChatSheet } from "../../WeChat";
+import { CourtLines } from "../Today";
+import { dayWord, todayIs } from "./sport";
 
 /** What an event's share link shows (/api/groups/shared/<token>): that event, and nothing else of its group. */
 interface Shared {
@@ -18,6 +22,7 @@ interface Shared {
   startTime: string;
   endTime: string;
   location: string;
+  address?: string;
   noFee: boolean;
   headcount: number;
   signedIn: boolean;
@@ -31,7 +36,8 @@ interface Joined {
 
 /**
  * 分享活动 (Ke Li 2026-12-26): the page behind an event's share link, for people who are not in the
- * group. They see when and where and how many are coming; 报名 signs them in, takes the same two
+ * group. They see when and where (the address whole) and how many are coming, on a card like the
+ * app's large ones (Ke Li 2026-12-29); 报名 signs them in, takes the same two
  * names as joining a group does, and signs them up in the same step, or once the group has approved
  * them. Someone in the group already goes on to the event's own page.
  */
@@ -41,6 +47,7 @@ export function SharedEvent(props: { token: string }) {
   const [username, setUsername] = useState("");
   const [nickname, setNickname] = useState("");
   const [message, setMessage] = useState("");
+  const [steps, setSteps] = useState(false);
   const { busy, error, run } = useAction();
   const path = `/api/groups/shared/${props.token}`;
   useEffect(() => {
@@ -69,24 +76,45 @@ export function SharedEvent(props: { token: string }) {
         </div>
       </Screen>
     );
+  const today = todayIs();
+  // WeChat's own browser can't sign in with Google: there 报名 shows the way to Safari / the browser.
+  const signIn = (e: Event) => {
+    if (!inWeChat()) return;
+    e.preventDefault();
+    setSteps(true);
+  };
+  // The app's own large card (sport.tsx Hero), so the page looks like the app it leads into.
   const card = (
-    <div class="card rl-shared">
-      <div class="rs-row rl-invited">
-        <i class="rm-dot" style={`--g:${ev.color}`} />
-        <span class="rs-x">
-          <strong>{ev.group}</strong>
-          <small>{t("邀请你参加活动")}</small>
+    <div class="sp-poster rs-hero rl-shared" style={groupLook(ev.color)}>
+      <GroupEdge />
+      <CourtLines />
+      <span class="sp-poster-top">
+        <span class="sp-chip">{t("报名中")}</span>
+        <span class="sp-kicker">{fmtDate(ev.date, false)}</span>
+      </span>
+      <span class="sp-poster-when">
+        {dayWord(ev.date, today)}
+        <small>
+          {ev.startTime}–{ev.endTime}
+        </small>
+      </span>
+      <span class="sp-poster-what">
+        {ev.title || ev.location}
+        {ev.title && ev.location && ` · ${ev.location}`}
+      </span>
+      {ev.address && <span class="sp-poster-where">{ev.address}</span>}
+      <span class="sp-poster-foot">
+        <GroupTag name={ev.group} />
+        <span>
+          {t("{n} 人", { n: ev.headcount })}
+          {ev.noFee && ` · ${t("场地费自付")}`}
         </span>
-      </div>
-      <h3>{ev.title || t("羽毛球活动")}</h3>
-      <p class="rl-when">
-        <strong>{fmtDate(ev.date, false)}</strong> {ev.startTime}–{ev.endTime}
-      </p>
-      <p>{ev.location}</p>
-      <p class="muted small">
-        {t("已报名 {n} 人", { n: ev.headcount })}
-        {ev.noFee && ` · ${t("场地费自付")}`}
-      </p>
+        {!ev.signedIn && !capApp() && (
+          <a class="sp-go" href={`/api/auth/google?next=/e/${props.token}`} rel="external" onClick={signIn}>
+            {t("报名")}
+          </a>
+        )}
+      </span>
     </div>
   );
   const result =
@@ -123,23 +151,14 @@ export function SharedEvent(props: { token: string }) {
         </div>
       </Screen>
     );
+  // Not signed in: 报名 on the card is the way in, as on the app's own cards.
   if (!ev.signedIn)
     return (
       <Screen title={t("活动")}>
         {card}
-        <div class="card">
-          <p>{t("登录或注册后就能报名。")}</p>
-          {capApp() ? (
-            <AppAccountSignIn />
-          ) : (
-            <>
-              <Oops error={signInError()} />
-              <a class="button block" href={`/api/auth/google?next=/e/${props.token}`} rel="external">
-                {t("用 Google 登录")}
-              </a>
-            </>
-          )}
-        </div>
+        <Oops error={signInError()} />
+        {capApp() ? <AppAccountSignIn /> : <p class="muted small rl-shared-note">{t("用 Google 登录后就能报名。")}</p>}
+        {steps && <WeChatSheet signup onClose={() => setSteps(false)} />}
       </Screen>
     );
   // Waiting for the group's review already: one tap asks for this event too.
