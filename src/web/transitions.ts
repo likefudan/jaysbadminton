@@ -16,7 +16,9 @@ type Transitioning = Document & {
 function nameBars() {
   const named: [string, string][] = [
     [".topbar", "topbar"],
-    [".app-tabs", "app-tabs"],
+    [".app-tabs:not(.sp-round)", "app-tabs"],
+    // 管理 as a round button beside the capsule (SportBar.tsx).
+    [".app-tabs.sp-round", "app-round"],
   ];
   for (const [selector, name] of named) {
     const bars = document.querySelectorAll<HTMLElement>(selector);

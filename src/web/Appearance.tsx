@@ -2,7 +2,7 @@ import { Panel } from "./Panel";
 import { THEMES, type ThemeId } from "../shared/themes";
 import { CourtMark } from "./CourtMark";
 import { DEFAULT_GLASS, GLASS_NAME, GLASSES, type Glass } from "../shared/rules";
-import { resetMyLook, setMyGlass, setMyMode, setMyTheme, useAppearance, type Mode } from "./site";
+import { resetMyLook, setMyGlass, setMyMode, setMyTheme, setMyToday, useAppearance, type Mode } from "./site";
 import { t, tk } from "./i18n";
 
 const MODES: { id: Mode; label: string }[] = [
@@ -107,6 +107,21 @@ export function AppearanceChoices() {
           </button>
         ))}
       </div>
+      {/* A trial each person turns on for themselves (Ke Li 2026-12-29); off, the bar is as it was. */}
+      <p class="sheet-label">{t("导航栏")}</p>
+      <div class="board-opts look-today">
+        <label class="board-opt">
+          <strong>{t("显示今天")}</strong>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-checked={a.today}
+            checked={a.today}
+            onChange={(e) => setMyToday(e.currentTarget.checked)}
+          />
+        </label>
+      </div>
+      <p class="muted small sheet-note">{t("给导航栏加一个单独的「今天」，今天的活动都在那一页。")}</p>
       <p class="muted small sheet-note">
         {t("只对这台手机生效。")}
         {(a.mine || a.glass) && (

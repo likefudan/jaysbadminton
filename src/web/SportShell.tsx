@@ -10,12 +10,13 @@ import { SettingRow } from "./components";
 import { inWeChat, WeChatBanner, WeChatSheet } from "./WeChat";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { fmtDate, isAdminPath, t, tk, tx } from "./i18n";
-import { type Tab, besideRally, rallyHref, rallyTabs, tabLabel, toRally } from "./AppTabs";
+import { ICONS, type Tab, besideRally, rallyHref, rallyTabs, tabLabel, toRally } from "./AppTabs";
+import { SportBar } from "./SportBar";
 import { type AppGroup, appGroups, buzz, capApp, enterAppGroup, openAppGroups, rememberAppGroupName } from "./native";
 import { SportSheet } from "./SportSheet";
 import { useStaleAt } from "./offline";
 import { Logout } from "./pages/Account";
-import { useRally, useSiteTitle, useSponsor, useStaging } from "./site";
+import { useAppearance, useRally, useSiteTitle, useSponsor, useStaging } from "./site";
 import { noteOpened } from "./recentGroups";
 import { notePage, sportUi } from "./sport";
 import { slideBack } from "./transitions";
@@ -49,12 +50,14 @@ type Session = {
 };
 
 const HREF: Record<Tab, string> = {
+  today: "/",
   events: "/",
   boards: "/me/boards",
   me: "/me/profile",
   manage: "/admin/google",
 };
 const LABEL: Record<Tab, string> = {
+  today: tk("今天"),
   events: tk("活动"),
   boards: tk("排行榜"),
   me: tk("我的"),
@@ -77,6 +80,7 @@ const SIGN_IN = /^\/(me|login|join|recover|m)(\/|$)/;
 
 function useSportTabs(session: Session | null): Tab[] | null {
   const rally = useRally();
+  useAppearance(); // 显示今天 turned on or off: the bar follows at once
   if (!session?.signedIn) return null;
   // Beside Rally the bar is Rally's, the same on every page (AppTabs.tsx).
   if (besideRally(rally)) return rallyTabs(session.role);
@@ -327,73 +331,24 @@ function Chevron(props: { d: string; size: number }) {
 }
 
 /**
- * 活动 · 排行榜 · 我的, and 管理 for the Owner, admins and organizers: a dark capsule at the bottom. `away`:
- * the tabs are Rally's pages of every group, not this group's own.
+ * 活动 · 排行榜 · 我的, and 管理 for the Owner, admins and organizers: a capsule at the bottom (SportBar.tsx,
+ * which Rally's own pages use too). `away`: the tabs are Rally's pages of every group, not this group's own.
  */
 function SportTabs(props: { tabs: Tab[]; current: Tab | null; away: boolean }) {
   return (
-    <nav class="app-tabs sp-tabs" aria-label={t("主导航")}>
-      {props.tabs.map((k) => (
-        <a
-          key={k}
-          href={props.away ? rallyHref(k) : HREF[k]}
-          rel={props.away ? "external" : undefined}
-          class={k === props.current ? "on" : ""}
-          aria-current={k === props.current ? "page" : undefined}
-          onClick={(e) => {
-            buzz();
-            if (props.away) toRally(e, k);
-            else if (k === props.current) window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            {ICONS[k]}
-          </svg>
-          <span>{tabLabel(k, LABEL[k])}</span>
-        </a>
-      ))}
-    </nav>
+    <SportBar
+      items={props.tabs.map((k) => ({
+        key: k,
+        href: props.away ? rallyHref(k) : HREF[k],
+        label: tabLabel(k, LABEL[k]),
+        icon: ICONS[k],
+        on: k === props.current,
+        tap: buzz,
+        ...(props.away ? { away: (e: Event) => toRally(e, k) } : {}),
+      }))}
+    />
   );
 }
-
-const ICONS: Record<Tab, ComponentChildren> = {
-  events: (
-    <>
-      <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
-      <path d="M3.5 10h17M8 3v4M16 3v4" />
-    </>
-  ),
-  boards: (
-    <>
-      <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
-      <path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.6M17 6h2.5a2.5 2.5 0 0 1-2.6 3.6M12 14v3.5M8.5 20.5h7M9.5 17.5h5" />
-    </>
-  ),
-  me: (
-    <>
-      <circle cx="12" cy="8.5" r="4" />
-      <path d="M4.5 20.5c1.3-3.7 4.2-5.5 7.5-5.5s6.2 1.8 7.5 5.5" />
-    </>
-  ),
-  manage: (
-    <>
-      <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
-      <circle cx="16" cy="6" r="2" />
-      <circle cx="10" cy="12" r="2" />
-      <circle cx="18" cy="18" r="2" />
-    </>
-  ),
-};
 
 /**
  * What the website keeps in its top bar and footer, as one list: under 我的 for a member, and at

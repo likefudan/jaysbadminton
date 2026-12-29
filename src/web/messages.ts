@@ -585,6 +585,12 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   取消报名: { tw: "取消報名", en: "Cancel sign-up" },
   "只对这台手机生效。": { tw: "只對這臺手機生效。", en: "Applies to this phone only." },
+  显示今天: { tw: "顯示今天", en: "Show Today" },
+  导航栏: { tw: "導覽列", en: "Tab bar" },
+  "给导航栏加一个单独的「今天」，今天的活动都在那一页。": {
+    tw: "給導覽列加一個單獨的「今天」，今天的活動都在那一頁。",
+    en: "Adds a Today tab to the bar, with all of today's events on it.",
+  },
   可以报名: { tw: "可以報名", en: "Open for sign-up" },
   "同一个邮箱每小时最多发一次。用 Google 登录的成员会收到登录方法。还是收不到的话，请联系群主。": {
     tw: "同一個電子郵件每小時最多發一次。用 Google 登入的成員會收到登入方法。還是收不到的話，請聯絡群主。",

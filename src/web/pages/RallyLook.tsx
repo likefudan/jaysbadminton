@@ -8,7 +8,8 @@ import { CourtMark } from "../CourtMark";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tk, tm } from "../lang";
 import { LangSwitch } from "../LangSwitch";
-import { useStaging } from "../site";
+import { showsToday, useAppearance, useStaging } from "../site";
+import { SportBar } from "../SportBar";
 import { sportUi } from "../sport";
 import { slideBack } from "../transitions";
 import { SubBar } from "../SubBar";
@@ -30,12 +31,13 @@ let followed = false;
 
 /** The tab bar's: which tab this page is under, and what the others are for this person. */
 export interface TabsAt {
-  on: "events" | "boards" | "me" | "manage";
+  on: "today" | "events" | "boards" | "me" | "manage";
   /** How much waits for them in 管理; null without that tab. */
   waiting: number | null;
 }
 /** Where Rally's tabs are: pages of this web app, so a tap switches without loading a page. */
 export const RALLY = {
+  today: "/groups/today",
   events: "/groups/events",
   boards: "/groups/boards",
   me: "/groups/me",
@@ -54,7 +56,10 @@ function Tabs({ on, waiting }: TabsAt) {
   // The same four for everyone, whichever group is looked at (Ke Li 2026-12-26: no 群组 tab, nothing to "enter").
   // Kept for a group's pages, whose bar is this one too (AppTabs.tsx rallyManages).
   keepManages(waiting !== null);
+  const { today } = useAppearance();
   const items = [
+    // 今天, for who turned it on under 外观 (Ke Li 2026-12-29).
+    ...(today ? [item("today", t("今天"), ICONS.today)] : []),
     item("events", t("活动"), ICONS.events),
     // 排行榜 is a tab of Rally's own (Ke Li 2026-12-26): one bar for everyone, whichever group is looked at.
     item("boards", tabLabel("boards", tk("排行榜")), ICONS.boards),
@@ -62,36 +67,8 @@ function Tabs({ on, waiting }: TabsAt) {
     ...(waiting === null ? [] : [item("manage", t("管理"), ICONS.manage, waiting)]),
   ];
   if (!sportUi()) return <TabBar items={items} />;
-  // The new look's capsule, as a group's tabs are in it (SportShell.tsx).
-  return (
-    <nav class="app-tabs sp-tabs" aria-label={t("主导航")}>
-      {items.map((i) => (
-        <a
-          key={i.key}
-          href={i.href}
-          class={i.on ? "on" : ""}
-          aria-current={i.on ? "page" : undefined}
-          onClick={() => i.on && window.scrollTo({ top: 0, behavior: "smooth" })}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            {i.icon}
-          </svg>
-          <span>{i.label}</span>
-          {!!i.count && <i class="tab-dot">{Math.min(i.count, 99)}</i>}
-        </a>
-      ))}
-    </nav>
-  );
+  // The new look's capsule, as a group's tabs are in it (SportBar.tsx).
+  return <SportBar items={items} />;
 }
 
 export function Screen(props: {
@@ -156,7 +133,7 @@ export function Screen(props: {
               <span class="sp-top-title">{props.title}</span>
             </>
           ) : (
-            <a class="rl-brand" href={RALLY.events}>
+            <a class="rl-brand" href={showsToday() ? RALLY.today : RALLY.events}>
               <span class={test ? "logo logo-staging" : "logo"}>
                 <CourtMark />
               </span>

@@ -21,6 +21,7 @@ import {
 import { useState } from "preact/hooks";
 import { t } from "../../lang";
 import { InstallPrompt } from "../../Install";
+import { useAppearance } from "../../site";
 import { SitePushPrompt } from "../../Push";
 import { Carousel } from "../../Carousel";
 import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
@@ -57,6 +58,7 @@ const eventsOf = (groups: HomeGroup[], played: boolean): Coming[] =>
     .flatMap((g) => g.events.filter((e) => !!e.played === played).map((e) => ({ g, e })))
     .sort((a, b) => byTime(a.e, b.e));
 export const comingOf = (groups: HomeGroup[]): Coming[] => eventsOf(groups, false);
+export const playedOf = (groups: HomeGroup[]): Coming[] => eventsOf(groups, true);
 
 /** What a row says of an event at its end: signed up, or the way to. */
 export const Act = ({ e }: { e: HomeEvent }) =>
@@ -74,7 +76,7 @@ export const Act = ({ e }: { e: HomeEvent }) =>
  * An event of any group as a large block, as 今天 has it in a group (Today.tsx): in one's own look, the
  * group as an edge and a tag of its colour (groupMark.tsx).
  */
-export function Hero({ g, e, today }: Coming & { today: string }) {
+export function Hero({ g, e, today, running }: Coming & { today: string; running?: boolean }) {
   const signup = useSignup({ g, e });
   const look = groupLook(colourOf(g));
   return (
@@ -83,9 +85,18 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
         <GroupEdge />
         <CourtLines />
         <span class="sp-poster-top">
-          <span class="sp-chip">
-            {e.signedUp && !e.played && <Tick />}
-            {e.played ? t("刚打完") : e.signedUp ? t("已报名") : e.status === "open" ? t("报名中") : t("已截止")}
+          <span class={running ? "sp-chip td-running" : "sp-chip"}>
+            {e.signedUp && !e.played && !running && <Tick />}
+            {/* On 今天 (today.tsx): it has begun, and what goes on there is under the card. */}
+            {running
+              ? t("正在进行")
+              : e.played
+                ? t("刚打完")
+                : e.signedUp
+                  ? t("已报名")
+                  : e.status === "open"
+                    ? t("报名中")
+                    : t("已截止")}
           </span>
         </span>
         <span class="sp-poster-when">
@@ -230,7 +241,7 @@ export function Owing(props: { bills: HomeGroup[] }) {
 }
 
 /** Someone in no group yet: what to do. */
-function NoGroup({ me }: { me: HomeMe }) {
+export function NoGroup({ me }: { me: HomeMe }) {
   return (
     <AppleFirstTime me={me}>
       <section class="card">
@@ -255,26 +266,29 @@ function NoGroup({ me }: { me: HomeMe }) {
  */
 export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
+  // With 显示今天 on (Ke Li 2026-12-29) what is owed, today's large cards and 刚打完 are 今天's, and this
+  // page is the plain list of everything coming, today's included, to look through and sign up from.
+  const list = useAppearance().today;
   const today = todayIs();
   const soon = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * DAY_MS).toISOString().slice(0, 10);
   const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} />;
   return (
     <Screen title={t("活动")} tabs={props.tabs} bare>
       {/* Rally is the app to add to a home screen, with every group in it (Ke Li 2026-12-24). */}
-      <InstallPrompt rally />
-      <SitePushPrompt />
+      {!list && <InstallPrompt rally />}
+      {!list && <SitePushPrompt />}
       <Wait result={found}>
         {({ groups, left = [] }) => {
           const coming = comingOf(groups);
           // Today's are the large cards and nowhere else; a day without any has no large card.
-          const now = [...eventsOf(groups, true), ...coming.filter((c) => c.e.date <= today)];
-          const later = coming.filter((c) => c.e.date > today);
+          const now = list ? [] : [...eventsOf(groups, true), ...coming.filter((c) => c.e.date <= today)];
+          const later = list ? coming : coming.filter((c) => c.e.date > today);
           const week = later.filter((c) => c.e.date < soon);
           const after = later.filter((c) => c.e.date >= soon);
           if (groups.length === 0) return <NoGroup me={props.me} />;
           return (
             <>
-              <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />
+              {!list && <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />}
               {now.length > 0 && <Heroes coming={now} today={today} />}
               <NewEvent groups={groups} />
               {week.length > 0 && (
