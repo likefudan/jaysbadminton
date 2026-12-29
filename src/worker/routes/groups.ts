@@ -44,6 +44,8 @@ import { KEPT_DAYS } from "../../shared/groupEnd";
 import { deleteGroup, endOf, readyToDelete, tellDeleted } from "../groupEnd";
 import { candidates, changeOwner } from "../ownerChange";
 import { besideHub, groupEnv } from "../groupEnv";
+import { BOT_LANGS } from "../botLang";
+import { askToMove, moveStatus, moveText, sharedUsername, stopOwnBot } from "../telegram";
 import { oldAddressMode, setOldAddressMode } from "../oldAddress";
 import { accountMember, hubGroupsWhole } from "../hub";
 import {
@@ -965,6 +967,45 @@ groupRoutes.post("/all/:slug/old-address", async (c) => {
   await setOldAddressMode(c.env, g.old_host, mode);
   await log(db, account.email, "old_address", g.name, `${g.old_host}: ${before} → ${String(mode)}`);
   return c.json({ ok: true });
+});
+
+// 管理 › Telegram 机器人, for the 超级管理员 (Ke Li 2026-12-29: 都换成同一个 bot): the groups that still have a
+// bot of their own, how many chats each writes to and how many have moved to the website's, and what
+// the old bot will say. Numbers of chats only, nobody's name.
+groupRoutes.get("/telegram", async (c) => {
+  const { db } = await boss(c);
+  const { results } = await db.prepare("SELECT * FROM groups ORDER BY created_at, id").all<Group>();
+  const groups = [];
+  let bot = "";
+  for (const g of results) {
+    const env = await groupEnv(c.env, g);
+    const status = await moveStatus(env);
+    if (!status.ownBot && status.moved === status.chats) continue;
+    if (c.env.TELEGRAM_BOT_TOKEN) bot ||= await sharedUsername(env);
+    groups.push({ slug: g.slug, name: g.name, stopped: !!g.suspended_at, ...status });
+  }
+  const text = (stopped: boolean) =>
+    Promise.all(BOT_LANGS.map(async (l) => ({ lang: l.name, text: await moveText(bot, stopped)(l.id) })));
+  return c.json({ bot, groups, ask: await text(false), stop: await text(true) });
+});
+// The old bot writes to whoever has not moved (`ask`, again later for those still left), or says so for
+// the last time and is switched off (`stop`). A stopped group writes to nobody: its bot just goes.
+groupRoutes.post("/all/:slug/telegram/:what{ask|stop}", async (c) => {
+  const { db, account } = await confirmed(c, await boss(c));
+  const g = await groupNamed(db, c.req.param("slug"));
+  const env = await groupEnv(c.env, g);
+  const stop = c.req.param("what") === "stop";
+  if (!stop && g.suspended_at) throw badRequest("这个群已停用，不发消息；可以直接停用它的老机器人");
+  const s = stop ? await stopOwnBot(env, !!g.suspended_at) : await askToMove(env);
+  const left = s.chats - s.moved;
+  await log(
+    db,
+    account.email,
+    stop ? "bot_stop" : "bot_ask",
+    g.name,
+    stop ? `还没换的 ${left} 个` : `发给 ${s.asked} 个，失败 ${s.failed} 个`,
+  );
+  return c.json({ ok: true, ...s });
 });
 
 groupRoutes.get("/all", async (c) => {

@@ -659,6 +659,7 @@ const RESET_TABLES = [
   "payment_aliases",
   "payment_profiles",
   "telegram_bindings",
+  "telegram_moves",
   "member_sessions",
   "oauth_states",
   "notification_log",

@@ -617,6 +617,51 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "AI 花销突然变多": { tw: "AI 花費突然變多", en: "AI cost shot up" },
   健康: { tw: "健康", en: "Health" },
   系统和浏览器: { tw: "系統和瀏覽器", en: "Systems and browsers" },
+  "Telegram 机器人": { tw: "Telegram 機器人", en: "Telegram bot" },
+  都换好了: { tw: "都換好了", en: "All moved" },
+  "所有的群都在用网站共用的机器人。": {
+    tw: "所有的群都在用網站共用的機器人。",
+    en: "Every group uses the website's shared bot.",
+  },
+  "这些群还连着自己的老机器人。发消息后，每个人点一下按钮就换到共用的 @{bot}；没换的人仍由老机器人发通知，直到你停用它。":
+    {
+      tw: "這些群還連著自己的舊機器人。發訊息後，每個人點一下按鈕就換到共用的 @{bot}；沒換的人仍由舊機器人發通知，直到你停用它。",
+      en: "These groups still have a bot of their own. After the message, one tap moves each person to the shared @{bot}. Whoever has not moved keeps hearing from the old bot until you switch it off.",
+    },
+  "{name}（已停用）": { tw: "{name}（已停用）", en: "{name} (stopped)" },
+  老机器人: { tw: "舊機器人", en: "Old bot" },
+  "已停用@bot": { tw: "已停用", en: "Switched off" },
+  "连着 Telegram 的人": { tw: "連著 Telegram 的人", en: "People connected to Telegram" },
+  已换到共用机器人: { tw: "已換到共用機器人", en: "Moved to the shared bot" },
+  "没换的人里，已发消息": { tw: "沒換的人裡，已發訊息", en: "Not moved yet, message sent" },
+  "最近一次 {time}": { tw: "最近一次 {time}", en: "Last sent {time}" },
+  消息没发到: { tw: "訊息沒發到", en: "Message did not arrive" },
+  "老机器人现在给「{name}」还没换的 {n} 位发消息，请他们换到共用机器人。发送吗？": {
+    tw: "舊機器人現在給「{name}」還沒換的 {n} 位發訊息，請他們換到共用機器人。發送嗎？",
+    en: "The old bot will now message the {n} people in {name} who have not moved, asking them to move to the shared bot. Send?",
+  },
+  "再发一次给没换的 {n} 位": { tw: "再發一次給沒換的 {n} 位", en: "Send again to the {n} not moved" },
+  "发消息请 {n} 位换过去": { tw: "發訊息請 {n} 位換過去", en: "Ask {n} people to move" },
+  "「{name}」还有 {n} 位没换。停用后老机器人最后告诉他们一次，之后他们收不到通知，直到在新机器人里点开始。停用后不能恢复。继续吗？":
+    {
+      tw: "「{name}」還有 {n} 位沒換。停用後舊機器人最後告訴他們一次，之後他們收不到通知，直到在新機器人裡點開始。停用後不能恢復。繼續嗎？",
+      en: "{n} people in {name} have not moved. The old bot tells them one last time, then they get no notices until they tap Start in the new bot. This cannot be undone. Continue?",
+    },
+  "停用「{name}」的老机器人？停用后不能恢复。": {
+    tw: "停用「{name}」的舊機器人？停用後不能恢復。",
+    en: "Switch off {name}'s old bot? This cannot be undone.",
+  },
+  停用老机器人: { tw: "停用舊機器人", en: "Switch off the old bot" },
+  老机器人发的消息: { tw: "舊機器人發的訊息", en: "What the old bot sends" },
+  "停用时，对还没换的人说": { tw: "停用時，對還沒換的人說", en: "When switched off, to those not moved" },
+  "{who} 请「{name}」里连着老 Telegram 机器人的人换到共用的": {
+    tw: "{who} 請「{name}」裡連著舊 Telegram 機器人的人換到共用的",
+    en: "{who} asked the people on {name}'s old Telegram bot to move to the shared one",
+  },
+  "{who} 停用了「{name}」自己的 Telegram 机器人": {
+    tw: "{who} 停用了「{name}」自己的 Telegram 機器人",
+    en: "{who} switched off {name}'s own Telegram bot",
+  },
   设备信息: { tw: "裝置資訊", en: "Device info" },
   问题反馈: { tw: "問題回報", en: "Report a bug" },
   "哪里有问题？": { tw: "哪裡有問題？", en: "What went wrong?" },
