@@ -1189,11 +1189,29 @@ button.rs-row {
 }
 
 /* 我的 as one page for every group (pages/rally/mine.tsx): the year's totals, 我的群, and one group's own. */
-.rs-face.rm-plus {
-  background: var(--line);
+/* 我的群: a dot of the group's colour before its name (Ke Li 2026-12-29), the size of the dot in
+   排行榜's menu of groups; 加群 and 申请建群 have a small sign in the same place. */
+.rm-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: var(--g, var(--muted));
+}
+/* The palest tag colours all but vanish on a white card: a fifth deeper there, as the cards' edge is. */
+html:not([data-mode="dark"]) .rm-dot[style] {
+  background: color-mix(in srgb, var(--g) 80%, #000000);
+}
+.rm-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
   color: var(--muted);
-  font-size: 22px;
-  font-weight: 500;
+}
+.rm-ico svg {
+  display: block;
 }
 div.rs-row {
   cursor: default;
@@ -1244,17 +1262,13 @@ div.rs-row {
   color: var(--danger);
 }
 /* A group asked for and not there yet: its letter in an outline. */
-.rs-face.rm-asked {
+.rm-dot.rm-asked {
   background: none;
-  border: 1.5px dashed var(--muted);
-  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--muted);
 }
 /* What became of it is told in full: nothing else on the page says it. */
 .rm-asked + .rs-x small {
   white-space: normal;
-}
-.rs-face.rm-pen svg {
-  display: block;
 }
 .rs-chip.rm-tag.no {
   background: color-mix(in srgb, #d0453a 14%, transparent);
@@ -1278,10 +1292,6 @@ div.rs-row {
   margin-bottom: 12px;
 }
 /* 退群 (Leave.tsx, pages/rally/mine.tsx): a group one left. What leaving does is drawn where the group's own page can read it too (sport/boards-me.css). */
-.rs-face.rm-left {
-  background: var(--line);
-  color: var(--muted);
-}
 .rm-back {
   margin-top: 12px;
 }

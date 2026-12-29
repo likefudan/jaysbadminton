@@ -7,7 +7,7 @@ import { Rejoin } from "../../Leave";
 import { t } from "../../lang";
 import { Panel } from "../../Panel";
 import { Arrow } from "../Today";
-import { type HomeGroup, type HomeMe, ROLES, at, colourOf, enter, initial, money, named } from "./common";
+import { type HomeGroup, type HomeMe, ROLES, at, colourOf, enter, money, named } from "./common";
 
 /** A group's own 我的: its member's year, badges, 资料, and the ways to invite, run and leave it. */
 const OWN = "/me/profile";
@@ -121,9 +121,7 @@ function Asked({ a }: { a: Application }) {
           ];
   return (
     <a class="rs-row" href={href}>
-      <span class="rs-face rm-asked" aria-hidden="true">
-        {initial(a.groupName)}
-      </span>
+      <i class="rm-dot rm-asked" aria-hidden="true" />
       <span class="rs-x">
         <strong>{a.groupName}</strong>
         {subs.map((s) => (
@@ -170,9 +168,9 @@ export function MyGroups(props: {
             const role = ROLES[g.member.role];
             const inside = (
               <>
-                <span class="rs-face g-face" style={`--g:${colourOf(g)}`}>
-                  {initial(named(g.name))}
-                </span>
+                {/* A dot of the group's colour, as in 排行榜's menu of groups: no square with the name's
+                    first letter in it (Ke Li 2026-12-29). */}
+                <i class="rm-dot" aria-hidden="true" style={`--g:${colourOf(g)}`} />
                 <span class="rs-x">
                   <strong>{named(g.name)}</strong>
                   <small>{[role ? t(role) : "", g.member.name, owed(g)].filter(Boolean).join(" · ")}</small>
@@ -218,8 +216,18 @@ export function MyGroups(props: {
           })}
           {props.application && <Asked a={props.application} />}
           <a class="rs-row" href="/groups/join">
-            <span class="rs-face rm-plus" aria-hidden="true">
-              +
+            <span class="rm-ico" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+              </svg>
             </span>
             <span class="rs-x">
               <strong>{t("加群")}</strong>
@@ -229,11 +237,11 @@ export function MyGroups(props: {
           {/* Most come to play: starting a group is the last row, and gone while an application is open. */}
           {!props.application && (
             <a class="rs-row" href="/groups/apply">
-              <span class="rs-face rm-plus rm-pen" aria-hidden="true">
+              <span class="rm-ico" aria-hidden="true">
                 <svg
                   viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
+                  width="18"
+                  height="18"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="2"
@@ -262,7 +270,7 @@ export function MyGroups(props: {
           <div class="sp-rows">
             {left.map((g) => (
               <button key={g.home} type="button" class="rs-row" onClick={() => setGone(g)}>
-                <span class="rs-face rm-left">{initial(named(g.name))}</span>
+                <i class="rm-dot" aria-hidden="true" />
                 <span class="rs-x">
                   <strong>{named(g.name)}</strong>
                   <small>{owed(g) || t("还有活动没结算")}</small>
