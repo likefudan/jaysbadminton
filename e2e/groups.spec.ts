@@ -1348,6 +1348,45 @@ test("管理 › 健康 says what the check of all groups found, names the group
   expect(checks).toBe(1);
 });
 
+test("我的 › 问题反馈 shows the device's own words before sending, and sends none of them with the switch off", async ({
+  page,
+}) => {
+  await serve(page, null);
+  const sent: { text: string; device: string }[] = [];
+  await page.route("**/api/groups/feedback", (r) => {
+    sent.push(r.request().postDataJSON());
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/groups/me");
+  await page.getByRole("button", { name: "问题反馈" }).click();
+  const panel = page.getByRole("dialog", { name: "问题反馈" });
+  await expect(panel.getByText("kevin@example.com")).toBeVisible();
+  const device = panel.locator(".fb-device");
+  // What the 设备信息 page shows (public/device.js): one list for both.
+  await expect(device).toContainText(/^User-Agent: Mozilla[\s\S]*Screen: 390x844 @2/);
+  const send = panel.getByRole("button", { name: "发送" });
+  await expect(send).toBeDisabled();
+  await panel.getByLabel("哪里有问题？").fill("活动页是空白的");
+  if (process.env.FEEDBACK_SHOTS) {
+    await page.waitForTimeout(600); // the panel slides in
+    await page.screenshot({ path: `${process.env.FEEDBACK_SHOTS}/form.png` });
+  }
+  await send.click();
+  await expect(panel.getByText("已经发出去了")).toBeVisible();
+  expect(sent[0]?.text).toBe("活动页是空白的");
+  expect(sent[0]?.device).toMatch(/^User-Agent: Mozilla/);
+  await panel.getByRole("button", { name: "好" }).click();
+
+  await page.getByRole("button", { name: "问题反馈" }).click();
+  await panel.getByRole("switch", { name: "附上设备信息" }).uncheck();
+  await expect(device).toHaveCount(0);
+  await panel.getByLabel("哪里有问题？").fill("报名按钮没反应");
+  if (process.env.FEEDBACK_SHOTS) await page.screenshot({ path: `${process.env.FEEDBACK_SHOTS}/form-off.png` });
+  await send.click();
+  await expect(panel.getByText("已经发出去了")).toBeVisible();
+  expect(sent[1]).toEqual({ text: "报名按钮没反应", device: "" });
+});
+
 test("管理 › 系统和浏览器 adds up the kinds of browser, and 设备信息 is a page anyone can copy from", async ({
   page,
   context,

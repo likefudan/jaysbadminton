@@ -136,6 +136,7 @@ import {
 } from "../managePin";
 import { checkNow, healthOf, troubleCount } from "../siteHealth";
 import { deviceCounts } from "../devices";
+import { feedback } from "../feedback";
 import { getCookie } from "hono/cookie";
 import { sha256 } from "../lib/crypto";
 
@@ -766,6 +767,13 @@ groupRoutes.post("/account/delete", async (c) => {
     const reason = errorText(requestLang(c.req.header("X-Lang")), e.reason);
     return c.json({ error: { code: "group_refuses", message: `${e.group}: ${reason}` } }, 409);
   }
+  return c.json({ ok: true });
+});
+
+// 问题反馈 under 我的: by email to the site maintainer, kept nowhere (feedback.ts).
+groupRoutes.post("/feedback", async (c) => {
+  const { db, account } = await who(c);
+  await feedback(c.env, db, account, await readJson(c.req.raw), c.req.header("User-Agent"));
   return c.json({ ok: true });
 });
 

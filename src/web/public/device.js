@@ -1,6 +1,73 @@
 // 设备信息 (device.html): what this browser is, written out for its owner to copy. Old-style script on
-// purpose, so that it runs where the app does not. Nothing is sent anywhere.
+// purpose, so that it runs where the app does not. Nothing is sent anywhere from this page.
+// 问题反馈 in 我的 (src/web/Feedback.tsx) loads this file for the same words, window.deviceInfo(): one
+// list of what a device says of itself, shown to its owner before they choose to send it.
 (function () {
+  var tried = function (f) {
+    try {
+      return String(f());
+    } catch (e) {
+      return "?";
+    }
+  };
+  var css = function (rule) {
+    return tried(function () {
+      return !!(window.CSS && CSS.supports && CSS.supports(rule));
+    });
+  };
+  var lines = function () {
+    return [
+      "User-Agent: " + navigator.userAgent,
+      "Screen: " +
+        screen.width +
+        "x" +
+        screen.height +
+        " @" +
+        (window.devicePixelRatio || 1) +
+        ", window " +
+        window.innerWidth +
+        "x" +
+        window.innerHeight,
+      "Language: " + (navigator.languages ? navigator.languages.join(", ") : navigator.language),
+      "Time zone: " +
+        tried(function () {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone;
+        }),
+      "Time: " +
+        tried(function () {
+          return new Date().toISOString();
+        }),
+      "Address: " + location.host,
+      "Home screen app: " +
+        tried(function () {
+          return !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
+        }),
+      "Cookies: " +
+        navigator.cookieEnabled +
+        ", storage: " +
+        tried(function () {
+          localStorage.setItem("device-test", "1");
+          localStorage.removeItem("device-test");
+          return true;
+        }),
+      "Service worker: " + ("serviceWorker" in navigator) + ", push: " + ("PushManager" in window),
+      "Script: modules " + ("noModule" in document.createElement("script")),
+      "CSS: gap " +
+        css("gap: 1px") +
+        ", :has " +
+        css("selector(:has(a))") +
+        ", color-mix " +
+        css("color: color-mix(in srgb, red, blue)") +
+        ", dvh " +
+        css("height: 1dvh"),
+    ];
+  };
+  window.deviceInfo = function () {
+    return lines().join("\n");
+  };
+  // The rest is the page's own (device.html).
+  if (!document.getElementById("info")) return;
+
   var TEXT = {
     "zh-CN": [
       "设备信息",
@@ -47,63 +114,6 @@
   el("copy").textContent = t[2];
   el("back").textContent = t[5];
 
-  var tried = function (f) {
-    try {
-      return String(f());
-    } catch (e) {
-      return "?";
-    }
-  };
-  var css = function (rule) {
-    return tried(function () {
-      return !!(window.CSS && CSS.supports && CSS.supports(rule));
-    });
-  };
-  var lines = [
-    "User-Agent: " + navigator.userAgent,
-    "Screen: " +
-      screen.width +
-      "x" +
-      screen.height +
-      " @" +
-      (window.devicePixelRatio || 1) +
-      ", window " +
-      window.innerWidth +
-      "x" +
-      window.innerHeight,
-    "Language: " + (navigator.languages ? navigator.languages.join(", ") : navigator.language),
-    "Time zone: " +
-      tried(function () {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone;
-      }),
-    "Time: " +
-      tried(function () {
-        return new Date().toISOString();
-      }),
-    "Address: " + location.host,
-    "Home screen app: " +
-      tried(function () {
-        return !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
-      }),
-    "Cookies: " +
-      navigator.cookieEnabled +
-      ", storage: " +
-      tried(function () {
-        localStorage.setItem("device-test", "1");
-        localStorage.removeItem("device-test");
-        return true;
-      }),
-    "Service worker: " + ("serviceWorker" in navigator) + ", push: " + ("PushManager" in window),
-    "Script: modules " + ("noModule" in document.createElement("script")),
-    "CSS: gap " +
-      css("gap: 1px") +
-      ", :has " +
-      css("selector(:has(a))") +
-      ", color-mix " +
-      css("color: color-mix(in srgb, red, blue)") +
-      ", dvh " +
-      css("height: 1dvh"),
-  ];
   // Back to the page one came from, when there is one.
   el("back").onclick = function () {
     if (history.length < 2) return true;
@@ -111,7 +121,7 @@
     return false;
   };
   var info = el("info");
-  info.value = lines.join("\n");
+  info.value = window.deviceInfo();
 
   el("copy").onclick = function () {
     var done = function (ok) {

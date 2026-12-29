@@ -16,6 +16,7 @@ import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
 import { SportHeat } from "../../SportMe";
 import { SignInsRow } from "./SignIns";
+import { FeedbackForm } from "./feedback";
 import { MyGroups, useYears } from "./mine";
 import { MyYear } from "./numbers";
 import { sportUi } from "../../sport";
@@ -54,6 +55,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const [pic, reloadPic] = useApi<Pick<MeResponse, "avatar" | "avatarMode" | "googlePicture">>("/api/groups/avatar");
   const [facing, setFacing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [feedback, setFeedback] = useState(false);
   const face = pic.state === "ok" ? pic.data.avatar : null;
   return (
     <Screen title={t("我的")} tabs={props.tabs} bare>
@@ -120,6 +122,14 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
             </span>
             <Chevron />
           </a>
+          {/* 问题反馈 (Ke Li 2026-12-29): to the site maintainer, with the device's own words if they
+              choose. The 设备信息 page (/device) stays for a browser the app doesn't run in. */}
+          <button type="button" class="menu-row" onClick={() => setFeedback(true)}>
+            <span>
+              <strong>{t("问题反馈")}</strong>
+            </span>
+            <Chevron />
+          </button>
           {/* What each group's pages had at their foot, once for all of them (Ke Li 2026-12-24), folded
               into one row: the page was near three screens long (Ke Li 2026-12-28). 语言 is at the top
               right of every page, so it has no row here. */}
@@ -150,13 +160,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
                 <a class="menu-row hub-choice" href="/privacy">
                   <span>
                     <strong>{t("隐私政策")}</strong>
-                  </span>
-                  <Chevron />
-                </a>
-                {/* A page of its own, with none of the app's code (public/device.html). */}
-                <a class="menu-row hub-choice" href="/device" rel="external">
-                  <span>
-                    <strong>{t("设备信息")}</strong>
                   </span>
                   <Chevron />
                 </a>
@@ -202,6 +205,11 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           <Chevron />
         </button>
       </section>
+      {feedback && (
+        <Panel title={t("问题反馈")} label={t("问题反馈")} onClose={() => setFeedback(false)}>
+          <FeedbackForm email={me.email} close={() => setFeedback(false)} />
+        </Panel>
+      )}
       {deleting && (
         <Panel title={t("删除账号")} label={t("删除账号")} onClose={() => setDeleting(false)}>
           <section class="card">

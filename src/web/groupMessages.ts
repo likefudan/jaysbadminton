@@ -618,6 +618,29 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   健康: { tw: "健康", en: "Health" },
   系统和浏览器: { tw: "系統和瀏覽器", en: "Systems and browsers" },
   设备信息: { tw: "裝置資訊", en: "Device info" },
+  问题反馈: { tw: "問題回報", en: "Report a bug" },
+  "哪里有问题？": { tw: "哪裡有問題？", en: "What went wrong?" },
+  "比如哪一页、点了什么、看到了什么": {
+    tw: "例如哪一頁、點了什麼、看到了什麼",
+    en: "For example which page, what you tapped and what you saw",
+  },
+  "发给网站维护者，不发给群主。会带上你的名字和邮箱 {email}，方便回复你。网站不保存反馈的内容。": {
+    tw: "傳給網站維護者，不傳給群主。會帶上你的名字和電子郵件 {email}，方便回覆你。網站不保存回報的內容。",
+    en: "This goes to the site maintainer, not to your group's Owner, with your name and email {email} so that they can reply. The site doesn't keep what you write.",
+  },
+  附上设备信息: { tw: "附上裝置資訊", en: "Include device info" },
+  "上面就是会一起发出去的全部内容，只说明你的手机和浏览器是哪一种，帮我们找出问题。": {
+    tw: "上面就是會一起傳出去的全部內容，只說明你的手機和瀏覽器是哪一種，幫我們找出問題。",
+    en: "The text above is everything that is sent along. It only says what kind of phone and browser you use, to help us find the problem.",
+  },
+  "不附设备信息，只发你写的内容。": {
+    tw: "不附裝置資訊，只傳你寫的內容。",
+    en: "No device info is sent, only what you wrote.",
+  },
+  "已经发出去了，谢谢。网站维护者会通过邮件回复你。": {
+    tw: "已經傳出去了，謝謝。網站維護者會透過電子郵件回覆你。",
+    en: "Sent, thank you. The site maintainer will reply by email.",
+  },
   还没有数字: { tw: "還沒有數字", en: "No numbers yet" },
   "从这个版本发布起开始数，明天再来看。": {
     tw: "從這個版本發布起開始數，明天再來看。",
