@@ -2145,6 +2145,7 @@ test("报名 on Rally's cards: only the 报名 button signs up in a sheet; the c
     startTime: "19:00",
     endTime: "21:00",
     location: "Bay Badminton",
+    address: "48900 Milmont Dr, Fremont, CA 94538",
     title: "",
     status: "open",
     headcount: 7,
@@ -2222,6 +2223,8 @@ test("报名 on Rally's cards: only the 报名 button signs up in a sheet; the c
   await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
   await page.goto("/groups");
   const poster = page.locator("a.sp-poster.rs-hero").first();
+  // Today's card says where, whole (Ke Li 2026-12-29); the low cards of other days keep to the venue's name.
+  await expect(poster.locator(".sp-poster-where")).toHaveText("48900 Milmont Dr, Fremont, CA 94538");
   await poster.locator(".sp-poster-what").click();
   await page.waitForURL("**/g/jay/e/26-1228");
   await page.goto("/groups");

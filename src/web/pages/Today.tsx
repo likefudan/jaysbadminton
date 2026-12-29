@@ -168,6 +168,7 @@ function Poster(props: { e: MyEvent; today: string; signedUp: boolean }) {
         {e.title || e.location}
         {e.title && ` · ${e.location}`}
       </span>
+      {e.date === props.today && e.address && <span class="sp-poster-where">{e.address}</span>}
       <span class="sp-poster-foot">
         {names.length > 0 && (
           <span class="sp-faces" aria-hidden="true">

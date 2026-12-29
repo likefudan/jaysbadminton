@@ -99,6 +99,8 @@ export function Hero({ g, e, today }: Coming & { today: string }) {
           {e.title || e.location}
           {e.title && e.location && ` · ${e.location}`}
         </span>
+        {/* Today's own: the address whole, since venues of one name are several (Ke Li 2026-12-29). */}
+        {e.date === today && !e.played && e.address && <span class="sp-poster-where">{e.address}</span>}
         <span class="sp-poster-foot">
           <GroupTag name={g.name} />
           <span>{t("{n} 人", { n: e.headcount })}</span>
