@@ -2,9 +2,7 @@ import { Chevron, type HomeMe, useGroups } from "./common";
 import { useState } from "preact/hooks";
 import { useApi } from "../../hooks";
 import { appSignOut, capApp } from "../../native";
-import { useLangChoice } from "../../i18n";
-import { LANGS, type LangChoice, SYSTEM, t } from "../../lang";
-import { pickLang } from "../../LangSwitch";
+import { t } from "../../lang";
 import { endSignIn, signOutGoogle } from "../../GoogleAccount";
 import { RallyInstallRow } from "../../Install";
 import { useSponsor } from "../../site";
@@ -23,38 +21,15 @@ import { MyYear } from "./numbers";
 import { sportUi } from "../../sport";
 import { todayIs } from "./sport";
 
-/** The tick beside the choice that holds. */
-const Picked = () => (
-  <svg
-    class="hub-tick"
-    viewBox="0 0 24 24"
-    width="20"
-    height="20"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2.6"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </svg>
-);
-
 /** 我的: the account, one's groups, and what is set once for Rally and every group. */
 export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const { me } = props;
   // A group made of it: the application is done with, and one may apply for another.
   const a = me.application?.status === "approved" && me.application.used ? null : me.application;
-  const lang = useLangChoice();
   const sponsor = useSponsor();
-  const [picking, setPicking] = useState(false);
+  const [about, setAbout] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  function pick(id: LangChoice) {
-    pickLang(id, me.rally);
-    setPicking(false);
-  }
   async function leave(everywhere = false) {
     if (everywhere && !(await ask(t("在所有设备上退出登录？每台手机和电脑都要重新登录。")))) return;
     setBusy(true);
@@ -145,71 +120,58 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
             </span>
             <Chevron />
           </a>
-          <div class={picking ? "hub-pick open" : "hub-pick"}>
-            <button type="button" class="menu-row" aria-expanded={picking} onClick={() => setPicking(!picking)}>
+          {/* What each group's pages had at their foot, once for all of them (Ke Li 2026-12-24), folded
+              into one row: the page was near three screens long (Ke Li 2026-12-28). 语言 is at the top
+              right of every page, so it has no row here. */}
+          <div class={about ? "hub-pick open" : "hub-pick"}>
+            <button type="button" class="menu-row" aria-expanded={about} onClick={() => setAbout(!about)}>
               <span>
-                <strong>{t("语言")}</strong>
+                <strong>{t("关于")}</strong>
               </span>
               <span class="hub-now">
-                {LANGS.find((l) => l.id === lang)?.name ?? t("跟随系统")}
+                {t("条款和隐私政策")}
                 <Chevron />
               </span>
             </button>
-            {picking &&
-              [{ id: SYSTEM, name: t("跟随系统") } as const, ...LANGS].map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  class="menu-row hub-choice"
-                  lang={l.id === SYSTEM ? undefined : l.id}
-                  aria-current={l.id === lang ? "true" : undefined}
-                  onClick={() => pick(l.id)}
-                >
-                  <span>{l.name}</span>
-                  {l.id === lang && <Picked />}
-                </button>
-              ))}
+            {about && (
+              <>
+                <a class="menu-row hub-choice" href="/terms">
+                  <span>
+                    <strong>{t("使用条款")}</strong>
+                  </span>
+                  <Chevron />
+                </a>
+                <a class="menu-row hub-choice" href="/owner-terms">
+                  <span>
+                    <strong>{t("群主条款")}</strong>
+                  </span>
+                  <Chevron />
+                </a>
+                <a class="menu-row hub-choice" href="/privacy">
+                  <span>
+                    <strong>{t("隐私政策")}</strong>
+                  </span>
+                  <Chevron />
+                </a>
+                {sponsor &&
+                  (sponsor.url ? (
+                    <a class="menu-row hub-choice" href={sponsor.url} target="_blank" rel="noopener">
+                      <span>
+                        <strong>{t("AI 服务赞助")}</strong>
+                      </span>
+                      <span class="hub-now">♥ {sponsor.name}</span>
+                    </a>
+                  ) : (
+                    <div class="menu-row hub-choice">
+                      <span>
+                        <strong>{t("AI 服务赞助")}</strong>
+                      </span>
+                      <span class="hub-now">♥ {sponsor.name}</span>
+                    </div>
+                  ))}
+              </>
+            )}
           </div>
-        </div>
-      </section>
-      {/* What each group's pages had at their foot, once for all of them (Ke Li 2026-12-24). */}
-      <section class="card">
-        <h2>{t("关于")}</h2>
-        <div class="hub-rows">
-          <a class="menu-row" href="/terms">
-            <span>
-              <strong>{t("使用条款")}</strong>
-            </span>
-            <Chevron />
-          </a>
-          <a class="menu-row" href="/owner-terms">
-            <span>
-              <strong>{t("群主条款")}</strong>
-            </span>
-            <Chevron />
-          </a>
-          <a class="menu-row" href="/privacy">
-            <span>
-              <strong>{t("隐私政策")}</strong>
-            </span>
-            <Chevron />
-          </a>
-          {sponsor &&
-            (sponsor.url ? (
-              <a class="menu-row" href={sponsor.url} target="_blank" rel="noopener">
-                <span>
-                  <strong>{t("AI 服务赞助")}</strong>
-                </span>
-                <span class="hub-now">♥ {sponsor.name}</span>
-              </a>
-            ) : (
-              <div class="menu-row">
-                <span>
-                  <strong>{t("AI 服务赞助")}</strong>
-                </span>
-                <span class="hub-now">♥ {sponsor.name}</span>
-              </div>
-            ))}
         </div>
       </section>
       <section class="card">

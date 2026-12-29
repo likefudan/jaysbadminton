@@ -60,6 +60,11 @@
   width: 7px;
   background: var(--g, transparent);
 }
+/* On a white card the palest of them (柠檬, 青柠, 薄荷, 蜜桃) all but vanished, so off a filled card the
+   edge is a fifth deeper (Ke Li 2026-12-28); the tag keeps the colour as it is. */
+html:not([data-mode="dark"]) :not(.sp-poster, .ev-head) > .g-edge {
+  background: color-mix(in srgb, var(--g, transparent) 80%, #000000);
+}
 .g-tag {
   display: inline-block;
   max-width: 100%;
@@ -203,6 +208,11 @@
   background: var(--sp-inv);
   color: var(--sp-inv-text);
   text-decoration: none;
+}
+/* 夜场 on a light page: the large card above is black too, so what is owed gets an edge in the warning
+   colour to stand apart from it (Ke Li 2026-12-28). */
+html:not([data-mode="dark"]):is([data-accent="night"], :not([data-accent])) .sp-owing {
+  box-shadow: inset 6px 0 0 var(--warn-dot);
 }
 /* On a dark page the bar is a raised dark card, not the page's one white block. */
 [data-mode="dark"] .sp-owing {

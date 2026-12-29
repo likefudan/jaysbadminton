@@ -275,6 +275,40 @@ html[data-mode="dark"]:is([data-accent="night"], :not([data-accent])) {
 html[data-accent="coral"]:not([data-mode="dark"]) {
   --acc-tag: #b4633f;
 }
+/* A status colour next to a look of nearly its own hue no longer stood out (Ke Li 2026-12-28), so in
+   these three looks it moves aside: 待付款 to a yellower amber in 珊瑚, whose links are orange-brown;
+   已报名 and 已付 to a blue-teal in 球场绿, where green is the button; 退出 and 删除 to a crimson in
+   烈焰橙, whose accent is orange-red. */
+html[data-accent="coral"]:not([data-mode="dark"]) {
+  --warn: #8c6a00;
+  --warn-dot: #d9a514;
+  --warn-soft: rgba(217, 165, 20, 0.16);
+  --warn-line: #ecdba6;
+}
+html[data-mode="dark"][data-accent="coral"] {
+  --warn: #f0cb4a;
+  --warn-dot: #e3b92e;
+  --warn-soft: rgba(227, 185, 46, 0.14);
+  --warn-line: rgba(227, 185, 46, 0.38);
+}
+html[data-accent="green"]:not([data-mode="dark"]) {
+  --ok: #1f6f8b;
+  --ok-dot: #3c8fae;
+  --ok-soft: rgba(60, 143, 174, 0.13);
+}
+html[data-mode="dark"][data-accent="green"] {
+  --ok: #7cc4de;
+  --ok-dot: #69b6d2;
+  --ok-soft: rgba(105, 182, 210, 0.15);
+}
+html[data-accent="flame"]:not([data-mode="dark"]) {
+  --danger: #a61e4d;
+  --danger-soft: rgba(166, 30, 77, 0.1);
+}
+html[data-mode="dark"][data-accent="flame"] {
+  --danger: #f47fa0;
+  --danger-soft: rgba(244, 127, 160, 0.12);
+}
 html[data-accent="flame"]:not([data-mode="dark"]) {
   --acc-tag: #d8410f;
 }

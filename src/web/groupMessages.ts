@@ -1129,4 +1129,5 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "帳號和你在每個群的資料都會刪掉，不能恢復",
     en: "Your account and what each group keeps of you are deleted for good",
   },
+  条款和隐私政策: { tw: "條款和隱私政策", en: "Terms & privacy" },
 };
