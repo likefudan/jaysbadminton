@@ -2860,6 +2860,38 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
   await expect(page.locator(".ph-card").first()).toContainText("自付 $8.00");
   await expect(page.getByRole("heading", { name: "2026 年 12 月 · 2 场活动 · 共 $32.00" })).toBeVisible();
 
+  // On an iPhone 读取 opens its guide over the sheet, not behind it (Ke Li 2026-12-29); 返回 is back on the sheet.
+  await page.evaluate(() => Object.defineProperty(navigator, "userAgent", { get: () => "iPhone" }));
+  await page.route("**/g/jay/api/m/session/events/7", (r) =>
+    r.fulfill({
+      json: {
+        event: {
+          id: 7,
+          startTime: "19:00",
+          endTime: "21:00",
+          kcalOpen: true,
+          kcal: null,
+          kcalInstall: "https://www.icloud.com/shortcuts/x",
+        },
+      },
+    }),
+  );
+  await page.locator(".ph-card").first().click();
+  await sheet.getByRole("button", { name: "读取", exact: true }).click();
+  const guide = page.getByRole("dialog", { name: "读取卡路里" });
+  await guide.getByRole("link", { name: "安装快捷指令" }).click({ trial: true });
+  await guide.getByRole("button", { name: "已安装，开始读取" }).click({ trial: true });
+  await shot("3b-guide");
+  await page.keyboard.press("Escape");
+  await expect(guide).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "读取", exact: true }).click();
+  await guide.getByRole("button", { name: "返回" }).click();
+  await expect(guide).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+
   // One group alone.
   await page.getByRole("button", { name: "选择群" }).click();
   await page.getByRole("menuitemradio", { name: /周末/ }).click();
