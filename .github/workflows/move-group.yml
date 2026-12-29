@@ -5,15 +5,16 @@ name: Move group
 #   move   the old website takes no changes for a few minutes, then leads to the new address
 #   finish the last step of a move once more: the bot, the icon and the 群主密码
 #   undo   the old website is open again as it was; what was changed at the new address since is lost
-# staging is the rehearsal: made-up data, to /g/rehearsal on the test site.
+# staging was the rehearsal on the earlier test site (staging.jaysbadminton.llmat.dev), which is no longer
+# deployed: not offered any more, though scripts/move-group.mjs still knows how.
 # Both websites must run a release that knows how (one with src/worker/moved.ts).
 on:
   workflow_dispatch:
     inputs:
       site:
         type: choice
-        options: [staging, bewithyou, coco, sbbc, jays]
-        default: staging
+        options: [bewithyou, coco, sbbc, jays]
+        default: bewithyou
       action:
         type: choice
         options: [check, move, finish, undo]

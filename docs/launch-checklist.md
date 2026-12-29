@@ -36,7 +36,7 @@
 
 | 事情 | 怎么做 |
 | --- | --- |
-| 试新功能 | 合并到 `main` 后自动部署到**测试环境** https://staging.jaysbadminton.llmat.dev （顶部有黄色「测试环境」横幅，数据和正式网站分开，可以随便试） |
+| 试新功能 | 合并到 `main` 后自动部署到**测试环境** https://badminton-staging.llmat.dev （顶部有黄色「测试环境」横幅，数据和正式网站分开，可以随便试） |
 | 发布到正式网站 | 测试环境确认没问题后，运行 GitHub → Actions → **Release**（分支选 `main`）或让 Claude「发布」，自动打上 `vYYYY.MM.DD` 标签并发布 Release；也可以在 GitHub → Releases 手动新建标签。会先备份正式数据库，再部署，并自动检查线上网站 |
 | 回滚 | GitHub → Actions → Release → Run workflow，「版本」填要回到的版本标签，「站点」填要回滚的站点（或 `all`）；也可以 Actions → CI → Run workflow → Use workflow from 选那个版本标签。会先跑一遍检查和测试再部署，约 2–3 分钟。只能回滚到 migrations 文件夹里已经包含数据库执行过的全部迁移的版本，也就是不早于最近一次新增迁移的那个版本（在那个标签上 `ls migrations/` 可以看到）；更早的版本要先用发布前的数据库备份恢复数据库（见 README「回滚的限制」） |
 | 出问题看哪里 | GitHub → Actions 看部署记录；Cloudflare → Workers → jaysbadminton → Logs 看运行日志 |
@@ -52,7 +52,7 @@
 
 ### 1. 测试环境演练（群主 + 一位真实组织者 + 一位真实管理员）
 
-在 https://staging.jaysbadminton.llmat.dev 上做。测试环境的数据、Telegram 机器人和正式网站分开，可以放心试。
+当时在原来的测试站 https://staging.jaysbadminton.llmat.dev 上做（2026-12-29 起不再更新，现在的测试站是 https://badminton-staging.llmat.dev）。测试环境的数据、Telegram 机器人和正式网站分开，可以放心试。
 
 - [ ] 准备收邮件：Cloudflare → `llmat.dev` → Email Routing 里给 `staging.jaysbadminton.llmat.dev` 这个子域名也开启邮件路由（会加上它的 MX 记录），再加一条规则：`venmo@staging.jaysbadminton.llmat.dev` → **Send to a Worker → jaysbadminton-staging**。已经有的话跳过。没有它，测试环境收不到 Gmail 确认邮件和 Venmo 邮件
 - [ ] 群主在测试环境连好自己的 Telegram、填好收款设置。群主的 Gmail **不要**加转发到测试环境的过滤器：那样每封 Venmo 邮件会同时进正式网站和测试环境，测试的付款编号可能撞上正式网站同一天的活动

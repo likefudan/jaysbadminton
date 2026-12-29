@@ -3,7 +3,7 @@
 Sign-ups, rosters, fees and payments for badminton groups, in one mobile-first website.
 
 - **Production**: https://jaysbadminton.llmat.dev
-- **Test site (staging)**: https://staging.jaysbadminton.llmat.dev (purple logo, separate data)
+- **Test site (staging)**: https://badminton-staging.llmat.dev (purple logo, separate data)
 - **Other groups' sites**: https://sbbc.llmat.dev, https://bewithyou.llmat.dev, https://coco.llmat.dev
 - **Release admin site**: https://badminton-release.llmat.dev (maintainer only)
 
@@ -233,7 +233,7 @@ One Cloudflare Worker per site serves the single-page app and the JSON API, rece
   `BACKUP_KEY='…' openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_KEY -in FILE.sql.gz.enc | gunzip > FILE.sql`
 - Load a decrypted backup into a new, empty D1 database (photos make some rows longer than D1's 100 KB limit per statement; `split-sql.mjs` rewrites those rows in pieces and checks the result holds the same data):
   `node scripts/split-sql.mjs FILE.sql FILE.import.sql && npx wrangler d1 execute NEW_DATABASE --remote --file FILE.import.sql`
-- The test site's data is in Durable Objects instead of D1. They write an encrypted backup into the R2 bucket `jaysbadminton-staging-groups` every week (kept 90 days), and Cloudflare keeps every change for 30 days. The workflow **Group backups** makes one, restores one, or goes back to a moment; every week it rehearses both on a copy. `scripts/open-group-backup.mjs` opens a file on your own computer.
+- The test site's data is in Durable Objects instead of D1. They write an encrypted backup into the R2 bucket `jaysbadminton-groups-test` every week (kept 90 days), and Cloudflare keeps every change for 30 days. The workflow **Group backups** makes one, restores one, or goes back to a moment; every week it rehearses both on a copy. `scripts/open-group-backup.mjs` opens a file on your own computer.
 - A release of the website of all groups first rehearses the upgrade: `scripts/rehearse-upgrade.mjs` brings the groups' newest backups back on a local server running the new code, so a migration that fails on real rows stops the release before anything changes.
 
 ### Rollback limits
