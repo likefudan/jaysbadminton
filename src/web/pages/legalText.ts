@@ -58,7 +58,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         h: "谁能看到",
         body: [
           [
-            "没加入群的人：看不到群里的活动、成员和排行榜，凭群的网址也打不开群的任何页面。只有两种情况能看到一点，都要有成员给你：拿到邀请码或邀请二维码的人，登录后能看到群名、成员人数和入群要不要审核；拿到某一场活动的分享链接的人，不用登录就能看到群名和这一场的日期、时间、球馆名和报名人数，看不到名单、详细地址、备注和别的活动。分享链接在这场活动结束后失效；群主可以关掉「成员可以把活动分享到群外」，组织这场活动的人也可以让它的链接提前失效。",
+            "没加入群的人：看不到群里的活动、成员和排行榜，凭群的网址也打不开群的任何页面。只有两种情况能看到一点，都要有成员给你：拿到邀请码或邀请二维码的人，登录后能看到群名、成员人数和入群要不要审核；拿到某一场活动的分享链接的人，不用登录就能看到群名和这一场的日期、时间、球馆名、详细地址和报名人数，看不到名单、备注和别的活动。分享链接在这场活动结束后失效；群主可以关掉「成员可以把活动分享到群外」，组织这场活动的人也可以让它的链接提前失效。",
             "其他成员：报了名的成员能看到这场活动的完整名单，包括名字、带的朋友和填的到场离开时间；活动开了球场排队时，还能看到大家填的球馆账号和密码（没经过审核就入群的新成员，要来打过一次球之后才看得到别人填的密码）。登录的成员能在首页看到群主或管理员公开的排行榜：出勤、在场时长、进步、连续、带朋友、排队帮忙、早报名的次数和名次，以及自愿加入的能量榜。你可以在「个人信息 › 设置 › 隐私」里关掉任何一个榜，关掉后那个榜上就没有你的名字和头像，群主和管理员也看不到。别人看不到你的账单、邮箱或昵称。",
             "群主：能看到全部信息，用于管理活动和成员。",
             "管理员（如果群主任命了管理员）：能看到所有成员和入群申请的资料、普通成员和组织者的专属链接、所有活动的费用和付款，用于帮群主管理活动和成员。",
@@ -159,7 +159,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         h: "誰能看到",
         body: [
           [
-            "沒加入群的人：看不到群裡的活動、成員和排行榜，憑群的網址也打不開群的任何頁面。只有兩種情況能看到一點，都要有成員給你：拿到邀請碼或邀請二維碼的人，登入後能看到群名、成員人數和入群要不要審核；拿到某一場活動的分享連結的人，不用登入就能看到群名和這一場的日期、時間、球館名和報名人數，看不到名單、詳細地址、備註和別的活動。分享連結在這場活動結束後失效；群主可以關掉「成員可以把活動分享到群外」，組織這場活動的人也可以讓它的連結提前失效。",
+            "沒加入群的人：看不到群裡的活動、成員和排行榜，憑群的網址也打不開群的任何頁面。只有兩種情況能看到一點，都要有成員給你：拿到邀請碼或邀請二維碼的人，登入後能看到群名、成員人數和入群要不要審核；拿到某一場活動的分享連結的人，不用登入就能看到群名和這一場的日期、時間、球館名、詳細地址和報名人數，看不到名單、備註和別的活動。分享連結在這場活動結束後失效；群主可以關掉「成員可以把活動分享到群外」，組織這場活動的人也可以讓它的連結提前失效。",
             "其他成員：報了名的成員能看到這場活動的完整名單，包括名字、帶的朋友和填的到場離開時間；活動開了球場排隊時，還能看到大家填的球館帳號和密碼（沒經過審核就入群的新成員，要來打過一次球之後才看得到別人填的密碼）。登入的成員能在首頁看到群主或管理員公開的排行榜：出席、在場時長、進步、連續、帶朋友、排隊幫忙、早報名的次數和名次，以及自願加入的能量榜。你可以在「個人資訊 › 設定 › 隱私」裡關掉任何一個榜，關掉後那個榜上就沒有你的名字和頭像，群主和管理員也看不到。別人看不到你的帳單、電子郵件或暱稱。",
             "群主：能看到全部資訊，用於管理活動和成員。",
             "管理員（如果群主任命了管理員）：能看到所有成員和入群申請的資料、一般成員和組織者的專屬連結、所有活動的費用和付款，用於幫群主管理活動和成員。",
@@ -260,7 +260,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         h: "Who can see it",
         body: [
           [
-            "People who are not in a group: they see none of its events, members or leaderboards, and the group's address opens no page for them. There are two cases in which they see a little, and in both a member has to give them something: with an invite code or invite QR code, once signed in, they see the group's name, how many members it has and whether joining needs approval; with the share link of one event, without signing in, they see the group's name and that event's date, time, venue name and number of sign-ups, but not the roster, the street address, the notes or any other event. A share link stops working when its event is over; the Owner can turn off “Members can share events outside the group”, and whoever runs the event can end its link early.",
+            "People who are not in a group: they see none of its events, members or leaderboards, and the group's address opens no page for them. There are two cases in which they see a little, and in both a member has to give them something: with an invite code or invite QR code, once signed in, they see the group's name, how many members it has and whether joining needs approval; with the share link of one event, without signing in, they see the group's name and that event's date, time, venue name, street address and number of sign-ups, but not the roster, the notes or any other event. A share link stops working when its event is over; the Owner can turn off “Members can share events outside the group”, and whoever runs the event can end its link early.",
             "Other members: members signed up for an event see its full roster, with names, the friends each person brings and the arrival and leaving times entered; when the event uses the court queue, they also see the gym accounts and passwords everyone entered (a new member who joined without being approved sees the passwords others entered only after playing one event). Signed-in members see the leaderboards the group owner or an admin made public on the home page: ranks and counts for attendance, hours played, improvement, streaks, bringing friends, helping with the court queue and signing up early, and the opt-in Energy board. You can turn any board off under Profile › Settings › Privacy; you are then not on that board at all, also for the group owner and admins. Nobody else sees your bills, email address or nickname.",
             "The group owner: everything, to manage events and members.",
             "Admins, if the group owner appoints any: the details of all members and applicants, the personal links of members and organizers, and every event's costs and payments, to help manage events and members.",

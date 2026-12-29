@@ -126,7 +126,7 @@ describe("an event's share link", () => {
     expect((await lily(`${M}/events/${eventId}/share`)).status).not.toBe(200);
   });
 
-  it("shows that one event to anyone, without the address, the notes or who is coming", async () => {
+  it("shows that one event to anyone, with its address, without the notes or who is coming", async () => {
     const token = tokenOf((await linkOf()).url);
     const seen = await ask(`/api/groups/shared/${token}`);
     expect(seen.status).toBe(200);
@@ -137,11 +137,12 @@ describe("an event's share link", () => {
       startTime: "19:00",
       endTime: "21:00",
       location: "Bay Badminton Center",
+      address: "1404 S 7th St",
       signedIn: false,
       mine: null,
     });
     const all = JSON.stringify(seen.data);
-    for (const hidden of ["1404", "3 号场", "Kevin", "share-test"]) expect(all).not.toContain(hidden);
+    for (const hidden of ["3 号场", "Kevin", "share-test"]) expect(all).not.toContain(hidden);
     // Lower case and a wrong token: the first is read, the second says only that it is over.
     expect((await ask(`/api/groups/shared/${token.toLowerCase()}`)).status).toBe(200);
     const wrong = await ask("/api/groups/shared/AAAAAAAAAAAA");

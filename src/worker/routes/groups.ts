@@ -429,8 +429,9 @@ groupRoutes.post("/invite/join", async (c) => {
 
 /**
  * 分享活动 (eventShares.ts): what an event's share link shows to anyone who has it, signed in or not.
- * That one event: when, the venue's name, how many are coming, whether fees are collected; never
- * who is coming, the street address, the organizer's notes or another event.
+ * That one event: when, the venue's name and street address (Ke Li 2026-12-29: 「分享出来的链接要加上详细地址」),
+ * how many are coming, whether fees are collected; never who is coming, the organizer's notes or
+ * another event.
  */
 groupRoutes.get("/shared/:token", async (c) => {
   const token = typedShare(c.req.param("token"));
@@ -450,6 +451,7 @@ groupRoutes.get("/shared/:token", async (c) => {
     startTime: summary!.startTime,
     endTime: summary!.endTime,
     location: summary!.location,
+    address: summary!.address,
     noFee: summary!.noFee,
     headcount: summary!.headcount,
     deadlineAt: summary!.noDeadline ? null : summary!.deadlineAt,

@@ -974,6 +974,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "在 Safari 里点「登录 / 注册」": { tw: "在 Safari 裡點「登入 / 註冊」", en: 'In Safari, tap "Sign in / Register"' },
   "在浏览器里点「登录 / 注册」": { tw: "在瀏覽器裡點「登入 / 註冊」", en: 'In the browser, tap "Sign in / Register"' },
+  "在 Safari 里点「报名」": { tw: "在 Safari 裡點「報名」", en: 'In Safari, tap "Sign up"' },
+  "在浏览器里点「报名」": { tw: "在瀏覽器裡點「報名」", en: 'In the browser, tap "Sign up"' },
   "选「在 Safari 中打开」": { tw: "選「在 Safari 中開啟」", en: 'Choose "Open in Safari"' },
   "选「在浏览器打开」": { tw: "選「在瀏覽器開啟」", en: 'Choose "Open in Browser"' },
   邮箱: { tw: "電子郵件", en: "Email" },
