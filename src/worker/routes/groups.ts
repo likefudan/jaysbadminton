@@ -135,6 +135,7 @@ import {
   setPin,
 } from "../managePin";
 import { checkNow, healthOf, troubleCount } from "../siteHealth";
+import { deviceCounts } from "../devices";
 import { getCookie } from "hono/cookie";
 import { sha256 } from "../lib/crypto";
 
@@ -1029,6 +1030,12 @@ groupRoutes.post("/health/check", async (c) => {
   await runner(c);
   await checkNow(c.env);
   return c.json(await healthOf(c.env));
+});
+
+// 管理 › 系统和浏览器: how many browsers of each kind opened the website lately (devices.ts). Numbers only.
+groupRoutes.get("/devices", async (c) => {
+  await runner(c);
+  return c.json(await deviceCounts(directory(c.env)));
 });
 
 // 知道了 on 「AI 花销突然变多」: it leaves what waits until another month's rise.

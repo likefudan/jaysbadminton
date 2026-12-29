@@ -34,6 +34,7 @@ test("what Android needs to install the app reaches the groups' Worker, asked th
 test("the pages and files of the groups reach it, with a query or without", () => {
   const theirs = ["/g/south", "/g/south/me?add=1", "/groups", "/groups/events?x=1", "/j", "/j/abc", "/e/26-1105"];
   theirs.push("/privacy?lang=en", "/terms", "/owner-terms", "/assets/app.js", "/theme-init.js", "/favicon.svg");
+  theirs.push("/device", "/device.js", "/device?lang=en");
   theirs.push("/api/health", "/api/public/home?x=1", "/api/groups", "/api/telegram/webhook", "/robots.txt");
   for (const address of theirs) assert.ok(reaches(address), address);
 });

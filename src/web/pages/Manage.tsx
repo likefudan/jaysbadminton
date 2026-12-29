@@ -22,6 +22,7 @@ import {
   SiteShortcut,
 } from "./ManageSettings";
 import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
+import { ManageDevices } from "./manage/devices";
 import { ManageHealth } from "./ManageHealth";
 import { managePinOn } from "./ManagePin";
 import { useGroups } from "./rally/common";
@@ -175,6 +176,7 @@ function SiteManage(props: { section?: string; id?: string }) {
         groupAt={(slug) => `${ROOT}/groups/${slug}`}
       />
     );
+  if (section === "devices" && boss) return <ManageDevices tabs={tabsOf(home.data)} back={[SITE, t("全站管理")]} />;
   if (section === "settings" && boss) {
     const page = { tabs: tabsOf(home.data), reload };
     return id === "ai" ? (
@@ -295,6 +297,7 @@ function BossHome({ home }: At) {
           end={home.trouble ? t("{n} 个问题", { n: home.trouble }) : undefined}
           href={`${ROOT}/health`}
         />
+        <Row label={t("系统和浏览器")} href={`${ROOT}/devices`} />
       </div>
     </Screen>
   );

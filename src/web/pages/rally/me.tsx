@@ -153,6 +153,13 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
                   </span>
                   <Chevron />
                 </a>
+                {/* A page of its own, with none of the app's code (public/device.html). */}
+                <a class="menu-row hub-choice" href="/device" rel="external">
+                  <span>
+                    <strong>{t("设备信息")}</strong>
+                  </span>
+                  <Chevron />
+                </a>
                 {sponsor &&
                   (sponsor.url ? (
                     <a class="menu-row hub-choice" href={sponsor.url} target="_blank" rel="noopener">
