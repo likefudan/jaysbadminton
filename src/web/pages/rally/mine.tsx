@@ -1,7 +1,7 @@
 import type { ComponentType } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { ActivityDay, MemberProfile, MyStats, YearReview } from "../../../shared/types";
-import { api } from "../../api";
+import { api, keptAnswer } from "../../api";
 import { onRefresh } from "../../hooks";
 import { Rejoin } from "../../Leave";
 import { t } from "../../lang";
@@ -43,9 +43,33 @@ const asked = (groups: HomeGroup[]) =>
 /** Each group's year, as the group itself counts it (its 我的数据), by the group's address; none while loading or unread. */
 export type Years = Record<string, Year>;
 export const askedOf = (groups: HomeGroup[]) => asked(groups);
+/** What useYears asks, for the page to wait for (Together.tsx). */
+export const yearAsks = (groups: HomeGroup[], days = true): string[] =>
+  asked(groups).flatMap((g) => ["stats", "year", ...(days ? ["profile"] : [])].map((x) => `${mineIn(g)}/${x}`));
+const yearOf = (stats: MyStats, year: YearReview, profile: MemberProfile | null): Year => ({
+  count: stats.yearCount,
+  hours: year.hours,
+  cents: stats.yearSpendCents,
+  came: (stats.history ?? []).filter((h) => h.attended).map((h) => h.date),
+  milestones: year.milestones ?? [],
+  venues: year.venues ?? (year.venue ? [year.venue] : []),
+  activity: profile?.activity ?? [],
+});
+/** As the page had them last time, to show at once (hooks.ts). */
+const keptYears = (groups: HomeGroup[]): Years =>
+  Object.fromEntries(
+    asked(groups).flatMap((g) => {
+      const [stats, year, profile] = [
+        keptAnswer<MyStats>(`${mineIn(g)}/stats`),
+        keptAnswer<YearReview>(`${mineIn(g)}/year`),
+        keptAnswer<MemberProfile>(`${mineIn(g)}/profile`),
+      ];
+      return stats && year ? [[g.home, yearOf(stats, year, profile ?? null)]] : [];
+    }),
+  );
 /** `days`: with the days each group's 出勤 map has, one more question a group; 今天 does without. */
 export function useYears(groups: HomeGroup[], days = true): Years {
-  const [years, setYears] = useState<Record<string, Year>>({});
+  const [years, setYears] = useState<Years>(() => keptYears(groups));
   const [turn, setTurn] = useState(0);
   useEffect(() => onRefresh(() => setTurn((n) => n + 1)), []);
   const homes = asked(groups)
@@ -60,20 +84,7 @@ export function useYears(groups: HomeGroup[], days = true): Years {
         // The map is one more card: a group that can't give it still counts in the numbers.
         days ? api<MemberProfile>(`${home}/api/m/session/profile`).catch(() => null) : null,
       ]).then(
-        ([stats, year, profile]) =>
-          alive &&
-          setYears((y) => ({
-            ...y,
-            [home]: {
-              count: stats.yearCount,
-              hours: year.hours,
-              cents: stats.yearSpendCents,
-              came: (stats.history ?? []).filter((h) => h.attended).map((h) => h.date),
-              milestones: year.milestones ?? [],
-              venues: year.venues ?? (year.venue ? [year.venue] : []),
-              activity: profile?.activity ?? [],
-            },
-          })),
+        ([stats, year, profile]) => alive && setYears((y) => ({ ...y, [home]: yearOf(stats, year, profile) })),
         // A group that doesn't answer is left out of the sum, which then says of how many it is.
         () => undefined,
       );

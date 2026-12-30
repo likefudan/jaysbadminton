@@ -1,3 +1,5 @@
+import { useState } from "preact/hooks";
+import { Together } from "../Together";
 import type { ComponentChildren } from "preact";
 import { dollars } from "../../shared/settle";
 import { weekStreak } from "../../shared/streak";
@@ -12,7 +14,7 @@ import { useApi } from "../hooks";
 import { currentLang, dayAhead, t, weekdayOf } from "../i18n";
 import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { LotteryCard } from "../heavy";
-import { PushPrompt } from "../Push";
+import { PushPrompt, offerKnown } from "../Push";
 import { GroupShareButton } from "../ShareCard";
 import { clock } from "../Stay";
 import { siteZone } from "../zone";
@@ -35,6 +37,7 @@ export function Today() {
   const [events, reload] = useApi<MyEventsResponse>(`${BASE}/events`);
   const [profile] = useApi<MemberProfile>(`${BASE}/profile`);
   const [home] = useApi<HomeResponse>("/api/public/home");
+  const [offered, setOffered] = useState(false);
   return (
     <Page title={t("活动")} bare oneColumn>
       <Load result={me}>
@@ -46,29 +49,34 @@ export function Today() {
               ) : (
                 <p class="hint">{t("你的账号已停用，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。")}</p>
               ))}
-            {m.active && <PushPrompt base={BASE} home="/me" memberId={m.id} />}
-            {/* Whoever runs the group makes an event from here, not only from 管理 (Ke Li 2026-12-26). */}
-            {m.canAdmin && (
-              <div class="new-event">
-                <a href={NEW_EVENT}>
-                  <Plus />
-                  {t("新建活动")}
-                </a>
-              </div>
-            )}
-            <LotteryCard base={BASE} />
-            <Load result={events}>
-              {(r) => (
-                <Body
-                  me={m}
-                  res={r}
-                  reload={reload}
-                  profile={profile.state === "ok" ? profile.data : null}
-                  home={home.state === "ok" ? home.data : null}
-                />
+            {m.active && <PushPrompt base={BASE} home="/me" memberId={m.id} onKnown={() => setOffered(true)} />}
+            <Together
+              paths={[`${BASE}/lottery`]}
+              known={events.state !== "loading" && (offered || !m.active || offerKnown(m.id))}
+            >
+              {/* Whoever runs the group makes an event from here, not only from 管理 (Ke Li 2026-12-26). */}
+              {m.canAdmin && (
+                <div class="new-event">
+                  <a href={NEW_EVENT}>
+                    <Plus />
+                    {t("新建活动")}
+                  </a>
+                </div>
               )}
-            </Load>
-            <GroupShareButton />
+              <LotteryCard base={BASE} />
+              <Load result={events}>
+                {(r) => (
+                  <Body
+                    me={m}
+                    res={r}
+                    reload={reload}
+                    profile={profile.state === "ok" ? profile.data : null}
+                    home={home.state === "ok" ? home.data : null}
+                  />
+                )}
+              </Load>
+              <GroupShareButton />
+            </Together>
           </>
         )}
       </Load>

@@ -1,3 +1,4 @@
+import { Together } from "../Together";
 import { RetireCard, SecurityPage } from "./admin/settings/security";
 import { type GeneralSettings, SubPage, done } from "./admin/settings/common";
 import { ForwardingCard, MyPaymentCard, PaymentCard, type PaymentProfile } from "./admin/settings/payment";
@@ -202,8 +203,10 @@ function SignOut(props: { onClick: () => void }) {
 /**
  * The row and page that held the group's look. A group of the website of all groups has only its tag's
  * colour there now, so the name says that (Ke Li 2026-12-28); a website that is one group alone keeps its look.
+ * Until the settings are here it has a group's name, so that the row does not change its words on the way.
  */
-const looksName = (g: GeneralSettings | null): string => (g?.tagInTurn ? t("标签颜色和公共页面") : t("外观和公共页面"));
+const looksName = (g: GeneralSettings | null): string =>
+  !g || g.tagInTurn ? t("标签颜色和公共页面") : t("外观和公共页面");
 
 /** The group settings both the Owner and admins change, by sub-page. */
 function GroupSubPage(props: {
@@ -292,11 +295,17 @@ const isAdv = (s: Sub | null): s is Adv => ADVANCED.includes(s as Adv);
 function AdvancedMenu(props: {
   base: string;
   organizer?: boolean;
+  /** The settings as the menu above has them. */
+  general: Loaded<GeneralSettings>;
   telegram: Loaded<TelegramStatus>;
   open: (s: Sub) => void;
 }) {
   const [s] = useApi<GeneralSettings>(`${props.base}/settings`);
   const v = s.state === "ok" ? s.data : null;
+  // Which rows there are is the website's and never changes, so the menu above knows it already; only
+  // the values wait for the fresh answer. Opened straight from a link, the rows are a group's until it
+  // is here: a row that came in later pushed the ones below it down (Ke Li 2026-12-30).
+  const rows = v ?? (props.general.state === "ok" ? props.general.data : null);
   const row = (sub: Sub, label: string, value?: ComponentChildren) => (
     <SettingRow label={label} value={value} onClick={() => props.open(sub)} />
   );
@@ -311,8 +320,8 @@ function AdvancedMenu(props: {
       {row("scores", t("比分记录"), v && (v.scoresOn ? t("开") : t("关")))}
       {row("points", t("群积分"), v && (v.pointsOn ? t("开") : t("关")))}
       {/* `organizer` here is an admin, who may turn it on as the Owner may. */}
-      {v?.venueMaps !== undefined && row("maps", t("活动地图"), v.venueMaps ? t("开") : t("关"))}
-      {v && !v.aiCentral && row("ai", t("AI 和快捷指令"))}
+      {(!rows || rows.venueMaps !== undefined) && row("maps", t("活动地图"), v && (v.venueMaps ? t("开") : t("关")))}
+      {rows && !rows.aiCentral && row("ai", t("AI 和快捷指令"))}
       {row("export", t("导出数据"))}
       {row("log", t("群操作记录"))}
     </section>
@@ -462,7 +471,7 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
     if (sub === "advanced")
       return (
         <SubPage title={t("高级设置")} back={home}>
-          <AdvancedMenu base={props.base} telegram={telegram} open={open} />
+          <AdvancedMenu base={props.base} general={general} telegram={telegram} open={open} />
         </SubPage>
       );
     if (isAdv(sub))
@@ -572,7 +581,7 @@ function OrganizerSettingsPage(props: { base: string }) {
   // Shared with 给组织者的说明 the same way, so connecting Telegram ticks its step.
   const [telegram, reloadTelegram] = useApi<TelegramStatus>(`${props.base}/telegram`);
   return (
-    <>
+    <Together paths={[]} known={profile.state !== "loading" && telegram.state !== "loading"}>
       <MyPaymentCard base={props.base} profile={profile} reload={reload} />
       <ForwardingCard profile={p} />
       <TelegramCard base={props.base} organizer status={telegram} reload={reloadTelegram} />
@@ -585,7 +594,7 @@ function OrganizerSettingsPage(props: { base: string }) {
       />
       <RetireCard base={props.base} />
       <SignOut onClick={() => signOutGoogle().catch(() => go("/login"))} />
-    </>
+    </Together>
   );
 }
 
@@ -641,7 +650,7 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
     if (sub === "advanced")
       return (
         <SubPage title={t("高级设置")} back={home}>
-          <AdvancedMenu base={props.base} organizer telegram={telegram} open={open} />
+          <AdvancedMenu base={props.base} organizer general={general} telegram={telegram} open={open} />
         </SubPage>
       );
     if (isAdv(sub))
@@ -680,56 +689,59 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
   const g = general.state === "ok" ? general.data : null;
   return (
     <MasterDetail detail={detail} empty={t("在左边选一项设置")}>
-      {g?.ownerOffer && <OwnerOfferCard base={props.base} offer={g.ownerOffer} />}
-      <section class="card set-list">
-        <SettingRow
-          icon={<FiguresIcon />}
-          label={t("群概况")}
-          current={top === "figures"}
-          onClick={() => open("figures")}
-        />
-        <SettingRow
-          icon={<PayIcon />}
-          label={t("收款设置")}
-          value={p && venmoValue(p.venmoUsername ?? undefined)}
-          current={top === "pay"}
-          onClick={() => open("pay")}
-        />
-        <SettingRow
-          icon={<LooksIcon />}
-          label={looksName(g)}
-          value={g?.siteTitle}
-          current={top === "looks"}
-          onClick={() => open("looks")}
-        />
-        <SettingRow
-          icon={<JoinIcon />}
-          label={t("入群和报名")}
-          value={joinValue(general)}
-          current={top === "join"}
-          onClick={() => open("join")}
-        />
-        <SettingRow
-          icon={<ToolsIcon />}
-          label={t("小工具")}
-          value={t("球场图 · 抽奖")}
-          current={top === "tools"}
-          onClick={() => open("tools")}
-        />
-        <SettingRow
-          icon={<GearIcon />}
-          label={t("高级设置")}
-          value={telegramValue(telegram)}
-          current={top === "advanced"}
-          onClick={() => open("advanced")}
-        />
-      </section>
-      <VersionRow base={props.base} current={top === "versions"} onClick={() => open("versions")} />
-      <section class="card set-list bare">
-        <SettingRow label={t("给管理员的说明")} current={top === "guide"} onClick={() => open("guide")} />
-      </section>
-      <RetireCard base={props.base} title={tk("管理员")} />
-      <SignOut onClick={() => signOutGoogle().catch(() => go("/login"))} />
+      {/* The offer comes first when there is one, so the rows wait to know. */}
+      <Together paths={[]} known={general.state !== "loading"}>
+        {g?.ownerOffer && <OwnerOfferCard base={props.base} offer={g.ownerOffer} />}
+        <section class="card set-list">
+          <SettingRow
+            icon={<FiguresIcon />}
+            label={t("群概况")}
+            current={top === "figures"}
+            onClick={() => open("figures")}
+          />
+          <SettingRow
+            icon={<PayIcon />}
+            label={t("收款设置")}
+            value={p && venmoValue(p.venmoUsername ?? undefined)}
+            current={top === "pay"}
+            onClick={() => open("pay")}
+          />
+          <SettingRow
+            icon={<LooksIcon />}
+            label={looksName(g)}
+            value={g?.siteTitle}
+            current={top === "looks"}
+            onClick={() => open("looks")}
+          />
+          <SettingRow
+            icon={<JoinIcon />}
+            label={t("入群和报名")}
+            value={joinValue(general)}
+            current={top === "join"}
+            onClick={() => open("join")}
+          />
+          <SettingRow
+            icon={<ToolsIcon />}
+            label={t("小工具")}
+            value={t("球场图 · 抽奖")}
+            current={top === "tools"}
+            onClick={() => open("tools")}
+          />
+          <SettingRow
+            icon={<GearIcon />}
+            label={t("高级设置")}
+            value={telegramValue(telegram)}
+            current={top === "advanced"}
+            onClick={() => open("advanced")}
+          />
+        </section>
+        <VersionRow base={props.base} current={top === "versions"} onClick={() => open("versions")} />
+        <section class="card set-list bare">
+          <SettingRow label={t("给管理员的说明")} current={top === "guide"} onClick={() => open("guide")} />
+        </section>
+        <RetireCard base={props.base} title={tk("管理员")} />
+        <SignOut onClick={() => signOutGoogle().catch(() => go("/login"))} />
+      </Together>
     </MasterDetail>
   );
 }

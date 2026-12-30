@@ -1,3 +1,4 @@
+import { Together } from "../../Together";
 import { useEffect, useState } from "preact/hooks";
 import type { MyEventResponse } from "../../../shared/types";
 import { CalorieRow } from "../../Calories";
@@ -8,10 +9,11 @@ import { InstallPrompt } from "../../Install";
 import { PutAwayRow } from "../../JustPlayed";
 import { chosenLang, dayAhead, t } from "../../lang";
 import { LikeRow } from "../../Likes";
-import { SitePushPrompt } from "../../Push";
+import { SitePushPrompt, offerKnown } from "../../Push";
 import { SportFaces } from "../Member";
 import { RALLY, Screen, type TabsAt, Wait } from "../RallyLook";
 import { type HomeEvent, type HomeGroup, type HomeMe, at, md, useGroups, weekday } from "./common";
+import { yearAsks } from "./mine";
 import { Progress } from "./progress";
 import {
   type Coming,
@@ -21,6 +23,7 @@ import {
   Owing,
   comingOf,
   faceOf,
+  heroAsks,
   onThisSite,
   playedOf,
   todayIs,
@@ -94,15 +97,20 @@ const nextIs = (date: string, today: string) => {
   return t("下一场 {day}", { day: dayAhead(date, today) });
 };
 
+/** The next event one is on within seven days, or else the soonest to sign up for, and all of those. */
+function weekOf(coming: Coming[], today: string) {
+  const week = coming.filter((c) => c.e.date < weekEnd(today));
+  const free = week.filter((c) => !c.e.signedUp && c.e.status === "open");
+  return { free, next: week.find((c) => c.e.signedUp) ?? free[0] };
+}
+
 /**
  * A day with nothing on, which most days are: the next event one is on within seven days as the large card
  * (on none, the soonest to sign up for), one's 出勤, and a few to sign up for. What is further off is on
  * 活动 alone, and the cards say the day themselves, so no calendar (Ke Li 2026-12-30).
  */
 function Quiet({ groups, coming, today }: { groups: HomeGroup[]; coming: Coming[]; today: string }) {
-  const week = coming.filter((c) => c.e.date < weekEnd(today));
-  const free = week.filter((c) => !c.e.signedUp && c.e.status === "open");
-  const next = week.find((c) => c.e.signedUp) ?? free[0];
+  const { free, next } = weekOf(coming, today);
   const open = free.filter((c) => c !== next).slice(0, 3);
   if (!next)
     return (
@@ -156,10 +164,11 @@ export function TodayPage(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   const today = todayIs();
   const now = useNow();
+  const [offered, setOffered] = useState(() => offerKnown());
   return (
     <Screen title={`${t("今天")} · ${md(today)} ${weekday(today)}`} tabs={props.tabs} bare>
       <InstallPrompt rally />
-      <SitePushPrompt />
+      <SitePushPrompt onKnown={() => setOffered(true)} />
       <Wait result={found}>
         {({ groups, left = [] }) => {
           if (groups.length === 0) return <NoGroup me={props.me} />;
@@ -174,8 +183,10 @@ export function TodayPage(props: { me: HomeMe; tabs: TabsAt }) {
             ...rest.filter((c) => c.e.signedUp),
             ...rest.filter((c) => !c.e.signedUp),
           ];
+          const large = cards.length > 0 ? cards : [weekOf(coming, today).next].filter((c) => !!c);
           return (
-            <>
+            // The faces on the large card, what goes on at an event and one's numbers are each asked for.
+            <Together paths={[...large.flatMap(heroAsks), ...yearAsks(groups, false)]} known={offered}>
               <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />
               {cards.length > 0 ? (
                 <>
@@ -203,7 +214,7 @@ export function TodayPage(props: { me: HomeMe; tabs: TabsAt }) {
                   <Progress groups={groups} today={today} />
                 </>
               )}
-            </>
+            </Together>
           );
         }}
       </Wait>

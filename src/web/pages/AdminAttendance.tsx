@@ -202,7 +202,9 @@ export function useAttendance(base: string, enabled: boolean) {
     );
   };
 
-  return { data, filter, controls, arrange, right, dot };
+  /** The numbers sort the list and stand over it: it waits for them, not to be shuffled when they come. */
+  const waiting = enabled && res.state === "loading";
+  return { data, waiting, filter, controls, arrange, right, dot };
 }
 
 /** The last 12 weeks as squares, darker for more events; blank before they joined. */

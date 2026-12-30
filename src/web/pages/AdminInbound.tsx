@@ -1,3 +1,4 @@
+import { Together } from "../Together";
 import { useState } from "preact/hooks";
 import { dollars, usd } from "../../shared/settle";
 import { toLocal } from "../../shared/time";
@@ -17,7 +18,7 @@ export function InboundTab(props: { base: string; owner: boolean }) {
   return (
     <Load result={data}>
       {(d) => (
-        <>
+        <Together paths={props.owner ? [`${props.base}/payment-diagnostics`] : []}>
           {props.owner && <PaymentDiagnostics base={props.base} />}
           <Refunds base={props.base} list={d.refunds} onDone={reload} />
           <OpenList base={props.base} open={d.open} payments={d.payments} onDone={reload} />
@@ -44,7 +45,7 @@ export function InboundTab(props: { base: string; owner: boolean }) {
             </Card>
           )}
           {d.deleted.length > 0 && <Trash base={props.base} list={d.deleted} owner={props.owner} onDone={reload} />}
-        </>
+        </Together>
       )}
     </Load>
   );

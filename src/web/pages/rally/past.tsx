@@ -1,3 +1,4 @@
+import { useShown } from "../../Together";
 import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
 import { dollars } from "../../../shared/settle";
@@ -48,7 +49,8 @@ const adminEvent = (id: number) => `/admin/google?tab=events&event=${id}`;
 /** Each group's past events, by the group's address; a group that doesn't answer is left out. */
 function usePast(groups: HomeGroup[]): { got: Record<string, Answer>; done: boolean; again: () => void } {
   const [got, setGot] = useState<Record<string, Answer>>({});
-  const [left, setLeft] = useState<number | null>(null);
+  /** How many of the groups asked (`of`) have yet to answer. */
+  const [left, setLeft] = useState<{ of: string; n: number } | null>(null);
   const [turn, setTurn] = useState(0);
   useEffect(() => onRefresh(() => setTurn((n) => n + 1)), []);
   const asked = askedOf(groups);
@@ -56,7 +58,7 @@ function usePast(groups: HomeGroup[]): { got: Record<string, Answer>; done: bool
   useEffect(() => {
     let alive = true;
     const list = homes ? homes.split(" ").map((h) => h.split("|") as [string, string]) : [];
-    setLeft(list.length);
+    setLeft({ of: homes, n: list.length });
     for (const [home, runs] of list)
       void Promise.all([
         api<MyEventsResponse>(`${home}/api/m/session/events`),
@@ -73,12 +75,12 @@ function usePast(groups: HomeGroup[]): { got: Record<string, Answer>; done: bool
           ([events, stats, running]) => alive && setGot((all) => ({ ...all, [home]: { events, stats, running } })),
           () => undefined,
         )
-        .finally(() => alive && setLeft((n) => (n ?? 1) - 1));
+        .finally(() => alive && setLeft((l) => l && { ...l, n: l.n - 1 }));
     return () => {
       alive = false;
     };
   }, [homes, turn]);
-  return { got, done: left === 0, again: () => setTurn((n) => n + 1) };
+  return { got, done: left?.of === homes && left.n === 0, again: () => setTurn((n) => n + 1) };
 }
 
 const cost = (p: Played) => (p.e.amountCents ?? 0) + (p.extraCents ?? 0);
@@ -106,7 +108,9 @@ export function PastEvents(props: { me: HomeMe; tabs: TabsAt; back: [string, str
     .sort((a, b) => b.e.date.localeCompare(a.e.date));
   const months = [...new Set(played.map((p) => p.e.date.slice(0, 7)))];
   const on = open && played.find((p) => p.g.home === open.home && p.e.id === open.id);
-  const loading = found.state === "loading" || (found.state === "ok" && !done && played.length === 0);
+  // Every group's at once: one that came in later put its events between those already there.
+  const settled = useShown(found.state === "error" || (found.state === "ok" && done));
+  const loading = !settled || (found.state === "ok" && !done && played.length === 0);
   return (
     <Screen title={t("历史活动")} back={props.back} tabs={props.tabs}>
       {groups.length > 1 && (
@@ -114,7 +118,7 @@ export function PastEvents(props: { me: HomeMe; tabs: TabsAt; back: [string, str
           <Picker all groups={groups} on={only} pick={setOnly} />
         </div>
       )}
-      {waiting.length > 0 && (
+      {!loading && waiting.length > 0 && (
         <section class="card ph-todo" aria-label={t("等你处理")}>
           <h2>
             {t("等你处理")}
@@ -151,27 +155,28 @@ export function PastEvents(props: { me: HomeMe; tabs: TabsAt; back: [string, str
           <p class="muted">{t("还没有历史活动")}</p>
         </section>
       )}
-      {months.map((m) => {
-        const of = played.filter((p) => p.e.date.slice(0, 7) === m);
-        const sum = of.reduce((n, p) => n + cost(p), 0);
-        const [y, mo] = m.split("-").map(Number);
-        return (
-          <div key={m}>
-            <h2 class="sp-sec">
-              {[
-                t("{y} 年 {m} 月", { y: y!, m: mo! }),
-                t("{n} 场活动", { n: of.length }),
-                ...(sum > 0 ? [t("共 {amount}", { amount: `$${dollars(sum)}` })] : []),
-              ].join(" · ")}
-            </h2>
-            <div class="ec-list">
-              {of.map((p) => (
-                <PastCard key={p.g.home + p.e.id} p={p} onOpen={() => setOpen({ home: p.g.home, id: p.e.id })} />
-              ))}
+      {!loading &&
+        months.map((m) => {
+          const of = played.filter((p) => p.e.date.slice(0, 7) === m);
+          const sum = of.reduce((n, p) => n + cost(p), 0);
+          const [y, mo] = m.split("-").map(Number);
+          return (
+            <div key={m}>
+              <h2 class="sp-sec">
+                {[
+                  t("{y} 年 {m} 月", { y: y!, m: mo! }),
+                  t("{n} 场活动", { n: of.length }),
+                  ...(sum > 0 ? [t("共 {amount}", { amount: `$${dollars(sum)}` })] : []),
+                ].join(" · ")}
+              </h2>
+              <div class="ec-list">
+                {of.map((p) => (
+                  <PastCard key={p.g.home + p.e.id} p={p} onOpen={() => setOpen({ home: p.g.home, id: p.e.id })} />
+                ))}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
       {found.state === "ok" && done && Object.keys(got).length < groups.length && (
         <p class="muted small" role="status">
           {t("有的群暂时读不到，下面可能不全。")}
@@ -357,6 +362,7 @@ export function AllSpend(props: { me: HomeMe; tabs: TabsAt }) {
             .map((h, i) => ({ ...h, id: i })),
         }
       : null;
+  const shown = useShown(found.state === "error" || (found.state === "ok" && done));
   return (
     <Screen title={t("我的花费")} back={["/groups/me", t("我的")]} tabs={props.tabs}>
       {groups.length > 1 && (
@@ -365,8 +371,8 @@ export function AllSpend(props: { me: HomeMe; tabs: TabsAt }) {
         </div>
       )}
       {found.state === "error" && <p class="error">{tm(found.message)}</p>}
-      {!stats && !done && <p class="muted">{t("加载中…")}</p>}
-      {stats && <SpendingCard stats={stats} base={one ? mineIn(one) : undefined} onChanged={again} />}
+      {(!shown || (!stats && !done)) && <p class="muted">{t("加载中…")}</p>}
+      {shown && stats && <SpendingCard stats={stats} base={one ? mineIn(one) : undefined} onChanged={again} />}
       {done && answers.length < groups.length && (
         <p class="muted small" role="status">
           {t("有的群暂时读不到，下面可能不全。")}

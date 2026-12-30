@@ -348,6 +348,51 @@ test("群积分 under 高级设置, for an admin: to read, not to change", async
   await expect(page.getByRole("button", { name: "保存", exact: true })).toHaveCount(0);
 });
 
+test("设置's rows are all there before the settings are: only their values come later", async ({ page }) => {
+  await serve(page, true, { role: "owner", pin: "set" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  let held: (() => void)[] | null = [];
+  const answer = () => {
+    held?.forEach((go) => go());
+    held = null;
+  };
+  await page.route(`**${G}/api/admin/google/settings`, async (r) => {
+    if (held) await new Promise<void>((go) => held!.push(go));
+    await r.fulfill({
+      json: {
+        siteTitle: "Sunnyvale 周末羽毛球",
+        tagInTurn: "mint",
+        scoresOn: false,
+        pointsOn: false,
+        venueMaps: false,
+        aiCentral: true,
+      },
+    });
+  });
+  const labels = () => page.locator(".set-label").allTextContents();
+
+  // Straight from a link, with nothing known yet.
+  await page.goto(`${G}/admin/google?tab=settings&sub=advanced`);
+  await expect(page.getByRole("button", { name: /^活动地图/ })).toBeVisible();
+  const before = await labels();
+  const top = (await page.getByRole("button", { name: /^群操作记录/ }).boundingBox())!.y;
+  answer();
+  await expect(page.getByRole("button", { name: /^活动地图\s*关/ })).toBeVisible();
+  expect(await labels()).toEqual(before);
+  expect((await page.getByRole("button", { name: /^群操作记录/ }).boundingBox())!.y).toBe(top);
+
+  // The menu above it.
+  held = [];
+  await page.goto(`${G}/admin/google?tab=settings`);
+  await expect(page.getByRole("button", { name: /^标签颜色和公共页面/ })).toBeVisible();
+  const menu = await labels();
+  answer();
+  await expect(page.getByRole("button", { name: /入群要审核/ })).toBeVisible();
+  expect(await labels()).toEqual(menu);
+});
+
 for (const role of ["owner", "admin"])
   test(`活动地图 under 高级设置, for the ${role}: off until turned on, and as it was when that fails`, async ({
     page,

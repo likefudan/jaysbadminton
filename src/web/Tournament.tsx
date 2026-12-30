@@ -766,6 +766,12 @@ export function partnerNow(e: MyEvent): PartnerPick {
   return e.selfSignedUp ? { mode: "none" } : { mode: "member", id: null };
 }
 
+/** The question the form of a doubles 比赛 asks for itself: who one may pick. */
+export const partnerAsks = (base: string, e: MyEvent): string[] => {
+  const tn = e.tournament;
+  return tn && !tn.drawn && !e.broughtBy && playersPerSide(tn.kind) === 2 ? [`${base}/events/${e.id}/partners`] : [];
+};
+
 export function PartnerPicker(props: {
   base: string;
   e: MyEvent;

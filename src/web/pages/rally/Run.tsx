@@ -65,14 +65,13 @@ export function Invite(props: { home: string; name: string }) {
   // A group at an address of its own has no code here: its picture leads to the group, as before.
   if (!invite)
     return (
-      <>
-        <ShareCardView site={site.title} text={siteCardText(home, t)} tag={site.tag} />
+      <ShareCardView site={site.title} text={siteCardText(home, t)} tag={site.tag}>
         {!("share" in navigator) && (
           <div class="share-actions">
             <CopyButton text={home} label={t("复制链接")} />
           </div>
         )}
-      </>
+      </ShareCardView>
     );
   const [, m, d] = invite.endsOn.split("-").map(Number);
   const until = t("有效期至 {date}", { date: `${m}/${d}` });
@@ -83,8 +82,7 @@ export function Invite(props: { home: string; name: string }) {
     link,
   ].join("\n");
   return (
-    <>
-      <ShareCardView site={site.title} text={inviteCardText(link, shownInvite(invite.code), until, t)} tag={site.tag} />
+    <ShareCardView site={site.title} text={inviteCardText(link, shownInvite(invite.code), until, t)} tag={site.tag}>
       <p class="invite-code">
         <strong>{shownInvite(invite.code)}</strong>
         <small>
@@ -111,7 +109,7 @@ export function Invite(props: { home: string; name: string }) {
         </div>
       )}
       {error && <p class="error">{error}</p>}
-    </>
+    </ShareCardView>
   );
 }
 

@@ -416,7 +416,8 @@ function ShareCardSheet(props: { text: CardText; onClose: () => void }) {
  * The share image and what is under it (the hint, 分享链接, 分享二维码): what the 分享 sheet shows, and
  * the invitation of a group just made, so the two are one picture (Ke Li 2026-12-26).
  */
-export function ShareCardView(props: { site: string; text: CardText; tag?: string }) {
+/** `children`: what goes under the picture, which comes in with it instead of being pushed down by it. */
+export function ShareCardView(props: { site: string; text: CardText; tag?: string; children?: ComponentChildren }) {
   const [png, setPng] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -425,12 +426,19 @@ export function ShareCardView(props: { site: string; text: CardText; tag?: strin
   }, [props.site, props.text.url, props.tag]);
 
   const words = [props.text.heading || props.site, ...props.text.lines].filter(Boolean).join("\n");
-  if (failed) return <p class="muted">{t("名片生成失败，请刷新后再试。")}</p>;
+  if (failed)
+    return (
+      <>
+        <p class="muted">{t("名片生成失败，请刷新后再试。")}</p>
+        {props.children}
+      </>
+    );
   if (!png) return <p class="muted">{t("正在生成…")}</p>;
   return (
     <>
       <img class="sharecard" src={png} alt={t("分享")} />
       <SystemShare png={png} name={props.site} words={words} url={props.text.url} />
+      {props.children}
     </>
   );
 }
