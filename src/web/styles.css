@@ -18,6 +18,7 @@
 @import "./styles/app.css"; /* bottom tab bar, offline line, no zoom, page transitions */
 @import "./styles/lottery.css"; /* 抽奖 */
 @import "./styles/attendance.css"; /* 出勤统计 */
+@import "./styles/tournament.css"; /* 比赛 */
 @import "./styles/ios-app.css"; /* what only the iPhone app shows */
 
 /* 登录方式 (pages/rally/SignIns.tsx) and two accounts that can't be made one (AccountsClash.tsx). */

@@ -1,0 +1,346 @@
+/* 比赛 (Ke Li 2026-12-30, 浅色版): a dark header, then light boxes in one's own look. */
+.tn {
+  /* What stands out on the dark header: one's own accent, and the lime where that is black. */
+  --tn-lit: var(--acc);
+  --tn-lit-text: var(--on-acc);
+  margin: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html:is([data-accent="night"], :not([data-accent])) .tn {
+  --tn-lit: #c9f227;
+  --tn-lit-text: #17181d;
+}
+.tn-head {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #17181d;
+  color: #fff;
+}
+[data-mode="dark"] .tn-head {
+  background: #26272d;
+}
+/* The lines of a court, faint, behind the words. */
+.tn-head::after {
+  content: "";
+  position: absolute;
+  right: -34px;
+  top: -24px;
+  width: 130px;
+  height: 220px;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)) 0 50% / 100% 2px no-repeat;
+  transform: rotate(18deg);
+  pointer-events: none;
+}
+.tn-head > * {
+  position: relative;
+  z-index: 1;
+}
+.tn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.tn-chips i {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 650;
+}
+.tn-chips .lit {
+  background: var(--tn-lit);
+  color: var(--tn-lit-text);
+}
+.tn-head > b {
+  display: block;
+  margin: 8px 0 10px;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+.tn-steps {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tn-steps li {
+  flex: 1;
+  padding-top: 4px;
+  border-top: 3px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.tn-steps .done {
+  border-color: #fff;
+  color: #fff;
+}
+.tn-steps .now {
+  border-color: var(--tn-lit);
+  color: #fff;
+}
+.tn-champ {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 20px;
+  background: var(--tn-lit);
+  color: var(--tn-lit-text);
+}
+.tn-champ b,
+.tn-champ small {
+  display: block;
+  line-height: 1.35;
+}
+.tn-champ b {
+  font-size: 19px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.tn-champ small {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.tn-cup {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #17181d;
+  color: #fff;
+}
+.tn-rule {
+  margin: 0 0 4px;
+  color: var(--text-2);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.tn-box {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.tn-box h4 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.tn-next {
+  border-color: var(--acc);
+  box-shadow: inset 0 0 0 1px var(--acc);
+}
+.tn-entry {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 7px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.tn-entry + .tn-entry,
+.tn-match + .tn-match {
+  border-top: 1px solid var(--line);
+}
+.tn-entry small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.tn-entry.mine,
+.tn-line.mine > span,
+.tn-table .mine td:first-child {
+  color: var(--acc-ink);
+}
+.tn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+.tn-table th {
+  padding: 0 4px 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.tn-table td {
+  padding: 8px 4px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-weight: 650;
+}
+.tn-table :is(th, td):first-child {
+  width: 100%;
+  padding-left: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tn-table i {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 8px;
+  border-radius: 6px;
+  background: var(--line);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 20px;
+  text-align: center;
+  color: var(--text-2);
+}
+.tn-table i.lead {
+  background: #17181d;
+  color: #fff;
+}
+[data-mode="dark"] .tn-table i.lead {
+  background: #f4f3f0;
+  color: #17181d;
+}
+.tn-match {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.tn-match {
+  cursor: pointer;
+}
+.tn-lines {
+  flex: 1;
+  min-width: 0;
+}
+.tn-line {
+  display: flex;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 600;
+}
+.tn-line > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tn-line b {
+  min-width: 26px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tn-line.lost {
+  color: var(--muted);
+  font-weight: 500;
+}
+.tn-line.won {
+  font-weight: 750;
+}
+.tn-act {
+  flex: none;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: var(--btn-fill);
+  color: var(--on-acc);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.tn-wait {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.tn-score {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tn-score-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  text-align: center;
+}
+.tn-score-names {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.tn-score-row :is(input, b) {
+  width: 100%;
+  min-height: 68px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 66px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.tn-score-row b.won {
+  border-color: #17181d;
+  background: #17181d;
+  color: #fff;
+}
+[data-mode="dark"] .tn-score-row b.won {
+  background: #f4f3f0;
+  color: #17181d;
+}
+.tn-score-row input::-webkit-inner-spin-button,
+.tn-score-row input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.tn-score-note {
+  margin: 10px 0;
+  text-align: center;
+}
+.tn-partner {
+  margin: 10px 0;
+}
+.tn-partner-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.tn-partner input {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.tn-people {
+  display: flex;
+  flex-wrap: wrap;
+  max-height: 208px;
+  overflow-y: auto;
+}

@@ -1,4 +1,4 @@
-import { CreateEvent, EditEvent } from "./admin/events/form";
+import { CreateEvent, EditEvent, startFrom } from "./admin/events/form";
 import {
   ActIcon,
   AddPeople,
@@ -38,6 +38,7 @@ import { MasterDetail } from "../MasterDetail";
 import { SubBar } from "../SubBar";
 import { Panel } from "../Panel";
 import { ask } from "../ask";
+import { go } from "../base";
 
 /**
  * 分享链接 of an open event (Ke Li 2026-12-26): people in the group can pass the event on outside by
@@ -432,6 +433,19 @@ function EventAdminBody(props: {
           {editable && <EditEvent eb={eb} e={e} onDone={props.onChange} />}
           <CopyButton text={publicLink} label={t("复制活动链接")} />
         </Card>
+      )}
+      {e.kind && (
+        <section class="card set-list bare quick-list">
+          <SettingRow label={t("抽签和比分")} value={t("在活动页")} onClick={() => go(`/e/${e.code}`)} />
+          <SettingRow
+            label={t("再开一个项目")}
+            value={t("时间、场馆照抄")}
+            onClick={() => {
+              startFrom(e);
+              goDown({ tab: "events", event: "new" });
+            }}
+          />
+        </section>
       )}
       {e.status === "open" && <ShareLink eb={eb} />}
       {(me || (canBook && !sport)) && (

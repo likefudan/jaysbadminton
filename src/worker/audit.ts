@@ -51,7 +51,8 @@ export type AuditAction =
   | "dunning_resume"
   | "auto_match"
   | "collected"
-  | "end";
+  | "end"
+  | "draw";
 
 /** Who did it, as stored: the admin page's caller. */
 export const actorId = (actor: Pick<Actor, "memberId">): string => actor.memberId ?? OWNER;

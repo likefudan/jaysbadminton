@@ -1,3 +1,4 @@
+import { TournamentPart } from "../Tournament";
 import { herePath } from "../base";
 import { ScoreRow } from "../Scores";
 import type { ComponentChildren } from "preact";
@@ -762,6 +763,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
             )}
           </div>
         )}
+        <TournamentPart base={props.base} e={e} onChange={props.onChange} />
         {!e.roster?.length && <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>}
         {/* The new look: 谁会来 is the list, faces with times, folded. The old one: the folded 名单. */}
         {e.roster && e.roster.length > 0 && sportUi() && (

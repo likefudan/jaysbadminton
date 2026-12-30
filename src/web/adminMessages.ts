@@ -2266,4 +2266,14 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "退群後自動歸檔的天數請填 1–{n}",
     en: "Enter 1–{n} days until someone who left is archived",
   },
+  // 比赛 in 新建活动 and on the event's page in 管理
+  抽签和比分: { tw: "抽籤和比分", en: "Draw and scores" },
+  在活动页: { tw: "在活動頁", en: "On the event page" },
+  再开一个项目: { tw: "再開一個項目", en: "Add another category" },
+  "时间、场馆照抄": { tw: "時間、場館照抄", en: "Same time and venue" },
+  活动类型: { tw: "活動類型", en: "Type of event" },
+  自由打球: { tw: "自由打球", en: "Open play" },
+  项目: { tw: "項目", en: "Category" },
+  创建比赛: { tw: "建立比賽", en: "Create tournament" },
+  计分: { tw: "計分", en: "Scoring" },
 };

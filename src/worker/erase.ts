@@ -6,6 +6,7 @@ import { badRequest } from "./http";
 import type { MemberRow } from "./members";
 import { isStaff } from "./organizers";
 import { reportKey } from "./report";
+import { eraseFromTournaments } from "./tournament";
 
 /**
  * What a deleted member is called from then on. Their rows on old rosters and bills stay, so the
@@ -97,6 +98,7 @@ export async function eraseMember(env: Env, m: MemberRow, again = false): Promis
     gone(
       "DELETE FROM matches WHERE recorded_by = ?1 OR NOT EXISTS (SELECT 1 FROM match_players p WHERE p.match_id = matches.id)",
     ),
+    ...eraseFromTournaments(env, m.id),
     gone("DELETE FROM queue_accounts WHERE member_id = ?"),
     gone("DELETE FROM queue_credits WHERE member_id = ?"),
     gone("DELETE FROM lottery_watchers WHERE member_id = ?"),

@@ -8,6 +8,8 @@ import { type FriendSlot, FriendsEditor, fromSlots, toSlots } from "./FriendsEdi
 import { t } from "./i18n";
 import { buzz } from "./native";
 import { StayPicker } from "./Stay";
+import { kindLine, type PartnerPick, PartnerPicker, partnerNow } from "./Tournament";
+import { playersPerSide } from "../shared/tournament";
 
 /**
  * 报名 / 修改 / 取消报名: the one form for it, on an event's card in its group (pages/Member.tsx) and
@@ -36,13 +38,33 @@ export function SignupForm(props: {
   );
   // 在场时间: optional 到 / 走 (Ke Li 2026-11-06).
   const [stay, setStay] = useState(e.myStay ?? { arrive: null, leave: null });
-  const { busy, error, run } = useAction();
+  // 比赛, doubles: a partner in place of friends, until the draw.
+  const tn = e.tournament;
+  const doubles = !!tn && !tn.drawn && playersPerSide(tn.kind) === 2;
+  const [partner, setPartner] = useState<PartnerPick>(() => partnerNow(e));
+  const { busy, error, run, setError } = useAction();
   useEffect(() => props.onBusy?.(busy), [busy]);
+  const pickPartner = (p: PartnerPick) => {
+    setPartner(p);
+    setError("");
+  };
 
   const choices = () => api<{ members: GuestChoice[] }>(`${props.base}/events/${e.id}/guests`).then((r) => r.members);
 
   async function save() {
-    if (await run(() => api(`${props.base}/events/${e.id}/signup`, { ...fromSlots(friends), ...stay }))) {
+    let body: Record<string, unknown> = { ...fromSlots(friends), ...stay };
+    if (doubles) {
+      if (partner.mode === "member" && !partner.id) return setError(t("请选一位搭档，或者选「还没有」"));
+      if (partner.mode === "friend" && !partner.name.trim()) return setError(t("请填朋友的名字"));
+      // The first friend is the partner; any others (added from the admin page) stay as they are.
+      const had = e.myFriends ?? [];
+      const others = tn?.myPartner && !tn.myPartner.id ? had.slice(1) : had;
+      body = {
+        friends: partner.mode === "friend" ? [partner.name, ...others] : others,
+        partner: partner.mode === "member" ? partner.id : null,
+      };
+    }
+    if (await run(() => api(`${props.base}/events/${e.id}/signup`, body))) {
       buzz();
       props.onDone();
     }
@@ -64,7 +86,9 @@ export function SignupForm(props: {
 
   return (
     <>
-      {!brought && (
+      {tn && <p class="tn-rule">{kindLine(tn.kind)}</p>}
+      {!brought && doubles && <PartnerPicker base={props.base} e={e} value={partner} onChange={pickPartner} />}
+      {!brought && !doubles && (
         <>
           <StayPicker start={e.startTime} end={e.endTime} value={stay} onChange={setStay} />
           <FriendsEditor
