@@ -210,6 +210,15 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "打開後，來打球的人可以在活動卡片下記錄單打、雙打比分；場上的群友都確認後才算數。關閉後卡片上不再顯示比分。",
     en: "When on, people who played can record singles and doubles scores under the event card; a score counts once every member who played in it confirms. When off, cards show no scores.",
   },
+  活动地图: { tw: "活動地圖", en: "Event maps" },
+  活动卡片显示球馆附近地图: {
+    tw: "活動卡片顯示球館附近地圖",
+    en: "Show the area around the venue behind event cards",
+  },
+  "新地址的地图要过一会儿才画好。": {
+    tw: "新地址的地圖要過一會兒才畫好。",
+    en: "The map for a new address takes a while to appear.",
+  },
   活动结束后多少小时内可以点赞: {
     tw: "活動結束後多少小時內可以點讚",
     en: "Hours after an event during which likes can be given",

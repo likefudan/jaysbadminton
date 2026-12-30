@@ -16,6 +16,7 @@ import {
   QueueDayCard,
   QueueViewCard,
   ScoresCard,
+  VenueMapsCard,
   ShortcutCard,
   SignupCard,
   TagCard,
@@ -65,6 +66,7 @@ const SUBS = [
   "queue",
   "play",
   "scores",
+  "maps",
   "export",
   "ai",
   "invite",
@@ -88,6 +90,7 @@ const PARENT: Partial<Record<Sub, Sub>> = {
   queue: "advanced",
   play: "advanced",
   scores: "advanced",
+  maps: "advanced",
   export: "advanced",
   ai: "advanced",
   invite: "advanced",
@@ -275,7 +278,7 @@ function SettingsSubPage(props: {
   );
 }
 
-const ADVANCED = ["notify", "remind", "queue", "play", "scores", "export", "ai", "invite"] as const;
+const ADVANCED = ["notify", "remind", "queue", "play", "scores", "maps", "export", "ai", "invite"] as const;
 type Adv = (typeof ADVANCED)[number];
 const isAdv = (s: Sub | null): s is Adv => ADVANCED.includes(s as Adv);
 
@@ -303,6 +306,8 @@ function AdvancedMenu(props: {
       {row("queue", t("球场排队"))}
       {row("play", t("活动和点赞"), v && t("补建 {n} 天", { n: v.pastEventDays }))}
       {row("scores", t("比分记录"), v && (v.scoresOn ? t("开") : t("关")))}
+      {/* `organizer` here is an admin, who may turn it on as the Owner may. */}
+      {v?.venueMaps !== undefined && row("maps", t("活动地图"), v.venueMaps ? t("开") : t("关"))}
       {v && !v.aiCentral && row("ai", t("AI 和快捷指令"))}
       {row("export", t("导出数据"))}
       {row("log", t("群操作记录"))}
@@ -327,6 +332,7 @@ function AdvancedPage(props: {
     queue: t("球场排队"),
     play: t("活动和点赞"),
     scores: t("比分记录"),
+    maps: t("活动地图"),
     export: t("导出数据"),
     ai: t("AI 和快捷指令"),
     invite: t("邀请码有效期"),
@@ -360,6 +366,8 @@ function AdvancedPage(props: {
           </>
         ))}
       {sub === "scores" && loaded((v) => <ScoresCard base={base} initial={v} />)}
+      {sub === "maps" &&
+        loaded((v) => v.venueMaps !== undefined && <VenueMapsCard base={base} initial={v.venueMaps} />)}
       {sub === "invite" &&
         loaded((v) => (
           <>

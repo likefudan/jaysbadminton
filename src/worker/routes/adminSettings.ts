@@ -6,6 +6,7 @@ import { getSettings, now, setSetting } from "../db";
 import { calorieReadDays, readShortcut, shortcutSetting } from "../calories";
 import { likeSettings } from "../likes";
 import { scoresEnabled } from "../scores";
+import { venueMapsOn } from "../venueMap";
 import { QUEUE_ACCOUNTS_VIEWS, type QueueAccountsView } from "../../shared/courtQueue";
 import { syncAllDeadlines } from "../deadlines";
 import { friendCap, pastEventDays } from "../events";
@@ -73,6 +74,8 @@ adminSettingsRoutes.get("/settings", async (c) => {
     queueAccountsView: await queueAccountsView(c.env),
     queueAlways: await queueAlways(c.env),
     scoresOn: await scoresEnabled(c.env),
+    // Only where the website can draw them.
+    ...(c.env.VENUE_MAP && { venueMaps: await venueMapsOn(c.env) }),
     calorieShortcut: await shortcutSetting(c.env),
     ...payment,
     siteTitle: site.title,
@@ -177,6 +180,11 @@ adminSettingsRoutes.post("/settings", async (c) => {
     const on = b.scoresOn === true;
     writes.push(setSetting(c.env.DB, "scores_on", on ? "1" : "0"));
     said.push(on ? "比分记录 开" : "比分记录 关");
+  }
+  if (b.venueMaps !== undefined) {
+    const on = b.venueMaps === true;
+    writes.push(setSetting(c.env.DB, "venue_maps_on", on ? "1" : "0"));
+    said.push(on ? "活动地图 开" : "活动地图 关");
   }
   if (b.queueAlways !== undefined) {
     const on = b.queueAlways === true;

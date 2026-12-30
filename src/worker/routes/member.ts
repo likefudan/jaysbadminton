@@ -112,6 +112,7 @@ import {
   removeCourts,
   saveCourt,
 } from "../courtQueue";
+import { venueMapsOn } from "../venueMap";
 
 type Vars = { member: MemberRow };
 export const memberRoutes = new Hono<{ Bindings: Env; Variables: Vars }>();
@@ -344,10 +345,12 @@ memberRoutes.get("/:token/events/:id", async (c) => {
   if (!event) return c.json<MyEventResponse>({ event: null });
   // What the large card shows besides, here as on 今天 (hub.ts); it does without either.
   const [map, buddies] = await Promise.all([
-    c.env.VENUE_MAP?.(event.address).catch((err) => {
-      console.error("looking up the venue's map failed:", err);
-      return undefined;
-    }),
+    venueMapsOn(c.env)
+      .then((on) => (on ? c.env.VENUE_MAP?.(event.address) : undefined))
+      .catch((err) => {
+        console.error("looking up the venue's map failed:", err);
+        return undefined;
+      }),
     row.end_at > new Date().toISOString() ? buddiesAt(c.env, m.id, [id]) : null,
   ]);
   return c.json<MyEventResponse>({

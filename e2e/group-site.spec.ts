@@ -226,6 +226,45 @@ test("群的标签颜色 in a group's 设置: the one in turn until picked, then
   await expect(page.getByRole("button", { name: "退出登录" })).toHaveCount(0);
 });
 
+for (const role of ["owner", "admin"])
+  test(`活动地图 under 高级设置, for the ${role}: off until turned on, and as it was when that fails`, async ({
+    page,
+  }) => {
+    await serve(page, true, { role, pin: "set" });
+    const viewer = { id: "1", role, caps: role === "owner" ? ["owner", "group"] : ["group"] };
+    const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+    await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+    const settings: Record<string, unknown> = {
+      siteTitle: "Sunnyvale 周末羽毛球",
+      tagInTurn: "mint",
+      venueMaps: false,
+    };
+    const sent: unknown[] = [];
+    let down = false;
+    await page.route(`**${G}/api/admin/google/settings`, (r) => {
+      if (r.request().method() === "GET") return r.fulfill({ json: settings });
+      if (down) return r.fulfill({ status: 500, json: { error: { code: "internal", message: "出错了" } } });
+      sent.push(r.request().postDataJSON());
+      Object.assign(settings, r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    });
+    await page.goto(`${G}/admin/google?tab=settings&sub=advanced`);
+    await page.getByRole("button", { name: /^活动地图\s*关/ }).click();
+    const on = page.getByRole("switch", { name: /活动卡片显示球馆附近地图/ });
+    await expect(on).not.toBeChecked();
+    await on.click();
+    await expect.poll(() => sent).toEqual([{ venueMaps: true }]);
+    await expect(on).toBeEnabled();
+    if (process.env.TODAY_SHOTS) await page.screenshot({ path: `${process.env.TODAY_SHOTS}/maps-page.png` });
+    down = true;
+    await on.click();
+    await expect(page.locator(".error")).toHaveText("出错了");
+    await expect(on).toBeChecked();
+    await page.locator(".sub-bar").getByRole("button", { name: "高级设置" }).click();
+    await expect(page.getByRole("button", { name: /^活动地图\s*开/ })).toBeVisible();
+    if (process.env.TODAY_SHOTS) await page.screenshot({ path: `${process.env.TODAY_SHOTS}/maps-menu.png` });
+  });
+
 test("the Owner asks an admin to take the group over with the PIN; the admin accepts on their 设置 page", async ({
   page,
 }) => {
