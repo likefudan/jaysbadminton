@@ -100,6 +100,7 @@ import m0066 from "../../migrations/0066_telegram_moves.sql";
 import m0067 from "../../migrations/0067_event_devices.sql";
 import m0068 from "../../migrations/0068_push_off.sql";
 import m0069 from "../../migrations/0069_tournament.sql";
+import m0070 from "../../migrations/0070_entry_fee.sql";
 
 export type Migration = [name: string, sql: string];
 
@@ -173,6 +174,7 @@ export const MIGRATIONS: Migration[] = [
   ["0067_event_devices.sql", m0067],
   ["0068_push_off.sql", m0068],
   ["0069_tournament.sql", m0069],
+  ["0070_entry_fee.sql", m0070],
 ];
 
 export const DIRECTORY_MIGRATIONS: Migration[] = [

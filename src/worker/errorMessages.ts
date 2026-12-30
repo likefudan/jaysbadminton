@@ -848,6 +848,15 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   报名截止后才能确认名单: { tw: "報名截止後才能確認名單", en: "The list can be confirmed once sign-up has closed." },
   请先确认名单: { tw: "請先確認名單", en: "Please confirm the list first." },
   只有组织者可以确认名单: { tw: "只有組織者可以確認名單", en: "Only the organizer can confirm the list." },
+  "请填写每人报名费（美元）": { tw: "請填寫每人報名費（美元）", en: "Please enter the entry fee per player (USD)." },
+  "报名费超过 ${max}，请检查是否多打了一个 0": {
+    tw: "報名費超過 ${max}，請檢查是否多打了一個 0",
+    en: "The entry fee is over ${max}. Please check for an extra 0.",
+  },
+  "已经结算，不能再改报名费": {
+    tw: "已經結算，不能再改報名費",
+    en: "Already finalized, so the entry fee can't change.",
+  },
   报名截止后才能抽签: { tw: "報名截止後才能抽籤", en: "The draw opens once sign-up has closed." },
   "已经有比分了，不能重新抽签": {
     tw: "已經有比分了，不能重新抽籤",

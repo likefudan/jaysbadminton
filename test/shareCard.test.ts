@@ -20,6 +20,7 @@ const event: EventSummary = {
   unsettled: false,
   kind: null,
   scoring: null,
+  entryFeeCents: null,
 };
 
 describe("分享名片 text", () => {

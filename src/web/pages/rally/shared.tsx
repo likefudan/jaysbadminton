@@ -1,3 +1,4 @@
+import { usd } from "../../../shared/settle";
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../../api";
 import { ApplicationFields } from "../../ApplicationFields";
@@ -24,6 +25,8 @@ interface Shared {
   location: string;
   address?: string;
   noFee: boolean;
+  /** 比赛报名费 for each player; null for an ordinary event. */
+  entryFeeCents: number | null;
   headcount: number;
   signedIn: boolean;
   mine: { pending: boolean; page: string } | null;
@@ -108,6 +111,7 @@ export function SharedEvent(props: { token: string }) {
         <span>
           {t("{n} 人", { n: ev.headcount })}
           {ev.noFee && ` · ${t("场地费自付")}`}
+          {!!ev.entryFeeCents && ` · ${t("报名费每人 {amount}", { amount: usd(ev.entryFeeCents) })}`}
         </span>
         {!ev.signedIn && !capApp() && (
           <a class="sp-go" href={`/api/auth/google?next=/e/${props.token}`} rel="external" onClick={signIn}>

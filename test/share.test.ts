@@ -72,6 +72,7 @@ describe("加入日历", () => {
     unsettled: false,
     kind: null,
     scoring: null,
+    entryFeeCents: null,
   };
   const entry = calendarEntry(e, "https://jaysbadminton.llmat.dev", DEFAULT_TZ);
 

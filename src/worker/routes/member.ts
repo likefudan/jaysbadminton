@@ -304,7 +304,8 @@ memberRoutes.get("/:token/events", async (c) => {
         m.status === "active" &&
         rows.some((r) => r.friend_index === 0 && r.attended === 1) &&
         likeOpen(e, likeCfg.hours),
-      noFee: e.no_fee === 1,
+      // A free 比赛 cost nothing: 每人自付场地费 is not said of it.
+      noFee: e.no_fee === 1 && !e.kind,
       unsettled: e.unsettled === 1,
     };
   });

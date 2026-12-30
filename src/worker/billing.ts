@@ -43,6 +43,12 @@ export async function savedInput(env: Env, eventId: number): Promise<SettleInput
     : null;
 }
 
+/** 比赛: each player on the list pays the price set beforehand, whatever was typed at 结算. */
+export const atPrice = (e: EventRow, players: number, input: SettleInput): SettleInput =>
+  e.entry_fee_cents === null
+    ? input
+    : { courtTotalCents: e.entry_fee_cents * players, shuttleCount: 0, shuttlePriceCents: 0 };
+
 const PAYEE_CHANGED = "payee changed";
 const STATE_CHANGED = "event state changed";
 
@@ -63,10 +69,12 @@ export async function applySettlement(env: Env, e: EventRow, input: SettleInput)
 async function writeSettlement(
   env: Env,
   e: EventRow,
-  input: SettleInput,
+  typed: SettleInput,
   finalizing: boolean,
 ): Promise<{ settlement: Settlement; first: boolean }> {
-  const result = settle(await settleRows(env, e.id), input);
+  const rows = await settleRows(env, e.id);
+  const input = atPrice(e, rows.length, typed);
+  const result = settle(rows, input);
   const ts = now();
   const { results: existing } = await env.DB.prepare(
     `SELECT member_id, status,

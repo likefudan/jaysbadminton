@@ -2082,6 +2082,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "{name} is the odd one out: they come off the list and aren't charged.",
   },
   "名单上的人都会收到通知。": { tw: "名單上的人都會收到通知。", en: "Everyone on the list is notified." },
+  "报名费每人 {amount}": { tw: "報名費每人 {amount}", en: "Entry fee {amount} each" },
+  "比赛报名费：每人 {amount}": { tw: "比賽報名費：每人 {amount}", en: "Entry fee: {amount} each" },
   循环赛: { tw: "循環賽", en: "Round robin" },
   "小组赛 + 淘汰赛": { tw: "小組賽 + 淘汰賽", en: "Groups + knockout" },
   "淘汰赛 + 安慰赛": { tw: "淘汰賽 + 安慰賽", en: "Knockout + consolation" },

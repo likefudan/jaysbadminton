@@ -61,6 +61,8 @@ export interface EventRow {
   /** 比赛 (tournament.ts): what it plays and how it is scored; NULL for an ordinary event. */
   kind: string | null;
   scoring: string | null;
+  /** 比赛报名费 for each player; NULL for an ordinary event. */
+  entry_fee_cents: number | null;
   /** Set by 随机抽签. */
   format: string | null;
   drawn_at: string | null;
@@ -113,6 +115,7 @@ export function toSummary(e: EventRow, headcount: number, tz: string): EventSumm
     noDeadline: !!e.no_deadline,
     kind: isKind(e.kind) ? e.kind : null,
     scoring: isScoring(e.scoring) ? e.scoring : null,
+    entryFeeCents: e.entry_fee_cents,
     status: liveStatus(e),
     headcount,
   };
@@ -288,6 +291,8 @@ export interface CreateEventInput {
   /** 比赛: 男单 … 混双 and its scoring; left out for an ordinary event. */
   kind?: Kind | null;
   scoring?: Scoring | null;
+  /** 比赛报名费 for each player; 0 is free, and then `noFee`. */
+  entryFeeCents?: number | null;
   deadlineDays: number;
   deadlineHours: number;
   /**
@@ -458,8 +463,8 @@ export async function createEvent(env: Env, input: CreateEventInput): Promise<{ 
       // and day only (1006), which comes round again every year, so new events carry the year (Ke
       // Li 2026-11-04). Links already sent out stay as they are.
       const res = await env.DB.prepare(
-        `INSERT INTO events (number, code, date, start_at, end_at, location, address, title, notes, queue_round_min, no_fee, deadline_at, deadline_offset_min, no_deadline, status, created_at, manager_id, payee_id, kind, scoring)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO events (number, code, date, start_at, end_at, location, address, title, notes, queue_round_min, no_fee, deadline_at, deadline_offset_min, no_deadline, status, created_at, manager_id, payee_id, kind, scoring, entry_fee_cents)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
         .bind(
           number,
@@ -483,6 +488,7 @@ export async function createEvent(env: Env, input: CreateEventInput): Promise<{ 
           manager,
           input.kind ?? null,
           input.kind ? (input.scoring ?? null) : null,
+          input.kind ? (input.entryFeeCents ?? null) : null,
         )
         .first<{ id: number }>();
       id = res!.id;

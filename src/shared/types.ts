@@ -241,6 +241,8 @@ export interface EventSummary {
   /** 比赛: 男单 … 混双 and how a match is scored; both null for an ordinary event. */
   kind: Kind | null;
   scoring: Scoring | null;
+  /** 比赛报名费 for each player, set beforehand; null for an ordinary event. */
+  entryFeeCents: number | null;
   status: EventStatus;
   headcount: number; // members + friends
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { eraseMember } from "../src/worker/erase";
 import { deleteEvent, getEvent } from "../src/worker/events";
 import { getMember } from "../src/worker/members";
-import { approveMember, Client, createTestEvent, setUpAdmin } from "./helpers";
+import { approveMember, billingScenario, Client, createTestEvent, expire, setUpAdmin } from "./helpers";
 
 const anon = new Client();
 type Ctx = Awaited<ReturnType<typeof setUpAdmin>>;
@@ -331,5 +331,50 @@ describe("比赛: 小组赛 + 淘汰赛", () => {
     expect((await draw({ format: "nope" })).status).toBe(400);
     expect((await draw({})).status).toBe(200);
     expect((await see(people[0]!, e.id)).tournament.format).toBe("rr");
+  });
+});
+
+describe("比赛报名费", () => {
+  it("everyone on the list owes the price set beforehand, whoever comes or goes, and free is free", async () => {
+    const s = await billingScenario();
+    const e = await createTestEvent(s, { kind: "MS", entryFee: "20" });
+    const eb = `${s.base}/events/${e.id}`;
+    const setFee = (id: number, entryFee: string) =>
+      s.admin.call(`${s.base}/events/${id}/edit`, {
+        date: e.date,
+        startTime: "19:00",
+        endTime: "21:00",
+        location: "Bay Badminton Center",
+        entryFee,
+      });
+    await signup(s.alice, e.id, { friends: ["Tom"] });
+    await signup(s.bob, e.id);
+    expect(await see(s.bob, e.id)).toMatchObject({ entryFeeCents: 2000, noFee: false });
+    expect((await setFee(e.id, "15")).status).toBe(200);
+    await expire(e.id);
+    // Whatever is typed at 结算 doesn't count, and someone marked absent still owes it.
+    const roster = (await s.admin.call(eb)).data.roster;
+    const bob = roster.find((r: any) => r.name === "Bob");
+    await s.admin.call(`${eb}/attendance`, { registrationId: bob.id, attended: false });
+    const typed = { courtTotal: "999", shuttleCount: 9, shuttlePrice: "9" };
+    expect((await s.admin.call(`${eb}/preview`, typed)).data).toMatchObject({
+      totalCents: 4500,
+      courtShareCents: 1500,
+    });
+    expect((await s.admin.call(`${eb}/finalize`, typed)).status).toBe(200);
+    const due = async (p: P) => (await see(p, e.id)).payment?.amountCents;
+    expect([await due(s.alice), await due(s.bob)]).toEqual([3000, 1500]);
+    // Tom comes off the list: the others still owe the same each.
+    const tom = roster.find((r: any) => r.name === "Tom");
+    expect((await s.admin.call(`${eb}/roster/${tom.id}/remove`, {})).status).toBe(200);
+    expect([await due(s.alice), await due(s.bob)]).toEqual([1500, 1500]);
+    expect(JSON.stringify((await setFee(e.id, "10")).data)).toContain("不能再改报名费");
+
+    const free = await createTestEvent(s, { kind: "MS", entryFee: "" });
+    expect(await getEvent(env, free.id)).toMatchObject({ no_fee: 1, entry_fee_cents: 0 });
+    await setFee(free.id, "8.50");
+    expect(await getEvent(env, free.id)).toMatchObject({ no_fee: 0, entry_fee_cents: 850 });
+    await expect(createTestEvent(s, { kind: "MS", entryFee: "abc" })).rejects.toThrow("每人报名费");
+    await expect(createTestEvent(s, { kind: "MS", entryFee: "501" })).rejects.toThrow("多打了一个 0");
   });
 });

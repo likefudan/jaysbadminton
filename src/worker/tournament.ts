@@ -18,6 +18,7 @@ import {
   shuffled,
   standings,
 } from "../shared/tournament";
+import { dollars, parseDollars } from "../shared/settle";
 import type { TMatch, TSide, Tournament } from "../shared/types";
 import { now } from "./db";
 import type { Env } from "./env";
@@ -39,6 +40,17 @@ import { pushScore } from "./push";
 export const isKind = (v: unknown): v is Kind => KINDS.includes(v as Kind);
 export const isScoring = (v: unknown): v is Scoring => SCORINGS.includes(v as Scoring);
 export const DEFAULT_SCORING: Scoring = "1x21";
+
+const MAX_ENTRY_CENTS = 50_000;
+
+/** 比赛报名费 as typed, in cents for each player; left empty it is free. */
+export function readEntryFee(raw: unknown): number {
+  const typed = String(raw ?? "").trim();
+  const cents = typed === "" ? 0 : parseDollars(typed);
+  if (cents === null) throw badRequest("请填写每人报名费（美元）");
+  if (cents > MAX_ENTRY_CENTS) throw badRequest(`报名费超过 $${dollars(MAX_ENTRY_CENTS)}，请检查是否多打了一个 0`);
+  return cents;
+}
 
 /** One player of a side: a member, or a friend under the member who brought them. */
 interface Player {

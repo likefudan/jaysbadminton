@@ -939,7 +939,7 @@ export async function pushSettle(env: Env, e: EventRow, headcount: number, warn:
     title: "请结算羽毛球活动",
     body: [
       `${named(e)} 已结束（报名 ${headcount} 人）`,
-      e.kind ? "请填写比赛报名费，然后点「结算费用」。" : "请填写场地费和用球数，然后点「结算费用」。",
+      e.kind ? "请打开管理页点「结算费用」，按报名费发出账单。" : "请填写场地费和用球数，然后点「结算费用」。",
       warn ? "还剩不到 2 小时，过时会自动归档，不收费。" : "",
     ]
       .filter(Boolean)

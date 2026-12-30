@@ -83,7 +83,7 @@ export function pastOf(r: MyEventsResponse): Past[] {
       kcal: e.kcal,
       likes: e.likes?.received ?? 0,
       likeOpen: e.likes?.open ?? false,
-      noFee: e.noFee,
+      noFee: e.noFee && !e.kind,
       unsettled: e.unsettled,
     })),
     ...r.history,

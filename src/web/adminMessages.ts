@@ -1803,6 +1803,12 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "名單 {x} 人 · 每人報名費 {x3}",
     en: "{x} on the list \u00b7 entry fee each {x3}",
   },
+  每人报名费: { tw: "每人報名費", en: "Entry fee each" },
+  不收费: { tw: "不收費", en: "Free" },
+  "每人报名费 {amount}，名单上 {n} 人。": {
+    tw: "每人報名費 {amount}，名單上 {n} 人。",
+    en: "Entry fee {amount} each, {n} on the list.",
+  },
   "场地总费用（美元）": { tw: "場地總費用（美元）", en: "Total court fee (USD)" },
   用球个数: { tw: "用球個數", en: "Shuttlecocks used" },
   "球单价（美元）": { tw: "球單價（美元）", en: "Price per shuttlecock (USD)" },
