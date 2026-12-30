@@ -92,7 +92,7 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
           />
         </label>
         <p class="muted small">
-          {t("发给网站维护者，带上你的名字和邮箱 {email}，方便回复。", {
+          {t("发给网站维护者，会附上你的名字。回复会寄到你登录的邮箱 {email}。", {
             email: props.email,
           })}
         </p>
