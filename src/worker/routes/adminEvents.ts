@@ -43,6 +43,8 @@ import { restorable } from "../settleDeadline";
 import { badRequest, num, readJson, str } from "../http";
 import { ownerConfirms } from "../passwordReset";
 import { cleanRoundMin } from "../courtQueue";
+import { KIND_ZH, SCORING_ZH } from "../../shared/tournament";
+import { DEFAULT_SCORING, isKind, isScoring } from "../tournament";
 import type { AdminEnv } from "../access";
 import { can, eventManager, forgetLastValue, isStaff, lastValues, organizersEnabled, ownerId } from "../organizers";
 import { assertOrganizersOn, handBackIfRevoked, remindIfExpired, transferEvent } from "../appointments";
@@ -183,10 +185,13 @@ adminEventRoutes.post("/events", async (c) => {
     endTime: str(b.endTime),
     location: str(b.location),
     address: str(b.address),
-    title: str(b.title),
+    // A 比赛 without a title is called by its kind, so that every list and notice says what it is.
+    title: str(b.title).trim() || (isKind(b.kind) ? `${KIND_ZH[b.kind]}比赛` : ""),
     notes: str(b.notes),
     queueRoundMin: cleanRoundMin(b.queueRoundMin),
     noFee: b.noFee === true,
+    kind: isKind(b.kind) ? b.kind : null,
+    scoring: isScoring(b.scoring) ? b.scoring : DEFAULT_SCORING,
     deadlineDays: num(b.deadlineDays),
     deadlineHours: num(b.deadlineHours),
     noDeadline: b.noDeadline === true,
@@ -546,11 +551,13 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
   const noFee = b.noFee === undefined ? e.no_fee === 1 : b.noFee === true;
   if (noFee !== (e.no_fee === 1) && e.status !== "open" && e.status !== "closed")
     throw badRequest("已经结算的活动不能改成无需收款");
+  const scoring = e.kind && isScoring(b.scoring) ? b.scoring : e.scoring;
+  if (scoring !== e.scoring && e.drawn_at) throw badRequest("已经抽签，不能再改计分");
   const ts = now();
   // Only over what was read: a close, Finalize or archive landing in between is never undone.
   const [res] = await c.env.DB.batch([
     c.env.DB.prepare(
-      `UPDATE events SET date = ?, start_at = ?, end_at = ?, location = ?, address = ?, title = ?, notes = ?, queue_round_min = ?, no_fee = ?, deadline_at = ?, no_deadline = ?, deadline_offset_min = ?, status = ?
+      `UPDATE events SET date = ?, start_at = ?, end_at = ?, location = ?, address = ?, title = ?, notes = ?, queue_round_min = ?, no_fee = ?, deadline_at = ?, no_deadline = ?, deadline_offset_min = ?, status = ?, scoring = ?
        WHERE id = ? AND status = ? AND deadline_at = ?`,
     ).bind(
       date,
@@ -566,6 +573,7 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
       noDeadline ? 1 : 0,
       offsetMin,
       status,
+      scoring,
       e.id,
       e.status,
       e.deadline_at,
@@ -622,6 +630,7 @@ function editChanges(a: EventRow, b: EventRow, tz: string): string[] {
     ["备注", a.notes || "（无）", b.notes || "（无）"],
     ["标题", a.title || "（无）", b.title || "（无）"],
     ["排队系统", queueLabel(a), queueLabel(b)],
+    ["计分", isScoring(a.scoring) ? SCORING_ZH[a.scoring] : "", isScoring(b.scoring) ? SCORING_ZH[b.scoring] : ""],
     ["无需收款", a.no_fee ? "开" : "关", b.no_fee ? "开" : "关"],
   ];
   const out = fields.filter(([, x, y]) => x !== y).map(([k, x, y]) => `${k} ${x} → ${y}`);

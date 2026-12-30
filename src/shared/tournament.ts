@@ -214,3 +214,24 @@ export function groupKnockout(groups: 2 | 4): [[number, number], [number, number
         ],
       ];
 }
+
+/** The kinds' names in Chinese, as stored in a title made for one; pages translate them. */
+export const KIND_ZH: Record<Kind, string> = { MS: "男单", WS: "女单", MD: "男双", WD: "女双", XD: "混双" };
+
+/** Who may enter, in one line: a woman may always play in a man's place, never the other way (Ke Li). */
+export const KIND_RULE: Record<Kind, string> = {
+  MS: "不限，女生也可以报",
+  WS: "限女生",
+  MD: "不限，混双、女双的组合也可以报",
+  WD: "限女生",
+  XD: "一男一女，或两位女生",
+};
+
+export const SCORING_ZH: Record<Scoring, string> = {
+  "1x21": "一局 21 分",
+  "1x15": "一局 15 分",
+  "3x21": "三局两胜 21 分",
+  "3x15": "三局两胜 15 分",
+};
+
+export const gamesOf = (scoring: Scoring): 1 | 3 => parts(scoring).games;

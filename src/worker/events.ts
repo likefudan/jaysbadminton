@@ -10,6 +10,7 @@ import {
 } from "../shared/types";
 import { checkFriendName } from "../shared/rules";
 import { checkStay } from "../shared/stay";
+import type { Kind, Scoring } from "../shared/tournament";
 import { isDate, isTime, localToUtc, toLocal } from "../shared/time";
 import { getSettings, now, setSetting } from "./db";
 import { photoUsage } from "./ai";
@@ -22,6 +23,7 @@ import { eventManager, eventPayee, lastKey, ownerId } from "./organizers";
 import { payeeName } from "./payees";
 import { deleteQueue } from "./courtQueue";
 import { restorable } from "./settleDeadline";
+import { unpair, deleteTournament, isKind, isScoring } from "./tournament";
 import { zoneNow, zoneOf } from "./zone";
 
 export interface EventRow {
@@ -56,6 +58,12 @@ export interface EventRow {
   unsettled: number;
   /** 预定场地: JSON array of the hall's court numbers booked for it; read through bookedCourts. */
   booked_courts: string;
+  /** 比赛 (tournament.ts): what it plays and how it is scored; NULL for an ordinary event. */
+  kind: string | null;
+  scoring: string | null;
+  /** Set by 随机抽签. */
+  format: string | null;
+  drawn_at: string | null;
 }
 
 interface RosterRow {
@@ -103,6 +111,8 @@ export function toSummary(e: EventRow, headcount: number, tz: string): EventSumm
     unsettled: e.unsettled === 1,
     deadlineAt: e.deadline_at,
     noDeadline: !!e.no_deadline,
+    kind: isKind(e.kind) ? e.kind : null,
+    scoring: isScoring(e.scoring) ? e.scoring : null,
     status: liveStatus(e),
     headcount,
   };
@@ -226,6 +236,7 @@ export async function deleteEvent(env: Env, e: EventRow): Promise<void> {
     env.DB.prepare("DELETE FROM put_away WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM event_devices WHERE event_id = ?").bind(e.id),
     ...deleteEventMatches(env, e.id),
+    ...deleteTournament(env, e.id),
     env.DB.prepare("DELETE FROM extra_spend WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM calorie_uploads WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM notification_log WHERE event_id = ?").bind(e.id),
@@ -274,6 +285,9 @@ export interface CreateEventInput {
   queueRoundMin?: number | null;
   /** 无需收款: everyone pays the venue themselves, so nothing is settled or collected. */
   noFee?: boolean;
+  /** 比赛: 男单 … 混双 and its scoring; left out for an ordinary event. */
+  kind?: Kind | null;
+  scoring?: Scoring | null;
   deadlineDays: number;
   deadlineHours: number;
   /**
@@ -443,8 +457,8 @@ export async function createEvent(env: Env, input: CreateEventInput): Promise<{ 
       // and day only (1006), which comes round again every year, so new events carry the year (Ke
       // Li 2026-11-04). Links already sent out stay as they are.
       const res = await env.DB.prepare(
-        `INSERT INTO events (number, code, date, start_at, end_at, location, address, title, notes, queue_round_min, no_fee, deadline_at, deadline_offset_min, no_deadline, status, created_at, manager_id, payee_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO events (number, code, date, start_at, end_at, location, address, title, notes, queue_round_min, no_fee, deadline_at, deadline_offset_min, no_deadline, status, created_at, manager_id, payee_id, kind, scoring)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
         .bind(
           number,
@@ -466,6 +480,8 @@ export async function createEvent(env: Env, input: CreateEventInput): Promise<{ 
           ts,
           manager,
           manager,
+          input.kind ?? null,
+          input.kind ? (input.scoring ?? null) : null,
         )
         .first<{ id: number }>();
       id = res!.id;
@@ -727,6 +743,7 @@ export async function removeSignup(
   )
     .bind(eventId, memberId)
     .all<{ member_id: string; paid_by: string | null; friend_index: number }>();
+  await unpair(env, eventId, memberId).run();
   return {
     removed: results.length > 0,
     guests: results.filter((r) => r.member_id !== memberId).map((r) => r.member_id),

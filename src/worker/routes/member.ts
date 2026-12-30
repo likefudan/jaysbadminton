@@ -49,7 +49,7 @@ import { badRequest, HttpError, invalidLink, readJson, str } from "../http";
 import { type MemberRow, memberByToken, renameMember } from "../members";
 import { developerMember } from "../developer";
 import { assertMayEraseSelf, eraseMember, erasedName } from "../erase";
-import { groupAudit } from "../audit";
+import { audit, groupAudit } from "../audit";
 import { fcmConfigured } from "../fcm";
 import {
   endpointOf,
@@ -70,6 +70,7 @@ import { avatarMode, avatarOf, avatarsById, setAvatarMode, uploadAvatar } from "
 import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
+import { confirmScore, draw, partnerChoices, recordScore, setPartner, tournamentOf } from "../tournament";
 import { leaveGroup, leavePreview, rejoin } from "../leaving";
 import { errorText, requestLang } from "../errorText";
 import {
@@ -542,13 +543,17 @@ async function myEvents(
           mine.likesOf(e.id),
           likeCfg,
         ),
-        scores: await scoreSummary(
-          env,
-          row,
-          m,
-          selfOn,
-          rows.some((r) => r.friend_index === 0 && r.attended === 1),
-        ),
+        // A 比赛 has its own matches: 比分 is for the ones people make up as they play.
+        scores: row.kind
+          ? null
+          : await scoreSummary(
+              env,
+              row,
+              m,
+              selfOn,
+              rows.some((r) => r.friend_index === 0 && r.attended === 1),
+            ),
+        tournament: row.kind ? await myTournament(env, m, row, onIt) : null,
       };
     }),
   );
@@ -637,6 +642,9 @@ memberRoutes.post("/:token/events/:id/signup", async (c) => {
     ...added.map((g) => pushBrought(c.env, e, g, m.id, m.id, true)),
     ...removed.map((g) => pushBrought(c.env, e, g, m.id, m.id, false)),
   ]);
+  // 比赛, doubles: whom they play with; left out keeps it as it is.
+  if (body.partner !== undefined)
+    pushed.push(await setPartner(c.env, m, e, typeof body.partner === "string" && body.partner ? body.partner : null));
   if (pushed.some(Boolean)) sendSoon(c);
   if (missed.length > 0) throw guestsMissed(missed);
   return c.json({ ok: true });
@@ -704,6 +712,50 @@ memberRoutes.post("/:token/events/:id/scores/:match/answer", async (c) => {
 memberRoutes.post("/:token/events/:id/scores/:match/delete", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
   await deleteMatch(c.env, c.get("member"), e, Number(c.req.param("match")));
+  return c.json({ ok: true });
+});
+
+/**
+ * 比赛: whoever runs the event, and the Owner and admins on anyone's, draw and settle scores, from the
+ * same page the players use.
+ */
+const runsTournament = async (env: Env, m: MemberRow, e: EventRow) =>
+  m.status === "active" && (can(memberRole(env, m), "group") || (await runsEvent(env, m, e)));
+
+const myTournament = async (env: Env, m: MemberRow, e: EventRow, onIt: boolean) => {
+  const manages = await runsTournament(env, m, e);
+  return tournamentOf(env, e, m.id, onIt || manages, manages);
+};
+
+/** The members one could name as a partner. */
+memberRoutes.get("/:token/events/:id/partners", async (c) => {
+  const { e } = await openEventFor(c, c.req.param("id"));
+  return c.json({ members: await partnerChoices(c.env, e, c.get("member")) });
+});
+memberRoutes.post("/:token/events/:id/draw", async (c) => {
+  await closeExpired(c.env);
+  const m = c.get("member");
+  const e = await getEvent(c.env, Number(c.req.param("id")));
+  if (!(await runsTournament(c.env, m, e))) throw badRequest("只有组织者可以抽签");
+  const left = await draw(c.env, e);
+  await audit(c.env, e.id, m.id, "draw", e.drawn_at ? "重新抽签" : "随机抽签");
+  return c.json({ ok: true, left });
+});
+memberRoutes.post("/:token/events/:id/matches/:match/score", async (c) => {
+  const m = c.get("member");
+  if (m.status !== "active") throw badRequest("你的账号已停用");
+  const e = await getEvent(c.env, Number(c.req.param("id")));
+  const { games } = await readJson(c.req.raw);
+  const manages = await runsTournament(c.env, m, e);
+  if (await recordScore(c.env, m, e, Number(c.req.param("match")), games, manages)) sendSoon(c);
+  return c.json({ ok: true });
+});
+memberRoutes.post("/:token/events/:id/matches/:match/confirm", async (c) => {
+  const m = c.get("member");
+  if (m.status !== "active") throw badRequest("你的账号已停用");
+  const e = await getEvent(c.env, Number(c.req.param("id")));
+  const { games } = await readJson(c.req.raw);
+  await confirmScore(c.env, m, e, Number(c.req.param("match")), games, await runsTournament(c.env, m, e));
   return c.json({ ok: true });
 });
 

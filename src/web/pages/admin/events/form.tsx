@@ -10,6 +10,21 @@ import { t } from "../../../i18n";
 import { SubBar } from "../../../SubBar";
 import { Panel } from "../../../Panel";
 import { ask } from "../../../ask";
+import {
+  KIND_RULE,
+  KIND_ZH,
+  KINDS,
+  type Kind,
+  SCORING_ZH,
+  SCORINGS,
+  type Scoring,
+} from "../../../../shared/tournament";
+
+/** 再开一个项目: the 比赛 the next 新建活动 starts from; taken once, by the form it opens. */
+let another: EventDetail | null = null;
+export const startFrom = (e: EventDetail) => {
+  another = e;
+};
 
 export function CreateEvent(props: { base: string; owner: boolean; onDone: (id?: number) => void }) {
   const [defaults] = useApi<EventDefaults>(`${props.base}/events/defaults`);
@@ -25,23 +40,32 @@ export function CreateEvent(props: { base: string; owner: boolean; onDone: (id?:
 
 export function CreateForm(props: { base: string; owner: boolean; d: EventDefaults; onDone: (id?: number) => void }) {
   const d = props.d;
-  const [date, setDate] = useState("");
-  const [startTime, setStart] = useState(d.startTime);
-  const [endTime, setEnd] = useState(d.endTime);
+  const [from] = useState(() => {
+    const e = another;
+    another = null;
+    return e;
+  });
+  // 比赛 (Ke Li 2026-12-30): what it plays and how it is scored; an ordinary event has neither.
+  const [contest, setContest] = useState(!!from);
+  const [kind, setKind] = useState<Kind | null>(null);
+  const [scoring, setScoring] = useState<Scoring>(from?.scoring ?? "1x21");
+  const [date, setDate] = useState(from?.date ?? "");
+  const [startTime, setStart] = useState(from?.startTime ?? d.startTime);
+  const [endTime, setEnd] = useState(from?.endTime ?? d.endTime);
   // 场馆 and 地址 start empty (Ke Li 2026-12-25): a remembered venue is one tap on its chip, and
   // a new one needs nothing cleared first.
-  const [location, setLocation] = useState("");
-  const [address, setAddress] = useState("");
-  const [notes, setNotes] = useState("");
-  const [days, setDays] = useState(d.deadlineDays);
-  const [hours, setHours] = useState(d.deadlineHours);
-  const [deadlineOn, setDeadlineOn] = useState(d.deadlineOn);
+  const [location, setLocation] = useState(from?.location ?? "");
+  const [address, setAddress] = useState(from?.address ?? "");
+  const [notes, setNotes] = useState(from?.notes ?? "");
+  const [days, setDays] = useState(from ? Math.floor(from.deadlineOffsetMin / 1440) : d.deadlineDays);
+  const [hours, setHours] = useState(from ? Math.floor((from.deadlineOffsetMin % 1440) / 60) : d.deadlineHours);
+  const [deadlineOn, setDeadlineOn] = useState(from ? !from.noDeadline : d.deadlineOn);
   const [joinSelf, setJoinSelf] = useState(true);
   const [title, setTitle] = useState("");
   // 排队系统 and 无需收款 go with the venue: picking a remembered venue brings its settings along.
-  const [queueOn, setQueueOn] = useState(false);
-  const [roundMin, setRoundMin] = useState(String(QUEUE_DEFAULT_ROUND_MIN));
-  const [noFee, setNoFee] = useState(false);
+  const [queueOn, setQueueOn] = useState(!!from?.queueRoundMin);
+  const [roundMin, setRoundMin] = useState(String(from?.queueRoundMin ?? QUEUE_DEFAULT_ROUND_MIN));
+  const [noFee, setNoFee] = useState(from?.noFee ?? false);
   const { busy, error, run } = useAction();
   const knownVenue = (v: Venue) => {
     setQueueOn(v.queueRoundMin !== null);
@@ -65,6 +89,7 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
       deadlineHours: hours,
       noDeadline: !deadlineOn,
       joinSelf,
+      ...(contest ? { kind, scoring } : {}),
     };
     const r = await run(() => api<EventDetail>(`${props.base}/events`, body));
     if (r) props.onDone(r.id);
@@ -103,6 +128,27 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
           another; a new venue or address, and the title and notes, are a tap away on a panel.
           One column on a wide screen too: it sits beside the list there, in half the width. */}
       <form onSubmit={submit}>
+        <div class="seg" role="group" aria-label={t("活动类型")}>
+          <button type="button" aria-pressed={!contest} onClick={() => setContest(false)}>
+            {t("自由打球")}
+          </button>
+          <button type="button" aria-pressed={contest} onClick={() => setContest(true)}>
+            {t("比赛")}
+          </button>
+        </div>
+        {contest && (
+          <OptionRows>
+            <ChipRow
+              label={t("项目")}
+              options={KINDS}
+              text={(k) => t(KIND_ZH[k])}
+              value={kind}
+              onPick={setKind}
+              note={kind && t(KIND_RULE[kind])}
+            />
+            <ScoringRow value={scoring} onPick={setScoring} />
+          </OptionRows>
+        )}
         <OptionRows>
           <WhenRowsInner
             date={date}
@@ -145,8 +191,8 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
           <OptionLink label={t("标题和备注")} value={more} empty={t("选填")} onOpen={() => setPanel("more")} />
         </OptionRows>
         {error && <p class="error">{error}</p>}
-        <button type="submit" class="button block" disabled={busy || !date}>
-          {t("创建活动")}
+        <button type="submit" class="button block" disabled={busy || !date || (contest && !kind)}>
+          {contest ? t("创建比赛") : t("创建活动")}
         </button>
       </form>
       {panel === "venue" && (
@@ -182,6 +228,48 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
     </Card>
   );
 }
+
+/** A choice of a few as chips under its label. */
+function ChipRow<T extends string>(props: {
+  label: string;
+  options: readonly T[];
+  text: (v: T) => string;
+  value: T | null;
+  onPick: (v: T) => void;
+  note?: string | null;
+}) {
+  return (
+    <div role="group" aria-label={props.label}>
+      <div class="opt-row">
+        <span>{props.label}</span>
+      </div>
+      <div class="opt-chips chips">
+        {props.options.map((o) => (
+          <button
+            type="button"
+            key={o}
+            class={o === props.value ? "chip on" : "chip"}
+            aria-pressed={o === props.value}
+            onClick={() => props.onPick(o)}
+          >
+            {props.text(o)}
+          </button>
+        ))}
+      </div>
+      {props.note && <div class="opt-note">{props.note}</div>}
+    </div>
+  );
+}
+
+const ScoringRow = (props: { value: Scoring; onPick: (s: Scoring) => void }) => (
+  <ChipRow
+    label={t("计分")}
+    options={SCORINGS}
+    text={(s) => t(SCORING_ZH[s])}
+    value={props.value}
+    onPick={props.onPick}
+  />
+);
 
 /** A row of the list that opens a panel: its label, what is set now (or a grey word), and ›. */
 export function OptionLink(props: { label: string; value: string; empty: string; onOpen: () => void }) {
@@ -454,6 +542,7 @@ export function EditEvent(props: { eb: string; e: EventDetail; onDone: () => voi
   const [queueOn, setQueueOn] = useState(props.e.queueRoundMin !== null);
   const [roundMin, setRoundMin] = useState(String(props.e.queueRoundMin ?? QUEUE_DEFAULT_ROUND_MIN));
   const [noFee, setNoFee] = useState(props.e.noFee);
+  const [scoring, setScoring] = useState(props.e.scoring);
   // 无需收款 and 报名截止时间 can change only before Finalize (after it there are bills).
   const feeOpen = props.e.status === "open" || props.e.status === "closed";
   const [deadlineOn, setDeadlineOn] = useState(!props.e.noDeadline);
@@ -494,6 +583,7 @@ export function EditEvent(props: { eb: string; e: EventDetail; onDone: () => voi
           address,
           notes,
           queueRoundMin: queueOn ? Number(roundMin) : null,
+          ...(scoring && scoring !== props.e.scoring ? { scoring } : {}),
           ...(feeOpen ? { noFee, noDeadline: !deadlineOn, deadlineDays: days, deadlineHours: hours } : {}),
         }),
       )
@@ -520,6 +610,7 @@ export function EditEvent(props: { eb: string; e: EventDetail; onDone: () => voi
           />
           <NotesField value={notes} onInput={setNotes} />
           <OptionRows>
+            {scoring && <ScoringRow value={scoring} onPick={setScoring} />}
             {feeOpen && <FeeField noFee={noFee} onNoFee={setNoFee} />}
             <QueueField on={queueOn} minutes={roundMin} onOn={setQueueOn} onMinutes={setRoundMin} />
             {feeOpen && (

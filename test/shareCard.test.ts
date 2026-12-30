@@ -18,6 +18,8 @@ const event: EventSummary = {
   noDeadline: false,
   noFee: false,
   unsettled: false,
+  kind: null,
+  scoring: null,
 };
 
 describe("分享名片 text", () => {

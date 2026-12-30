@@ -823,4 +823,45 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "請選擇登入方式",
     en: "Choose a sign-in method",
   },
+  // 比赛 (tournament.ts)
+  "已经抽签，不能再改计分": { tw: "已經抽籤，不能再改計分", en: "The draw is done, so the scoring can't change." },
+  只有组织者可以抽签: { tw: "只有組織者可以抽籤", en: "Only the organizer can do the draw." },
+  这个活动不用选搭档: { tw: "這個活動不用選搭檔", en: "This event doesn't use partners." },
+  "已经抽签，不能再换搭档": { tw: "已經抽籤，不能再換搭檔", en: "The draw is done, so partners can't change." },
+  请先报名: { tw: "請先報名", en: "Please sign up first." },
+  搭档不能是自己: { tw: "搭檔不能是自己", en: "You can't be your own partner." },
+  "这位群友已经有搭档了，或者不能报名": {
+    tw: "這位群友已經有搭檔了，或者不能報名",
+    en: "That member already has a partner or can't sign up.",
+  },
+  这个活动不是比赛: { tw: "這個活動不是比賽", en: "This event isn't a tournament." },
+  报名截止后才能抽签: { tw: "報名截止後才能抽籤", en: "The draw opens once sign-up has closed." },
+  "已经有比分了，不能重新抽签": {
+    tw: "已經有比分了，不能重新抽籤",
+    en: "There are scores already, so it can't be drawn again.",
+  },
+  "至少要 {n} 队才能抽签，现在有 {m} 队": {
+    tw: "至少要 {n} 隊才能抽籤，現在有 {m} 隊",
+    en: "The draw needs at least {n} teams; there are {m} now.",
+  },
+  请填比分: { tw: "請填比分", en: "Enter the score." },
+  找不到这场比赛: { tw: "找不到這場比賽", en: "That match can't be found." },
+  只有这场比赛的人可以记比分: {
+    tw: "只有這場比賽的人可以記比分",
+    en: "Only the players in this match can enter its score.",
+  },
+  "比分已经确认，要改请找组织者": {
+    tw: "比分已經確認，要改請找組織者",
+    en: "The score is confirmed. Ask the organizer to change it.",
+  },
+  "比分不对，请按这场的计分规则核对": {
+    tw: "比分不對，請按這場的計分規則核對",
+    en: "That score isn't possible under this match's scoring.",
+  },
+  "比分刚刚有了变化，请刷新后再看": {
+    tw: "比分剛剛有了變化，請重新整理後再看",
+    en: "The score just changed. Refresh and look again.",
+  },
+  这场比分不用确认了: { tw: "這場比分不用確認了", en: "This score no longer needs confirming." },
+  要由对面的人确认: { tw: "要由對面的人確認", en: "The other side has to confirm." },
 };

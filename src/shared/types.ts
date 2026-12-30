@@ -2,6 +2,7 @@ import type { Greeting } from "./rules";
 import type { PhotoUsage } from "./ai";
 import type { QueueInfo } from "./courtQueue";
 import type { MilestoneKey } from "./milestones";
+import type { Format, Game, Kind, Scoring, Standing } from "./tournament";
 export type MemberStatus = "pending" | "active" | "inactive";
 
 export interface MemberSummary {
@@ -237,6 +238,9 @@ export interface EventSummary {
   title: string; // optional, e.g. "HappyTuesday 比赛"; "" when not set
   deadlineAt: string; // UTC ISO; the end time when noDeadline
   noDeadline: boolean; // 报名截止时间 off: sign-up stays open until the event ends (shown without a deadline)
+  /** 比赛: 男单 … 混双 and how a match is scored; both null for an ordinary event. */
+  kind: Kind | null;
+  scoring: Scoring | null;
   status: EventStatus;
   headcount: number; // members + friends
 }
@@ -368,6 +372,55 @@ export interface MyEvent extends EventSummary {
   likes: LikeSummary | null;
   /** 比分: once it starts, for members on the list themselves; null otherwise or when there is nothing to show. */
   scores: ScoreSummary | null;
+  /** 比赛: its sides, table and matches; null for an ordinary event. */
+  tournament: Tournament | null;
+}
+
+/** One side of a 比赛: a player, or two in doubles. */
+export interface TSide {
+  id: number;
+  names: string[];
+  /** The viewer plays in it, or brought the friend who does. */
+  mine: boolean;
+}
+
+export interface TMatch {
+  id: number;
+  /** The two sides' ids. */
+  a: number;
+  b: number;
+  /** Each game, side a's points first; null until someone records it. */
+  games: Game[] | null;
+  winner: 0 | 1 | null;
+  /** pending: recorded, waiting for the other side. */
+  state: "open" | "pending" | "done";
+  canRecord: boolean;
+  canConfirm: boolean;
+  mine: boolean;
+}
+
+/** 比赛 (Ke Li 2026-12-30) as one member sees it. */
+export interface Tournament {
+  kind: Kind;
+  scoring: Scoring;
+  /** Set by the draw. */
+  format: Format | null;
+  drawn: boolean;
+  /** How many sides; before the draw, players still without a partner counted two by two. */
+  count: number;
+  /** Empty for those neither on the event nor running it, as are the ones below. */
+  sides: TSide[];
+  /** Before the draw, in doubles: who has no partner yet. */
+  waiting: string[];
+  /** Sides by their place, `side` being a side's id. */
+  table: Standing[];
+  rounds: TMatch[][];
+  /** Before the draw: the viewer's partner; id null for a friend by name. */
+  myPartner: { id: string | null; name: string } | null;
+  canDraw: boolean;
+  canRedraw: boolean;
+  /** The viewer runs it: records and corrects scores without the other side. */
+  manages: boolean;
 }
 
 /** One player in a recorded match: a member, or a 路人 (id null, name maybe empty). */
