@@ -841,13 +841,20 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "後面的比賽已經有比分了，這個改動會換掉對手，不能改",
     en: "A later match already has a score, and this change would replace who played it.",
   },
+  "已经抽签，不用再确认名单": {
+    tw: "已經抽籤，不用再確認名單",
+    en: "It has been drawn already, so the list needn't be confirmed.",
+  },
+  报名截止后才能确认名单: { tw: "報名截止後才能確認名單", en: "The list can be confirmed once sign-up has closed." },
+  请先确认名单: { tw: "請先確認名單", en: "Please confirm the list first." },
+  只有组织者可以确认名单: { tw: "只有組織者可以確認名單", en: "Only the organizer can confirm the list." },
   报名截止后才能抽签: { tw: "報名截止後才能抽籤", en: "The draw opens once sign-up has closed." },
   "已经有比分了，不能重新抽签": {
     tw: "已經有比分了，不能重新抽籤",
     en: "There are scores already, so it can't be drawn again.",
   },
-  "至少要 {n} 队才能抽签，现在有 {m} 队": {
-    tw: "至少要 {n} 隊才能抽籤，現在有 {m} 隊",
+  "至少要 {n} 队才能比赛，现在有 {m} 队": {
+    tw: "至少要 {n} 隊才能比賽，現在有 {m} 隊",
     en: "The draw needs at least {n} teams; there are {m} now.",
   },
   请填比分: { tw: "請填比分", en: "Enter the score." },

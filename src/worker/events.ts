@@ -400,22 +400,23 @@ export function checkVenue(venue: string, address: string): void {
 
 /**
  * Remembers a venue for the 最近的场馆 list: its address, and whether its last event used the
- * 排队系统 and 无需收款 (both go with the venue).
+ * 排队系统 and 无需收款 (both go with the venue). `usual` is null for a 比赛, which has no queue and
+ * its own fee: the venue then keeps what it had.
  */
 export function saveVenue(
   env: Env,
   venue: string,
   address: string,
-  queueRoundMin: number | null,
-  noFee: boolean,
+  usual: { queueRoundMin: number | null; noFee: boolean } | null,
   ts: string,
 ): D1PreparedStatement {
   return env.DB.prepare(
-    `INSERT INTO locations (name, address, queue_round_min, no_fee, last_used_at, use_count) VALUES (?, ?, ?, ?, ?, 1)
+    `INSERT INTO locations (name, address, queue_round_min, no_fee, last_used_at, use_count) VALUES (?1, ?2, ?3, ?4, ?5, 1)
      ON CONFLICT (name) DO UPDATE SET address = CASE WHEN excluded.address != '' THEN excluded.address ELSE address END,
-       queue_round_min = excluded.queue_round_min, no_fee = excluded.no_fee, last_used_at = excluded.last_used_at,
+       queue_round_min = CASE WHEN ?6 THEN excluded.queue_round_min ELSE queue_round_min END,
+       no_fee = CASE WHEN ?6 THEN excluded.no_fee ELSE no_fee END, last_used_at = excluded.last_used_at,
        use_count = use_count + 1`,
-  ).bind(venue, address, queueRoundMin, noFee ? 1 : 0, ts);
+  ).bind(venue, address, usual?.queueRoundMin ?? null, usual?.noFee ? 1 : 0, ts, usual ? 1 : 0);
 }
 
 /** started: it had already started (pastDays), so it was made closed and is to be kept quiet. */
@@ -501,7 +502,13 @@ export async function createEvent(env: Env, input: CreateEventInput): Promise<{ 
           ).bind(id, v.deadlineAt, ts),
         ]
       : [
-          saveVenue(env, location, address, input.queueRoundMin ?? null, !!input.noFee, ts),
+          saveVenue(
+            env,
+            location,
+            address,
+            input.kind ? null : { queueRoundMin: input.queueRoundMin ?? null, noFee: !!input.noFee },
+            ts,
+          ),
           setSetting(env.DB, key("last_start_time"), input.startTime),
           setSetting(env.DB, key("last_end_time"), input.endTime),
           setSetting(env.DB, key("last_location"), location),

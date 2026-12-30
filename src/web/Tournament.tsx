@@ -10,6 +10,7 @@ import {
   KIND_ZH,
   matchCount,
   matchWinner,
+  playersPerSide,
   SCORING_ZH,
 } from "../shared/tournament";
 import { Bracket, roundName } from "./Bracket";
@@ -20,6 +21,8 @@ import { ask } from "./ask";
 import { Card, Load, useAction } from "./components";
 import { useApi } from "./hooks";
 import { t } from "./i18n";
+import { fmtDate, fmtInstant } from "./lang";
+import { clock } from "./Stay";
 import { buzz } from "./native";
 import { Panel } from "./Panel";
 
@@ -55,6 +58,7 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
     <div class="tn">
       <Head tn={tn} open={props.e.status === "open"} done={done} total={all.length} />
       {tn.podium && <Champion podium={tn.podium} sides={sides} />}
+      {!tn.drawn && <Timeline e={props.e} tn={tn} />}
       {!tn.drawn && <Entries url={url} tn={tn} onChange={props.onChange} />}
       {tn.drawn && (
         <>
@@ -127,11 +131,12 @@ function progress(tn: Tournament, open: boolean, done: number, total: number) {
     }
     return { steps, at: 2 + Math.max(0, inKo), stage: roundName(tn.knockout.length - Math.max(0, inKo)) };
   }
-  const steps = [t("报名"), t("抽签"), t("比赛"), t("名次")];
+  const steps = [t("报名"), t("名单"), t("抽签"), t("比赛")];
   if (tn.podium) return { steps, at: 4, stage: t("比赛结束") };
   if (tn.drawn)
-    return { steps, at: 2, stage: total > 0 ? t("已打 {done} / {total} 场", { done, total }) : t("比赛中") };
-  return open ? { steps, at: 0, stage: t("报名中") } : { steps, at: 1, stage: t("等待抽签") };
+    return { steps, at: 3, stage: total > 0 ? t("已打 {done} / {total} 场", { done, total }) : t("比赛中") };
+  if (open) return { steps, at: 0, stage: t("报名中") };
+  return tn.confirmed ? { steps, at: 2, stage: t("等待抽签") } : { steps, at: 1, stage: t("等待确认名单") };
 }
 
 function Head(props: { tn: Tournament; open: boolean; done: number; total: number }) {
@@ -189,7 +194,43 @@ function Champion(props: { podium: [number, number]; sides: Map<number, TSide> }
   );
 }
 
-/** Before the draw: who may enter, who is in, and 随机抽签 for whoever runs it. */
+/** When sign-up closes, when the list is final, and when and where it is played (Ke Li 2026-12-30). */
+function Timeline(props: { e: MyEvent; tn: Tournament }) {
+  const { e, tn } = props;
+  const closed = e.status !== "open";
+  const rows = [
+    { done: closed, what: t("报名截止"), when: fmtInstant(e.deadlineAt) },
+    {
+      done: tn.confirmed,
+      what: t("确认名单"),
+      when: tn.confirmed ? t("已确认") : t("报名截止后由 {name} 确认", { name: e.managerName }),
+      note: playersPerSide(tn.kind) === 2 && !tn.confirmed ? t("没有搭档的人随机配对，落单的人不参加、不收费") : null,
+    },
+    {
+      done: false,
+      what: t("比赛"),
+      when: fmtDate(e.date, false),
+      more: `${clock(e.startTime)}–${clock(e.endTime)} · ${e.location}`,
+    },
+  ];
+  const now = rows.findIndex((r) => !r.done);
+  return (
+    <ol class="tn-box tn-time" aria-label={t("时间安排")}>
+      {rows.map((r, i) => (
+        <li key={r.what} class={r.done ? "done" : i === now ? "now" : ""}>
+          <b>{r.what}</b>
+          <span>
+            {r.when}
+            {r.more && <em>{r.more}</em>}
+            {r.note && <small>{r.note}</small>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Before the draw: who may enter, who is in, and 确认名单, then 随机抽签, for whoever runs it. */
 function Entries(props: { url: string; tn: Tournament; onChange: () => void }) {
   const { tn } = props;
   return (
@@ -197,7 +238,7 @@ function Entries(props: { url: string; tn: Tournament; onChange: () => void }) {
       <p class="tn-rule">{kindLine(tn.kind)}</p>
       {(tn.sides.length > 0 || tn.waiting.length > 0) && (
         <section class="tn-box">
-          <h4>{t("已报名 {n} 队", { n: tn.count })}</h4>
+          <h4>{tn.confirmed ? t("名单已确认，共 {n} 队", { n: tn.count }) : t("已报名 {n} 队", { n: tn.count })}</h4>
           {tn.sides.map((s) => (
             <p key={s.id} class={s.mine ? "tn-entry mine" : "tn-entry"}>
               {nameOf(s)}
@@ -211,7 +252,33 @@ function Entries(props: { url: string; tn: Tournament; onChange: () => void }) {
           ))}
         </section>
       )}
+      {tn.canConfirm && <ConfirmList url={props.url} tn={tn} onChange={props.onChange} />}
       {tn.canDraw && <DrawButton url={props.url} tn={tn} onChange={props.onChange} />}
+    </>
+  );
+}
+
+function ConfirmList(props: { url: string; tn: Tournament; onChange: () => void }) {
+  const { busy, error, run } = useAction();
+  const { tn } = props;
+  async function confirm() {
+    const question = [
+      t("确认名单，共 {n} 队？", { n: tn.count }),
+      tn.waiting.length > 1 ? t("没有搭档的人会随机配对。") : "",
+      tn.leftOut ? t("{name} 落单，会从名单上拿掉，不收费。", { name: tn.leftOut }) : "",
+      t("名单上的人都会收到通知。"),
+    ];
+    if (!(await ask(question.filter(Boolean).join("\n")))) return;
+    if ((await run(() => api(`${props.url}/list`, {}))) === undefined) return;
+    buzz();
+    props.onChange();
+  }
+  return (
+    <>
+      {error && <p class="error">{error}</p>}
+      <button type="button" class="button block" disabled={busy} onClick={confirm}>
+        {t("确认名单")}
+      </button>
     </>
   );
 }
@@ -226,15 +293,13 @@ function DrawButton(props: { url: string; tn: Tournament; again?: boolean; onCha
     if (formats.length > 1) return setPicking(true);
     const question = props.again
       ? t("重新随机抽签？现在的对阵会全部换掉。")
-      : t("{n} 队打循环赛，一共 {m} 场。没有搭档的人会随机配对。现在抽签吗？", { n, m: matchCount("rr", n) });
+      : t("{n} 队打循环赛，一共 {m} 场。现在抽签吗？", { n, m: matchCount("rr", n) });
     if (await ask(question)) await draw();
   }
   async function draw(format?: Format) {
-    const res = await run(() => api<{ left: string[] }>(`${props.url}/draw`, { format }));
-    if (!res) return;
+    if ((await run(() => api(`${props.url}/draw`, { format }))) === undefined) return;
     setPicking(false);
     buzz();
-    if (res.left.length > 0) await ask(t("{name} 没有搭档，这次没排进去。", { name: res.left.join("、") }));
     props.onChange();
   }
   return (
@@ -290,9 +355,7 @@ function DrawPanel(props: {
             </button>
           ))}
         </div>
-        <p class="muted small">
-          {props.again ? t("现在的对阵会全部换掉。") : t("没有搭档的人会随机配对。记下第一个比分之前都可以重抽。")}
-        </p>
+        <p class="muted small">{props.again ? t("现在的对阵会全部换掉。") : t("记下第一个比分之前都可以重抽。")}</p>
         {props.error && <p class="error">{props.error}</p>}
         <button type="button" class="button block" disabled={props.busy} onClick={() => props.onDraw(format)}>
           {t("开始抽签")}
@@ -548,7 +611,9 @@ export function PartnerPicker(props: {
           onInput={(ev) => props.onChange({ mode: "friend", name: (ev.target as HTMLInputElement).value })}
         />
       )}
-      {value.mode === "none" && <p class="muted small">{t("抽签时和其他没有搭档的人随机配对。")}</p>}
+      {value.mode === "none" && (
+        <p class="muted small">{t("报名截止后和其他没有搭档的人随机配对；如果落单，就不能参加这次比赛，不收费。")}</p>
+      )}
     </div>
   );
 }

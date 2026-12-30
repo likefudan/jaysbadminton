@@ -534,3 +534,67 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
   background: var(--tn-lit);
   color: var(--tn-lit-text);
 }
+
+/* 时间安排: three points down a line, the next one lit. */
+.tn-time {
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+}
+.tn-time li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 0 0 14px 24px;
+  font-size: 15px;
+}
+.tn-time li:last-child {
+  padding-bottom: 0;
+}
+.tn-time li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+.tn-time li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 19px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--line);
+}
+.tn-time .done::before {
+  border-color: var(--text);
+  background: var(--text);
+}
+.tn-time .now::before {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent);
+}
+.tn-time b {
+  flex: none;
+  width: 4.4em;
+  font-weight: 700;
+}
+.tn-time span {
+  min-width: 0;
+  font-weight: 550;
+}
+.tn-time em {
+  display: block;
+  font-style: normal;
+}
+.tn-time small {
+  display: block;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 450;
+}

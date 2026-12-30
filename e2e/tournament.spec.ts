@@ -24,6 +24,9 @@ const base = {
   rounds: [] as any[][],
   knockout: [] as any[][],
   podium: null as number[] | null,
+  confirmed: false,
+  canConfirm: false,
+  leftOut: null as string | null,
   myPartner: null as object | null,
   canDraw: false,
   canRedraw: false,
@@ -120,7 +123,7 @@ async function open(page: Page, e: () => object) {
       json: { members: ["陈晨", "David", "Ken", "Mia"].map((name, i) => ({ id: `M10${i}`, name })) },
     }),
   );
-  await page.route(/\/events\/9\/(signup|draw|matches\/\d+\/\w+)$/, (r) => {
+  await page.route(/\/events\/9\/(signup|list|draw|matches\/\d+\/\w+)$/, (r) => {
     posts.push([new URL(r.request().url()).pathname.split("/events/9/")[1]!, r.request().postDataJSON()]);
     return r.fulfill({ json: { ok: true, left: [] } });
   });
@@ -154,14 +157,46 @@ test("signing up for doubles: a member, a friend by name, or nobody yet", async 
   await expect.poll(() => posts[1]).toEqual(["signup", { friends: ["Lin"], partner: null }]);
 });
 
-test("whoever runs it draws once sign-up has closed", async ({ page }) => {
-  const posts = await open(page, () => event({ ...base, waiting: ["Lin", "Leo"], canDraw: true, manages: true }));
-  await expect(page.locator(".tn-entry")).toHaveCount(6);
+test("the timeline says when sign-up closes, when the list is final, and when and where it is", async ({ page }) => {
+  await open(page, () => event({ ...base, waiting: ["Lin"] }, { status: "open", canEdit: true }));
+  const steps = page.getByRole("list", { name: "时间安排" }).getByRole("listitem");
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0)).toContainText("报名截止11月17日 周日 17:00");
+  await expect(steps.nth(1)).toContainText("报名截止后由 Jay 确认");
+  await expect(steps.nth(2)).toContainText("11月18日 周一13:00–17:00 · Synergy");
+  await expect(steps.nth(0)).toHaveClass("now");
+  await expect(page.getByText("比赛报名费：赛后由 Jay 结算")).toBeVisible();
+  await shot(page, "11-timeline");
+});
+
+test("once sign-up has closed: the list is confirmed first, then drawn", async ({ page }) => {
+  let confirmed = false;
+  const posts = await open(page, () =>
+    event(
+      confirmed
+        ? { ...base, confirmed, canDraw: true, manages: true }
+        : { ...base, waiting: ["Lin"], leftOut: "Lin", canConfirm: true, manages: true },
+    ),
+  );
+  await expect(page.getByRole("button", { name: "随机抽签" })).toHaveCount(0);
   await shot(page, "3-before-draw");
+  await page.getByRole("button", { name: "确认名单" }).click();
+  await expect(page.locator(".sp-ask")).toContainText("Lin 落单，会从名单上拿掉，不收费。");
+  await page.waitForTimeout(300);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/12-ask.png` });
+  confirmed = true;
+  await page.locator(".sp-ask").getByRole("button", { name: "确定" }).click();
+  await expect(page.getByText("名单已确认，共 4 队")).toBeVisible();
+  await shot(page, "13-confirmed");
   await page.getByRole("button", { name: "随机抽签" }).click();
   await expect(page.locator(".sp-ask")).toContainText("4 队打循环赛，一共 6 场");
   await page.locator(".sp-ask").getByRole("button", { name: "确定" }).click();
-  await expect.poll(() => posts).toEqual([["draw", {}]]);
+  await expect
+    .poll(() => posts)
+    .toEqual([
+      ["list", {}],
+      ["draw", {}],
+    ]);
 });
 
 test("a recorded score is confirmed, or changed; an impossible one is not sent", async ({ page }) => {
@@ -228,7 +263,7 @@ const groups = () => ({
 });
 
 test("six sides: the draw offers the formats that fit, the recommended one picked", async ({ page }) => {
-  const posts = await open(page, () => event({ ...six, canDraw: true, manages: true }));
+  const posts = await open(page, () => event({ ...six, confirmed: true, canDraw: true, manages: true }));
   await page.getByRole("button", { name: "随机抽签" }).click();
   const pick = page.getByRole("group", { name: "赛制" }).getByRole("button");
   await expect(pick).toHaveCount(2);
@@ -318,7 +353,11 @@ test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) =>
   await expect(page.getByRole("button", { name: "创建比赛" })).toBeDisabled();
   await page.getByRole("button", { name: "混双" }).click();
   await expect(page.locator(".opt-note")).toHaveText("一男一女，或两位女生");
+  await expect(page.getByText("排队系统")).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "报名截止时间" })).toHaveCount(0);
   await shot(page, "1-new");
   await page.getByRole("button", { name: "创建比赛" }).click();
-  await expect.poll(() => body).toMatchObject({ kind: "XD", scoring: "1x21", date: "2030-01-05" });
+  await expect
+    .poll(() => body)
+    .toMatchObject({ kind: "XD", scoring: "1x21", noFee: false, queueRoundMin: null, noDeadline: false });
 });

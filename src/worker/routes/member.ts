@@ -70,7 +70,7 @@ import { avatarMode, avatarOf, avatarsById, setAvatarMode, uploadAvatar } from "
 import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
-import { confirmScore, draw, partnerChoices, recordScore, setPartner, tournamentOf } from "../tournament";
+import { confirmList, confirmScore, draw, partnerChoices, recordScore, setPartner, tournamentOf } from "../tournament";
 import { leaveGroup, leavePreview, rejoin } from "../leaving";
 import { errorText, requestLang } from "../errorText";
 import {
@@ -738,9 +738,19 @@ memberRoutes.post("/:token/events/:id/draw", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
   if (!(await runsTournament(c.env, m, e))) throw badRequest("只有组织者可以抽签");
   const { format } = await readJson(c.req.raw);
-  const left = await draw(c.env, e, format);
+  await draw(c.env, e, format);
   await audit(c.env, e.id, m.id, "draw", e.drawn_at ? "重新抽签" : "随机抽签");
-  return c.json({ ok: true, left });
+  return c.json({ ok: true });
+});
+memberRoutes.post("/:token/events/:id/list", async (c) => {
+  await closeExpired(c.env);
+  const m = c.get("member");
+  const e = await getEvent(c.env, Number(c.req.param("id")));
+  if (!(await runsTournament(c.env, m, e))) throw badRequest("只有组织者可以确认名单");
+  const { left, pushed } = await confirmList(c.env, e);
+  await audit(c.env, e.id, m.id, "confirm_list", left ? `确认比赛名单，${left} 没有搭档，移出名单` : "确认比赛名单");
+  if (pushed) sendSoon(c);
+  return c.json({ ok: true });
 });
 memberRoutes.post("/:token/events/:id/matches/:match/score", async (c) => {
   const m = c.get("member");

@@ -29,8 +29,9 @@ import { pushScore } from "./push";
 /**
  * 比赛 (Ke Li 2026-12-30): an event with a kind is a competition. People sign up as for any event; in
  * doubles they name a partner (a group member, who is signed up with them and pays for themselves, or
- * a friend by name), or none yet. Once sign-up is closed, whoever runs it draws: players without a
- * partner are paired at random, the sides get a random order and the matches are made. A side records
+ * a friend by name), or none yet. Once sign-up is closed, whoever runs it confirms the list: players
+ * without a partner are paired at random, an odd one comes off, and everyone is told. Then the draw:
+ * the sides get a random order and the matches are made. A side records
  * a match's score and one member of the other side confirms it (her rule: 「双方两边各有一队同意就行了」);
  * whoever runs the event records or corrects without that.
  */
@@ -42,6 +43,8 @@ export const DEFAULT_SCORING: Scoring = "1x21";
 /** One player of a side: a member, or a friend under the member who brought them. */
 interface Player {
   member: string;
+  /** Their row on the event's list. */
+  row: number;
   /** A friend's name as the list shows it; null for the member themselves. */
   friend: string | null;
   label: string;
@@ -58,6 +61,7 @@ async function entries(env: Env, e: EventRow): Promise<{ sides: Entry[]; solos: 
   const people = await roster(env, e.id);
   const players: Player[] = people.map((r) => ({
     member: r.memberId,
+    row: r.id,
     friend: r.friendIndex === 0 ? null : r.name,
     label: r.name,
   }));
@@ -171,6 +175,23 @@ const namesOf = (s: SideRow) => [s.p1_name ?? s.n1 ?? "", ...(s.p2_member === nu
 
 const formatOf = (e: EventRow): Format => (FORMATS.includes(e.format as Format) ? (e.format as Format) : "rr");
 
+const keyOf = (member: string, friend: string | null) => `${member}\n${friend ?? ""}`;
+
+/**
+ * The sides as 确认名单 left them, before the draw; null when it hasn't been, or when someone came on
+ * or off the list since (then it has to be confirmed again).
+ */
+async function confirmedSides(env: Env, e: EventRow): Promise<SideRow[] | null> {
+  const { sides } = await drawn(env, e.id);
+  if (sides.length === 0) return null;
+  const on = (await roster(env, e.id)).map((r) => keyOf(r.memberId, r.friendIndex === 0 ? null : r.name));
+  const inIt = sides.flatMap((s) => [
+    keyOf(s.p1_member, s.p1_name),
+    ...(s.p2_member === null ? [] : [keyOf(s.p2_member, s.p2_name)]),
+  ]);
+  return on.sort().join("\0") === inIt.sort().join("\0") ? sides : null;
+}
+
 /** Whether sign-up is over and the event stands, so that it can be drawn. */
 const drawable = (e: EventRow) => {
   const status = liveStatus(e);
@@ -192,25 +213,31 @@ export async function tournamentOf(
   const base = { kind: e.kind, scoring: isScoring(e.scoring) ? e.scoring : DEFAULT_SCORING };
   if (!e.drawn_at) {
     const { sides, solos } = await entries(env, e);
+    const settled = await confirmedSides(env, e);
     const mine = sides.find((s) => s.some((p) => p.member === viewer && p.friend === null));
     const partner = mine?.find((p) => !(p.member === viewer && p.friend === null));
     return {
       ...base,
       format: null,
       drawn: false,
-      count: sides.length + Math.floor(solos.length / 2),
-      sides: inside
-        ? sides.map(
-            (s, i): TSide => ({ id: i, names: s.map((p) => p.label), mine: s.some((p) => p.member === viewer) }),
-          )
-        : [],
-      waiting: inside ? solos.map((p) => p.label) : [],
+      count: settled?.length ?? sides.length + Math.floor(solos.length / 2),
+      confirmed: settled !== null,
+      canConfirm: manages && settled === null && liveStatus(e) === "closed",
+      leftOut: manages && settled === null ? (oddOne(solos)?.label ?? null) : null,
+      sides: !inside
+        ? []
+        : settled
+          ? settled.map((s) => ({ id: s.id, names: namesOf(s), mine: membersOf(s).includes(viewer) }))
+          : sides.map(
+              (s, i): TSide => ({ id: i, names: s.map((p) => p.label), mine: s.some((p) => p.member === viewer) }),
+            ),
+      waiting: inside && !settled ? solos.map((p) => p.label) : [],
       tables: [],
       rounds: [],
       knockout: [],
       podium: null,
       myPartner: partner ? { id: partner.friend === null ? partner.member : null, name: partner.label } : null,
-      canDraw: manages && drawable(e),
+      canDraw: manages && settled !== null && drawable(e),
       canRedraw: false,
       manages,
     };
@@ -259,6 +286,9 @@ export async function tournamentOf(
     count: sides.length,
     sides: inside ? sides.map((s) => ({ id: s.id, names: namesOf(s), mine: mineIds.has(s.id) })) : [],
     waiting: [],
+    confirmed: true,
+    canConfirm: false,
+    leftOut: null,
     tables: inside ? groups.map((g) => g.table) : [],
     rounds: inside ? rounds : [],
     knockout: inside ? cells.map((round) => round.map((c) => show(c.row, c.a, c.b))) : [],
@@ -346,17 +376,77 @@ export async function setPartner(env: Env, m: MemberRow, e: EventRow, partnerId:
   });
 }
 
+/** Of an odd number of players without a partner, the last to sign up can't play. */
+const oddOne = (solos: Player[]): Player | null => (solos.length % 2 === 1 ? solos.at(-1)! : null);
+
 /**
- * 随机抽签: fixes the sides (players without a partner are paired at random; an odd one is left out),
- * gives them a random order and makes the matches. `want` is the format picked, the recommended one
- * when left out. Again while no score is in. Answers the names left out.
+ * 确认名单 (Ke Li 2026-12-30), once sign-up has closed: players without a partner are paired at
+ * random, an odd one comes off the list (so they aren't charged), and everyone is told whom they play
+ * with. The sides are fixed as long as nobody comes or goes. Answers who came off, and whether a push
+ * was queued.
  */
-export async function draw(
+export async function confirmList(
   env: Env,
   e: EventRow,
-  want?: unknown,
   random: () => number = Math.random,
-): Promise<string[]> {
+): Promise<{ left: string | null; pushed: boolean }> {
+  if (!isKind(e.kind)) throw badRequest("这个活动不是比赛");
+  if (e.drawn_at) throw badRequest("已经抽签，不用再确认名单");
+  if (liveStatus(e) !== "closed") throw badRequest("报名截止后才能确认名单");
+  const { sides, solos } = await entries(env, e);
+  const left = oddOne(solos);
+  const loose = shuffled(
+    solos.filter((p) => p !== left),
+    random,
+  );
+  while (loose.length >= 2) sides.push([loose.pop()!, loose.pop()!]);
+  if (sides.length < minSides("rr")) throw badRequest(`至少要 ${minSides("rr")} 队才能比赛，现在有 ${sides.length} 队`);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM t_sides WHERE event_id = ?").bind(e.id),
+    ...sides.map((s, pos) =>
+      env.DB.prepare(
+        "INSERT INTO t_sides (event_id, pos, p1_member, p1_name, p2_member, p2_name) VALUES (?, ?, ?, ?, ?, ?)",
+      ).bind(e.id, pos, s[0]!.member, s[0]!.friend, s[1]?.member ?? null, s[1]?.friend ?? null),
+    ),
+    // Two members paired here stay partners, also if the list has to be confirmed again.
+    ...sides
+      .filter((s) => s.length === 2 && s.every((p) => p.friend === null))
+      .map((s) =>
+        env.DB.prepare("INSERT OR IGNORE INTO t_pairs (event_id, a, b, created_at) VALUES (?, ?, ?, ?)").bind(
+          e.id,
+          s[0]!.member,
+          s[1]!.member,
+          now(),
+        ),
+      ),
+    ...(left ? [env.DB.prepare("DELETE FROM registrations WHERE id = ? AND event_id = ?").bind(left.row, e.id)] : []),
+  ]);
+  const what = `${e.title || e.location} ${e.date}`;
+  const tag = `list-${e.id}`;
+  const told = new Map<string, { title: string; body: string }>();
+  for (const s of sides)
+    for (const p of s) {
+      const other = s.find((x) => x !== p);
+      if (!told.has(p.member))
+        told.set(p.member, {
+          title: "比赛名单确认了",
+          body: `${what}，共 ${sides.length} 队。${other ? `${p.friend ?? "你"} 和 ${other.label} 一队。` : ""}`,
+        });
+    }
+  if (left)
+    told.set(left.member, {
+      title: "这次比赛没排上",
+      body: `${what}：人数是单数，${left.friend ?? "你"} 没有搭档，已经从名单上拿掉，不收费。`,
+    });
+  const pushed = await Promise.all([...told].map(([id, msg]) => pushScore(env, e, [id], { ...msg, tag })));
+  return { left: left?.label ?? null, pushed: pushed.some(Boolean) };
+}
+
+/**
+ * 随机抽签, once the list is confirmed: gives the sides a random order and makes the matches. `want` is the format picked, the recommended one
+ * when left out. Again while no score is in.
+ */
+export async function draw(env: Env, e: EventRow, want?: unknown, random: () => number = Math.random): Promise<void> {
   if (!isKind(e.kind)) throw badRequest("这个活动不是比赛");
   if (!drawable(e)) throw badRequest("报名截止后才能抽签");
   if (e.drawn_at) {
@@ -365,10 +455,9 @@ export async function draw(
       .first();
     if (scored) throw badRequest("已经有比分了，不能重新抽签");
   }
-  const { sides, solos } = await entries(env, e);
-  const loose = shuffled(solos, random);
-  while (loose.length >= 2) sides.push([loose.pop()!, loose.pop()!]);
-  if (sides.length < minSides("rr")) throw badRequest(`至少要 ${minSides("rr")} 队才能抽签，现在有 ${sides.length} 队`);
+  // Drawn before: its sides stand, whoever came off the list since.
+  const sides = e.drawn_at ? (await drawn(env, e.id)).sides : await confirmedSides(env, e);
+  if (!sides) throw badRequest("请先确认名单");
   const possible = formatsFor(sides.length);
   const format = want === undefined ? possible[0]! : possible.find((f) => f === want);
   if (!format) throw badRequest("现在的队数不能用这种赛制");
@@ -393,7 +482,7 @@ export async function draw(
     ...order.map((s, pos) =>
       env.DB.prepare(
         "INSERT INTO t_sides (event_id, pos, grp, p1_member, p1_name, p2_member, p2_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      ).bind(e.id, pos, groupOf(pos), s[0]!.member, s[0]!.friend, s[1]?.member ?? null, s[1]?.friend ?? null),
+      ).bind(e.id, pos, groupOf(pos), s.p1_member, s.p1_name, s.p2_member, s.p2_name),
     ),
     ...rounds.flatMap((round, r) =>
       round.map(([a, b], pos) =>
@@ -409,7 +498,6 @@ export async function draw(
     ).flat(),
     env.DB.prepare("UPDATE events SET format = ?, drawn_at = ? WHERE id = ?").bind(format, now(), e.id),
   ]);
-  return loose.map((p) => p.label);
 }
 
 function readGames(raw: unknown): Game[] {

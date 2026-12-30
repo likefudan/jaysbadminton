@@ -797,7 +797,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
         {!e.canEdit && e.status === "closed" && (signedUp || friendsOnly) && !brought && (
           <p class="muted small">{t("修改请联系{name}", { name: runner })}</p>
         )}
-        {e.payment && <PaymentBox p={e.payment} />}
+        {e.payment && <PaymentBox p={e.payment} contest={!!e.kind} />}
         {/* Last on the card, under its own line (Ke Li): it comes after the game, the bill included. */}
         <CalorieRow base={props.base} e={e} onChange={props.onChange} />
         {/* 点赞 after the game, under 卡路里 (Ke Li 2026-11-11). */}

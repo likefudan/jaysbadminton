@@ -412,6 +412,12 @@ export interface Tournament {
   sides: TSide[];
   /** Before the draw, in doubles: who has no partner yet. */
   waiting: string[];
+  /** 确认名单: whoever runs it settled who plays, and nobody came or went since. */
+  confirmed: boolean;
+  /** Whoever runs it can confirm the list now. */
+  canConfirm: boolean;
+  /** An odd one without a partner, who would come off the list then; only for whoever runs it. */
+  leftOut: string | null;
   /** Each group's sides by their place, `side` being a side's id; the round robin is one group. */
   tables: Standing[][];
   /** The groups' (or the round robin's) matches by round. */
