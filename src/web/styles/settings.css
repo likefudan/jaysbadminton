@@ -75,7 +75,7 @@ input[role="switch"]:checked::after {
   flex: none;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--glass-edge);
   background: var(--glass-strong);
   color: var(--text);
@@ -165,7 +165,7 @@ input[role="switch"]:checked::after {
   width: 100%;
   padding: 10px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -545,7 +545,7 @@ a.menu-row {
   height: 18px;
   margin-right: 6px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: var(--r-m);
   background: var(--danger);
   color: #fff;
   font-size: 11px;

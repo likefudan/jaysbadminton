@@ -13,7 +13,7 @@
   align-items: center;
   padding: 6px 0 5px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-m);
   line-height: 1.2;
 }
 .dt-year {
@@ -238,7 +238,7 @@ a.ev-meta {
   margin: -4px -6px -4px auto;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-l);
   background: var(--surface);
   color: var(--acc);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
@@ -325,7 +325,7 @@ a.ev-meta {
 .next-card {
   position: relative;
   margin: 16px 0 6px;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   overflow: hidden;
   box-shadow: var(--shadow);
 }
@@ -358,7 +358,7 @@ a.ev-meta {
   align-items: center;
   min-height: 38px;
   padding: 0 16px;
-  border-radius: 11px;
+  border-radius: var(--r-m);
   background: #fff;
   color: var(--acc-ink);
   font-weight: 600;
@@ -375,7 +375,7 @@ a.ev-meta {
 .card.ev-card {
   padding: 0;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
 }
 /* clip, not hidden, where supported: hidden would stop the 球场 buttons and key from sticking. */
 @supports (overflow: clip) {
@@ -450,7 +450,7 @@ a.ev-meta {
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--edge);
-  border-radius: 18px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow:
     var(--shadow),
@@ -521,7 +521,7 @@ a.ev-meta {
   flex: none;
   padding: 6px 13px;
   border: 1px solid var(--edge);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   color: var(--text-2);
   font: inherit;
@@ -897,7 +897,7 @@ a.ev-meta {
   padding: 0 12px;
   font-size: 13px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: var(--surface-2);
 }
 [data-style="aurora"] .memo .button.secondary {

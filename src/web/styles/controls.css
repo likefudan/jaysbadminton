@@ -104,7 +104,7 @@ html.bars-away .cq-bar {
   width: min(300px, calc(100vw - 32px));
   padding: 18px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--account-menu-bg);
   color: var(--text);
   box-shadow: 0 12px 32px #0003;
@@ -124,7 +124,7 @@ html.bars-away .cq-bar {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -354,7 +354,7 @@ input[role="switch"]:checked {
   margin: 0;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -414,7 +414,7 @@ input[role="switch"]:checked {
   margin: 0;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -478,7 +478,7 @@ input[role="switch"]:checked {
 .tabs {
   gap: 2px;
   padding: 3px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--surface-2);
   border: 0;
   box-shadow: none;
@@ -494,7 +494,7 @@ input[role="switch"]:checked {
 }
 .tabs :is(button, a) {
   min-height: 38px;
-  border-radius: 9px;
+  border-radius: var(--r-m);
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
@@ -512,14 +512,14 @@ input[role="switch"]:checked {
   gap: 2px;
   padding: 3px;
   margin: 0 0 12px;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--surface-2);
 }
 .seg button {
   flex: 1;
   min-height: 34px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -542,7 +542,7 @@ input[role="switch"]:checked {
 
 /* ---- Small labels ---- */
 .badge {
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 0 8px;
   background: var(--surface-2);
   border: 1px solid var(--line);
@@ -621,7 +621,7 @@ pre.script,
   gap: 6px;
   margin: 0;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--line);
   background: transparent;
   color: var(--text-2);

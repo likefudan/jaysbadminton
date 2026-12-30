@@ -424,6 +424,11 @@ test("今天: on no list yet, the soonest event to sign up for is the large card
   await expect(card.locator(".sp-court")).toBeVisible();
   await expect(card.locator("[data-map]")).toHaveCount(0);
   await expect(page.locator(".ec")).toHaveCount(1);
+  // A row is no wider than its list, whatever is in it: its button stays whole.
+  const row = (await page.locator(".ec").boundingBox())!;
+  const go = (await page.locator(".ec .rs-do").boundingBox())!;
+  expect(go.x + go.width).toBeLessThan((await page.locator(".ec-list").boundingBox())!.x + row.width);
+  expect(go.x + go.width).toBeLessThan(390 - 16);
   // Who is coming is for those on the list, as on the event's page; and nobody has played yet.
   await expect(card.locator(".sp-faces")).toHaveCount(0);
   expect(asked).toBe(0);

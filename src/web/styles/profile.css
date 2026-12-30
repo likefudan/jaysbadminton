@@ -1,11 +1,11 @@
 /* ---- 个人信息: basics + activity heatmap ---- */
 :root {
   --heat-upcoming: #4f86c6;
-  --heat-empty: #ece6dd;
+  --heat-empty: #e2e6e8;
 }
 [data-mode="dark"] {
   --heat-upcoming: #6fa3e0;
-  --heat-empty: #2e2a26;
+  --heat-empty: #262a2e;
 }
 .profile-info {
   margin: 0 0 4px;
@@ -485,7 +485,7 @@ button.heatmap-cell:not(:disabled) {
 .spend-extra-btn {
   padding: 2px 8px;
   border: 1px dashed var(--acc-line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: none;
   color: var(--acc-ink);
   font: inherit;
@@ -598,7 +598,7 @@ p.center a {
   max-width: 100%;
   max-height: min(440px, 58vh);
   margin: 8px auto 4px;
-  border-radius: 14px;
+  border-radius: var(--r-l);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
 }
 
@@ -713,7 +713,7 @@ p.center a {
   width: min(280px, calc(100vw - 32px));
   padding: 16px;
   margin-bottom: 8px;
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line);
@@ -729,7 +729,7 @@ p.center a {
 .fb-device {
   margin: 4px 0 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--bg);
   color: var(--muted);
   font:
@@ -785,7 +785,7 @@ p.center a {
   width: 100%;
   aspect-ratio: 9 / 16;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   border: 1px solid var(--line);
 }
 .fb-shots button {

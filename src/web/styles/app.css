@@ -67,7 +67,7 @@ html.bars-away .has-app-tabs .cq-legend {
   justify-content: space-around;
   gap: 2px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: 18px;
   background: var(--tabs-glass);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
   backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
@@ -86,7 +86,7 @@ html.bars-away .has-app-tabs .cq-legend {
   position: relative;
   height: 104px;
   margin-bottom: 12px;
-  border-radius: 14px;
+  border-radius: var(--r-l);
   overflow: hidden;
   background: linear-gradient(135deg, var(--acc), var(--acc-soft));
 }
@@ -106,7 +106,7 @@ html.bars-away .has-app-tabs .cq-legend {
   bottom: 12px;
   display: flex;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, var(--glass-fill));
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
   backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
@@ -125,7 +125,7 @@ html.bars-away .has-app-tabs .cq-legend {
 .glass-sample-bar span {
   flex: 1;
   padding: 9px 0;
-  border-radius: 999px;
+  border-radius: 13px;
   text-align: center;
   font-size: 12px;
   font-weight: 600;
@@ -170,7 +170,7 @@ html.bars-away .app-tabs {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  border-radius: 999px;
+  border-radius: 13px;
   color: var(--text);
   font-size: 10.5px;
   font-weight: 600;
@@ -247,7 +247,7 @@ html.bars-away .app-tabs {
   padding: 0;
   list-style: none;
   border: 2px solid var(--muted);
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--surface-2);
 }
 .cm-item {
@@ -422,7 +422,7 @@ html.bars-away .app-tabs {
   position: absolute;
   inset: 0 0 auto;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   cursor: crosshair;
   touch-action: none;
   -webkit-user-select: none;
@@ -620,7 +620,7 @@ html[data-nav="out"]::view-transition-new(root) {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--surface-2);
   font-size: 0.9rem;
 }

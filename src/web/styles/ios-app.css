@@ -41,7 +41,7 @@ html.no-zoom body {
 .jp-kicker {
   flex: none;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--acc-tag, var(--acc));
   color: var(--on-acc);
   font-size: 12.5px;
@@ -78,7 +78,7 @@ html.no-zoom body {
   gap: 12px;
   margin-bottom: 16px;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--r-xl);
   color: #fff;
   overflow-wrap: anywhere;
 }
@@ -132,7 +132,7 @@ html.no-zoom body {
   padding: 8px;
   overflow-y: auto;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--account-menu-bg);
   color: var(--text);
   box-shadow: 0 12px 32px #0003;
@@ -151,7 +151,7 @@ html.no-zoom body {
   align-items: center;
   gap: 12px;
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   color: var(--text);
   text-decoration: none;
 }

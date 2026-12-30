@@ -48,7 +48,7 @@
   width: auto;
   min-height: 0;
   padding: 9px 16px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 14px;
 }
 .kcal-row .link-button {
@@ -227,7 +227,7 @@
   flex: 1;
   min-width: 0;
   background: var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-m);
   padding: 10px 6px;
   text-align: center;
 }

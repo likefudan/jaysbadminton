@@ -104,7 +104,7 @@
 /* 称号 (Ke Li 2026-12-30): on who was given one, on one's own card, and the strip they are picked in. */
 .like-title,
 .like-got span {
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--heart) 13%, transparent);
   color: color-mix(in srgb, var(--heart) 82%, var(--text));
   font-weight: 700;
@@ -137,7 +137,7 @@
   max-width: 560px;
   margin: 0 auto;
   padding: 14px 16px 16px;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   background: var(--surface-raised);
   box-shadow: 0 8px 30px rgb(0 0 0 / 24%);
 }
@@ -173,7 +173,7 @@
   min-height: 38px;
   padding: 0 14px;
   border: 1.5px solid var(--line);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: none;
   color: inherit;
   font: inherit;
@@ -547,7 +547,7 @@
   position: absolute;
   inset: 0 -10px;
   z-index: -1;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--acc-soft);
 }
 @media (min-width: 800px) {
@@ -594,7 +594,7 @@
     margin: 0 0 14px;
     padding: 0 4px;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--r-m);
     background: transparent;
   }
 }

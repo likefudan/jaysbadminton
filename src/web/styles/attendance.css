@@ -82,7 +82,7 @@
 }
 .att-tag {
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 12.5px;
   font-weight: 500;
 }
@@ -108,7 +108,7 @@
 }
 .att-tiles div {
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--surface-2);
 }
 .att-tiles b {
@@ -232,7 +232,7 @@
   gap: 6px 10px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--bg);
 }
 .score-side {
@@ -284,7 +284,7 @@
 .score-tag {
   font-size: 11.5px;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-weight: 600;
 }
 .score-tag.ok {
@@ -303,7 +303,7 @@
   grid-column: 1 / -1;
   margin-top: 4px;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--acc-soft);
   border: 1px solid var(--acc-line);
 }
@@ -343,7 +343,7 @@
 }
 .score-team {
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-l);
   padding: 12px;
   background: var(--surface);
 }
@@ -366,7 +366,7 @@
   gap: 6px;
   min-height: 38px;
   padding: 4px 10px 4px 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--text);
@@ -415,7 +415,7 @@
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 6px 12px;
   font: inherit;
   font-size: 14px;

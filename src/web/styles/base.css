@@ -108,7 +108,7 @@ a {
   min-height: 50px;
   padding: 0 22px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: linear-gradient(135deg, var(--fill-1), var(--fill-2));
   color: var(--accent-text);
   font: inherit;
@@ -214,7 +214,7 @@ select:focus {
   display: block;
   background: #fff;
   padding: 6px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
 }
 .link {
   display: block;
@@ -230,7 +230,7 @@ select:focus {
   padding: 4px;
   margin-bottom: 14px;
   overflow-x: auto;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--glass);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
@@ -248,7 +248,7 @@ select:focus {
   min-height: 40px;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -327,7 +327,7 @@ select:focus {
   margin-left: auto;
   font-size: 12px;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   color: var(--muted);
 }
@@ -382,7 +382,7 @@ button.event-link {
 }
 .names li {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--bg);
   border: 1px solid var(--border);
   font-size: 14px;
@@ -634,7 +634,7 @@ button.event-link {
 }
 .hint {
   background: var(--bg);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   padding: 8px 10px;
   font-size: 14px;
 }
@@ -679,7 +679,7 @@ button.event-link {
 }
 .totals div {
   background: var(--bg);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   padding: 8px 4px;
 }
 .totals strong {
@@ -689,7 +689,7 @@ button.event-link {
 .toggle {
   min-height: 36px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--ok);
   color: var(--ok);
   background: transparent;
@@ -716,7 +716,7 @@ table.bills td:last-child {
 .warn {
   background: #fef3c7;
   color: #92400e;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   padding: 8px 10px;
   font-size: 14px;
 }

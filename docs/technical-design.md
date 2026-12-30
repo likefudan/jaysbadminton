@@ -270,7 +270,7 @@ One TypeScript repository (`likefudan/jaysbadminton`) builds one Worker that ser
 | Runtime | Cloudflare Workers with static assets | Pages, API, cron and email in one deployable |
 | Router | Hono | Small, typed, built for Workers |
 | Database | D1 + SQL migrations via Wrangler | Free, SQLite, versioned schema |
-| Front end | Preact + Vite, Chinese UI, no CSS framework, self-hosted Geist fonts | Small bundle for slow WeChat in-app browsers |
+| Front end | Preact + Vite, Chinese UI, no CSS framework, self-hosted Geist fonts, and Sofia Sans Extra Condensed for digits | Small bundle for slow WeChat in-app browsers |
 | QR codes | `qrcode` npm package, rendered in the browser | Owner long-presses to save, as required |
 | Email parsing | `postal-mime` | Standard MIME parser for Email Workers |
 | Tests | Vitest + `@cloudflare/vitest-pool-workers`; Playwright browser tests (`e2e/`) | Unit/integration against a real local D1; browser tests drive the main flows on a local Worker with a fresh database (`scripts/e2e-server.sh`) |
