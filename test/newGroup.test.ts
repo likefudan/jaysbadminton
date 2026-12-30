@@ -212,6 +212,33 @@ describe("making a group", () => {
     expect(data.groups.length).toBeGreaterThan(0);
   });
 
+  it("gives an event the street map of its address once there is one, and the picture to anyone", async () => {
+    const g = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
+    const at = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+    await g.DB.prepare(
+      `INSERT INTO events (code, number, date, start_at, end_at, location, address, title, notes, status, deadline_at, deadline_offset_min, created_at)
+       VALUES ('map-1', 'map-1', '2030-01-01', ?, ?, 'Gym', '9 Map St, Fremont', '', '', 'open', ?, 240, ?)`,
+    )
+      .bind(at(24), at(26), at(20), at(0))
+      .run();
+    const event = async () =>
+      (await lily("/api/groups/home")).data.groups
+        .flatMap((x: { events: { code: string; map?: string }[] }) => x.events)
+        .find((e: { code: string }) => e.code === "map-1");
+    expect(await event()).toMatchObject({ address: "9 Map St, Fremont" });
+    expect((await event()).map).toBeUndefined();
+    await db.prepare("UPDATE venue_maps SET svg = '<svg/>' WHERE address = '9 map st, fremont'").run();
+    const { map } = await event();
+    const picture = (path: string) =>
+      worker.fetch(new Request(ORIGIN + path), site, { waitUntil: () => {} } as unknown as ExecutionContext);
+    const res = await picture(map);
+    expect([res.status, res.headers.get("Content-Type"), await res.text()]).toEqual([200, "image/svg+xml", "<svg/>"]);
+    expect(res.headers.get("Cache-Control")).toContain("immutable");
+    const none = await picture("/api/groups/venue-map/nothing.svg");
+    expect([none.status, none.headers.get("Cache-Control")]).toEqual([404, "no-store"]);
+    await g.DB.prepare("DELETE FROM events WHERE code = 'map-1'").run();
+  });
+
   it("头像 is the account's: set under 我的, it is written to her groups, and a group's own change comes back", async () => {
     const g = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
     const hers = () =>

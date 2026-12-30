@@ -555,13 +555,13 @@ function MyEvents(props: { base: string; board?: ComponentChildren }) {
 }
 
 /** How many small faces the folded 谁会来 row shows. */
-const WHO_PEEK = 5;
+export const WHO_PEEK = 5;
 
 /**
  * One face of 谁会来: the member's 头像 (their own photo, else their Google picture; Ke Li 2026-12-28),
  * and the first letter of the name on their colour when there is none or it does not load.
  */
-function WhoFace(props: { r: MyRosterEntry }) {
+export function WhoFace(props: { r: MyRosterEntry }) {
   const { r } = props;
   const [failed, setFailed] = useState<string | null>(null);
   const src = r.avatar && failed !== r.avatar ? r.avatar : null;

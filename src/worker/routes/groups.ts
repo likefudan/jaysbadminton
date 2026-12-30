@@ -48,6 +48,7 @@ import { BOT_LANGS } from "../botLang";
 import { askToMove, moveStatus, moveText, sharedUsername, stopOwnBot } from "../telegram";
 import { oldAddressMode, setOldAddressMode } from "../oldAddress";
 import { accountMember, hubGroupsWhole } from "../hub";
+import { venueMapSvg } from "../venueMap";
 import {
   drainPushes,
   endpointOf,
@@ -639,6 +640,13 @@ groupRoutes.get("/color", async (c) => {
   const group = (await groupsOf(db, account.id)).find((g) => g.slug === slug && within(g));
   if (!group) throw new HttpError(404, "not_found", "你不在这个群里");
   return c.json({ name: group.name, color: groupTagOf(group) });
+});
+
+/** A venue's street map (venueMap.ts), for an <img>: streets and nothing of anyone's, at an address nobody can guess. */
+groupRoutes.get("/venue-map/:file", async (c) => {
+  const svg = await venueMapSvg(directory(c.env), c.req.param("file").replace(/\.svg$/, ""));
+  if (!svg) throw new HttpError(404, "not_found", "找不到这个地址");
+  return c.body(svg, 200, { "Content-Type": "image/svg+xml" });
 });
 
 /**

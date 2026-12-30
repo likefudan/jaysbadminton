@@ -1,3 +1,4 @@
+import { venueMaps } from "./venueMap";
 import { avatarOf } from "./avatars";
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -45,6 +46,8 @@ export interface HubEvent {
   location: string;
   /** The venue's street address as its event has it, "" for none: today's card shows it whole. */
   address: string;
+  /** The picture of the streets around that address (venueMap.ts), once it is drawn. */
+  map?: string;
   title: string;
   status: "open" | "closed";
   headcount: number;
@@ -346,6 +349,19 @@ export async function hubGroupsWhole(
     }),
   );
   const whole = answers.filter((a) => a !== null);
+  const events = whole.flatMap((a) => a.events as HubEvent[]);
+  // The cards do without a map as they do for a venue that has none, so nothing here may stop the answer.
+  const maps = await venueMaps(
+    db,
+    events.map((e) => e.address),
+  ).catch((err) => {
+    console.error("looking up the venues' maps failed:", err);
+    return new Map<string, string>();
+  });
+  for (const e of events) {
+    const map = maps.get(e.address);
+    if (map) e.map = map;
+  }
   return { groups: whole, partial: whole.length < answers.length, more: theirs.length - groups.length };
 }
 hubRoutes.get("/groups", async (c) => {
