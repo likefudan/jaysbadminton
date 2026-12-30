@@ -777,3 +777,9 @@ p.center a {
   border-radius: 10px;
   border: 1px solid var(--line);
 }
+.fb-shot strong small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}

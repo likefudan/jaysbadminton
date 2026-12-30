@@ -83,7 +83,7 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
           />
         </label>
         <p class="muted small">
-          {t("发给网站维护者，不发给群主。会带上你的名字和邮箱 {email}，方便回复你。网站不保存反馈的内容。", {
+          {t("发给网站维护者，带上你的名字和邮箱 {email}，方便回复。", {
             email: props.email,
           })}
         </p>
@@ -102,15 +102,15 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
           </label>
         </div>
         {withDevice && <pre class="fb-device">{device}</pre>}
-        <p class="muted small">
-          {withDevice
-            ? t("上面就是会一起发出去的全部内容，只说明你的手机和浏览器是哪一种，帮我们找出问题。")
-            : t("不附设备信息，只发你写的内容。")}
-        </p>
+        {/* Few small words (Ke Li 2026-12-30): off, the switch says it all. */}
+        {withDevice && <p class="muted small">{t("发出去的就是上面这些。")}</p>}
       </section>
       <section class="card">
         <div class="fb-shot">
-          <strong>{t("截图")}</strong>
+          <strong>
+            {t("截图")}
+            <small>{t("可选")}</small>
+          </strong>
           {shot ? (
             <button type="button" class="button secondary" onClick={() => setShot("")}>
               {t("去掉截图")}
@@ -124,7 +124,7 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
         </div>
         {shot && <img class="fb-shot-img" src={`data:image/jpeg;base64,${shot}`} alt={t("截图")} />}
         {shotError && <p class="error">{t("这张图片读不出来，请换一张。")}</p>}
-        <p class="muted small">{t("可以不加。截图会随邮件发给网站维护者，网站不保存。")}</p>
+        <p class="muted small">{t("截图作为邮件附件发给网站维护者，网站不保存。")}</p>
       </section>
       {error && <p class="error">{error}</p>}
       <button type="submit" class="button block" disabled={busy || !text.trim()}>
