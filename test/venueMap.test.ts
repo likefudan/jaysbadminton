@@ -3,10 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { directory } from "../src/worker/directory";
 import { tidyDirectory } from "../src/worker/tidy";
 import {
+  type AreaMap,
   censusSpot,
-  drawStreets,
+  drawMap,
   drawVenueMaps,
   MAP_DAYS,
+  sheetFrom,
+  sheetOf,
+  spotOf,
   venueMapSvg,
   venueMaps,
   whereIs,
@@ -18,14 +22,24 @@ const place = (over: Record<string, string> = {}) => ({
   geometry: { coordinates: [SPOT.lon, SPOT.lat] },
   properties: { housenumber: "48900", street: "Milmont Drive", city: "Fremont", postcode: "94538", ...over },
 });
-const road = (highway: string, dLat = 0) => ({
+const road = (highway: string, dLat = 0, ref = "I 880") => ({
   type: "way",
-  tags: { highway, name: "<script>" },
+  tags: { highway, name: "<script>", ref },
   geometry: [
-    { lat: SPOT.lat + dLat, lon: SPOT.lon - 0.003 },
-    { lat: SPOT.lat + dLat, lon: SPOT.lon + 0.003 },
+    { lat: SPOT.lat + dLat, lon: SPOT.lon - 0.02 },
+    { lat: SPOT.lat + dLat, lon: SPOT.lon + 0.02 },
   ],
 });
+
+/** The website's own file, here of some other place, so that a map server is asked. */
+const elsewhere: AreaMap = { south: 10, west: 10, north: 11, east: 11, cell: 0.1, step: 5e-5, cells: {} };
+let area: AreaMap;
+const ASSETS = {
+  fetch: async (input: RequestInfo | URL) => {
+    expect(new URL((input as Request).url).pathname).toBe("/map/bay-area.json");
+    return Response.json(area);
+  },
+};
 
 let calls: { url: string; body: string }[] = [];
 let places: unknown[];
@@ -35,7 +49,8 @@ beforeEach(async () => {
   calls = [];
   places = [place()];
   census = [];
-  streets = () => Response.json({ elements: [road("primary"), road("residential", 0.001)] });
+  area = elsewhere;
+  streets = () => Response.json({ elements: [road("primary"), road("motorway", 0.001)] });
   await directory(env).prepare("DELETE FROM venue_maps").run();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -59,15 +74,16 @@ describe("a venue's street map", () => {
     // A new address: no map yet, and nobody's page waits for a server.
     expect((await venueMaps(db, [ADDRESS, "", "TBD"])).size).toBe(0);
     expect(calls).toEqual([]);
-    await drawVenueMaps(db);
+    await drawVenueMaps(db, ASSETS);
     expect(calls).toHaveLength(2);
     const map = (await venueMaps(db, [ADDRESS, ` ${ADDRESS.toUpperCase()} `])).get(ADDRESS)!;
     expect(map).toMatch(/^\/api\/groups\/venue-map\/[\w-]{20,}\.svg$/);
     expect((await venueMaps(db, [ADDRESS.toLowerCase()])).get(ADDRESS.toLowerCase())).toBe(map);
     const svg = (await venueMapSvg(db, map.match(/([\w-]+)\.svg$/)![1]!))!;
     expect(svg).toContain("© OpenStreetMap");
+    expect(svg).toContain(">880</text>");
     expect(svg).not.toContain("script");
-    await drawVenueMaps(db);
+    await drawVenueMaps(db, ASSETS);
     expect(calls).toHaveLength(2);
     expect(await db.prepare("SELECT COUNT(*) AS n FROM venue_maps").first("n")).toBe(1);
   });
@@ -76,15 +92,15 @@ describe("a venue's street map", () => {
     const db = directory(env);
     await venueMaps(db, [ADDRESS]);
     streets = () => new Response("busy", { status: 429 });
-    await drawVenueMaps(db);
+    await drawVenueMaps(db, ASSETS);
     const first = calls.at(-1)!.url;
     expect(await row(ADDRESS.toLowerCase())).toMatchObject({ svg: null, tries: 1 });
     // Not due yet.
-    await drawVenueMaps(db);
+    await drawVenueMaps(db, ASSETS);
     expect(calls).toHaveLength(2);
     await db.prepare("UPDATE venue_maps SET next_at = '2026-01-01T00:00:00.000Z'").run();
     streets = () => Response.json({ elements: [road("primary")], remark: "runtime error: Query timed out" });
-    await drawVenueMaps(db);
+    await drawVenueMaps(db, ASSETS);
     expect(calls.at(-1)!.url).not.toBe(first);
     expect(await row(ADDRESS.toLowerCase())).toMatchObject({ svg: null, tries: 2 });
   });
@@ -112,7 +128,7 @@ describe("a venue's street map", () => {
     const db = directory(env);
     await venueMaps(db, [ADDRESS]);
     places = [];
-    await drawVenueMaps(db);
+    await drawVenueMaps(db, ASSETS);
     const kept = (await row(ADDRESS.toLowerCase()))!;
     expect(kept.svg).toBeNull();
     expect(Date.parse(kept.next_at) - Date.now()).toBeGreaterThan(29 * 86_400_000);
@@ -130,7 +146,7 @@ describe("a venue's street map", () => {
     places = [];
     census = [right];
     await venueMaps(db, [old]);
-    await drawVenueMaps(db);
+    await drawVenueMaps(db, ASSETS);
     expect((await venueMaps(db, [old])).get(old)).toBeTruthy();
     expect(calls.map((c) => new URL(c.url).host.split(".").at(-2))).toEqual(["komoot", "census", "overpass-api"]);
     for (const wrong of [
@@ -150,9 +166,68 @@ describe("a venue's street map", () => {
     expect(calls).toEqual([]);
   });
 
+  it("asks nobody for the streets of the Bay Area, whose file the website has", async () => {
+    const db = directory(env);
+    // The freeway 200 steps (1.1 km) south of the house, running east; the county's road has no number.
+    const [x, y] = [(SPOT.lon + 122) / 5e-5, (SPOT.lat - 37) / 5e-5 - 200].map(Math.round) as [number, number];
+    area = { south: 37, west: -122, north: 38, east: -121, cell: 0.1, step: 5e-5, cells: {} };
+    area.cells["4,0"] = {
+      m: [
+        ["880", [x - 300, y, 600, 0]],
+        ["", [x, y, 0, 300]],
+        ['1"><script>', [x - 300, y + 100, 600, 0]],
+      ],
+      w: [[x - 300, y, 100, 0, 0, 100]],
+      c: [["Fremont", x + 400, y + 260]],
+    };
+    await venueMaps(db, [ADDRESS]);
+    await drawVenueMaps(db, ASSETS);
+    expect(calls).toHaveLength(1);
+    const { svg } = (await row(ADDRESS.toLowerCase()))!;
+    expect(svg!.match(/<text[^>]*>[^<]*/g)!.map((t) => t.split(">")[1])).toEqual(["880", "Fremont", "© OpenStreetMap"]);
+    expect(svg).toContain('fill="#4a9be0"');
+    expect(svg).not.toContain("script");
+    // Too near the file's edge, half of it would be empty.
+    expect(sheetFrom(area, { lat: 37.46, lon: -121.99 })).toBeNull();
+  });
+
+  it("needs only one of the two that know addresses to answer", async () => {
+    vi.mocked(globalThis.fetch).mockImplementation(async (input) =>
+      String(input).includes("census")
+        ? Response.json({ result: { addressMatches: census } })
+        : new Response("down", { status: 503 }),
+    );
+    census = [
+      {
+        matchedAddress: "48900 MILMONT DR, FREMONT, CA, 94538",
+        coordinates: { x: SPOT.lon, y: SPOT.lat },
+        addressComponents: { streetName: "MILMONT", city: "FREMONT", zip: "94538" },
+      },
+    ];
+    expect(await spotOf(ADDRESS)).toEqual(SPOT);
+    // Neither: it may be known all the same, so this is no answer.
+    census = [];
+    await expect(spotOf(ADDRESS)).rejects.toThrow("503");
+  });
+
+  it("draws a lake whose shore comes in pieces, and not one with a piece missing", () => {
+    const at = (dLat: number, dLon: number) => ({ lat: SPOT.lat + dLat, lon: SPOT.lon + dLon });
+    const [a, b, c, d] = [at(0, 0), at(0, 0.01), at(0.01, 0.01), at(0.01, 0)];
+    const lake = (...pieces: object[][]) => ({
+      type: "relation",
+      tags: { natural: "water" },
+      members: pieces.map((geometry) => ({ role: "outer", geometry })),
+    });
+    const water = (way: object) => sheetOf([way] as never, SPOT).water;
+    expect(water(lake([a, b, c], [a, d, c]))[0]).toHaveLength(5);
+    expect(water(lake([a, b, c]))).toEqual([]);
+  });
+
   it("is nothing where there is no street to draw", () => {
-    expect(drawStreets(SPOT, [])).toBeNull();
-    expect(drawStreets(SPOT, [road("primary", 1)] as never)).toBeNull();
+    expect(drawMap(sheetOf([], SPOT))).toBeNull();
+    expect(drawMap(sheetOf([road("primary", 1)] as never, SPOT))).toBeNull();
+    // A county's G4 is not the 4 people know.
+    expect(drawMap(sheetOf([road("trunk", 0.001, "G4")] as never, SPOT))).not.toContain(">4<");
   });
 
   it("is forgotten when no event has named the address for half a year", async () => {

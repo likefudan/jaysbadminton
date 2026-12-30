@@ -2,12 +2,14 @@ import { now } from "./db";
 import { randomToken } from "./lib/crypto";
 
 /**
- * The streets around a venue, drawn as the background of the large card on 今天 (Ke Li 2026-12-30: 「街道线」).
+ * The town around a venue, drawn as the background of the event's large card (Ke Li 2026-12-30: 「街道线」).
  * One picture an address, from OpenStreetMap, whose licence (ODbL) lets it be drawn from and kept as long as
  * it says where it is from: the picture does. A house it doesn't have is looked up at the US Census Bureau
  * (Ke Li 2026-12-30: 「补上」), whose answers are free of rights; Google's may not go with another's map. The
- * address alone goes out, once and from here, so no member's phone ever asks a map company. The website's cron draws what is new, so no page waits for it; until then, and
- * for an address neither knows, the card keeps its court lines.
+ * address alone goes out, once and from here, so no member's phone ever asks a map company. The Bay Area's roads
+ * are a file of the website's own (scripts/bay-map.py), as the public map servers are often too busy; only for a
+ * venue elsewhere is one of them asked. The website's cron draws what is new, so no page waits for it; until
+ * then, and for an address neither knows, the card keeps its court lines.
  */
 export const MAP_PATH = "/api/groups/venue-map/";
 /** A map is kept this long after the last event that named its address. */
@@ -66,16 +68,23 @@ export const venueMapSvg = (db: D1Database, id: string) =>
   db.prepare("SELECT svg FROM venue_maps WHERE id = ?").bind(id).first<string>("svg");
 
 /** From the website's cron: the maps still to be drawn, the longest waiting first. */
-export async function drawVenueMaps(db: D1Database): Promise<void> {
+export async function drawVenueMaps(db: D1Database, assets: Pick<Fetcher, "fetch">): Promise<void> {
   const { results } = await db
     .prepare("SELECT address, tries FROM venue_maps WHERE svg IS NULL AND next_at <= ? ORDER BY next_at LIMIT ?")
     .bind(now(), A_TURN)
     .all<{ address: string; tries: number }>();
+  let area: AreaMap | undefined;
   for (const { address, tries } of results) {
     let wait: number;
     try {
-      const spot = (await whereIs(address)) ?? (await censusSpot(address));
-      const svg = spot && drawStreets(spot, await streetsAround(spot, STREET_SERVERS[tries % STREET_SERVERS.length]!));
+      const spot = await spotOf(address);
+      let sheet: Sheet | null = null;
+      if (spot) {
+        area ??= await bayArea(assets);
+        const server = STREET_SERVERS[tries % STREET_SERVERS.length]!;
+        sheet = sheetFrom(area, spot) ?? sheetOf(await waysAround(spot, server), spot);
+      }
+      const svg = sheet && drawMap(sheet);
       if (svg) {
         await db.prepare("UPDATE venue_maps SET svg = ? WHERE address = ?").bind(svg, address).run();
         continue;
@@ -91,6 +100,13 @@ export async function drawVenueMaps(db: D1Database): Promise<void> {
       .bind(new Date(Date.now() + wait).toISOString(), address)
       .run();
   }
+}
+
+/** Any host does: the binding looks at the path alone. */
+async function bayArea(assets: Pick<Fetcher, "fetch">): Promise<AreaMap> {
+  const res = await assets.fetch(new Request(`https://assets.local${AREA}`));
+  if (!res.ok) throw new Error(`the Bay Area's map answered ${res.status}`);
+  return res.json();
 }
 
 export interface Spot {
@@ -185,49 +201,121 @@ export async function censusSpot(address: string): Promise<Spot | null> {
   return null;
 }
 
-type Point = { lat: number; lon: number };
-const isRing = (g: (Point | null)[] | undefined) => {
-  const [a, b] = [g?.[0], g?.at(-1)];
-  return !!a && !!b && g!.length > 3 && a.lat === b.lat && a.lon === b.lon;
-};
+/** By either; one that doesn't answer is no matter when the other knows the house. */
+export async function spotOf(address: string): Promise<Spot | null> {
+  let failed: unknown;
+  const osm = await whereIs(address).catch((err) => {
+    failed = err;
+    return null;
+  });
+  const spot = osm ?? (await censusSpot(address));
+  if (!spot && failed) throw failed;
+  return spot;
+}
+
+// The picture, in the card's own pixels from its top right corner: the pin stands where the card has room, about
+// eight kilometres of the town around it, so that the freeways and the bay tell where it is (Ke Li 2026-12-30:
+// 「3 远」).
+const W = 420;
+const H = 300;
+const PIN = { x: W - 84, y: 78 };
+const PX_PER_M = 0.027;
+const M_PER_LAT = 110_574;
+const mPerLon = (lat: number) => 111_320 * Math.cos((lat * Math.PI) / 180);
+/** What shows: the rest of the card is its words. The masks below fade out towards its edges. */
+const SHOWN = { left: 205, top: 0, right: W, bottom: 145 };
+
+type Xy = [x: number, y: number];
+/** What a map is drawn from, in the picture's pixels. */
+export interface Sheet {
+  /** Freeways with their number, "" for none. */
+  freeways: { ref: string; line: Xy[] }[];
+  main: Xy[][];
+  smaller: Xy[][];
+  ramps: Xy[][];
+  rivers: Xy[][];
+  water: Xy[][];
+  parks: Xy[][];
+  towns: { name: string; at: Xy }[];
+}
+
+/** scripts/bay-map.py: lines and outlines as whole steps from the south-west corner, each point from the last. */
+export interface AreaMap {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+  cell: number;
+  step: number;
+  cells: Record<
+    string,
+    Partial<Record<"p" | "t" | "l" | "s" | "w" | "k", number[][]>> & {
+      m?: [ref: string, line: number[]][];
+      c?: [name: string, x: number, y: number][];
+    }
+  >;
+}
+const AREA = "/map/bay-area.json";
+
+const project = (at: Spot, { lat, lon }: Spot): Xy => [
+  PIN.x + (lon - at.lon) * mPerLon(at.lat) * PX_PER_M,
+  PIN.y - (lat - at.lat) * M_PER_LAT * PX_PER_M,
+];
+/** The corners of what shows, as places. */
+function shown(at: Spot) {
+  const lat = (y: number) => at.lat - (y - PIN.y) / PX_PER_M / M_PER_LAT;
+  const lon = (x: number) => at.lon + (x - PIN.x) / PX_PER_M / mPerLon(at.lat);
+  return { south: lat(SHOWN.bottom), west: lon(SHOWN.left), north: lat(SHOWN.top), east: lon(SHOWN.right) };
+}
+
+/** From the website's own file; null where the map would reach past its edge. */
+export function sheetFrom(area: AreaMap, at: Spot): Sheet | null {
+  const box = shown(at);
+  if (box.south < area.south || box.west < area.west || box.north > area.north || box.east > area.east) return null;
+  const spot = (x: number, y: number) =>
+    project(at, { lat: area.south + y * area.step, lon: area.west + x * area.step });
+  const line = (steps: number[]): Xy[] => {
+    const points: Xy[] = [];
+    let [x, y] = [0, 0];
+    for (let i = 0; i + 1 < steps.length; i += 2) {
+      x += steps[i]!;
+      y += steps[i + 1]!;
+      points.push(spot(x, y));
+    }
+    return points;
+  };
+  const sheet: Sheet = { freeways: [], main: [], smaller: [], ramps: [], rivers: [], water: [], parks: [], towns: [] };
+  const cell = (deg: number, from: number) => Math.floor((deg - from) / area.cell);
+  for (let r = cell(box.south, area.south); r <= cell(box.north, area.south); r++)
+    for (let c = cell(box.west, area.west); c <= cell(box.east, area.west); c++) {
+      const of = area.cells[`${r},${c}`];
+      if (!of) continue;
+      for (const [ref, steps] of of.m ?? []) sheet.freeways.push({ ref, line: line(steps) });
+      for (const [name, x, y] of of.c ?? []) sheet.towns.push({ name, at: spot(x, y) });
+      sheet.main.push(...(of.p ?? []).map(line));
+      sheet.smaller.push(...(of.t ?? []).map(line));
+      sheet.ramps.push(...(of.l ?? []).map(line));
+      sheet.rivers.push(...(of.s ?? []).map(line));
+      sheet.water.push(...(of.w ?? []).map(line));
+      sheet.parks.push(...(of.k ?? []).map(line));
+    }
+  return sheet;
+}
+
+type Geometry = (Spot | null)[];
 export interface Way {
   type: string;
   tags?: Record<string, string>;
-  geometry?: (Point | null)[];
-  members?: { role?: string; geometry?: (Point | null)[] }[];
+  geometry?: Geometry;
+  members?: { role?: string; geometry?: Geometry }[];
 }
 
-// The picture, in the card's own pixels from its top right corner: the pin stands where the card has room.
-const W = 420;
-const H = 300;
-const PIN = { x: W - 80, y: 74 };
-const PX_PER_M = 0.2;
-const M_PER_LAT = 110_574;
-const mPerLon = (lat: number) => 111_320 * Math.cos((lat * Math.PI) / 180);
-/** Around the pin, where houses and water show too; beyond it streets alone, ever fainter. */
-const NEAR = { left: 225, top: 0, right: W, bottom: 160 };
-const WHOLE = { left: 0, top: 0, right: W, bottom: H };
-type Box = typeof NEAR;
-
-const MOTORWAYS = "motorway|trunk";
-const MAIN = "primary|secondary|tertiary|motorway_link|trunk_link";
-const SMALL = "residential|unclassified|living_street";
-
-async function streetsAround(at: Spot, server: string): Promise<Way[]> {
-  const box = (b: Box) =>
-    [
-      at.lat - (b.bottom - PIN.y) / PX_PER_M / M_PER_LAT,
-      at.lon + (b.left - PIN.x) / PX_PER_M / mPerLon(at.lat),
-      at.lat - (b.top - PIN.y) / PX_PER_M / M_PER_LAT,
-      at.lon + (b.right - PIN.x) / PX_PER_M / mPerLon(at.lat),
-    ]
-      .map((n) => n.toFixed(5))
-      .join();
-  const near = box(NEAR);
+async function waysAround(at: Spot, server: string): Promise<Way[]> {
+  const { south, west, north, east } = shown(at);
+  const box = [south, west, north, east].map((n) => n.toFixed(4)).join();
   const query = `[out:json][timeout:25][maxsize:33554432];(
-way[highway~"^(${MOTORWAYS}|${MAIN}|${SMALL})$"](${box(WHOLE)});
-way[highway=service](${near});way[building](${near});way[waterway](${near});way[railway=rail](${near});
-wr[natural=water](${near});wr[leisure~"^(park|pitch|garden|golf_course)$"](${near}););out tags geom;`;
+way[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link)$"](${box});
+way[waterway~"^(river|canal)$"](${box});wr[natural=water](${box});wr[leisure~"^(park|golf_course|nature_reserve)$"](${box}););out geom;`;
   const json = (await answerOf(server, STREETS_MS, {
     method: "POST",
     body: new URLSearchParams({ data: query }),
@@ -237,60 +325,163 @@ wr[natural=water](${near});wr[leisure~"^(park|pitch|garden|golf_course)$"](${nea
   return json.elements;
 }
 
-/**
- * The streets as an SVG in white, see-through, to lie on a card of any look's colour. Null when there is no
- * street to draw. Only numbers of the answer get into it, never a text.
- */
-export function drawStreets(at: Spot, ways: Way[]): string | null {
-  const d = { motorway: "", main: "", small: "", service: "", building: "", water: "", stream: "", park: "", rail: "" };
-  const add = (to: keyof typeof d, points: (Point | null)[] | undefined, box: Box, closed = false) => {
-    const xy = (points ?? [])
-      .filter((p): p is Point => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
-      .map((p) => ({
-        x: PIN.x + (p.lon - at.lon) * mPerLon(at.lat) * PX_PER_M,
-        y: PIN.y - (p.lat - at.lat) * M_PER_LAT * PX_PER_M,
-      }));
-    if (xy.length < 2) return;
-    const [xs, ys] = [xy.map((p) => p.x), xy.map((p) => p.y)];
-    if (Math.max(...xs) < box.left || Math.min(...xs) > box.right) return;
-    if (Math.max(...ys) < box.top || Math.min(...ys) > box.bottom) return;
-    // Steps from point to point, in tenths of a pixel: a third of the size of whole coordinates.
-    let [x, y] = [0, 0];
-    let path = "";
-    for (const p of xy) {
-      const [nx, ny] = [Math.round(p.x * 10), Math.round(p.y * 10)];
-      if (path && nx === x && ny === y) continue;
-      path += path ? `l${nx - x} ${ny - y}` : `M${nx} ${ny}`;
-      [x, y] = [nx, ny];
+/** The whole outlines a relation's pieces make; a shore with a piece missing would cover the land. */
+function outlines(pieces: Spot[][]): Spot[][] {
+  const key = (p: Spot) => `${p.lat},${p.lon}`;
+  const left = pieces.filter((p) => p.length > 1);
+  const whole: Spot[][] = [];
+  for (let line = left.pop(); line; line = left.pop()) {
+    for (;;) {
+      const end = key(line.at(-1)!);
+      if (end === key(line[0]!)) break;
+      const i = left.findIndex((p) => key(p[0]!) === end || key(p.at(-1)!) === end);
+      if (i < 0) break;
+      const [next] = left.splice(i, 1);
+      line = [...line, ...(key(next![0]!) === end ? next! : [...next!].reverse()).slice(1)];
     }
-    d[to] += closed ? `${path}z` : path;
-  };
-  const is = (kinds: string, kind: string | undefined) => !!kind && kinds.split("|").includes(kind);
+    if (line.length > 3 && key(line[0]!) === key(line.at(-1)!)) whole.push(line);
+  }
+  return whole;
+}
+
+/** From a map server's answer, elsewhere in the world. */
+export function sheetOf(ways: Way[], at: Spot): Sheet {
+  const sheet: Sheet = { freeways: [], main: [], smaller: [], ramps: [], rivers: [], water: [], parks: [], towns: [] };
+  const real = (g: Geometry | undefined) =>
+    (g ?? []).filter((p): p is Spot => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon));
   for (const way of ways) {
     const t = way.tags ?? {};
-    const outlines =
-      way.type === "relation"
-        ? // Whole outlines only: a shore in pieces, filled piece by piece, would cover the land.
-          (way.members ?? []).filter((m) => m.role !== "inner" && isRing(m.geometry)).map((m) => m.geometry)
-        : [way.geometry];
-    for (const g of outlines) {
-      if (is(MOTORWAYS, t.highway)) add("motorway", g, WHOLE);
-      else if (is(MAIN, t.highway)) add("main", g, WHOLE);
-      else if (is(SMALL, t.highway)) add("small", g, WHOLE);
-      else if (t.highway === "service") add("service", g, NEAR);
-      else if (t.building) add("building", g, NEAR, true);
-      else if (t.natural === "water") add("water", g, NEAR, true);
-      else if (t.waterway) add("stream", g, NEAR);
-      else if (t.railway) add("rail", g, NEAR);
-      else if (t.leisure) add("park", g, NEAR, true);
+    const line = real(way.geometry).map((p) => project(at, p));
+    const road = t.highway;
+    if (road === "motorway" || road === "trunk")
+      sheet.freeways.push({ ref: /^(?:[A-Z]{1,3}[ -])?(\d{1,4})$/.exec(t.ref?.split(";")[0] ?? "")?.[1] ?? "", line });
+    else if (road === "primary" || road === "secondary") sheet.main.push(line);
+    else if (road === "tertiary") sheet.smaller.push(line);
+    else if (road) sheet.ramps.push(line);
+    else if (t.waterway) sheet.rivers.push(line);
+    else if (t.natural === "water" || t.leisure) {
+      const pieces =
+        way.type === "relation"
+          ? (way.members ?? []).filter((m) => m.role !== "inner").map((m) => real(m.geometry))
+          : [real(way.geometry)];
+      for (const ring of outlines(pieces)) sheet[t.leisure ? "parks" : "water"].push(ring.map((p) => project(at, p)));
     }
   }
-  if (!d.motorway && !d.main && !d.small) return null;
-  const line = (path: string, width: number, colour = "#fff", opacity = 1) =>
-    path && `<path d="${path}" stroke="${colour}" stroke-width="${width * 10}" opacity="${opacity}"/>`;
+  return sheet;
+}
+
+/** Whether what lies between two points may show. */
+const shows = (a: Xy, b: Xy) =>
+  Math.max(a[0], b[0]) > SHOWN.left &&
+  Math.min(a[0], b[0]) < SHOWN.right &&
+  Math.max(a[1], b[1]) > SHOWN.top &&
+  Math.min(a[1], b[1]) < SHOWN.bottom;
+
+/** A path in tenths of a pixel, by steps from point to point: a third of the size of whole coordinates. */
+function pathOf(points: Xy[], end = ""): string {
+  let path = "";
+  let [x, y] = [0, 0];
+  points.forEach((p, i) => {
+    const [nx, ny] = [Math.round(p[0] * 10), Math.round(p[1] * 10)];
+    // Closer than half a pixel to the last one, it says nothing; the end of a line stays where it meets the next.
+    if (path && Math.hypot(nx - x, ny - y) < 5 && (i < points.length - 1 || (nx === x && ny === y))) return;
+    path += path ? `l${nx - x} ${ny - y}` : `M${nx} ${ny}`;
+    [x, y] = [nx, ny];
+  });
+  return path.includes("l") ? path + end : "";
+}
+
+const lines = (all: Xy[][]) =>
+  all
+    .map((points) => {
+      let path = "";
+      let run: Xy[] = [];
+      for (const [i, p] of points.entries()) {
+        if (i > 0 && !shows(points[i - 1]!, p)) {
+          path += pathOf(run);
+          run = [];
+        }
+        run.push(p);
+      }
+      return path + pathOf(run);
+    })
+    .join("");
+
+const areas = (all: Xy[][]) =>
+  all
+    .filter((ring) => {
+      const [xs, ys] = [ring.map((p) => p[0]), ring.map((p) => p[1])];
+      const [a, b]: Xy[] = [
+        [Math.min(...xs), Math.min(...ys)],
+        [Math.max(...xs), Math.max(...ys)],
+      ];
+      // A pond of three pixels is a speck.
+      return shows(a!, b!) && (b![0] - a![0]) * (b![1] - a![1]) > 14;
+    })
+    .map((ring) => pathOf(ring, "z"))
+    .join("");
+
+/** Above it are the card's status, deadline and icons. */
+const LABELS_FROM = 42;
+
+/** The freeways' numbers and the towns' names, where none covers another, the pin or the card's words. */
+function labels({ freeways, towns }: Sheet): string {
+  const taken: [x: number, y: number, r: number][] = [[PIN.x, PIN.y - 12, 26]];
+  const free = (x: number, y: number, r: number) =>
+    taken.every(([tx, ty, tr]) => Math.hypot(x - tx, (y - ty) * 1.4) > r + tr);
+  const near = ([x, y]: Xy) => Math.hypot(x - PIN.x, y - PIN.y);
+  const byRef = new Map<string, Xy[]>();
+  for (const { ref, line } of freeways) {
+    if (!/^\d{1,4}$/.test(ref)) continue;
+    const points = byRef.get(ref) ?? [];
+    byRef.set(ref, points);
+    // Every few pixels along it: a straight stretch has points at its ends alone.
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1]!, line[i]!];
+      if (!shows(a, b)) continue;
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4) || 1;
+      for (let j = 0; j < n; j++) points.push([a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n]);
+    }
+  }
+  let drawn = "";
+  const px = (n: number) => Math.round(n * 10);
+  for (const [ref, points] of [...byRef].sort((a, b) => b[1].length - a[1].length)) {
+    const spots = points.filter(
+      ([x, y]) => x > (y > 84 ? 292 : 240) && x < 402 && y > LABELS_FROM && y < 110 && free(x, y, 14),
+    );
+    // On the narrowest phones the day's name reaches to 292.
+    const clear = spots.filter(([x]) => x > 292);
+    const best = clear.length > 0 ? clear : spots;
+    const at = best.sort((a, b) => near(a) - near(b))[Math.floor(best.length * 0.35)];
+    if (!at) continue;
+    const width = ref.length * 5.6 + 8;
+    taken.push([at[0], at[1], 16]);
+    drawn += `<rect x="${px(at[0] - width / 2)}" y="${px(at[1] - 6.5)}" width="${px(width)}" height="130" rx="40" fill="#ffc86b" stroke="#1a1d24" stroke-width="16"/><text x="${px(at[0])}" y="${px(at[1] + 3.3)}" fill="#1a1d24" font-size="92" font-weight="700">${ref}</text>`;
+  }
+  for (const { name, at } of towns) {
+    const [x, y] = at;
+    const half = name.length * 2.5;
+    if (!/^[\p{L} .'’-]{2,24}$/u.test(name)) continue;
+    if (x - half < (y > 84 ? 285 : 225) || x + half > 410 || y < LABELS_FROM || y > 110 || !free(x, y, half * 0.75 + 4))
+      continue;
+    taken.push([x, y, half * 0.75]);
+    drawn += `<text x="${px(x)}" y="${px(y + 3)}" fill="#fff" stroke="#14171d" stroke-opacity=".7" stroke-width="24" paint-order="stroke" font-size="90" font-weight="600" opacity=".88">${name}</text>`;
+  }
+  return drawn;
+}
+
+/**
+ * The town by night around the venue (Ke Li 2026-12-30: 「A好看一些，但是zoom out一些」): freeways lit up with
+ * their numbers, water, parks and the larger streets, see-through, to lie on a card of any look's colour. Null
+ * when there is no street to draw.
+ */
+export function drawMap(sheet: Sheet): string | null {
+  const [freeways, main, smaller] = [lines(sheet.freeways.map((f) => f.line)), lines(sheet.main), lines(sheet.smaller)];
+  if (!freeways && !main && !smaller) return null;
+  const line = (path: string, width: number, colour: string, opacity: number) =>
+    path && `<path d="${path}" stroke="${colour}" stroke-width="${width}" opacity="${opacity}"/>`;
   const area = (path: string, colour: string, opacity: number) =>
     path && `<path d="${path}" fill="${colour}" stroke="none" opacity="${opacity}"/>`;
-  // Drawn once and used twice: faint over the whole card, clear around the pin.
-  const streets = `<g id="s">${line(d.small, 1.8)}${line(d.main, 3.4)}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * 10} ${H * 10}" width="${W}" height="${H}" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="l"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".25"/><stop offset=".62" stop-color="#fff"/></linearGradient><radialGradient id="r" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(3480 580) scale(1160 980)"><stop offset=".5" stop-color="#fff"/><stop offset=".72" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="a"><path d="M0 0h${W * 10}v${H * 10}H0z" fill="url(#l)"/></mask><mask id="b"><path d="M0 0h${W * 10}v${H * 10}H0z" fill="url(#r)"/></mask>${streets}</defs><g mask="url(#a)"><g opacity=".22"><use href="#s"/>${line(d.motorway, 5)}</g></g><g mask="url(#b)"><path d="M0 0h${W * 10}v${H * 10}H0z" fill="#fff" opacity=".1"/>${area(d.park, "#c9f2c0", 0.35)}${area(d.water, "#bfe3ff", 0.4)}${area(d.building, "#fff", 0.17)}${line(d.stream, 2, "#bfe3ff", 0.6)}${line(d.rail, 1, "#fff", 0.35)}${line(d.service, 1, "#fff", 0.7)}<use href="#s"/>${line(d.motorway, 5, "#ffe3a0")}</g><g transform="translate(${PIN.x * 10} ${PIN.y * 10}) scale(10.5)" stroke="none"><ellipse rx="5" ry="2" fill="#000" opacity=".27"/><path d="M0 0c-9-11-12-15-12-21a12 12 0 0 1 24 0c0 6-3 10-12 21z" fill="#e5432d" stroke="#fff" stroke-width="1.4"/><circle cy="-21" r="4.4" fill="#fff"/></g><text x="${W * 10 - 180}" y="1200" text-anchor="end" fill="#fff" font-family="system-ui,sans-serif" font-size="80" font-weight="500" opacity=".85">© OpenStreetMap</text></svg>`;
+  const all = `<path d="M0 0h${W * 10}v${H * 10}H0z"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * 10} ${H * 10}" width="${W}" height="${H}" fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="system-ui,-apple-system,sans-serif"><defs><linearGradient id="x"><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#fff"/></linearGradient><linearGradient id="y" x2="0" y2="1"><stop offset=".32" stop-color="#fff"/><stop offset=".47" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="a">${all} fill="url(#x)"/></mask><mask id="b">${all} fill="url(#y)"/></mask></defs><g mask="url(#a)"><g mask="url(#b)">${area(areas(sheet.parks), "#4fae78", 0.4)}${area(areas(sheet.water), "#4a9be0", 0.5)}${line(lines(sheet.rivers), 14, "#4a9be0", 0.55)}${line(smaller, 11, "#fff", 0.26)}${line(main, 17, "#fff", 0.46)}${line(lines(sheet.ramps), 8, "#ffbf5e", 0.6)}${line(freeways, 24, "#ffbf5e", 1)}</g></g><g text-anchor="middle">${labels(sheet)}</g><g transform="translate(${PIN.x * 10} ${PIN.y * 10}) scale(9.5)" stroke="none"><ellipse rx="6" ry="2.4" fill="#000" opacity=".35"/><path d="M0 0c-9-11-12-15-12-21a12 12 0 0 1 24 0c0 6-3 10-12 21z" fill="#ff4d3d" stroke="#fff" stroke-width="1.6"/><circle cy="-21" r="4.4" fill="#fff"/></g><text x="${W * 10 - 140}" y="110" text-anchor="end" fill="#fff" font-size="70" opacity=".6">© OpenStreetMap</text></svg>`;
 }
