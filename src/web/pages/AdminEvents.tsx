@@ -32,7 +32,7 @@ import { faceHue, sportUi } from "../sport";
 import { useApi, useWide } from "../hooks";
 import { has } from "../organizers";
 import { Billing } from "./AdminSettle";
-import { t, fmtInstant, weekdayOf } from "../i18n";
+import { t, fmtDeadline, weekdayOf } from "../i18n";
 import { goDown, goReplace, goSide, goUp, useOnReturn } from "../adminNav";
 import { MasterDetail } from "../MasterDetail";
 import { SubBar } from "../SubBar";
@@ -384,7 +384,7 @@ function EventAdminBody(props: {
           <section class="sp-adm-hero">
             <span class="sp-adm-status">
               {t(statusZh(e))}
-              {e.status === "open" && !e.noDeadline && ` · ${t("截止 {time}", { time: fmtInstant(e.deadlineAt) })}`}
+              {e.status === "open" && !e.noDeadline && ` · ${t("截止 {time}", { time: fmtDeadline(e.deadlineAt) })}`}
             </span>
             <p class="sp-adm-when">
               <b>{monthDay(e.date)}</b>

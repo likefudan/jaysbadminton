@@ -177,16 +177,33 @@ export function fmtDate(date: string, withYear = true): string {
   return `${withYear ? `${y}年` : ""}${m}月${d}日 ${w}`;
 }
 
-/** "2026年10月6日", or "Oct 6, 2026": a date without its weekday. */
-export function fmtDay(date: string): string {
+/** "2026年10月6日", or "Oct 6, 2026": a date without its weekday; without the year when withYear is false. */
+export function fmtDay(date: string, withYear = true): string {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
-  return active === "en" ? `${MONTH_EN[m - 1]} ${d}, ${y}` : `${y}年${m}月${d}日`;
+  if (active === "en") return `${MONTH_EN[m - 1]} ${d}${withYear ? `, ${y}` : ""}`;
+  return `${withYear ? `${y}年` : ""}${m}月${d}日`;
+}
+
+/** Of an event ahead or its deadline: the date, with its year only when that isn't today's (Ke Li 2026-12-30). */
+export function dayAhead(date: string, today: string): string {
+  return fmtDay(date, date.slice(0, 4) !== today.slice(0, 4));
 }
 
 /** "10月5日 周一 20:00" for a UTC instant, in the group's time zone. */
 export function fmtInstant(iso: string): string {
   const p = toLocal(iso, siteZone());
   return `${fmtDate(p.date, false)} ${p.time}`;
+}
+
+/** "10月5日 周一" of an event ahead, with its year when that isn't this one. */
+export function fmtAhead(date: string, zone = siteZone()): string {
+  return fmtDate(date, date.slice(0, 4) !== toLocal(new Date(), zone).date.slice(0, 4));
+}
+
+/** "10月5日 周一 20:00" of a sign-up deadline, with its year when that isn't this one. */
+export function fmtDeadline(iso: string, zone = siteZone()): string {
+  const p = toLocal(iso, zone);
+  return `${fmtAhead(p.date, zone)} ${p.time}`;
 }
 
 /** "9月", or "Sep" in English. */

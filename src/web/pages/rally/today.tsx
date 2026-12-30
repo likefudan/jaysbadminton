@@ -6,7 +6,7 @@ import { CourtQueue } from "../../heavy";
 import { refreshAll, useApi } from "../../hooks";
 import { InstallPrompt } from "../../Install";
 import { PutAwayRow } from "../../JustPlayed";
-import { chosenLang, t } from "../../lang";
+import { chosenLang, dayAhead, t } from "../../lang";
 import { LikeRow } from "../../Likes";
 import { SitePushPrompt } from "../../Push";
 import { SportFaces } from "../Member";
@@ -86,12 +86,12 @@ function Live({ g, e }: Coming) {
 /** 12月29日 周二 */
 const longDay = (date: string) =>
   `${new Intl.DateTimeFormat(chosenLang(), { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))} ${weekday(date)}`;
-/** How far off the next event is, in a word: it is within seven days, so a weekday says which day. */
+/** When the next event is: 明天, 后天 or its date. A weekday alone read as the day just gone (Ke Li 2026-12-30). */
 const nextIs = (date: string, today: string) => {
   const days = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
   if (days === 1) return t("下一场在明天");
   if (days === 2) return t("下一场在后天");
-  return t("下一场在{day}", { day: weekday(date) });
+  return t("下一场 {day}", { day: dayAhead(date, today) });
 };
 
 /**

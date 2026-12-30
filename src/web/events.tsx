@@ -4,7 +4,7 @@ import type { EventStatus, EventSummary, MyEvent } from "../shared/types";
 import { statusZh } from "../shared/types";
 import type { ComponentChildren } from "preact";
 import { toLocal } from "../shared/time";
-import { currentLang, fmtDate, fmtInstant, t, tx, weekdayOf } from "./i18n";
+import { currentLang, dayAhead, fmtDate, fmtDeadline, t, tx, weekdayOf } from "./i18n";
 import { siteZone } from "./zone";
 
 /** Apple Maps on iPhone, Google Maps elsewhere. */
@@ -162,7 +162,7 @@ export function EventInfo(props: {
         {props.runBy && <div class="ev-meta">{props.runBy}</div>}
         {!props.compact && e.notes?.trim() && <div class="ev-meta event-notes">{e.notes}</div>}
         {!props.compact && e.status === "open" && !e.noDeadline && (
-          <div class="ev-meta">{t("报名截止 {time}", { time: fmtInstant(e.deadlineAt) })}</div>
+          <div class="ev-meta">{t("报名截止 {time}", { time: fmtDeadline(e.deadlineAt) })}</div>
         )}
         <div class="ev-foot">
           {props.showStatus !== false && badge ? <StatusPill cls={badge.cls} label={badge.label} /> : <span />}
@@ -188,15 +188,14 @@ export function monthDay(date: string): string {
   return `${m}/${d}`;
 }
 
-/** 今天 16:30 / 明天 16:30, 周六 16:30 within the week, else 12/26 16:30: short enough for a card's top line. */
+/** 今天 16:30 / 明天 16:30, else 12月26日 16:30: short enough for a card's top line. */
 export function deadlineText(iso: string, zone = siteZone()): string {
   const p = toLocal(iso, zone);
   const today = toLocal(new Date(), zone).date;
   const tomorrow = toLocal(new Date(Date.now() + 86_400_000), zone).date;
   if (p.date === today) return t("今天 {time}", { time: p.time });
   if (p.date === tomorrow) return t("明天 {time}", { time: p.time });
-  const days = (Date.parse(`${p.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
-  return `${days > 0 && days < 7 ? weekdayOf(p.date) : monthDay(p.date)} ${p.time}`;
+  return `${dayAhead(p.date, today)} ${p.time}`;
 }
 
 /**

@@ -290,6 +290,50 @@ test("今天: one just played has 点赞 and 收进历史活动 under its card",
   expect(put).toBe(1);
 });
 
+for (const [lang, next, big, till] of [
+  ["zh-CN", "12月30日 周三 · 下一场 2027年1月5日", "2027年1月5日周二", "2027年1月4日 20:30 截止"],
+  ["zh-TW", "12月30日 週三 · 下一場 2027年1月5日", "2027年1月5日週二", "2027年1月4日 20:30 截止"],
+  ["en", "next one on Jan 5, 2027", "Jan 5, 2027Tue", "Closes Jan 4, 2027 20:30"],
+] as const)
+  test(`今天 on a Wednesday, the next event on Tuesday: its date and its new year, in ${lang}`, async ({ page }) => {
+    const on = {
+      signedUp: true,
+      date: "2027-01-05",
+      startTime: "20:30",
+      endTime: "23:00",
+      startAt: "2027-01-06T04:30:00Z",
+    };
+    await serve(page, [group("Jay's", "jay", "#fde7c8", [ev({ ...on, deadlineAt: "2027-01-05T04:30:00Z" })])]);
+    await page.clock.setFixedTime(new Date("2026-12-30T18:03:00Z"));
+    await page.addInitScript((l) => localStorage.setItem("lang", l), lang);
+    await page.goto("/groups/today");
+    await expect(page.locator(".td-quiet")).toContainText(next);
+    await expect(page.locator(".rs-hero .sp-poster-when")).toHaveText(`${big} 20:30–23:00`);
+    await expect(page.locator(".rs-hero .sp-kicker")).toHaveText(till);
+    // On the narrowest phone the deadline still stays inside the card.
+    await page.setViewportSize({ width: 320, height: 700 });
+    const card = (await page.locator(".rs-hero").boundingBox())!;
+    const kicker = (await page.locator(".rs-hero .sp-kicker").boundingBox())!;
+    expect(kicker.x + kicker.width).toBeLessThanOrEqual(card.x + card.width);
+    await shot(page, `next-week-${lang}`);
+  });
+
+test("今天: the next event and its deadline in the same year have no year", async ({ page }) => {
+  const on = {
+    signedUp: true,
+    date: "2026-12-15",
+    startTime: "20:30",
+    endTime: "23:00",
+    startAt: "2026-12-16T04:30:00Z",
+  };
+  await serve(page, [group("Jay's", "jay", "#fde7c8", [ev({ ...on, deadlineAt: "2026-12-15T04:30:00Z" })])]);
+  await page.clock.setFixedTime(new Date("2026-12-09T18:03:00Z"));
+  await page.goto("/groups/today");
+  await expect(page.locator(".td-quiet")).toContainText("12月9日 周三 · 下一场 12月15日");
+  await expect(page.locator(".rs-hero .sp-poster-when")).toHaveText("12月15日周二 20:30–23:00");
+  await expect(page.locator(".rs-hero .sp-kicker")).toHaveText("12月14日 20:30 截止");
+});
+
 test("今天 with nothing on: the next event one is on as the large card, and a few to sign up for, all within seven days", async ({
   page,
 }) => {
@@ -515,7 +559,7 @@ for (const signed of [true, false])
     await expect(card.locator(".sp-faces i").first()).toBeVisible();
     await shot(page, `10-today-${signed}`);
     const list = await seen();
-    for (const part of ["明天 19:00 截止", "周四", "12/31 19:00–21:00", address, "Amy 也来", "Jay's", "3 人"])
+    for (const part of ["明天 19:00 截止", "12月31日", "周四 19:00–21:00", address, "Amy 也来", "Jay's", "3 人"])
       expect(list.text).toContain(part);
 
     await page.route("**/api/auth/session", (r) =>

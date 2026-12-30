@@ -30,7 +30,7 @@ import { ask } from "./ask";
 import { Card, Load, useAction } from "./components";
 import { useApi } from "./hooks";
 import { t } from "./i18n";
-import { fmtDate, fmtInstant } from "./lang";
+import { fmtAhead, fmtDeadline } from "./lang";
 import { clock } from "./Stay";
 import { buzz } from "./native";
 import { Panel } from "./Panel";
@@ -290,7 +290,7 @@ function Timeline(props: { e: MyEvent; tn: Tournament }) {
   const { e, tn } = props;
   const closed = e.status !== "open";
   const rows = [
-    { done: closed, what: t("报名截止"), when: fmtInstant(e.deadlineAt) },
+    { done: closed, what: t("报名截止"), when: fmtDeadline(e.deadlineAt) },
     {
       done: tn.confirmed,
       what: t("确认名单"),
@@ -300,7 +300,7 @@ function Timeline(props: { e: MyEvent; tn: Tournament }) {
     {
       done: false,
       what: t("比赛"),
-      when: fmtDate(e.date, false),
+      when: fmtAhead(e.date),
       more: `${clock(e.startTime)}–${clock(e.endTime)} · ${e.location}`,
     },
   ];

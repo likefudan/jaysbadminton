@@ -6,7 +6,7 @@ import { toLocal } from "../../shared/time";
 import { deadlineText, mapLink } from "../events";
 import { GroupEdge, GroupTag, groupLook } from "../groupMark";
 import { KindTag } from "../KindTag";
-import { t } from "../lang";
+import { dayAhead, t } from "../lang";
 import { faceHue } from "../sport";
 import { clock } from "../Stay";
 import { WHO_PEEK, WhoFace } from "./Member";
@@ -17,12 +17,12 @@ import { Tick } from "./Today";
 const DAY_MS = 86_400_000;
 const daysTo = (date: string, today: string) =>
   Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / DAY_MS);
-/** 今天 / 明天, the weekday within a week, else the date. */
-export function dayWord(date: string, today: string): string {
+/** 今天 / 明天, else the date. */
+function dayWord(date: string, today: string): string {
   const diff = daysTo(date, today);
   if (diff === 0) return t("今天");
   if (diff === 1) return t("明天");
-  return diff > 1 && diff < 7 ? weekday(date) : md(date);
+  return dayAhead(date, today);
 }
 
 /** What the block shows of an event, as both a card of 今天 (HomeEvent) and an event's own page (MyEvent) have it. */
@@ -103,6 +103,7 @@ export function EventBlock(props: {
   const address = e.address?.trim();
   const buddies = e.buddies ?? [];
   const day = dayWord(e.date, props.today);
+  const near = [0, 1].includes(daysTo(e.date, props.today));
   const till = e.deadlineAt && t("{time} 截止", { time: deadlineText(e.deadlineAt, props.timeZone) });
   // On a 比赛 what it is of stands beside the status, and the deadline goes to the line under its name.
   const facts = [...(props.facts ?? []), ...(e.kind && till ? [till] : [])];
@@ -123,8 +124,8 @@ export function EventBlock(props: {
       <span class="sp-poster-when">
         {day}
         <small>
-          {/* The date beside 今天 or a weekday, the weekday beside a date. */}
-          {day === md(e.date) ? weekday(e.date) : md(e.date)} {clock(e.startTime)}–{clock(e.endTime)}
+          {/* The date beside 今天 or 明天, the weekday beside a date. */}
+          {near ? md(e.date) : weekday(e.date)} {clock(e.startTime)}–{clock(e.endTime)}
           {props.zone}
         </small>
       </span>
