@@ -103,6 +103,7 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   这个群没有自己的机器人: { tw: "這個群沒有自己的機器人", en: "This group has no bot of its own" },
   没有这个外观: { tw: "沒有這個外觀", en: "No such look" },
+  没有这种推送: { tw: "沒有這種推送", en: "No such kind of notification" },
   模型单价填得不对: { tw: "模型單價填得不對", en: "The model prices are not filled in correctly" },
   请填模型的名字: { tw: "請填模型的名稱", en: "Enter the model's name" },
   "单价请填 0–10000 的数": { tw: "單價請填 0–10000 的數", en: "Enter a price from 0 to 10000" },

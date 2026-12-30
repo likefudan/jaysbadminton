@@ -525,6 +525,41 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   关闭: { tw: "關閉", en: "Close" },
   关闭推送: { tw: "關閉推播", en: "Turn off notifications" },
   发送测试通知: { tw: "傳送測試通知", en: "Send a test notification" },
+  // 推送通知 › 接收哪些通知 (src/shared/pushKinds.ts)
+  接收哪些通知: { tw: "接收哪些通知", en: "Which notifications" },
+  新活动: { tw: "新活動", en: "New events" },
+  谁发起了新活动: { tw: "誰發起了新活動", en: "Who started a new event" },
+  "开打前 10 分钟": { tw: "開打前 10 分鐘", en: "10 minutes before play" },
+  你报了名的活动快开始了: { tw: "你報了名的活動快開始了", en: "An event you signed up for is about to start" },
+  我的账单: { tw: "我的帳單", en: "My bills" },
+  "费用出来了，要付多少、付给谁": { tw: "費用出來了，要付多少、付給誰", en: "The fee is out: how much, and to whom" },
+  报名变动: { tw: "報名變動", en: "Sign-up changes" },
+  "别人改了你的报名，活动取消或恢复": {
+    tw: "別人改了你的報名，活動取消或恢復",
+    en: "Someone changed your sign-up, or an event was cancelled or restored",
+  },
+  报名截止: { tw: "報名截止", en: "Sign-up closed" },
+  "你负责的活动截止了，共多少人来": {
+    tw: "你負責的活動截止了，共多少人來",
+    en: "An event you run has closed: how many are coming",
+  },
+  结算提醒: { tw: "結算提醒", en: "Settle reminders" },
+  "你负责的活动结束了，还没结算": {
+    tw: "你負責的活動結束了，還沒結算",
+    en: "An event you run is over and not settled yet",
+  },
+  收款: { tw: "收款", en: "Payments" },
+  "费用收齐了，或有付款需要你确认": {
+    tw: "費用收齊了，或有付款需要你確認",
+    en: "Everyone has paid, or a payment needs your look",
+  },
+  入群申请: { tw: "入群申請", en: "Requests to join" },
+  "有人申请入群，或直接加入了": { tw: "有人申請入群，或直接加入了", en: "Someone asks to join, or has joined" },
+  管理员和组织者变动: { tw: "管理員和組織者變動", en: "Admins and organizers" },
+  "任命、撤销，或有人自己不当了": {
+    tw: "任命、撤銷，或有人自己不當了",
+    en: "Someone was appointed or removed, or stepped down",
+  },
   "已发出，几秒内会收到。没收到的话，请看看手机的通知设置：有没有允许通知，是不是开着专注模式。": {
     tw: "已送出，幾秒內會收到。沒收到的話，請看看手機的通知設定：有沒有允許通知，是不是開著專注模式。",
     en: "Sent. It should arrive within seconds. If it doesn't, check the phone's notification settings: whether notifications are allowed, and whether a Focus is on.",

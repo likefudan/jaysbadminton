@@ -12,16 +12,18 @@ import { type EventRow, bookedCourts } from "./events";
 import { FCM_PREFIX, fcmConfigured, fcmSend, isFcmToken } from "./fcm";
 import { badRequest } from "./http";
 import { fromBase64Url as fromB64url, toBase64Url as b64url } from "./lib/crypto";
-import { eventManager, eventPayee } from "./organizers";
+import { STAFF_SQL, eventManager, eventPayee } from "./organizers";
 import { day, venue, when } from "./eventText";
 import { payeeName } from "./payees";
 import { zoneOf } from "./zone";
+import { OUTBOX_KIND, type PushKind, isPushKind, pushKindsFor } from "../shared/pushKinds";
 
 /**
  * 推送通知 to members' browsers (Web Push, RFC 8030/8291/8292). Members turn it on from their own
  * page; what is pushed: a new event open for sign-up, a reminder 10 minutes before an event
- * they're on starts (with its 预定场地), their bill once an event is finalized, and changes someone
- * else made to their sign-up (added or taken off the list, the event cancelled). The request queues them in push_outbox and sends them after its response
+ * they're on starts (with its 预定场地), their bill once an event is finalized, changes someone
+ * else made to their sign-up (added or taken off the list, the event cancelled), and, to the Owner
+ * and admins, a newcomer's application. The request queues them in push_outbox and sends them after its response
  * (sendSoon), so they never slow it down, fail it or use up what it needs for its own notices; the
  * cron sends anything left over and retries what failed.
  */
@@ -423,6 +425,11 @@ function ofGroup(env: Env, payload: string, old: boolean): string {
   return JSON.stringify({ ...msg, url: `${groupPath(env)}${msg.url}`, tag: `${env.GROUP.slug}:${msg.tag}` });
 }
 
+/** push_outbox.kind as the kind the member has a switch for (pushKinds.ts); NULL for one with none. */
+const KIND_SQL = `CASE o.kind ${Object.entries(OUTBOX_KIND)
+  .map(([row, kind]) => `WHEN '${row}' THEN '${kind}'`)
+  .join(" ")} END`;
+
 /** `later`: this run is out of subrequests (the Worker refused the fetch); not counted as a try. */
 // A try is counted when a row is claimed, so a run that keeps dying part way (CPU limit) gives up
 // after MAX_ATTEMPTS instead of sending the same first pushes again and again.
@@ -501,7 +508,7 @@ async function sendBatch(env: Env, keys: VapidKeys, endpoint?: string): Promise<
            OR NOT EXISTS (SELECT 1 FROM registrations r WHERE r.event_id = o.event_id AND r.member_id = o.member_id)
          WHEN 'bill' THEN NOT EXISTS (SELECT 1 FROM payments p WHERE p.event_id = o.event_id
            AND p.member_id = o.member_id AND p.status != 'paid')
-         ELSE 0 END AS stale
+         ELSE 0 END OR EXISTS (SELECT 1 FROM push_off f WHERE f.member_id = o.member_id AND f.kind = ${KIND_SQL}) AS stale
      FROM push_outbox o
      LEFT JOIN push_subscriptions s ON s.endpoint = o.endpoint AND s.member_id = o.member_id
      LEFT JOIN push_old_address a ON a.endpoint = s.endpoint
@@ -534,7 +541,8 @@ async function sendBatch(env: Env, keys: VapidKeys, endpoint?: string): Promise<
   const outcomes = await Promise.all(
     rows.map(async (r) => ({
       r,
-      // Turned off (or moved to another member) since it was queued, or no longer true (the event
+      // Turned off (or moved to another member) since it was queued, a kind they don't want
+      // (push_off), or no longer true (the event
       // was cancelled or closed, the bill paid, the event already started or they dropped out):
       // nothing to send.
       outcome:
@@ -649,6 +657,36 @@ async function pushTo(env: Env, memberId: string, kind: string, e: EventRow, msg
      WHERE s.member_id = ? AND m.deleted_at IS NULL`,
   )
     .bind(kind, e.id, JSON.stringify(msg), now(), memberId)
+    .run();
+  return res.meta.changes > 0;
+}
+
+/**
+ * 新成员申请 on the phones of the Owner and every admin (Ke Li 2026-12-30), beside the Telegram notice
+ * (approvalEmail.ts); organizers can't approve and get none. `joined`: 入群不需要审核 already let them
+ * in. Only the two names they gave, as it shows on a locked screen: no email, no 留言.
+ */
+export async function pushApplication(
+  env: Env,
+  m: { id: string; username: string; wechat_nickname: string },
+  joined: boolean,
+): Promise<boolean> {
+  const name =
+    m.wechat_nickname && m.wechat_nickname !== m.username ? `${m.username}（${m.wechat_nickname}）` : m.username;
+  const msg: PushMessage = {
+    title: joined ? "新成员已入群" : "新的入群申请",
+    body: joined
+      ? `${name} 已加入（入群不需要审核）。不认识的话，可以在「成员」里停用。`
+      : `${name} 申请入群，请在「成员」里审核。`,
+    url: "/admin/google?tab=members",
+    tag: `join-${m.id}`,
+  };
+  const res = await env.DB.prepare(
+    `INSERT INTO push_outbox (endpoint, member_id, kind, payload, created_at)
+     SELECT s.endpoint, s.member_id, 'join', ?1, ?2 FROM push_subscriptions s JOIN members m ON m.id = s.member_id
+     WHERE m.status = 'active' AND m.deleted_at IS NULL AND m.id IS NOT ?3 AND (m.is_owner = 1 OR m.role = 'admin')`,
+  )
+    .bind(JSON.stringify(msg), now(), m.id)
     .run();
   return res.meta.changes > 0;
 }
@@ -866,22 +904,126 @@ export async function pushStarting(env: Env, e: EventRow): Promise<boolean> {
 }
 
 /**
- * 结算提醒 on the phone of the organizer or admin who runs the event (the Owner's come on
- * Telegram): every half hour until it's finalized (notify.ts). Stale once it's no longer closed.
+ * To whoever runs something, on their phone: `memberId`, or the Owner when it is null (an event of the
+ * Owner's has no manager_id). Only while they are still the Owner, an admin or an organizer.
+ */
+async function pushToStaff(
+  env: Env,
+  memberId: string | null,
+  kind: "deadline" | "settle" | "money" | "staff",
+  eventId: number | null,
+  msg: PushMessage,
+): Promise<boolean> {
+  const res = await env.DB.prepare(
+    `INSERT INTO push_outbox (endpoint, member_id, kind, event_id, payload, created_at)
+     SELECT s.endpoint, s.member_id, ?1, ?2, ?3, ?4 FROM push_subscriptions s JOIN members m ON m.id = s.member_id
+     WHERE m.status = 'active' AND m.deleted_at IS NULL AND (m.is_owner = 1 OR m.role IN ${STAFF_SQL})
+       AND m.id = COALESCE(?5, (SELECT id FROM members WHERE is_owner = 1))`,
+  )
+    .bind(kind, eventId, JSON.stringify(msg), now(), memberId)
+    .run();
+  return res.meta.changes > 0;
+}
+
+/** Straight to that event's page on the 管理页 (src/web/adminNav.ts). */
+const adminEvent = (e: EventRow) => `/admin/google?tab=events&event=${e.id}`;
+const usd = (cents: number) => `$${dollars(cents)}`;
+const named = (e: EventRow) => `${day(e)}${e.title ? "" : ` ${e.location}`}`;
+
+/**
+ * 结算提醒 on the phone of whoever runs the event, beside the one on Telegram: every half hour until
+ * it's finalized (notify.ts). Stale once it's no longer closed.
  */
 export async function pushSettle(env: Env, e: EventRow, headcount: number, warn: boolean): Promise<boolean> {
-  if (!e.manager_id) return false;
-  return pushTo(env, e.manager_id, "settle", e, {
+  return pushToStaff(env, e.manager_id, "settle", e.id, {
     title: "请结算羽毛球活动",
     body: [
-      `${day(e)}${e.title ? "" : ` ${e.location}`} 已结束（报名 ${headcount} 人）`,
+      `${named(e)} 已结束（报名 ${headcount} 人）`,
       "请填写场地费和用球数，然后点「结算费用」。",
       warn ? "还剩不到 2 小时，过时会自动归档，不收费。" : "",
     ]
       .filter(Boolean)
       .join("\n"),
-    // Straight to that event's page on the 管理页 (src/web/adminNav.ts).
-    url: `/admin/google?tab=events&event=${e.id}`,
+    url: adminEvent(e),
     tag: `settle-${e.id}`,
   });
+}
+
+/** 报名截止: how many are coming, to whoever runs the event (never one push per sign-up). */
+export async function pushDeadline(env: Env, e: EventRow, headcount: number): Promise<boolean> {
+  return pushToStaff(env, e.manager_id, "deadline", e.id, {
+    title: "报名已截止",
+    body: `${named(e)}，共 ${headcount} 人。`,
+    url: adminEvent(e),
+    tag: `deadline-${e.id}`,
+  });
+}
+
+/** 收齐: everyone has paid and the event is archived; to whoever runs it. */
+export async function pushCollected(env: Env, e: EventRow): Promise<boolean> {
+  return pushToStaff(env, e.manager_id, "money", e.id, {
+    title: "费用已收齐",
+    body: `${named(e)} 的费用已全部收齐，活动已归档。`,
+    url: adminEvent(e),
+    tag: `collected-${e.id}`,
+  });
+}
+
+/**
+ * A payment that needs someone (notify.ts notifyPayment): 待确认 to whoever owns the account it went
+ * into, a partial or over-payment to whoever runs that event. Who and how much, nothing else.
+ */
+export async function pushPayment(
+  env: Env,
+  to: string | null,
+  kind: "review" | "partial" | "overpaid",
+  p: { name: string; cents: number; owedCents?: number },
+): Promise<boolean> {
+  const msg =
+    kind === "review"
+      ? { title: "有一笔付款需要确认", body: `${p.name} ${usd(p.cents)}，请在「收款」里关联到某人名下，或者忽略。` }
+      : kind === "partial"
+        ? { title: "收到一笔部分付款", body: `${p.name} 付了 ${usd(p.cents)}，还差 ${usd(p.owedCents ?? 0)}。` }
+        : { title: "有人多付了", body: `${p.name} 多付了 ${usd(p.cents)}，需要退款，见「收款」。` };
+  return pushToStaff(env, to, "money", null, { ...msg, url: "/admin/google?tab=inbound", tag: `money-${kind}` });
+}
+
+/**
+ * 管理员、组织者的任命和撤销, to the Owner: what the 群操作记录 says of it (audit.ts), with who did it.
+ * Not when the Owner did it themselves.
+ */
+export async function pushStaffChange(env: Env, actor: string | null, detail: string): Promise<boolean> {
+  const owner = await env.DB.prepare("SELECT id FROM members WHERE is_owner = 1").first<{ id: string }>();
+  if (!owner || !actor || actor === owner.id) return false;
+  const by = await payeeName(env.DB, actor);
+  return pushToStaff(env, owner.id, "staff", null, {
+    title: "管理员和组织者变动",
+    // 「Ann 不再当管理员」 names them already.
+    body: detail.startsWith(by) ? detail : `${by} ${detail}`,
+    url: "/admin/google?tab=members",
+    tag: "staff",
+  });
+}
+
+// ---- Which kinds a member wants (pushKinds.ts) ----
+
+type Whose = { id: string; is_owner: number; role: string; status: string };
+const roleOf = (m: Whose) =>
+  m.is_owner ? "owner" : m.status === "active" && (m.role === "admin" || m.role === "organizer") ? m.role : "member";
+
+/** The kinds this member's role gets, and whether each is on (all are, until they turn one off). */
+export async function pushKinds(env: Env, m: Whose): Promise<{ id: PushKind; on: boolean }[]> {
+  const { results } = await env.DB.prepare("SELECT kind FROM push_off WHERE member_id = ?")
+    .bind(m.id)
+    .all<{ kind: string }>();
+  const off = new Set(results.map((r) => r.kind));
+  return pushKindsFor(roleOf(m)).map((id) => ({ id, on: !off.has(id) }));
+}
+
+export async function setPushKind(env: Env, m: Whose, kind: unknown, on: boolean): Promise<void> {
+  if (!isPushKind(kind) || !pushKindsFor(roleOf(m)).includes(kind)) throw badRequest("没有这种推送");
+  const sql = on
+    ? "DELETE FROM push_off WHERE member_id = ? AND kind = ?"
+    : "INSERT OR IGNORE INTO push_off (member_id, kind) VALUES (?, ?)";
+  await env.DB.prepare(sql).bind(m.id, kind).run();
 }

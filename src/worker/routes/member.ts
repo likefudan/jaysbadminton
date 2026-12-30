@@ -55,8 +55,10 @@ import {
   endpointOf,
   pushBrought,
   pushGuestLeft,
+  pushKinds,
   pushTest,
   pushWelcome,
+  setPushKind,
   sendSoon,
   subscribe,
   unsubscribe,
@@ -813,8 +815,19 @@ memberRoutes.post("/:token/calories/board", async (c) => {
 // 推送通知: the browser asks for the site's public key, then hands over its subscription.
 // (A phone app hands over `{ fcmToken }` instead, where `app` says the site can push to apps.)
 memberRoutes.get("/:token/push", async (c) =>
-  c.json({ publicKey: (await pageKeys(c.env)).publicKey, app: fcmConfigured(c.env) }),
+  c.json({
+    publicKey: (await pageKeys(c.env)).publicKey,
+    app: fcmConfigured(c.env),
+    kinds: await pushKinds(c.env, c.get("member")),
+  }),
 );
+
+// 接收哪些通知: one kind on or off for this member, on every device (pushKinds.ts).
+memberRoutes.post("/:token/push/kinds", async (c) => {
+  const body = await readJson(c.req.raw);
+  await setPushKind(c.env, c.get("member"), body.kind, body.on === true);
+  return c.json({ kinds: await pushKinds(c.env, c.get("member")) });
+});
 
 memberRoutes.post("/:token/push/subscribe", async (c) => {
   const body = await readJson(c.req.raw);

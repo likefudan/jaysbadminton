@@ -3,6 +3,7 @@ import { groupAudit } from "./audit";
 import { getSettings } from "./db";
 import type { Env } from "./env";
 import { assertPendingRoom, createMember, type MemberRow } from "./members";
+import { drainPushes, pushApplication, sendRest } from "./push";
 import { DEFAULT_INVITE_DAYS, isInviteDays } from "../shared/invite";
 import { DEFAULT_AUTO_JOINS_PER_DAY, checkAutoJoinCap } from "../shared/rules";
 import type { ApprovalEmailStatus } from "../shared/types";
@@ -68,6 +69,13 @@ export async function applyToJoin(
     await sendApplicationNotice(env, member, approved);
   } catch {
     /* The admin pages remain authoritative if Telegram is unavailable. */
+  }
+  // The same on their phones. Sent here and not after the response: the callers have no request to
+  // hang it on, and it is a handful of people. Whatever fails waits for the cron.
+  try {
+    if ((await pushApplication(env, member, approved)) && (await drainPushes(env))) await sendRest(env);
+  } catch (err) {
+    console.error("push failed:", err);
   }
   return { member, approved, emailStatus };
 }
