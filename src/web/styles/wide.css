@@ -9,7 +9,7 @@
 }
 /* Under 卡路里 it is one card foot: no second line between them. */
 .kcal-foot + .like-foot {
-  margin-top: 8px;
+  margin-top: 14px;
   padding-top: 0;
   border-top: 0;
 }

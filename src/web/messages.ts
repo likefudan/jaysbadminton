@@ -295,7 +295,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   给一起打球的人点个赞: { tw: "給一起打球的人點個讚", en: "Give a like to the people you played with" },
   这场没有收到赞: { tw: "這場沒有收到讚", en: "No likes for this one" },
   "你点了 {n} 个赞": { tw: "你點了 {n} 個讚", en: "You gave {n} likes" },
-  "这场最多 {n} 个，匿名": { tw: "這場最多 {n} 個，匿名", en: "Up to {n} for this event, anonymous" },
+  "你还能点 {n} 个，匿名": { tw: "你還能點 {n} 個，匿名", en: "You can give {n}, anonymously" },
   你没有点赞: { tw: "你沒有點讚", en: "You gave no likes" },
   "给这场打得开心的球友点个赞，最多 {n} 个。对方只看到收到几个赞和什么称号，不会知道是谁点的。": {
     tw: "給這場打得開心的球友點個讚，最多 {n} 個。對方只看到收到幾個讚和什麼稱號，不會知道是誰點的。",

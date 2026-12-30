@@ -4,6 +4,7 @@ import { appHome, capApp, enterAppGroup } from "../../native";
 import { chosenLang, t, tk } from "../../lang";
 import type { Buddy } from "../../../shared/types";
 import { toLocal } from "../../../shared/time";
+import type { Kind } from "../../../shared/tournament";
 import { deviceZone, zoneShort } from "../../zones";
 import { named, rememberMarks } from "../../groupMark";
 import { Arrow } from "../Today";
@@ -21,6 +22,8 @@ export interface HomeEvent {
   /** The picture of the streets around that address, a path of this website; none until it is drawn. */
   map?: string;
   title: string;
+  /** What a 比赛 is of; an ordinary event (and an answer from before 2026-12-30) has none. */
+  kind?: Kind;
   status: "open" | "closed";
   headcount: number;
   /** Until when one can sign up; none once closed, or with no deadline (nor before 2026-12-30). */

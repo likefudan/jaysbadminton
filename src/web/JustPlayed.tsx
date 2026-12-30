@@ -57,7 +57,7 @@ export function PutAwayRow(props: { base: string; e: MyEvent; onChange: () => vo
   };
   return (
     <div class="kcal-foot put-away">
-      <button type="button" class="button secondary" disabled={busy} onClick={put}>
+      <button type="button" disabled={busy} onClick={put}>
         {t("收进历史活动")}
       </button>
       {error && <p class="error">{error}</p>}

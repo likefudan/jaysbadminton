@@ -6,7 +6,7 @@ import { CourtQueue } from "../../heavy";
 import { refreshAll, useApi } from "../../hooks";
 import { InstallPrompt } from "../../Install";
 import { PutAwayRow } from "../../JustPlayed";
-import { t } from "../../lang";
+import { chosenLang, t } from "../../lang";
 import { LikeRow } from "../../Likes";
 import { SitePushPrompt } from "../../Push";
 import { SportFaces } from "../Member";
@@ -83,6 +83,17 @@ function Live({ g, e }: Coming) {
   );
 }
 
+/** 12月29日 周二 */
+const longDay = (date: string) =>
+  `${new Intl.DateTimeFormat(chosenLang(), { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))} ${weekday(date)}`;
+/** How far off the next event is, in a word: it is within seven days, so a weekday says which day. */
+const nextIs = (date: string, today: string) => {
+  const days = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
+  if (days === 1) return t("下一场在明天");
+  if (days === 2) return t("下一场在后天");
+  return t("下一场在{day}", { day: weekday(date) });
+};
+
 /**
  * A day with nothing on, which most days are: the next event one is on within seven days as the large card
  * (on none, the soonest to sign up for), one's 出勤, and a few to sign up for. What is further off is on
@@ -107,7 +118,12 @@ function Quiet({ groups, coming, today }: { groups: HomeGroup[]; coming: Coming[
     );
   return (
     <>
-      <p class="td-nothing">{t("今天没有活动")}</p>
+      <div class="td-quiet">
+        <p>{t("今天没有活动")}</p>
+        <small>
+          {longDay(today)} · {nextIs(next.e.date, today)}
+        </small>
+      </div>
       <h2 class="sp-sec">{t("下一场")}</h2>
       <div class="td-stack">
         <Hero {...next} today={today} />

@@ -572,9 +572,7 @@ html.sport .jp-card {
 }
 html.sport .jp-kicker {
   background: var(--sp-colour, var(--acc));
-}
-html.sport .jp-card .kcal-row {
-  border-radius: var(--r-m);
+  color: #ffffff;
 }
 
 /* Filter chips on the admin pages: the chosen one is the dark chip, as on 排行榜. */

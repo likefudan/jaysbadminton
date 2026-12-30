@@ -207,6 +207,8 @@ describe("what a site tells the 总入口", () => {
       signedUp: false,
       headcount: 0,
     });
+    // What a 比赛 is of; an ordinary event says nothing of it.
+    expect(data.events[0]).not.toHaveProperty("kind");
     expect(data.events[0].date).toMatch(/^\d{4}-\d\d-\d\d$/);
     // The moment itself and the zone the date and clock times are in, for a page of several groups.
     expect(data.events[0]).toMatchObject({
@@ -227,6 +229,9 @@ describe("what a site tells the 总入口", () => {
     await appoint(joined.data.id, "Alice", "organizer");
     ({ data } = await ask(await question("alice@gmail.com")));
     expect(data.events[0]).toMatchObject({ signedUp: true, headcount: 1 });
+    await env.DB.prepare("UPDATE events SET kind = 'XD' WHERE id = ?").bind(event.id).run();
+    ({ data } = await ask(await question("alice@gmail.com")));
+    expect(data.events[0].kind).toBe("XD");
     expect(data.member.role).toBe("organizer");
     // How many wait to be let in is told only to who lets them in (群主, 管理员), for Rally's 管理.
     await googleJoin("Bob", "bob-wx", { email: "bob@gmail.com" });

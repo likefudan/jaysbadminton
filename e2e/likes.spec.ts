@@ -104,7 +104,7 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
   await page.goto("/m/tok");
   const row = page.locator(".like-row");
   await expect(row).toContainText("收到 2 个赞");
-  await expect(row).toContainText("这场最多 3 个，匿名");
+  await expect(row).toContainText("你还能点 3 个，匿名");
   await expect(page.locator(".like-got")).toHaveText("救球王 ×2");
   await expect(page.locator(".mini-likes")).toContainText("4");
   if (SHOTS) await row.scrollIntoViewIfNeeded().then(() => page.screenshot({ path: `${SHOTS}/1-card.png` }));

@@ -297,15 +297,30 @@ test("今天 with nothing on: the next event one is on as the large card, and a 
     group("Jay's", "jay", "#fde7c8", [ev({ signedUp: true, date: "2026-12-31", startAt: iso(2940) })]),
     group("SBBC", "sbbc", "#d9e8fb", [
       ev({ id: 5, code: "26-1231", date: "2026-12-31", startTime: "20:30", startAt: iso(3030), headcount: 6 }),
-      ev({ id: 6, code: "27-0102", date: "2027-01-02", startTime: "09:00", startAt: iso(5220), headcount: 4 }),
+      ev({
+        id: 6,
+        code: "27-0102",
+        date: "2027-01-02",
+        startTime: "09:00",
+        startAt: iso(5220),
+        headcount: 4,
+        title: "新年赛",
+        kind: "XD",
+      }),
       ev({ id: 7, code: "27-0105", date: "2027-01-05", startAt: iso(9720) }),
     ]),
   ]);
   await page.goto("/groups/today");
-  await expect(page.getByText("今天没有活动")).toBeVisible();
+  await expect(page.locator(".td-quiet")).toContainText("今天没有活动");
+  await expect(page.locator(".td-quiet")).toContainText("12月29日 周二 · 下一场在后天");
   await expect(page.locator(".rs-hero")).toHaveCount(1);
   await expect(page.locator(".rs-hero")).toContainText("已报名");
   await expect(page.locator(".ec")).toHaveCount(2);
+  // The venue has the first line to itself, whole; a 比赛 says what it is of before its name.
+  const venue = page.locator(".ec strong").first();
+  await expect(venue).not.toContainText("20:30");
+  expect(await venue.evaluate((x) => x.scrollWidth <= x.clientWidth)).toBe(true);
+  await expect(page.locator(".ec .kind-tag")).toHaveText(["混双"]);
   await expect(page.getByRole("link", { name: "全部活动" })).toHaveAttribute("href", "/groups/events");
   await shot(page, "5-quiet");
 });

@@ -1486,11 +1486,32 @@ button.ph-card {
 }
 .td-live .ev-main > :first-child {
   margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
-.td-live .ev-main:empty {
+.sp .card.td-live:has(> .ev-main:empty) {
   display: none;
 }
 /* 球友也来 on a low card: a few words. */
+.ec-time {
+  margin-right: 6px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.kind-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 6px;
+  padding: 0 7px 0 5px;
+  border-radius: calc(var(--r-s) / 2);
+  background: var(--sp-btn);
+  color: var(--sp-btn-text);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.45;
+  vertical-align: 1px;
+}
 .ec-buddy {
   margin-left: 6px;
   color: var(--acc-ink);
@@ -1520,10 +1541,21 @@ button.ph-card {
   font-size: var(--fs-label);
 }
 /* A day with nothing on; and nothing for seven days, with the way to what is further off. */
-.td-nothing {
-  margin: 8px 0 4px;
+/* A day with nothing on says so as the page's headline: the day, and how far off the next one is. */
+.td-quiet {
+  margin: 8px 4px 4px;
+}
+.td-quiet p {
+  margin: 0;
+  font-size: var(--fs-date);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.td-quiet small {
   color: var(--muted);
-  text-align: center;
+  font-size: var(--fs-label);
+  font-weight: 600;
 }
 .sp .card.td-none {
   margin: 12px 0;
