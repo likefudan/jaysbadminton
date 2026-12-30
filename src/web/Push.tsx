@@ -482,7 +482,23 @@ function PushKinds(props: { base: string }) {
   return (
     <div class="push-kinds">
       <h3>{t("接收哪些通知")}</h3>
-      {kinds.map((k) => {
+      <PushKindList kinds={kinds} busy={action.busy} onSet={set} />
+      {action.error && <p class="error">{action.error}</p>}
+    </div>
+  );
+}
+
+export type KindChoice = { id: PushKind; on: boolean };
+
+/** The switches themselves, one per kind, as a group's own row and Rally's 推送通知 both show them. */
+export function PushKindList(props: {
+  kinds: KindChoice[];
+  busy: boolean;
+  onSet: (kind: PushKind, on: boolean) => void;
+}) {
+  return (
+    <>
+      {props.kinds.map((k) => {
         const kind = PUSH_KINDS.find((x) => x.id === k.id);
         if (!kind) return null;
         return (
@@ -496,14 +512,13 @@ function PushKinds(props: { base: string }) {
               role="switch"
               aria-checked={k.on}
               checked={k.on}
-              disabled={action.busy}
-              onChange={() => set(k.id, !k.on)}
+              disabled={props.busy}
+              onChange={() => props.onSet(k.id, !k.on)}
             />
           </label>
         );
       })}
-      {action.error && <p class="error">{action.error}</p>}
-    </div>
+    </>
   );
 }
 
@@ -562,6 +577,8 @@ export interface PushGroup {
   name: string;
   memberId: string;
   on: boolean;
+  /** The kinds of push their role gets there, and which they want (pushKinds.ts). */
+  kinds?: KindChoice[];
 }
 type SiteAnswer = { publicKey: string; groups: PushGroup[] };
 /** All groups share one address for pushes (base.ts). */
@@ -709,6 +726,12 @@ export function useSitePush() {
       await ask({ ...body, set: { slug, on } });
     });
 
+  /** One kind of push in one group: kept with the member there, so for all their devices. */
+  const setKind = (slug: string, kind: PushKind, on: boolean) =>
+    action.run(async () => {
+      await ask({ ...((await mine()) ?? {}), kind: { slug, kind, on } });
+    });
+
   /** 发送测试通知, as on a group's own page (usePush). */
   const [note, setNote] = useState<TestNote | null>(null);
   const test = () =>
@@ -729,7 +752,7 @@ export function useSitePush() {
       setNote(noteOf(told));
     });
 
-  return { state, groups, setAll, setOne, test, note, busy: action.busy, error: action.error };
+  return { state, groups, setAll, setOne, setKind, test, note, busy: action.busy, error: action.error };
 }
 
 /**

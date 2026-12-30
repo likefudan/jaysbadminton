@@ -945,17 +945,42 @@ test("推送通知 under Rally's 我的: on for every group at once, then off fo
   });
   const on: Record<string, boolean> = { "bay-smash": false, "wed-night": false };
   const asked: unknown[] = [];
+  const kindsOff = new Set<string>();
   await page.route("**/api/groups/push", (r) => {
-    const body = r.request().postDataJSON() as { endpoint?: string; set?: { slug?: string; on: boolean } };
+    const body = r.request().postDataJSON() as {
+      endpoint?: string;
+      set?: { slug?: string; on: boolean };
+      kind?: { slug: string; kind: string; on: boolean };
+    };
     asked.push(body);
+    if (body.kind?.slug === "bay-smash") {
+      if (body.kind.on) kindsOff.delete(body.kind.kind);
+      else kindsOff.add(body.kind.kind);
+    }
     if (body.set)
       for (const slug of Object.keys(on)) if (!body.set.slug || body.set.slug === slug) on[slug] = body.set.on;
     return r.fulfill({
       json: {
         publicKey: "BK",
         groups: [
-          { slug: "bay-smash", name: "湾区扣杀", memberId: "m1", on: !!body.endpoint && on["bay-smash"] },
-          { slug: "wed-night", name: "周三夜场", memberId: "m2", on: !!body.endpoint && on["wed-night"] },
+          {
+            slug: "bay-smash",
+            name: "湾区扣杀",
+            memberId: "m1",
+            on: !!body.endpoint && on["bay-smash"],
+            // An admin there.
+            kinds: ["event", "start", "bill", "roster", "deadline", "settle", "money", "join"].map((id) => ({
+              id,
+              on: !kindsOff.has(id),
+            })),
+          },
+          {
+            slug: "wed-night",
+            name: "周三夜场",
+            memberId: "m2",
+            on: !!body.endpoint && on["wed-night"],
+            kinds: ["event", "start", "bill", "roster"].map((id) => ({ id, on: true })),
+          },
         ],
       },
     });
@@ -980,6 +1005,29 @@ test("推送通知 under Rally's 我的: on for every group at once, then off fo
   expect(
     await page.evaluate(async () => (await (await caches.open("push")).match("/g/wed-night/push-member"))?.text()),
   ).toBe("m2");
+  // 接收哪些通知, group by group: closed until tapped, then a switch per kind of one's role there.
+  const kinds = page.getByRole("button", { name: /接收哪些通知/ });
+  await expect(kinds).toHaveCount(2);
+  await expect(kinds.first()).toContainText("全部都收");
+  await expect(page.getByRole("switch", { name: /入群申请/ })).toHaveCount(0);
+  await kinds.first().click();
+  await expect(page.getByRole("switch", { name: /入群申请/ })).toBeChecked();
+  await page.getByRole("switch", { name: /新活动/ }).click();
+  await expect(page.getByRole("switch", { name: /新活动/ })).not.toBeChecked();
+  expect(asked.at(-1)).toMatchObject({ kind: { slug: "bay-smash", kind: "event", on: false } });
+  await expect(kinds.first()).toContainText("关了 1 类");
+  if (process.env.PUSH_SHOTS) {
+    await page.setViewportSize({ width: 390, height: 1560 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${process.env.PUSH_SHOTS}/rally-open.png` });
+  }
+  await kinds.first().click();
+  await expect(page.getByRole("switch", { name: /入群申请/ })).toHaveCount(0);
+  if (process.env.PUSH_SHOTS) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${process.env.PUSH_SHOTS}/rally-closed.png` });
+  }
   // One group off: the others stay, and that group's page won't turn it on again by itself.
   await page.getByRole("switch", { name: "周三夜场" }).click();
   await expect(page.getByRole("switch", { name: "周三夜场" })).not.toBeChecked();

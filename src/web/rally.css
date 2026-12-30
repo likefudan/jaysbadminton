@@ -508,6 +508,39 @@
 .rl-switches > .muted {
   margin: 0 4px;
 }
+/* 推送通知: a group's switch and, under it, the row that opens its kinds (Groups.tsx PushGroupCard). */
+.rl-push-group > .switch-card {
+  margin: 0;
+}
+.rl-push-kinds {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 16px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.rl-push-kinds > span:first-child {
+  flex: 1;
+}
+.rl-chev {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.rl-chev.open {
+  transform: rotate(180deg);
+}
+.rl-push-group > .push-kinds {
+  margin: 8px 0 4px 16px;
+}
 
 /* Rally's own tabs (pages/RallyHome.tsx): what its rows and event cards have beyond a group's. */
 .hub-rows > * + * {

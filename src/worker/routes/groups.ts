@@ -52,8 +52,10 @@ import {
   drainPushes,
   endpointOf,
   type PushTest,
+  pushKinds,
   pushTest,
   pushWelcome,
+  setPushKind,
   subscribe,
   unsubscribe,
   pageKeys,
@@ -494,6 +496,9 @@ groupRoutes.post("/shared/:token/join", async (c) => {
  * browser's or app's one subscription for the website, taken or dropped in every group the account is a
  * member of, or in one (`set`). Each group keeps its own row as before, so nothing else changes in how
  * pushes go out. Answers which groups have it now, with the member there, which the page keeps (Push.tsx).
+ * `kind` ({ slug, kind, on }): one kind of push on or off for the account's member in that group, and each
+ * group's answer lists the kinds of their role there (pushKinds.ts; Ke Li 2026-12-29: the choice belongs
+ * on this page, not inside each group).
  */
 groupRoutes.post("/push", async (c) => {
   const { db, account, known } = await who(c);
@@ -502,6 +507,7 @@ groupRoutes.post("/push", async (c) => {
   const endpoint = endpointOf(body);
   const mine = (await groupsOf(db, account.id)).filter(within).slice(0, 30);
   let welcome = body.welcome === true;
+  const kind = body.kind && typeof body.kind === "object" ? (body.kind as Record<string, unknown>) : null;
   const groups = [];
   for (const g of mine) {
     const env = await groupEnv(c.env, g);
@@ -518,12 +524,13 @@ groupRoutes.post("/push", async (c) => {
         }
       } else if (endpoint) await unsubscribe(env, m.id, endpoint);
     }
+    if (kind && kind.slug === g.slug) await setPushKind(env, m, kind.kind, kind.on === true);
     const on =
       !!endpoint &&
       !!(await env.DB.prepare("SELECT 1 FROM push_subscriptions WHERE endpoint = ? AND member_id = ?")
         .bind(endpoint, m.id)
         .first());
-    groups.push({ slug: g.slug, name: g.name, memberId: m.id, on });
+    groups.push({ slug: g.slug, name: g.name, memberId: m.id, on, kinds: await pushKinds(env, m) });
   }
   return c.json({ publicKey: (await pageKeys(c.env)).publicKey, groups });
 });

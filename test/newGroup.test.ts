@@ -155,6 +155,22 @@ describe("making a group", () => {
     const rows = () =>
       g.DB.prepare("SELECT member_id FROM push_subscriptions WHERE endpoint = ?").bind(browser.endpoint).all();
     expect((await rows()).results).toEqual([{ member_id: on.groups[0].memberId }]);
+    // 接收哪些通知: the kinds of her role there, one of them off and on again; not another group's, nor a kind
+    // her role has none of.
+    expect(on.groups[0].kinds).toEqual(["event", "start", "bill", "roster"].map((id) => ({ id, on: true })));
+    const less = (await lily("/api/groups/push", { ...browser, kind: { slug: "sv-weekend", kind: "bill", on: false } }))
+      .data;
+    expect(less.groups[0].kinds.filter((k: { on: boolean }) => !k.on)).toEqual([{ id: "bill", on: false }]);
+    expect(less.groups[0].on).toBe(true);
+    expect((await g.DB.prepare("SELECT member_id, kind FROM push_off").all()).results).toEqual([
+      { member_id: on.groups[0].memberId, kind: "bill" },
+    ]);
+    await lily("/api/groups/push", { ...browser, kind: { slug: "elsewhere", kind: "event", on: false } });
+    expect((await lily("/api/groups/push", { kind: { slug: "sv-weekend", kind: "join", on: false } })).status).toBe(
+      400,
+    );
+    await lily("/api/groups/push", { ...browser, kind: { slug: "sv-weekend", kind: "bill", on: true } });
+    expect(await g.DB.prepare("SELECT COUNT(*) AS n FROM push_off").first()).toEqual({ n: 0 });
     // 发送测试通知: to this browser, from the group that has it; another browser has none to test.
     expect((await lily("/api/groups/push/test", browser)).data).toEqual({ result: "sent" });
     expect(
