@@ -70,29 +70,31 @@ export function Reviewers({ home, reload }: At) {
           )
         }
       </Wait>
-      <form class="card" onSubmit={add}>
-        <h3>{t("任命一位")}</h3>
-        <div class="seg" role="group" aria-label={t("角色")}>
-          {(["reviewer", "admin"] as const).map((r) => (
-            <button type="button" key={r} aria-pressed={role === r} onClick={() => setRole(r)}>
-              {t(ROLE[r])}
-            </button>
-          ))}
-        </div>
-        <label class="field">
-          <span>{t("Google 邮箱")}</span>
-          <input
-            type="email"
-            value={email}
-            autocapitalize="none"
-            onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
-          />
-        </label>
-        <Oops error={error} />
-        <button type="submit" class="button block" disabled={busy || !email.trim()}>
-          {t("添加")}
-        </button>
-      </form>
+      {list.state !== "loading" && (
+        <form class="card" onSubmit={add}>
+          <h3>{t("任命一位")}</h3>
+          <div class="seg" role="group" aria-label={t("角色")}>
+            {(["reviewer", "admin"] as const).map((r) => (
+              <button type="button" key={r} aria-pressed={role === r} onClick={() => setRole(r)}>
+                {t(ROLE[r])}
+              </button>
+            ))}
+          </div>
+          <label class="field">
+            <span>{t("Google 邮箱")}</span>
+            <input
+              type="email"
+              value={email}
+              autocapitalize="none"
+              onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
+            />
+          </label>
+          <Oops error={error} />
+          <button type="submit" class="button block" disabled={busy || !email.trim()}>
+            {t("添加")}
+          </button>
+        </form>
+      )}
       <p class="muted small rl-note">
         {t("审核员能通过或拒绝建群申请，能看每个群的概况、标记有问题的群。看不到成员名单和收款，也不能停用群。")}
       </p>

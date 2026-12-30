@@ -1,4 +1,4 @@
-import { Stage, TournamentPart, contestFacts } from "../Tournament";
+import { Stage, TournamentPart, contestFacts, partnerAsks } from "../Tournament";
 import { herePath } from "../base";
 import { ScoreRow } from "../Scores";
 import type { ComponentChildren } from "preact";
@@ -36,7 +36,7 @@ import { AvatarForm } from "../Avatar";
 import { byArrival, RosterList, stays, useRosterFold } from "../Roster";
 import { clock, StayChart, stayText } from "../Stay";
 import { useOwnMark } from "../groupMark";
-import { useApi } from "../hooks";
+import { useApi, warm } from "../hooks";
 import { CardCornerIcons, GroupShareButton } from "../ShareCard";
 import { SwipeSection } from "../Swipe";
 import { SpendingCard, thisYear } from "../Stats";
@@ -186,8 +186,6 @@ export function MemberProfilePage(props: { token?: string }) {
   const [stats, reloadStats] = useApi<MyStats>(`${base}/stats`);
   const [calories, reloadCalories] = useApi<MyCalories>(`${base}/calories`);
   const [year] = useApi<YearReview>(`${base}/year`);
-  // The page shows once everything on it is in (Ke Li 2026-12-09: parts coming in one by one flicker).
-  const ready = [profile, stats, calories, year].every((r) => r.state !== "loading");
   // 「我的上榜设置 ›」 under the boards opens 设置 › 隐私 straight away (?boards), once.
   const [boardsLink] = useState(() => new URLSearchParams(location.search).has("boards"));
   useEffect(() => {
@@ -206,6 +204,8 @@ export function MemberProfilePage(props: { token?: string }) {
   const beside = besideRally(useRally()) && !props.token;
   const whole = beside && sportUi();
   const [mine] = useApi<MyEventsResponse>(whole ? `${base}/events` : "");
+  // The page shows once everything on it is in (Ke Li 2026-12-09: parts coming in one by one flicker).
+  const ready = [profile, stats, calories, year, session, ...(whole ? [mine] : [])].every((r) => r.state !== "loading");
   const [open, setOpen] = useState<"spend" | "activity" | "calories" | "avatar" | "details" | "past" | null>(null);
   const close = () => setOpen(null);
   const p = profile.state === "ok" ? profile.data : null;
@@ -685,6 +685,10 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
     addEventListener("hashchange", asked);
     return () => removeEventListener("hashchange", asked);
   }, [e.id, canStart]);
+  // Who one may pick as a partner is asked with the card: the form opens whole, not growing under the finger.
+  useEffect(() => {
+    if (e.canEdit) warm(partnerAsks(props.base, e));
+  }, [props.base, e.id, e.canEdit]);
   // On a phone 报名 is one wide button fixed at the bottom; once one is on the event, or one's friends
   // are, 修改 / 我也报名 stays in the card's corner and scrolls away with it (Ke Li 2026-12-28).
   const startAt = !e.canEdit || editing ? null : brought || signedUp || friendsOnly ? "card" : "page";

@@ -1,3 +1,5 @@
+import { partnerAsks } from "../../Tournament";
+import { Together } from "../../Together";
 import type { VNode } from "preact";
 import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
@@ -95,15 +97,17 @@ function SignupSheet({ g, e, onClose }: Coming & { onClose: () => void }) {
         {res.state === "ok" && !mine && <p class="muted">{t("这个活动已取消")}</p>}
         {mine &&
           (mine.canEdit ? (
-            <SignupForm
-              base={base}
-              e={mine}
-              onBusy={setBusy}
-              onDone={() => {
-                onClose();
-                refreshAll();
-              }}
-            />
+            <Together paths={partnerAsks(base, mine)}>
+              <SignupForm
+                base={base}
+                e={mine}
+                onBusy={setBusy}
+                onDone={() => {
+                  onClose();
+                  refreshAll();
+                }}
+              />
+            </Together>
           ) : (
             <p class="muted">{t("现在不能在这里改报名，可以打开活动页面看。")}</p>
           ))}

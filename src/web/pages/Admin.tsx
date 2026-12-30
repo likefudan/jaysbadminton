@@ -1,3 +1,4 @@
+import { useShown } from "../Together";
 import { shareSite } from "../site";
 import { Beyond } from "./AdminBeyond";
 import type { ComponentChildren } from "preact";
@@ -569,6 +570,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   const q = query.trim().toLowerCase();
   // 出勤统计 (Ke Li 2026-11-19): the Owner and admins; organizers keep the plain list.
   const att = useAttendance(props.base, !readOnly);
+  const listed = useShown(!att.waiting);
   const sport = sportUi();
   const found = att.arrange(
     q
@@ -744,8 +746,9 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
           </div>
         )}
         {att.controls(props.data.active)}
-        {found.length === 0 && props.data.active.length > 0 && <Empty>{t("没有找到成员")}</Empty>}
-        {found.map((m) => (
+        {!listed && <p class="muted">{t("加载中…")}</p>}
+        {listed && found.length === 0 && props.data.active.length > 0 && <Empty>{t("没有找到成员")}</Empty>}
+        {(listed ? found : []).map((m) => (
           <button
             type="button"
             class={m.id === open ? "member-row on" : "member-row"}

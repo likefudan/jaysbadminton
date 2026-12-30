@@ -1,3 +1,4 @@
+import { Together } from "../../Together";
 import { AppleFirstTime } from "./SignIns";
 import { PastRow } from "./past";
 import { Picker, where } from "./boards";
@@ -26,7 +27,7 @@ import { useApi } from "../../hooks";
 import { t } from "../../lang";
 import { InstallPrompt } from "../../Install";
 import { useAppearance } from "../../site";
-import { SitePushPrompt } from "../../Push";
+import { SitePushPrompt, offerKnown } from "../../Push";
 import { Carousel } from "../../Carousel";
 import { KindTag } from "../../KindTag";
 import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
@@ -82,6 +83,10 @@ export const faceOf = <T extends { avatar: string | null }>(g: HomeGroup, r: T):
   avatar: r.avatar?.startsWith("/") && !r.avatar.startsWith("/g/") ? at(g, r.avatar) : r.avatar,
 });
 
+/** What a large card asks for itself, who is coming: for the page to wait for (Together.tsx). */
+export const heroAsks = ({ g, e }: Coming): string[] =>
+  e.signedUp && e.id && onThisSite(g) ? [`${at(g, "/api/m/session")}/events/${e.id}`] : [];
+
 /**
  * An event of any group as the large block (EventBlock.tsx), the same as on the event's own page. Who is
  * coming is from the event's own answer, so the list is shown to whom that page shows it: not before one
@@ -96,8 +101,9 @@ export function Hero({
   tall,
 }: Coming & { today: string; running?: boolean; below?: boolean; tall?: boolean }) {
   const signup = useSignup({ g, e });
-  const listed = e.signedUp && !!e.id && onThisSite(g);
-  const [mine] = useApi<MyEventResponse>(listed ? `${at(g, "/api/m/session")}/events/${e.id}` : "");
+  const [asks] = heroAsks({ g, e });
+  const listed = !!asks;
+  const [mine] = useApi<MyEventResponse>(asks ?? "");
   const roster = (listed && mine.state === "ok" && mine.data.event?.roster) || [];
   const coming = !running && !e.played;
   const canSign = e.status === "open" && !e.signedUp && !e.played;
@@ -309,6 +315,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   // page is the plain list of everything coming, today's included, to look through and sign up from.
   const list = useAppearance().today;
   const [only, setOnly] = useState(keptOnly);
+  const [offered, setOffered] = useState(() => offerKnown());
   const today = todayIs();
   const soon = weekEnd(today);
   const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} />;
@@ -316,7 +323,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
     <Screen title={t("活动")} tabs={props.tabs} bare>
       {/* Rally is the app to add to a home screen, with every group in it (Ke Li 2026-12-24). */}
       {!list && <InstallPrompt rally />}
-      {!list && <SitePushPrompt />}
+      {!list && <SitePushPrompt onKnown={() => setOffered(true)} />}
       <Wait result={found}>
         {({ groups, left = [] }) => {
           const coming = comingOf(groups);
@@ -332,7 +339,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
           const after = shown.filter((c) => c.e.date >= soon);
           if (groups.length === 0) return <NoGroup me={props.me} />;
           return (
-            <>
+            <Together paths={now.flatMap(heroAsks)} known={list || offered}>
               {!list && <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />}
               {now.length > 0 && <Heroes coming={now} today={today} />}
               <div class="ev-bar">
@@ -375,7 +382,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
                   <PastRow />
                 </div>
               </section>
-            </>
+            </Together>
           );
         }}
       </Wait>

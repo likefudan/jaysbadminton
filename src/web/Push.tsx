@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { api } from "./api";
 import { BASE, ownKey, SITE_SW_SCOPE, SW_SCOPE } from "./base";
 import { Card, SettingRow, useAction } from "./components";
@@ -238,9 +238,24 @@ export function PushDenied() {
   return <p class="hint">{text}</p>;
 }
 
+/**
+ * What was found last time in this visit, by whose page it is ("" for the whole website): a tab gone back to
+ * begins with it, and with the offer in its place, while it is looked up again.
+ */
+const lastState = new Map<string, PushState>();
+let lastGroups: PushGroup[] | null = null;
+/**
+ * Whether the offer to turn push on is known to show or not, for a page that waits for that (Together.tsx):
+ * a member's own, which a group of the website never makes, or the whole website's.
+ */
+export const offerKnown = (who = ""): boolean => (!!who && !!BASE) || lastState.has(who);
+
 /** This browser's state, and turning it on or off for the member whose page this is. */
 export function usePush(base: string, home: string, memberId: string) {
-  const [state, setState] = useState<PushState>("loading");
+  const [state, setState] = useState<PushState>(() => lastState.get(memberId) ?? "loading");
+  useEffect(() => {
+    if (state !== "loading") lastState.set(memberId, state);
+  }, [state, memberId]);
   const action = useAction();
   const again = useAllowedAgain(state === "denied");
   useEffect(() => {
@@ -425,9 +440,11 @@ export function usePush(base: string, home: string, memberId: string) {
 /** 个人信息 → 推送通知: a row saying whether it's on here, opening the switch and what it does. */
 export function PushRow(props: { base: string; home: string; memberId: string; label?: string }) {
   const push = usePush(props.base, props.home, props.memberId);
-  if (push.state === "loading") return null;
-  const value =
-    push.state === "on"
+  // The row is there from the start; what it says comes once it is known, so the ones below it stay put.
+  const loading = push.state === "loading";
+  const value = loading
+    ? undefined
+    : push.state === "on"
       ? t("已开启")
       : push.state === "denied"
         ? t("已拒绝")
@@ -442,6 +459,7 @@ export function PushRow(props: { base: string; home: string; memberId: string; l
       panel={() => (
         <>
           <p>{t("新活动、报名变动、账单出来时通知你。")}</p>
+          {loading && <p class="muted">{t("加载中…")}</p>}
           {push.state === "ios-install" && (
             <p class="hint">
               {t(
@@ -563,7 +581,7 @@ const BellIcon = () => (
 const DISMISSED = "push-prompt-dismissed";
 
 /** 我的活动: a one-time offer to turn push on, until they do or say no. */
-export function PushPrompt(props: { base: string; home: string; memberId: string }) {
+export function PushPrompt(props: { base: string; home: string; memberId: string; onKnown?: () => void }) {
   const push = usePush(props.base, props.home, props.memberId);
   const [dismissed, setDismissed] = useState(() => {
     try {
@@ -574,6 +592,10 @@ export function PushPrompt(props: { base: string; home: string; memberId: string
   });
   // The iPhone app's web view has no Notification at all: there the app asks for permission itself.
   const decided = typeof Notification !== "undefined" && Notification.permission !== "default";
+  const known = !!BASE || dismissed || decided || push.state !== "loading";
+  useLayoutEffect(() => {
+    if (known) props.onKnown?.();
+  }, [known]);
   // A group of the website: asked once on Rally's 群组 page for every group (SitePushPrompt), not
   // again in each group (Ke Li 2026-12-25). The hook above still joins this group to push that is on.
   if (BASE || dismissed || push.state !== "off" || decided) return null;
@@ -650,10 +672,15 @@ async function remember(groups: PushGroup[], fcmToken: string | null) {
  * This browser's or app's pushes for the whole website: on or off at once, and group by group. The
  * browser has one subscription for all groups; each group keeps who gets its pushes, as before.
  */
-export function useSitePush() {
-  const [state, setState] = useState<Exclude<PushState, "other">>("loading");
+export function useSitePush(skip = false) {
+  const [state, setState] = useState(() => (lastState.get("") ?? "loading") as Exclude<PushState, "other">);
   /** Null until the server has told: not the same as being in no group. */
-  const [groups, setGroups] = useState<PushGroup[] | null>(null);
+  const [groups, setGroups] = useState<PushGroup[] | null>(() => lastGroups);
+  useEffect(() => {
+    if (state === "loading") return;
+    lastState.set("", state);
+    lastGroups = groups;
+  }, [state, groups]);
   const action = useAction();
   const again = useAllowedAgain(state === "denied");
   const subscription = async () =>
@@ -671,6 +698,7 @@ export function useSitePush() {
   };
 
   useEffect(() => {
+    if (skip) return;
     let alive = true;
     /** Refused on this phone; whether they are in a group at all is still worth telling. */
     const refused = () => {
@@ -703,7 +731,7 @@ export function useSitePush() {
     return () => {
       alive = false;
     };
-  }, [again]);
+  }, [again, skip]);
 
   /** Asks for permission and the subscription if there is none yet. Null when the person said no. */
   const obtain = async (): Promise<Record<string, unknown> | null> => {
@@ -798,10 +826,10 @@ export function useSitePush() {
 
 /**
  * Rally's 群组 page: the one-time offer for the whole website, in place of each group's own
- * (Ke Li 2026-12-25). Gone once they turn it on, say no, or have turned it off under 我的.
+ * (Ke Li 2026-12-25). Gone once they turn it on, say no, or have turned it off under 我的. `onKnown`: whether
+ * it is offered is known now, so that the page under it can wait for that rather than be pushed down.
  */
-export function SitePushPrompt() {
-  const push = useSitePush();
+export function SitePushPrompt(props: { onKnown: () => void }) {
   const [dismissed, setDismissed] = useState(() => {
     try {
       return localStorage.getItem(DISMISSED) === "1";
@@ -810,7 +838,14 @@ export function SitePushPrompt() {
     }
   });
   const decided = typeof Notification !== "undefined" && Notification.permission !== "default";
-  if (dismissed || push.state !== "off" || decided || !push.groups?.length) return null;
+  // Nothing to offer: the server is not asked either.
+  const over = dismissed || decided;
+  const push = useSitePush(over);
+  const known = over || push.state !== "loading";
+  useLayoutEffect(() => {
+    if (known) props.onKnown();
+  }, [known]);
+  if (over || push.state !== "off" || !push.groups?.length) return null;
   function dismiss() {
     try {
       localStorage.setItem(DISMISSED, "1");

@@ -11,7 +11,7 @@ import {
   drawStart,
   heatOf,
 } from "../shared/lottery";
-import { api } from "./api";
+import { api, keptAnswer } from "./api";
 import { Avatar } from "./Avatar";
 import { StatusPill, monthDay } from "./events";
 import { Panel } from "./Panel";
@@ -57,7 +57,7 @@ function useTick(on: boolean, ms: number) {
  * (/me?lottery=1).
  */
 export function LotteryCard(props: { base: string }) {
-  const [res, setRes] = useState<LotteryView | null>(null);
+  const [res, setRes] = useState<LotteryView | null>(() => keptAnswer<Res>(`${props.base}/lottery`)?.lottery ?? null);
   const [open, setOpen] = useState(() => new URLSearchParams(location.search).get("lottery") === "1");
   useEffect(() => {
     let alive = true;

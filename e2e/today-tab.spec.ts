@@ -649,6 +649,7 @@ for (const signed of [true, false])
       map: await card.locator("img.sp-map").getAttribute("src"),
     });
     await page.goto("/groups/today");
+    await expect(card).toBeVisible();
     await expect(card.locator(".sp-faces i")).toHaveText(signed ? ["K", "A", "B"] : ["A"]);
     await shot(page, `10-today-${signed}`);
     const list = await seen();
@@ -724,4 +725,65 @@ test("in English, a card just played keeps its button inside and the group's nam
     expect(b.x + b.width).toBeLessThan(c.x + c.width - 10);
     expect(await card.locator(".g-tag").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
+});
+
+/** Every answer a page's cards ask for themselves, held until `go`. */
+const hold = async (page: Page, url: RegExp) => {
+  let go = () => {};
+  const free = new Promise<void>((r) => {
+    go = r;
+  });
+  await page.route(url, async (r) => {
+    await free;
+    await r.fallback();
+  });
+  return () => go();
+};
+
+test("今天 shows at once: nothing on it before what its cards ask for is in", async ({ page }) => {
+  await serve(page, [group("Jay's", "jay", "#fde7c8", [ev({ signedUp: true })])]);
+  await page.route("**/g/jay/api/m/session/events/1", (r) => r.fulfill({ json: { event: mine({ status: "open" }) } }));
+  const go = await hold(page, /\/g\/jay\/api\/m\/session\/events\/1$/);
+  const asked = page.waitForRequest(/\/g\/jay\/api\/m\/session\/events\/1$/);
+  await page.goto("/groups/today");
+  await asked;
+  await expect(page.locator(".rs-hero")).toBeAttached();
+  await expect(page.locator(".rs-hero")).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "加载中…" })).toBeVisible();
+  go();
+  await expect(page.locator(".rs-hero")).toBeVisible();
+  await expect(page.locator(".rs-hero .sp-faces")).toBeVisible();
+  await expect(page.getByText("加载中…")).toHaveCount(0);
+});
+
+test("今天 doesn't wait for ever for one slow answer: the rest shows without it", async ({ page }) => {
+  await serve(page, [group("Jay's", "jay", "#fde7c8", [ev({ signedUp: true })])]);
+  await hold(page, /\/g\/jay\/api\/m\/session\//);
+  await page.goto("/groups/today");
+  await expect(page.locator(".rs-hero")).toBeVisible();
+  await expect(page.getByText("加载中…")).toHaveCount(0);
+});
+
+test("an event's page waits to know who is looking: 报名 never turns into 修改", async ({ page }) => {
+  await page.route("**/api/auth/session", (r) =>
+    r.fulfill({ json: { enabled: true, signedIn: true, email: "k@example.com", hasMember: true, pending: false } }),
+  );
+  const event = ev({
+    code: "AB12",
+    date: "2030-10-15",
+    startAt: "2030-10-16T02:00:00Z",
+    deadlineAt: "2030-10-14T02:00:00Z",
+  });
+  await page.route("**/api/public/events/AB12", (r) => r.fulfill({ json: event }));
+  await page.route("**/api/m/session/events/1", (r) =>
+    r.fulfill({ json: { event: mine({ ...event, canEdit: true, selfSignedUp: true }) } }),
+  );
+  const go = await hold(page, /\/api\/auth\/session$/);
+  const answered = page.waitForResponse(/\/api\/public\/events\/AB12$/);
+  await page.goto("/e/AB12");
+  await answered;
+  await expect(page.getByText("Bintang Badminton")).toHaveCount(0);
+  await expect(page.getByText("报名", { exact: true })).toHaveCount(0);
+  go();
+  await expect(page.getByRole("button", { name: "修改" })).toBeVisible();
 });

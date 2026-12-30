@@ -72,3 +72,15 @@
 .ways-ask > p.small {
   margin-top: 12px;
 }
+
+/* Together.tsx: a page's parts until all of them are in. No box of its own, so they lie as the page's. */
+.together {
+  display: contents;
+}
+.together.held {
+  visibility: hidden;
+}
+/* Over what it waits for, taking no room of its own. */
+.together-wait {
+  position: absolute;
+}

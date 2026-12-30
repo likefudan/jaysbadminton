@@ -31,8 +31,9 @@ export function EventPage(props: { code?: string }) {
   const join = useJoinPage();
   if (ev.state === "error" && ev.code === "event_not_found" && join && member !== "member")
     return member === "loading" ? null : <MembersOnly member={member} join={join} />;
+  // Who is looking comes first: a member would see 报名 on the public card turn into their own.
   return (
-    <Load result={ev}>
+    <Load result={member === "loading" ? { state: "loading" } : ev}>
       {(e) => (
         <Page title={e.title || fmtDate(e.date, false)} eyebrow={`${e.date.slice(0, 4)} · ${t("羽毛球活动")}`}>
           <Shown code={props.code} />

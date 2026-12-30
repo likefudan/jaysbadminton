@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import { BASE, go, herePath } from "../../../base";
 import { checkPassword } from "../../../../shared/rules";
 import type { LinkResponse, RevokeImpact } from "../../../../shared/types";
+import { Together } from "../../../Together";
 import { api } from "../../../api";
 import { Card, Field, LinkCard, Load, useAction } from "../../../components";
 import { OwnerSecret, SetPin, useOwnerSecret } from "../../AdminPin";
@@ -21,11 +22,19 @@ export function SecurityPage(props: { base: string; viaGoogle: boolean; back: ()
   const secret = useOwnerSecret();
   return (
     <SubPage title={t("账号与安全")} back={newPath ? () => go(`${newPath}?tab=settings`) : props.back}>
-      <GoogleAdminCard base={props.base} viaGoogle={props.viaGoogle} />
-      {secret.inGroup ? <PinCard base={props.base} /> : <PasswordCard base={props.base} />}
-      {secret.inGroup && <OwnerHandCard base={props.base} />}
-      <AdminLinkCard base={props.base} onRotated={setNewPath} />
-      <ResetAll base={props.base} />
+      <Together
+        paths={[
+          "/api/auth/session",
+          `${props.base}/settings/google`,
+          ...(secret.inGroup ? [`${props.base}/owner-change`] : []),
+        ]}
+      >
+        <GoogleAdminCard base={props.base} viaGoogle={props.viaGoogle} />
+        {secret.inGroup ? <PinCard base={props.base} /> : <PasswordCard base={props.base} />}
+        {secret.inGroup && <OwnerHandCard base={props.base} />}
+        <AdminLinkCard base={props.base} onRotated={setNewPath} />
+        <ResetAll base={props.base} />
+      </Together>
     </SubPage>
   );
 }

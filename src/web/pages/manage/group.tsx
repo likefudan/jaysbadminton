@@ -4,10 +4,10 @@ import { useLocation } from "preact-iso";
 import type { Activity, Figures } from "../../../shared/figures";
 import { groupNo } from "../../../shared/groupNumber";
 import { toLocal } from "../../../shared/time";
-import { api } from "../../api";
+import { api, keptAnswer } from "../../api";
 import { ask } from "../../ask";
 import { useAction } from "../../components";
-import { useApi } from "../../hooks";
+import { type Loaded, useApi } from "../../hooks";
 import { fmtDay, t, tk } from "../../lang";
 import { ACTIVITY, GroupFigures, lastAndNext } from "../Figures";
 import { deviceZone, zoneLabel } from "../../zones";
@@ -55,6 +55,12 @@ export interface GroupDetail {
 }
 export const groupApi = (slug: string) => `/api/groups/all/${encodeURIComponent(slug)}`;
 
+/** The group's name before its page is in: as the list it was opened from has it, else its 群号. */
+const nameOf = (slug: string, result: Loaded<GroupDetail>): string =>
+  result.state === "ok"
+    ? result.data.name
+    : (keptAnswer<{ slug: string; name: string }[]>("/api/groups/all")?.find((g) => g.slug === slug)?.name ?? slug);
+
 export function OneGroup({ home, reload, slug }: At & { slug: string }) {
   const [result, again] = useApi<GroupDetail>(groupApi(slug));
   const { busy, error, run } = useAction();
@@ -66,11 +72,7 @@ export function OneGroup({ home, reload, slug }: At & { slug: string }) {
     return !!done;
   };
   return (
-    <Screen
-      title={result.state === "ok" ? result.data.name : t("所有的群")}
-      back={[`${ROOT}/groups`, t("所有的群")]}
-      tabs={tabsOf(home)}
-    >
+    <Screen title={nameOf(slug, result)} back={[`${ROOT}/groups`, t("所有的群")]} tabs={tabsOf(home)}>
       <Wait result={result}>
         {(g) => (
           <>
@@ -282,7 +284,7 @@ export function Stop({ home, reload, slug }: At & { slug: string }) {
     reload();
     route(back, true);
   }
-  const name = result.state === "ok" ? result.data.name : slug;
+  const name = nameOf(slug, result);
   return (
     <Screen title={t("停用「{name}」？", { name })} back={[back, name]} tabs={tabsOf(home)}>
       <Wait result={result}>
@@ -332,7 +334,7 @@ export function Delete({ home, reload, slug }: At & { slug: string }) {
     reload();
     route(`${ROOT}/groups`, true);
   }
-  const name = result.state === "ok" ? result.data.name : slug;
+  const name = nameOf(slug, result);
   return (
     <Screen title={t("永久删除「{name}」？", { name })} back={[back, name]} tabs={tabsOf(home)}>
       <Wait result={result}>
@@ -388,7 +390,7 @@ export function NewOwner({ home, reload, slug }: At & { slug: string }) {
     setDone(changed.owner);
     reload();
   }
-  const group = result.state === "ok" ? result.data.name : slug;
+  const group = nameOf(slug, result);
   return (
     <Screen title={t("指定新群主")} back={[back, group]} tabs={tabsOf(home)}>
       <Wait result={result}>
