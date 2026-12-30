@@ -31,7 +31,8 @@ import { RallyHome } from "./RallyHome";
 import { AllSpend, PastEvents } from "./rally/past";
 import { ScanGroup } from "./ScanGroup";
 import { Panel } from "../Panel";
-import { useSitePush } from "../Push";
+import { type PushGroup, PushKindList, useSitePush } from "../Push";
+import type { PushKind } from "../../shared/pushKinds";
 import { deviceZone } from "../zones";
 import { ZoneSelect } from "../ZoneSelect";
 
@@ -804,6 +805,59 @@ function Created(props: { slug: string; name: string; number?: number; tabs: Tab
 }
 
 /**
+ * One group on that page: its switch and, while it is on, a row that opens the kinds of push one's role
+ * gets there, a switch each (Ke Li 2026-12-29: 「应该放到这里来」). Closed until tapped: an Owner has nine.
+ */
+function PushGroupCard(props: {
+  group: PushGroup;
+  busy: boolean;
+  onSet: (on: boolean) => void;
+  onKind: (kind: PushKind, on: boolean) => void;
+}) {
+  const g = props.group;
+  const [open, setOpen] = useState(false);
+  const kinds = g.kinds ?? [];
+  const off = kinds.filter((k) => !k.on).length;
+  return (
+    <div class="rl-push-group">
+      <label class="switch-card">
+        <span>
+          <strong>{g.name}</strong>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-checked={g.on}
+          checked={g.on}
+          disabled={props.busy}
+          onChange={() => props.onSet(!g.on)}
+        />
+      </label>
+      {g.on && kinds.length > 0 && (
+        <>
+          <button type="button" class="rl-push-kinds" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <span>{t("接收哪些通知")}</span>
+            <span class="muted">{off ? t("关了 {n} 类", { n: off }) : t("全部都收")}</span>
+            <Chevron open={open} />
+          </button>
+          {open && (
+            <div class="push-kinds">
+              <PushKindList kinds={kinds} busy={props.busy} onSet={props.onKind} />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+const Chevron = (props: { open: boolean }) => (
+  <svg class={props.open ? "rl-chev open" : "rl-chev"} viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+    <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+  </svg>
+);
+
+/**
  * Rally's 我的 › 推送通知 (Ke Li 2026-12-24): one switch for the whole website on this phone or
  * computer, and under it which groups' pushes are wanted.
  */
@@ -840,7 +894,13 @@ function PushPage(props: { me: Home }) {
                 {t("这个浏览器不支持推送通知（比如微信里打开的网页）。请用 Chrome、Safari 或 Edge 打开。")}
               </p>
             )}
-            {push.state === "denied" && <p class="hint">{t("请在浏览器设置里允许通知，然后刷新页面。")}</p>}
+            {push.state === "denied" && (
+              <p class="hint">
+                {capApp()
+                  ? t("你之前关掉了 App 的通知。请在 iPhone 设置 › 通知 › Badminton Rally 里允许通知。")
+                  : t("请在浏览器设置里允许通知，然后刷新页面。")}
+              </p>
+            )}
             <p class="muted small">{t("每台手机或电脑要各自打开一次。")}</p>
             {on && (
               <button type="button" class="button secondary block" disabled={push.busy} onClick={push.test}>
@@ -859,19 +919,13 @@ function PushPage(props: { me: Home }) {
               <Head title={t("接收哪些群的")} />
               <div class="rl-switches">
                 {push.groups.map((g) => (
-                  <label class="switch-card" key={g.slug}>
-                    <span>
-                      <strong>{g.name}</strong>
-                    </span>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      aria-checked={g.on}
-                      checked={g.on}
-                      disabled={push.busy}
-                      onChange={() => push.setOne(g.slug, !g.on)}
-                    />
-                  </label>
+                  <PushGroupCard
+                    key={g.slug}
+                    group={g}
+                    busy={push.busy}
+                    onSet={(on) => push.setOne(g.slug, on)}
+                    onKind={(kind, on) => push.setKind(g.slug, kind, on)}
+                  />
                 ))}
               </div>
             </>

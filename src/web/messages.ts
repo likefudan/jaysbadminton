@@ -527,6 +527,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   发送测试通知: { tw: "傳送測試通知", en: "Send a test notification" },
   // 推送通知 › 接收哪些通知 (src/shared/pushKinds.ts)
   接收哪些通知: { tw: "接收哪些通知", en: "Which notifications" },
+  "关了 {n} 类": { tw: "關了 {n} 類", en: "{n} off" },
+  全部都收: { tw: "全部都收", en: "All on" },
   新活动: { tw: "新活動", en: "New events" },
   谁发起了新活动: { tw: "誰發起了新活動", en: "Who started a new event" },
   "开打前 10 分钟": { tw: "開打前 10 分鐘", en: "10 minutes before play" },
