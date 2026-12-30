@@ -386,6 +386,82 @@ test("今天 with nothing on for seven days: it says so and leads to 活动, whi
   await expect(page.locator(".ec")).toHaveCount(2);
 });
 
+/** Two groups with later events, one with only today's, and one not yet let in. */
+const several = () => [
+  group("Jay's Badminton", "jay", "#fde7c8", [
+    ev({ location: "Synergy" }),
+    ev({ id: 2, code: "26-1231", date: "2026-12-31", location: "Bintang Fremont", startAt: iso(2940) }),
+  ]),
+  group(
+    "SBBC 羽毛球",
+    "sbbc",
+    "#cfe3ff",
+    [ev({ id: 3, code: "27-0110", date: "2027-01-10", location: "Bay Badminton", startAt: iso(17000) })],
+    { role: "owner" },
+  ),
+  group("Coco 羽毛球", "coco", "#e5d4f5", [ev({ id: 4, code: "26-1229C", location: "Coco Gym", startAt: iso(90) })]),
+  group("还没通过的群", "wait", "#d9f0d0", [], { pending: true }),
+];
+const pick = async (page: Page, name: string) => {
+  await page.getByRole("button", { name: "选择群" }).click();
+  await page.getByRole("menuitemradio", { name }).click();
+};
+
+test("活动 is narrowed to one group by the menu over its list, with 显示今天 at the top of the page", async ({
+  page,
+}) => {
+  await serve(page, several());
+  await page.goto("/groups/events");
+  const menu = page.getByRole("button", { name: "选择群" });
+  await expect(menu).toHaveText("全部群");
+  await expect(page.locator(".ec")).toHaveCount(4);
+  await menu.click();
+  await expect(page.getByRole("menuitemradio")).toHaveText(["全部群", "Jay's Badminton", "SBBC 羽毛球", "Coco 羽毛球"]);
+  await shot(page, "filter-menu");
+  await page.getByRole("menuitemradio", { name: "SBBC 羽毛球" }).click();
+  await expect(page.locator(".ec")).toHaveCount(1);
+  await expect(page.locator(".ec")).toContainText("Bay Badminton");
+  await expect(page.getByRole("heading", { name: "这一周" })).toHaveCount(0);
+  await shot(page, "filter-one");
+  // Coming back from an event's page is to the same list; a new visit starts with every group.
+  await page.reload();
+  await expect(menu).toHaveText("SBBC 羽毛球");
+  await expect(page.locator(".ec")).toHaveCount(1);
+  await pick(page, "全部群");
+  await expect(page.locator(".ec")).toHaveCount(4);
+  await page.reload();
+  await expect(menu).toHaveText("全部群");
+});
+
+test("活动 without 显示今天: the menu is under the large cards, which it leaves as they are", async ({ page }) => {
+  await serve(page, several(), { today: false });
+  await page.goto("/groups/events");
+  const menu = page.getByRole("button", { name: "选择群" });
+  await expect(page.locator(".rs-hero")).toHaveCount(2);
+  await expect(page.locator(".ec")).toHaveCount(2);
+  const [hero, bar, first] = await Promise.all(
+    [page.locator(".rs-hero").first(), menu, page.locator(".ec").first()].map((x) => x.boundingBox()),
+  );
+  expect(bar!.y).toBeGreaterThan(hero!.y + hero!.height);
+  expect(first!.y).toBeGreaterThan(bar!.y + bar!.height);
+  await shot(page, "filter-under-cards");
+  await pick(page, "Jay's Badminton");
+  await expect(page.locator(".ec")).toHaveCount(1);
+  await expect(page.locator(".rs-hero")).toHaveCount(2);
+  await pick(page, "Coco 羽毛球");
+  await expect(page.locator(".ec")).toHaveCount(0);
+  await expect(page.getByText("这个群最近没有别的活动。")).toBeVisible();
+  await shot(page, "filter-none");
+});
+
+test("活动 of someone in one group has no menu of groups", async ({ page }) => {
+  await serve(page, several().slice(1, 2));
+  await page.goto("/groups/events");
+  await expect(page.locator(".ec")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "选择群" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "新建活动" })).toBeVisible();
+});
+
 /** A street map as the website draws them (src/worker/venueMap.ts), small: one road and the pin. */
 const MAP = "/api/groups/venue-map/m1.svg";
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" width="420" height="300"><path d="M0 60L420 90" stroke="#fff" stroke-width="4"/><circle cx="340" cy="74" r="8" fill="#e5432d"/></svg>`;

@@ -1,5 +1,6 @@
 import { AppleFirstTime } from "./SignIns";
 import { PastRow } from "./past";
+import { Picker, where } from "./boards";
 import { NewEvent } from "./Run";
 import { SIGNUP_BUTTON, useSignup } from "./signup";
 import {
@@ -265,6 +266,28 @@ export function NoGroup({ me }: { me: HomeMe }) {
 }
 
 /**
+ * The group 活动 is narrowed to, by its address; null for 全部群, which is what the page opens on (Ke Li
+ * 2026-12-30: 「默认就是全部群」). Kept until the app or the tab is closed, so that coming back from an
+ * event's page is to the same list, and tomorrow's visit is to every group's.
+ */
+const ONLY = "events-group";
+function keptOnly(): string | null {
+  try {
+    return sessionStorage.getItem(ONLY);
+  } catch {
+    return null;
+  }
+}
+function keepOnly(home: string | null) {
+  try {
+    if (home) sessionStorage.setItem(ONLY, home);
+    else sessionStorage.removeItem(ONLY);
+  } catch {
+    // nowhere to keep it: the page opens on 全部群 again
+  }
+}
+
+/**
  * 活动 in the new look: every group's events by day, a low card each (Ke Li 2026-12-26: 「不要用纯文本」).
  * It is the first page of the one bar (Ke Li 2026-12-26: 活动 / 排行榜 / 我的 / 管理), so what 群组 led with is
  * here too: what is owed and today's events as large cards to swipe. One's numbers are under 我的.
@@ -274,6 +297,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   // With 显示今天 on (Ke Li 2026-12-29) what is owed, today's large cards and 刚打完 are 今天's, and this
   // page is the plain list of everything coming, today's included, to look through and sign up from.
   const list = useAppearance().today;
+  const [only, setOnly] = useState(keptOnly);
   const today = todayIs();
   const soon = weekEnd(today);
   const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} />;
@@ -288,14 +312,33 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
           // Today's are the large cards and nowhere else; a day without any has no large card.
           const now = list ? [] : [...eventsOf(groups, true), ...coming.filter((c) => c.e.date <= today)];
           const later = list ? coming : coming.filter((c) => c.e.date > today);
-          const week = later.filter((c) => c.e.date < soon);
-          const after = later.filter((c) => c.e.date >= soon);
+          // The menu of groups is over the list and narrows the list alone: the large cards above it stay.
+          const mine = groups.filter((g) => !g.member.pending);
+          const picks = mine.length > 1 && later.length > 0;
+          const on = (picks && mine.find((g) => where(g) === only)) || null;
+          const shown = on ? later.filter((c) => c.g === on) : later;
+          const week = shown.filter((c) => c.e.date < soon);
+          const after = shown.filter((c) => c.e.date >= soon);
           if (groups.length === 0) return <NoGroup me={props.me} />;
           return (
             <>
               {!list && <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />}
               {now.length > 0 && <Heroes coming={now} today={today} />}
-              <NewEvent groups={groups} />
+              <div class="ev-bar">
+                {picks && (
+                  <Picker
+                    all
+                    groups={mine}
+                    on={on}
+                    pick={(g) => {
+                      const home = g && where(g);
+                      keepOnly(home);
+                      setOnly(home);
+                    }}
+                  />
+                )}
+                <NewEvent groups={groups} />
+              </div>
               {week.length > 0 && (
                 <>
                   <h2 class="sp-sec">{t("这一周")}</h2>
@@ -308,9 +351,11 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
                   <div class="ec-list">{after.map(card)}</div>
                 </>
               )}
-              {coming.length === 0 && (
+              {(coming.length === 0 || (on && shown.length === 0)) && (
                 <section class="card">
-                  <p class="muted">{t("最近没有活动。")}</p>
+                  <p class="muted">
+                    {on && now.some((c) => c.g === on) ? t("这个群最近没有别的活动。") : t("最近没有活动。")}
+                  </p>
                 </section>
               )}
               {/* What is over is one row further down (Ke Li 2026-12-28). */}

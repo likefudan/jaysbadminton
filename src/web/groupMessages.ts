@@ -952,6 +952,10 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   这个群还没有排行榜: { tw: "這個群還沒有排行榜", en: "This group has no leaderboard yet" },
   "最近没有活动。": { tw: "最近沒有活動。", en: "No events coming up." },
+  "这个群最近没有别的活动。": {
+    tw: "這個群最近沒有別的活動。",
+    en: "No other events coming up in this group.",
+  },
   等待审核: { tw: "等待審核", en: "Awaiting approval" },
   还没有找到你加入的群: { tw: "還沒有找到你加入的群", en: "No groups found for you yet" },
   "有的群暂时读不到，下面可能不全。": {

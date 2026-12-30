@@ -17,7 +17,7 @@ import { lately } from "./sport";
 
 /** The group whose board was looked at last, by its address. */
 const KEPT = "boards-group";
-const where = (g: HomeGroup) => new URL(g.home, location.origin).href.replace(/\/$/, "");
+export const where = (g: HomeGroup) => new URL(g.home, location.origin).href.replace(/\/$/, "");
 function kept(): string | null {
   try {
     return localStorage.getItem(KEPT);
@@ -109,7 +109,7 @@ function Boards({ groups }: { groups: HomeGroup[] }) {
 }
 
 /**
- * Whose board, or whose numbers: the group's name as a menu of one's groups, drawn as the menu of a group's
+ * Whose board, or whose events: the group's name as a menu of one's groups, drawn as the menu of a group's
  * name is (GroupSwitch.tsx). With `all` the menu starts with 全部群, which is `on` and `pick` of null.
  */
 export function Picker(props: {
