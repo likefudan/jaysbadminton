@@ -1,0 +1,216 @@
+/**
+ * 比赛 (Ke Li 2026-12-30): the rules of a competition that don't depend on how it is stored or
+ * shown. One competition has one kind (男单 … 混双), one format and one way of scoring.
+ */
+
+/** 男单, 女单, 男双, 女双, 混双. Nobody's gender is stored: the kind only says who may enter. */
+export const KINDS = ["MS", "WS", "MD", "WD", "XD"] as const;
+export type Kind = (typeof KINDS)[number];
+
+export function playersPerSide(kind: Kind): 1 | 2 {
+  return kind === "MS" || kind === "WS" ? 1 : 2;
+}
+
+/** 循环赛, 小组赛 + 淘汰赛, 淘汰赛 + 安慰赛. */
+export const FORMATS = ["rr", "groups", "ko"] as const;
+export type Format = (typeof FORMATS)[number];
+
+/** Up to five sides play everyone; from six on, groups and then a knockout. */
+export function recommendedFormat(sides: number): Format {
+  return sides <= 5 ? "rr" : "groups";
+}
+
+/** The fewest sides a format makes sense with. */
+export function minSides(format: Format): number {
+  return format === "rr" ? 3 : format === "groups" ? 6 : 4;
+}
+
+/** Games in a match × points in a game. 3x15 is the BWF's scoring from 2027-01-04. */
+export const SCORINGS = ["1x21", "1x15", "3x21", "3x15"] as const;
+export type Scoring = (typeof SCORINGS)[number];
+
+export type Game = readonly [number, number];
+
+function parts(scoring: Scoring): { games: 1 | 3; target: 15 | 21; cap: number } {
+  const target = scoring.endsWith("21") ? 21 : 15;
+  // To 21: two clear from 20-all, 30 ends it. To 15: two clear from 14-all, 21 ends it.
+  return { games: scoring.startsWith("3") ? 3 : 1, target, cap: target === 21 ? 30 : 21 };
+}
+
+/** Whether one finished game can end at this score. */
+export function validGame([a, b]: Game, scoring: Scoring): boolean {
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || a === b) return false;
+  const { target, cap } = parts(scoring);
+  const won = Math.max(a, b);
+  const lost = Math.min(a, b);
+  if (won === target) return lost <= target - 2;
+  if (won > target && won < cap) return won - lost === 2;
+  return won === cap && lost >= cap - 2;
+}
+
+/**
+ * Which side won a finished match, 0 or 1, or null when the games can't be a whole match: a game
+ * with an impossible score, too few games, or one played after the match was already won.
+ */
+export function matchWinner(games: readonly Game[], scoring: Scoring): 0 | 1 | null {
+  const need = parts(scoring).games === 3 ? 2 : 1;
+  let first = 0;
+  let second = 0;
+  for (const game of games) {
+    if (first === need || second === need) return null;
+    if (!validGame(game, scoring)) return null;
+    if (game[0] > game[1]) first++;
+    else second++;
+  }
+  return first === need ? 0 : second === need ? 1 : null;
+}
+
+/** A random order; `random` is passed in so that a draw can be tested. */
+export function shuffled<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j] as T, out[i] as T];
+  }
+  return out;
+}
+
+/**
+ * Everyone plays everyone once, by rounds (the circle method), so that nobody plays twice in a
+ * round. Sides are numbered from 0; with an odd number one side sits each round out.
+ */
+export function roundRobin(sides: number): [number, number][][] {
+  if (sides < 2) return [];
+  const ring = Array.from({ length: sides + (sides % 2) }, (_, i) => (i < sides ? i : -1));
+  const rounds: [number, number][][] = [];
+  for (let r = 0; r < ring.length - 1; r++) {
+    const round: [number, number][] = [];
+    for (let i = 0; i < ring.length / 2; i++) {
+      const a = ring[i] as number;
+      const b = ring[ring.length - 1 - i] as number;
+      if (a >= 0 && b >= 0) round.push(a < b ? [a, b] : [b, a]);
+    }
+    rounds.push(round);
+    ring.splice(1, 0, ring.pop() as number);
+  }
+  return rounds;
+}
+
+/** How many groups: two up to 12 sides, four from 13 on. */
+export function groupCount(sides: number): number {
+  return sides <= 12 ? 2 : 4;
+}
+
+/** Deals sides, in the order given, into groups as evenly as it goes. */
+export function dealGroups<T>(sides: readonly T[], groups = groupCount(sides.length)): T[][] {
+  const out: T[][] = Array.from({ length: groups }, () => []);
+  for (const [i, side] of sides.entries()) (out[i % groups] as T[]).push(side);
+  return out;
+}
+
+export interface Result {
+  /** The two sides, by their number in the group. */
+  sides: readonly [number, number];
+  games: readonly Game[];
+  winner: 0 | 1;
+}
+
+export interface Standing {
+  side: number;
+  played: number;
+  won: number;
+  lost: number;
+  /** Points scored less points lost, over every game. */
+  net: number;
+}
+
+/**
+ * A group's table: by matches won; two level sides by the match between them; then by 净胜分; and
+ * what is still level stays in the order of the draw (the lot).
+ */
+export function standings(sides: number, results: readonly Result[]): Standing[] {
+  const table: Standing[] = Array.from({ length: sides }, (_, side) => ({ side, played: 0, won: 0, lost: 0, net: 0 }));
+  for (const result of results) {
+    for (const k of [0, 1] as const) {
+      const row = table[result.sides[k]];
+      if (!row) continue;
+      row.played++;
+      if (result.winner === k) row.won++;
+      else row.lost++;
+      for (const game of result.games) row.net += game[k] - game[1 - k]!;
+    }
+  }
+  const level = new Map<number, number>();
+  for (const row of table) level.set(row.won, (level.get(row.won) ?? 0) + 1);
+  const beat = (a: number, b: number) => results.some((r) => r.sides[r.winner] === a && r.sides[1 - r.winner] === b);
+  return table.sort((a, b) => {
+    if (a.won !== b.won) return b.won - a.won;
+    if (level.get(a.won) === 2) {
+      if (beat(a.side, b.side)) return -1;
+      if (beat(b.side, a.side)) return 1;
+    }
+    return b.net - a.net || a.side - b.side;
+  });
+}
+
+/** One place in a knockout's first round: a side's number, or null for a bye. */
+export type Slot = number | null;
+
+/**
+ * The first round of a knockout for sides 0…n-1 in the order of the draw. The draw has the next
+ * power of two places; the byes are spread over different matches, from both ends inward, so that
+ * no match is two byes and the sides with a bye don't all meet in the same half.
+ */
+export function knockoutFirstRound(sides: number): [Slot, Slot][] {
+  if (sides < 2) return [];
+  let size = 2;
+  while (size < sides) size *= 2;
+  const matches = size / 2;
+  const byes = size - sides;
+  const withBye = new Set<number>();
+  for (let i = 0; i < byes; i++) withBye.add(i % 2 === 0 ? i / 2 : matches - 1 - (i - 1) / 2);
+  let next = 0;
+  return Array.from({ length: matches }, (_, m): [Slot, Slot] => (withBye.has(m) ? [next++, null] : [next++, next++]));
+}
+
+/** How many rounds a knockout with this many first-round matches has. */
+export function knockoutRounds(firstRoundMatches: number): number {
+  return firstRoundMatches < 1 ? 0 : Math.log2(firstRoundMatches) + 1;
+}
+
+/**
+ * 小组赛 + 淘汰赛: who meets in the knockout's first round, as [group, place] pairs with place 0
+ * for a group's winner. Two groups: A1–B2, B1–A2. Four: A1–B2, C1–D2, B1–A2, D1–C2, so that two
+ * sides of one group can meet again only in the final.
+ */
+export function groupKnockout(groups: 2 | 4): [[number, number], [number, number]][] {
+  return groups === 2
+    ? [
+        [
+          [0, 0],
+          [1, 1],
+        ],
+        [
+          [1, 0],
+          [0, 1],
+        ],
+      ]
+    : [
+        [
+          [0, 0],
+          [1, 1],
+        ],
+        [
+          [2, 0],
+          [3, 1],
+        ],
+        [
+          [1, 0],
+          [0, 1],
+        ],
+        [
+          [3, 0],
+          [2, 1],
+        ],
+      ];
+}
