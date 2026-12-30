@@ -322,7 +322,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
 
 export const TERMS: Record<Lang, LegalDoc> = {
   "zh-CN": {
-    updated: "最后更新：2026 年 12 月 25 日",
+    updated: "最后更新：2026 年 12 月 30 日",
     sections: [
       {
         h: "服务是什么",
@@ -400,7 +400,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
     ],
   },
   "zh-TW": {
-    updated: "最後更新：2026 年 12 月 25 日",
+    updated: "最後更新：2026 年 12 月 30 日",
     sections: [
       {
         h: "服務是什麼",
@@ -478,7 +478,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
     ],
   },
   en: {
-    updated: "Last updated: December 25, 2026",
+    updated: "Last updated: December 30, 2026",
     sections: [
       {
         h: "What the service is",
@@ -566,7 +566,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
  */
 export const OWNER_TERMS: Record<Lang, LegalDoc> = {
   "zh-CN": {
-    updated: "最后更新：2026 年 12 月 25 日",
+    updated: "最后更新：2026 年 12 月 30 日",
     sections: [
       {
         h: "一、这份条款管什么",
@@ -728,7 +728,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
     ],
   },
   "zh-TW": {
-    updated: "最後更新：2026 年 12 月 25 日",
+    updated: "最後更新：2026 年 12 月 30 日",
     sections: [
       {
         h: "一、這份條款管什麼",
@@ -890,7 +890,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
     ],
   },
   en: {
-    updated: "Last updated: December 25, 2026",
+    updated: "Last updated: December 30, 2026",
     sections: [
       {
         h: "1. What these terms cover",
