@@ -43,6 +43,9 @@
   padding: 0;
   list-style: none;
 }
+.like-grid li {
+  display: flex;
+}
 .like-person {
   display: flex;
   flex-direction: column;

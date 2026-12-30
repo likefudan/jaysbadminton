@@ -530,3 +530,36 @@ for (const signed of [true, false])
     await button.click();
     await expect(page.locator(".ev-edit")).toBeVisible();
   });
+
+test("in English, a card just played keeps its button inside and the group's name whole", async ({ page }) => {
+  await page.route("**/g/jay/api/m/session/events/1", (r) =>
+    r.fulfill({
+      json: {
+        event: mine({
+          status: "finalized",
+          justPlayed: true,
+          likes: { open: true, max: 3, given: 0, received: 2, until: iso(600), titles: [] },
+        }),
+      },
+    }),
+  );
+  await page.addInitScript(() => localStorage.setItem("lang", "en"));
+  const played = [
+    group("Jay's", "jay", "#fde7c8", [
+      ev({ signedUp: true, status: "closed", played: true, startTime: "14:00", endTime: "17:00", startAt: iso(-240) }),
+    ]),
+  ];
+  // On 今天, with what there is to do right under it, and on 活动, where the button says it.
+  for (const today of [true, false]) {
+    await serve(page, played, { today });
+    if (!today) await page.addInitScript(() => localStorage.removeItem("my-today"));
+    await page.goto("/groups");
+    const card = page.locator(".rs-hero").first();
+    const go = card.locator(".sp-go");
+    await expect(go).toContainText(today ? "View" : "Likes · Calories");
+    if (today) await expect(card.locator(".sp-faces i")).toHaveCount(3);
+    const [c, b] = [(await card.boundingBox())!, (await go.boundingBox())!];
+    expect(b.x + b.width).toBeLessThan(c.x + c.width - 10);
+    expect(await card.locator(".g-tag").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+});

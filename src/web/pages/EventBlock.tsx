@@ -46,7 +46,7 @@ function Streets({ map, link }: { map?: string; link: boolean }) {
   const src = new URL(map, location.origin).href;
   return (
     <>
-      <img class="sp-map" src={src} alt="" width="483" height="345" onError={() => setFailed(true)} />
+      <img class="sp-map" src={src} alt="" width="525" height="375" onError={() => setFailed(true)} />
       {/* A tap around the pin is the way there: where the block is a link its onClick sees to it; else the
           address, a link itself, reaches up to here (events.css). */}
       {link && <span class="sp-map-go" data-map="" />}

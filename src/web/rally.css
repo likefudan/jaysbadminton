@@ -1315,6 +1315,15 @@ div.rs-row {
 .invite-manage {
   margin-top: 12px;
 }
+/* Rows of one card here, not the boxes of their own that a group's own page draws (sport/boards-me.css). */
+.invite-manage .rs-row {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.invite-manage .rs-row small {
+  white-space: normal;
+}
 .invite-manage .rs-row.danger strong {
   color: var(--danger, #c0392b);
 }
