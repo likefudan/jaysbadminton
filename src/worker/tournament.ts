@@ -3,6 +3,9 @@ import {
   bracketSides,
   consolationFirst,
   dealGroups,
+  ENDED,
+  ENDED_ZH,
+  type Ended,
   FORMATS,
   type Format,
   type Game,
@@ -20,6 +23,7 @@ import {
   type Scoring,
   shuffled,
   standings,
+  validPartial,
 } from "../shared/tournament";
 import { dollars, parseDollars } from "../shared/settle";
 import type { TMatch, TSide, Tournament } from "../shared/types";
@@ -124,6 +128,7 @@ interface MatchRow {
   b: number | null;
   games: string | null;
   winner: 0 | 1 | null;
+  ended: Ended | null;
   by_member: string | null;
   by_side: 0 | 1 | null;
   confirmed_at: string | null;
@@ -137,7 +142,7 @@ async function drawn(env: Env, eventId: number): Promise<{ sides: SideRow[]; mat
        WHERE s.event_id = ? ORDER BY s.pos`,
     ).bind(eventId),
     env.DB.prepare(
-      `SELECT id, stage, round, pos, a, b, games, winner, by_member, by_side, confirmed_at FROM t_matches
+      `SELECT id, stage, round, pos, a, b, games, winner, ended, by_member, by_side, confirmed_at FROM t_matches
        WHERE event_id = ? ORDER BY stage, round, pos`,
     ).bind(eventId),
   ]);
@@ -169,7 +174,8 @@ function standing(format: Format, sides: SideRow[], matches: MatchRow[]) {
           ? [
               {
                 sides: [own.indexOf(x.a!), own.indexOf(x.b!)] as const,
-                games: JSON.parse(x.games) as Game[],
+                // Not played to the end: a win, but no points.
+                games: x.ended ? [] : (JSON.parse(x.games) as Game[]),
                 winner: x.winner,
               },
             ]
@@ -183,7 +189,8 @@ function standing(format: Format, sides: SideRow[], matches: MatchRow[]) {
       matches.find((x) => x.stage === stage && x.round === round && x.pos === pos) ?? null;
     const played = (round: number, pos: number) => {
       const row = rowAt(round, pos);
-      return row && { sides: [row.a, row.b] as const, winner: row.confirmed_at ? row.winner : null };
+      const winner = row?.confirmed_at ? row.winner : null;
+      return row && { sides: [row.a, row.b] as const, winner, absent: row.ended === "wo" };
     };
     const lay = (rounds: (readonly [number | null, number | null])[][]): Cell[][] =>
       rounds.map((round, r) => round.map(([a, b], pos) => ({ row: rowAt(r, pos), a, b })));
@@ -304,6 +311,7 @@ export async function tournamentOf(
       b,
       games: x?.games ? JSON.parse(x.games) : null,
       winner: x?.winner ?? null,
+      ended: x?.ended ?? null,
       state,
       canRecord: known && (manages || (state !== "done" && (mineA || mineB))),
       canConfirm: known && state === "pending" && (manages || toMe),
@@ -597,19 +605,24 @@ export async function recordScore(
   m: MemberRow,
   e: EventRow,
   matchId: number,
-  raw: unknown,
+  raw: { games?: unknown; ended?: unknown; winner?: unknown },
   manages: boolean,
 ): Promise<boolean> {
   const scoring = isScoring(e.scoring) ? e.scoring : DEFAULT_SCORING;
   const { sides, matches, x, a, b, onA, onB } = await matchFor(env, e, m, matchId);
   if (!manages && !onA && !onB) throw badRequest("只有这场比赛的人可以记比分");
   if (!manages && x.confirmed_at) throw badRequest("比分已经确认，要改请找组织者");
-  const games = readGames(raw);
-  const winner = matchWinner(games, scoring);
+  const ended = ENDED.find((x) => x === raw.ended) ?? null;
+  // Nobody of theirs is there to confirm it.
+  if (ended === "wo" && !manages) throw badRequest("对面没来，请组织者来记");
+  const games = ended === "wo" ? [] : readGames(raw.games);
+  const winner = ended ? ([0, 1] as const).find((w) => w === raw.winner) : matchWinner(games, scoring);
+  if (winner === undefined) throw badRequest(ended === "wo" ? "请选哪一队没来" : "请选哪一队退赛");
+  if (ended === "ret" && !validPartial(games, scoring)) throw badRequest("退赛时的比分不对，不记得可以留空");
   if (winner === null) throw badRequest("比分不对，请按这场的计分规则核对");
   // A corrected result may not send others into a knockout match that already has a score.
   if (x.confirmed_at) {
-    const next = matches.map((y) => (y.id === x.id ? { ...y, games: JSON.stringify(games), winner } : y));
+    const next = matches.map((y) => (y.id === x.id ? { ...y, games: JSON.stringify(games), winner, ended } : y));
     // What the draw fixed stays; every other knockout match gets its sides from the results again.
     const fixed = (y: MatchRow) => y.stage === "g" || (e.format === "ko" && y.stage === "ko" && y.round === 0);
     const bare = next.map((y) => (fixed(y) ? y : { ...y, a: null, b: null }));
@@ -622,17 +635,28 @@ export async function recordScore(
   const bySide = onA ? 0 : 1;
   const at = now();
   const res = await env.DB.prepare(
-    `UPDATE t_matches SET a = ?, b = ?, games = ?, winner = ?, by_member = ?, by_side = ?, confirmed_at = ?, updated_at = ?
+    `UPDATE t_matches SET a = ?, b = ?, games = ?, winner = ?, ended = ?, by_member = ?, by_side = ?, confirmed_at = ?, updated_at = ?
      WHERE id = ?${manages ? "" : " AND confirmed_at IS NULL"}`,
   )
-    .bind(a.id, b.id, JSON.stringify(games), winner, m.id, settled ? null : bySide, settled ? at : null, at, x.id)
+    .bind(
+      a.id,
+      b.id,
+      JSON.stringify(games),
+      winner,
+      ended,
+      m.id,
+      settled ? null : bySide,
+      settled ? at : null,
+      at,
+      x.id,
+    )
     .run();
   if (!res.meta.changes) throw badRequest("比分刚刚有了变化，请刷新后再看");
   if (settled) return false;
   const other = membersOf(bySide === 0 ? b : a).filter((id) => id !== m.id);
   return pushScore(env, e, other, {
     title: `${m.username} 记了比分，请确认`,
-    body: `${namesOf(a).join(" / ")} 对 ${namesOf(b).join(" / ")}  ${games.map(([p, q]) => `${p}:${q}`).join("  ")}`,
+    body: `${namesOf(a).join(" / ")} 对 ${namesOf(b).join(" / ")}  ${[...games.map(([p, q]) => `${p}:${q}`), ended ? `${namesOf(winner === 0 ? b : a).join(" / ")} ${ENDED_ZH[ended]}` : ""].filter(Boolean).join("  ")}`,
     tag: `t-match-${x.id}`,
   });
 }
@@ -646,16 +670,16 @@ export async function confirmScore(
   m: MemberRow,
   e: EventRow,
   matchId: number,
-  seen: unknown,
+  seen: { games?: unknown; ended?: unknown; winner?: unknown },
   manages: boolean,
 ) {
   const { x, onA, onB } = await matchFor(env, e, m, matchId);
   if (x.games === null || x.confirmed_at) throw badRequest("这场比分不用确认了");
   if (!manages && !(x.by_side === 0 ? onB : onA)) throw badRequest("要由对面的人确认");
   const res = await env.DB.prepare(
-    "UPDATE t_matches SET confirmed_at = ? WHERE id = ? AND confirmed_at IS NULL AND games = ? AND by_side IS ?",
+    "UPDATE t_matches SET confirmed_at = ? WHERE id = ? AND confirmed_at IS NULL AND games = ? AND by_side IS ? AND ended IS ? AND (ended IS NULL OR winner = ?)",
   )
-    .bind(now(), x.id, JSON.stringify(seen), x.by_side)
+    .bind(now(), x.id, JSON.stringify(seen.games ?? null), x.by_side, seen.ended ?? null, seen.winner ?? null)
     .run();
   if (!res.meta.changes) throw badRequest("比分刚刚有了变化，请刷新后再看");
 }

@@ -746,3 +746,92 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
     border-radius: 0;
   }
 }
+
+/* 冠军 on the first line with the poster's button, 亚军, 季军 and 安慰赛冠军 below across the box. */
+.tn-champ {
+  flex-wrap: wrap;
+}
+.tn-champ dl {
+  flex: 1 0 100%;
+  margin: 0;
+  padding-top: 9px;
+  border-top: 1px solid rgba(128, 128, 128, 0.32);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.tn-champ dl > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+}
+.tn-champ dt {
+  min-width: 5.2em;
+  opacity: 0.75;
+}
+.tn-champ dd {
+  grid-column: 2;
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+/* Who goes on from a group, and the line under the last of them. */
+.tn-table th small {
+  margin-left: 8px;
+  font-weight: 500;
+}
+.tn-table td small {
+  display: block;
+  margin-left: 28px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tn-table .cut td {
+  border-top: 2px dashed var(--muted);
+}
+.tn-lines > small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tn-line em,
+.bk-line em {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.tn-ended {
+  margin: 12px 0;
+}
+.tn-ended p {
+  margin: 10px 0 6px;
+}
+/* A finished round of a bracket, put away. */
+.bk-scroll {
+  display: flex;
+}
+.bk-scroll > .bk {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.bk-strip {
+  flex: none;
+  width: 44px;
+  margin-right: 8px;
+  padding: 6px 3px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.14);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.bk-strip span {
+  display: block;
+  font-size: 18px;
+}

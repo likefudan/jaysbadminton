@@ -1,4 +1,5 @@
-import { BYE } from "../shared/tournament";
+import { useState } from "preact/hooks";
+import { BYE, ENDED_ZH } from "../shared/tournament";
 import type { TMatch, TSide } from "../shared/types";
 import { t } from "./i18n";
 
@@ -17,24 +18,50 @@ export function roundName(left: number): string {
 /**
  * 晋级图 (Ke Li 2026-12-30, 浅色版): the rounds side by side, each match between the two it follows from,
  * joined by lines that turn dark once the match before is decided. Two rounds fill the width; more
- * scroll sideways. Without `open` it is only looked at. Every round's column is as high as the first, which alone puts the matches in place.
+ * scroll sideways. Rounds played to the end shrink to a narrow strip while later ones are on (`folds`),
+ * and a tap opens them. Without `open` it is only looked at. Every round's column is as high as the first, which alone puts the matches in place.
  */
-export function Bracket(props: { rounds: TMatch[][]; sides: Map<number, TSide>; open?: (m: TMatch) => void }) {
+export function Bracket(props: {
+  rounds: TMatch[][];
+  sides: Map<number, TSide>;
+  open?: (m: TMatch) => void;
+  folds?: boolean;
+}) {
+  const [unfolded, setUnfolded] = useState(false);
+  const { rounds } = props;
+  const current = rounds.findIndex((round) => round.some((m) => m.state !== "done" && !isBye(m)));
+  const folded = props.folds && !unfolded && current > 0 ? current : 0;
   return (
     <div class="bk-scroll">
+      {rounds.slice(0, folded).map((_, r) => (
+        <button
+          type="button"
+          class="bk-strip"
+          key={r}
+          aria-expanded={false}
+          aria-label={t("{round}已打完", { round: roundName(rounds.length - r) })}
+          onClick={() => setUnfolded(true)}
+        >
+          {roundName(rounds.length - r)}
+          <span aria-hidden="true">›</span>
+        </button>
+      ))}
       <div class="bk">
-        {props.rounds.map((round, r) => (
-          <div class="bk-col" key={r}>
-            <h5>{roundName(props.rounds.length - r)}</h5>
-            <div class="bk-round">
-              {round.map((m, i) => (
-                <div class={m.state === "done" || isBye(m) ? "bk-cell done" : "bk-cell"} key={i}>
-                  <Box m={m} sides={props.sides} final={r === props.rounds.length - 1} onOpen={props.open} />
-                </div>
-              ))}
+        {rounds
+          .slice(folded)
+          .map((round, i) => [round, folded + i] as const)
+          .map(([round, r]) => (
+            <div class="bk-col" key={r}>
+              <h5>{roundName(rounds.length - r)}</h5>
+              <div class="bk-round">
+                {round.map((m, i) => (
+                  <div class={m.state === "done" || isBye(m) ? "bk-cell done" : "bk-cell"} key={i}>
+                    <Box m={m} sides={props.sides} final={r === rounds.length - 1} onOpen={props.open} />
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
       </div>
     </div>
   );
@@ -47,7 +74,7 @@ function Box(props: { m: TMatch; sides: Map<number, TSide>; final: boolean; onOp
     const s = id === null ? undefined : props.sides.get(id);
     const cls = !s ? "tbd" : m.state !== "done" ? "" : m.winner === side ? "won" : "lost";
     // One game: its points. Best of three: games won, the points being a tap away.
-    const score = !m.games
+    const score = !m.games?.length
       ? null
       : m.games.length === 1
         ? m.games[0]![side]
@@ -55,6 +82,7 @@ function Box(props: { m: TMatch; sides: Map<number, TSide>; final: boolean; onOp
     return (
       <span class={`bk-line ${cls}${s?.mine ? " mine" : ""}`}>
         <span>{s ? s.names.join(" / ") : id === BYE ? t("轮空") : t("待定")}</span>
+        {cls === "lost" && m.ended && <em>{t(ENDED_ZH[m.ended])}</em>}
         {score !== null && <b>{score}</b>}
       </span>
     );

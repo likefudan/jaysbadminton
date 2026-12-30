@@ -65,6 +65,37 @@ export function matchWinner(games: readonly Game[], scoring: Scoring): 0 | 1 | n
   return first === need ? 0 : second === need ? 1 : null;
 }
 
+/** How a match ended early: 没来 (wo), the losing side didn't come; 中途退赛 (ret), it stopped on the way. */
+export const ENDED = ["wo", "ret"] as const;
+export type Ended = (typeof ENDED)[number];
+export const ENDED_ZH: Record<Ended, string> = { wo: "没来", ret: "退赛" };
+
+/** Whether a match could stand like this when a side retired: whole games, the last one maybe cut short. */
+export function validPartial(games: readonly Game[], scoring: Scoring): boolean {
+  const { games: most, cap } = parts(scoring);
+  if (games.length > most || matchWinner(games, scoring) !== null) return false;
+  return games.every((g, i) =>
+    i < games.length - 1 ? validGame(g, scoring) : g.every((n) => Number.isInteger(n) && n >= 0 && n <= cap),
+  );
+}
+
+/**
+ * 现在 / 接下来: of the matches still to play, in order, those that can go on court together, nobody in
+ * two of them; and after those the same again, a few.
+ */
+export function upNext<T extends { a: number | null; b: number | null }>(open: readonly T[]): { now: T[]; next: T[] } {
+  const take = (from: readonly T[]) => {
+    const busy = new Set<number | null>();
+    return from.filter((m) => {
+      if (busy.has(m.a) || busy.has(m.b)) return false;
+      busy.add(m.a).add(m.b);
+      return true;
+    });
+  };
+  const now = take(open);
+  return { now, next: take(open.filter((m) => !now.includes(m))).slice(0, 4) };
+}
+
 /** A random order; `random` is passed in so that a draw can be tested. */
 export function shuffled<T>(items: readonly T[], random: () => number = Math.random): T[] {
   const out = [...items];
@@ -120,7 +151,7 @@ export interface Standing {
   played: number;
   won: number;
   lost: number;
-  /** Points scored less points lost, over every game. */
+  /** Points scored less points lost, over every game of the matches played to the end. */
   net: number;
 }
 
@@ -252,8 +283,14 @@ export function formatsFor(sides: number): Format[] {
 /** In a place of a knockout: 轮空, nobody comes here, and whoever they would have met goes on. */
 export const BYE = -1;
 
-/** What is on record for a knockout match: the sides it was played by, and the winner once the score counts. */
-type Played = (round: number, pos: number) => { sides: readonly [Slot, Slot]; winner: 0 | 1 | null } | null;
+/**
+ * What is on record for a knockout match: the sides it was played by, the winner once the score counts,
+ * and `absent` when the losing side didn't come.
+ */
+type Played = (
+  round: number,
+  pos: number,
+) => { sides: readonly [Slot, Slot]; winner: 0 | 1 | null; absent?: boolean } | null;
 
 /** Who goes on from a match, or null while that isn't known. */
 function through([a, b]: readonly [Slot, Slot], winner: 0 | 1 | null): Slot {
@@ -262,9 +299,10 @@ function through([a, b]: readonly [Slot, Slot], winner: 0 | 1 | null): Slot {
   return winner === null ? null : winner === 0 ? a : b;
 }
 
-/** Who is out after a match: {@link BYE} when it isn't played, null while that isn't known. */
-function out([a, b]: readonly [Slot, Slot], winner: 0 | 1 | null): Slot {
-  if (a === BYE || b === BYE) return BYE;
+/** Who is out after a match and plays on in 安慰赛: {@link BYE} when it isn't played or they didn't come, null while that isn't known. */
+function out([a, b]: readonly [Slot, Slot], played: ReturnType<Played>): Slot {
+  const winner = played?.winner ?? null;
+  if (a === BYE || b === BYE || (winner !== null && played?.absent)) return BYE;
   return winner === null ? null : winner === 0 ? b : a;
 }
 
@@ -295,16 +333,15 @@ export function bracketSides(first: readonly (readonly [Slot, Slot])[], played: 
  * bye plays its first match a round later: losing that one brings it here too, in its own place.
  */
 export function consolationFirst(main: readonly (readonly [Slot, Slot])[][], played: Played): [Slot, Slot][] {
-  const winner = (r: number, pos: number) => played(r, pos)?.winner ?? null;
   return Array.from({ length: (main[0]?.length ?? 0) / 2 }, (_, j): [Slot, Slot] => {
     const pair = [main[0]![2 * j]!, main[0]![2 * j + 1]!] as const;
     const next = main[1]![j]!;
     const bye = pair.map((m) => m.includes(BYE));
-    const later = out(next, winner(1, j));
+    const later = out(next, played(1, j));
     // Both with a bye: they meet each other next, and one of them comes.
     if (bye[0] && bye[1]) return [later, BYE];
     const place = (k: 0 | 1): Slot => {
-      if (!bye[k]) return out(pair[k], winner(0, 2 * j + k));
+      if (!bye[k]) return out(pair[k], played(0, 2 * j + k));
       return later === null || pair[k].includes(later) ? later : BYE;
     };
     return [place(0), place(1)];

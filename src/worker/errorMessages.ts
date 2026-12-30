@@ -857,6 +857,10 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "已經結算，不能再改報名費",
     en: "Already finalized, so the entry fee can't change.",
   },
+  "对面没来，请组织者来记": {
+    tw: "對面沒來，請組織者來記",
+    en: "If the other side didn't come, ask the organizer to record it",
+  },
   报名截止后才能抽签: { tw: "報名截止後才能抽籤", en: "The draw opens once sign-up has closed." },
   "已经有比分了，不能重新抽签": {
     tw: "已經有比分了，不能重新抽籤",

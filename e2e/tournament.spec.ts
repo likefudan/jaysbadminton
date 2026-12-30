@@ -287,6 +287,11 @@ test("groups, then the bracket: who meets, and a match's score from its box", as
   await open(page, () => event(groups()));
   await expect(page.locator(".tn-head > b")).toHaveText("半决赛");
   await expect(page.locator(".tn-table")).toHaveCount(2);
+  await expect(page.locator(".tn-table").first()).toContainText("前 2 名出线");
+  await expect(page.locator(".tn-table tbody tr").nth(1)).toContainText("半决赛，对 B 组第 1");
+  await expect(page.locator(".tn-now h4")).toHaveText(["现在"]);
+  await expect(page.locator(".tn-now")).toContainText("半决赛");
+  await expect(page.locator(".tn-fold")).not.toHaveAttribute("open");
   await expect(page.locator(".bk-col h5")).toHaveText(["半决赛", "决赛"]);
   const boxes = page.locator(".bk-box");
   await expect(boxes.nth(0).locator(".won")).toContainText("Jay / Amy");
@@ -312,6 +317,7 @@ test("a long bracket scrolls by itself, not the page", async ({ page }) => {
     return event(g);
   });
   await expect(page.locator(".bk-col h5")).toHaveText(["1/4 决赛", "半决赛", "决赛"]);
+  await expect(page.locator(".bk-strip")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(await page.locator(".bk-scroll").evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   await shot(page, "9-long");
@@ -350,7 +356,8 @@ test("淘汰赛 with 安慰赛: both draws, the full view fits the screen, and t
   await open(page, () => event(knockout(false)));
   await expect(page.locator(".tn-head > b")).toHaveText("比赛结束");
   await expect(page.locator(".tn-steps li")).toHaveText(["抽签", "1/4 决赛", "半决赛", "决赛"]);
-  await expect(page.locator(".tn-champ")).toContainText("安慰赛冠军 Nick / Ivy");
+  await expect(page.locator(".tn-champ")).toContainText("安慰赛冠军Nick / Ivy");
+  await expect(page.locator(".tn-champ dl > div").nth(1)).toHaveText("季军Leo / MiaBen / Olivia");
   await expect(page.locator(".tn-ko")).toHaveCount(2);
   await expect(page.locator(".tn-table")).toHaveCount(0);
   await shot(page, "14-knockout");
@@ -402,6 +409,38 @@ test("the champion stands while 安慰赛 is still on, and a bye reads 轮空", 
   });
   await expect(page.locator(".tn-head > b")).toHaveText("安慰赛进行中");
   await expect(page.locator(".bk-box").first()).toContainText("轮空");
+});
+
+test("rounds played to the end fold away; 没来 is a choice in the score panel", async ({ page }) => {
+  const posts = await open(page, () => {
+    const t = knockout(true);
+    t.podium = null as any;
+    t.manages = true;
+    t.knockout[0]![1] = { ...t.knockout[0]![1]!, games: [], ended: "wo" } as any;
+    t.knockout[1]![1] = match(6, 2, 7, null, "open", { canRecord: true });
+    t.knockout[2]![0] = { ...match(7, 1, 0, null, "open"), b: null } as any;
+    t.consolation[1]![0] = match(10, 3, 6, null, "open", { canRecord: true });
+    return event(t);
+  });
+  await expect(page.locator(".tn-now").first().locator(".tn-match")).toHaveCount(2);
+  const strip = page.locator(".bk-strip");
+  await expect(strip).toHaveText(["1/4 决赛›", "半决赛›"]);
+  await expect(page.locator(".bk-col h5")).toHaveText(["半决赛", "决赛", "决赛"]);
+  await shot(page, "19-folded");
+  await strip.first().click();
+  await expect(page.locator(".bk-col h5").first()).toHaveText("1/4 决赛");
+  await expect(page.locator(".bk-box").nth(1)).toContainText("没来");
+
+  await page.locator(".tn-now .tn-match").first().click();
+  await page.getByRole("button", { name: "没来", exact: true }).click();
+  await expect(page.locator(".tn-score-row input")).toHaveCount(0);
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.locator(".tn-score ~ .error")).toHaveText("请选哪一队没来");
+  await page.locator(".tn-ended .chip").nth(1).click();
+  await page.waitForTimeout(400);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/20-noshow.png` });
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect.poll(() => posts).toEqual([["matches/6/score", { games: [], ended: "wo", winner: 0 }]]);
 });
 
 test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) => {

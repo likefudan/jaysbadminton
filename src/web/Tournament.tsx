@@ -1,11 +1,14 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import {
+  ENDED_ZH,
+  type Ended,
   FORMAT_HOW,
   FORMAT_ZH,
   type Format,
   formatsFor,
   gamesOf,
+  groupKnockout,
   KIND_RULE,
   KIND_ZH,
   matchCount,
@@ -13,9 +16,11 @@ import {
   mayBeFewer,
   playersPerSide,
   SCORING_ZH,
+  upNext,
+  validPartial,
 } from "../shared/tournament";
 import { BracketWide } from "./BracketWide";
-import { consolationChampion, PosterPanel } from "./ChampionPoster";
+import { places, PosterPanel } from "./ChampionPoster";
 import { Bracket, isBye, roundName } from "./Bracket";
 import type { Standing } from "../shared/tournament";
 import type { GuestChoice, MyEvent, TMatch, Tournament, TSide } from "../shared/types";
@@ -46,11 +51,26 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
   const group = tn.rounds.flat();
   const all = [...group, ...tn.knockout.flat(), ...tn.consolation.flat()].filter((m) => !isBye(m));
   const groupsOver = group.every((m) => m.state === "done");
+  const inGroups = tn.knockout.length > 0 && group.length > 0;
+  // Which draw a match is of, where a list has matches of several.
+  const stageOf = (m: TMatch): string => {
+    const g = tn.rounds.findIndex((r) => r.includes(m));
+    if (g >= 0) {
+      const round = t("第 {n} 轮", { n: g + 1 });
+      const own = tn.tables.findIndex((table) => table.some((r) => r.side === m.a));
+      return inGroups ? `${t("{x} 组", { x: "ABCD"[own] ?? "" })} · ${round}` : round;
+    }
+    const k = tn.knockout.findIndex((r) => r.includes(m));
+    return k >= 0 ? roundName(tn.knockout.length - k) : t("安慰赛");
+  };
+  const order = upNext(all.filter((m) => m.state === "open" && m.a !== null && m.b !== null));
   const done = all.filter((m) => m.state === "done").length;
   const over = tn.podium !== null;
   const url = `${props.base}/events/${props.e.id}`;
   const sides = new Map(tn.sides.map((s) => [s.id, s]));
-  const next = all.find((m) => m.mine && m.canConfirm) ?? all.find((m) => m.mine && m.state === "open");
+  const mine = all.find((m) => m.mine && m.canConfirm) ?? all.find((m) => m.mine && m.state === "open");
+  // Their own next match stands out in 现在 / 接下来 when it is there.
+  const next = mine && !order.now.includes(mine) && !order.next.includes(mine) ? mine : undefined;
   const match = all.find((m) => m.id === open);
   const row = (m: TMatch) => <MatchRow key={m.id} m={m} sides={sides} onOpen={() => setOpen(m.id)} />;
   const bracket = (
@@ -61,13 +81,13 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
           {t("横屏大图")}
         </button>
       </h4>
-      <Bracket rounds={tn.knockout} sides={sides} open={(m) => setOpen(m.id)} />
+      <Bracket rounds={tn.knockout} sides={sides} folds open={(m) => setOpen(m.id)} />
     </section>
   );
   return (
     <div class="tn">
+      {tn.podium && <Places tn={tn} sides={sides} onPoster={() => setShow("poster")} />}
       <Head tn={tn} open={props.e.status === "open"} done={done} total={all.length} />
-      {tn.podium && <Champion tn={tn} podium={tn.podium} sides={sides} onPoster={() => setShow("poster")} />}
       {!tn.drawn && <Timeline e={props.e} tn={tn} />}
       {!tn.drawn && <Entries url={url} tn={tn} onChange={props.onChange} />}
       {tn.drawn && (
@@ -78,6 +98,8 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
               {row(next)}
             </section>
           )}
+          <Coming title={t("现在")} matches={order.now} sides={sides} stageOf={stageOf} onOpen={setOpen} />
+          <Coming title={t("接下来")} matches={order.next} sides={sides} stageOf={stageOf} onOpen={setOpen} />
           {tn.knockout.length > 0 && (groupsOver || over) && bracket}
           {tn.consolation.length > 0 && (
             <section class="tn-box tn-ko">
@@ -85,22 +107,24 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
                 {t("安慰赛")}
                 <small>{t("第一场就输的队在这里接着打")}</small>
               </h4>
-              <Bracket rounds={tn.consolation} sides={sides} open={(m) => setOpen(m.id)} />
+              <Bracket rounds={tn.consolation} sides={sides} folds open={(m) => setOpen(m.id)} />
             </section>
           )}
           {tn.tables.map((table, i) => (
             <Table
               key={i}
               title={tn.knockout.length > 0 ? t("{x} 组", { x: "ABCD"[i] ?? "" }) : t("积分表")}
-              through={tn.knockout.length > 0 ? 2 : 1}
+              to={inGroups ? goesTo(i, tn.tables.length, tn.knockout.length) : null}
               table={table}
               sides={sides}
             />
           ))}
           {tn.knockout.length > 0 && !(groupsOver || over) && bracket}
-          {tn.knockout.length > 0 && group.length > 0 ? (
-            <details class="tn-box tn-fold" open={!groupsOver}>
-              <summary>{t("小组赛全部 {n} 场", { n: group.length })}</summary>
+          {group.length > 0 && (
+            <details class="tn-box tn-fold">
+              <summary>
+                {inGroups ? t("小组赛全部 {n} 场", { n: group.length }) : t("全部 {n} 场", { n: group.length })}
+              </summary>
               {tn.rounds.map((round, i) => (
                 <div key={i}>
                   <h4>{t("第 {n} 轮", { n: i + 1 })}</h4>
@@ -108,13 +132,6 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
                 </div>
               ))}
             </details>
-          ) : (
-            tn.rounds.map((round, i) => (
-              <section class="tn-box" key={i}>
-                <h4>{t("第 {n} 轮", { n: i + 1 })}</h4>
-                {round.map(row)}
-              </section>
-            ))
           )}
           {tn.canRedraw && <DrawButton url={url} tn={tn} again onChange={props.onChange} />}
         </>
@@ -192,14 +209,15 @@ function Head(props: { tn: Tournament; open: boolean; done: number; total: numbe
 
 const nameOf = (s: TSide | undefined) => s?.names.join(" / ") ?? "";
 
-function Champion(props: {
-  tn: Tournament;
-  podium: [number, number];
-  sides: Map<number, TSide>;
-  onPoster: () => void;
-}) {
-  const [first, second] = props.podium;
-  const other = consolationChampion(props.tn);
+/** On top once it is decided: 冠、亚、季军, 安慰赛's champion, and the poster. */
+function Places(props: { tn: Tournament; sides: Map<number, TSide>; onPoster: () => void }) {
+  const p = places(props.tn)!;
+  const name = (id: number) => nameOf(props.sides.get(id));
+  const rows = [
+    [t("亚军"), [p.second]],
+    [t("季军"), p.third],
+    [t("安慰赛冠军"), p.consolation === null ? [] : [p.consolation]],
+  ] as const;
   return (
     <div class="tn-champ">
       <span class="tn-cup" aria-hidden="true">
@@ -221,13 +239,24 @@ function Champion(props: {
       </span>
       <div>
         <small>{t("冠军")}</small>
-        <b>{nameOf(props.sides.get(first))}</b>
-        <small>{t("亚军 {name}", { name: nameOf(props.sides.get(second)) })}</small>
-        {other !== null && <small>{t("安慰赛冠军 {name}", { name: nameOf(props.sides.get(other)) })}</small>}
+        <b>{name(p.first)}</b>
       </div>
       <button type="button" aria-label={t("冠军海报")} title={t("冠军海报")} onClick={props.onPoster}>
         <ShareGlyph />
       </button>
+      <dl>
+        {rows.map(
+          ([what, who]) =>
+            who.length > 0 && (
+              <div key={what}>
+                <dt>{what}</dt>
+                {who.map((id) => (
+                  <dd key={id}>{name(id)}</dd>
+                ))}
+              </div>
+            ),
+        )}
+      </dl>
     </div>
   );
 }
@@ -407,13 +436,28 @@ function DrawPanel(props: {
   );
 }
 
-function Table(props: { title: string; through: number; table: Standing[]; sides: Map<number, TSide> }) {
+/** Where a group's first two go: which knockout round, and whom they meet there. */
+function goesTo(group: number, groups: number, rounds: number): string[] {
+  const round = roundName(rounds);
+  return [0, 1].map((place) => {
+    const pair = groupKnockout(groups > 2 ? 4 : 2).find((p) => p.some(([g, n]) => g === group && n === place))!;
+    const [g, n] = pair.find(([g]) => g !== group)!;
+    return t("{round}，对 {x} 组第 {n}", { round, x: "ABCD"[g] ?? "", n: n + 1 });
+  });
+}
+
+/** One table: places, matches won and lost, and 净胜分. `to`: where those who go on from a group go. */
+function Table(props: { title: string; to: string[] | null; table: Standing[]; sides: Map<number, TSide> }) {
+  const through = props.to?.length ?? 1;
   return (
     <section class="tn-box">
       <table class="tn-table">
         <thead>
           <tr>
-            <th>{props.title}</th>
+            <th>
+              {props.title}
+              {props.to && <small>{t("前 {n} 名出线", { n: through })}</small>}
+            </th>
             <th>{t("胜")}</th>
             <th>{t("负")}</th>
             <th>{t("净胜分")}</th>
@@ -423,10 +467,14 @@ function Table(props: { title: string; through: number; table: Standing[]; sides
           {props.table.map((r, i) => {
             const side = props.sides.get(r.side);
             return (
-              <tr key={r.side} class={side?.mine ? "mine" : ""}>
+              <tr
+                key={r.side}
+                class={[side?.mine && "mine", props.to && i === through && "cut"].filter(Boolean).join(" ")}
+              >
                 <td>
-                  <i class={i < props.through && r.won > 0 ? "lead" : ""}>{i + 1}</i>
+                  <i class={i < through && r.won > 0 ? "lead" : ""}>{i + 1}</i>
                   {nameOf(side)}
+                  {props.to?.[i] && <small>{props.to[i]}</small>}
                 </td>
                 <td>{r.won}</td>
                 <td>{r.lost}</td>
@@ -440,7 +488,7 @@ function Table(props: { title: string; through: number; table: Standing[]; sides
   );
 }
 
-function MatchRow(props: { m: TMatch; sides: Map<number, TSide>; onOpen: () => void }) {
+function MatchRow(props: { m: TMatch; sides: Map<number, TSide>; stage?: string; onOpen: () => void }) {
   const { m, sides } = props;
   const act = m.canConfirm ? t("确认") : m.state === "open" && m.canRecord ? t("记比分") : null;
   const line = (side: 0 | 1) => {
@@ -449,6 +497,7 @@ function MatchRow(props: { m: TMatch; sides: Map<number, TSide>; onOpen: () => v
     return (
       <span class={`tn-line ${cls}${s?.mine ? " mine" : ""}`}>
         <span>{nameOf(s)}</span>
+        {cls === "lost" && m.ended && <em>{t(ENDED_ZH[m.ended])}</em>}
         {m.games?.map((g, i) => (
           <b key={i}>{g[side]}</b>
         ))}
@@ -458,6 +507,7 @@ function MatchRow(props: { m: TMatch; sides: Map<number, TSide>; onOpen: () => v
   const body: ComponentChildren = (
     <>
       <span class="tn-lines">
+        {props.stage && <small>{props.stage}</small>}
         {line(0)}
         {line(1)}
       </span>
@@ -477,6 +527,25 @@ function MatchRow(props: { m: TMatch; sides: Map<number, TSide>; onOpen: () => v
   );
 }
 
+/** 现在 or 接下来: matches that can go on court, each with the draw it is of. */
+function Coming(props: {
+  title: string;
+  matches: TMatch[];
+  sides: Map<number, TSide>;
+  stageOf: (m: TMatch) => string;
+  onOpen: (id: number) => void;
+}) {
+  if (props.matches.length === 0) return null;
+  return (
+    <section class="tn-box tn-now">
+      <h4>{props.title}</h4>
+      {props.matches.map((m) => (
+        <MatchRow key={m.id} m={m} sides={props.sides} stage={props.stageOf(m)} onOpen={() => props.onOpen(m.id)} />
+      ))}
+    </section>
+  );
+}
+
 /** One match: confirm what the other side recorded, or fill in the score. */
 function MatchPanel(props: {
   url: string;
@@ -493,6 +562,9 @@ function MatchPanel(props: {
       return g ? [String(g[0]), String(g[1])] : ["", ""];
     }),
   );
+  // 没来 or 中途退赛, and which side.
+  const [ended, setEnded] = useState<Ended | null>(m.ended);
+  const [loser, setLoser] = useState<0 | 1 | null>(m.ended && m.winner !== null ? (m.winner === 0 ? 1 : 0) : null);
   const { busy, error, run, setError } = useAction();
   const names = [nameOf(sides.get(m.a ?? -1)), nameOf(sides.get(m.b ?? -1))] as const;
   const put = (i: number, side: 0 | 1, v: string) =>
@@ -505,14 +577,21 @@ function MatchPanel(props: {
       a.trim() === "" ? Number.NaN : Number(a),
       b.trim() === "" ? Number.NaN : Number(b),
     ]);
-    if (matchWinner(parsed, tn.scoring) === null)
+    if (ended) {
+      if (loser === null) return setError(ended === "wo" ? t("请选哪一队没来") : t("请选哪一队退赛"));
+      if (ended === "ret" && !validPartial(parsed, tn.scoring)) return setError(t("退赛时的比分不对，不记得可以留空"));
+    } else if (matchWinner(parsed, tn.scoring) === null)
       return setError(t("比分不对：这场是{rule}", { rule: t(SCORING_ZH[tn.scoring]) }));
-    if ((await run(() => api(`${props.url}/matches/${m.id}/score`, { games: parsed }))) === undefined) return;
+    const body = ended
+      ? { games: ended === "wo" ? [] : parsed, ended, winner: loser === 0 ? 1 : 0 }
+      : { games: parsed };
+    if ((await run(() => api(`${props.url}/matches/${m.id}/score`, body))) === undefined) return;
     buzz();
     props.onClose(true);
   }
   async function confirm() {
-    if ((await run(() => api(`${props.url}/matches/${m.id}/confirm`, { games: m.games }))) === undefined) return;
+    const seen = m.ended ? { games: m.games, ended: m.ended, winner: m.winner } : { games: m.games };
+    if ((await run(() => api(`${props.url}/matches/${m.id}/confirm`, seen))) === undefined) return;
     buzz();
     props.onClose(true);
   }
@@ -525,31 +604,81 @@ function MatchPanel(props: {
             <span>{names[0]}</span>
             <span>{names[1]}</span>
           </div>
-          {editing
-            ? games.map((g, i) => (
-                <div class="tn-score-row" key={i}>
+          {editing && ended === "wo"
+            ? null
+            : editing
+              ? games.map((g, i) => (
+                  <div class="tn-score-row" key={i}>
+                    {([0, 1] as const).map((side) => (
+                      <input
+                        key={side}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={30}
+                        value={g[side]}
+                        aria-label={`${names[side]} ${t("第 {n} 局", { n: i + 1 })}`}
+                        onInput={(ev) => put(i, side, (ev.target as HTMLInputElement).value)}
+                      />
+                    ))}
+                  </div>
+                ))
+              : m.games?.map((g, i) => (
+                  <div class="tn-score-row" key={i}>
+                    <b class={g[0] > g[1] ? "won" : ""}>{g[0]}</b>
+                    <b class={g[1] > g[0] ? "won" : ""}>{g[1]}</b>
+                  </div>
+                ))}
+        </div>
+        {!editing && m.ended && m.winner !== null && (
+          <p class="tn-score-note">
+            {names[m.winner === 0 ? 1 : 0]} {t(ENDED_ZH[m.ended])}
+          </p>
+        )}
+        <p class="muted small tn-score-note">
+          {editing && ended === "ret" ? t("退赛时的比分，不记得可以留空") : t(SCORING_ZH[tn.scoring])}
+        </p>
+        {editing && (
+          <div class="tn-ended">
+            <div class="seg" role="group" aria-label={t("怎么结束的")}>
+              {([null, "ret", ...(tn.manages ? (["wo"] as const) : [])] as const).map((how) => (
+                <button
+                  type="button"
+                  key={how ?? "played"}
+                  aria-pressed={ended === how}
+                  onClick={() => {
+                    setEnded(how);
+                    setError("");
+                  }}
+                >
+                  {how === null ? t("打完了") : how === "ret" ? t("中途退赛") : t("没来")}
+                </button>
+              ))}
+            </div>
+            {ended && (
+              <>
+                <p>{ended === "wo" ? t("哪一队没来？") : t("哪一队退赛？")}</p>
+                <div class="chips">
                   {([0, 1] as const).map((side) => (
-                    <input
+                    <button
+                      type="button"
                       key={side}
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={30}
-                      value={g[side]}
-                      aria-label={`${names[side]} ${t("第 {n} 局", { n: i + 1 })}`}
-                      onInput={(ev) => put(i, side, (ev.target as HTMLInputElement).value)}
-                    />
+                      class={loser === side ? "chip on" : "chip"}
+                      aria-pressed={loser === side}
+                      onClick={() => {
+                        setLoser(side);
+                        setError("");
+                      }}
+                    >
+                      {names[side]}
+                    </button>
                   ))}
                 </div>
-              ))
-            : m.games?.map((g, i) => (
-                <div class="tn-score-row" key={i}>
-                  <b class={g[0] > g[1] ? "won" : ""}>{g[0]}</b>
-                  <b class={g[1] > g[0] ? "won" : ""}>{g[1]}</b>
-                </div>
-              ))}
-        </div>
-        <p class="muted small tn-score-note">{t(SCORING_ZH[tn.scoring])}</p>
+                <p class="muted small">{t("算对面赢，这场不计净胜分。")}</p>
+              </>
+            )}
+          </div>
+        )}
         {error && <p class="error">{error}</p>}
         {editing ? (
           <>

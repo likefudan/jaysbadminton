@@ -2,7 +2,7 @@ import type { Greeting } from "./rules";
 import type { PhotoUsage } from "./ai";
 import type { QueueInfo } from "./courtQueue";
 import type { MilestoneKey } from "./milestones";
-import type { Format, Game, Kind, Scoring, Standing } from "./tournament";
+import type { Ended, Format, Game, Kind, Scoring, Standing } from "./tournament";
 export type MemberStatus = "pending" | "active" | "inactive";
 
 export interface MemberSummary {
@@ -394,6 +394,8 @@ export interface TMatch {
   /** Each game, side a's points first; null until someone records it. */
   games: Game[] | null;
   winner: 0 | 1 | null;
+  /** The losing side didn't come (wo) or retired (ret); null when it was played to the end. */
+  ended: Ended | null;
   /** pending: recorded, waiting for the other side. */
   state: "open" | "pending" | "done";
   canRecord: boolean;

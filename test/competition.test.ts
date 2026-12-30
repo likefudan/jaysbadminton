@@ -376,6 +376,33 @@ describe("比赛: 小组赛 + 淘汰赛", () => {
     expect((await see(gone === org ? people[1]! : org, e.id)).tournament.podium).toEqual(t.podium);
   });
 
+  it("没来 is the organizer's to record, 中途退赛 the players' too; both win without points", async () => {
+    const { e, people, org, see1 } = await groups();
+    const t = await see1();
+    const who = (id: number) => people[names.indexOf(t.sides.find((s: any) => s.id === id).names[0])]!;
+    const put = (p: P, id: number, what: string, body: object) =>
+      anon.call(`${at(p, e.id)}/matches/${id}/${what}`, body);
+    const free = t.rounds.flat().filter((m: any) => who(m.a) !== org && who(m.b) !== org);
+    const [m, n] = free;
+    const wo = { games: [], ended: "wo", winner: 1 };
+    expect((await put(who(m.a), m.id, "score", wo)).status).toBe(400);
+    expect((await put(org, m.id, "score", { games: [], ended: "wo" })).status).toBe(400);
+    expect((await put(org, m.id, "score", wo)).status).toBe(200);
+    // Retired at 11:8: the other side says it's so, and only to what it saw.
+    const ret = { games: [[11, 8]], ended: "ret", winner: 1 };
+    expect((await put(who(n.a), n.id, "score", { ...ret, games: [[21, 8]] })).status).toBe(400);
+    expect((await put(who(n.a), n.id, "score", ret)).status).toBe(200);
+    expect((await put(who(n.b), n.id, "confirm", { ...ret, winner: 0 })).status).toBe(400);
+    expect((await put(who(n.b), n.id, "confirm", { games: [[11, 8]] })).status).toBe(400);
+    expect((await put(who(n.b), n.id, "confirm", ret)).status).toBe(200);
+    const after = await see1();
+    const now = (id: number) => after.rounds.flat().find((x: any) => x.id === id);
+    expect(now(m.id)).toMatchObject({ state: "done", winner: 1, ended: "wo", games: [] });
+    expect(now(n.id)).toMatchObject({ state: "done", winner: 1, ended: "ret", games: [[11, 8]] });
+    for (const r of after.tables.flat()) expect(r.net).toBe(0);
+    expect(after.tables.flat().reduce((sum: number, r: any) => sum + r.won, 0)).toBe(2);
+  });
+
   it("recommends itself from six sides on, and refuses a format that doesn't fit", async () => {
     const { ctx, e, people } = await competition("MS", names);
     await admin(ctx, people[0]!);

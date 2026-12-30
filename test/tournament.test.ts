@@ -16,7 +16,9 @@ import {
   roundRobin,
   shuffled,
   standings,
+  upNext,
   validGame,
+  validPartial,
 } from "../src/shared/tournament";
 
 describe("比赛: scores", () => {
@@ -276,4 +278,48 @@ describe("安慰赛", () => {
         if (!mayBeFewer("ko", n)) expect(ko.length + co.length).toBe(matchCount("ko", n));
       }
     });
+});
+
+describe("比赛: 没打完, and what is on next", () => {
+  it("a retirement can stand at any score short of a finished match", () => {
+    expect(validPartial([], "1x21")).toBe(true);
+    expect(validPartial([[11, 8]], "1x21")).toBe(true);
+    expect(validPartial([[21, 8]], "1x21")).toBe(false); // that match was over
+    expect(
+      validPartial(
+        [
+          [21, 8],
+          [3, 5],
+        ],
+        "3x21",
+      ),
+    ).toBe(true);
+    expect(
+      validPartial(
+        [
+          [11, 8],
+          [3, 5],
+        ],
+        "3x21",
+      ),
+    ).toBe(false);
+    expect(validPartial([[31, 8]], "1x21")).toBe(false);
+  });
+
+  it("现在 has nobody in two matches, and 接下来 follows in order", () => {
+    const m = (a: number, b: number) => ({ a, b });
+    const open = [m(1, 2), m(1, 3), m(3, 4), m(2, 4)];
+    expect(upNext(open)).toEqual({ now: [m(1, 2), m(3, 4)], next: [m(1, 3), m(2, 4)] });
+  });
+
+  it("whoever didn't come to their first match doesn't come to 安慰赛 either", () => {
+    const first: [Slot, Slot][] = [
+      [0, 1],
+      [2, 3],
+    ];
+    const at = (absent: boolean) => (r: number, p: number) =>
+      r === 0 ? { sides: [null, null] as const, winner: 0 as const, absent: absent && p === 0 } : null;
+    expect(consolationFirst(bracketSides(first, at(false)), at(false))).toEqual([[1, 3]]);
+    expect(consolationFirst(bracketSides(first, at(true)), at(true))).toEqual([[BYE, 3]]);
+  });
 });

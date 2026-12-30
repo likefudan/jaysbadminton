@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { FORMAT_ZH, KIND_ZH } from "../shared/tournament";
+import { BYE, ENDED_ZH, FORMAT_ZH, KIND_ZH } from "../shared/tournament";
 import type { MyEvent, TMatch, Tournament, TSide } from "../shared/types";
 import { t } from "./i18n";
 import { fmtDate } from "./lang";
@@ -17,32 +17,57 @@ export interface PosterText {
   title: string;
   where: string;
   champion: string[];
-  /** 亚军, 决赛, 安慰赛冠军: what there is of them. */
+  /** 亚军, 决赛, 季军, 安慰赛冠军: what there is of them. */
   rows: [string, string][];
   foot: string;
 }
 
-const winnerOf = (m: TMatch | undefined) =>
-  !m || m.state !== "done" || m.winner === null ? null : m.winner === 0 ? m.a : m.b;
+/** Who came out of a match first or second, or null while that isn't decided. */
+function sideAfter(m: TMatch | undefined, won: boolean): number | null {
+  if (!m) return null;
+  // 轮空: whoever is there goes on.
+  if (m.a === BYE || m.b === BYE) return won ? (m.a === BYE ? (m.b === BYE ? null : m.b) : m.a) : null;
+  if (m.state !== "done" || m.winner === null) return null;
+  return (m.winner === 0) === won ? m.a : m.b;
+}
 
-/** The champion of 安慰赛, or null while it isn't decided. */
-export const consolationChampion = (tn: Tournament): number | null =>
-  winnerOf(tn.consolation[tn.consolation.length - 1]?.[0]);
+/**
+ * 冠、亚、季军 and 安慰赛's champion, once there is a champion (Ke Li 2026-12-30). As usual in badminton
+ * both who lost a semi-final are third; where 安慰赛 is the one match between those two, it decides.
+ */
+export function places(tn: Tournament) {
+  if (!tn.podium) return null;
+  const last = (rounds: TMatch[][]) => rounds[rounds.length - 1]?.[0];
+  const forThird = tn.format === "ko" && tn.knockout.length === 2;
+  const comfort = sideAfter(last(tn.consolation), true);
+  const semis = tn.knockout[tn.knockout.length - 2] ?? [];
+  const third = forThird
+    ? [comfort]
+    : tn.knockout.length > 0
+      ? semis.map((m) => sideAfter(m, false))
+      : [tn.tables[0]?.[2]?.side ?? null];
+  return {
+    first: tn.podium[0],
+    second: tn.podium[1],
+    third: third.filter((x): x is number => x !== null),
+    consolation: forThird ? null : comfort,
+  };
+}
 
 /** What the poster says, from the competition as the page has it. */
 export function posterText(e: MyEvent, tn: Tournament, sides: Map<number, TSide>, site: string): PosterText {
-  const [first, second] = tn.podium!;
+  const { first, second, third, consolation } = places(tn)!;
   const name = (id: number) => sides.get(id)?.names.join(" / ") ?? "";
   const final = tn.knockout[tn.knockout.length - 1]?.[0];
   const rows: [string, string][] = [[t("亚军"), name(second)]];
   // The champion's points first, whichever side of the draw they were.
-  if (final?.games && final.state === "done")
-    rows.push([
-      t("决赛"),
-      final.games.map(([a, b]) => (final.winner === 0 ? `${a} : ${b}` : `${b} : ${a}`)).join("   "),
-    ]);
-  const other = consolationChampion(tn);
-  if (other !== null) rows.push([t("安慰赛冠军"), name(other)]);
+  if (final?.games && final.state === "done") {
+    const points = final.games.map(([a, b]) => (final.winner === 0 ? `${a} : ${b}` : `${b} : ${a}`));
+    if (final.ended) points.push(t("对手{how}", { how: t(ENDED_ZH[final.ended]) }));
+    rows.push([t("决赛"), points.join("   ")]);
+  }
+  for (const id of third) rows.push([t("季军"), name(id)]);
+  if (consolation !== null) rows.push([t("安慰赛冠军"), name(consolation)]);
   return {
     over: [t(KIND_ZH[tn.kind]), tn.format && t(FORMAT_ZH[tn.format])].filter(Boolean).join(" · "),
     title: e.title || t("{kind}比赛", { kind: t(KIND_ZH[tn.kind]) }),
@@ -104,14 +129,16 @@ export async function drawPoster(p: PosterText): Promise<string> {
 
   line(t("冠军"), 470, "#b9b7b0", 700, 42);
   // Partners each on a line of their own, so that long names stay large.
+  const top = H - 150 - p.rows.length * 72;
+  // As large as the room above the rows below takes.
+  const room = (top - 100 - 480) / (p.champion.length * 1.18);
   let y = 480;
   for (const name of p.champion) {
-    const px = Math.min(148, fitted(ctx, name, 900, 148, 64, max).px);
+    const px = Math.min(148, room, fitted(ctx, name, 900, 148, 64, max).px);
     y += px * 1.18;
     line(name, y, LIME, 900, px);
   }
 
-  const top = H - 150 - p.rows.length * 72;
   ctx.font = `600 40px ${shareSans()}`;
   const label = Math.max(...p.rows.map(([what]) => ctx.measureText(what).width)) + 44;
   for (const [i, [what, value]] of p.rows.entries()) {
