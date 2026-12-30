@@ -11,6 +11,7 @@ web page can't do on an iPhone, and what the App Store asks of an app (guideline
 | Push through Firebase (FCM → APNs): 个人信息 › 推送通知 turns it on per group; a tap opens the page, of any group | `src/web/Push.tsx`, `native.ts`, `src/worker/fcm.ts` | built, needs `GoogleService-Info.plist` + `FCM_SERVICE_ACCOUNT` |
 | Read calories from Apple Health with one tap (no Shortcut) | `ios/App/App/CapacitorView.swift` (CaloriesPlugin), `src/web/Calories.tsx` | built |
 | Join a group by scanning its QR code (its share card, an event link) or by its 群号: the website's 加群 page, whose 扫二维码 opens the phone's scanner in the app | `src/web/pages/Groups.tsx` (`Join`), `appScan` in `src/web/native.ts` (`@capacitor/barcode-scanner`) | built |
+| The app's version in 问题反馈's 设备信息 (「App: ios 1.0 (12)」; Ke Li 2026-12-30): Capacitor's App plugin answers the website's page | `@capacitor/app`, `src/web/public/device.js` | built, in the app from the next package on |
 | App icon and launch screen: the coral shuttlecock of the sites, on the sites' warm white | `ios/App/App/Assets.xcassets` | built |
 
 **No pages in the package** (Ke Li 2026-12-25: the app and the website stay the same, and a change is made
