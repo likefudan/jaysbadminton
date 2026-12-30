@@ -621,7 +621,7 @@ export function ScoresCard(props: { base: string; initial: GeneralSettings }) {
           <strong>{t("记录比分")}</strong>
           <small>
             {t(
-              "打开后，来打球的人可以在活动卡片下记录单打、双打比分；场上的群友都确认后才算数。关闭后卡片上不再显示比分。",
+              "打开后，来打球的人可以在活动卡片下记录单打、双打比分；对方有一人确认就算数。关闭后卡片上不再显示比分。",
             )}
           </small>
         </span>

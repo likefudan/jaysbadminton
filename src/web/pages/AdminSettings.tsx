@@ -24,6 +24,7 @@ import {
   ZoneCard,
 } from "./admin/settings/general";
 import { AiCapCard, AiCard } from "./admin/settings/ai";
+import { PointsCard } from "./admin/settings/points";
 import { go } from "../base";
 import { api } from "../api";
 import { Card, Load, SettingRow } from "../components";
@@ -66,6 +67,7 @@ const SUBS = [
   "queue",
   "play",
   "scores",
+  "points",
   "maps",
   "export",
   "ai",
@@ -90,6 +92,7 @@ const PARENT: Partial<Record<Sub, Sub>> = {
   queue: "advanced",
   play: "advanced",
   scores: "advanced",
+  points: "advanced",
   maps: "advanced",
   export: "advanced",
   ai: "advanced",
@@ -278,7 +281,7 @@ function SettingsSubPage(props: {
   );
 }
 
-const ADVANCED = ["notify", "remind", "queue", "play", "scores", "maps", "export", "ai", "invite"] as const;
+const ADVANCED = ["notify", "remind", "queue", "play", "scores", "points", "maps", "export", "ai", "invite"] as const;
 type Adv = (typeof ADVANCED)[number];
 const isAdv = (s: Sub | null): s is Adv => ADVANCED.includes(s as Adv);
 
@@ -306,6 +309,7 @@ function AdvancedMenu(props: {
       {row("queue", t("球场排队"))}
       {row("play", t("活动和点赞"), v && t("补建 {n} 天", { n: v.pastEventDays }))}
       {row("scores", t("比分记录"), v && (v.scoresOn ? t("开") : t("关")))}
+      {row("points", t("群积分"), v && (v.pointsOn ? t("开") : t("关")))}
       {/* `organizer` here is an admin, who may turn it on as the Owner may. */}
       {v?.venueMaps !== undefined && row("maps", t("活动地图"), v.venueMaps ? t("开") : t("关"))}
       {v && !v.aiCentral && row("ai", t("AI 和快捷指令"))}
@@ -332,6 +336,7 @@ function AdvancedPage(props: {
     queue: t("球场排队"),
     play: t("活动和点赞"),
     scores: t("比分记录"),
+    points: t("群积分"),
     maps: t("活动地图"),
     export: t("导出数据"),
     ai: t("AI 和快捷指令"),
@@ -366,6 +371,8 @@ function AdvancedPage(props: {
           </>
         ))}
       {sub === "scores" && loaded((v) => <ScoresCard base={base} initial={v} />)}
+      {/* An admin (`organizer` here) reads the rules; they are the Owner's to set. */}
+      {sub === "points" && <PointsCard base={base} readOnly={props.organizer} />}
       {sub === "maps" &&
         loaded((v) => v.venueMaps !== undefined && <VenueMapsCard base={base} initial={v.venueMaps} />)}
       {sub === "invite" &&

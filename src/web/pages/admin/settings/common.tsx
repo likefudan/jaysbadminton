@@ -59,6 +59,7 @@ export interface GeneralSettings {
   queueAccountsView: QueueAccountsView;
   queueAlways: boolean;
   scoresOn: boolean;
+  pointsOn?: boolean;
   /** 活动地图; not there where the website has no maps to give. */
   venueMaps?: boolean;
   calorieShortcut: { url: string; version: number };

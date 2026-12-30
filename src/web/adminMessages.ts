@@ -206,9 +206,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "The owner locked this draw. It can be changed once unlocked",
   },
   找不到这个抽奖: { tw: "找不到這個抽獎", en: "Draw not found" },
-  "打开后，来打球的人可以在活动卡片下记录单打、双打比分；场上的群友都确认后才算数。关闭后卡片上不再显示比分。": {
-    tw: "打開後，來打球的人可以在活動卡片下記錄單打、雙打比分；場上的群友都確認後才算數。關閉後卡片上不再顯示比分。",
-    en: "When on, people who played can record singles and doubles scores under the event card; a score counts once every member who played in it confirms. When off, cards show no scores.",
+  "打开后，来打球的人可以在活动卡片下记录单打、双打比分；对方有一人确认就算数。关闭后卡片上不再显示比分。": {
+    tw: "打開後，來打球的人可以在活動卡片下記錄單打、雙打比分；對方有一人確認就算數。關閉後卡片上不再顯示比分。",
+    en: "When on, people who played can record singles and doubles scores under the event card; a score counts once one player on the other side confirms it. When off, cards show no scores.",
   },
   活动地图: { tw: "活動地圖", en: "Event maps" },
   活动卡片显示球馆附近地图: {
@@ -2296,4 +2296,69 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   项目: { tw: "項目", en: "Category" },
   创建比赛: { tw: "建立比賽", en: "Create tournament" },
   计分: { tw: "計分", en: "Scoring" },
+  // 高级设置 › 群积分 (2026-12-30)
+  群积分: { tw: "群積分", en: "Group points" },
+  打开群积分: { tw: "開啟群積分", en: "Turn on group points" },
+  "排行榜上多一个「积分」，群友能看到排名和怎么得分。": {
+    tw: "排行榜上多一個「積分」，群友能看到排名和怎麼得分。",
+    en: "Adds Points to the leaderboard, where members see the ranking and how points work.",
+  },
+  "打开时会一起打开「比分记录」，不然记分的球没法得分。": {
+    tw: "開啟時會一起開啟「比分記錄」，不然記分的球沒辦法得分。",
+    en: "This also turns on score recording, or scored matches couldn't earn points.",
+  },
+  "只有群主可以改。": { tw: "只有群主可以改。", en: "Only the Owner can change this." },
+  排名: { tw: "排名", en: "Ranking" },
+  看最近几周: { tw: "看最近幾週", en: "Weeks looked at" },
+  取最好几周: { tw: "取最好幾週", en: "Best weeks counted" },
+  每周最多: { tw: "每週最多", en: "Most in a week" },
+  "取得比看的少，偶尔缺几周不吃亏，每周都来也不会一直往上加。没有活动的周不算在内。": {
+    tw: "取得比看的少，偶爾缺幾週不吃虧，每週都來也不會一直往上加。沒有活動的週不算在內。",
+    en: "Counting fewer weeks than are looked at means missing a few costs nothing, and coming every week doesn't add up forever. Weeks without events are skipped.",
+  },
+  "后面几次给少一点，天天来就不会自动第一。填 0 就是不算分，下面也一样。": {
+    tw: "後面幾次給少一點，天天來就不會自動第一。填 0 就是不算分，下面也一樣。",
+    en: "Give less for later visits, so coming every day doesn't win by itself. 0 means no points, here and below.",
+  },
+  "每一项一场活动只算一次。开活动要结算了、而且有别人来才算。": {
+    tw: "每一項一場活動只算一次。開活動要結算了、而且有別人來才算。",
+    en: "Each counts once per event. Running an event counts once it is finalized and only if someone else came.",
+  },
+  "对方确认过的比分才算。水平新高是跟自己以前比，不算在每周最多里。": {
+    tw: "對方確認過的比分才算。水平新高是跟自己以前比，不算在每週最多裡。",
+    en: "Only scores the other side confirmed count. A new best level compares people with their own past, and is on top of the weekly limit.",
+  },
+  恢复默认: { tw: "恢復預設", en: "Reset to defaults" },
+  保存后的排名: { tw: "儲存後的排名", en: "Ranking after saving" },
+  现在的排名: { tw: "現在的排名", en: "Ranking now" },
+  "这样设，只有来打球能得分，来得最多的人会排第一。": {
+    tw: "這樣設，只有來打球能得分，來得最多的人會排第一。",
+    en: "With these numbers only coming to play earns points, so whoever comes most often will be first.",
+  },
+  "这样设，天天来的人光靠出勤就能排第一，别人再帮忙、再打记分的球也追不上。": {
+    tw: "這樣設，天天來的人光靠出勤就能排第一，別人再幫忙、再打記分的球也追不上。",
+    en: "With these numbers someone who comes every day can be first by attendance alone, and others can't catch up by helping or playing scored matches.",
+  },
+  "排名没算出来，请检查网络": {
+    tw: "排名沒算出來，請檢查網路",
+    en: "The ranking couldn't be worked out. Please check your connection.",
+  },
+  "正在算…": { tw: "正在算…", en: "Working it out…" },
+  "还没有结算过的活动，暂时没有排名。": {
+    tw: "還沒有結算過的活動，暫時沒有排名。",
+    en: "No finalized events yet, so there is no ranking.",
+  },
+  "以前的周也按新规则重算。还没保存，只有你看得到。": {
+    tw: "以前的週也按新規則重算。還沒儲存，只有你看得到。",
+    en: "Past weeks are worked out again under the new rules. Not saved yet, only you see this.",
+  },
+  取最好的周数不能比看的周数多: {
+    tw: "取最好的週數不能比看的週數多",
+    en: "You can't count more best weeks than are looked at",
+  },
+  "周数请填 {min}–{max} 的整数": {
+    tw: "週數請填 {min}–{max} 的整數",
+    en: "Weeks must be a whole number from {min} to {max}",
+  },
+  "分数请填 0–100 的整数": { tw: "分數請填 0–100 的整數", en: "Points must be a whole number from 0 to 100" },
 };

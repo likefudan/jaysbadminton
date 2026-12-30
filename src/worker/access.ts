@@ -227,6 +227,10 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   "POST /members/:id/deactivate": memberTarget(),
   "POST /members/:id/reactivate": memberTarget(),
   "GET /settings": cap("group"),
+  // 群积分 (Ke Li 2026-12-30): its rules are the Owner's to set; admins may read them
+  "GET /settings/points": cap("group"),
+  "POST /settings/points": cap("owner"),
+  "POST /settings/points/preview": cap("owner"),
   "GET /leaderboard": cap("group"),
   "GET /settings/ai-models": cap("group"),
   "POST /settings": cap("group"),

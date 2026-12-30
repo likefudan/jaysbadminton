@@ -1,11 +1,13 @@
 import { offerTo } from "../ownerChange";
 import { Hono } from "hono";
+import type { PointsPreview, PointsSettings } from "../../shared/points";
 import { BOARD_KEYS, BOARD_NAME, type BoardKey } from "../../shared/types";
 import { boardSettings } from "../stats";
 import { getSettings, now, setSetting } from "../db";
 import { calorieReadDays, readShortcut, shortcutSetting } from "../calories";
 import { likeSettings } from "../likes";
 import { scoresEnabled } from "../scores";
+import { pointsSettings, previewPoints, savePoints } from "../points";
 import { venueMapsOn } from "../venueMap";
 import { QUEUE_ACCOUNTS_VIEWS, type QueueAccountsView } from "../../shared/courtQueue";
 import { syncAllDeadlines } from "../deadlines";
@@ -57,6 +59,22 @@ import {
  */
 export const adminSettingsRoutes = new Hono<AdminEnv>();
 
+// 高级设置 › 群积分 (Ke Li 2026-12-30): off until its Owner turns it on, every number theirs to set.
+adminSettingsRoutes.get("/settings/points", async (c) => {
+  const { on, rules } = await pointsSettings(c.env);
+  return c.json<PointsSettings>({ on, rules });
+});
+
+adminSettingsRoutes.post("/settings/points/preview", async (c) =>
+  c.json<PointsPreview>(await previewPoints(c.env, await readJson(c.req.raw))),
+);
+
+adminSettingsRoutes.post("/settings/points", async (c) => {
+  const said = await savePoints(c.env, await readJson(c.req.raw));
+  if (said.length) await groupAudit(c.env, c.get("actor"), "settings", null, `修改群积分：${said.join("，")}`);
+  return c.json({ ok: true });
+});
+
 adminSettingsRoutes.get("/settings", async (c) => {
   // The Owner's own payment settings are theirs (owner): left out for an admin, not shown as empty.
   const s = await getSettings(c.env.DB, ["venmo_username", "venmo_email", "zelle_account", "group_tag"]);
@@ -74,6 +92,7 @@ adminSettingsRoutes.get("/settings", async (c) => {
     queueAccountsView: await queueAccountsView(c.env),
     queueAlways: await queueAlways(c.env),
     scoresOn: await scoresEnabled(c.env),
+    pointsOn: (await pointsSettings(c.env)).on,
     // Only where the website can draw them.
     ...(c.env.VENUE_MAP && { venueMaps: await venueMapsOn(c.env) }),
     calorieShortcut: await shortcutSetting(c.env),

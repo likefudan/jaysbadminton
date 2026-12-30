@@ -12,8 +12,8 @@ import { pushScore } from "./push";
 /**
  * 比分 (Ke Li 2026-11-21): someone who played records a singles or doubles match at the event.
  * Players are others who played there, or 路人 (non-members, name optional). The other side needs at
- * least one member, and every member on court but the recorder must confirm (her pick); one
- * 「比分不对」 voids it, and one left unconfirmed for SCORE_DAYS lapses. Confirmed matches show to
+ * least one member, and one member of the other side confirms it or says 「比分不对」, which voids it
+ * (as in 比赛; until 2026-12-30 every member on court had to); one left unconfirmed for SCORE_DAYS lapses. Confirmed matches show to
  * everyone on the event's list; the others only to the people on court.
  */
 
@@ -35,10 +35,14 @@ export function scoreOpen(e: Pick<EventRow, "status" | "start_at" | "end_at">, a
   return t >= Date.parse(e.start_at) && t <= Date.parse(e.end_at) + SCORE_DAYS * DAY;
 }
 
-/** Where a match stands, from the members' answers and when it was recorded. */
-export function matchStatus(answers: ("ok" | "no" | null)[], createdAt: string, at = new Date()): MatchStatus {
-  if (answers.includes("no")) return "rejected";
-  if (answers.every((a) => a === "ok")) return "confirmed";
+/** Where a match stands, from the players' answers (side 0 is the recorder's) and when it was recorded. */
+export function matchStatus(
+  players: { side: number; answer: "ok" | "no" | null }[],
+  createdAt: string,
+  at = new Date(),
+): MatchStatus {
+  if (players.some((p) => p.answer === "no")) return "rejected";
+  if (players.some((p) => p.side === 1 && p.answer === "ok")) return "confirmed";
   return at.getTime() > Date.parse(createdAt) + SCORE_DAYS * DAY ? "expired" : "pending";
 }
 
@@ -83,11 +87,7 @@ export async function eventMatches(env: Env, eventId: number, viewer: string): P
   }[]) {
     const rows = bySide.get(x.id) ?? [];
     const members = rows.filter((p) => p.member_id !== null);
-    const status = matchStatus(
-      members.map((p) => p.answer),
-      x.created_at,
-      at,
-    );
+    const status = matchStatus(rows, x.created_at, at);
     const onCourt = members.some((p) => p.member_id === viewer);
     if (status !== "confirmed" && !onCourt) continue;
     const toPlayer = (p: PlayerRow): MatchPlayer => ({
@@ -104,7 +104,8 @@ export async function eventMatches(env: Env, eventId: number, viewer: string): P
       status,
       recorder: x.recorder,
       mine: x.recorded_by === viewer,
-      toAnswer: status === "pending" && members.some((p) => p.member_id === viewer && p.answer === null),
+      toAnswer:
+        status === "pending" && members.some((p) => p.side === 1 && p.member_id === viewer && p.answer === null),
       createdAt: x.created_at,
     });
   }
@@ -164,7 +165,7 @@ function readPlayer(v: unknown): Pick1 {
 /**
  * Records a match: { doubles, partner?: player, opponents: player[], games: [[a, b], ...], replaces? }.
  * `replaces` is one of their own unconfirmed matches, taken away as this one goes in (改了重新提交).
- * Pushes to every other member on court. Answers the new match's id.
+ * Pushes to the other side's members, any of whom may confirm. Answers the new match's id.
  */
 export async function recordMatch(env: Env, m: MemberRow, e: EventRow, body: Record<string, unknown>): Promise<number> {
   await mustRecord(env, m, e);
@@ -216,7 +217,8 @@ export async function recordMatch(env: Env, m: MemberRow, e: EventRow, body: Rec
     );
   const left = [m.username, ...(await names(partner))].join(" / ");
   const right = (await names(opponents)).join(" / ");
-  await pushScore(env, e, ids, {
+  const askedIds = opponents.flatMap((p) => (p.id ? [p.id] : []));
+  await pushScore(env, e, askedIds, {
     title: `${m.username} 记录了一场${doubles ? "双打" : "单打"}，请确认`,
     body: `${left} 对 ${right}  ${games.map(([a, b]) => `${a}:${b}`).join("  ")}`,
     tag: `score-${id}`,
@@ -229,7 +231,7 @@ const removeMatch = (env: Env, id: number) => [
   env.DB.prepare("DELETE FROM matches WHERE id = ?").bind(id),
 ];
 
-/** A member on court confirms the score or says it's wrong, while it waits for them. */
+/** A member of the other side confirms the score or says it's wrong, while it waits for them. */
 export async function answerMatch(env: Env, m: MemberRow, e: EventRow, matchId: number, ok: boolean): Promise<void> {
   await mustBeOn(env);
   if (m.status !== "active") throw badRequest("你的账号已停用");

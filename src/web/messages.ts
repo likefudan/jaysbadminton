@@ -234,9 +234,9 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   确认: { tw: "確認", en: "Confirm" },
   比分不对: { tw: "比分不對", en: "Score is wrong" },
   改了重新提交: { tw: "改了重新提交", en: "Fix and resend" },
-  "还没有比分。场上的群友都确认后才算数。": {
-    tw: "還沒有比分。場上的群友都確認後才算數。",
-    en: "No scores yet. A score counts once every member who played in it confirms.",
+  "还没有比分。对方有一人确认就算数。": {
+    tw: "還沒有比分。對方有一人確認就算數。",
+    en: "No scores yet. A score counts once one player on the other side confirms it.",
   },
   "＋ 选人": { tw: "＋ 選人", en: "+ Pick" },
   "路人（名字可不填）": { tw: "路人（名字可不填）", en: "Guest (name optional)" },
@@ -257,13 +257,13 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "第 {n} 局对方": { tw: "第 {n} 局對方", en: "Game {n}, other side" },
   "＋ 再加一局": { tw: "＋ 再加一局", en: "+ Add a game" },
   去掉最后一局: { tw: "去掉最後一局", en: "Remove the last game" },
-  "保存后推送给 {names} 确认，都确认了才算数；{n} 天内没确认就作废。": {
-    tw: "儲存後推送給 {names} 確認，都確認了才算數；{n} 天內沒確認就作廢。",
-    en: "{names} will get a notification to confirm. It counts once all of them confirm, and lapses if not confirmed within {n} days.",
+  "保存后推送给 {names}，有一人确认就算数；{n} 天内没确认就作废。": {
+    tw: "儲存後推送給 {names}，有一人確認就算數；{n} 天內沒確認就作廢。",
+    en: "{names} will get a notification. It counts once one of them confirms, and lapses if not confirmed within {n} days.",
   },
-  "场上的群友都确认了才算数；{n} 天内没确认就作废。": {
-    tw: "場上的群友都確認了才算數；{n} 天內沒確認就作廢。",
-    en: "It counts once every member who played confirms, and lapses if not confirmed within {n} days.",
+  "对方有一人确认就算数；{n} 天内没确认就作废。": {
+    tw: "對方有一人確認就算數；{n} 天內沒確認就作廢。",
+    en: "It counts once one player on the other side confirms, and lapses if not confirmed within {n} days.",
   },
   活动已取消: { tw: "活動已取消", en: "The event was cancelled" },
   比分记录没有打开: { tw: "比分記錄沒有打開", en: "Score recording is turned off" },
@@ -2275,4 +2275,49 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "報名截止後和其他沒有搭檔的人隨機配對；如果落單，就不能參加這次比賽，不收費。",
     en: "Once sign-up closes you are paired at random with someone else without a partner. If you are the odd one out, you can't play this time and aren't charged.",
   },
+  // 群积分 on 排行榜 (2026-12-30)
+  积分: { tw: "積分", en: "Points" },
+  贡献: { tw: "貢獻", en: "Helping" },
+  球技: { tw: "球技", en: "Skill" },
+  开活动: { tw: "開活動", en: "Ran an event" },
+  帮忙排队: { tw: "幫忙排隊", en: "Helped with the court queue" },
+  带朋友来: { tw: "帶朋友來", en: "Brought a friend" },
+  收到赞: { tw: "收到讚", en: "Got a like" },
+  记分的球: { tw: "記分的球", en: "Scored matches" },
+  水平新高: { tw: "水平新高", en: "New personal best level" },
+  "每周第 1 次来": { tw: "每週第 1 次來", en: "1st time in a week" },
+  "每周第 2 次来": { tw: "每週第 2 次來", en: "2nd time in a week" },
+  "每周第 3 次来": { tw: "每週第 3 次來", en: "3rd time in a week" },
+  "第 4 次起，每次": { tw: "第 4 次起，每次", en: "Each time after that" },
+  打一场记分的球: { tw: "打一場記分的球", en: "Play a scored match" },
+  赢了再加: { tw: "贏了再加", en: "Extra for a win" },
+  "水平新高（每月最多一次）": { tw: "水平新高（每月最多一次）", en: "New personal best level (once a month at most)" },
+  "最近 {n} 周里最好的 {m} 周": { tw: "最近 {n} 週裡最好的 {m} 週", en: "Best {m} of the last {n} weeks" },
+  活动结算后才有积分: { tw: "活動結算後才有積分", en: "Points appear once an event is finalized" },
+  我的积分: { tw: "我的積分", en: "My points" },
+  没有参加排名: { tw: "沒有參加排名", en: "Not on the ranking" },
+  "{day}那周": { tw: "{day}那週", en: "Week of {day}" },
+  "灰色的周不在最好的 {n} 周里，没有算。": {
+    tw: "灰色的週不在最好的 {n} 週裡，沒有算。",
+    en: "Weeks in gray are not among your best {n}, so they don't count.",
+  },
+  "每周最多 {n} 分": { tw: "每週最多 {n} 分", en: "Up to {n} a week" },
+  怎么得分: { tw: "怎麼得分", en: "How points work" },
+  "活动结算后才算分。每周单独算，最近 {n} 周里取你最好的 {m} 周相加，没有活动的周跳过。": {
+    tw: "活動結算後才算分。每週單獨算，最近 {n} 週裡取你最好的 {m} 週相加，沒有活動的週跳過。",
+    en: "Points count once an event is finalized. Each week is added up on its own, and your best {m} of the last {n} weeks make your total. Weeks without events are skipped.",
+  },
+  "贡献的每一项，一场活动只算一次；开活动要有别人来才算。": {
+    tw: "貢獻的每一項，一場活動只算一次；開活動要有別人來才算。",
+    en: "Each kind of helping counts once per event, and running an event counts only if someone else came.",
+  },
+  "记分的球要对方确认过才算。": {
+    tw: "記分的球要對方確認過才算。",
+    en: "A scored match counts once the other side has confirmed it.",
+  },
+  "水平从确认过的比分算出来，超过你自己以前的最高就是新高。": {
+    tw: "水平從確認過的比分算出來，超過你自己以前的最高就是新高。",
+    en: "Your level is worked out from confirmed scores; going above your own past best is a new best.",
+  },
+  "规则最近在 {day}改过。": { tw: "規則最近在 {day}改過。", en: "The rules were last changed on {day}." },
 };

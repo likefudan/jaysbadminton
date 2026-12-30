@@ -1,3 +1,5 @@
+import type { PointsPage } from "../../shared/points";
+import { pointsPage } from "../points";
 import { buddiesAt } from "../buddies";
 import { shareOf } from "../eventShares";
 import { inviteDays } from "../joining";
@@ -879,13 +881,17 @@ memberRoutes.post("/:token/calories/delete", async (c) => {
   return c.json({ ok: true });
 });
 
+// 积分 on 排行榜: the ranking, where the member's own points come from, and the group's rules.
+memberRoutes.get("/:token/points", async (c) => c.json<PointsPage>(await pointsPage(c.env, c.get("member"))));
+
 // 排行榜参加开关: one switch per board; 能量's is the same as 我的卡路里's 加入能量榜.
 memberRoutes.get("/:token/boards", async (c) => c.json<MyBoards>(await myBoards(c.env, c.get("member"))));
 
 memberRoutes.post("/:token/boards", async (c) => {
   const body = await readJson(c.req.raw);
-  if (!BOARD_KEYS.includes(body.board as BoardKey) || typeof body.on !== "boolean") throw badRequest("哪个排行榜？");
-  await setMyBoard(c.env, c.get("member"), body.board as BoardKey, body.on);
+  if (!["points", ...BOARD_KEYS].includes(body.board as string) || typeof body.on !== "boolean")
+    throw badRequest("哪个排行榜？");
+  await setMyBoard(c.env, c.get("member"), body.board as BoardKey | "points", body.on);
   return c.json<MyBoards>(await myBoards(c.env, c.get("member")));
 });
 
