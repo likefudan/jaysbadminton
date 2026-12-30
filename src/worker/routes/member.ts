@@ -1,3 +1,4 @@
+import { buddiesAt } from "../buddies";
 import { shareOf } from "../eventShares";
 import { inviteDays } from "../joining";
 import { inviteLink } from "../../shared/invite";
@@ -339,7 +340,19 @@ memberRoutes.get("/:token/events/:id", async (c) => {
     row.status === "cancelled"
       ? []
       : await myEvents(c.env, m, [row], await myRows(c.env, m, id), await friendCap(c.env), true);
-  return c.json<MyEventResponse>({ event: list[0] ?? null });
+  const event = list[0];
+  if (!event) return c.json<MyEventResponse>({ event: null });
+  // What the large card shows besides, here as on 今天 (hub.ts); it does without either.
+  const [map, buddies] = await Promise.all([
+    c.env.VENUE_MAP?.(event.address).catch((err) => {
+      console.error("looking up the venue's map failed:", err);
+      return undefined;
+    }),
+    row.end_at > new Date().toISOString() ? buddiesAt(c.env, m.id, [id]) : null,
+  ]);
+  return c.json<MyEventResponse>({
+    event: { ...event, ...(map && { map }), ...(buddies?.has(id) && { buddies: buddies.get(id) }) },
+  });
 });
 
 type MyRows = Awaited<ReturnType<typeof myRows>>;

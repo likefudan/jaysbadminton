@@ -189,10 +189,10 @@ export function monthDay(date: string): string {
 }
 
 /** 今天 16:30 / 明天 16:30, 周六 16:30 within the week, else 12/26 16:30: short enough for a card's top line. */
-export function deadlineText(iso: string): string {
-  const p = toLocal(iso, siteZone());
-  const today = toLocal(new Date(), siteZone()).date;
-  const tomorrow = toLocal(new Date(Date.now() + 86_400_000), siteZone()).date;
+export function deadlineText(iso: string, zone = siteZone()): string {
+  const p = toLocal(iso, zone);
+  const today = toLocal(new Date(), zone).date;
+  const tomorrow = toLocal(new Date(Date.now() + 86_400_000), zone).date;
   if (p.date === today) return t("今天 {time}", { time: p.time });
   if (p.date === tomorrow) return t("明天 {time}", { time: p.time });
   const days = (Date.parse(`${p.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;

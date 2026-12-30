@@ -35,7 +35,7 @@ import { AccountList, AppSettingsList, Heatmap, MeCard, activityCounts } from ".
 import { AvatarForm } from "../Avatar";
 import { byArrival, RosterList, stays, useRosterFold } from "../Roster";
 import { clock, StayChart, stayText } from "../Stay";
-import { GroupEdge, GroupTag, groupLook, useOwnMark } from "../groupMark";
+import { useOwnMark } from "../groupMark";
 import { useApi } from "../hooks";
 import { CardCornerIcons, GroupShareButton } from "../ShareCard";
 import { SwipeSection } from "../Swipe";
@@ -45,6 +45,7 @@ import { JustPlayedCard, PutAwayRow, justPlayedOf } from "../JustPlayed";
 import { HeartIcon, LikeRow } from "../Likes";
 import { CalorieRow, CaloriesPage, FlameIcon, FlameOutline, caloriesShown, kcalText } from "../Calories";
 import { Panel } from "../Panel";
+import { EventBlock, dayAt } from "./EventBlock";
 import { SportHistory } from "./SportEvents";
 import { AppBadge } from "../badge";
 import { SIGNUP_HASH } from "../native";
@@ -554,7 +555,7 @@ function MyEvents(props: { base: string; board?: ComponentChildren }) {
   );
 }
 
-/** How many small faces the folded 谁会来 row shows. */
+/** How many small faces an event's card shows (EventBlock.tsx). */
 export const WHO_PEEK = 5;
 
 /**
@@ -580,8 +581,8 @@ export function WhoFace(props: { r: Pick<MyRosterEntry, "name" | "avatar"> }) {
  * 谁会来: one round face per person, their 头像 or the first letter of the name; a friend's is an outline.
  * It is the whole list (Ke Li 2026-12-27: 「名单也重复了」): whoever gave a time has it under the name,
  * a friend says who brings them. With many people it would run for screens, so it folds like the old
- * 名单 did (her pick 2026-12-27): folded by default with a few small faces beside the count, six a
- * row once opened, remembered for each event. 各时段人数 stands below either way.
+ * 名单 did (her pick 2026-12-27): folded by default, a few small faces being on the card above it
+ * (EventBlock.tsx), six a row once opened, remembered for each event. 各时段人数 stands below either way.
  */
 export function SportFaces(props: {
   eventId: string;
@@ -604,13 +605,6 @@ export function SportFaces(props: {
       <details open={open} onToggle={onToggle}>
         <summary>
           <h3>{t("谁会来")}</h3>
-          <span class="sp-who-peek" aria-hidden="true">
-            {list.slice(0, WHO_PEEK).map((r, i) => (
-              <span key={i} class={cls(r)} style={{ "--h": faceHue(r.friendOf ?? r.name) }}>
-                <WhoFace r={r} />
-              </span>
-            ))}
-          </span>
           <small>
             {absent > 0 ? t("{n} 人，{absent} 人未到", { n: list.length, absent }) : t("{n} 人", { n: list.length })}
             {fresh > 0 && ` · ${t("{n} 位新朋友", { n: fresh })}`}
@@ -677,7 +671,6 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
 
   // Whose event it is, as its card in 活动 says it: the edge and the tag of the group's colour.
   const mark = useOwnMark();
-  const marked = groupLook(mark?.color);
   const startEditing = () => setEditing(true);
   // From the 报名 button on a new event's notification (the phone app): the form opens by itself,
   // once, on the event's own page and only for someone who could tap 报名 here.
@@ -692,39 +685,46 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
     addEventListener("hashchange", asked);
     return () => removeEventListener("hashchange", asked);
   }, [e.id, canStart]);
+  // On a phone 报名 is one wide button fixed at the bottom; once one is on the event, or one's friends
+  // are, 修改 / 我也报名 stays in the card's corner and scrolls away with it (Ke Li 2026-12-28).
+  const startAt = !e.canEdit || editing ? null : brought || signedUp || friendsOnly ? "card" : "page";
+  const cta = (cls: string) => (
+    <button type="button" class={cls} onClick={startEditing}>
+      {brought || signedUp ? t("修改") : friendsOnly ? t("我也报名") : t("报名")}
+    </button>
+  );
+  const corner = (
+    <CardCornerIcons e={e} calendar={signedUp && onIt && (e.status === "open" || e.status === "closed")} />
+  );
   return (
     <section class={`card ev-card tone-${tone}`}>
-      <div class="ev-head" style={marked}>
-        {mark && <GroupEdge />}
-        <EventHero
-          e={e}
-          status={badge}
-          action={
-            <CardCornerIcons e={e} calendar={signedUp && onIt && (e.status === "open" || e.status === "closed")} />
-          }
-        >
-          {mark && (
-            <span class="hero-group">
-              <GroupTag name={mark.name} />
-            </span>
-          )}
-        </EventHero>
-        {/* 报名 / 修改 in the top's corner, like 查看 / 报名 on the home card (Ke Li 2026-11-07). */}
-        {/* On a phone 报名 is one wide button fixed at the bottom; once one is on the event, or one's
-            friends are, 修改 / 我也报名 stays in the card's corner and scrolls away with it (Ke Li
-            2026-12-28). */}
-        {e.canEdit && !editing && (
-          <button
-            type="button"
-            class={`next-cta ev-cta${brought || signedUp ? " ev-cta-in" : friendsOnly ? " ev-cta-in ev-cta-long" : ""}`}
-            onClick={startEditing}
-          >
-            {brought || signedUp ? t("修改") : friendsOnly ? t("我也报名") : t("报名")}
-          </button>
-        )}
-      </div>
+      {sportUi() ? (
+        <div class="ev-block">
+          <EventBlock
+            e={{
+              ...e,
+              deadlineAt: e.status === "open" && !e.noDeadline ? e.deadlineAt : undefined,
+            }}
+            today={dayAt(siteZone())}
+            chip={{ label: badge.label, tick: badge === mine }}
+            group={mark}
+            roster={e.roster}
+            signedUp={signedUp}
+            corner={corner}
+            end={startAt === "card" && cta("sp-go")}
+          />
+          {startAt === "page" && cta("next-cta ev-cta")}
+        </div>
+      ) : (
+        <div class="ev-head">
+          <EventHero e={e} status={badge} action={corner} />
+          {/* 报名 / 修改 in the top's corner, like 查看 / 报名 on the home card (Ke Li 2026-11-07). */}
+          {startAt &&
+            cta(`next-cta ev-cta${brought || signedUp ? " ev-cta-in" : friendsOnly ? " ev-cta-in ev-cta-long" : ""}`)}
+        </div>
+      )}
       <div class="ev-main">
-        {e.address && (
+        {e.address && !sportUi() && (
           <a class="ev-meta address" href={mapLink(e.address)} target="_blank" rel="noreferrer">
             {e.address} ↗
           </a>
@@ -768,7 +768,9 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
           </div>
         )}
         <TournamentPart base={props.base} e={e} onChange={props.onChange} />
-        {!e.roster?.length && <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>}
+        {!e.roster?.length && !sportUi() && (
+          <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>
+        )}
         {/* The new look: 谁会来 is the list, faces with times, folded. The old one: the folded 名单. */}
         {e.roster && e.roster.length > 0 && sportUi() && (
           <SportFaces

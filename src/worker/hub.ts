@@ -53,6 +53,8 @@ export interface HubEvent {
   title: string;
   status: "open" | "closed";
   headcount: number;
+  /** Until when one can sign up, while one can and where the event has a deadline. */
+  deadlineAt?: string;
   /** On the list themselves, or with friends under them. */
   signedUp: boolean;
   /** The moment it starts and the zone its date and clock times are in, for a page that shows several groups'. */
@@ -212,7 +214,7 @@ export async function hubAnswer(
   const since = new Date(now.getTime() - Math.max((await likeSettings(env)).hours, JUST_PLAYED_MIN_HOURS) * 3600_000);
   const [events, owed, played] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.address, e.title, e.status,
+      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.address, e.title, e.status, e.deadline_at, e.no_deadline,
          (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS headcount,
          EXISTS (SELECT 1 FROM registrations r WHERE r.event_id = e.id AND (r.member_id = ?1 OR r.paid_by = ?1)) AS mine
        FROM events e WHERE e.status IN ('open', 'closed') AND e.end_at > ?2
@@ -222,7 +224,7 @@ export async function hubAnswer(
     ).bind(m.id, now.toISOString()),
     env.DB.prepare(OWED_SQL).bind(m.id),
     env.DB.prepare(
-      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.address, e.title, e.status,
+      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.address, e.title, e.status, e.deadline_at, e.no_deadline,
          (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS headcount, 1 AS mine
        FROM events e JOIN registrations pr ON pr.event_id = e.id AND pr.member_id = ?1
          JOIN members pm ON pm.id = pr.member_id AND ${PLAYED("pr", "pm")}
@@ -240,6 +242,8 @@ export async function hubAnswer(
     address: string | null;
     title: string;
     status: string;
+    deadline_at: string;
+    no_deadline: number;
     headcount: number;
     mine: number;
   };
@@ -259,6 +263,7 @@ export async function hubAnswer(
     title: e.title,
     status: e.status === "open" && !over ? "open" : "closed",
     headcount: e.headcount,
+    ...(e.status === "open" && !over && !e.no_deadline && { deadlineAt: e.deadline_at }),
     signedUp: e.mine === 1,
     startAt: e.start_at,
     timeZone: zoneOf(env),

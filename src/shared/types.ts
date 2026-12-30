@@ -343,6 +343,9 @@ export interface MyEvent extends EventSummary {
   organizer: string | null;
   /** The viewer runs it themselves (as the Owner or its organizer); only while the 组织者 feature is on. */
   runByMe: boolean;
+  /** The streets around the venue (venueMap.ts) and 球友也来, on the event's own answer alone. */
+  map?: string;
+  buddies?: Buddy[];
   /** Who runs it, by name (the Owner's name on theirs): whom to contact about the event. */
   managerName: string;
   /** The Owner by name, who may also change any event's list from the admin page. */

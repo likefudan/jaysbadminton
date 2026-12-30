@@ -294,15 +294,15 @@ test("谁会来 is the whole list, folded with a few small faces until it is ope
   await page.route("**/api/m/session/events/9", (route) => route.fulfill({ json: { event: { ...event, roster } } }));
   await page.goto("/e/30-1118");
   const who = page.locator(".sp-who");
-  // Folded: the count, five small faces, and the chart all the same.
+  // Folded: the count, five small faces on the card above, and the chart all the same.
   await expect(who.locator("summary small")).toHaveText("9 人");
-  await expect(who.locator(".sp-who-peek i")).toHaveText(["小", "阿", "", "A", "B"]);
-  await expect(who.locator(".sp-who-peek img")).toHaveAttribute("src", FACE);
+  const few = page.locator(".sp-poster .sp-faces");
+  await expect(few.locator("i")).toHaveText(["", "小", "阿", "A", "B"]);
+  await expect(few.locator("img")).toHaveAttribute("src", FACE);
   await expect(who.locator("li").first()).toBeHidden();
   await expect(who.locator(".stay-chart")).toBeVisible();
   // Opened: whoever gave a time comes first, a friend says who brings them; six stand in a row.
   await who.locator("summary").click();
-  await expect(who.locator(".sp-who-peek")).toBeHidden();
   await expect(who.locator("li span")).toHaveText(["小明", "阿强", "Jay", "A", "B", "C", "D", "E", "F"]);
   await expect(who.locator("li").nth(0).locator("small")).toHaveText(["20:30–21:30"]);
   await expect(who.locator("li").nth(1).locator("small")).toHaveText(["小明带", "20:30–21:30"]);
@@ -347,8 +347,8 @@ test("an event's page shows who is coming as faces, 修改 in the card, 报名 a
   // Signed up: 修改 is a small button in the colour card's corner and scrolls away with it; nothing
   // stays over the faces (Ke Li 2026-12-28).
   const edit = page.getByRole("button", { name: "修改", exact: true });
-  await expect(edit).toHaveCSS("position", "absolute");
-  const head = (await page.locator(".ev-head").boundingBox())!;
+  await expect(edit).not.toHaveCSS("position", "fixed");
+  const head = (await page.locator(".sp-poster").boundingBox())!;
   const small = (await edit.boundingBox())!;
   expect(small.width).toBeLessThan(120);
   expect(small.x + small.width).toBeLessThanOrEqual(head.x + head.width);
@@ -397,18 +397,18 @@ test("under /g/ an event's page marks its group as its card does: the edge and t
     r.fulfill({ json: { title: "周末群 羽毛球", theme: "court-night", rally: true, groups: true } }),
   );
   await page.goto("/g/weekend/e/30-1118");
-  const head = page.locator(".ev-head");
+  const head = page.locator(".sp-poster");
   await expect(head.locator(".g-tag")).toHaveText("周末群 羽毛球");
   await expect(head.locator(".g-edge")).toHaveCSS("background-color", "rgb(111, 154, 126)");
   expect(asked).toBe("weekend");
   // Not in the group any more, or signed out: what the earlier visit left in this browser is not shown.
   await page.route("**/api/groups/color?*", (r) => r.fulfill({ status: 404, json: {} }));
   await page.reload();
-  await expect(head.locator(".hero-date")).toBeVisible();
+  await expect(head.locator(".sp-poster-when")).toBeVisible();
   await expect(head.locator(".g-tag")).toHaveCount(0);
   // A group at an address of its own is the only one there: nothing to tell apart.
   await page.goto("/e/30-1118");
-  await expect(page.locator(".ev-head .hero-date")).toBeVisible();
+  await expect(page.locator(".sp-poster .sp-poster-when")).toBeVisible();
   await expect(page.locator(".g-tag")).toHaveCount(0);
 });
 

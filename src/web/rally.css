@@ -1143,13 +1143,8 @@ html.sport .ec:active {
 }
 /* Every card is in one's own look (Ke Li 2026-12-28); whose event it is shows as the edge and the tag
    of the group's colour (sport/events.css, groupMark.tsx). */
-.ec,
-.rs-hero {
+.ec {
   --g-edge: 7px;
-}
-.rs-hero {
-  padding-left: calc(18px + var(--g-edge));
-  box-shadow: 0 14px 30px -10px var(--fill-2);
 }
 .rs-x small .g-tag,
 .rs-signup-what .g-tag {
@@ -1486,52 +1481,7 @@ button.ph-card {
 .td-live .ev-main:empty {
   display: none;
 }
-/* The streets around the venue, its pin 80px in from the card's right (src/worker/venueMap.ts PIN); a tap
-   around the pin is the way there. */
-.sp-map {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 420px;
-  max-width: none;
-  height: 300px;
-  pointer-events: none;
-}
-.sp-map-go {
-  position: absolute;
-  z-index: 1;
-  top: 12px;
-  right: 14px;
-  width: 124px;
-  height: 100px;
-}
-.rs-hero:has(.sp-map) > :not(.sp-map, .sp-map-go, .g-edge) {
-  position: relative;
-}
-/* One small line, cut where it ends: the whole of it is on the event's page (Ke Li 2026-12-30). */
-.sp-poster-where.one {
-  overflow: hidden;
-  font-size: var(--fs-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* 球友也来: a line of its own over the foot, and a few words on a low card. */
-.sp-buddies {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: var(--fs-sub);
-  font-weight: 700;
-}
-.sp-buddies > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sp-buddies .sp-faces {
-  flex: none;
-}
+/* 球友也来 on a low card: a few words. */
 .ec-buddy {
   margin-left: 6px;
   color: var(--acc-ink);
@@ -1556,81 +1506,25 @@ button.ph-card {
   margin-left: 2px;
   font-size: var(--fs-label);
 }
-.td-prog-nums span,
-.td-prog p {
+.td-prog-nums span {
   color: var(--muted);
   font-size: var(--fs-label);
 }
-.td-prog-bar {
-  height: 6px;
-  margin: 14px 0 8px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--text) 12%, transparent);
-}
-.td-prog-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--sp-colour);
-}
-.td-prog p {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-}
-/* A day with nothing on: the seven days from today, round, the ones with an event marked. */
-.td-week {
-  display: flex;
-  justify-content: space-between;
-  margin: 4px 2px 10px;
-  padding: 0;
-  list-style: none;
-}
-.td-week li {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  width: 40px;
-}
-.td-week small {
-  color: var(--muted);
-  font-size: var(--fs-label);
-  font-weight: 700;
-}
-.td-week b {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  font-size: var(--fs-body);
-}
-/* Today is ringed, a day one plays on is filled, a day with something to sign up for has a dot under it. */
-.td-week li.on b {
-  box-shadow: 0 0 0 2px var(--text);
-}
-.td-week li.mine b {
-  background: var(--sp-colour);
-  color: #ffffff;
-  box-shadow: none;
-}
-.td-week li::after {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-}
-.td-week li.has::after {
-  background: var(--muted);
-}
-.td-none {
-  margin: 0 0 4px;
+/* A day with nothing on; and nothing for seven days, with the way to what is further off. */
+.td-nothing {
+  margin: 8px 0 4px;
   color: var(--muted);
   text-align: center;
+}
+.sp .card.td-none {
+  margin: 12px 0;
+  padding: 28px 20px 24px;
+  text-align: center;
+}
+.td-none p {
+  margin: 0 0 16px;
+  font-size: var(--fs-title);
+  font-weight: 800;
 }
 .td-sec {
   display: flex;
@@ -1671,7 +1565,7 @@ button.ph-card {
   font-weight: 400;
 }
 /* 分享活动 (pages/rally/shared.tsx): the app's large card on a page of its own; its 报名 is the way to sign in. */
-.rl-sp .rl-shared a.sp-go {
+.rl-sp .rs-hero a.sp-go {
   color: #26211d;
   text-decoration: none;
 }
