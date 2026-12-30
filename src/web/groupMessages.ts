@@ -673,19 +673,25 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "例如哪一頁、點了什麼、看到了什麼",
     en: "For example which page, what you tapped and what you saw",
   },
-  "发给网站维护者，不发给群主。会带上你的名字和邮箱 {email}，方便回复你。网站不保存反馈的内容。": {
-    tw: "傳給網站維護者，不傳給群主。會帶上你的名字和電子郵件 {email}，方便回覆你。網站不保存回報的內容。",
-    en: "This goes to the site maintainer, not to your group's Owner, with your name and email {email} so that they can reply. The site doesn't keep what you write.",
+  截图: { tw: "截圖", en: "Screenshot" },
+  可选: { tw: "可選", en: "Optional" },
+  添加截图: { tw: "加入截圖", en: "Add a screenshot" },
+  "截图 {n}": { tw: "截圖 {n}", en: "Screenshot {n}" },
+  "去掉截图 {n}": { tw: "移除截圖 {n}", en: "Remove screenshot {n}" },
+  "这张图片读不出来，请换一张。": {
+    tw: "這張圖片讀不出來，請換一張。",
+    en: "This picture could not be read. Please pick another.",
+  },
+  "发给网站维护者，带上你的名字和邮箱 {email}，方便回复。": {
+    tw: "傳給網站維護者，帶上你的名字和電子郵件 {email}，方便回覆。",
+    en: "Goes to the site maintainer with your name and email {email}, so they can reply.",
+  },
+  "发出去的就是上面这些。": { tw: "傳出去的就是上面這些。", en: "The text above is all that is sent." },
+  "最多 {n} 张，作为邮件附件发给网站维护者，网站不保存。": {
+    tw: "最多 {n} 張，作為電子郵件附件傳給網站維護者，網站不保存。",
+    en: "Up to {n}, sent to the site maintainer as email attachments. The site doesn't keep them.",
   },
   附上设备信息: { tw: "附上裝置資訊", en: "Include device info" },
-  "上面就是会一起发出去的全部内容，只说明你的手机和浏览器是哪一种，帮我们找出问题。": {
-    tw: "上面就是會一起傳出去的全部內容，只說明你的手機和瀏覽器是哪一種，幫我們找出問題。",
-    en: "The text above is everything that is sent along. It only says what kind of phone and browser you use, to help us find the problem.",
-  },
-  "不附设备信息，只发你写的内容。": {
-    tw: "不附裝置資訊，只傳你寫的內容。",
-    en: "No device info is sent, only what you wrote.",
-  },
   "已经发出去了，谢谢。网站维护者会通过邮件回复你。": {
     tw: "已經傳出去了，謝謝。網站維護者會透過電子郵件回覆你。",
     en: "Sent, thank you. The site maintainer will reply by email.",

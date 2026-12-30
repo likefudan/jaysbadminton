@@ -55,6 +55,20 @@ const BROWSER: [RegExp, string][] = [
 
 const major = (ua: string, pattern: RegExp) => pattern.exec(ua)?.[1]?.slice(0, 4) ?? "";
 
+/**
+ * The iPhone's system. From iOS 26 on an iPhone calls its system 18_6 or 18_7 for good, whatever it runs
+ * (Apple froze it so that websites wouldn't take 26 for less than 18). Safari still counts on in Version/,
+ * whose number is the system's from 26 on. A browser or an app's page that names no Version/ and says
+ * 18_6 or later may be on 18 or on anything after it: 「18+」.
+ */
+function iosVersion(ua: string): string {
+  const said = /OS (\d+)[_.](\d+)/.exec(ua);
+  const safari = major(ua, /Version\/(\d+)/);
+  if (Number(safari) >= 26) return safari;
+  if (said && Number(said[1]) === 18 && Number(said[2]) >= 6 && !safari) return "18+";
+  return said?.[1]?.slice(0, 4) ?? "";
+}
+
 /** The kind of browser a User-Agent tells of, in this file's own words; null for what is no person's. */
 export function deviceOf(ua: string | null | undefined): Device | null {
   if (!ua || NOT_A_PERSON.test(ua)) return null;
@@ -63,7 +77,7 @@ export function deviceOf(ua: string | null | undefined): Device | null {
   const browser = BROWSER.find(([p]) => p.test(ua))?.[1] ?? (os === "iOS" ? "WebView" : "other");
   const version =
     os === "iOS"
-      ? major(ua, /OS (\d+)[_.]/)
+      ? iosVersion(ua)
       : major(ua, /Chrome\/(\d+)/) || major(ua, /Firefox\/(\d+)/) || major(ua, /Version\/(\d+)/);
   return { os, browser, version };
 }

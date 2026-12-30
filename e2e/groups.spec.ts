@@ -1352,7 +1352,7 @@ test("我的 › 问题反馈 shows the device's own words before sending, and s
   page,
 }) => {
   await serve(page, null);
-  const sent: { text: string; device: string }[] = [];
+  const sent: { text: string; device: string; screenshots: string[] }[] = [];
   await page.route("**/api/groups/feedback", (r) => {
     sent.push(r.request().postDataJSON());
     return r.fulfill({ json: { ok: true } });
@@ -1367,14 +1367,37 @@ test("我的 › 问题反馈 shows the device's own words before sending, and s
   const send = panel.getByRole("button", { name: "发送" });
   await expect(send).toBeDisabled();
   await panel.getByLabel("哪里有问题？").fill("活动页是空白的");
+  // Screenshots, if they add any: shrunk to JPEGs on the page and shown before they are sent, four at most.
+  const png = await page.evaluate(async () => {
+    const c = document.createElement("canvas");
+    c.width = 300;
+    c.height = 600;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#6d8fb0";
+    g.fillRect(0, 0, 300, 600);
+    return c.toDataURL("image/png").split(",")[1]!;
+  });
+  const file = (name: string) => ({ name, mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await panel.getByLabel("添加截图").setInputFiles(["1.png", "2.png", "3.png"].map(file));
+  await expect(panel.getByRole("img", { name: /^截图 \d$/ })).toHaveCount(3);
+  await panel.getByRole("button", { name: "去掉截图 3" }).click();
+  await expect(panel.getByRole("img", { name: /^截图 \d$/ })).toHaveCount(2);
+  // More than an email takes: the first few stay, and there is no adding another.
+  await panel.getByLabel("添加截图").setInputFiles(["3.png", "4.png", "5.png"].map(file));
+  await expect(panel.getByRole("img", { name: /^截图 \d$/ })).toHaveCount(4);
+  await expect(panel.getByLabel("添加截图")).toHaveCount(0);
   if (process.env.FEEDBACK_SHOTS) {
     await page.waitForTimeout(600); // the panel slides in
     await page.screenshot({ path: `${process.env.FEEDBACK_SHOTS}/form.png` });
+    await send.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env.FEEDBACK_SHOTS}/form-shot.png` });
   }
   await send.click();
   await expect(panel.getByText("已经发出去了")).toBeVisible();
   expect(sent[0]?.text).toBe("活动页是空白的");
   expect(sent[0]?.device).toMatch(/^User-Agent: Mozilla/);
+  expect(sent[0]?.screenshots).toHaveLength(4);
+  expect(sent[0]?.screenshots[0]).toMatch(/^\/9j\//);
   await panel.getByRole("button", { name: "好" }).click();
 
   await page.getByRole("button", { name: "问题反馈" }).click();
@@ -1384,7 +1407,7 @@ test("我的 › 问题反馈 shows the device's own words before sending, and s
   if (process.env.FEEDBACK_SHOTS) await page.screenshot({ path: `${process.env.FEEDBACK_SHOTS}/form-off.png` });
   await send.click();
   await expect(panel.getByText("已经发出去了")).toBeVisible();
-  expect(sent[1]).toEqual({ text: "报名按钮没反应", device: "" });
+  expect(sent[1]).toEqual({ text: "报名按钮没反应", device: "", screenshots: [] });
 });
 
 test("管理 › 系统和浏览器 adds up the kinds of browser, and 设备信息 is a page anyone can copy from", async ({

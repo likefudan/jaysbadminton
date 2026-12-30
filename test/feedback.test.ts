@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAINTAINER_CONTACT } from "../src/shared/contact";
 import { directory } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
-import { FEEDBACK_A_DAY, FEEDBACK_MAX, feedbackKey } from "../src/worker/feedback";
+import { FEEDBACK_A_DAY, FEEDBACK_MAX, FEEDBACK_SHOT_MAX, FEEDBACK_SHOTS, feedbackKey } from "../src/worker/feedback";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
 import { tidyDirectory } from "../src/worker/tidy";
@@ -50,7 +50,13 @@ async function signIn(name: string) {
   };
 }
 
-let emails: { to: string[]; subject: string; text: string; reply_to?: string }[];
+let emails: {
+  to: string[];
+  subject: string;
+  text: string;
+  reply_to?: string;
+  attachments?: { filename: string; content: string }[];
+}[];
 let mailStatus: number;
 beforeEach(async () => {
   emails = [];
@@ -91,6 +97,28 @@ describe("问题反馈", () => {
     expect(mail.text).not.toContain("Mozilla");
   });
 
+  it("sends screenshots as the email's attachments: a few, and only JPEGs of a size the page makes", async () => {
+    const kevin = await signIn("kevin");
+    const shot = `/9j/${"A".repeat(400)}`;
+    expect((await kevin({ text: "看截图", screenshots: [shot, `${shot}B`] })).status).toBe(200);
+    expect(emails[0]!.attachments).toEqual([
+      { filename: "screenshot-1.jpg", content: shot },
+      { filename: "screenshot-2.jpg", content: `${shot}B` },
+    ]);
+    expect(emails[0]!.text).toContain("附了 2 张截图");
+    expect((await kevin({ text: "没有截图" })).status).toBe(200);
+    expect(emails[1]!.attachments).toBeUndefined();
+    // One more than an email takes, a PNG, something that is no picture, and one far too large.
+    expect((await kevin({ text: "x", screenshots: Array(FEEDBACK_SHOTS + 1).fill(shot) })).status).toBe(400);
+    expect((await kevin({ text: "x", screenshots: ["iVBORw0KGgo="] })).status).toBe(400);
+    expect((await kevin({ text: "x", screenshots: [shot, "/9j/<script>"] })).status).toBe(400);
+    expect((await kevin({ text: "x", screenshots: [`/9j/${"A".repeat(FEEDBACK_SHOT_MAX)}`] })).status).toBe(400);
+    expect(emails).toHaveLength(2);
+    // Nothing of it in the directory: the day's count is all there is.
+    const { results } = await db.prepare("SELECT value FROM site_settings").all<{ value: string }>();
+    expect(results.some((r) => r.value.includes("/9j/"))).toBe(false);
+  });
+
   it("keeps nothing of what was written, only how many were sent that day", async () => {
     const kevin = await signIn("kevin");
     await kevin({ text: "只在邮件里的一句话", device: DEVICE });
@@ -123,5 +151,22 @@ describe("问题反馈", () => {
     const res = await kevin({ text: "发不出去" });
     expect(res.status).toBe(503);
     expect(res.data.error.message).toContain(MAINTAINER_CONTACT);
+  });
+});
+
+describe("the version a page was loaded with", () => {
+  it("is written on the page the website sends, for 设备信息 to read", async () => {
+    const assets = {
+      fetch: async () =>
+        new Response("<!doctype html><html><head><title>x</title></head><body></body></html>", {
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        }),
+    } as unknown as Fetcher;
+    const res = await worker.fetch(
+      new Request(`${ORIGIN}/groups/me`),
+      { ...site, ASSETS: assets, APP_VERSION: "v2026.12.30" } as unknown as Env,
+      { waitUntil: () => {} } as unknown as ExecutionContext,
+    );
+    expect(await res.text()).toContain('<html data-version="v2026.12.30">');
   });
 });

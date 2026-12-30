@@ -11,6 +11,7 @@ import { siteInfo } from "./routes/public";
 export const BOOT_ID = "boot";
 /** On <html>, where the whole website is shown at the address a group had before (oldAddress.ts). */
 export const WHOLE_ATTRIBUTE = "data-whole-site";
+export const VERSION_ATTRIBUTE = "data-version";
 
 /** A request header for a page without it: the browser tests that answer those addresses themselves. */
 export const PLAIN_PAGE_HEADER = "X-Plain-Page";
@@ -94,6 +95,9 @@ export async function withBoot<E extends { Bindings: Env }>(c: Context<E>, page:
       element(el) {
         // The whole website at a group's old address: one service worker for all of it (src/web/base.ts).
         if (c.env.AT) el.setAttribute(WHOLE_ATTRIBUTE, "");
+        // The release this page came from: one left open keeps the version it was loaded with, which
+        // 问题反馈 sends along (public/device.js).
+        if (c.env.APP_VERSION) el.setAttribute(VERSION_ATTRIBUTE, c.env.APP_VERSION);
       },
     })
     .on("head", {
