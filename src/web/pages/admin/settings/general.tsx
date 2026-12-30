@@ -628,10 +628,10 @@ export function ScoresCard(props: { base: string; initial: GeneralSettings }) {
         <input
           type="checkbox"
           role="switch"
-          aria-checked={!on}
-          checked={!on}
+          aria-checked={on}
+          checked={on}
           disabled={busy}
-          onChange={(e) => toggle(!(e.target as HTMLInputElement).checked)}
+          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
         />
       </label>
       {error && <p class="error">{error}</p>}
