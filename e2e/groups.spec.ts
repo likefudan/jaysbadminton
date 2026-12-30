@@ -1077,7 +1077,7 @@ test("推送通知 refused on an Android phone: says where to allow it, and look
   // Samsung's own browser keeps it elsewhere.
   await page.evaluate(() => sessionStorage.setItem("ua", "SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile"));
   await page.reload();
-  await expect(page.getByText("网站和下载 › 通知里，允许 localhost:8788")).toBeVisible();
+  await expect(page.getByText("找到「通知」，允许 localhost:8788")).toBeVisible();
   // Added to the home screen: the phone's own settings.
   await page.evaluate(() => sessionStorage.setItem("installed", "1"));
   await page.reload();

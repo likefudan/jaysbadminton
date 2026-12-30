@@ -232,7 +232,7 @@ export function PushDenied() {
       ? standalone()
         ? t("通知被关掉了。长按桌面上的图标 › 应用信息 › 通知，打开后，把这个 App 完全关掉再重新打开。")
         : /SamsungBrowser/.test(ua)
-          ? t("通知被关掉了。请在浏览器的菜单 › 设置 › 网站和下载 › 通知里，允许 {site}。", { site: location.host })
+          ? t("通知被关掉了。请在三星浏览器的设置里找到「通知」，允许 {site}。", { site: location.host })
           : t("通知被关掉了。点网址左边的图标 › 权限 › 通知，选「允许」。")
       : t("通知被关掉了。请在浏览器的网站设置里允许通知。");
   return <p class="hint">{text}</p>;

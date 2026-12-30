@@ -506,9 +506,9 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "通知被關掉了。長按主畫面上的圖示 › 應用程式資訊 › 通知，開啟後，把這個 App 完全關掉再重新開啟。",
     en: "Notifications are off. Hold the app's icon › App info › Notifications and turn them on, then close the app fully and open it again.",
   },
-  "通知被关掉了。请在浏览器的菜单 › 设置 › 网站和下载 › 通知里，允许 {site}。": {
-    tw: "通知被關掉了。請在瀏覽器的選單 › 設定 › 網站和下載 › 通知裡，允許 {site}。",
-    en: "Notifications are off. In the browser's menu › Settings › Sites and downloads › Notifications, allow {site}.",
+  "通知被关掉了。请在三星浏览器的设置里找到「通知」，允许 {site}。": {
+    tw: "通知被關掉了。請在三星瀏覽器的設定裡找到「通知」，允許 {site}。",
+    en: "Notifications are off. In Samsung Internet's settings, find Notifications and allow {site}.",
   },
   "通知被关掉了。点网址左边的图标 › 权限 › 通知，选「允许」。": {
     tw: "通知被關掉了。點網址左邊的圖示 › 權限 › 通知，選「允許」。",
