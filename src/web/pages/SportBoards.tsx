@@ -1,6 +1,8 @@
 import { useState } from "preact/hooks";
-import type { BoardKey, HomeResponse, Leaderboard, MeResponse, RankEntry } from "../../shared/types";
+import type { HomeResponse, Leaderboard, MeResponse, RankEntry } from "../../shared/types";
+import type { PointsPage } from "../../shared/points";
 import { Avatar } from "../Avatar";
+import { PointsBoard, type PointsOn } from "../Points";
 import { BOARDS, type Period, listOf, valueText } from "../Boards";
 import { Empty, Load, Page } from "../components";
 import { useApi } from "../hooks";
@@ -15,12 +17,13 @@ import { buzz } from "../native";
 export function SportBoards() {
   const [home] = useApi<HomeResponse>("/api/public/home");
   const [me] = useApi<MeResponse>("/api/m/session/me");
+  const points = usePoints("");
   return (
     <Page title={t("排行榜")} bare oneColumn>
       <Load result={home}>
         {(d) =>
-          d.leaderboard ? (
-            <Race board={d.leaderboard} me={me.state === "ok" ? me.data.username : null} />
+          points === undefined ? null : d.leaderboard || points ? (
+            <Race board={d.leaderboard} points={points} me={me.state === "ok" ? me.data.username : null} />
           ) : (
             <Empty>{t("这段时间还没有人上榜")}</Empty>
           )
@@ -30,41 +33,73 @@ export function SportBoards() {
   );
 }
 
+/** The group's 积分 for whoever is signed in: null while it has them off, or for nobody; undefined until known. */
+export function usePoints(home: string): PointsOn | null | undefined {
+  const [p] = useApi<PointsPage>(`${home}/api/m/session/points`);
+  return p.state === "loading" ? undefined : p.state === "ok" && p.data.on ? p.data : null;
+}
+
 /**
+ * `points`: the group's 积分 (Points.tsx), the first board when it has them on.
  * `settings`: where 我的上榜设置 leads when not this group's own page (Rally's 排行榜, pages/rally/boards.tsx),
  * with `away` for a page the browser loads afresh.
  */
-export function Race(props: { board: Leaderboard; me: string | null; settings?: string; away?: boolean }) {
-  const keys = props.board.boards;
-  const [tab, setTab] = useState<BoardKey>(keys[0]!);
+export function Race(props: {
+  board: Leaderboard | null;
+  points: PointsOn | null;
+  me: string | null;
+  settings?: string;
+  away?: boolean;
+}) {
+  const keys = [...(props.points ? ["points" as const] : []), ...(props.board?.boards ?? [])];
+  const [tab, setTab] = useState(keys[0]!);
   const [period, setPeriod] = useState<Period>("month");
   const key = keys.includes(tab) ? tab : keys[0]!;
-  const list = listOf(props.board, key, period);
-  const unit = t(BOARDS[key].unit);
-  const first = list[0];
-  const mine = props.me ? list.find((x) => x.name === props.me) : undefined;
   const pick = (f: () => void) => () => {
     buzz();
     f();
   };
+  const chips = (
+    <div class="sp-chips" role="tablist">
+      {keys.map((k) => (
+        <button type="button" role="tab" key={k} aria-selected={k === key} onClick={pick(() => setTab(k))}>
+          {k === "points" ? t("积分") : t(BOARDS[k].label)}
+        </button>
+      ))}
+    </div>
+  );
+  const settings = (
+    <p class="sp-race-mine">
+      <a href={props.settings ?? "/me/profile?boards"} rel={props.away ? "external" : undefined}>
+        {t("我的上榜设置 ›")}
+      </a>
+    </p>
+  );
+  if (key === "points" || !props.board)
+    return (
+      <div class="sp-race">
+        {chips}
+        {props.points && <PointsBoard d={props.points} />}
+        {settings}
+      </div>
+    );
+  const board = props.board;
+  const list = listOf(board, key, period);
+  const unit = t(BOARDS[key].unit);
+  const first = list[0];
+  const mine = props.me ? list.find((x) => x.name === props.me) : undefined;
   return (
     <div class="sp-race">
       <div class="sp-seg" role="group">
         {(["month", "year"] as const).map((p) => (
           <button type="button" key={p} aria-pressed={p === period} onClick={pick(() => setPeriod(p))}>
             {p === "year"
-              ? t("{year} 年", { year: props.board.year })
-              : t("{year} 年 {month} 月", { year: props.board.year, month: props.board.month })}
+              ? t("{year} 年", { year: board.year })
+              : t("{year} 年 {month} 月", { year: board.year, month: board.month })}
           </button>
         ))}
       </div>
-      <div class="sp-chips" role="tablist">
-        {keys.map((k) => (
-          <button type="button" role="tab" key={k} aria-selected={k === key} onClick={pick(() => setTab(k))}>
-            {t(BOARDS[k].label)}
-          </button>
-        ))}
-      </div>
+      {chips}
       {!first ? (
         <Empty>{t("这段时间还没有人上榜")}</Empty>
       ) : (
@@ -119,11 +154,7 @@ export function Race(props: { board: Leaderboard; me: string | null; settings?: 
       <p class="sp-race-desc">
         {key === "progress" && period === "month" ? t("比上个月同期多来了几次") : t(BOARDS[key].desc)}
       </p>
-      <p class="sp-race-mine">
-        <a href={props.settings ?? "/me/profile?boards"} rel={props.away ? "external" : undefined}>
-          {t("我的上榜设置 ›")}
-        </a>
-      </p>
+      {settings}
     </div>
   );
 }

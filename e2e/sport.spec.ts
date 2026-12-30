@@ -453,6 +453,105 @@ test("排行榜 is a race: first place on a card, the rest as bars, the member's
   await expect(page.getByText("这段时间还没有人上榜")).toBeVisible();
 });
 
+test("积分 comes first on 排行榜 when the group has it on: the ranking, one's own weeks, how points are given", async ({
+  page,
+}) => {
+  await member(page);
+  await page.route("**/api/public/home", (route) =>
+    route.fulfill({ json: { currentEvents: [], pastEvents: [], leaderboard: null } }),
+  );
+  const none = { visits: 0, run: 0, queue: 0, friend: 0, liked: 0, matches: 0, wins: 0 };
+  const e = (rank: number, name: string, play: number, help: number, skill: number) => ({
+    rank,
+    name,
+    play,
+    help,
+    skill,
+    total: play + help + skill,
+  });
+  await page.route("**/api/m/session/points", (route) =>
+    route.fulfill({
+      json: {
+        on: true,
+        rules: {
+          weeks: 26,
+          best: 2,
+          visit1: 10,
+          visit2: 3,
+          visit3: 1,
+          visitMore: 0,
+          run: 4,
+          queue: 0,
+          friend: 1,
+          liked: 1,
+          helpCap: 6,
+          match: 2,
+          win: 0,
+          matchCap: 6,
+          high: 5,
+        },
+        changed: "2030-11-02",
+        top: [
+          e(1, "Lina", 176, 55, 40),
+          { ...e(2, "小明", 23, 5, 11), me: true },
+          e(3, "Tom", 30, 0, 0),
+          e(4, "Wendy", 20, 8, 0),
+        ],
+        mine: {
+          play: 23,
+          help: 5,
+          skill: 11,
+          total: 39,
+          rank: 2,
+          highs: ["2030-11-14"],
+          weeks: [
+            { from: "2030-11-11", play: 13, help: 0, skill: 6, used: true, counts: { ...none, visits: 2, matches: 3 } },
+            {
+              from: "2030-11-04",
+              play: 10,
+              help: 5,
+              skill: 0,
+              used: true,
+              counts: { ...none, visits: 1, run: 1, liked: 1 },
+            },
+            { from: "2030-10-28", play: 10, help: 0, skill: 0, used: false, counts: { ...none, visits: 1 } },
+          ],
+        },
+      },
+    }),
+  );
+  await page.goto("/me/boards");
+  await expect(page.getByRole("tab", { name: "积分" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".pt-span")).toHaveText("最近 26 周里最好的 2 周");
+  await expect(page.locator(".sp-first")).toContainText("271");
+  const rows = page.locator(".sp-bars li");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toHaveClass(/mine/);
+  await expect(rows.nth(1).locator(".pt-bar i")).toHaveCount(1);
+  const shots = process.env.POINTS_SHOTS;
+  if (shots) await page.screenshot({ path: `${shots}/board.png`, fullPage: true });
+  await page.getByText("我的积分").click();
+  const weeks = page.locator(".pt-weeks li");
+  await expect(weeks).toHaveCount(4);
+  await expect(weeks.nth(0)).toHaveText("11月14日水平新高+5");
+  await expect(weeks.nth(2)).toHaveText("11月4日那周打球 ×1 · 开活动 ×1 · 收到赞 ×1+15");
+  await expect(weeks.nth(3)).toHaveClass("off");
+  await page.getByText("怎么得分").click();
+  const rules = page.locator(".pt-rules");
+  await expect(rules.filter({ hasText: "开活动" })).toBeVisible();
+  // What gives nothing in this group isn't listed.
+  await expect(rules.filter({ hasText: "帮忙排队" })).toHaveCount(0);
+  await expect(page.getByText(/规则最近在 2030年11月2日改过/)).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/mine-rules.png`, fullPage: true });
+  // Its texts fit in English too.
+  await page.evaluate(() => localStorage.setItem("lang", "en"));
+  await page.reload();
+  await expect(page.locator(".pt-span")).toHaveText("Best 2 of the last 26 weeks");
+  await page.getByText("How points work").click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (shots) await page.screenshot({ path: `${shots}/english.png`, fullPage: true });
+});
+
 test("我的 shows 出勤 as a map, 花费 and 资料 as rows, each opening its page", async ({ page }) => {
   await member(page);
   await page.route("**/api/m/session/stats*", (route) =>

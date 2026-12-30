@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
  * here: only the test site has such groups. Asking anywhere but below the group's address fails.
  */
 const G = "/g/sv-weekend";
+const SHOTS = process.env.POINTS_SHOTS;
 
 async function serve(page: Page, signedIn: boolean, more: Record<string, unknown> = {}) {
   const outside: string[] = [];
@@ -247,6 +248,104 @@ test("比分记录 under 高级设置: the switch reads as the setting is, off a
   await expect(on).toBeChecked();
   await page.reload();
   await expect(on).toBeChecked();
+});
+
+const RULES = {
+  weeks: 26,
+  best: 20,
+  visit1: 10,
+  visit2: 3,
+  visit3: 1,
+  visitMore: 0,
+  run: 4,
+  queue: 2,
+  friend: 1,
+  liked: 1,
+  helpCap: 6,
+  match: 2,
+  win: 0,
+  matchCap: 6,
+  high: 5,
+};
+
+test("群积分 under 高级设置: every number is the Owner's to set, seen in the ranking before it is saved", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await serve(page, true, { role: "owner", pin: "set" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  const settings = { siteTitle: "Sunnyvale 周末羽毛球", tagInTurn: "mint", scoresOn: false, pointsOn: false };
+  await page.route(`**${G}/api/admin/google/settings`, (r) => r.fulfill({ json: settings }));
+  const kept = { on: false, rules: RULES };
+  const sent: unknown[] = [];
+  await page.route(`**${G}/api/admin/google/settings/points`, (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: kept });
+    sent.push(r.request().postDataJSON());
+    Object.assign(kept, r.request().postDataJSON());
+    return r.fulfill({ json: { ok: true } });
+  });
+  const parts = { play: 0, help: 0, skill: 0 };
+  await page.route(`**${G}/api/admin/google/settings/points/preview`, (r) => {
+    const queue = r.request().postDataJSON().rules.queue as number;
+    const top = [
+      { rank: 1, name: "小林", total: 180 + queue * 10, was: 2, ...parts },
+      { rank: 2, name: "Tom", total: 190, was: 1, ...parts },
+      { rank: 3, name: "Wendy", total: 151, was: 3, ...parts },
+    ];
+    return r.fulfill({ json: { top, warning: null } });
+  });
+  await page.goto(`${G}/admin/google?tab=settings&sub=advanced`);
+  await page.getByRole("button", { name: /^群积分\s*关/ }).click();
+  const on = page.getByRole("switch", { name: /打开群积分/ });
+  await expect(on).not.toBeChecked();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/settings-top.png` });
+  await on.click();
+  await expect.poll(() => sent).toEqual([{ on: true }]);
+  const boxes = page.getByRole("spinbutton");
+  await expect(boxes).toHaveCount(15);
+  const save = page.getByRole("button", { name: "保存", exact: true });
+  await expect(save).toBeDisabled();
+
+  await page.getByLabel("帮忙排队").fill("5");
+  await expect(page.getByRole("heading", { name: "保存后的排名" })).toBeVisible();
+  await expect(page.locator(".pt-preview li").first()).toHaveText("1小林↑前进1230");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/settings.png`, fullPage: true });
+
+  // Coming every day alone would be enough to be first: said, not forbidden.
+  await page.getByLabel("第 4 次起，每次").fill("10");
+  await expect(page.getByText(/天天来的人光靠出勤就能排第一/)).toBeVisible();
+  await expect(save).toBeEnabled();
+  if (SHOTS) await page.locator(".pt-warn").screenshot({ path: `${SHOTS}/warning.png` });
+  // Not a number that can be: what is wrong, and no saving.
+  await page.getByLabel("取最好几周").fill("30");
+  await expect(page.getByRole("alert")).toHaveText("取最好的周数不能比看的周数多");
+  await expect(save).toBeDisabled();
+  await page.getByLabel("取最好几周").fill("20");
+  await page.getByLabel("第 4 次起，每次").fill("0");
+  await save.click();
+  await expect.poll(() => sent.at(-1)).toEqual({ rules: { ...RULES, queue: 5 } });
+  await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
+
+  await page.getByRole("button", { name: "恢复默认" }).click();
+  await expect(page.getByLabel("帮忙排队")).toHaveValue("2");
+  await save.click();
+  await expect.poll(() => sent.at(-1)).toEqual({ rules: RULES });
+});
+
+test("群积分 under 高级设置, for an admin: to read, not to change", async ({ page }) => {
+  await serve(page, true, { role: "admin", pin: "set" });
+  const viewer = { id: "1", role: "admin", caps: ["group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  await page.route(`**${G}/api/admin/google/settings`, (r) => r.fulfill({ json: { siteTitle: "Sunnyvale" } }));
+  await page.route(`**${G}/api/admin/google/settings/points`, (r) => r.fulfill({ json: { on: true, rules: RULES } }));
+  await page.goto(`${G}/admin/google?tab=settings&sub=points`);
+  await expect(page.getByText("只有群主可以改。")).toBeVisible();
+  await expect(page.getByRole("switch", { name: /打开群积分/ })).toBeDisabled();
+  await expect(page.getByLabel("开活动")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "保存", exact: true })).toHaveCount(0);
 });
 
 for (const role of ["owner", "admin"])

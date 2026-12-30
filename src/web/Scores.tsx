@@ -45,7 +45,8 @@ function MatchCard(props: { m: Match; children?: ComponentChildren }) {
   const o = oriented(m);
   const won = o.games.filter(([a, b]) => a > b).length;
   const lost = o.games.length - won;
-  const waiting = m.sides.flat().filter((p) => p.id !== null && p.answer === null);
+  // Any one of the other side confirms it; the recorder's side is sides[0].
+  const waiting = m.sides[1].filter((p) => p.id !== null && p.answer === null);
   const rejecter = m.sides.flat().find((p) => p.answer === "no");
   return (
     <li class="score-match">
@@ -72,7 +73,7 @@ function MatchCard(props: { m: Match; children?: ComponentChildren }) {
         {m.status === "confirmed" && <span class="score-tag ok">{t("✓ 已确认")}</span>}
         {m.status === "pending" && (
           <span class="score-tag wait">
-            {t("等 {names} 确认", { names: waiting.map((p) => (p.me ? t("你") : p.name)).join("、") })}
+            {t("等 {names} 确认", { names: waiting.map((p) => (p.me ? t("你") : p.name)).join(" / ") })}
           </span>
         )}
         {m.status === "rejected" && (
@@ -169,7 +170,7 @@ export function ScoreRow(props: { base: string; e: MyEvent; onChange: () => void
           ))}
         </ul>
       ) : (
-        ask.length === 0 && <p class="muted small score-empty">{t("还没有比分。场上的群友都确认后才算数。")}</p>
+        ask.length === 0 && <p class="muted small score-empty">{t("还没有比分。对方有一人确认就算数。")}</p>
       )}
       {form && (
         <RecordPanel
@@ -295,7 +296,11 @@ function RecordForm(props: {
   );
 
   const toPlayer = (s: Seat) => (!s ? null : "id" in s ? { id: s.id } : { guest: s.guest });
-  const others = keys.map((k) => seats[k]).filter((s) => s && "id" in s) as { name: string }[];
+  /** The other side's members, any of whom may confirm. */
+  const asked = keys
+    .filter((k) => k !== "partner")
+    .map((k) => seats[k])
+    .filter((s) => s && "id" in s) as { name: string }[];
 
   async function save() {
     if (keys.some((k) => !seats[k])) return setError(t("请选好双方的人"));
@@ -385,12 +390,12 @@ function RecordForm(props: {
         </div>
       </section>
       <p class="muted small">
-        {others.length > 0
-          ? t("保存后推送给 {names} 确认，都确认了才算数；{n} 天内没确认就作废。", {
-              names: others.map((o) => o.name).join("、"),
+        {asked.length > 0
+          ? t("保存后推送给 {names}，有一人确认就算数；{n} 天内没确认就作废。", {
+              names: asked.map((o) => o.name).join(" / "),
               n: SCORE_DAYS,
             })
-          : t("场上的群友都确认了才算数；{n} 天内没确认就作废。", { n: SCORE_DAYS })}
+          : t("对方有一人确认就算数；{n} 天内没确认就作废。", { n: SCORE_DAYS })}
       </p>
       {error && <p class="error">{error}</p>}
       <button type="button" class="button score-save" disabled={busy} onClick={save}>

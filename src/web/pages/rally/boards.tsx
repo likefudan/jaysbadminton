@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { HomeResponse, Leaderboard } from "../../../shared/types";
 import { Leaders } from "../../Boards";
+import type { PointsOn } from "../../Points";
 import { useApi } from "../../hooks";
 import { t } from "../../lang";
 import { sportUi } from "../../sport";
 import { Nothing, Screen, type TabsAt, Wait } from "../RallyLook";
-import { Race } from "../SportBoards";
+import { Race, usePoints } from "../SportBoards";
 import { type HomeGroup, type HomeMe, More, Partial, at, colourOf, named, useGroups } from "./common";
 import { lately } from "./sport";
 
@@ -43,11 +44,11 @@ export function startWith(groups: HomeGroup[]): HomeGroup | undefined {
 }
 
 /** A board's pictures are paths under its group's address, which this page is not below. */
-function under(g: HomeGroup, board: Leaderboard): Leaderboard {
+function under<T extends Leaderboard | PointsOn | null>(g: HomeGroup, board: T): T {
   const home = at(g, "");
   return JSON.parse(JSON.stringify(board), (key, value) =>
     key === "avatar" && typeof value === "string" && value.startsWith("/api/") ? home + value : value,
-  ) as Leaderboard;
+  ) as T;
 }
 
 export function RallyBoards(props: { me: HomeMe; tabs: TabsAt }) {
@@ -81,6 +82,7 @@ function Boards({ groups }: { groups: HomeGroup[] }) {
   // The same group as listed now: the list is asked for again on a refresh.
   const g = groups.find((x) => x.home === chosen.home) ?? groups[0]!;
   const [home] = useApi<HomeResponse>(`${at(g, "")}/api/public/home`);
+  const points = usePoints(at(g, ""));
   const settings = at(g, "/me/profile?boards");
   return (
     <>
@@ -95,10 +97,17 @@ function Boards({ groups }: { groups: HomeGroup[] }) {
       />
       <Wait result={home}>
         {(d) =>
-          !d.leaderboard ? (
+          points === undefined ? null : sportUi() && (d.leaderboard || points) ? (
+            <Race
+              key={g.home}
+              board={under(g, d.leaderboard)}
+              points={under(g, points)}
+              me={g.member.name}
+              settings={settings}
+              away
+            />
+          ) : !d.leaderboard ? (
             <Nothing title={t("这个群还没有排行榜")} />
-          ) : sportUi() ? (
-            <Race key={g.home} board={under(g, d.leaderboard)} me={g.member.name} settings={settings} away />
           ) : (
             <Leaders key={g.home} board={under(g, d.leaderboard)} />
           )

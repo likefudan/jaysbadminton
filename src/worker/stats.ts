@@ -18,6 +18,7 @@ import { COUNTED_LIKE } from "./likes";
 import type { Env } from "./env";
 import type { MemberRow } from "./members";
 import { badRequest, HttpError } from "./http";
+import { pointsSettings } from "./points";
 import { zoneOf } from "./zone";
 
 /**
@@ -317,13 +318,19 @@ export async function myBoards(env: Env, m: Pick<MemberRow, "id" | "calorie_boar
     .bind(m.id)
     .all<{ board: string }>();
   const off = new Set(results.map((r) => r.board));
-  return Object.fromEntries(
+  const mine = Object.fromEntries(
     BOARD_KEYS.map((k) => [k, k === "calories" ? m.calorie_board === 1 : !off.has(k)]),
   ) as MyBoards;
+  return (await pointsSettings(env)).on ? { ...mine, points: !off.has("points") } : mine;
 }
 
 /** Turns one board on or off for the member; 能量 is the same switch as 加入能量榜. */
-export async function setMyBoard(env: Env, m: Pick<MemberRow, "id" | "calorie_board">, board: BoardKey, on: boolean) {
+export async function setMyBoard(
+  env: Env,
+  m: Pick<MemberRow, "id" | "calorie_board">,
+  board: BoardKey | "points",
+  on: boolean,
+) {
   if (board === "calories") {
     await env.DB.prepare("UPDATE members SET calorie_board = ? WHERE id = ?")
       .bind(on ? 1 : 0, m.id)

@@ -34,7 +34,7 @@ function BoardSwitches(props: { base: string; mine: MyBoards; onChange: () => vo
   const [mine, setMine] = useState(props.mine);
   useEffect(() => setMine(props.mine), [props.mine]);
   const { busy, error, run } = useAction();
-  async function toggle(board: BoardKey, on: boolean) {
+  async function toggle(board: BoardKey | "points", on: boolean) {
     setMine({ ...mine, [board]: on });
     const saved = await run(() => api<MyBoards>(`${props.base}/boards`, { board, on }));
     if (saved) {
@@ -44,9 +44,9 @@ function BoardSwitches(props: { base: string; mine: MyBoards; onChange: () => vo
   }
   return (
     <div class="board-opts">
-      {BOARD_KEYS.map((k) => (
+      {([...(mine.points === undefined ? [] : ["points" as const]), ...BOARD_KEYS] as const).map((k) => (
         <label class="board-opt" key={k}>
-          <strong>{t(BOARDS[k].label)}</strong>
+          <strong>{k === "points" ? t("积分") : t(BOARDS[k].label)}</strong>
           <input
             type="checkbox"
             role="switch"

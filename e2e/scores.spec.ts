@@ -162,7 +162,7 @@ test("records a doubles match with a guest and confirms one recorded by someone 
   await panel.getByRole("button", { name: "＋ 再加一局" }).click();
   await panel.getByLabel("第 2 局我方").fill("19");
   await panel.getByLabel("第 2 局对方").fill("21");
-  await expect(panel).toContainText("保存后推送给 Amy、Dan 确认");
+  await expect(panel).toContainText("保存后推送给 Dan，有一人确认就算数");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-record.png` });
   await panel.getByRole("button", { name: "保存" }).click();
   await expect(panel).toBeHidden();

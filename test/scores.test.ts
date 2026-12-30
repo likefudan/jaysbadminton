@@ -40,15 +40,22 @@ describe("比分", () => {
     expect(scoreOpen({ ...e, status: "cancelled" }, new Date("2026-11-01T04:00:00Z"))).toBe(false);
   });
 
-  it("counts once every member confirms, is void on one no, lapses after 3 days", () => {
+  it("counts once one of the other side confirms, is void on one no, lapses after 3 days", () => {
     const at = new Date("2026-11-10T00:00:00Z");
     const fresh = "2026-11-09T00:00:00Z";
-    expect(matchStatus(["ok", "ok"], fresh, at)).toBe("confirmed");
-    expect(matchStatus(["ok", null], fresh, at)).toBe("pending");
-    expect(matchStatus(["ok", null, "no"], fresh, at)).toBe("rejected");
-    expect(matchStatus(["ok", null], "2026-11-06T23:59:59Z", at)).toBe("expired");
+    type Answer = "ok" | "no" | null;
+    // The recorder's side first: Amy, who recorded it, and her partner.
+    const four = (partner: Answer, ...others: Answer[]) => [
+      { side: 0, answer: "ok" as const },
+      { side: 0, answer: partner },
+      ...others.map((answer) => ({ side: 1, answer })),
+    ];
+    expect(matchStatus(four(null, "ok", null), fresh, at)).toBe("confirmed");
+    expect(matchStatus(four("ok", null, null), fresh, at)).toBe("pending");
+    expect(matchStatus(four(null, "ok", "no"), fresh, at)).toBe("rejected");
+    expect(matchStatus(four(null, null, null), "2026-11-06T23:59:59Z", at)).toBe("expired");
     // Confirmed in time stays confirmed.
-    expect(matchStatus(["ok", "ok"], "2026-11-01T00:00:00Z", at)).toBe("confirmed");
+    expect(matchStatus(four(null, "ok", null), "2026-11-01T00:00:00Z", at)).toBe("confirmed");
   });
 
   it("checks the games: 1 to 3, 0–99, no draws", () => {
@@ -67,7 +74,7 @@ describe("比分", () => {
     expect(checkGames([[21.5, 2]])).toBe("比分要是 0 到 99 的整数");
   });
 
-  it("needs every other member on court to confirm, and shows it to everyone on the list only then", async () => {
+  it("needs one member of the other side to confirm, and shows it to everyone on the list only then", async () => {
     const { e, people } = await played(["Amy", "Bob", "Cat", "Dan", "Eve"]);
     const [amy, bob, cat, dan, eve] = people as [(typeof people)[0], ...typeof people];
 
@@ -110,15 +117,16 @@ describe("比分", () => {
       { id: cat!.id, name: "Cat", answer: null, me: false },
       { id: null, name: "阿杰", answer: null, me: false },
     ]);
-    expect((await card(bob!.base, e.id)).scores.matches[0].toAnswer).toBe(true);
+    expect((await card(bob!.base, e.id)).scores.matches[0].toAnswer).toBe(false);
+    expect((await card(cat!.base, e.id)).scores.matches[0].toAnswer).toBe(true);
     expect((await card(dan!.base, e.id)).scores.matches).toEqual([]);
 
     // Someone not on court can't answer; the recorder neither.
     expect((await anon.call(`${dan!.base}/events/${e.id}/scores/${id}/answer`, { ok: true })).status).toBe(400);
     expect((await anon.call(`${amy.base}/events/${e.id}/scores/${id}/answer`, { ok: true })).status).toBe(400);
 
-    // Bob, the teammate, confirms: still waiting for Cat.
-    await anon.call(`${bob!.base}/events/${e.id}/scores/${id}/answer`, { ok: true });
+    // Nor Bob, the teammate: it is Cat's to confirm.
+    expect((await anon.call(`${bob!.base}/events/${e.id}/scores/${id}/answer`, { ok: true })).status).toBe(400);
     expect((await card(amy.base, e.id)).scores.matches[0].status).toBe("pending");
     await anon.call(`${cat!.base}/events/${e.id}/scores/${id}/answer`, { ok: true });
     expect((await card(amy.base, e.id)).scores.matches[0].status).toBe("confirmed");
