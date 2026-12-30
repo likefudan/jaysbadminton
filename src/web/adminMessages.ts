@@ -1855,7 +1855,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   已收: { tw: "已收", en: "Received" },
   未付: { tw: "未付", en: "Unpaid" },
   没有应付款: { tw: "沒有應付款", en: "Nothing owed" },
-  我: { tw: "我", en: "Me" },
   收款人: { tw: "收款人", en: "Payee" },
   "✓ 已付 {dollars}": { tw: "✓ 已付 {dollars}", en: "✓ Paid {dollars}" },
   "部分付款 {dollars} / {dollars2}": { tw: "部分付款 {dollars} / {dollars2}", en: "Part paid {dollars} / {dollars2}" },

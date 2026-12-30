@@ -19,6 +19,7 @@ import {
   upNext,
   validPartial,
 } from "../shared/tournament";
+import { usd } from "../shared/settle";
 import { BracketWide } from "./BracketWide";
 import { places, PosterPanel } from "./ChampionPoster";
 import { Bracket, isBye, roundName } from "./Bracket";
@@ -34,13 +35,19 @@ import { clock } from "./Stay";
 import { buzz } from "./native";
 import { Panel } from "./Panel";
 import { ShareGlyph } from "./ShareCard";
+import { WhoFace } from "./pages/Member";
+import { faceHue, sportUi } from "./sport";
 
 /** 混双 · 一男一女，或两位女生: the one line that says who may enter. */
 export const kindLine = (kind: Tournament["kind"]) => `${t(KIND_ZH[kind])} · ${t(KIND_RULE[kind])}`;
 
+/** Every match there is to play, a 轮空 not being one. */
+const matchesOf = (tn: Tournament) =>
+  [...tn.rounds.flat(), ...tn.knockout.flat(), ...tn.consolation.flat()].filter((m) => !isBye(m));
+
 /**
- * 比赛 on an event's card (Ke Li 2026-12-30, 浅色版): a dark header saying what is played and how far it
- * is, then the sides before the draw, and the table and the matches after it. Scores are recorded and
+ * 比赛 under an event's card (Ke Li 2026-12-30, 浅色版), which itself says what is played and how far it
+ * is (Stage): a card each for the sides before the draw, and the table and the matches after it. Scores are recorded and
  * confirmed from a match's own row.
  */
 export function TournamentPart(props: { base: string; e: MyEvent; onChange: () => void }) {
@@ -49,7 +56,7 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
   const [show, setShow] = useState<"wide" | "poster" | null>(null);
   if (!tn || props.e.status === "cancelled") return null;
   const group = tn.rounds.flat();
-  const all = [...group, ...tn.knockout.flat(), ...tn.consolation.flat()].filter((m) => !isBye(m));
+  const all = matchesOf(tn);
   const groupsOver = group.every((m) => m.state === "done");
   const inGroups = tn.knockout.length > 0 && group.length > 0;
   // Which draw a match is of, where a list has matches of several.
@@ -64,7 +71,6 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
     return k >= 0 ? roundName(tn.knockout.length - k) : t("安慰赛");
   };
   const order = upNext(all.filter((m) => m.state === "open" && m.a !== null && m.b !== null));
-  const done = all.filter((m) => m.state === "done").length;
   const over = tn.podium !== null;
   const url = `${props.base}/events/${props.e.id}`;
   const sides = new Map(tn.sides.map((s) => [s.id, s]));
@@ -87,7 +93,13 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
   return (
     <div class="tn">
       {tn.podium && <Places tn={tn} sides={sides} onPoster={() => setShow("poster")} />}
-      <Head tn={tn} open={props.e.status === "open"} done={done} total={all.length} />
+      {/* The old look's card has no room for it. */}
+      {!sportUi() && (
+        <div class="tn-head">
+          <p>{[t(KIND_ZH[tn.kind]), ...contestFacts(props.e, tn)].join(" · ")}</p>
+          <Stage e={props.e} tn={tn} />
+        </div>
+      )}
       {!tn.drawn && <Timeline e={props.e} tn={tn} />}
       {!tn.drawn && <Entries url={url} tn={tn} onChange={props.onChange} />}
       {tn.drawn && (
@@ -184,17 +196,23 @@ function progress(tn: Tournament, open: boolean, done: number, total: number) {
   return tn.confirmed ? { steps, at: 2, stage: t("等待抽签") } : { steps, at: 1, stage: t("等待确认名单") };
 }
 
-function Head(props: { tn: Tournament; open: boolean; done: number; total: number }) {
-  const { tn } = props;
-  const { steps, at, stage } = progress(tn, props.open, props.done, props.total);
+/** 4 队 · 循环赛 · 一局 21 分 · 每人 $20: how it is played, on the event's card. */
+export function contestFacts(e: MyEvent, tn: Tournament): string[] {
+  return [
+    tn.count > 0 ? t("{n} 队", { n: tn.count }) : "",
+    tn.format ? t(FORMAT_ZH[tn.format]) : "",
+    t(SCORING_ZH[tn.scoring]),
+    e.entryFeeCents ? t("每人 {amount}", { amount: usd(e.entryFeeCents).replace(/\.00$/, "") }) : "",
+  ].filter(Boolean);
+}
+
+/** How far it is, in large, and the steps from sign-up to the final, on the event's card. */
+export function Stage({ e, tn }: { e: MyEvent; tn: Tournament }) {
+  const all = matchesOf(tn);
+  const done = all.filter((m) => m.state === "done").length;
+  const { steps, at, stage } = progress(tn, e.status === "open", done, all.length);
   return (
-    <div class="tn-head">
-      <p class="tn-chips">
-        <i class="lit">{t(KIND_ZH[tn.kind])}</i>
-        {tn.count > 0 && <i>{t("{n} 队", { n: tn.count })}</i>}
-        {tn.format && <i>{t(FORMAT_ZH[tn.format])}</i>}
-        <i>{t(SCORING_ZH[tn.scoring])}</i>
-      </p>
+    <span class="tn-stage-now">
       <b>{stage}</b>
       <ol class="tn-steps">
         {steps.map((s, i) => (
@@ -203,16 +221,38 @@ function Head(props: { tn: Tournament; open: boolean; done: number; total: numbe
           </li>
         ))}
       </ol>
-    </div>
+    </span>
   );
 }
 
 const nameOf = (s: TSide | undefined) => s?.names.join(" / ") ?? "";
 
+/** The one or two players' 头像, the letter of a name where there is none, as in 谁会来. */
+const TeamFaces = ({ s }: { s: TSide }) => (
+  <span class="tn-faces" aria-hidden="true">
+    {s.names.map((name, i) => (
+      <span key={i} style={{ "--h": faceHue(name) }}>
+        <WhoFace r={{ name, avatar: s.faces?.[i] ?? null }} />
+      </span>
+    ))}
+  </span>
+);
+
+/** A side wherever it stands in a list: faces, names, and 我 on one's own. */
+const Team = ({ s }: { s: TSide | undefined }) =>
+  s ? (
+    <span class="tn-team">
+      <TeamFaces s={s} />
+      <span>{nameOf(s)}</span>
+      {s.mine && <em class="tn-me">{t("我")}</em>}
+    </span>
+  ) : null;
+
 /** On top once it is decided: 冠、亚、季军, 安慰赛's champion, and the poster. */
 function Places(props: { tn: Tournament; sides: Map<number, TSide>; onPoster: () => void }) {
   const p = places(props.tn)!;
   const name = (id: number) => nameOf(props.sides.get(id));
+  const first = props.sides.get(p.first);
   const rows = [
     [t("亚军"), [p.second]],
     [t("季军"), p.third],
@@ -220,23 +260,7 @@ function Places(props: { tn: Tournament; sides: Map<number, TSide>; onPoster: ()
   ] as const;
   return (
     <div class="tn-champ">
-      <span class="tn-cup" aria-hidden="true">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="22"
-          height="22"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.9"
-        >
-          <path
-            d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.6 3.4 5M17 6h3c0 3-1.2 4.6-3.4 5M12 14v4M8 20h8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </span>
+      {first && <TeamFaces s={first} />}
       <div>
         <small>{t("冠军")}</small>
         <b>{name(p.first)}</b>
@@ -308,7 +332,7 @@ function Entries(props: { url: string; tn: Tournament; onChange: () => void }) {
           <h4>{tn.confirmed ? t("名单已确认，共 {n} 队", { n: tn.count }) : t("已报名 {n} 队", { n: tn.count })}</h4>
           {tn.sides.map((s) => (
             <p key={s.id} class={s.mine ? "tn-entry mine" : "tn-entry"}>
-              {nameOf(s)}
+              <Team s={s} />
             </p>
           ))}
           {tn.waiting.map((name, i) => (
@@ -472,8 +496,10 @@ function Table(props: { title: string; to: string[] | null; table: Standing[]; s
                 class={[side?.mine && "mine", props.to && i === through && "cut"].filter(Boolean).join(" ")}
               >
                 <td>
-                  <i class={i < through && r.won > 0 ? "lead" : ""}>{i + 1}</i>
-                  {nameOf(side)}
+                  <span class="tn-placed">
+                    <i class={i < through && r.won > 0 ? "lead" : ""}>{i + 1}</i>
+                    <Team s={side} />
+                  </span>
                   {props.to?.[i] && <small>{props.to[i]}</small>}
                 </td>
                 <td>{r.won}</td>
@@ -496,7 +522,7 @@ function MatchRow(props: { m: TMatch; sides: Map<number, TSide>; stage?: string;
     const cls = m.winner === null ? "" : m.winner === side ? "won" : "lost";
     return (
       <span class={`tn-line ${cls}${s?.mine ? " mine" : ""}`}>
-        <span>{nameOf(s)}</span>
+        <Team s={s} />
         {cls === "lost" && m.ended && <em>{t(ENDED_ZH[m.ended])}</em>}
         {m.games?.map((g, i) => (
           <b key={i}>{g[side]}</b>

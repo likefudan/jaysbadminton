@@ -385,6 +385,8 @@ export interface MyEvent extends EventSummary {
 export interface TSide {
   id: number;
   names: string[];
+  /** Their 头像 in the order of `names`, null where there is none (an answer from before 2026-12-30 has none at all). */
+  faces?: (string | null)[];
   /** The viewer plays in it, or brought the friend who does. */
   mine: boolean;
 }

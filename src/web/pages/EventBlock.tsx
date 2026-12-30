@@ -1,9 +1,11 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
+import type { Kind } from "../../shared/tournament";
 import type { Buddy, MyRosterEntry } from "../../shared/types";
 import { toLocal } from "../../shared/time";
 import { deadlineText, mapLink } from "../events";
 import { GroupEdge, GroupTag, groupLook } from "../groupMark";
+import { KindTag } from "../KindTag";
 import { t } from "../lang";
 import { faceHue } from "../sport";
 import { clock } from "../Stay";
@@ -32,6 +34,8 @@ interface BlockEvent {
   /** The picture of the streets around the address (venueMap.ts on the server); none until it is drawn. */
   map?: string;
   title: string;
+  /** What a 比赛 is of. */
+  kind?: Kind | null;
   headcount: number;
   /** While one can still sign up, and where there is a deadline. */
   deadlineAt?: string;
@@ -82,6 +86,9 @@ export function EventBlock(props: {
   /** Who is on the list, for someone who may see it. */
   roster?: Face[] | null;
   signedUp: boolean;
+  /** Of a 比赛 on its own page: how it is played, and how far it is. */
+  facts?: string[];
+  stage?: ComponentChildren;
   /** After the number of people. */
   more?: ComponentChildren;
   /** Icons in the top right corner. */
@@ -95,6 +102,11 @@ export function EventBlock(props: {
   const address = e.address?.trim();
   const buddies = e.buddies ?? [];
   const day = dayWord(e.date, props.today);
+  const till = e.deadlineAt && t("{time} 截止", { time: deadlineText(e.deadlineAt, props.timeZone) });
+  // On a 比赛 what it is of stands beside the status, and the deadline goes to the line under its name.
+  const facts = [...(props.facts ?? []), ...(e.kind && till ? [till] : [])];
+  // How far a 比赛 is says how many are in it: with nothing else to stand beside it, the number is left out.
+  const hasFoot = !props.stage || !!group || !!props.roster?.length || !!props.end;
   const inside = (
     <>
       {group && <GroupEdge />}
@@ -104,9 +116,7 @@ export function EventBlock(props: {
           {chip.tick && <Tick />}
           <span>{chip.label}</span>
         </span>
-        {e.deadlineAt && (
-          <span class="sp-kicker">{t("{time} 截止", { time: deadlineText(e.deadlineAt, props.timeZone) })}</span>
-        )}
+        {e.kind ? <KindTag kind={e.kind} chip /> : till && <span class="sp-kicker">{till}</span>}
         {props.corner}
       </span>
       <span class="sp-poster-when">
@@ -130,6 +140,7 @@ export function EventBlock(props: {
             {address}
           </a>
         ))}
+      {facts.length > 0 && <span class="sp-facts">{facts.join(" · ")}</span>}
       {/* 球友也来 (Ke Li 2026-12-30): their faces only until one has signed up; then the whole list's are here. */}
       {buddies.length > 0 && (
         <span class="sp-buddies">
@@ -137,15 +148,18 @@ export function EventBlock(props: {
           <span>{t("{names} 也来", { names: buddies.map((b) => b.name).join(t("、")) })}</span>
         </span>
       )}
-      <span class="sp-poster-foot">
-        {group && <GroupTag name={group.name} />}
-        {!!props.roster?.length && <Faces of={props.roster} />}
-        <span class="sp-count">
-          <b>{t("{n} 人", { n: e.headcount })}</b>
-          {props.more}
+      {props.stage}
+      {hasFoot && (
+        <span class="sp-poster-foot">
+          {group && <GroupTag name={group.name} />}
+          {!!props.roster?.length && <Faces of={props.roster} />}
+          <span class="sp-count">
+            <b>{t("{n} 人", { n: e.headcount })}</b>
+            {props.more}
+          </span>
+          {props.end}
         </span>
-        {props.end}
-      </span>
+      )}
     </>
   );
   const look = groupLook(group?.color);

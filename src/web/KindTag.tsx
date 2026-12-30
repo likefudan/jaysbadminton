@@ -1,9 +1,10 @@
 import { KIND_ZH, type Kind } from "../shared/tournament";
 import { t } from "./lang";
 
-/** What a 比赛 is of, behind a cup: 混双. An ordinary event has no such mark, so the two are told apart. */
-export const KindTag = ({ kind }: { kind: Kind }) => (
-  <span class="kind-tag">
+/** What a 比赛 is of, behind a cup: 混双. An ordinary event has no such mark, so the
+ * two are told apart. A tag before its name on a low card, a `chip` on the large one. */
+export const KindTag = ({ kind, chip }: { kind: Kind; chip?: boolean }) => (
+  <span class={chip ? "sp-chip sp-kind" : "kind-tag"}>
     <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
       <path
         fill="none"

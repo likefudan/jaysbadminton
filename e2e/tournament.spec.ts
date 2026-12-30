@@ -141,7 +141,7 @@ test("signing up for doubles: a member, a friend by name, or nobody yet", async 
       { status: "open", canEdit: true, selfSignedUp: false, myFriends: null, roster: null },
     ),
   );
-  await expect(page.locator(".tn-head")).toContainText("混双");
+  await expect(page.locator(".rs-hero")).toContainText("混双");
   await page.getByRole("button", { name: "报名", exact: true }).click();
   const sheet = page.locator(".ev-edit");
   await expect(sheet).toContainText("混双 · 一男一女，或两位女生");
@@ -167,7 +167,7 @@ test("the timeline says when sign-up closes, when the list is final, and when an
   await expect(steps.nth(1)).toContainText("报名截止后由 Jay 确认");
   await expect(steps.nth(2)).toContainText("11月18日 周一13:00–17:00 · Synergy");
   await expect(steps.nth(0)).toHaveClass("now");
-  await expect(page.getByText("比赛报名费：每人 $20.00")).toBeVisible();
+  await expect(page.getByText("每人 $20")).toBeVisible();
   await shot(page, "11-timeline");
 });
 
@@ -207,8 +207,13 @@ test("once sign-up has closed: the list is confirmed first, then drawn", async (
 test("a recorded score is confirmed, or changed; an impossible one is not sent", async ({ page }) => {
   const pending = match(4, 2, 4, [[21, 18]], "pending", { canRecord: true, canConfirm: true });
   const posts = await open(page, () => event(drawn(pending)));
-  await expect(page.locator(".tn-head > b")).toHaveText("已打 3 / 6 场");
+  await expect(page.locator(".tn-stage-now b")).toHaveText("已打 3 / 6 场");
   await expect(page.locator(".tn-table tbody tr").first()).toContainText("Jay / Amy");
+  // The event's card says what is played, and each side has its players' faces and one's own is marked.
+  await expect(page.locator(".rs-hero")).toContainText("4 队 · 循环赛 · 一局 21 分 · 每人 $20");
+  await expect(page.locator(".tn-table tbody tr").first().locator(".tn-faces i")).toHaveText(["J", "A"]);
+  await expect(page.locator(".tn-table .tn-me")).toHaveText(["我"]);
+  await expect(page.locator(".tn-table tr.mine")).toContainText("小明 / 陈晨");
   await shot(page, "4-matches");
   await page.locator(".tn-next .tn-match").click();
   await expect(page.locator(".tn-score b.won")).toHaveText("21");
@@ -240,7 +245,7 @@ test("the champion shows once every match counts", async ({ page }) => {
     return event(t);
   });
   await expect(page.locator(".tn-champ")).toContainText("Jay / Amy");
-  await expect(page.locator(".tn-head > b")).toHaveText("比赛结束");
+  await expect(page.locator(".tn-stage-now b")).toHaveText("比赛结束");
   await shot(page, "6-champion");
 });
 
@@ -285,7 +290,7 @@ test("six sides: the draw offers the formats that fit, the recommended one picke
 
 test("groups, then the bracket: who meets, and a match's score from its box", async ({ page }) => {
   await open(page, () => event(groups()));
-  await expect(page.locator(".tn-head > b")).toHaveText("半决赛");
+  await expect(page.locator(".tn-stage-now b")).toHaveText("半决赛");
   await expect(page.locator(".tn-table")).toHaveCount(2);
   await expect(page.locator(".tn-table").first()).toContainText("前 2 名出线");
   await expect(page.locator(".tn-table tbody tr").nth(1)).toContainText("半决赛，对 B 组第 1");
@@ -354,7 +359,7 @@ const knockout = (left: boolean) => ({
 
 test("淘汰赛 with 安慰赛: both draws, the full view fits the screen, and the poster", async ({ page }) => {
   await open(page, () => event(knockout(false)));
-  await expect(page.locator(".tn-head > b")).toHaveText("比赛结束");
+  await expect(page.locator(".tn-stage-now b")).toHaveText("比赛结束");
   await expect(page.locator(".tn-steps li")).toHaveText(["抽签", "1/4 决赛", "半决赛", "决赛"]);
   await expect(page.locator(".tn-champ")).toContainText("安慰赛冠军Nick / Ivy");
   await expect(page.locator(".tn-champ dl > div").nth(1)).toHaveText("季军Leo / MiaBen / Olivia");
@@ -407,7 +412,7 @@ test("the champion stands while 安慰赛 is still on, and a bye reads 轮空", 
     t.knockout[0]![0] = { ...match(1, 1, 0, null, "open"), b: -1 } as any;
     return event(t);
   });
-  await expect(page.locator(".tn-head > b")).toHaveText("安慰赛进行中");
+  await expect(page.locator(".tn-stage-now b")).toHaveText("安慰赛进行中");
   await expect(page.locator(".bk-box").first()).toContainText("轮空");
 });
 
