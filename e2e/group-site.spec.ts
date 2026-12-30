@@ -226,6 +226,29 @@ test("群的标签颜色 in a group's 设置: the one in turn until picked, then
   await expect(page.getByRole("button", { name: "退出登录" })).toHaveCount(0);
 });
 
+test("比分记录 under 高级设置: the switch reads as the setting is, off and then on", async ({ page }) => {
+  await serve(page, true, { role: "owner", pin: "set" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  const settings: Record<string, unknown> = { siteTitle: "Sunnyvale 周末羽毛球", tagInTurn: "mint", scoresOn: false };
+  const sent: unknown[] = [];
+  await page.route(`**${G}/api/admin/google/settings`, (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: settings });
+    sent.push(r.request().postDataJSON());
+    Object.assign(settings, r.request().postDataJSON());
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto(`${G}/admin/google?tab=settings&sub=scores`);
+  const on = page.getByRole("switch", { name: /记录比分/ });
+  await expect(on).not.toBeChecked();
+  await on.click();
+  await expect.poll(() => sent).toEqual([{ scoresOn: true }]);
+  await expect(on).toBeChecked();
+  await page.reload();
+  await expect(on).toBeChecked();
+});
+
 for (const role of ["owner", "admin"])
   test(`活动地图 under 高级设置, for the ${role}: off until turned on, and as it was when that fails`, async ({
     page,
