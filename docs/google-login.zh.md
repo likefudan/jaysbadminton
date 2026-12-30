@@ -106,5 +106,7 @@ npm run dev -- --ip 127.0.0.1 --var SITE_ORIGIN:http://localhost:8787
 3. 添加 GitHub Actions Secret `EMAIL_FROM`，例如 `members@你的域名`，必须使用已验证发件域名。收件人看到的发件人名字固定是「Rally约球」，这里写的名字不起作用。
 4. 部署工作流会将这两个值同步为 Worker Secrets；本地测试可放入忽略提交的 `.dev.vars`。未配置时，审批界面会明确显示邮件未发送。
 5. 用测试成员申请并审批，检查收件箱和垃圾邮件；API 接受邮件不等于收件服务器已投递成功。
+6. 网站公开的联系邮箱（`src/shared/contact.ts`，「问题反馈」和「举报」也发到它）是网站自己域名下的地址，靠 Cloudflare Email Routing 转发给维护者：在该域名开启邮件路由，加一条规则把这个地址 Send to an email 到维护者的邮箱。它和 Resend 的发信记录（`send.`、`resend._domainkey.` 等）互不影响；不要打开 Resend 的收信功能。
+7. 用 Apple 登录并隐藏邮箱的人要收到邮件，需在 Apple Developer → Services → Sign in with Apple for Email Communication 登记发件域名（含 `send.` 子域名）和发件地址。
 
 发送接口与去重规则见 [Resend Send Email](https://resend.com/docs/api-reference/emails/send-email) 和 [Idempotency Keys](https://resend.com/docs/dashboard/emails/idempotency-keys)。本次不需要 Gmail 读写权限或新的 Google OAuth 范围。
