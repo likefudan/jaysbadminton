@@ -19,6 +19,10 @@ import {
   weekday,
 } from "./common";
 import { useState } from "preact/hooks";
+import type { MyEventResponse } from "../../../shared/types";
+import { mapLink } from "../../events";
+import { useApi } from "../../hooks";
+import { faceHue } from "../../sport";
 import { t } from "../../lang";
 import { InstallPrompt } from "../../Install";
 import { useAppearance } from "../../site";
@@ -26,6 +30,7 @@ import { SitePushPrompt } from "../../Push";
 import { Carousel } from "../../Carousel";
 import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
 import { Screen, type TabsAt, Wait } from "../RallyLook";
+import { WHO_PEEK, WhoFace } from "../Member";
 import { Arrow, CourtLines, Tick } from "../Today";
 
 /** The device's own day, as the events' dates are written. */
@@ -72,18 +77,65 @@ export const Act = ({ e }: { e: HomeEvent }) =>
     <span class="rs-chip">{t("已截止")}</span>
   );
 
+/** A group on this website: what its event's page shows can be asked for from here, as the sign-up sheet does. */
+export const onThisSite = (g: HomeGroup) => at(g, "").startsWith("/");
+/** A picture's address is the group's own page's to complete (base.ts); on Rally's pages it is said whole. */
+export const faceOf = <T extends { avatar: string | null }>(g: HomeGroup, r: T): T => ({
+  ...r,
+  avatar: r.avatar?.startsWith("/") && !r.avatar.startsWith("/g/") ? at(g, r.avatar) : r.avatar,
+});
+
 /**
- * An event of any group as a large block, as 今天 has it in a group (Today.tsx): in one's own look, the
- * group as an edge and a tag of its colour (groupMark.tsx).
+ * A few of who is coming, on the card of an event one is on (Ke Li 2026-12-30). From the event's own answer,
+ * so the list is shown to whom the event's page shows it: not before one has signed up.
  */
-export function Hero({ g, e, today, running }: Coming & { today: string; running?: boolean }) {
-  const signup = useSignup({ g, e });
-  const look = groupLook(colourOf(g));
+function Faces({ g, e }: Coming) {
+  const [res] = useApi<MyEventResponse>(`${at(g, "/api/m/session")}/events/${e.id}`);
+  const roster = (res.state === "ok" && res.data.event?.roster) || [];
+  if (roster.length === 0) return null;
+  return (
+    <span class="sp-faces" aria-hidden="true">
+      {roster.slice(0, WHO_PEEK).map((r, i) => (
+        <span key={i} style={{ "--h": faceHue(r.friendOf ?? r.name) }}>
+          <WhoFace r={faceOf(g, r)} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The streets around the venue behind the card (venueMap.ts on the server); court lines where there is no map. */
+function Streets({ e }: { e: HomeEvent }) {
+  const [failed, setFailed] = useState(false);
+  if (!e.map || failed) return <CourtLines />;
   return (
     <>
-      <a class={`sp-poster rs-hero`} style={look} href={at(g, `/e/${e.code}`)} rel="external" onClick={signup.onClick}>
+      <img class="sp-map" src={e.map} alt="" width="420" height="300" onError={() => setFailed(true)} />
+      {/* A tap around the pin is the way there, as on the address on the event's page. */}
+      <span class="sp-map-go" data-map="" />
+    </>
+  );
+}
+
+/**
+ * An event of any group as a large block, as 今天 has it in a group (Today.tsx): in one's own look, the
+ * group as an edge and a tag of its colour (groupMark.tsx). `full`, on Rally's 今天: with the streets around
+ * the venue and who is coming.
+ */
+export function Hero({ g, e, today, running, full }: Coming & { today: string; running?: boolean; full?: boolean }) {
+  const signup = useSignup({ g, e });
+  const look = groupLook(colourOf(g));
+  const onClick = (ev: MouseEvent) => {
+    const onMap = ev.target instanceof Element && ev.target.closest("[data-map]");
+    if (!onMap || !e.address) return signup.onClick(ev);
+    ev.preventDefault();
+    window.open(mapLink(e.address), "_blank", "noreferrer");
+  };
+  return (
+    <>
+      <a class={`sp-poster rs-hero`} style={look} href={at(g, `/e/${e.code}`)} rel="external" onClick={onClick}>
         <GroupEdge />
-        <CourtLines />
+        {full ? <Streets key={e.map} e={e} /> : <CourtLines />}
         <span class="sp-poster-top">
           <span class={running ? "sp-chip td-running" : "sp-chip"}>
             {e.signedUp && !e.played && !running && <Tick />}
@@ -111,9 +163,13 @@ export function Hero({ g, e, today, running }: Coming & { today: string; running
           {e.title && e.location && ` · ${e.location}`}
         </span>
         {/* Today's own: the address whole, since venues of one name are several (Ke Li 2026-12-29). */}
-        {e.date === today && !e.played && e.address && <span class="sp-poster-where">{e.address}</span>}
+        {(full || e.date === today) && !e.played && e.address && (
+          <span class={full ? "sp-poster-where one" : "sp-poster-where"}>{e.address}</span>
+        )}
         <span class="sp-poster-foot">
           <GroupTag name={g.name} />
+          {/* Under way or over, the list itself is right under the card (today.tsx Live). */}
+          {full && e.signedUp && !running && !e.played && e.id && onThisSite(g) && <Faces g={g} e={e} />}
           <span>{t("{n} 人", { n: e.headcount })}</span>
           {/* 报名 is the one part of the card that signs up here; the rest of it opens the event's page. */}
           {e.status === "open" && !e.signedUp && !e.played ? (

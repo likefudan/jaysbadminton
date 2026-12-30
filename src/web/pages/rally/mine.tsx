@@ -43,7 +43,8 @@ const asked = (groups: HomeGroup[]) =>
 /** Each group's year, as the group itself counts it (its 我的数据), by the group's address; none while loading or unread. */
 export type Years = Record<string, Year>;
 export const askedOf = (groups: HomeGroup[]) => asked(groups);
-export function useYears(groups: HomeGroup[]): Years {
+/** `days`: with the days each group's 出勤 map has, one more question a group; 今天 does without. */
+export function useYears(groups: HomeGroup[], days = true): Years {
   const [years, setYears] = useState<Record<string, Year>>({});
   const [turn, setTurn] = useState(0);
   useEffect(() => onRefresh(() => setTurn((n) => n + 1)), []);
@@ -57,7 +58,7 @@ export function useYears(groups: HomeGroup[]): Years {
         api<MyStats>(`${home}/api/m/session/stats`),
         api<YearReview>(`${home}/api/m/session/year`),
         // The map is one more card: a group that can't give it still counts in the numbers.
-        api<MemberProfile>(`${home}/api/m/session/profile`).catch(() => null),
+        days ? api<MemberProfile>(`${home}/api/m/session/profile`).catch(() => null) : null,
       ]).then(
         ([stats, year, profile]) =>
           alive &&
@@ -79,7 +80,7 @@ export function useYears(groups: HomeGroup[]): Years {
     return () => {
       alive = false;
     };
-  }, [homes, turn]);
+  }, [homes, turn, days]);
   return years;
 }
 

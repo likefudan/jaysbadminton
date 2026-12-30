@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -312,4 +313,95 @@ test("今天 with nothing on: the week ahead, the next event one is on as the la
   await expect(page.locator(".ec")).toHaveCount(2);
   await expect(page.getByRole("link", { name: "全部活动" })).toHaveAttribute("href", "/groups/events");
   await shot(page, "5-quiet");
+});
+
+/** A street map as the website draws them (src/worker/venueMap.ts), small: one road and the pin. */
+const MAP = "/api/groups/venue-map/m1.svg";
+const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" width="420" height="300"><path d="M0 60L420 90" stroke="#fff" stroke-width="4"/><circle cx="340" cy="74" r="8" fill="#e5432d"/></svg>`;
+const year = (page: Page, slug: string, came: string[], attendance: number) =>
+  Promise.all([
+    page.route(`**/g/${slug}/api/m/session/stats`, (r) =>
+      r.fulfill({
+        json: { yearCount: came.length, yearSpendCents: 0, history: came.map((date) => ({ date, attended: true })) },
+      }),
+    ),
+    page.route(`**/g/${slug}/api/m/session/year`, (r) =>
+      r.fulfill({ json: { hours: 1, venues: [], milestones: [{ key: "attendance", value: attendance, tier: 1 }] } }),
+    ),
+  ]);
+
+test("今天: the streets around the venue, a few faces, the address in one line, and one's own 出勤", async ({
+  page,
+}) => {
+  const address = "48900 Milmont Drive, Building 12, Suite 340, Fremont, CA 94538";
+  await page.route(`**${MAP}`, (r) =>
+    r.fulfill({
+      contentType: "image/svg+xml",
+      body: process.env.TODAY_MAP ? readFileSync(process.env.TODAY_MAP, "utf8") : SVG,
+    }),
+  );
+  await page.route("**/g/jay/api/m/session/events/1", (r) =>
+    r.fulfill({ json: { event: mine({ status: "open", headcount: 3 }) } }),
+  );
+  await year(page, "jay", ["2026-12-08", "2026-12-15", "2026-12-22"], 11);
+  await year(page, "sbbc", ["2026-11-30", "2025-12-30"], 2);
+  await serve(page, [
+    group("Jay's", "jay", "#fde7c8", [
+      ev({ signedUp: true, date: "2026-12-31", startAt: iso(2940), address, map: MAP, headcount: 3 }),
+    ]),
+    group("SBBC", "sbbc", "#d9e8fb", [ev({ id: 5, code: "26-1231", date: "2026-12-31", startAt: iso(3030) })]),
+  ]);
+  await page.goto("/groups/today");
+  const card = page.locator(".rs-hero");
+  await expect(card).toHaveCount(1);
+  await expect(card.locator("img.sp-map")).toBeVisible();
+  await expect(card.locator(".sp-court")).toHaveCount(0);
+  await expect(card.locator(".sp-faces i")).toHaveText(["K", "A", "B"]);
+  const where = card.locator(".sp-poster-where");
+  await expect(where).toHaveText(address);
+  expect((await where.boundingBox())!.height).toBeLessThan(24);
+  // Both groups together; the badge is the one with the fewest to go.
+  const prog = page.getByRole("region", { name: "我的进度" });
+  await expect(prog.locator(".td-prog-nums b")).toHaveText(["3次", "4周", "4次"]);
+  await expect(prog).toContainText("SBBC 出勤里程碑");
+  await expect(prog).toContainText("2 / 5，还差 3 次");
+  await shot(page, "7-map");
+  // Around the pin: the way there, and the page stays.
+  await page.evaluate(() => {
+    window.open = (url) => {
+      document.title = String(url);
+      return null;
+    };
+  });
+  await card.locator("[data-map]").click();
+  await expect(page).toHaveTitle(/maps.*48900/);
+  await expect(page).toHaveURL(/\/groups\/today$/);
+});
+
+test("今天: on no list yet, the soonest event to sign up for is the large card; a map that fails leaves the court lines", async ({
+  page,
+}) => {
+  await page.route(`**${MAP}`, (r) => r.fulfill({ status: 404, body: "" }));
+  let asked = 0;
+  await page.route("**/api/m/session/events/*", (r) => {
+    asked++;
+    return r.fulfill({ json: { event: null } });
+  });
+  await serve(page, [
+    group("Jay's", "jay", "#fde7c8", [
+      ev({ date: "2026-12-30", startAt: iso(1500), address: "1 A St", map: MAP }),
+      ev({ id: 2, code: "27-0102", date: "2027-01-02", startAt: iso(5000) }),
+    ]),
+  ]);
+  await page.goto("/groups/today");
+  const card = page.locator(".rs-hero");
+  await expect(card).toHaveCount(1);
+  await expect(card.locator("[data-signup]")).toHaveText("报名");
+  await expect(card.locator(".sp-court")).toBeVisible();
+  await expect(card.locator("[data-map]")).toHaveCount(0);
+  await expect(page.locator(".ec")).toHaveCount(1);
+  // Who is coming is for those on the list, as on the event's page; and nobody has played yet.
+  await expect(card.locator(".sp-faces")).toHaveCount(0);
+  expect(asked).toBe(0);
+  await expect(page.locator(".td-prog")).toHaveCount(0);
 });

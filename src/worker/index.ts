@@ -37,6 +37,7 @@ import { remindOwners } from "./groupEnd";
 import { directory, forgetIdleAccounts } from "./directory";
 import { tellRunners } from "./siteAlerts";
 import { tidyDirectory } from "./tidy";
+import { drawVenueMaps, MAP_PATH } from "./venueMap";
 import { getSettings } from "./db";
 import { timingSafeEqual } from "./lib/crypto";
 import { mailMovedTo, movedAnswer, movedTo, relayEmail } from "./moved";
@@ -65,7 +66,7 @@ app.use("*", async (c, next) => {
     "Cache-Control",
     SITE_ICON_FILES.includes(c.req.path)
       ? "public, max-age=3600"
-      : c.req.path.startsWith("/api/public/avatars/") && c.res.ok
+      : (c.req.path.startsWith("/api/public/avatars/") || c.req.path.startsWith(MAP_PATH)) && c.res.ok
         ? "public, max-age=31536000, immutable"
         : // The stylesheet Rally's pages are drawn with (routes/groups.ts): asked for by every page of it.
           c.req.path === "/api/groups/look.css" && c.res.ok
@@ -395,11 +396,18 @@ export default {
         console.error("forgetting idle accounts failed:", err);
       }
     }
-    // Last: it may wait on Claude, and the jobs above are on the clock.
+    // Last: they may wait on Claude and on the map's servers, and the jobs above are on the clock.
     try {
       await sendReleaseNotices(env); // in case CI's call after a release didn't get through
     } catch (err) {
       console.error("release notice failed:", err);
+    }
+    if (env.DIRECTORY) {
+      try {
+        await drawVenueMaps(directory(env)); // the streets around a venue new to the website
+      } catch (err) {
+        console.error("drawing the venues' maps failed:", err);
+      }
     }
   },
   async email(message, siteEnv, _ctx) {

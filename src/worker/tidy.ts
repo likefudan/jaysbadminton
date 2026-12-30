@@ -1,6 +1,7 @@
 import { DEVICE_DAYS } from "./devices";
 import { forgetFeedbackDays } from "./feedback";
 import type { Env } from "./env";
+import { MAP_DAYS } from "./venueMap";
 import { EVENT_DEVICE_DAYS } from "./eventDevices";
 
 /*
@@ -65,6 +66,8 @@ export async function tidyDirectory(db: D1Database, at = new Date()): Promise<vo
     db.prepare("DELETE FROM event_share_views WHERE hour < ?").bind(before(at, 1).slice(0, 13)),
     // How many browsers of each kind opened the website on a day.
     db.prepare("DELETE FROM device_counts WHERE day < ?").bind(before(at, DEVICE_DAYS).slice(0, 10)),
+    // The street maps of venues nobody has played at for long.
+    db.prepare("DELETE FROM venue_maps WHERE asked_on < ?").bind(before(at, MAP_DAYS).slice(0, 10)),
     // How many times each account sent 问题反馈 on a day before today.
     forgetFeedbackDays(db),
   ]);

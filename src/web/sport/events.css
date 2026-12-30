@@ -150,6 +150,26 @@ html:not([data-mode="dark"]) :not(.sp-poster, .ev-head) > .g-edge {
 [data-mode="dark"] .sp-faces i {
   color: #3a2a22;
 }
+/* Rally's 今天 has the 头像 themselves (pages/rally/sport.tsx), the letters on their own colours. */
+.sp-faces span {
+  display: contents;
+}
+.sp-poster .sp-faces span i {
+  width: 26px;
+  height: 26px;
+  background: hsl(var(--h) 42% 48%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+}
+.sp-faces span:first-child i {
+  margin-left: 2px;
+}
+.sp-faces img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .sp-go {
   display: inline-flex;
   align-items: center;

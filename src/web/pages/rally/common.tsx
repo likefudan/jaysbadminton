@@ -17,6 +17,8 @@ export interface HomeEvent {
   location: string;
   /** The venue's street address (an answer from before 2026-12-29 has none). */
   address?: string;
+  /** The picture of the streets around that address, a path of this website; none until it is drawn. */
+  map?: string;
   title: string;
   status: "open" | "closed";
   headcount: number;
