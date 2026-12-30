@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAINTAINER_CONTACT } from "../src/shared/contact";
 import { directory } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
-import { FEEDBACK_A_DAY, FEEDBACK_MAX, feedbackKey } from "../src/worker/feedback";
+import { FEEDBACK_A_DAY, FEEDBACK_MAX, FEEDBACK_SHOT_MAX, feedbackKey } from "../src/worker/feedback";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
 import { tidyDirectory } from "../src/worker/tidy";
@@ -50,7 +50,13 @@ async function signIn(name: string) {
   };
 }
 
-let emails: { to: string[]; subject: string; text: string; reply_to?: string }[];
+let emails: {
+  to: string[];
+  subject: string;
+  text: string;
+  reply_to?: string;
+  attachments?: { filename: string; content: string }[];
+}[];
 let mailStatus: number;
 beforeEach(async () => {
   emails = [];
@@ -89,6 +95,24 @@ describe("问题反馈", () => {
     expect(mail.text).toContain("没有附设备信息");
     expect(mail.text).not.toContain("Android");
     expect(mail.text).not.toContain("Mozilla");
+  });
+
+  it("sends a screenshot as the email's attachment, and only a JPEG of a size the page makes", async () => {
+    const kevin = await signIn("kevin");
+    const shot = `/9j/${"A".repeat(400)}`;
+    expect((await kevin({ text: "看截图", screenshot: shot })).status).toBe(200);
+    expect(emails[0]!.attachments).toEqual([{ filename: "screenshot.jpg", content: shot }]);
+    expect(emails[0]!.text).toContain("附了一张截图");
+    expect((await kevin({ text: "没有截图" })).status).toBe(200);
+    expect(emails[1]!.attachments).toBeUndefined();
+    // A PNG, something that is no picture, and one far too large.
+    expect((await kevin({ text: "x", screenshot: "iVBORw0KGgo=" })).status).toBe(400);
+    expect((await kevin({ text: "x", screenshot: "/9j/<script>" })).status).toBe(400);
+    expect((await kevin({ text: "x", screenshot: `/9j/${"A".repeat(FEEDBACK_SHOT_MAX)}` })).status).toBe(400);
+    expect(emails).toHaveLength(2);
+    // Nothing of it in the directory: the day's count is all there is.
+    const { results } = await db.prepare("SELECT value FROM site_settings").all<{ value: string }>();
+    expect(results.some((r) => r.value.includes("/9j/"))).toBe(false);
   });
 
   it("keeps nothing of what was written, only how many were sent that day", async () => {

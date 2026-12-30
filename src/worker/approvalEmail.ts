@@ -31,8 +31,15 @@ export async function sendApplicationNotice(env: Env, m: MemberRow, joined = fal
 
 export type SendResult = "sent" | "failed" | "not_configured";
 
-/** `replyTo`: whom an answer goes to, when that is not the website (问题反馈, feedback.ts). */
-type Mail = { to: string; subject: string; text: string; key: string; replyTo?: string };
+/** `replyTo`: whom an answer goes to, when that is not the website; `attachments`: files in base64 (问题反馈, feedback.ts). */
+type Mail = {
+  to: string;
+  subject: string;
+  text: string;
+  key: string;
+  replyTo?: string;
+  attachments?: { filename: string; content: string }[];
+};
 
 /** One plain-text email through Resend. Never logs credentials, addresses or provider responses. */
 export async function sendEmail(env: Env, mail: Mail): Promise<SendResult> {
@@ -96,6 +103,7 @@ async function post(env: Env, mail: Mail): Promise<SendResult> {
         subject: mail.subject,
         text: mail.text,
         ...(mail.replyTo && { reply_to: mail.replyTo }),
+        ...(mail.attachments && { attachments: mail.attachments }),
       }),
       signal: AbortSignal.timeout(10_000),
     });

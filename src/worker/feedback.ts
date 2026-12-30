@@ -11,12 +11,17 @@ import { badRequest, HttpError, str } from "./http";
  * goes by email to the site maintainer, who answers by replying to it. With it, if they leave the switch
  * on, what their device says of itself (public/device.js), which they read on the page before sending.
  *
- * Nothing of what was written is kept on the website: only a count per account and day, so that one
+ * Nothing of what was written or attached is kept on the website: only a count per account and day, so that one
  * person can't fill the inbox. The privacy policy says so (问题反馈); change both together.
  */
 export const FEEDBACK_MAX = 1000;
 /** What a device says of itself is some twelve short lines; a long one is not from the page. */
 export const FEEDBACK_DEVICE_MAX = 2000;
+/**
+ * One screenshot, if they add one (Ke Li 2026-12-30, 「服务器上不保存，只发邮件」): a JPEG the page shrank
+ * (photo.ts, some 300 KB), as base64. It goes out as the email's attachment and is kept nowhere.
+ */
+export const FEEDBACK_SHOT_MAX = 2_000_000;
 export const FEEDBACK_A_DAY = 5;
 export const feedbackKey = (accountId: string) => `feedback_day:${accountId}`;
 
@@ -30,7 +35,7 @@ export async function feedback(
   env: Env,
   db: D1Database,
   account: Account,
-  input: { text?: unknown; device?: unknown },
+  input: { text?: unknown; device?: unknown; screenshot?: unknown },
   userAgent: string | null | undefined,
 ): Promise<void> {
   const text = str(input.text).trim();
@@ -38,6 +43,10 @@ export async function feedback(
   if (text.length > FEEDBACK_MAX) throw badRequest(`请不要超过 ${FEEDBACK_MAX} 个字`);
   const device = str(input.device).trim();
   if (device.length > FEEDBACK_DEVICE_MAX) throw badRequest("设备信息太长了");
+  const shot = str(input.screenshot);
+  if (shot.length > FEEDBACK_SHOT_MAX) throw badRequest("截图太大了，请换一张");
+  // Only what the page makes: a JPEG in base64, nothing else to pass on by email.
+  if (shot && !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(shot)) throw badRequest("截图读不出来，请换一张");
   const day = now().slice(0, 10);
   const [, counted] = await db.batch<{ value: string }>([
     forgetFeedbackDays(db),
@@ -71,6 +80,7 @@ export async function feedback(
       device ? `设备信息：\n${kind ? `${deviceLabel(kind)}\n` : ""}${device}` : "没有附设备信息。",
       "",
       `加入的群：${groups.map((g) => g.name).join("、") || "没有"}`,
+      shot ? "附了一张截图。" : "没有附截图。",
       "",
       "直接回复这封邮件，就是回复给反馈的人。网站没有保存这条反馈。",
     ].join("\n"),
@@ -78,6 +88,7 @@ export async function feedback(
   const sent = await sendEmail(env, {
     to: MAINTAINER_CONTACT,
     replyTo: account.email,
+    ...(shot && { attachments: [{ filename: "screenshot.jpg", content: shot }] }),
     ...mail,
     key: `feedback/${account.id}/${Date.now()}`,
   });

@@ -677,6 +677,17 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "傳給網站維護者，不傳給群主。會帶上你的名字和電子郵件 {email}，方便回覆你。網站不保存回報的內容。",
     en: "This goes to the site maintainer, not to your group's Owner, with your name and email {email} so that they can reply. The site doesn't keep what you write.",
   },
+  截图: { tw: "截圖", en: "Screenshot" },
+  添加截图: { tw: "加入截圖", en: "Add a screenshot" },
+  去掉截图: { tw: "移除截圖", en: "Remove" },
+  "这张图片读不出来，请换一张。": {
+    tw: "這張圖片讀不出來，請換一張。",
+    en: "This picture could not be read. Please pick another.",
+  },
+  "可以不加。截图会随邮件发给网站维护者，网站不保存。": {
+    tw: "可以不加。截圖會隨電子郵件傳給網站維護者，網站不保存。",
+    en: "Optional. The screenshot goes to the site maintainer with the email; the site doesn't keep it.",
+  },
   附上设备信息: { tw: "附上裝置資訊", en: "Include device info" },
   "上面就是会一起发出去的全部内容，只说明你的手机和浏览器是哪一种，帮我们找出问题。": {
     tw: "上面就是會一起傳出去的全部內容，只說明你的手機和瀏覽器是哪一種，幫我們找出問題。",

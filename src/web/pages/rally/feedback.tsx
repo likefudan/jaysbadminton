@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { api } from "../../api";
 import { useAction } from "../../components";
 import { t } from "../../lang";
+import { shrinkPhoto } from "../../photo";
 
 const MAX = 1000;
 
@@ -35,6 +36,21 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
   const [text, setText] = useState("");
   const [withDevice, setWithDevice] = useState(true);
   const [sent, setSent] = useState(false);
+  // One screenshot, if they add one: shrunk here, sent with the email, kept nowhere (Ke Li 2026-12-30).
+  const [shot, setShot] = useState("");
+  const [shotError, setShotError] = useState(false);
+  async function pick(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    setShotError(false);
+    try {
+      setShot(await shrinkPhoto(file));
+    } catch {
+      setShotError(true);
+    }
+  }
   const device = useDeviceInfo();
   if (sent)
     return (
@@ -50,7 +66,8 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
       class="fb-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (await run(() => api("/api/groups/feedback", { text, device: withDevice ? device : "" }))) setSent(true);
+        if (await run(() => api("/api/groups/feedback", { text, device: withDevice ? device : "", screenshot: shot })))
+          setSent(true);
       }}
     >
       <section class="card">
@@ -90,6 +107,24 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
             ? t("上面就是会一起发出去的全部内容，只说明你的手机和浏览器是哪一种，帮我们找出问题。")
             : t("不附设备信息，只发你写的内容。")}
         </p>
+      </section>
+      <section class="card">
+        <div class="fb-shot">
+          <strong>{t("截图")}</strong>
+          {shot ? (
+            <button type="button" class="button secondary" onClick={() => setShot("")}>
+              {t("去掉截图")}
+            </button>
+          ) : (
+            <label class="button secondary">
+              <input type="file" accept="image/*" onChange={pick} />
+              {t("添加截图")}
+            </label>
+          )}
+        </div>
+        {shot && <img class="fb-shot-img" src={`data:image/jpeg;base64,${shot}`} alt={t("截图")} />}
+        {shotError && <p class="error">{t("这张图片读不出来，请换一张。")}</p>}
+        <p class="muted small">{t("可以不加。截图会随邮件发给网站维护者，网站不保存。")}</p>
       </section>
       {error && <p class="error">{error}</p>}
       <button type="submit" class="button block" disabled={busy || !text.trim()}>
