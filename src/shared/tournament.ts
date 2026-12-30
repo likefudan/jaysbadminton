@@ -215,6 +215,52 @@ export function groupKnockout(groups: 2 | 4): [[number, number], [number, number
       ];
 }
 
+/** How many matches a format makes of this many sides. */
+export function matchCount(format: Format, sides: number): number {
+  const all = (n: number) => (n * (n - 1)) / 2;
+  if (format === "rr") return all(sides);
+  if (format === "ko") return Math.max(0, sides - 1);
+  const groups = dealGroups(Array.from({ length: sides }, (_, i) => i));
+  // Two go on from each group, and a knockout has one match fewer than it has sides.
+  return groups.reduce((n, g) => n + all(g.length), 0) + 2 * groups.length - 1;
+}
+
+/** The formats that can be drawn so far. */
+const BUILT: readonly Format[] = ["rr", "groups"];
+
+/** The formats this many sides can play, the recommended one first. */
+export function formatsFor(sides: number): Format[] {
+  const best = recommendedFormat(sides);
+  return BUILT.filter((f) => sides >= minSides(f)).sort((a, b) => Number(b === best) - Number(a === best));
+}
+
+/**
+ * Who meets in every round of a knockout, by side: the first round as given, and later the winners
+ * of the two matches before it; null while that isn't known. `played` answers what is on record for
+ * a match: the sides it was played by, which stand, and the winner once the score counts.
+ */
+export function bracketSides(
+  first: readonly (readonly [Slot, Slot])[],
+  played: (round: number, pos: number) => { sides: readonly [Slot, Slot]; winner: 0 | 1 | null } | null,
+): [Slot, Slot][][] {
+  const rounds: [Slot, Slot][][] = [];
+  for (let r = 0; r < knockoutRounds(first.length); r++) {
+    const before = rounds[r - 1];
+    const won = (pos: number): Slot => {
+      const w = played(r - 1, pos)?.winner ?? null;
+      return w === null ? null : (before?.[pos]?.[w] ?? null);
+    };
+    rounds.push(
+      Array.from({ length: first.length / 2 ** r }, (_, pos): [Slot, Slot] => {
+        const [a, b] = before ? [won(2 * pos), won(2 * pos + 1)] : first[pos]!;
+        const own = played(r, pos)?.sides;
+        return [own?.[0] ?? a, own?.[1] ?? b];
+      }),
+    );
+  }
+  return rounds;
+}
+
 /** The kinds' names in Chinese, as stored in a title made for one; pages translate them. */
 export const KIND_ZH: Record<Kind, string> = { MS: "男单", WS: "女单", MD: "男双", WD: "女双", XD: "混双" };
 
@@ -232,6 +278,19 @@ export const SCORING_ZH: Record<Scoring, string> = {
   "1x15": "一局 15 分",
   "3x21": "三局两胜 21 分",
   "3x15": "三局两胜 15 分",
+};
+
+export const FORMAT_ZH: Record<Format, string> = {
+  rr: "循环赛",
+  groups: "小组赛 + 淘汰赛",
+  ko: "淘汰赛 + 安慰赛",
+};
+
+/** How each is played, in one line. */
+export const FORMAT_HOW: Record<Format, string> = {
+  rr: "每队都和其他队打一场",
+  groups: "先分组打循环，每组前两名进淘汰赛",
+  ko: "输了首轮的队还有安慰赛",
 };
 
 export const gamesOf = (scoring: Scoring): 1 | 3 => parts(scoring).games;

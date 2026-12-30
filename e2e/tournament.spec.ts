@@ -20,8 +20,10 @@ const base = {
   count: 4,
   sides: NAMES.map((names, i) => ({ id: i + 1, names, mine: i === 1 })),
   waiting: [] as string[],
-  table: [] as object[],
-  rounds: [] as object[][],
+  tables: [] as object[][],
+  rounds: [] as any[][],
+  knockout: [] as any[][],
+  podium: null as number[] | null,
   myPartner: null as object | null,
   canDraw: false,
   canRedraw: false,
@@ -43,11 +45,13 @@ const drawn = (last: object) => ({
   ...base,
   format: "rr",
   drawn: true,
-  table: [
-    { side: 1, played: 2, won: 2, lost: 0, net: 13 },
-    { side: 2, played: 1, won: 1, lost: 0, net: 6 },
-    { side: 4, played: 1, won: 0, lost: 1, net: -5 },
-    { side: 3, played: 2, won: 0, lost: 2, net: -14 },
+  tables: [
+    [
+      { side: 1, played: 2, won: 2, lost: 0, net: 13 },
+      { side: 2, played: 1, won: 1, lost: 0, net: 6 },
+      { side: 4, played: 1, won: 0, lost: 1, net: -5 },
+      { side: 3, played: 2, won: 0, lost: 2, net: -14 },
+    ],
   ],
   rounds: [
     [match(1, 1, 4, [[21, 16]], "done"), match(2, 2, 3, [[21, 15]], "done")],
@@ -186,7 +190,8 @@ test("the champion shows once every match counts", async ({ page }) => {
   await open(page, () => {
     const t = drawn(match(4, 2, 4, [[21, 18]], "done"));
     t.rounds[2] = [match(5, 1, 2, [[21, 19]], "done"), match(6, 3, 4, [[21, 10]], "done")];
-    t.table = [
+    t.podium = [1, 2];
+    t.tables[0] = [
       { side: 1, played: 3, won: 3, lost: 0, net: 15 },
       { side: 2, played: 3, won: 2, lost: 1, net: 7 },
       { side: 3, played: 3, won: 1, lost: 2, net: -3 },
@@ -197,6 +202,82 @@ test("the champion shows once every match counts", async ({ page }) => {
   await expect(page.locator(".tn-champ")).toContainText("Jay / Amy");
   await expect(page.locator(".tn-head > b")).toHaveText("比赛结束");
   await shot(page, "6-champion");
+});
+
+const SIX = [...NAMES, ["Leo", "Mia"], ["高高", "Fay"]];
+const six = { ...base, count: 6, sides: SIX.map((names, i) => ({ id: i + 1, names, mine: i === 1 })) };
+const row = (side: number, won: number, lost: number, net: number) => ({ side, played: won + lost, won, lost, net });
+/** 小组赛 + 淘汰赛 after the groups: one semi-final played, the viewer's own to come. */
+const groups = () => ({
+  ...six,
+  format: "groups",
+  drawn: true,
+  tables: [
+    [row(1, 2, 0, 13), row(4, 1, 1, 2), row(5, 0, 2, -15)],
+    [row(2, 2, 0, 9), row(6, 1, 1, -1), row(3, 0, 2, -8)],
+  ],
+  rounds: [
+    [match(1, 1, 4, [[21, 16]], "done"), match(2, 2, 6, [[21, 17]], "done")],
+    [match(3, 1, 5, [[21, 13]], "done"), match(4, 2, 3, [[21, 16]], "done")],
+    [match(5, 4, 5, [[21, 14]], "done"), match(6, 6, 3, [[21, 18]], "done")],
+  ],
+  knockout: [
+    [match(7, 1, 6, [[21, 15]], "done"), match(8, 2, 4, null, "open", { canRecord: true }) as any],
+    [{ ...match(9, 1, 0, null, "open"), b: null } as any],
+  ],
+});
+
+test("six sides: the draw offers the formats that fit, the recommended one picked", async ({ page }) => {
+  const posts = await open(page, () => event({ ...six, canDraw: true, manages: true }));
+  await page.getByRole("button", { name: "随机抽签" }).click();
+  const pick = page.getByRole("group", { name: "赛制" }).getByRole("button");
+  await expect(pick).toHaveCount(2);
+  await expect(pick.first()).toContainText("小组赛 + 淘汰赛");
+  await expect(pick.first()).toContainText("一共 9 场");
+  await expect(pick.first()).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(400);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/7-format.png` });
+  await pick.nth(1).click();
+  await page.getByRole("button", { name: "开始抽签" }).click();
+  await expect.poll(() => posts).toEqual([["draw", { format: "rr" }]]);
+});
+
+test("groups, then the bracket: who meets, and a match's score from its box", async ({ page }) => {
+  await open(page, () => event(groups()));
+  await expect(page.locator(".tn-head > b")).toHaveText("半决赛");
+  await expect(page.locator(".tn-table")).toHaveCount(2);
+  await expect(page.locator(".bk-col h5")).toHaveText(["半决赛", "决赛"]);
+  const boxes = page.locator(".bk-box");
+  await expect(boxes.nth(0).locator(".won")).toContainText("Jay / Amy");
+  await expect(boxes.nth(1)).toHaveClass(/act/);
+  await expect(boxes.nth(2)).toContainText("待定");
+  // The final sits level with the middle between the two semi-finals.
+  const mid = async (i: number) => {
+    const b = (await boxes.nth(i).boundingBox())!;
+    return b.y + b.height / 2;
+  };
+  expect(Math.abs((await mid(2)) - ((await mid(0)) + (await mid(1))) / 2)).toBeLessThan(1);
+  await shot(page, "8-bracket");
+  await boxes.nth(0).click();
+  await expect(page.locator(".tn-score b.won")).toHaveText("21");
+  await expect(page.getByRole("button", { name: "保存" })).toHaveCount(0); // not theirs to change
+});
+
+test("a long bracket scrolls by itself, not the page", async ({ page }) => {
+  await open(page, () => {
+    const g = groups();
+    const tbd = (id: number) => ({ ...match(id, 0, 0, null, "open"), a: null, b: null });
+    g.knockout = [[g.knockout[0]![0], g.knockout[0]![1], tbd(10), tbd(11)], [tbd(12), tbd(13)], [tbd(14)]];
+    return event(g);
+  });
+  await expect(page.locator(".bk-col h5")).toHaveText(["1/4 决赛", "半决赛", "决赛"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await page.locator(".bk-scroll").evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await shot(page, "9-long");
+  await page.evaluate(() => {
+    document.documentElement.dataset.mode = "dark";
+  });
+  await shot(page, "10-dark");
 });
 
 test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) => {

@@ -737,7 +737,8 @@ memberRoutes.post("/:token/events/:id/draw", async (c) => {
   const m = c.get("member");
   const e = await getEvent(c.env, Number(c.req.param("id")));
   if (!(await runsTournament(c.env, m, e))) throw badRequest("只有组织者可以抽签");
-  const left = await draw(c.env, e);
+  const { format } = await readJson(c.req.raw);
+  const left = await draw(c.env, e, format);
   await audit(c.env, e.id, m.id, "draw", e.drawn_at ? "重新抽签" : "随机抽签");
   return c.json({ ok: true, left });
 });

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  bracketSides,
+  formatsFor,
+  matchCount,
   dealGroups,
   groupKnockout,
   knockoutFirstRound,
@@ -186,5 +189,36 @@ describe("比赛: the draw", () => {
         expect(at[0]! < half).not.toBe(at[1]! < half);
       }
     }
+  });
+});
+
+describe("比赛: groups into a knockout", () => {
+  it("counts the matches of each format, and offers what fits", () => {
+    expect(matchCount("rr", 6)).toBe(15);
+    expect(matchCount("groups", 6)).toBe(9); // 3 + 3 and two semi-finals and a final
+    expect(matchCount("groups", 8)).toBe(15);
+    expect(matchCount("groups", 16)).toBe(4 * 6 + 7);
+    expect(formatsFor(5)).toEqual(["rr"]);
+    expect(formatsFor(6)).toEqual(["groups", "rr"]);
+  });
+
+  it("moves winners on, and keeps the sides a scored match was played by", () => {
+    const first = [
+      [10, 11],
+      [12, null],
+    ] as const;
+    const won: Record<string, { sides: readonly [number | null, number | null]; winner: 0 | 1 | null }> = {
+      "0-0": { sides: [null, null], winner: 1 },
+    };
+    const at = (r: number, p: number) => won[`${r}-${p}`] ?? null;
+    expect(bracketSides(first, at)).toEqual([
+      [
+        [10, 11],
+        [12, null],
+      ],
+      [[11, null]],
+    ]);
+    won["1-0"] = { sides: [10, 13], winner: null };
+    expect(bracketSides(first, at)[1]).toEqual([[10, 13]]);
   });
 });

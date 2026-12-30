@@ -1,8 +1,14 @@
 import {
+  bracketSides,
+  dealGroups,
+  FORMATS,
   type Format,
   type Game,
+  formatsFor,
+  groupKnockout,
   type Kind,
   KINDS,
+  knockoutRounds,
   matchWinner,
   minSides,
   playersPerSide,
@@ -81,6 +87,7 @@ async function entries(env: Env, e: EventRow): Promise<{ sides: Entry[]; solos: 
 interface SideRow {
   id: number;
   pos: number;
+  grp: number;
   p1_member: string;
   p1_name: string | null;
   p2_member: string | null;
@@ -91,10 +98,11 @@ interface SideRow {
 
 interface MatchRow {
   id: number;
+  stage: "g" | "ko";
   round: number;
   pos: number;
-  a: number;
-  b: number;
+  a: number | null;
+  b: number | null;
   games: string | null;
   winner: 0 | 1 | null;
   by_member: string | null;
@@ -105,19 +113,63 @@ interface MatchRow {
 async function drawn(env: Env, eventId: number): Promise<{ sides: SideRow[]; matches: MatchRow[] }> {
   const [sides, matches] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT s.id, s.pos, s.p1_member, s.p1_name, s.p2_member, s.p2_name, m1.username AS n1, m2.username AS n2
+      `SELECT s.id, s.pos, s.grp, s.p1_member, s.p1_name, s.p2_member, s.p2_name, m1.username AS n1, m2.username AS n2
        FROM t_sides s LEFT JOIN members m1 ON m1.id = s.p1_member LEFT JOIN members m2 ON m2.id = s.p2_member
        WHERE s.event_id = ? ORDER BY s.pos`,
     ).bind(eventId),
     env.DB.prepare(
-      "SELECT id, round, pos, a, b, games, winner, by_member, by_side, confirmed_at FROM t_matches WHERE event_id = ? ORDER BY round, pos",
+      `SELECT id, stage, round, pos, a, b, games, winner, by_member, by_side, confirmed_at FROM t_matches
+       WHERE event_id = ? ORDER BY stage, round, pos`,
     ).bind(eventId),
   ]);
   return { sides: sides!.results as unknown as SideRow[], matches: matches!.results as unknown as MatchRow[] };
 }
 
+/**
+ * Where the competition stands: each group's table, and the knockout with the sides that got there
+ * so far. A knockout match's row holds its sides only once it has a score; before that they follow
+ * from the results before it, so that a corrected score needs nothing else changed.
+ */
+function standing(format: Format, sides: SideRow[], matches: MatchRow[]) {
+  const inGroups = matches.filter((x) => x.stage === "g");
+  const groups = Array.from({ length: Math.max(0, ...sides.map((s) => s.grp)) + 1 }, (_, g) => {
+    const own = sides.filter((s) => s.grp === g).map((s) => s.id);
+    const theirs = inGroups.filter((x) => own.includes(x.a!) && own.includes(x.b!));
+    const table = standings(
+      own.length,
+      theirs.flatMap((x) =>
+        x.confirmed_at && x.games && x.winner !== null
+          ? [
+              {
+                sides: [own.indexOf(x.a!), own.indexOf(x.b!)] as const,
+                games: JSON.parse(x.games) as Game[],
+                winner: x.winner,
+              },
+            ]
+          : [],
+      ),
+    ).map((r) => ({ ...r, side: own[r.side]! }));
+    return { table, over: theirs.length > 0 && theirs.every((x) => x.confirmed_at) };
+  });
+  const cells: { row: MatchRow | null; a: number | null; b: number | null }[][] = [];
+  if (format === "groups") {
+    const rowAt = (round: number, pos: number) =>
+      matches.find((x) => x.stage === "ko" && x.round === round && x.pos === pos) ?? null;
+    const placed = ([g, place]: [number, number]) => (groups[g]?.over ? (groups[g].table[place]?.side ?? null) : null);
+    const first = groupKnockout(groups.length > 2 ? 4 : 2).map(([a, b]) => [placed(a), placed(b)] as const);
+    const rounds = bracketSides(first, (round, pos) => {
+      const row = rowAt(round, pos);
+      return row && { sides: [row.a, row.b], winner: row.confirmed_at ? row.winner : null };
+    });
+    for (const [r, round] of rounds.entries()) cells.push(round.map(([a, b], pos) => ({ row: rowAt(r, pos), a, b })));
+  }
+  return { groups, inGroups, cells };
+}
+
 const membersOf = (s: SideRow) => [s.p1_member, s.p2_member].filter((id): id is string => id !== null);
 const namesOf = (s: SideRow) => [s.p1_name ?? s.n1 ?? "", ...(s.p2_member === null ? [] : [s.p2_name ?? s.n2 ?? ""])];
+
+const formatOf = (e: EventRow): Format => (FORMATS.includes(e.format as Format) ? (e.format as Format) : "rr");
 
 /** Whether sign-up is over and the event stands, so that it can be drawn. */
 const drawable = (e: EventRow) => {
@@ -153,8 +205,10 @@ export async function tournamentOf(
           )
         : [],
       waiting: inside ? solos.map((p) => p.label) : [],
-      table: [],
+      tables: [],
       rounds: [],
+      knockout: [],
+      podium: null,
       myPartner: partner ? { id: partner.friend === null ? partner.member : null, name: partner.label } : null,
       canDraw: manages && drawable(e),
       canRedraw: false,
@@ -162,46 +216,53 @@ export async function tournamentOf(
     };
   }
   const { sides, matches } = await drawn(env, e.id);
-  const at = new Map(sides.map((s, i) => [s.id, i]));
-  const sideOf = (id: number) => sides[at.get(id) ?? -1];
-  const onSide = (id: number) => sideOf(id)?.p1_member === viewer || sideOf(id)?.p2_member === viewer;
-  const table = standings(
-    sides.length,
-    matches.flatMap((x) =>
-      x.confirmed_at && x.games && x.winner !== null && at.has(x.a) && at.has(x.b)
-        ? [{ sides: [at.get(x.a)!, at.get(x.b)!] as const, games: JSON.parse(x.games) as Game[], winner: x.winner }]
-        : [],
-    ),
-  ).map((r) => ({ ...r, side: sides[r.side]!.id }));
-  const rounds: TMatch[][] = [];
-  for (const x of matches) {
-    const mineA = onSide(x.a);
-    const mineB = onSide(x.b);
-    const state = x.games === null ? "open" : x.confirmed_at ? "done" : "pending";
+  const format = formatOf(e);
+  const { groups, inGroups, cells } = standing(format, sides, matches);
+  const mineIds = new Set(sides.filter((s) => membersOf(s).includes(viewer)).map((s) => s.id));
+  const show = (x: MatchRow | null, a: number | null, b: number | null): TMatch => {
+    const mineA = a !== null && mineIds.has(a);
+    const mineB = b !== null && mineIds.has(b);
+    const known = x !== null && a !== null && b !== null;
+    const state = !x?.games ? "open" : x.confirmed_at ? "done" : "pending";
     // Waiting for the side that did not record it; someone on both sides never has to confirm.
-    const toMe = state === "pending" && (x.by_side === 0 ? mineB : mineA);
-    while (rounds.length <= x.round) rounds.push([]);
-    rounds[x.round]!.push({
-      id: x.id,
-      a: x.a,
-      b: x.b,
-      games: x.games ? JSON.parse(x.games) : null,
-      winner: x.winner,
+    const toMe = state === "pending" && (x?.by_side === 0 ? mineB : mineA);
+    return {
+      id: x?.id ?? 0,
+      a,
+      b,
+      games: x?.games ? JSON.parse(x.games) : null,
+      winner: x?.winner ?? null,
       state,
-      canRecord: manages || (state !== "done" && (mineA || mineB)),
-      canConfirm: state === "pending" && (manages || toMe),
+      canRecord: known && (manages || (state !== "done" && (mineA || mineB))),
+      canConfirm: known && state === "pending" && (manages || toMe),
       mine: mineA || mineB,
-    });
+    };
+  };
+  const rounds: TMatch[][] = [];
+  for (const x of inGroups) {
+    while (rounds.length <= x.round) rounds.push([]);
+    rounds[x.round]!.push(show(x, x.a, x.b));
+  }
+  const final = cells.at(-1)?.[0];
+  let podium: [number, number] | null = null;
+  if (final) {
+    const winner = final.row?.confirmed_at ? final.row.winner : null;
+    if (winner !== null && final.a !== null && final.b !== null)
+      podium = winner === 0 ? [final.a, final.b] : [final.b, final.a];
+  } else if (groups[0]?.over && groups[0].table.length > 1) {
+    podium = [groups[0].table[0]!.side, groups[0].table[1]!.side];
   }
   return {
     ...base,
-    format: (e.format as Format | null) ?? "rr",
+    format,
     drawn: true,
     count: sides.length,
-    sides: inside ? sides.map((s) => ({ id: s.id, names: namesOf(s), mine: membersOf(s).includes(viewer) })) : [],
+    sides: inside ? sides.map((s) => ({ id: s.id, names: namesOf(s), mine: mineIds.has(s.id) })) : [],
     waiting: [],
-    table: inside ? table : [],
+    tables: inside ? groups.map((g) => g.table) : [],
     rounds: inside ? rounds : [],
+    knockout: inside ? cells.map((round) => round.map((c) => show(c.row, c.a, c.b))) : [],
+    podium: inside ? podium : null,
     myPartner: null,
     canDraw: false,
     canRedraw: manages && drawable(e) && matches.every((x) => x.games === null),
@@ -287,9 +348,15 @@ export async function setPartner(env: Env, m: MemberRow, e: EventRow, partnerId:
 
 /**
  * 随机抽签: fixes the sides (players without a partner are paired at random; an odd one is left out),
- * gives them a random order and makes the matches. Again while no score is in. Answers the names left out.
+ * gives them a random order and makes the matches. `want` is the format picked, the recommended one
+ * when left out. Again while no score is in. Answers the names left out.
  */
-export async function draw(env: Env, e: EventRow, random: () => number = Math.random): Promise<string[]> {
+export async function draw(
+  env: Env,
+  e: EventRow,
+  want?: unknown,
+  random: () => number = Math.random,
+): Promise<string[]> {
   if (!isKind(e.kind)) throw badRequest("这个活动不是比赛");
   if (!drawable(e)) throw badRequest("报名截止后才能抽签");
   if (e.drawn_at) {
@@ -301,10 +368,23 @@ export async function draw(env: Env, e: EventRow, random: () => number = Math.ra
   const { sides, solos } = await entries(env, e);
   const loose = shuffled(solos, random);
   while (loose.length >= 2) sides.push([loose.pop()!, loose.pop()!]);
-  const format: Format = "rr";
-  if (sides.length < minSides(format))
-    throw badRequest(`至少要 ${minSides(format)} 队才能抽签，现在有 ${sides.length} 队`);
+  if (sides.length < minSides("rr")) throw badRequest(`至少要 ${minSides("rr")} 队才能抽签，现在有 ${sides.length} 队`);
+  const possible = formatsFor(sides.length);
+  const format = want === undefined ? possible[0]! : possible.find((f) => f === want);
+  if (!format) throw badRequest("现在的队数不能用这种赛制");
   const order = shuffled(sides, random);
+  // Groups by their places in the draw; without groups, everyone is in one.
+  const places = order.map((_, pos) => pos);
+  const groups = format === "groups" ? dealGroups(places) : [places];
+  const groupOf = (pos: number) => groups.findIndex((g) => g.includes(pos));
+  const rounds: [number, number][][] = [];
+  for (const g of groups)
+    for (const [r, round] of roundRobin(g.length).entries()) {
+      rounds[r] ??= [];
+      rounds[r].push(...round.map(([a, b]): [number, number] => [g[a]!, g[b]!]));
+    }
+  // Two go on from each group: as many first-round matches as groups.
+  const knockout = format === "groups" ? groups.length : 0;
   // One batch, so a draw never stands half made: the matches find their sides by place.
   const side = "(SELECT id FROM t_sides WHERE event_id = ?1 AND pos = ";
   await env.DB.batch([
@@ -312,16 +392,21 @@ export async function draw(env: Env, e: EventRow, random: () => number = Math.ra
     env.DB.prepare("DELETE FROM t_sides WHERE event_id = ?").bind(e.id),
     ...order.map((s, pos) =>
       env.DB.prepare(
-        "INSERT INTO t_sides (event_id, pos, p1_member, p1_name, p2_member, p2_name) VALUES (?, ?, ?, ?, ?, ?)",
-      ).bind(e.id, pos, s[0]!.member, s[0]!.friend, s[1]?.member ?? null, s[1]?.friend ?? null),
+        "INSERT INTO t_sides (event_id, pos, grp, p1_member, p1_name, p2_member, p2_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      ).bind(e.id, pos, groupOf(pos), s[0]!.member, s[0]!.friend, s[1]?.member ?? null, s[1]?.friend ?? null),
     ),
-    ...roundRobin(order.length).flatMap((round, r) =>
+    ...rounds.flatMap((round, r) =>
       round.map(([a, b], pos) =>
         env.DB.prepare(
           `INSERT INTO t_matches (event_id, round, pos, a, b) VALUES (?1, ?2, ?3, ${side}?4), ${side}?5))`,
         ).bind(e.id, r, pos, a, b),
       ),
     ),
+    ...Array.from({ length: knockoutRounds(knockout) }, (_, r) =>
+      Array.from({ length: knockout / 2 ** r }, (_, pos) =>
+        env.DB.prepare("INSERT INTO t_matches (event_id, stage, round, pos) VALUES (?, 'ko', ?, ?)").bind(e.id, r, pos),
+      ),
+    ).flat(),
     env.DB.prepare("UPDATE events SET format = ?, drawn_at = ? WHERE id = ?").bind(format, now(), e.id),
   ]);
   return loose.map((p) => p.label);
@@ -339,10 +424,19 @@ async function matchFor(env: Env, e: EventRow, m: MemberRow, matchId: number) {
   if (e.status === "cancelled") throw badRequest("活动已取消");
   const { sides, matches } = await drawn(env, e.id);
   const x = matches.find((x) => x.id === matchId);
-  const [a, b] = [sides.find((s) => s.id === x?.a), sides.find((s) => s.id === x?.b)];
-  if (!x || !a || !b) throw badRequest("找不到这场比赛");
-  return { x, a, b, onA: membersOf(a).includes(m.id), onB: membersOf(b).includes(m.id) };
+  if (!x) throw badRequest("找不到这场比赛");
+  const { cells } = standing(formatOf(e), sides, matches);
+  const at = x.stage === "g" ? x : cells.flat().find((c) => c.row?.id === x.id);
+  const [a, b] = [sides.find((s) => s.id === at?.a), sides.find((s) => s.id === at?.b)];
+  if (!a || !b) throw badRequest("这场的对手还没定");
+  return { sides, matches, x, a, b, onA: membersOf(a).includes(m.id), onB: membersOf(b).includes(m.id) };
 }
+
+/** Whether a scored knockout match was played by others than the ones the results now send there. */
+const clash = (matches: MatchRow[], c: { row: MatchRow | null; a: number | null; b: number | null }) => {
+  const was = matches.find((y) => y.id === c.row?.id);
+  return was?.a !== c.a || was?.b !== c.b;
+};
 
 /**
  * Records a match's score. Whoever runs the event: it counts at once, and they may correct one that
@@ -358,20 +452,28 @@ export async function recordScore(
   manages: boolean,
 ): Promise<boolean> {
   const scoring = isScoring(e.scoring) ? e.scoring : DEFAULT_SCORING;
-  const { x, a, b, onA, onB } = await matchFor(env, e, m, matchId);
+  const { sides, matches, x, a, b, onA, onB } = await matchFor(env, e, m, matchId);
   if (!manages && !onA && !onB) throw badRequest("只有这场比赛的人可以记比分");
   if (!manages && x.confirmed_at) throw badRequest("比分已经确认，要改请找组织者");
   const games = readGames(raw);
   const winner = matchWinner(games, scoring);
   if (winner === null) throw badRequest("比分不对，请按这场的计分规则核对");
+  // A corrected result may not send others into a knockout match that already has a score.
+  if (x.confirmed_at) {
+    const next = matches.map((y) => (y.id === x.id ? { ...y, games: JSON.stringify(games), winner } : y));
+    const bare = next.map((y) => (y.stage === "ko" ? { ...y, a: null, b: null } : y));
+    const after = standing(formatOf(e), sides, bare).cells.flat();
+    if (after.some((c) => c.row?.games && clash(matches, c)))
+      throw badRequest("后面的比赛已经有比分了，这个改动会换掉对手，不能改");
+  }
   const settled = manages || (onA && onB);
   const bySide = onA ? 0 : 1;
   const at = now();
   const res = await env.DB.prepare(
-    `UPDATE t_matches SET games = ?, winner = ?, by_member = ?, by_side = ?, confirmed_at = ?, updated_at = ?
+    `UPDATE t_matches SET a = ?, b = ?, games = ?, winner = ?, by_member = ?, by_side = ?, confirmed_at = ?, updated_at = ?
      WHERE id = ?${manages ? "" : " AND confirmed_at IS NULL"}`,
   )
-    .bind(JSON.stringify(games), winner, m.id, settled ? null : bySide, settled ? at : null, at, x.id)
+    .bind(a.id, b.id, JSON.stringify(games), winner, m.id, settled ? null : bySide, settled ? at : null, at, x.id)
     .run();
   if (!res.meta.changes) throw badRequest("比分刚刚有了变化，请刷新后再看");
   if (settled) return false;

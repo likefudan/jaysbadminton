@@ -835,6 +835,12 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "That member already has a partner or can't sign up.",
   },
   这个活动不是比赛: { tw: "這個活動不是比賽", en: "This event isn't a tournament." },
+  现在的队数不能用这种赛制: { tw: "現在的隊數不能用這種賽制", en: "This many sides can't play that format." },
+  这场的对手还没定: { tw: "這場的對手還沒定", en: "It isn't decided yet who plays this match." },
+  "后面的比赛已经有比分了，这个改动会换掉对手，不能改": {
+    tw: "後面的比賽已經有比分了，這個改動會換掉對手，不能改",
+    en: "A later match already has a score, and this change would replace who played it.",
+  },
   报名截止后才能抽签: { tw: "報名截止後才能抽籤", en: "The draw opens once sign-up has closed." },
   "已经有比分了，不能重新抽签": {
     tw: "已經有比分了，不能重新抽籤",
