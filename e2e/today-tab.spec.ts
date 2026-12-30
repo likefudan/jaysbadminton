@@ -290,7 +290,7 @@ test("今天: one just played has 点赞 and 收进历史活动 under its card",
   expect(put).toBe(1);
 });
 
-test("今天 with nothing on: the week ahead, the next event one is on as the large card, and a few to sign up for", async ({
+test("今天 with nothing on: the next event one is on as the large card, and a few to sign up for, all within seven days", async ({
   page,
 }) => {
   await serve(page, [
@@ -298,21 +298,33 @@ test("今天 with nothing on: the week ahead, the next event one is on as the la
     group("SBBC", "sbbc", "#d9e8fb", [
       ev({ id: 5, code: "26-1231", date: "2026-12-31", startTime: "20:30", startAt: iso(3030), headcount: 6 }),
       ev({ id: 6, code: "27-0102", date: "2027-01-02", startTime: "09:00", startAt: iso(5220), headcount: 4 }),
+      ev({ id: 7, code: "27-0105", date: "2027-01-05", startAt: iso(9720) }),
     ]),
   ]);
   await page.goto("/groups/today");
   await expect(page.getByText("今天没有活动")).toBeVisible();
-  const week = page.locator(".td-week li");
-  await expect(week).toHaveCount(7);
-  await expect(week.nth(0)).toHaveClass("on");
-  await expect(week.nth(0)).toContainText("29");
-  await expect(week.nth(2)).toHaveClass("mine");
-  await expect(week.nth(4)).toHaveClass("has");
   await expect(page.locator(".rs-hero")).toHaveCount(1);
   await expect(page.locator(".rs-hero")).toContainText("已报名");
   await expect(page.locator(".ec")).toHaveCount(2);
   await expect(page.getByRole("link", { name: "全部活动" })).toHaveAttribute("href", "/groups/events");
   await shot(page, "5-quiet");
+});
+
+test("今天 with nothing on for seven days: it says so and leads to 活动, which has what is further off", async ({
+  page,
+}) => {
+  await serve(page, [
+    group("Jay's", "jay", "#fde7c8", [
+      ev({ signedUp: true, date: "2027-01-05", startAt: iso(9720) }),
+      ev({ id: 2, code: "27-0216", date: "2027-02-16", startAt: iso(70000) }),
+    ]),
+  ]);
+  await page.goto("/groups/today");
+  await expect(page.getByText("这七天没有活动")).toBeVisible();
+  await expect(page.locator(".rs-hero, .ec")).toHaveCount(0);
+  await shot(page, "6-none");
+  await page.getByRole("link", { name: "看全部活动" }).click();
+  await expect(page.locator(".ec")).toHaveCount(2);
 });
 
 /** A street map as the website draws them (src/worker/venueMap.ts), small: one road and the pin. */

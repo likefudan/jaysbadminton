@@ -38,7 +38,10 @@ export const todayIs = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-export const DAY_MS = 86_400_000;
+const DAY_MS = 86_400_000;
+/** The first day after the seven that start today: what 这一周 on 活动 and all of 今天 stop before. */
+export const weekEnd = (today: string) =>
+  new Date(Date.parse(`${today}T12:00:00Z`) + 7 * DAY_MS).toISOString().slice(0, 10);
 /** 今天 / 明天, the weekday within a week, else the date. */
 export function dayWord(date: string, today: string): string {
   const diff = Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / DAY_MS);
@@ -351,7 +354,7 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   // page is the plain list of everything coming, today's included, to look through and sign up from.
   const list = useAppearance().today;
   const today = todayIs();
-  const soon = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * DAY_MS).toISOString().slice(0, 10);
+  const soon = weekEnd(today);
   const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} />;
   return (
     <Screen title={t("活动")} tabs={props.tabs} bare>

@@ -15,7 +15,6 @@ import { type HomeEvent, type HomeGroup, type HomeMe, at, md, useGroups, weekday
 import { Progress } from "./progress";
 import {
   type Coming,
-  DAY_MS,
   EventCard,
   Hero,
   NoGroup,
@@ -25,6 +24,7 @@ import {
   onThisSite,
   playedOf,
   todayIs,
+  weekEnd,
 } from "./sport";
 
 /** Re-drawn every half minute: an event that starts while the page is open turns to 进行中 by itself. */
@@ -83,54 +83,40 @@ function Live({ g, e }: Coming) {
   );
 }
 
-/** The seven days from today, each with a mark when something is on: one's own filled, another's a ring. */
-function Week({ coming, today }: { coming: Coming[]; today: string }) {
-  const days = Array.from({ length: 7 }, (_, i) =>
-    new Date(Date.parse(`${today}T12:00:00Z`) + i * DAY_MS).toISOString().slice(0, 10),
-  );
-  return (
-    <ol class="td-week" aria-label={t("这一周")}>
-      {days.map((d) => {
-        const on = coming.filter((c) => c.e.date === d);
-        const cls = d === today ? "on" : on.some((c) => c.e.signedUp) ? "mine" : on.length > 0 ? "has" : "";
-        return (
-          <li key={d} class={cls}>
-            <small>{weekday(d)}</small>
-            <b>{Number(d.slice(8))}</b>
-            {on.length > 0 && <span class="sr-only">{t("{n} 场活动", { n: on.length })}</span>}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 /**
- * A day with nothing on, which most days are: the week ahead at a glance, the next event one is on as
- * the large card (on none, the soonest to sign up for), one's 出勤, and a few to sign up for. The whole
- * list is 活动, one tab away.
+ * A day with nothing on, which most days are: the next event one is on within seven days as the large card
+ * (on none, the soonest to sign up for), one's 出勤, and a few to sign up for. What is further off is on
+ * 活动 alone, and the cards say the day themselves, so no calendar (Ke Li 2026-12-30).
  */
 function Quiet({ groups, coming, today }: { groups: HomeGroup[]; coming: Coming[]; today: string }) {
-  const free = coming.filter((c) => !c.e.signedUp && c.e.status === "open");
-  const next = coming.find((c) => c.e.signedUp) ?? free[0];
+  const week = coming.filter((c) => c.e.date < weekEnd(today));
+  const free = week.filter((c) => !c.e.signedUp && c.e.status === "open");
+  const next = week.find((c) => c.e.signedUp) ?? free[0];
   const open = free.filter((c) => c !== next).slice(0, 3);
+  if (!next)
+    return (
+      <>
+        <section class="card td-none">
+          <p>{t("这七天没有活动")}</p>
+          <a class="button" href={RALLY.events}>
+            {t("看全部活动")}
+          </a>
+        </section>
+        <Progress groups={groups} today={today} />
+      </>
+    );
   return (
     <>
-      <Week coming={coming} today={today} />
-      <p class="td-none">{t("今天没有活动")}</p>
-      {next && (
-        <>
-          <h2 class="sp-sec">{t("下一场")}</h2>
-          <div class="td-stack">
-            <Hero {...next} today={today} full />
-          </div>
-        </>
-      )}
+      <p class="td-nothing">{t("今天没有活动")}</p>
+      <h2 class="sp-sec">{t("下一场")}</h2>
+      <div class="td-stack">
+        <Hero {...next} today={today} full />
+      </div>
       <Progress groups={groups} today={today} />
       {open.length > 0 && (
         <>
           <h2 class="sp-sec td-sec">
-            {t("可以报名")}
+            {t("七天内可以报名")}
             <a href={RALLY.events}>{t("全部活动")}</a>
           </h2>
           <div class="ec-list">
