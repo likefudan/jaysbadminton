@@ -7,7 +7,16 @@ import { type BotLang, type BotText, bt, botDate, btm, usd } from "./botLang";
 import { day, venue, when } from "./eventText";
 import { forwardingWatch, recordCronError, weeklyDigest } from "./health";
 import { ROLE_TITLE, eventManager, isStaff, memberRole, organizersEnabled } from "./organizers";
-import { START_PUSH_MS, drainPushes, pushSettle, pushStarting, sendRest } from "./push";
+import {
+  START_PUSH_MS,
+  drainPushes,
+  pushCollected,
+  pushDeadline,
+  pushPayment,
+  pushSettle,
+  pushStarting,
+  sendRest,
+} from "./push";
 import { SETTLE_WARN_MS, settleDeadline, settleDueAt } from "./settleDeadline";
 import { zoneOf } from "./zone";
 import {
@@ -111,6 +120,21 @@ async function runBy(env: Env, e: EventRow): Promise<string> {
 const toManager = async (env: Env, e: { manager_id: string | null }, text: BotText, adminPage = false) =>
   (await sendToManager(env, e, text, adminPage)).ok;
 
+/**
+ * The same notice on the phone (push.ts), once per (event, type, key) by itself: a Telegram notice that
+ * fails is tried again by the next run, and the push must not go out again with it. Never throws.
+ */
+async function pushOnce(env: Env, eventId: number, type: string, key: string, queue: () => Promise<boolean>) {
+  try {
+    await once(env, eventId, `${type}_push`, key, async () => {
+      if (await queue()) await sendRest(env);
+      return true;
+    });
+  } catch (err) {
+    console.error(`${type} push for event ${eventId} failed:`, err);
+  }
+}
+
 async function headcount(env: Env, eventId: number): Promise<number> {
   const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM registrations WHERE event_id = ?")
     .bind(eventId)
@@ -195,6 +219,7 @@ async function closedNotice(env: Env, e: EventRow, at: Date): Promise<void> {
       message(l, bt(l, "🔒 {day} 的活动报名已截止，共 {n} 人。", { day: day(e, l), n: list.length }), wechat),
     );
   });
+  await pushOnce(env, e.id, "closed", e.deadline_at, async () => pushDeadline(env, e, await headcount(env, e.id)));
 }
 
 // ---- Deadline alarms (see deadlines.ts): 截止前提醒, 报名截止 and 快开始了 on time, without waiting for the cron ----
@@ -267,7 +292,7 @@ export async function nextDeadlineAlarm(
 
 /**
  * 结算提醒: every half hour once the event is over and not finalized, quiet from 22:00 to 8:00, to
- * whoever runs it on Telegram and, for an organizer or admin, to their phone too. In the last two
+ * whoever runs it, on Telegram and on their phone. In the last two
  * hours before its 结算期限 it says it will be archived (settleDeadline.ts). An event nobody signed
  * up for can't be finalized, so that one gets a single note suggesting 取消 instead.
  */
@@ -314,14 +339,9 @@ async function settleReminder(env: Env, e: EventRow, at: Date): Promise<void> {
         ),
       true,
     );
-    try {
-      // Best effort: a push that fails must not send the Telegram one again.
-      if (await pushSettle(env, e, n, warn)) await sendRest(env);
-    } catch (err) {
-      console.error(`settle push for event ${e.id} failed:`, err);
-    }
     return sent;
   });
+  await pushOnce(env, e.id, "settle_reminder", slot, () => pushSettle(env, e, n, warn));
 }
 
 /**
@@ -482,6 +502,7 @@ export async function notifyCollected(env: Env, eventId: number): Promise<void> 
     };
     return sendToManagerAndOwner(env, e, text, !!pay?.refund);
   });
+  await pushOnce(env, e.id, "collected", "once", () => pushCollected(env, e));
 }
 
 /**
@@ -510,6 +531,9 @@ export async function notifyPayment(
           { payer: info.payer, amount: usd(info.amountCents), note: info.note, reason: btm(l, info.reason ?? "") },
         ),
       ),
+    );
+    await pushed(env, () =>
+      pushPayment(env, info.payee ?? null, "review", { name: info.payer, cents: info.amountCents }),
     );
     return;
   }
@@ -543,6 +567,25 @@ export async function notifyPayment(
           received: usd(p.amount_paid_cents + p.refunded_cents),
         });
   await sendToManager(env, p, (l) => message(l, text(l)), kind === "overpaid");
+  await pushed(env, () =>
+    pushPayment(
+      env,
+      p.manager_id,
+      kind,
+      kind === "partial"
+        ? { name: p.username, cents: info.amountCents, owedCents: p.amount_due_cents - p.amount_paid_cents }
+        : { name: p.username, cents: p.amount_paid_cents - p.amount_due_cents },
+    ),
+  );
+}
+
+/** A push beside a notice that goes out as it happens. Never throws: the notice went already. */
+async function pushed(env: Env, queue: () => Promise<boolean>): Promise<void> {
+  try {
+    if (await queue()) await sendRest(env);
+  } catch (err) {
+    console.error("push failed:", err);
+  }
 }
 
 /**

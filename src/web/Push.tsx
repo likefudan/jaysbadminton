@@ -5,6 +5,7 @@ import { Card, SettingRow, useAction } from "./components";
 import { isIos, standalone } from "./Install";
 import { t } from "./i18n";
 import { appPush, appPushPermission, appPushToken } from "./native";
+import { PUSH_KINDS, type PushKind } from "../shared/pushKinds";
 
 /**
  * 推送通知: a new event opening for sign-up and their own bill, sent to this browser (sw.js shows
@@ -440,6 +441,7 @@ export function PushRow(props: { base: string; home: string; memberId: string; l
               <button type="button" class="button secondary block" disabled={push.busy} onClick={push.disable}>
                 {t("关闭推送")}
               </button>
+              <PushKinds base={props.base} />
             </>
           )}
           {push.note && (
@@ -451,6 +453,57 @@ export function PushRow(props: { base: string; home: string; memberId: string; l
         </>
       )}
     />
+  );
+}
+
+/**
+ * 接收哪些通知 (Ke Li 2026-12-29): one switch per kind of push this member's role gets in this group
+ * (src/shared/pushKinds.ts), all on until they turn one off. Kept with the member, so every device
+ * of theirs follows.
+ */
+function PushKinds(props: { base: string }) {
+  const [kinds, setKinds] = useState<{ id: PushKind; on: boolean }[] | null>(null);
+  const action = useAction();
+  useEffect(() => {
+    let alive = true;
+    api<{ kinds?: { id: PushKind; on: boolean }[] }>(`${props.base}/push`)
+      .then((a) => alive && setKinds(a.kinds ?? []))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [props.base]);
+  if (!kinds?.length) return null;
+  const set = (kind: PushKind, on: boolean) =>
+    action.run(async () => {
+      const told = await api<{ kinds?: { id: PushKind; on: boolean }[] }>(`${props.base}/push/kinds`, { kind, on });
+      if (told.kinds) setKinds(told.kinds);
+    });
+  return (
+    <div class="push-kinds">
+      <h3>{t("接收哪些通知")}</h3>
+      {kinds.map((k) => {
+        const kind = PUSH_KINDS.find((x) => x.id === k.id);
+        if (!kind) return null;
+        return (
+          <label class="switch-card plain" key={k.id}>
+            <span>
+              <strong>{t(kind.label)}</strong>
+              <small>{t(kind.sub)}</small>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={k.on}
+              checked={k.on}
+              disabled={action.busy}
+              onChange={() => set(k.id, !k.on)}
+            />
+          </label>
+        );
+      })}
+      {action.error && <p class="error">{action.error}</p>}
+    </div>
   );
 }
 

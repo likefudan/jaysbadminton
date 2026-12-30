@@ -594,3 +594,20 @@ details.fold[open] summary {
 .status-cancelled {
   color: var(--muted);
 }
+
+/* ---- 推送通知 › 接收哪些通知: one switch per kind (Push.tsx PushKinds) ---- */
+.push-kinds {
+  margin-top: 20px;
+}
+.push-kinds h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.push-kinds .switch-card {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+}
+.push-kinds .switch-card strong {
+  font-size: 16px;
+}

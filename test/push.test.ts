@@ -7,9 +7,21 @@ import {
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventRow } from "../src/worker/events";
+import { groupAudit } from "../src/worker/audit";
+import { deadlineNotices, notifyCollected, notifyPayment } from "../src/worker/notify";
 import { pushBills, drainPushes } from "../src/worker/push";
 import worker from "../src/worker/index";
-import { ORIGIN, appoint, approveMember, billingScenario, futureDate, googleJoin, setUpAdmin } from "./helpers";
+import {
+  ORIGIN,
+  appoint,
+  approveMember,
+  billingScenario,
+  expire,
+  futureDate,
+  googleJoin,
+  request,
+  setUpAdmin,
+} from "./helpers";
 
 // ---- A browser on the other end: its keys, and RFC 8291 decryption of what it is sent ----
 
@@ -546,18 +558,20 @@ describe("what gets pushed", () => {
   });
 });
 
-describe("新成员申请", () => {
-  /** Push on for this member in a browser of their own. */
-  async function on(memberId: string, name: string) {
-    const b = await browser(name);
-    await env.DB.prepare(
-      "INSERT INTO push_subscriptions (endpoint, member_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)",
-    )
-      .bind(b.endpoint, memberId, b.keys.p256dh, b.keys.auth, new Date().toISOString())
-      .run();
-    return b;
-  }
+/** Push on for this member in a browser of their own. */
+async function on(memberId: string, name: string) {
+  const b = await browser(name);
+  await env.DB.prepare(
+    "INSERT INTO push_subscriptions (endpoint, member_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(b.endpoint, memberId, b.keys.p256dh, b.keys.auth, new Date().toISOString())
+    .run();
+  return b;
+}
+const ownerOf = async () =>
+  (await env.DB.prepare("SELECT id FROM members WHERE is_owner = 1").first<{ id: string }>())!.id;
 
+describe("新成员申请", () => {
   it("reaches the Owner and admins, not organizers or members, and says nothing but the two names", async () => {
     const ctx = await setUpAdmin();
     const [ann, olga, mia] = [
@@ -612,5 +626,133 @@ describe("新成员申请", () => {
     await on(ownerId, "owner");
     status = 500;
     expect((await googleJoin("Dan", "dan_wx")).status).toBe(200);
+  });
+});
+
+describe("接收哪些通知", () => {
+  const ids = (kinds: { id: string }[]) => kinds.map((k) => k.id);
+  const everyone = ["event", "start", "bill", "roster"];
+  const runs = ["deadline", "settle", "money"];
+
+  it("lists the kinds of one's role, all on", async () => {
+    const ctx = await setUpAdmin();
+    const [mia, olga, ann] = [
+      await approveMember(ctx, "Mia"),
+      await approveMember(ctx, "Olga"),
+      await approveMember(ctx, "Ann"),
+    ];
+    const organizer = await appoint(olga.id, "Olga", "organizer");
+    const admin = await appoint(ann.id, "Ann", "admin");
+    const { data } = await call(`${mia.base}/push`);
+    expect(data.kinds).toEqual(everyone.map((id) => ({ id, on: true })));
+    expect(ids((await call("/api/m/session/push", undefined, organizer)).data.kinds)).toEqual([...everyone, ...runs]);
+    expect(ids((await call("/api/m/session/push", undefined, admin)).data.kinds)).toEqual([
+      ...everyone,
+      ...runs,
+      "join",
+    ]);
+    const owner = await ownerOf();
+    await env.DB.prepare("UPDATE members SET google_sub = 'google-Jay', google_email = 'Jay@gmail.com' WHERE id = ?")
+      .bind(owner)
+      .run();
+    const { pushKinds } = await import("../src/worker/push");
+    const row = await env.DB.prepare("SELECT id, is_owner, role, status FROM members WHERE id = ?").bind(owner).first();
+    expect(ids(await pushKinds(env, row as any))).toEqual([...everyone, ...runs, "join", "staff"]);
+  });
+
+  it("a kind turned off is no longer sent to that member, on any device, until it is on again", async () => {
+    const ctx = await setUpAdmin();
+    const alice = await approveMember(ctx, "Alice");
+    const bob = await approveMember(ctx, "Bob");
+    const [a1, a2, b] = [
+      await on(alice.id, "alice-phone"),
+      await on(alice.id, "alice-laptop"),
+      await on(bob.id, "bob"),
+    ];
+    const off = await call(`${alice.base}/push/kinds`, { kind: "event", on: false });
+    expect(off.data.kinds.find((k: any) => k.id === "event")).toEqual({ id: "event", on: false });
+    expect(off.data.kinds.filter((k: any) => k.on)).toHaveLength(3);
+    await createEvent(ctx);
+    expect(await received(a1)).toEqual([]);
+    expect(await received(a2)).toEqual([]);
+    expect(await received(b)).toHaveLength(1);
+    // Nothing of it is left waiting to go out later.
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM push_outbox").first()).toEqual({ n: 0 });
+
+    await call(`${alice.base}/push/kinds`, { kind: "event", on: true });
+    await createEvent(ctx, { date: futureDate(8) });
+    expect(await received(a1)).toHaveLength(1);
+  });
+
+  it("refuses a kind that is not one's role's, or none at all", async () => {
+    const ctx = await setUpAdmin();
+    const alice = await approveMember(ctx, "Alice");
+    expect((await call(`${alice.base}/push/kinds`, { kind: "join", on: false })).status).toBe(400);
+    expect((await call(`${alice.base}/push/kinds`, { kind: "nope", on: false })).status).toBe(400);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM push_off").first()).toEqual({ n: 0 });
+  });
+
+  it("the Owner or an admin who turned 入群申请 off hears of no application", async () => {
+    const ctx = await setUpAdmin();
+    const ann = await approveMember(ctx, "Ann");
+    const admin = await appoint(ann.id, "Ann", "admin");
+    const [owner, phone] = [await on(await ownerOf(), "owner"), await on(ann.id, "ann")];
+    expect((await request("/api/m/session/push/kinds", admin, { kind: "join", on: false })).status).toBe(200);
+    await googleJoin("Dan", "dan_wx");
+    expect(await received(owner)).toHaveLength(1);
+    expect(await received(phone)).toEqual([]);
+  });
+});
+
+describe("给负责人的推送", () => {
+  it("报名截止: how many are coming, once, to whoever runs the event", async () => {
+    const ctx = await setUpAdmin();
+    const alice = await approveMember(ctx, "Alice");
+    const e = await createEvent(ctx, { title: "周三局" });
+    const [owner, a] = [await on(await ownerOf(), "owner"), await on(alice.id, "alice")];
+    await call(`${alice.base}/events/${e.id}/signup`, { friends: ["Tom"] });
+    await expire(e.id);
+    // No Telegram is connected, so that notice is tried again by every run: the push is not.
+    await deadlineNotices(env, e.id);
+    await deadlineNotices(env, e.id);
+    await drainPushes(env);
+    const got = (await received(owner)).filter((m) => m.tag === `deadline-${e.id}`);
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ title: "报名已截止", url: `/admin/google?tab=events&event=${e.id}` });
+    expect(got[0].body).toContain("共 2 人");
+    expect((await received(a)).filter((m) => m.tag === `deadline-${e.id}`)).toEqual([]);
+  });
+
+  it("收款: 收齐 and a payment to look at, to whoever runs it; none once they turned 收款 off", async () => {
+    const s = await billingScenario();
+    const owner = await on(s.owner, "owner");
+    await notifyCollected(env, s.e.id);
+    await notifyPayment(env, "review", { payer: "Zed", amountCents: 1250, note: "?", reason: "x" });
+    await drainPushes(env);
+    const got = await received(owner);
+    expect(got.map((m) => m.title)).toEqual(["费用已收齐", "有一笔付款需要确认"]);
+    expect(got[1].body).toContain("Zed $12.50");
+    expect(got[1].url).toBe("/admin/google?tab=inbound");
+
+    await env.DB.prepare("INSERT INTO push_off (member_id, kind) VALUES (?, 'money')").bind(s.owner).run();
+    await notifyPayment(env, "review", { payer: "Zed", amountCents: 1250, note: "?", reason: "x" });
+    await drainPushes(env);
+    expect(await received(owner)).toHaveLength(2);
+  });
+
+  it("管理员和组织者变动: the Owner hears what someone else did, not what they did themselves", async () => {
+    const ctx = await setUpAdmin();
+    const ann = await approveMember(ctx, "Ann");
+    const bob = await approveMember(ctx, "Bob");
+    await appoint(ann.id, "Ann", "admin");
+    const ownerId = await ownerOf();
+    const [owner, admin] = [await on(ownerId, "owner"), await on(ann.id, "ann")];
+    await groupAudit(env, { memberId: ownerId }, "appoint", bob.id, "任命 Bob 为组织者");
+    await groupAudit(env, { memberId: ann.id }, "appoint", bob.id, "任命 Bob 为组织者");
+    await groupAudit(env, { memberId: ann.id }, "retire", ann.id, "Ann 不再当管理员");
+    await groupAudit(env, { memberId: ann.id }, "note", bob.id, "备注");
+    await drainPushes(env);
+    expect((await received(owner)).map((m) => m.body)).toEqual(["Ann 任命 Bob 为组织者", "Ann 不再当管理员"]);
+    expect(await received(admin)).toEqual([]);
   });
 });

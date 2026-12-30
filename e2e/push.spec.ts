@@ -7,6 +7,9 @@ import { expect, test, type Page } from "@playwright/test";
 /** What 发送测试通知 is answered, in order; then "sent". */
 const tested: { result: string; status?: number }[] = [];
 
+// Any valid P-256 point will do for the stub.
+const KEY = "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM";
+
 async function member(page: Page) {
   const sent: { path: string; body: any }[] = [];
   await page.route("**/api/auth/session", (route) =>
@@ -23,10 +26,9 @@ async function member(page: Page) {
   );
   await page.route("**/api/m/tok/stats", (route) => route.fulfill({ status: 503, json: { error: { message: "x" } } }));
   await page.route("**/api/m/tok/push", (route) =>
-    // Any valid P-256 point will do for the stub.
     route.fulfill({
       json: {
-        publicKey: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
+        publicKey: KEY,
       },
     }),
   );
@@ -119,4 +121,36 @@ test("个人信息 turns push on and off for this browser", async ({ page }) => 
     path: "/api/m/tok/push/unsubscribe",
     body: { endpoint: "https://fcm.googleapis.com/fcm/send/test" },
   });
+});
+
+test("接收哪些通知: a switch per kind of one's role, saved as it is flipped", async ({ page }) => {
+  await member(page);
+  const all = ["event", "start", "bill", "roster", "deadline", "settle", "money", "join"];
+  const off = new Set<string>();
+  const kinds = () => all.map((id) => ({ id, on: !off.has(id) }));
+  await page.route("**/api/m/tok/push", (route) => route.fulfill({ json: { publicKey: KEY, kinds: kinds() } }));
+  const asked: unknown[] = [];
+  await page.route("**/api/m/tok/push/kinds", async (route) => {
+    const body = route.request().postDataJSON();
+    asked.push(body);
+    if (body.on) off.delete(body.kind);
+    else off.add(body.kind);
+    await route.fulfill({ json: { kinds: kinds() } });
+  });
+  await page.goto("/m/tok/profile");
+  const row = page.getByRole("button", { name: /推送通知/ });
+  await row.click();
+  const card = page.locator(".set-item", { has: row });
+  await card.getByRole("button", { name: "开启推送" }).click();
+  await expect(row).toContainText("已开启");
+  await expect(card.getByRole("heading", { name: "接收哪些通知" })).toBeVisible();
+  await expect(card.getByRole("switch")).toHaveCount(8);
+  await expect(card.getByRole("switch", { name: /入群申请/ })).toBeChecked();
+  await expect(card.getByText("管理员和组织者变动")).toHaveCount(0);
+  if (process.env.PUSH_SHOTS) await card.screenshot({ path: `${process.env.PUSH_SHOTS}/kinds.png` });
+  await card.getByRole("switch", { name: /新活动/ }).click();
+  await expect(card.getByRole("switch", { name: /新活动/ })).not.toBeChecked();
+  expect(asked).toEqual([{ kind: "event", on: false }]);
+  await card.getByRole("switch", { name: /新活动/ }).click();
+  await expect(card.getByRole("switch", { name: /新活动/ })).toBeChecked();
 });

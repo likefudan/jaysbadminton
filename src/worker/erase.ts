@@ -83,6 +83,7 @@ export async function eraseMember(env: Env, m: MemberRow, again = false): Promis
       .bind(was, name, m.id),
     gone("DELETE FROM push_subscriptions WHERE member_id = ?"),
     gone("DELETE FROM push_outbox WHERE member_id = ?"),
+    gone("DELETE FROM push_off WHERE member_id = ?"),
     gone("DELETE FROM member_avatars WHERE member_id = ?"),
     gone("DELETE FROM calories WHERE member_id = ?"),
     gone("DELETE FROM calorie_uploads WHERE member_id = ?"),

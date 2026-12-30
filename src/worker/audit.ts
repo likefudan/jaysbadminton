@@ -4,6 +4,7 @@ import { now } from "./db";
 import type { Env } from "./env";
 import { friendLabel } from "./events";
 import { ownerName } from "./payees";
+import { pushStaffChange, sendRest } from "./push";
 import { dollars } from "../shared/settle";
 
 /**
@@ -178,6 +179,8 @@ export type GroupAction =
   | "rejoin";
 
 /** Records one group action after it has happened; like record(), a failure is logged, never thrown. */
+const STAFF_ACTIONS: string[] = ["appoint", "appoint_admin", "demote_admin", "revoke", "retire"];
+
 export async function groupAudit(
   env: Env,
   actor: Pick<Actor, "memberId">,
@@ -192,6 +195,13 @@ export async function groupAudit(
   } catch (err) {
     console.error("group_audit insert failed", { action, err });
   }
+  // 管理员和组织者变动: the Owner hears of the ones someone else made (pushKinds.ts).
+  if (STAFF_ACTIONS.includes(action))
+    try {
+      if (await pushStaffChange(env, actor.memberId, detail)) await sendRest(env);
+    } catch (err) {
+      console.error("push failed:", err);
+    }
 }
 
 /** One page of 群操作记录, newest first; `before` is the last id of the previous page. */
