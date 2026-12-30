@@ -107,15 +107,13 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
       <section class="card">
         <div class="hub-rows">
           <RallyInstallRow />
-          {/* The app's notifications are the phone's own, turned on in each group's 我的. */}
-          {!capApp() && (
-            <a class="menu-row" href="/groups/push">
-              <span>
-                <strong>{t("推送通知")}</strong>
-              </span>
-              <Chevron />
-            </a>
-          )}
+          {/* In the app too (Ke Li 2026-12-29): the page asks the phone itself there (Push.tsx useSitePush). */}
+          <a class="menu-row" href="/groups/push">
+            <span>
+              <strong>{t("推送通知")}</strong>
+            </span>
+            <Chevron />
+          </a>
           <a class="menu-row" href="/groups/looks">
             <span>
               <strong>{t("外观")}</strong>
