@@ -340,6 +340,9 @@ button.tn-match {
   font-size: 12.5px;
   font-weight: 600;
 }
+.tn-board {
+  margin-bottom: 14px;
+}
 .tn-score {
   display: flex;
   flex-direction: column;

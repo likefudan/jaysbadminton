@@ -231,6 +231,38 @@ test("a recorded score is confirmed, or changed; an impossible one is not sent",
   await expect.poll(() => posts[1]).toEqual(["matches/4/confirm", { games: [[21, 18]] }]);
 });
 
+test("a match counted on the board is sent from it, and stays in the fields when it can't be", async ({ page }) => {
+  await page.clock.install();
+  const posts = await open(page, () => event(drawn(match(4, 2, 4, null, "open", { canRecord: true }))));
+  await page.locator(".tn-match", { hasText: "Ken / Eva" }).filter({ hasText: "记比分" }).first().click();
+  await page.getByRole("button", { name: "打开计分板，边打边记" }).click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  const tap = async (name: string, n: number) => {
+    for (let i = 0; i < n; i++) {
+      await page.clock.runFor(400);
+      await page.getByRole("button", { name: new RegExp(`^${name} \\d+ 分`) }).click();
+    }
+  };
+  await tap("Ken / Eva", 12);
+  await tap("小明 / 陈晨", 20);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/14-board.png` });
+  await tap("小明 / 陈晨", 1);
+  const say = page.getByRole("alertdialog");
+  await expect(say).toContainText("小明 / 陈晨赢了21 : 12");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/15-board-over.png` });
+  await page.route("**/matches/4/score", (r) => r.fulfill({ status: 500, json: { error: "网络错误" } }), { times: 1 });
+  await say.getByRole("button", { name: "提交比分" }).click();
+  await expect(page.locator(".tn-score ~ .error")).toBeVisible();
+  await expect(page.getByLabel("小明 / 陈晨 第 1 局")).toHaveValue("21");
+  await expect(page.getByLabel("Ken / Eva 第 1 局")).toHaveValue("12");
+  // The board still has it, and sends it once it can.
+  await page.getByRole("button", { name: "打开计分板，边打边记" }).click();
+  await say.getByRole("button", { name: "提交比分" }).click();
+  await expect.poll(() => posts).toEqual([["matches/4/score", { games: [[21, 12]] }]]);
+  await expect(page.locator(".panel")).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("scoreboard")))).toEqual([]);
+});
+
 test("the champion shows once every match counts", async ({ page }) => {
   await open(page, () => {
     const t = drawn(match(4, 2, 4, [[21, 18]], "done"));

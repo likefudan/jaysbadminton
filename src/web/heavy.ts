@@ -9,6 +9,16 @@ export const CourtQueue = page(
   (m) => m.CourtQueue,
 );
 
+/** 计分板: opened from 小工具 on 我的, and from a match of a 比赛. */
+export const ScoreTool = page(
+  later(() => import("./Scoreboard")),
+  (m) => m.ScoreTool,
+);
+export const MatchBoard = page(
+  later(() => import("./Scoreboard")),
+  (m) => m.MatchBoard,
+);
+
 /** The 抽奖 card and its wall of faces: there is a draw on a few days a year. */
 export const LotteryCard = page(
   later(() => import("./Lottery")),
