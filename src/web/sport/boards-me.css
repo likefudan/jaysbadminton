@@ -469,6 +469,10 @@ html.sport .sp-times button:active {
   background: var(--sp-btn);
   color: var(--sp-btn-text);
 }
+/* On the card's own colour: the lighter one of the old look drew two bands across a dark card. */
+.sp :is(.cq-bar, .cq-legend) {
+  background: var(--surface);
+}
 .sp .cq-legend {
   margin: 0 -18px;
   padding-right: 18px;

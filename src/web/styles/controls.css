@@ -461,10 +461,11 @@ input[role="switch"]:checked {
 .opt-chips {
   flex-wrap: wrap;
   gap: 6px;
-  padding: 0 10px 10px;
+  padding: 0 14px 10px;
 }
 .opt-chips .chip {
-  padding: 0 12px;
+  /* Narrow enough for a 比赛's five kinds in one line on a phone. */
+  padding: 0 11px;
 }
 .opt-note {
   padding: 0 14px 10px;

@@ -83,9 +83,9 @@ export const faceOf = <T extends { avatar: string | null }>(g: HomeGroup, r: T):
 /**
  * An event of any group as the large block (EventBlock.tsx), the same as on the event's own page. Who is
  * coming is from the event's own answer, so the list is shown to whom that page shows it: not before one
- * has signed up.
+ * has signed up. `below`: 点赞 and 卡路里 are right under the card, so its button need not name them.
  */
-export function Hero({ g, e, today, running }: Coming & { today: string; running?: boolean }) {
+export function Hero({ g, e, today, running, below }: Coming & { today: string; running?: boolean; below?: boolean }) {
   const signup = useSignup({ g, e });
   const listed = e.signedUp && !!e.id && onThisSite(g);
   const [mine] = useApi<MyEventResponse>(listed ? `${at(g, "/api/m/session")}/events/${e.id}` : "");
@@ -112,7 +112,7 @@ export function Hero({ g, e, today, running }: Coming & { today: string; running
         zone={elsewhere(e)}
         timeZone={e.timeZone}
         group={{ name: g.name, color: colourOf(g) }}
-        roster={roster.map((r) => faceOf(g, r))}
+        roster={e.played && !below ? [] : roster.map((r) => faceOf(g, r))}
         signedUp={e.signedUp}
         href={at(g, `/e/${e.code}`)}
         onClick={onClick}
@@ -124,7 +124,7 @@ export function Hero({ g, e, today, running }: Coming & { today: string; running
             </span>
           ) : (
             <span class="sp-go">
-              {e.played ? t("点赞 · 卡路里") : t("查看")}
+              {e.played && !below ? t("点赞 · 卡路里") : t("查看")}
               <Arrow />
             </span>
           )

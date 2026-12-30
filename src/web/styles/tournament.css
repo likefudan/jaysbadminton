@@ -587,6 +587,11 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
   width: 4.4em;
   font-weight: 700;
 }
+/* "Tournament" is a word of its own length: the Chinese column let it run into the date. */
+html[lang="en"] .tn-time b {
+  width: min-content;
+  min-width: 6.2em;
+}
 .tn-time span {
   min-width: 0;
   font-weight: 550;
@@ -655,8 +660,9 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: var(--chip, rgba(128, 128, 128, 0.14));
-  color: inherit;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
   font: inherit;
   font-size: 12.5px;
   font-weight: 650;
@@ -818,7 +824,7 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
 }
 .bk-strip {
   flex: none;
-  width: 44px;
+  width: 52px;
   margin-right: 8px;
   padding: 6px 3px;
   border: 0;
@@ -829,6 +835,8 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
   font-size: 11px;
   font-weight: 650;
   line-height: 1.3;
+  /* 「1/4 决赛」 breaks at its space, never inside 决赛. */
+  word-break: keep-all;
   cursor: pointer;
 }
 .bk-strip span {

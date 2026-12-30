@@ -165,10 +165,11 @@ export function TodayPage(props: { me: HomeMe; tabs: TabsAt }) {
                   <div class="td-stack">
                     {cards.map((c) => {
                       const running = live.includes(c);
+                      const below = (running || !!c.e.played) && onThisSite(c.g) && !!c.e.id;
                       return (
                         <div key={c.g.home + c.e.code} class="td-one">
-                          <Hero {...c} today={today} running={running} />
-                          {(running || c.e.played) && onThisSite(c.g) && c.e.id && <Live {...c} />}
+                          <Hero {...c} today={today} running={running} below={below} />
+                          {below && <Live {...c} />}
                         </div>
                       );
                     })}

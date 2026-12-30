@@ -491,3 +491,13 @@ test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) =>
     .poll(() => body)
     .toMatchObject({ kind: "XD", scoring: "1x21", entryFee: "20", queueRoundMin: null, noDeadline: false });
 });
+
+test("in English no step of the timeline runs into its date", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("lang", "en"));
+  await open(page, () => event({ ...base }, { status: "open", canEdit: true }));
+  // A phone's own letters may be wider than this machine's.
+  await page.addStyleTag({ content: 'html.sport { --font: "DejaVu Sans" !important }' });
+  const names = page.locator(".tn-time b");
+  await expect(names).toHaveCount(3);
+  expect(await names.evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth))).toBe(true);
+});

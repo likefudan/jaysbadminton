@@ -114,7 +114,7 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
 .sp-poster-foot {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   margin-top: auto;
   padding-top: 18px;
   font-size: var(--fs-sub);
@@ -183,23 +183,23 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
   padding-left: 25px;
   box-shadow: 0 14px 30px -10px var(--fill-2);
 }
-/* The streets around the venue, its pin 92px in from the card's right (src/worker/venueMap.ts PIN, drawn
-   15% larger so that the pin stands clear of the icons over it); a tap around the pin is the way there. */
+/* The streets around the venue, its pin 100px in from the card's right (src/worker/venueMap.ts PIN, drawn
+   a quarter larger so that the pin stands clear of the icons over it); a tap around the pin is the way there. */
 .sp-map {
   position: absolute;
   z-index: -1;
   top: 0;
   right: 0;
-  width: 483px;
+  width: 525px;
   max-width: none;
-  height: 345px;
+  height: 375px;
   pointer-events: none;
 }
 .sp-map-go {
   position: absolute;
   z-index: 1;
-  top: 50px;
-  right: 24px;
+  top: 58px;
+  right: 32px;
   width: 136px;
   height: 80px;
 }
@@ -210,6 +210,13 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
 }
 .rs-hero .sp-chip {
   min-width: 0;
+}
+/* Over the streets the deadline has a ground of its own, as the status and the icons have. */
+.rs-hero .sp-map ~ .sp-poster-top .sp-kicker {
+  padding: 4px 10px;
+  border-radius: 13px;
+  background: rgba(23, 24, 29, 0.6);
+  opacity: 1;
 }
 .rs-hero .sp-chip svg {
   flex: none;
@@ -257,8 +264,8 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
   content: "";
   position: absolute;
   z-index: 1;
-  top: 50px;
-  right: 24px;
+  top: 58px;
+  right: 32px;
   width: 136px;
   height: 80px;
 }
@@ -273,6 +280,7 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
 }
 .rs-hero .sp-go {
   flex: none;
+  padding: 0 14px;
   border: 0;
   font-family: inherit;
   white-space: nowrap;
