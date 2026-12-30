@@ -1891,12 +1891,12 @@ test("groups in other time zones: each event keeps its group's clock, says whose
   const rows = page.locator("a.ec");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toHaveAttribute("href", "/g/g2/e/26-1229");
-  await expect(rows.nth(0)).toContainText("09:00 Gym");
+  await expect(rows.nth(0)).toContainText("Gym09:00");
   await expect(rows.nth(0).locator(".g-tag")).toHaveText("Taipei");
   await expect(rows.nth(0)).toContainText("台湾时间 · 5 人");
   await expect(rows.nth(1)).toHaveAttribute("href", "/g/g1/e/26-1228");
-  await expect(rows.nth(1).locator("small")).toHaveText("Sunnyvale5 人");
-  await expect(rows.nth(2).locator("small")).toHaveText("Vancouver5 人");
+  await expect(rows.nth(1).locator("small")).toHaveText(/^\d\d:\d\dSunnyvale5 人$/);
+  await expect(rows.nth(2).locator("small")).toHaveText(/^\d\d:\d\dVancouver5 人$/);
   // Among the low cards; the same event as a large card on top says it too.
   await expect(page.locator("a.ec").getByText("时间", { exact: false })).toHaveCount(1);
 });

@@ -924,6 +924,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   我的群: { tw: "我的群", en: "My groups" },
   // 今天, a tab of its own (pages/rally/today.tsx).
   正在进行: { tw: "正在進行", en: "On now" },
+  下一场在明天: { tw: "下一場在明天", en: "next one tomorrow" },
+  下一场在后天: { tw: "下一場在後天", en: "next one in 2 days" },
+  "下一场在{day}": { tw: "下一場在{day}", en: "next one on {day}" },
   今天没有活动: { tw: "今天沒有活動", en: "Nothing on today" },
   这七天没有活动: { tw: "這七天沒有活動", en: "Nothing on in the next seven days" },
   看全部活动: { tw: "看全部活動", en: "See all events" },

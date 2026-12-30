@@ -45,7 +45,7 @@ export function LikeRow(props: { base: string; e: MyEvent; onChange: () => void 
             {l.given > 0
               ? t("你点了 {n} 个赞", { n: l.given })
               : l.open
-                ? t("这场最多 {n} 个，匿名", { n: l.max })
+                ? t("你还能点 {n} 个，匿名", { n: l.max })
                 : t("你没有点赞")}
           </small>
         </span>
@@ -55,7 +55,7 @@ export function LikeRow(props: { base: string; e: MyEvent; onChange: () => void 
               {t("修改")}
             </button>
           ) : (
-            <button type="button" class="button secondary" onClick={() => setOpen(true)}>
+            <button type="button" class="button" onClick={() => setOpen(true)}>
               {t("点个赞")}
             </button>
           ))}

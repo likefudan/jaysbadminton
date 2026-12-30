@@ -27,6 +27,7 @@ import { InstallPrompt } from "../../Install";
 import { useAppearance } from "../../site";
 import { SitePushPrompt } from "../../Push";
 import { Carousel } from "../../Carousel";
+import { KindTag } from "../../KindTag";
 import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
 import { Screen, type TabsAt, Wait } from "../RallyLook";
 import { EventBlock } from "../EventBlock";
@@ -153,19 +154,19 @@ export function Heroes({ coming, today }: { coming: Coming[]; today: string }) {
 
 /**
  * An event of 活动, as a low card: the date as a block of one's own look. Its group is the edge and the
- * tag (groupMark.tsx).
+ * tag (groupMark.tsx). What it is has the first line to itself, so that a venue's name is not cut short.
  */
 export function EventCard({ g, e, today }: Coming & { today: string }) {
   const day = e.date === today ? t("今天") : md(e.date);
   const whose = (
     <small>
+      <b class="ec-time">{e.startTime}</b>
       <GroupTag name={g.name} />
       {elsewhere(e) && `${elsewhere(e)} · `}
       {t("{n} 人", { n: e.headcount })}
       {e.buddies?.[0] && <b class="ec-buddy">{t("{names} 也来", { names: e.buddies[0].name })}</b>}
     </small>
   );
-  const what = e.title || e.location;
   const signup = useSignup({ g, e });
   const look = groupLook(colourOf(g));
   const link = { style: look, href: at(g, `/e/${e.code}`), rel: "external", onClick: signup.onClick };
@@ -178,7 +179,8 @@ export function EventCard({ g, e, today }: Coming & { today: string }) {
       </span>
       <span class="rs-x">
         <strong>
-          {e.startTime} {what}
+          {e.kind && <KindTag kind={e.kind} />}
+          {e.title || e.location}
         </strong>
         {whose}
       </span>

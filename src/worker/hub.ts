@@ -4,6 +4,7 @@ import { buddiesAt } from "./buddies";
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { toLocal } from "../shared/time";
+import type { Kind } from "../shared/tournament";
 import type { Buddy } from "../shared/types";
 import { APPLE_PREFIX } from "./appleTokens";
 import { directory, groupsOf, lastApplication, runs } from "./directory";
@@ -17,6 +18,7 @@ import { manageRole, waitingFor } from "./manage";
 import type { MemberRow } from "./members";
 import { memberRole } from "./organizers";
 import { siteTitle } from "./site";
+import { isKind } from "./tournament";
 import { zoneOf } from "./zone";
 
 /**
@@ -51,6 +53,8 @@ export interface HubEvent {
   /** The picture of the streets around that address (venueMap.ts), once it is drawn. */
   map?: string;
   title: string;
+  /** What a 比赛 is of (男双, 混双 …); an ordinary event has no field. */
+  kind?: Kind;
   status: "open" | "closed";
   headcount: number;
   /** Until when one can sign up, while one can and where the event has a deadline. */
@@ -214,7 +218,7 @@ export async function hubAnswer(
   const since = new Date(now.getTime() - Math.max((await likeSettings(env)).hours, JUST_PLAYED_MIN_HOURS) * 3600_000);
   const [events, owed, played] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.address, e.title, e.status, e.deadline_at, e.no_deadline,
+      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.address, e.title, e.kind, e.status, e.deadline_at, e.no_deadline,
          (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS headcount,
          EXISTS (SELECT 1 FROM registrations r WHERE r.event_id = e.id AND (r.member_id = ?1 OR r.paid_by = ?1)) AS mine
        FROM events e WHERE e.status IN ('open', 'closed') AND e.end_at > ?2
@@ -224,7 +228,7 @@ export async function hubAnswer(
     ).bind(m.id, now.toISOString()),
     env.DB.prepare(OWED_SQL).bind(m.id),
     env.DB.prepare(
-      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.address, e.title, e.status, e.deadline_at, e.no_deadline,
+      `SELECT e.id, e.code, e.start_at, e.end_at, e.location, e.address, e.title, e.kind, e.status, e.deadline_at, e.no_deadline,
          (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS headcount, 1 AS mine
        FROM events e JOIN registrations pr ON pr.event_id = e.id AND pr.member_id = ?1
          JOIN members pm ON pm.id = pr.member_id AND ${PLAYED("pr", "pm")}
@@ -241,6 +245,7 @@ export async function hubAnswer(
     location: string;
     address: string | null;
     title: string;
+    kind: string | null;
     status: string;
     deadline_at: string;
     no_deadline: number;
@@ -261,6 +266,7 @@ export async function hubAnswer(
     location: e.location,
     address: e.address ?? "",
     title: e.title,
+    ...(isKind(e.kind) && { kind: e.kind }),
     status: e.status === "open" && !over ? "open" : "closed",
     headcount: e.headcount,
     ...(e.status === "open" && !over && !e.no_deadline && { deadlineAt: e.deadline_at }),
