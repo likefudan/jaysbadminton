@@ -330,7 +330,9 @@ async function settleReminder(env: Env, e: EventRow, at: Date): Promise<void> {
           l,
           bt(
             l,
-            "💰 {day} 的活动已经结束，还没有结算（报名 {n} 人）。\n请打开管理页：标记没来的人，填写场地费和用球数，然后点「结算费用」。",
+            e.kind
+              ? "💰 {day} 的比赛已经结束，还没有结算（名单 {n} 人）。\n请打开管理页点「结算费用」，按报名费发出账单。"
+              : "💰 {day} 的活动已经结束，还没有结算（报名 {n} 人）。\n请打开管理页：标记没来的人，填写场地费和用球数，然后点「结算费用」。",
             { day: day(e, l), n },
           ) +
             (warn
@@ -486,12 +488,16 @@ export async function notifyCollected(env: Env, eventId: number): Promise<void> 
             paying: pay?.n ?? 0,
           }),
           t("费用：{amount}", { amount: usd(st.court_total_cents + shuttle) }),
-          `　${t("场地费 {amount}", { amount: usd(st.court_total_cents) })}`,
-          `　${t("球费 {amount}（{count} 个 × {price}）", {
-            amount: usd(shuttle),
-            count: st.shuttle_count,
-            price: usd(st.shuttle_price_cents),
-          })}`,
+          ...(e.kind
+            ? []
+            : [
+                `　${t("场地费 {amount}", { amount: usd(st.court_total_cents) })}`,
+                `　${t("球费 {amount}（{count} 个 × {price}）", {
+                  amount: usd(shuttle),
+                  count: st.shuttle_count,
+                  price: usd(st.shuttle_price_cents),
+                })}`,
+              ]),
         );
       }
       if (pay) {

@@ -82,6 +82,7 @@ const event = (tournament: object, more = {}) => ({
   headcount: 8,
   kind: "XD",
   scoring: "1x21",
+  entryFeeCents: 2000,
   myFriends: [],
   myGuests: [],
   broughtBy: null,
@@ -165,7 +166,7 @@ test("the timeline says when sign-up closes, when the list is final, and when an
   await expect(steps.nth(1)).toContainText("报名截止后由 Jay 确认");
   await expect(steps.nth(2)).toContainText("11月18日 周一13:00–17:00 · Synergy");
   await expect(steps.nth(0)).toHaveClass("now");
-  await expect(page.getByText("比赛报名费：赛后由 Jay 结算")).toBeVisible();
+  await expect(page.getByText("比赛报名费：每人 $20.00")).toBeVisible();
   await shot(page, "11-timeline");
 });
 
@@ -355,9 +356,11 @@ test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) =>
   await expect(page.locator(".opt-note")).toHaveText("一男一女，或两位女生");
   await expect(page.getByText("排队系统")).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "报名截止时间" })).toHaveCount(0);
+  await expect(page.getByText("需要收款")).toHaveCount(0);
+  await page.getByLabel("每人报名费").fill("20");
   await shot(page, "1-new");
   await page.getByRole("button", { name: "创建比赛" }).click();
   await expect
     .poll(() => body)
-    .toMatchObject({ kind: "XD", scoring: "1x21", noFee: false, queueRoundMin: null, noDeadline: false });
+    .toMatchObject({ kind: "XD", scoring: "1x21", entryFee: "20", queueRoundMin: null, noDeadline: false });
 });

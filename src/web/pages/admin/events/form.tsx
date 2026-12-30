@@ -10,6 +10,7 @@ import { t } from "../../../i18n";
 import { SubBar } from "../../../SubBar";
 import { Panel } from "../../../Panel";
 import { ask } from "../../../ask";
+import { dollars } from "../../../../shared/settle";
 import {
   KIND_RULE,
   KIND_ZH,
@@ -66,11 +67,13 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
   const [queueOn, setQueueOn] = useState(!!from?.queueRoundMin);
   const [roundMin, setRoundMin] = useState(String(from?.queueRoundMin ?? QUEUE_DEFAULT_ROUND_MIN));
   const [noFee, setNoFee] = useState(from?.noFee ?? false);
+  // 比赛报名费: a price for each player, set beforehand; empty is free.
+  const [entryFee, setEntryFee] = useState(feeText(from?.entryFeeCents));
   const { busy, error, run } = useAction();
   const knownVenue = (v: Venue) => {
     setQueueOn(v.queueRoundMin !== null);
     setRoundMin(String(v.queueRoundMin ?? QUEUE_DEFAULT_ROUND_MIN));
-    if (!contest) setNoFee(v.noFee);
+    setNoFee(v.noFee);
   };
 
   async function submit(ev: Event) {
@@ -89,7 +92,7 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
       deadlineHours: hours,
       noDeadline: !deadlineOn && !contest,
       joinSelf,
-      ...(contest ? { kind, scoring } : {}),
+      ...(contest ? { kind, scoring, entryFee } : {}),
     };
     const r = await run(() => api<EventDetail>(`${props.base}/events`, body));
     if (r) props.onDone(r.id);
@@ -132,14 +135,7 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
           <button type="button" aria-pressed={!contest} onClick={() => setContest(false)}>
             {t("自由打球")}
           </button>
-          <button
-            type="button"
-            aria-pressed={contest}
-            onClick={() => {
-              setContest(true);
-              setNoFee(false);
-            }}
-          >
+          <button type="button" aria-pressed={contest} onClick={() => setContest(true)}>
             {t("比赛")}
           </button>
         </div>
@@ -185,7 +181,11 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
         </OptionRows>
         <OptionRows>
           <OptionSwitch label={t("我自己也报名")} on={joinSelf} onOn={setJoinSelf} />
-          <FeeField noFee={noFee} onNoFee={setNoFee} />
+          {contest ? (
+            <EntryFeeField value={entryFee} onInput={setEntryFee} />
+          ) : (
+            <FeeField noFee={noFee} onNoFee={setNoFee} />
+          )}
           {!contest && <QueueField on={queueOn} minutes={roundMin} onOn={setQueueOn} onMinutes={setRoundMin} />}
           <DeadlineField
             always={contest}
@@ -374,6 +374,29 @@ export function FeeField(props: { noFee: boolean; onNoFee: (noFee: boolean) => v
   return <OptionSwitch label={t("需要收款 + 自动对账")} on={!props.noFee} onOn={(on) => props.onNoFee(!on)} />;
 }
 
+/** A price as the box holds it: 20, 12.50, or nothing when it is free. */
+const feeText = (cents: number | null | undefined) => (cents ? dollars(cents).replace(/\.00$/, "") : "");
+
+/** 比赛报名费: what each player pays, seen before they sign up (Ke Li 2026-12-30). */
+export function EntryFeeField(props: { value: string; onInput: (v: string) => void }) {
+  return (
+    <label class="opt-row">
+      <span>{t("每人报名费")}</span>
+      <span class="opt-money">
+        $
+        <input
+          type="text"
+          inputMode="decimal"
+          class="opt-value"
+          value={props.value}
+          placeholder={t("不收费")}
+          onInput={(e) => props.onInput((e.target as HTMLInputElement).value)}
+        />
+      </span>
+    </label>
+  );
+}
+
 /** 报名截止时间: on with how long before the start, or off (sign-up open until the end). */
 export function DeadlineField(props: {
   /** 比赛: sign-up always closes before it, so there is nothing to switch off. */
@@ -559,6 +582,7 @@ export function EditEvent(props: { eb: string; e: EventDetail; onDone: () => voi
   const [roundMin, setRoundMin] = useState(String(props.e.queueRoundMin ?? QUEUE_DEFAULT_ROUND_MIN));
   const [noFee, setNoFee] = useState(props.e.noFee);
   const [scoring, setScoring] = useState(props.e.scoring);
+  const [entryFee, setEntryFee] = useState(feeText(props.e.entryFeeCents));
   // 无需收款 and 报名截止时间 can change only before Finalize (after it there are bills).
   const feeOpen = props.e.status === "open" || props.e.status === "closed";
   const [deadlineOn, setDeadlineOn] = useState(!props.e.noDeadline);
@@ -600,6 +624,7 @@ export function EditEvent(props: { eb: string; e: EventDetail; onDone: () => voi
           notes,
           queueRoundMin: queueOn ? Number(roundMin) : null,
           ...(scoring && scoring !== props.e.scoring ? { scoring } : {}),
+          ...(feeOpen && entryFee !== feeText(props.e.entryFeeCents) ? { entryFee } : {}),
           ...(feeOpen ? { noFee, noDeadline: !deadlineOn, deadlineDays: days, deadlineHours: hours } : {}),
         }),
       )
@@ -627,7 +652,12 @@ export function EditEvent(props: { eb: string; e: EventDetail; onDone: () => voi
           <NotesField value={notes} onInput={setNotes} />
           <OptionRows>
             {scoring && <ScoringRow value={scoring} onPick={setScoring} />}
-            {feeOpen && <FeeField noFee={noFee} onNoFee={setNoFee} />}
+            {feeOpen &&
+              (props.e.kind ? (
+                <EntryFeeField value={entryFee} onInput={setEntryFee} />
+              ) : (
+                <FeeField noFee={noFee} onNoFee={setNoFee} />
+              ))}
             {!props.e.kind && <QueueField on={queueOn} minutes={roundMin} onOn={setQueueOn} onMinutes={setRoundMin} />}
             {feeOpen && (
               <DeadlineField

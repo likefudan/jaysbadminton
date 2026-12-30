@@ -43,8 +43,9 @@ import { restorable } from "../settleDeadline";
 import { badRequest, num, readJson, str } from "../http";
 import { ownerConfirms } from "../passwordReset";
 import { cleanRoundMin } from "../courtQueue";
+import { dollars } from "../../shared/settle";
 import { KIND_ZH, SCORING_ZH } from "../../shared/tournament";
-import { DEFAULT_SCORING, isKind, isScoring } from "../tournament";
+import { DEFAULT_SCORING, isKind, isScoring, readEntryFee } from "../tournament";
 import type { AdminEnv } from "../access";
 import { can, eventManager, forgetLastValue, isStaff, lastValues, organizersEnabled, ownerId } from "../organizers";
 import { assertOrganizersOn, handBackIfRevoked, remindIfExpired, transferEvent } from "../appointments";
@@ -177,6 +178,8 @@ adminEventRoutes.post("/locations/remove", async (c) => {
 adminEventRoutes.post("/events", async (c) => {
   const b = await readJson(c.req.raw);
   const actor = c.get("actor");
+  // 比赛: its fee is a price for each player, known beforehand; free is the same as 无需收款.
+  const entryFee = isKind(b.kind) ? readEntryFee(b.entryFee) : null;
   // Whoever creates it runs it and is paid for it (the Owner's own events, as before, are theirs).
   const { event: e, started } = await createEvent(c.env, {
     managerId: actor.memberId,
@@ -191,7 +194,8 @@ adminEventRoutes.post("/events", async (c) => {
     // A 比赛 has no court queue, and always closes sign-up before it starts: its list has to be
     // confirmed and drawn first.
     queueRoundMin: isKind(b.kind) ? null : cleanRoundMin(b.queueRoundMin),
-    noFee: b.noFee === true,
+    noFee: entryFee === null ? b.noFee === true : entryFee === 0,
+    entryFeeCents: entryFee,
     kind: isKind(b.kind) ? b.kind : null,
     scoring: isScoring(b.scoring) ? b.scoring : DEFAULT_SCORING,
     deadlineDays: num(b.deadlineDays),
@@ -554,7 +558,10 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
       ? e.queue_round_min
       : cleanRoundMin(b.queueRoundMin);
   // 无需收款 can change only before Finalize: after it there are bills.
-  const noFee = b.noFee === undefined ? e.no_fee === 1 : b.noFee === true;
+  const entryFee = e.kind && b.entryFee !== undefined ? readEntryFee(b.entryFee) : e.entry_fee_cents;
+  const feeChanged = entryFee !== e.entry_fee_cents;
+  if (feeChanged && e.status !== "open" && e.status !== "closed") throw badRequest("已经结算，不能再改报名费");
+  const noFee = feeChanged ? entryFee === 0 : b.noFee === undefined || e.kind ? e.no_fee === 1 : b.noFee === true;
   if (noFee !== (e.no_fee === 1) && e.status !== "open" && e.status !== "closed")
     throw badRequest("已经结算的活动不能改成无需收款");
   const scoring = e.kind && isScoring(b.scoring) ? b.scoring : e.scoring;
@@ -563,7 +570,7 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
   // Only over what was read: a close, Finalize or archive landing in between is never undone.
   const [res] = await c.env.DB.batch([
     c.env.DB.prepare(
-      `UPDATE events SET date = ?, start_at = ?, end_at = ?, location = ?, address = ?, title = ?, notes = ?, queue_round_min = ?, no_fee = ?, deadline_at = ?, no_deadline = ?, deadline_offset_min = ?, status = ?, scoring = ?
+      `UPDATE events SET date = ?, start_at = ?, end_at = ?, location = ?, address = ?, title = ?, notes = ?, queue_round_min = ?, no_fee = ?, deadline_at = ?, no_deadline = ?, deadline_offset_min = ?, status = ?, scoring = ?, entry_fee_cents = ?
        WHERE id = ? AND status = ? AND deadline_at = ?`,
     ).bind(
       date,
@@ -580,6 +587,7 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
       offsetMin,
       status,
       scoring,
+      entryFee,
       e.id,
       e.status,
       e.deadline_at,
@@ -625,6 +633,8 @@ const courtsLabel = (list: number[]) => (list.length ? `${list.join("、")} 号`
 
 const queueLabel = (e: EventRow) => (e.queue_round_min === null ? "关" : `开，每轮 ${e.queue_round_min} 分钟`);
 
+const feeLabel = (e: EventRow) => (e.entry_fee_cents === null ? "（无）" : `$${dollars(e.entry_fee_cents)}`);
+
 /** What 修改活动 changed, for the log: each field as 原来 → 现在. */
 function editChanges(a: EventRow, b: EventRow, tz: string): string[] {
   const time = (e: EventRow) => `${toLocal(e.start_at, tz).time}–${toLocal(e.end_at, tz).time}`;
@@ -637,6 +647,7 @@ function editChanges(a: EventRow, b: EventRow, tz: string): string[] {
     ["标题", a.title || "（无）", b.title || "（无）"],
     ["排队系统", queueLabel(a), queueLabel(b)],
     ["计分", isScoring(a.scoring) ? SCORING_ZH[a.scoring] : "", isScoring(b.scoring) ? SCORING_ZH[b.scoring] : ""],
+    ["每人报名费", feeLabel(a), feeLabel(b)],
     ["无需收款", a.no_fee ? "开" : "关", b.no_fee ? "开" : "关"],
   ];
   const out = fields.filter(([, x, y]) => x !== y).map(([k, x, y]) => `${k} ${x} → ${y}`);

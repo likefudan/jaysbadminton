@@ -3,6 +3,7 @@ import { dollars, parseDollars, settle, type SettleInput } from "../../shared/se
 import type { InboundResponse, SettlementView } from "../../shared/types";
 import {
   addReceipt,
+  atPrice,
   assertCostsShared,
   checkCollected,
   finalize,
@@ -118,19 +119,23 @@ adminMoneyRoutes.post("/events/:id/preview", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
   assertSettleable(e);
   const input = readInput(await readJson(c.req.raw));
-  return c.json(settle(await settleRows(c.env, e.id), input));
+  const rows = await settleRows(c.env, e.id);
+  return c.json(settle(rows, atPrice(e, rows.length, input)));
 });
 
 adminMoneyRoutes.post("/events/:id/finalize", async (c) => {
   await closeExpired(c.env);
   const e = await getEvent(c.env, Number(c.req.param("id")));
   assertSettleable(e);
-  const input = readInput(await readJson(c.req.raw));
-  if ((await settleRows(c.env, e.id)).length === 0) throw badRequest("名单是空的，不能结算");
+  const rows = await settleRows(c.env, e.id);
+  const input = atPrice(e, rows.length, readInput(await readJson(c.req.raw)));
+  if (rows.length === 0) throw badRequest("名单是空的，不能结算");
   await assertPayeeReady(c.env, e, c.get("actor").memberId);
   const was = await savedInput(c.env, e.id);
   const fees = (i: SettleInput) =>
-    `场地 ${money(i.courtTotalCents)}，用球 ${i.shuttleCount} 个 × ${money(i.shuttlePriceCents)}`;
+    e.entry_fee_cents !== null
+      ? `比赛报名费每人 ${money(e.entry_fee_cents)}，共 ${money(i.courtTotalCents)}`
+      : `场地 ${money(i.courtTotalCents)}，用球 ${i.shuttleCount} 个 × ${money(i.shuttlePriceCents)}`;
   const first = await finalize(c.env, e, input);
   if (first) await audit(c.env, e.id, actorId(c.get("actor")), "finalize", `结算发出账单：${fees(input)}`);
   // Saved again with the same fees, or a second click on the first Finalize (no fees saved yet when

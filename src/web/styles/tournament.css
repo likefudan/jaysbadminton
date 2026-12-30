@@ -598,3 +598,13 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
   font-size: 13px;
   font-weight: 450;
 }
+
+.opt-money {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.opt-row .opt-money .opt-value {
+  width: 96px;
+  text-align: right;
+}

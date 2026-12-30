@@ -33,11 +33,13 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
   const eb = `${props.base}/events/${props.e.id}`;
   const v = props.view;
   const finalized = props.e.status === "finalized";
-  const [court, setCourt] = useState(v.inputs?.courtTotal ?? "");
+  // 比赛 with its price set beforehand: nothing to type, only to look over and send.
+  const fixed = props.e.entryFeeCents;
+  const [court, setCourt] = useState(v.inputs?.courtTotal ?? (fixed === null ? "" : "0"));
   // 比赛: one 比赛报名费 for everything, so nothing is asked about shuttles (Ke Li 2026-12-30).
   const contest = !!props.e.kind;
   const [count, setCount] = useState(String(v.inputs?.shuttleCount ?? (contest ? 0 : "")));
-  const [price, setPrice] = useState(v.inputs?.shuttlePrice ?? v.defaultShuttlePrice);
+  const [price, setPrice] = useState(v.inputs?.shuttlePrice ?? (contest ? "0" : v.defaultShuttlePrice));
   const [preview, setPreview] = useState<Settlement | null>(null);
   const { busy, error, run } = useAction();
   const body = () => ({ courtTotal: court, shuttleCount: Number(count), shuttlePrice: price });
@@ -87,13 +89,18 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
   const sport = sportUi();
   return (
     <Card title={finalized ? t("费用（已结算，可修改）") : t("结算")} class={sport ? "sp-settle" : undefined}>
-      <Field
-        label={contest ? t("比赛报名费总额（美元）") : t("场地总费用（美元）")}
-        type="text"
-        value={court}
-        onInput={setCourt}
-      />
-      {contest ? (
+      {fixed !== null && (
+        <p>{t("每人报名费 {amount}，名单上 {n} 人。", { amount: usd(fixed), n: props.e.roster.length })}</p>
+      )}
+      {fixed === null && (
+        <Field
+          label={contest ? t("比赛报名费总额（美元）") : t("场地总费用（美元）")}
+          type="text"
+          value={court}
+          onInput={setCourt}
+        />
+      )}
+      {fixed !== null ? null : contest ? (
         <p class="muted small">{t("名单上的人平摊。")}</p>
       ) : (
         <div class="inline">

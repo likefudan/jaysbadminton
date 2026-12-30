@@ -1,3 +1,4 @@
+import { usd } from "../shared/settle";
 import { clock } from "./Stay";
 import type { EventStatus, EventSummary, MyEvent } from "../shared/types";
 import { statusZh } from "../shared/types";
@@ -96,11 +97,13 @@ export function CourtsLine(props: { courts: number[] }) {
  * 活动后由 <name> 结算 (the person running it; no name on the public page) until the bills are out (after that the card shows the bill).
  */
 export function FeeLine(props: {
-  e: { noFee: boolean; status: EventStatus; managerName?: string; kind?: string | null };
+  e: { noFee: boolean; status: EventStatus; managerName?: string; kind?: string | null; entryFeeCents?: number | null };
 }) {
   const e = props.e;
   // 比赛: 比赛报名费, never 场地费 (Ke Li 2026-12-30).
   if (e.kind && e.noFee) return <div class="ev-meta">{t("不收比赛报名费")}</div>;
+  if (e.kind && e.entryFeeCents && e.status !== "cancelled")
+    return <div class="ev-meta">{tx("比赛报名费：每人 {amount}", { amount: <b>{usd(e.entryFeeCents)}</b> })}</div>;
   if (e.kind && (e.status === "open" || e.status === "closed"))
     return (
       <div class="ev-meta">
