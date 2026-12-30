@@ -1133,7 +1133,25 @@ html.sport .sp-row:active {
   justify-content: flex-end;
   margin: 4px 0 10px;
 }
-.new-event + .sp-sec {
+/* Over the list of 活动: the menu of groups at the left, 新建活动 at the right for whoever runs one. */
+.ev-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+.ev-bar:empty {
+  display: none;
+}
+.ev-bar > .rb-pick {
+  min-width: 0;
+  margin: 0;
+}
+.ev-bar > .new-event {
+  flex: none;
+  margin: 0 0 0 auto;
+}
+:is(.new-event, .ev-bar:not(:empty)) + .sp-sec {
   margin-top: 0;
 }
 .new-event > :is(a, button) {
