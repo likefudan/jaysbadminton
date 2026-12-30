@@ -9,6 +9,7 @@ import { sportUi } from "./sport";
 import { LanguageRow, LooksRow } from "./OwnSettings";
 import { Logout } from "./pages/Account";
 import { Card, Field, SettingRow, useAction } from "./components";
+import { CourtLines } from "./CourtLines";
 import { InstallRow } from "./Install";
 import { PushRow } from "./Push";
 import { PrivacyRow } from "./Privacy";
@@ -218,6 +219,7 @@ export function MeCard(props: MeCardProps & { children?: ComponentChildren }) {
   return (
     <section class="card ev-card tone-hero me-card">
       <div class="ev-head">
+        {sportUi() && <CourtLines />}
         <div class="me-top">
           {props.onAvatar ? (
             <button type="button" class="me-avatar-btn" aria-label={t("头像")} onClick={props.onAvatar}>

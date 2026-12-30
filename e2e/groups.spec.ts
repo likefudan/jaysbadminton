@@ -2511,6 +2511,9 @@ test("我的 is one page for every group: the year added up on the card, 我的�
     `${jayMonth + 1}次本月出勤`,
   ]);
   await expect(numbers).toContainText("2 个群的合计");
+  // They stand on the card itself, the court's lines faint behind them (Ke Li 2026-12-30: 「淡球场」).
+  await expect(card.locator(".sp-court")).toBeVisible();
+  await expect(numbers.locator(".me-nums")).toHaveCSS("border-top-width", "0px");
   await expect(numbers).toContainText("Bay Badminton最常去的球馆 · 35 次");
   // 出勤 of both groups on one map: three times in all, two weeks in a row across the two groups.
   const heat = page.locator(".sp-heat");
