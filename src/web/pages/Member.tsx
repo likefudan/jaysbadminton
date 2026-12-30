@@ -709,10 +709,9 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
               deadlineAt: e.status === "open" && !e.noDeadline ? e.deadlineAt : undefined,
             }}
             today={dayAt(siteZone())}
-            chip={{ label: badge.label, tick: badge === mine }}
+            chip={startAt === "page" ? undefined : { label: badge.label, tick: badge === mine }}
             group={mark}
             roster={e.roster}
-            signedUp={signedUp}
             facts={tn ? contestFacts(e, tn) : undefined}
             stage={tn && <Stage e={e} tn={tn} />}
             corner={corner}

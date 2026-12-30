@@ -80,7 +80,6 @@ describe("a venue's street map", () => {
     expect(map).toMatch(/^\/api\/groups\/venue-map\/[\w-]{20,}\.svg$/);
     expect((await venueMaps(db, [ADDRESS.toLowerCase()])).get(ADDRESS.toLowerCase())).toBe(map);
     const svg = (await venueMapSvg(db, map.match(/([\w-]+)\.svg$/)![1]!))!;
-    expect(svg).toContain("© OpenStreetMap");
     expect(svg).toContain(">880</text>");
     expect(svg).not.toContain("script");
     await drawVenueMaps(db, ASSETS);
@@ -168,10 +167,10 @@ describe("a venue's street map", () => {
 
   it("asks nobody for the streets of the Bay Area, whose file the website has", async () => {
     const db = directory(env);
-    // The freeway 200 steps (1.1 km) south of the house, running east; the county's road has no number.
-    const [x, y] = [(SPOT.lon + 122) / 5e-5, (SPOT.lat - 37) / 5e-5 - 200].map(Math.round) as [number, number];
-    area = { south: 37, west: -122, north: 38, east: -121, cell: 0.1, step: 5e-5, cells: {} };
-    area.cells["4,0"] = {
+    // The freeway 150 steps (0.8 km) south of the house, running east; the county's road has no number.
+    const [x, y] = [(SPOT.lon + 122.2) / 5e-5, (SPOT.lat - 37) / 5e-5 - 150].map(Math.round) as [number, number];
+    area = { south: 37, west: -122.2, north: 38, east: -121, cell: 0.1, step: 5e-5, cells: {} };
+    area.cells["4,2"] = {
       m: [
         ["880", [x - 300, y, 600, 0]],
         ["", [x, y, 0, 300]],
@@ -184,11 +183,11 @@ describe("a venue's street map", () => {
     await drawVenueMaps(db, ASSETS);
     expect(calls).toHaveLength(1);
     const { svg } = (await row(ADDRESS.toLowerCase()))!;
-    expect(svg!.match(/<text[^>]*>[^<]*/g)!.map((t) => t.split(">")[1])).toEqual(["880", "Fremont", "© OpenStreetMap"]);
+    expect(svg!.match(/<text[^>]*>[^<]*/g)!.map((t) => t.split(">")[1])).toEqual(["880", "Fremont"]);
     expect(svg).toContain('fill="#4a9be0"');
     expect(svg).not.toContain("script");
     // Too near the file's edge, half of it would be empty.
-    expect(sheetFrom(area, { lat: 37.46, lon: -121.99 })).toBeNull();
+    expect(sheetFrom(area, { lat: 37.46, lon: -122.15 })).toBeNull();
   });
 
   it("needs only one of the two that know addresses to answer", async () => {

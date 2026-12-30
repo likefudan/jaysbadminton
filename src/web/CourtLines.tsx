@@ -7,3 +7,19 @@ export const CourtLines = () => (
     </g>
   </svg>
 );
+
+/** A badminton court from above, the net across the middle: over the words of an event's card without a map. */
+export const FlatCourt = () => (
+  <svg
+    class="rs-court"
+    viewBox="0 0 268 122"
+    preserveAspectRatio="xMidYMid slice"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.1"
+    aria-hidden="true"
+  >
+    <path d="M1 1h266v120H1zM1 10h266M1 112h266M16 1v120M252 1v120M94 1v120M174 1v120M1 61h93M174 61h93" />
+    <path d="M134-4v130" stroke-width="2.2" stroke-dasharray="2 1.5" />
+  </svg>
+);

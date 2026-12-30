@@ -87,12 +87,20 @@ export const faceOf = <T extends { avatar: string | null }>(g: HomeGroup, r: T):
  * coming is from the event's own answer, so the list is shown to whom that page shows it: not before one
  * has signed up. `below`: 点赞 and 卡路里 are right under the card, so its button need not name them.
  */
-export function Hero({ g, e, today, running, below }: Coming & { today: string; running?: boolean; below?: boolean }) {
+export function Hero({
+  g,
+  e,
+  today,
+  running,
+  below,
+  tall,
+}: Coming & { today: string; running?: boolean; below?: boolean; tall?: boolean }) {
   const signup = useSignup({ g, e });
   const listed = e.signedUp && !!e.id && onThisSite(g);
   const [mine] = useApi<MyEventResponse>(listed ? `${at(g, "/api/m/session")}/events/${e.id}` : "");
   const roster = (listed && mine.state === "ok" && mine.data.event?.roster) || [];
   const coming = !running && !e.played;
+  const canSign = e.status === "open" && !e.signedUp && !e.played;
   const onClick = (ev: MouseEvent) => {
     const onMap = ev.target instanceof Element && ev.target.closest("[data-map]");
     if (!onMap || !e.address) return signup.onClick(ev);
@@ -115,22 +123,25 @@ export function Hero({ g, e, today, running, below }: Coming & { today: string; 
         timeZone={e.timeZone}
         group={{ name: g.name, color: colourOf(g) }}
         roster={e.played && !below ? [] : roster.map((r) => faceOf(g, r))}
-        signedUp={e.signedUp}
         href={at(g, `/e/${e.code}`)}
         onClick={onClick}
-        end={
-          // 报名 is the one part of the card that signs up here; the rest of it opens the event's page.
-          e.status === "open" && !e.signedUp && !e.played ? (
+        // 报名 is the one part of the card that signs up here; the rest of it opens the event's page.
+        signUp={
+          canSign && (
             <span class="sp-go" {...SIGNUP_BUTTON}>
               {t("报名")}
             </span>
-          ) : (
+          )
+        }
+        end={
+          !canSign && (
             <span class="sp-go">
               {e.played && !below ? t("点赞 · 卡路里") : t("查看")}
               <Arrow />
             </span>
           )
         }
+        tall={tall}
       />
       {signup.sheet}
     </>
