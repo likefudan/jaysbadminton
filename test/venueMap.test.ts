@@ -2,7 +2,15 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { directory } from "../src/worker/directory";
 import { tidyDirectory } from "../src/worker/tidy";
-import { drawStreets, drawVenueMaps, MAP_DAYS, venueMapSvg, venueMaps, whereIs } from "../src/worker/venueMap";
+import {
+  censusSpot,
+  drawStreets,
+  drawVenueMaps,
+  MAP_DAYS,
+  venueMapSvg,
+  venueMaps,
+  whereIs,
+} from "../src/worker/venueMap";
 
 const ADDRESS = "48900 Milmont Dr, Fremont, CA 94538";
 const SPOT = { lat: 37.46, lon: -121.92 };
@@ -22,15 +30,18 @@ const road = (highway: string, dLat = 0) => ({
 let calls: { url: string; body: string }[] = [];
 let places: unknown[];
 let streets: () => Response;
+let census: unknown[];
 beforeEach(async () => {
   calls = [];
   places = [place()];
+  census = [];
   streets = () => Response.json({ elements: [road("primary"), road("residential", 0.001)] });
   await directory(env).prepare("DELETE FROM venue_maps").run();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input instanceof Request ? input.url : input);
     calls.push({ url, body: String(init?.body ?? "") });
+    if (url.includes("census")) return Response.json({ result: { addressMatches: census } });
     return url.includes("photon") ? Response.json({ features: places }) : streets();
   });
 });
@@ -105,6 +116,38 @@ describe("a venue's street map", () => {
     const kept = (await row(ADDRESS.toLowerCase()))!;
     expect(kept.svg).toBeNull();
     expect(Date.parse(kept.next_at) - Date.now()).toBeGreaterThan(29 * 86_400_000);
+  });
+
+  it("is looked up at the Census Bureau when OpenStreetMap doesn't have a US house", async () => {
+    const db = directory(env);
+    const old = "44380 Old Warm Springs Blvd, Fremont, CA 94538";
+    const match = (matchedAddress: string, over: Record<string, string> = {}) => ({
+      matchedAddress,
+      coordinates: { x: SPOT.lon, y: SPOT.lat },
+      addressComponents: { preQualifier: "OLD", streetName: "WARM SPRINGS", city: "FREMONT", zip: "94538", ...over },
+    });
+    const right = match("44380 OLD WARM SPRINGS BLVD, FREMONT, CA, 94538");
+    places = [];
+    census = [right];
+    await venueMaps(db, [old]);
+    await drawVenueMaps(db);
+    expect((await venueMaps(db, [old])).get(old)).toBeTruthy();
+    expect(calls.map((c) => new URL(c.url).host.split(".").at(-2))).toEqual(["komoot", "census", "overpass-api"]);
+    for (const wrong of [
+      match("44381 OLD WARM SPRINGS BLVD, FREMONT, CA, 94538"),
+      match("44380 OSGOOD RD, FREMONT, CA, 94538", { preQualifier: "", streetName: "OSGOOD" }),
+      match("44380 OLD WARM SPRINGS BLVD, RENO, NV, 89501", { city: "RENO", zip: "89501" }),
+    ]) {
+      census = [wrong];
+      expect(await censusSpot(old)).toBeNull();
+    }
+    census = [right];
+    for (const us of ["Fremont, CA", "Fremont, CA 94538-1234", "Fremont, CA 94538, USA"])
+      expect(await censusSpot(`44380 Old Warm Springs Blvd, ${us}`)).toEqual(SPOT);
+    // An address elsewhere isn't sent there.
+    calls = [];
+    expect(await censusSpot("44380 Old Warm Springs Blvd, Fremont, Taipei 105")).toBeNull();
+    expect(calls).toEqual([]);
   });
 
   it("is nothing where there is no street to draw", () => {
