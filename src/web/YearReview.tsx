@@ -198,7 +198,7 @@ function YearInCard(props: { review: YearReview; name: string; pick: (y: number)
         </button>
       </div>
       {props.compact ? (
-        // The numbers the old card had, drawn this look's way: big and bare, a hairline between them.
+        // The numbers the old card had, drawn this look's way: big and bare, two by two.
         <>
           <div class="me-nums">
             {yearTiles(r).map((x) => (

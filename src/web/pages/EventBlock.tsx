@@ -11,7 +11,8 @@ import { faceHue } from "../sport";
 import { clock } from "../Stay";
 import { WHO_PEEK, WhoFace } from "./Member";
 import { md, weekday } from "./rally/common";
-import { CourtLines, Tick } from "./Today";
+import { CourtLines } from "../CourtLines";
+import { Tick } from "./Today";
 
 const DAY_MS = 86_400_000;
 const daysTo = (date: string, today: string) =>
