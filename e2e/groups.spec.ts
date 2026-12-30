@@ -1802,7 +1802,7 @@ test("in the new look, several groups: 活动 has today's events as large cards 
   await expect(low.locator(".g-tag")).toHaveCSS("background-color", blue);
   await expect(low.locator(".g-tag")).toHaveText("群 1");
   await expect(low.locator(".ec-date")).not.toHaveCSS("background-color", blue);
-  await expect(posters.first().locator(".g-edge")).toHaveCSS("background-color", blue);
+  await expect(posters.first().locator(".g-edge")).toHaveCount(0);
   // On a card filled with the look's colour the tag is the group's colour itself.
   await expect(posters.first().locator(".g-tag")).toHaveText("群 1");
   await expect(posters.first().locator(".g-tag")).toHaveCSS("background-color", blue);
@@ -1845,7 +1845,6 @@ test("a group's mark is its tag colour with the name in dark letters, the same o
   await page.goto("/groups");
   const [filled, plain] = [page.locator("a.sp-poster.rs-hero").first(), page.locator("a.ec").first()];
   const marks = async (edge = "rgb(169, 216, 245)") => {
-    await expect(filled.locator(".g-edge")).toHaveCSS("background-color", "rgb(255, 201, 168)");
     await expect(filled.locator(".g-tag")).toHaveCSS("background-color", "rgb(255, 201, 168)");
     await expect(plain.locator(".g-edge")).toHaveCSS("background-color", edge);
     await expect(plain.locator(".g-tag")).toHaveCSS("background-color", "rgb(169, 216, 245)");

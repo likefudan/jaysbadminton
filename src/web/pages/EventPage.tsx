@@ -140,7 +140,6 @@ function PublicCard(props: { e: PublicEvent }) {
           today={dayAt(siteZone())}
           chip={{ label: publicStatus(e.status)?.label ?? t("已截止") }}
           group={mark}
-          signedUp={false}
           corner={<CardCornerIcons e={e} calendar />}
         />
       ) : (

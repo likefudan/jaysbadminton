@@ -325,6 +325,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   可选: { tw: "可選", en: "Optional" },
   收回赞: { tw: "收回讚", en: "Take back" },
   没有这个称号: { tw: "沒有這個稱號", en: "There is no such title" },
+  "{names} 等 {n} 人": { tw: "{names} 等 {n} 人", en: "{names} · {n} going" },
   "{names} 也来": { tw: "{names} 也來", en: "{names} going too" },
   第一次来: { tw: "第一次來", en: "First time" },
   "{n} 位新朋友": { tw: "{n} 位新朋友", en: "{n} new" },

@@ -3,10 +3,10 @@ import type { Env } from "./env";
 import { randomToken } from "./lib/crypto";
 
 /**
- * The town around a venue, drawn as the background of the event's large card (Ke Li 2026-12-30: 「街道线」).
+ * The town around a venue, drawn for the top of the event's large card (Ke Li 2026-12-30: 「街道线」).
  * One picture an address, from OpenStreetMap, whose licence (ODbL) lets it be drawn from and kept as long as
- * it says where it is from: the picture does. A house it doesn't have is looked up at the US Census Bureau
- * (Ke Li 2026-12-30: 「补上」), whose answers are free of rights; Google's may not go with another's map. The
+ * it says where it is from: the card does (EventBlock.tsx). A house it doesn't have is looked up at the US
+ * Census Bureau (Ke Li 2026-12-30: 「补上」), whose answers are free of rights; Google's may not go with another's map. The
  * address alone goes out, once and from here, so no member's phone ever asks a map company. The Bay Area's roads
  * are a file of the website's own (scripts/bay-map.py), as the public map servers are often too busy; only for a
  * venue elsewhere is one of them asked. The website's cron draws what is new, so no page waits for it; until
@@ -221,17 +221,19 @@ export async function spotOf(address: string): Promise<Spot | null> {
   return spot;
 }
 
-// The picture, in the card's own pixels from its top right corner: the pin stands where the card has room, about
-// eight kilometres of the town around it, so that the freeways and the bay tell where it is (Ke Li 2026-12-30:
-// 「3 远」).
-const W = 420;
-const H = 300;
-const PIN = { x: W - 84, y: 78 };
-const PX_PER_M = 0.027;
+// The picture stands over the card's words, as wide as the card (Ke Li 2026-12-30: 「地图在上，字在下」), some eleven
+// kilometres across, so that the freeways and the bay tell where it is. A lower or a wider card cuts it above and
+// below (src/web/sport/events.css .sp-map), always with the pin at the same place.
+const W = 300;
+const H = 200;
+const PIN = { x: 0.68 * W, y: 0.52 * H };
+const PX_PER_M = 0.026;
 const M_PER_LAT = 110_574;
 const mPerLon = (lat: number) => 111_320 * Math.cos((lat * Math.PI) / 180);
-/** What shows: the rest of the card is its words. The masks below fade out towards its edges. */
-const SHOWN = { left: 205, top: 0, right: W, bottom: 145 };
+/** What shows: all of it. */
+const SHOWN = { left: 0, top: 0, right: W, bottom: H };
+/** What a low or a wide card shows too, below its chips and above the credit: the names and numbers keep to it. */
+const NAMED = { left: 12, top: 78, right: W - 12, bottom: 127 };
 
 type Xy = [x: number, y: number];
 /** What a map is drawn from, in the picture's pixels. */
@@ -429,10 +431,7 @@ const areas = (all: Xy[][]) =>
     .map((ring) => pathOf(ring, "z"))
     .join("");
 
-/** Above it are the card's status, deadline and icons. */
-const LABELS_FROM = 42;
-
-/** The freeways' numbers and the towns' names, where none covers another, the pin or the card's words. */
+/** The freeways' numbers and the towns' names, where none covers another, the pin or what the card has over it. */
 function labels({ freeways, towns }: Sheet): string {
   const taken: [x: number, y: number, r: number][] = [[PIN.x, PIN.y - 12, 26]];
   const free = (x: number, y: number, r: number) =>
@@ -454,15 +453,17 @@ function labels({ freeways, towns }: Sheet): string {
   let drawn = "";
   const px = (n: number) => Math.round(n * 10);
   for (const [ref, points] of [...byRef].sort((a, b) => b[1].length - a[1].length)) {
-    const spots = points.filter(
-      ([x, y]) => x > (y > 84 ? 292 : 240) && x < 402 && y > LABELS_FROM && y < 110 && free(x, y, 14),
-    );
-    // On the narrowest phones the day's name reaches to 292.
-    const clear = spots.filter(([x]) => x > 292);
-    const best = clear.length > 0 ? clear : spots;
-    const at = best.sort((a, b) => near(a) - near(b))[Math.floor(best.length * 0.35)];
-    if (!at) continue;
     const width = ref.length * 5.6 + 8;
+    const spots = points.filter(
+      ([x, y]) =>
+        x - width / 2 > NAMED.left &&
+        x + width / 2 < NAMED.right &&
+        y > NAMED.top &&
+        y < NAMED.bottom &&
+        free(x, y, 14),
+    );
+    const at = spots.sort((a, b) => near(a) - near(b))[Math.floor(spots.length * 0.35)];
+    if (!at) continue;
     taken.push([at[0], at[1], 16]);
     drawn += `<rect x="${px(at[0] - width / 2)}" y="${px(at[1] - 6.5)}" width="${px(width)}" height="130" rx="40" fill="#ffc86b" stroke="#1a1d24" stroke-width="16"/><text x="${px(at[0])}" y="${px(at[1] + 3.3)}" fill="#1a1d24" font-size="92" font-weight="700">${ref}</text>`;
   }
@@ -470,8 +471,8 @@ function labels({ freeways, towns }: Sheet): string {
     const [x, y] = at;
     const half = name.length * 2.5;
     if (!/^[\p{L} .'’-]{2,24}$/u.test(name)) continue;
-    if (x - half < (y > 84 ? 285 : 225) || x + half > 410 || y < LABELS_FROM || y > 110 || !free(x, y, half * 0.75 + 4))
-      continue;
+    if (x - half < NAMED.left || x + half > NAMED.right || y < NAMED.top || y > NAMED.bottom) continue;
+    if (!free(x, y, half * 0.75 + 4)) continue;
     taken.push([x, y, half * 0.75]);
     drawn += `<text x="${px(x)}" y="${px(y + 3)}" fill="#fff" stroke="#14171d" stroke-opacity=".7" stroke-width="24" paint-order="stroke" font-size="90" font-weight="600" opacity=".88">${name}</text>`;
   }
@@ -490,6 +491,5 @@ export function drawMap(sheet: Sheet): string | null {
     path && `<path d="${path}" stroke="${colour}" stroke-width="${width}" opacity="${opacity}"/>`;
   const area = (path: string, colour: string, opacity: number) =>
     path && `<path d="${path}" fill="${colour}" stroke="none" opacity="${opacity}"/>`;
-  const all = `<path d="M0 0h${W * 10}v${H * 10}H0z"`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * 10} ${H * 10}" width="${W}" height="${H}" fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="system-ui,-apple-system,sans-serif"><defs><linearGradient id="x"><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#fff"/></linearGradient><linearGradient id="y" x2="0" y2="1"><stop offset=".32" stop-color="#fff"/><stop offset=".47" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="a">${all} fill="url(#x)"/></mask><mask id="b">${all} fill="url(#y)"/></mask></defs><g mask="url(#a)"><g mask="url(#b)">${area(areas(sheet.parks), "#4fae78", 0.4)}${area(areas(sheet.water), "#4a9be0", 0.5)}${line(lines(sheet.rivers), 14, "#4a9be0", 0.55)}${line(smaller, 11, "#fff", 0.26)}${line(main, 17, "#fff", 0.46)}${line(lines(sheet.ramps), 8, "#ffbf5e", 0.6)}${line(freeways, 24, "#ffbf5e", 1)}</g></g><g text-anchor="middle">${labels(sheet)}</g><g transform="translate(${PIN.x * 10} ${PIN.y * 10}) scale(9.5)" stroke="none"><ellipse rx="6" ry="2.4" fill="#000" opacity=".35"/><path d="M0 0c-9-11-12-15-12-21a12 12 0 0 1 24 0c0 6-3 10-12 21z" fill="#ff4d3d" stroke="#fff" stroke-width="1.6"/><circle cy="-21" r="4.4" fill="#fff"/></g><text x="${W * 10 - 140}" y="110" text-anchor="end" fill="#fff" font-size="70" opacity=".6">© OpenStreetMap</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * 10} ${H * 10}" width="${W}" height="${H}" fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="system-ui,-apple-system,sans-serif">${area(areas(sheet.parks), "#4fae78", 0.4)}${area(areas(sheet.water), "#4a9be0", 0.5)}${line(lines(sheet.rivers), 14, "#4a9be0", 0.55)}${line(smaller, 11, "#fff", 0.26)}${line(main, 17, "#fff", 0.46)}${line(lines(sheet.ramps), 8, "#ffbf5e", 0.6)}${line(freeways, 22, "#ffbf5e", 0.8)}<g text-anchor="middle">${labels(sheet)}</g><g transform="translate(${PIN.x * 10} ${PIN.y * 10}) scale(9.5)" stroke="none"><ellipse rx="6" ry="2.4" fill="#000" opacity=".35"/><path d="M0 0c-9-11-12-15-12-21a12 12 0 0 1 24 0c0 6-3 10-12 21z" fill="#c9f227" stroke="#14171d" stroke-width="1.8"/><circle cy="-21" r="4.4" fill="#14171d"/></g></svg>`;
 }

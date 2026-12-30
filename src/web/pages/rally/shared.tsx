@@ -92,14 +92,13 @@ export function SharedEvent(props: { token: string }) {
       today={today}
       chip={{ label: t("报名中") }}
       group={{ name: ev.group, color: ev.color }}
-      signedUp={false}
       more={
         <>
           {ev.noFee && ` · ${t("场地费自付")}`}
           {!!ev.entryFeeCents && ` · ${t("报名费每人 {amount}", { amount: usd(ev.entryFeeCents) })}`}
         </>
       }
-      end={
+      signUp={
         !ev.signedIn &&
         !capApp() && (
           <a class="sp-go" href={`/api/auth/google?next=/e/${props.token}`} rel="external" onClick={signIn}>

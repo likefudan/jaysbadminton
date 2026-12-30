@@ -175,82 +175,130 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
   font-size: var(--fs-sub);
   font-weight: 800;
 }
-/* The large block of 今天, 活动 and an event's own page (pages/EventBlock.tsx). */
+/* The large block of 今天, 活动 and an event's own page (pages/EventBlock.tsx): the map, or a court where
+   there is none, and under it the words on the plain colour (Ke Li 2026-12-30: 「地图在上，字在下」). */
+.rs-hero,
+.ev-block {
+  /* 报名 in the yellow-green of Rally's shuttle; over orange and coral, which it clashes with, white. */
+  --rs-go: #c9f227;
+}
+html[data-accent="flame"] :is(.rs-hero, .ev-block),
+html[data-accent="coral"] :is(.rs-hero, .ev-block) {
+  --rs-go: #ffffff;
+}
 .rs-hero {
   isolation: isolate;
-  padding-left: 25px;
+  min-height: 0;
+  padding: 0;
+  --rs-pic: 148px;
 }
-/* The streets around the venue, its pin 105px in from the card's right (src/worker/venueMap.ts PIN, drawn
-   a quarter larger so that the pin stands clear of the icons over it); a tap around the pin is the way there. */
+.rs-hero.tall {
+  --rs-pic: 236px;
+}
+.rs-hero:not(:has(.sp-map)) {
+  --rs-pic: 112px;
+}
+.rs-pic {
+  position: relative;
+  flex: none;
+  height: var(--rs-pic);
+  background: rgba(0, 0, 0, 0.18);
+}
+/* The pin is 68% across and 52% down (src/worker/venueMap.ts PIN), and stays so however the picture is cut. */
 .sp-map {
   position: absolute;
-  z-index: -1;
-  top: 0;
-  right: 0;
-  width: 525px;
-  max-width: none;
-  height: 375px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 52%;
   pointer-events: none;
 }
-.sp-map-go {
+.sp-map-go,
+.rs-hero:has(.sp-map) .whole::after {
+  content: "";
   position: absolute;
   z-index: 1;
-  top: 58px;
-  right: 32px;
+  top: calc(var(--rs-pic) * 0.52 - 40px);
+  left: calc(68% - 68px);
   width: 136px;
   height: 80px;
 }
-/* The calendar's menu opens over what is below it. */
-.rs-hero > .sp-poster-top {
-  position: relative;
+.rs-credit {
+  position: absolute;
+  right: 12px;
+  bottom: 7px;
+  z-index: 1;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(23, 24, 29, 0.6);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 9px;
+  pointer-events: none;
+}
+.rs-court {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.26;
+}
+/* Over the words, as the calendar's menu opens down over them. */
+.rs-pic > .sp-poster-top {
+  position: absolute;
   z-index: 2;
+  top: 14px;
+  right: 14px;
+  left: 14px;
+}
+.rs-hero .g-tag {
+  flex: 0 1 auto;
+  min-width: 34px;
 }
 .rs-hero .sp-chip {
-  min-width: 0;
+  flex: none;
 }
-/* Over the streets the deadline has a ground of its own, as the status and the icons have. */
-.rs-hero .sp-map ~ .sp-poster-top .sp-kicker {
-  padding: 4px 10px;
-  border-radius: var(--r-l);
-  background: rgba(23, 24, 29, 0.6);
-  opacity: 1;
+.rs-pic .sp-chip:not(.td-running),
+.rs-hero .share-icon {
+  background: rgba(23, 24, 29, 0.72);
 }
 .rs-hero .sp-chip svg {
   flex: none;
-}
-/* Short of room, the deadline takes two lines before the status is cut. */
-.rs-hero .sp-kicker {
-  flex-shrink: 1000;
-  min-width: 0;
-  line-height: 1.2;
-  word-break: keep-all; /* 截止 stays whole */
-}
-.rs-hero .sp-chip > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .rs-hero .corner-icons {
   flex: none;
   margin-left: auto;
 }
 .rs-hero .share-icon {
-  background: rgba(23, 24, 29, 0.6);
   box-shadow: none;
   color: #ffffff;
 }
+.rs-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 14px 18px 16px;
+}
 /* The day, then the date and time nearly as strong: when it is on is what one looks for. */
 .rs-hero .sp-poster-when {
-  margin-top: 12px;
-  font-size: 36px;
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
 }
 .rs-hero .sp-poster-when small {
   display: block;
-  margin: 6px 0 1px;
+  margin: 4px 0 0;
   font-size: 21px;
   font-weight: 800;
 }
+/* A long name takes a second line rather than be cut. */
 .rs-hero .sp-poster-what {
-  font-size: var(--fs-body);
+  display: -webkit-box;
+  margin-top: 8px;
+  line-height: 1.25;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 /* One small line, cut where it ends; whole on the event's page (Ke Li 2026-12-30). */
 .rs-hero .sp-poster-where {
@@ -264,34 +312,80 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
   text-decoration: none;
   white-space: normal;
 }
-.rs-hero:has(.sp-map) .whole::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 58px;
-  right: 32px;
-  width: 136px;
-  height: 80px;
+/* Who comes and until when one can sign up, then the button; over a wide 报名 the two stand side by side. */
+.rs-hero .sp-poster-foot {
+  gap: 10px;
+  padding-top: 16px;
 }
-/* On the narrowest phones the time stays clear of the map's pin. */
-@media (max-width: 359.98px) {
-  .rs-hero .sp-poster-when small {
-    font-size: var(--fs-title);
-  }
-  .sp-poster-foot .sp-faces span:nth-child(n + 3) {
-    display: none;
-  }
+.rs-hero .sp-faces {
+  flex: none;
+}
+.rs-hero .sp-count {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 .rs-hero .sp-count b {
-  font-weight: inherit;
-  white-space: nowrap;
+  display: flex;
+  min-width: 0;
+  font-weight: 700;
+  white-space: pre;
+}
+.rs-names {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rs-n {
+  flex: none;
+}
+/* With no names before it, what stands after the number may take a second line. */
+.rs-n:only-child {
+  flex: 0 1 auto;
+  white-space: normal;
+}
+.rs-hero .sp-kicker {
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+  opacity: 0.8;
+  text-wrap: balance;
+  word-break: keep-all; /* 截止 stays whole */
+}
+.rs-hero .wide .sp-count {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
 }
 .rs-hero .sp-go {
   flex: none;
-  padding: 0 14px;
+  justify-content: center;
+  height: 44px;
+  padding: 0 15px;
   border: 0;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
   font-family: inherit;
   white-space: nowrap;
+}
+.rs-signup-row {
+  display: flex;
+  margin-top: 14px;
+}
+.rs-signup-row .sp-go {
+  flex: 1;
+  height: 48px;
+  background: var(--rs-go);
+  color: #14171d;
+  font-size: var(--fs-body);
+  text-decoration: none;
+}
+@media (max-width: 359.98px) {
+  .rs-hero .sp-faces span:nth-child(n + 3) {
+    display: none;
+  }
 }
 /* On its own page the block is no link: only its button gives way to a tap. */
 html.sport div.sp-poster:active {
@@ -305,23 +399,6 @@ html.sport div.sp-poster:active {
   padding: 0 18px;
   background: none;
   box-shadow: none;
-}
-/* 球友也来: a line of its own over the foot, and a few words on a low card. */
-.sp-buddies {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: var(--fs-sub);
-  font-weight: 700;
-}
-.sp-buddies > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sp-buddies .sp-faces {
-  flex: none;
 }
 .sp-trio {
   display: grid;
@@ -1096,8 +1173,15 @@ html.sport .sp-row:active {
 .sp .ev-block > .ev-cta {
   right: 18px;
   bottom: 16px;
-  min-height: 40px;
-  border-radius: var(--r-pill);
+  min-height: 44px;
+  border-radius: var(--r-l);
+  background: var(--rs-go);
+  box-shadow: none;
+  color: #14171d;
+}
+.sp .ev-block:has(> .ev-cta) .sp-poster-foot {
+  min-height: 60px;
+  padding-right: 110px;
 }
 /* On a phone a page opened from another has no tab bar (the back button leads out), and the
    event's 报名 is one wide button at the bottom instead. Once signed up, 修改 is the small button
@@ -1105,6 +1189,10 @@ html.sport .sp-row:active {
 @media (max-width: 999.98px) {
   .sp-sub .app-tabs.sp-tabs {
     display: none;
+  }
+  .sp-sub .ev-block:has(> .ev-cta) .sp-poster-foot {
+    min-height: 0;
+    padding-right: 0;
   }
   .sp-sub .ev-block > .ev-cta {
     position: fixed;
