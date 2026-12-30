@@ -1,4 +1,5 @@
-import { now } from "./db";
+import { getSettings, now } from "./db";
+import type { Env } from "./env";
 import { randomToken } from "./lib/crypto";
 
 /**
@@ -27,6 +28,13 @@ const DAY = 86_400_000;
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 /** The same place written with other spacing or capitals is the same address. */
 export const addressKey = (address: string) => address.trim().toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * 活动地图: off until the Owner or an admin turns it on in 设置 (Ke Li 2026-12-30: 「群设置里一个开关」). Off, the
+ * cards keep their court lines and the group's addresses are not looked up. Only on the website of all groups.
+ */
+export const venueMapsOn = async (env: Env): Promise<boolean> =>
+  !!env.VENUE_MAP && (await getSettings(env.DB, ["venue_maps_on"])).venue_maps_on === "1";
 
 /** The map's path for each address that has one, by the address as given. A new address is put down to be drawn. */
 export async function venueMaps(db: D1Database, addresses: string[]): Promise<Map<string, string>> {

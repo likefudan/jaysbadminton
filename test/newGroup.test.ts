@@ -226,7 +226,17 @@ describe("making a group", () => {
         .flatMap((x: { events: { code: string; map?: string }[] }) => x.events)
         .find((e: { code: string }) => e.code === "map-1");
     expect(await event()).toMatchObject({ address: "9 Map St, Fremont" });
+    // 活动地图 is off at first: the address isn't even put down to be looked up. The Owner turns it on.
+    const asked = () =>
+      db.prepare("SELECT COUNT(*) FROM venue_maps WHERE address = '9 map st, fremont'").first("COUNT(*)");
+    const settings = "/g/sv-weekend/api/admin/google/settings";
+    expect((await kevin(settings)).data.venueMaps).toBe(false);
+    expect(await asked()).toBe(0);
+    expect((await lily(settings, { venueMaps: true })).status).toBe(401);
+    expect((await kevin(settings, { venueMaps: true })).status).toBe(200);
+    expect((await kevin(settings)).data.venueMaps).toBe(true);
     expect((await event()).map).toBeUndefined();
+    expect(await asked()).toBe(1);
     await db.prepare("UPDATE venue_maps SET svg = '<svg/>' WHERE address = '9 map st, fremont'").run();
     const { map, id, deadlineAt } = await event();
     expect(deadlineAt).toBeTruthy();
@@ -239,6 +249,10 @@ describe("making a group", () => {
     expect(res.headers.get("Cache-Control")).toContain("immutable");
     const none = await picture("/api/groups/venue-map/nothing.svg");
     expect([none.status, none.headers.get("Cache-Control")]).toEqual([404, "no-store"]);
+    // Off again: the court lines are back, on both.
+    await kevin(settings, { venueMaps: false });
+    expect((await event()).map).toBeUndefined();
+    expect((await lily(`/g/sv-weekend/api/m/session/events/${id}`)).data.event.map).toBeUndefined();
     await g.DB.prepare("DELETE FROM events WHERE code = 'map-1'").run();
   });
 

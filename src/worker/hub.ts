@@ -1,4 +1,4 @@
-import { venueMaps } from "./venueMap";
+import { venueMaps, venueMapsOn } from "./venueMap";
 import { avatarOf } from "./avatars";
 import { buddiesAt } from "./buddies";
 import { Hono } from "hono";
@@ -358,10 +358,14 @@ export async function hubGroupsWhole(
   if (!id) return { groups: [], partial: false, more: 0 };
   const theirs = (await groupsOf(db, id)).filter((g) => !g.suspended_at);
   const groups = theirs.slice(0, MAX_GROUPS);
+  /** The events of the groups that have 活动地图 on. */
+  const mapped: HubEvent[] = [];
   const answers = await Promise.all(
     groups.map(async (g) => {
       try {
-        const answer = await hubAnswer(await groupEnv(env, g), email, sub, apple);
+        const own = await groupEnv(env, g);
+        const [answer, maps] = await Promise.all([hubAnswer(own, email, sub, apple), venueMapsOn(own)]);
+        if (maps) for (const e of answer.events) mapped.push(e);
         return { slug: g.slug, color: groupTagOf(g), ...answer };
       } catch (err) {
         console.error("a group's answer to the 总入口 failed:", err);
@@ -370,16 +374,15 @@ export async function hubGroupsWhole(
     }),
   );
   const whole = answers.filter((a) => a !== null);
-  const events = whole.flatMap((a) => a.events as HubEvent[]);
   // The cards do without a map as they do for a venue that has none, so nothing here may stop the answer.
   const maps = await venueMaps(
     db,
-    events.map((e) => e.address),
+    mapped.map((e) => e.address),
   ).catch((err) => {
     console.error("looking up the venues' maps failed:", err);
     return new Map<string, string>();
   });
-  for (const e of events) {
+  for (const e of mapped) {
     const map = maps.get(e.address);
     if (map) e.map = map;
   }

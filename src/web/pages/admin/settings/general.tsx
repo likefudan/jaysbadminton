@@ -639,6 +639,35 @@ export function ScoresCard(props: { base: string; initial: GeneralSettings }) {
   );
 }
 
+/** 活动地图 (Ke Li 2026-12-30): off until turned on here; off, the cards keep their court lines. */
+export function VenueMapsCard(props: { base: string; initial: boolean }) {
+  const [on, setOn] = useState(props.initial);
+  const { busy, error, run } = useAction();
+  async function toggle(v: boolean) {
+    setOn(v);
+    if (!(await run(() => api(`${props.base}/settings`, { venueMaps: v })))) setOn(!v);
+  }
+  return (
+    <Card title={t("活动地图")}>
+      <label class="switch-card plain">
+        <span>
+          <strong>{t("活动卡片显示球馆附近地图")}</strong>
+          <small>{t("新地址的地图要过一会儿才画好。")}</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-checked={on}
+          checked={on}
+          disabled={busy}
+          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
+        />
+      </label>
+      {error && <p class="error">{error}</p>}
+    </Card>
+  );
+}
+
 /**
  * 卡路里快捷指令: the iCloud link members install and the version it sends, so a new Shortcut needs
  * no deploy (Ke Li). Members whose last upload came from an older version are asked to update.
