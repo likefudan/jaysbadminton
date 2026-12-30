@@ -1,3 +1,4 @@
+import { eraseFromTournaments } from "../src/worker/tournament";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { eraseMember } from "../src/worker/erase";
@@ -318,6 +319,88 @@ describe("比赛: 小组赛 + 淘汰赛", () => {
     expect((await post(who(m.b), "confirm")).status).toBe(200);
     const final = (await see1()).knockout[1][0];
     expect([final.a, final.b]).toContain(m.a);
+  });
+
+  it("a knockout with byes: whoever loses their first match plays on in 安慰赛", async () => {
+    const { e, people, org, see1, score } = await groups();
+    await anon.call(`${at(org, e.id)}/draw`, { format: "ko" });
+    let t = await see1();
+    expect(t).toMatchObject({ format: "ko", tables: [], rounds: [], podium: null });
+    expect(t.knockout.map((r: any) => r.length)).toEqual([4, 2, 1]);
+    expect(t.consolation.map((r: any) => r.length)).toEqual([2, 1]);
+    // Six sides: two byes, one in each half, and those two are already in the semi-finals.
+    const [r1, semis] = t.knockout;
+    expect(r1.map((m: any) => m.b === -1)).toEqual([true, false, false, true]);
+    expect(semis.map((m: any) => [m.a, m.b])).toEqual([
+      [r1[0].a, null],
+      [null, r1[3].a],
+    ]);
+    expect((await score(r1[0].id, 21, 5)).status).toBe(400); // nobody to play
+    await score(r1[1].id, 21, 5);
+    await score(r1[2].id, 21, 5);
+    t = await see1();
+    // The losers of the first round wait: a side with a bye may still lose its first match.
+    expect(t.consolation[0].map((m: any) => [m.a, m.b])).toEqual([
+      [null, r1[1].b],
+      [r1[2].b, null],
+    ]);
+    // One of them loses it and comes; the other wins, so the loser waiting there goes on without a match.
+    await score(semis[0].id, 5, 21);
+    await score(semis[1].id, 5, 21);
+    t = await see1();
+    expect(t.consolation[0].map((m: any) => [m.a, m.b])).toEqual([
+      [r1[0].a, r1[1].b],
+      [r1[2].b, -1],
+    ]);
+    expect(t.consolation[1][0]).toMatchObject({ a: null, b: r1[2].b, canRecord: false });
+    await score(t.consolation[0][0].id, 21, 5);
+    // The second round's result now has a consolation match behind it: turning it round is refused.
+    expect((await score(semis[0].id, 21, 5)).status).toBe(400);
+    // A player is asked, and the other side confirms, as anywhere.
+    t = await see1();
+    const last = t.consolation[1][0];
+    const who = (id: number) => people[names.indexOf(t.sides.find((s: any) => s.id === id).names[0])]!;
+    // The organizer's own score would count at once, so the other one records it.
+    const [by, other] = who(last.a) === org ? [last.b, last.a] : [last.a, last.b];
+    await anon.call(`${at(who(by), e.id)}/matches/${last.id}/score`, { games: [[21, 9]] });
+    expect((await anon.call(`${at(who(other), e.id)}/matches/${last.id}/confirm`, { games: [[21, 9]] })).status).toBe(
+      200,
+    );
+    await score(t.knockout[2][0].id, 21, 19);
+    t = await see1();
+    expect(t.podium).toEqual([r1[1].a, r1[3].a]);
+    expect(t.consolation[1][0]).toMatchObject({ state: "done", winner: 0 });
+    // Someone erased for good: the page still opens, and the champion stands.
+    const gone = who(r1[2].b);
+    await env.DB.batch(eraseFromTournaments(env, gone.id));
+    expect((await see(gone === org ? people[1]! : org, e.id)).tournament.podium).toEqual(t.podium);
+  });
+
+  it("没来 is the organizer's to record, 中途退赛 the players' too; both win without points", async () => {
+    const { e, people, org, see1 } = await groups();
+    const t = await see1();
+    const who = (id: number) => people[names.indexOf(t.sides.find((s: any) => s.id === id).names[0])]!;
+    const put = (p: P, id: number, what: string, body: object) =>
+      anon.call(`${at(p, e.id)}/matches/${id}/${what}`, body);
+    const free = t.rounds.flat().filter((m: any) => who(m.a) !== org && who(m.b) !== org);
+    const [m, n] = free;
+    const wo = { games: [], ended: "wo", winner: 1 };
+    expect((await put(who(m.a), m.id, "score", wo)).status).toBe(400);
+    expect((await put(org, m.id, "score", { games: [], ended: "wo" })).status).toBe(400);
+    expect((await put(org, m.id, "score", wo)).status).toBe(200);
+    // Retired at 11:8: the other side says it's so, and only to what it saw.
+    const ret = { games: [[11, 8]], ended: "ret", winner: 1 };
+    expect((await put(who(n.a), n.id, "score", { ...ret, games: [[21, 8]] })).status).toBe(400);
+    expect((await put(who(n.a), n.id, "score", ret)).status).toBe(200);
+    expect((await put(who(n.b), n.id, "confirm", { ...ret, winner: 0 })).status).toBe(400);
+    expect((await put(who(n.b), n.id, "confirm", { games: [[11, 8]] })).status).toBe(400);
+    expect((await put(who(n.b), n.id, "confirm", ret)).status).toBe(200);
+    const after = await see1();
+    const now = (id: number) => after.rounds.flat().find((x: any) => x.id === id);
+    expect(now(m.id)).toMatchObject({ state: "done", winner: 1, ended: "wo", games: [] });
+    expect(now(n.id)).toMatchObject({ state: "done", winner: 1, ended: "ret", games: [[11, 8]] });
+    for (const r of after.tables.flat()) expect(r.net).toBe(0);
+    expect(after.tables.flat().reduce((sum: number, r: any) => sum + r.won, 0)).toBe(2);
   });
 
   it("recommends itself from six sides on, and refuses a format that doesn't fit", async () => {

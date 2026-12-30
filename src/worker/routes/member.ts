@@ -757,17 +757,17 @@ memberRoutes.post("/:token/events/:id/matches/:match/score", async (c) => {
   const m = c.get("member");
   if (m.status !== "active") throw badRequest("你的账号已停用");
   const e = await getEvent(c.env, Number(c.req.param("id")));
-  const { games } = await readJson(c.req.raw);
+  const body = await readJson(c.req.raw);
   const manages = await runsTournament(c.env, m, e);
-  if (await recordScore(c.env, m, e, Number(c.req.param("match")), games, manages)) sendSoon(c);
+  if (await recordScore(c.env, m, e, Number(c.req.param("match")), body, manages)) sendSoon(c);
   return c.json({ ok: true });
 });
 memberRoutes.post("/:token/events/:id/matches/:match/confirm", async (c) => {
   const m = c.get("member");
   if (m.status !== "active") throw badRequest("你的账号已停用");
   const e = await getEvent(c.env, Number(c.req.param("id")));
-  const { games } = await readJson(c.req.raw);
-  await confirmScore(c.env, m, e, Number(c.req.param("match")), games, await runsTournament(c.env, m, e));
+  const body = await readJson(c.req.raw);
+  await confirmScore(c.env, m, e, Number(c.req.param("match")), body, await runsTournament(c.env, m, e));
   return c.json({ ok: true });
 });
 

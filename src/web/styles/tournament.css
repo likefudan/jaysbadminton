@@ -1,14 +1,17 @@
 /* 比赛 (Ke Li 2026-12-30, 浅色版): a dark header, then light boxes in one's own look. */
-.tn {
+.tn,
+.tn-wide {
   /* What stands out on the dark header: one's own accent, and the lime where that is black. */
   --tn-lit: var(--acc);
   --tn-lit-text: var(--on-acc);
+}
+.tn {
   margin: 14px 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-html:is([data-accent="night"], :not([data-accent])) .tn {
+html:is([data-accent="night"], :not([data-accent])) :is(.tn, .tn-wide) {
   --tn-lit: #c9f227;
   --tn-lit-text: #17181d;
 }
@@ -415,7 +418,7 @@ button.tn-match {
 .bk .bk-cell.done::after {
   border-color: var(--text);
 }
-[data-mode="dark"] .tn {
+[data-mode="dark"] :is(.tn, .tn-wide) {
   --tn-line: #55555e;
 }
 .bk-box {
@@ -607,4 +610,228 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
 .opt-row .opt-money .opt-value {
   width: 96px;
   text-align: right;
+}
+
+.tn-champ > div {
+  flex: 1;
+  min-width: 0;
+}
+.tn-champ > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(23, 24, 29, 0.12);
+  color: inherit;
+  cursor: pointer;
+}
+.tn-champ > button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tn-ko h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tn-ko h4 small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+}
+.tn-ko h4 button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip, rgba(128, 128, 128, 0.14));
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+/* 横屏大图: the panel is the stage, and the sheet lies in its middle, turned and scaled to fit. */
+.panel.tn-wide {
+  display: flex;
+  flex-direction: column;
+}
+.panel.tn-wide .panel-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+}
+.tn-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+.tn-sheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  padding: 18px 24px;
+}
+.tn-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  white-space: nowrap;
+}
+.tn-sheet-head b {
+  font-size: 22px;
+  font-weight: 850;
+}
+.tn-sheet-head i {
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: var(--tn-lit);
+  color: var(--tn-lit-text);
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 750;
+}
+.tn-sheet-head span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tn-sheet-draws {
+  display: flex;
+  align-items: flex-start;
+  gap: 48px;
+}
+.tn-sheet h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.tn-sheet .bk-scroll {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.tn-sheet .bk {
+  --bk-gap: 18px;
+}
+.tn-sheet .bk-col {
+  flex: 0 0 194px;
+}
+/* On a wide screen too it takes the whole of it, not the right half other panels get. */
+@media (min-width: 800px) {
+  .panel-backdrop > .panel.tn-wide {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+/* 冠军 on the first line with the poster's button, 亚军, 季军 and 安慰赛冠军 below across the box. */
+.tn-champ {
+  flex-wrap: wrap;
+}
+.tn-champ dl {
+  flex: 1 0 100%;
+  margin: 0;
+  padding-top: 9px;
+  border-top: 1px solid rgba(128, 128, 128, 0.32);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.tn-champ dl > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+}
+.tn-champ dt {
+  min-width: 5.2em;
+  opacity: 0.75;
+}
+.tn-champ dd {
+  grid-column: 2;
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+/* Who goes on from a group, and the line under the last of them. */
+.tn-table th small {
+  margin-left: 8px;
+  font-weight: 500;
+}
+.tn-table td small {
+  display: block;
+  margin-left: 28px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tn-table .cut td {
+  border-top: 2px dashed var(--muted);
+}
+.tn-lines > small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tn-line em,
+.bk-line em {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.tn-ended {
+  margin: 12px 0;
+}
+.tn-ended p {
+  margin: 10px 0 6px;
+}
+/* A finished round of a bracket, put away. */
+.bk-scroll {
+  display: flex;
+}
+.bk-scroll > .bk {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.bk-strip {
+  flex: none;
+  width: 44px;
+  margin-right: 8px;
+  padding: 6px 3px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.14);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.bk-strip span {
+  display: block;
+  font-size: 18px;
 }
