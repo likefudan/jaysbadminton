@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMember } from "../src/worker/members";
-import { sendApprovalEmail, sendApplicationNotice } from "../src/worker/approvalEmail";
+import { mailFrom, sendApprovalEmail, sendApplicationNotice } from "../src/worker/approvalEmail";
 import { Client, googleJoin, linkMember, setUpAdmin, tokenOf } from "./helpers";
 
 const bindings = () => ({
@@ -29,12 +29,18 @@ it("sends an approval email to the verified Google address with a normal login l
   expect(url).toBe("https://api.resend.com/emails");
   expect(init?.headers).toMatchObject({ "Idempotency-Key": `member-approval/${m.id}/${m.approved_at}` });
   expect(JSON.parse(String(init?.body))).toMatchObject({
+    from: "Rally约球 <members@example.com>",
     to: ["alice@gmail.com"],
     text: expect.stringContaining("https://badminton.test/login"),
   });
   expect(String(init?.body)).not.toContain("/m/");
   expect(await sendApprovalEmail(bindings(), m.id)).toBe("sent");
   expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("names every email's sender Rally约球, at the address that is configured", () => {
+  expect(mailFrom("Jay's Badminton <noreply@old.example>")).toBe("Rally约球 <noreply@old.example>");
+  expect(mailFrom(" site@example.com ")).toBe("Rally约球 <site@example.com>");
 });
 
 it("keeps approval effective on provider failure and allows retry with the same idempotency key", async () => {

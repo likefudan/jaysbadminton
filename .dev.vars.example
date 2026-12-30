@@ -9,4 +9,4 @@ ORGANIZERS="1"
 
 # Approval email notifications (verified sender domain required):
 # RESEND_API_KEY="..."
-# EMAIL_FROM="Jay's Badminton <members@example.com>"
+# EMAIL_FROM="members@example.com"
