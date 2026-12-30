@@ -103,7 +103,7 @@ npm run dev -- --ip 127.0.0.1 --var SITE_ORIGIN:http://localhost:8787
 
 1. 在 Resend 添加并验证你有权限管理的发件域名，按其说明配置 DNS。
 2. 创建有发送权限的 API Key，保存到 GitHub Actions Secret `RESEND_API_KEY`，不要提交到仓库或发到聊天中。
-3. 添加 GitHub Actions Secret `EMAIL_FROM`，例如 `Jay's Badminton <members@你的域名>`，必须使用已验证发件域名。
+3. 添加 GitHub Actions Secret `EMAIL_FROM`，例如 `members@你的域名`，必须使用已验证发件域名。收件人看到的发件人名字固定是「Rally约球」，这里写的名字不起作用。
 4. 部署工作流会将这两个值同步为 Worker Secrets；本地测试可放入忽略提交的 `.dev.vars`。未配置时，审批界面会明确显示邮件未发送。
 5. 用测试成员申请并审批，检查收件箱和垃圾邮件；API 接受邮件不等于收件服务器已投递成功。
 

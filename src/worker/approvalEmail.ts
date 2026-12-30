@@ -81,6 +81,16 @@ const noteMail = (db: D1Database, ok: boolean) =>
         ),
       ]);
 
+/**
+ * Who every email is from: Rally约球, the one app all groups are in (Ke Li 2026-12-29), at the address
+ * EMAIL_FROM holds, whatever name that secret has beside it.
+ */
+export const MAIL_SENDER = "Rally约球";
+export function mailFrom(configured: string): string {
+  const address = (/<([^<>]+)>\s*$/.exec(configured)?.[1] ?? configured).trim();
+  return `${MAIL_SENDER} <${address}>`;
+}
+
 async function post(env: Env, mail: Mail): Promise<SendResult> {
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -91,7 +101,7 @@ async function post(env: Env, mail: Mail): Promise<SendResult> {
         "Idempotency-Key": mail.key,
       },
       body: JSON.stringify({
-        from: env.EMAIL_FROM,
+        from: mailFrom(env.EMAIL_FROM ?? ""),
         to: [mail.to],
         subject: mail.subject,
         text: mail.text,
