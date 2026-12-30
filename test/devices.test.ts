@@ -45,6 +45,26 @@ describe("the kind of browser a User-Agent tells of", () => {
   it.each([
     [IPHONE, "iOS", "Safari", "18"],
     [ANDROID, "Android", "Chrome", "124"],
+    // From iOS 26 on an iPhone says 18_6 or 18_7 whatever it runs; Safari's own number is the system's.
+    [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Mobile/15E148 Safari/604.1",
+      "iOS",
+      "Safari",
+      "27",
+    ],
+    [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "iOS",
+      "Safari",
+      "18",
+    ],
+    // No Safari number to go by: 18 or anything after it.
+    [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      "iOS",
+      "WebView",
+      "18+",
+    ],
     // The app's own pages on an iPhone name no browser.
     [
       "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",

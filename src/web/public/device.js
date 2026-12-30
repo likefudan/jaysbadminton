@@ -15,8 +15,32 @@
       return !!(window.CSS && CSS.supports && CSS.supports(rule));
     });
   };
-  var lines = function () {
+  // The website as this page loaded it (the Worker writes it on the page, boot.ts): a page left open
+  // keeps its version. The static 设备信息 page has none.
+  var web = function () {
+    var v = document.documentElement.getAttribute("data-version");
+    return v ? ["Web version: " + v] : [];
+  };
+  // In the Badminton Rally app: which app, and its version once the app has said it. The app answers
+  // only if it carries Capacitor's App plugin; one built without it says "version unknown".
+  var appVersion = "";
+  var cap = window.Capacitor;
+  var inApp = tried(function () {
+    return !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+  });
+  var app = function () {
+    if (inApp !== "true") return [];
     return [
+      "App: " +
+        tried(function () {
+          return cap.getPlatform();
+        }) +
+        " " +
+        (appVersion || "version unknown"),
+    ];
+  };
+  var lines = function () {
+    return web().concat(app(), [
       "User-Agent: " + navigator.userAgent,
       "Screen: " +
         screen.width +
@@ -60,11 +84,25 @@
         css("color: color-mix(in srgb, red, blue)") +
         ", dvh " +
         css("height: 1dvh"),
-    ];
+    ]);
   };
-  window.deviceInfo = function () {
+  // `again` is called once more if the app tells its version after the first answer.
+  var waiting = [];
+  window.deviceInfo = function (again) {
+    if (again && inApp === "true" && !appVersion) waiting.push(again);
     return lines().join("\n");
   };
+  try {
+    if (inApp === "true" && cap.Plugins && cap.Plugins.App && cap.Plugins.App.getInfo)
+      cap.Plugins.App.getInfo().then(
+        function (i) {
+          appVersion = i.version + " (" + i.build + ")";
+          for (var n = 0; n < waiting.length; n++) waiting[n](lines().join("\n"));
+          waiting = [];
+        },
+        function () {},
+      );
+  } catch (e) {}
   // The rest is the page's own (device.html).
   if (!document.getElementById("info")) return;
 
@@ -121,7 +159,9 @@
     return false;
   };
   var info = el("info");
-  info.value = window.deviceInfo();
+  info.value = window.deviceInfo(function (more) {
+    info.value = more;
+  });
 
   el("copy").onclick = function () {
     var done = function (ok) {

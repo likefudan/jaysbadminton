@@ -5,6 +5,8 @@ import { t } from "../../lang";
 import { shrinkPhoto } from "../../photo";
 
 const MAX = 1000;
+/** As the server takes them (FEEDBACK_SHOTS in src/worker/feedback.ts). */
+const SHOTS = 4;
 
 /**
  * What this device says of itself, in the words of the 设备信息 page (public/device.js, which that page
@@ -14,7 +16,9 @@ const MAX = 1000;
 function useDeviceInfo(): string {
   const [info, setInfo] = useState("");
   useEffect(() => {
-    const read = () => (window as { deviceInfo?: () => string }).deviceInfo?.() ?? "";
+    // The app tells its version a moment later: then the words come once more.
+    const read = () =>
+      (window as { deviceInfo?: (again?: (more: string) => void) => string }).deviceInfo?.(setInfo) ?? "";
     const plain = () => setInfo(read() || `User-Agent: ${navigator.userAgent}`);
     if (read()) return plain();
     const script = document.createElement("script");
@@ -36,19 +40,22 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
   const [text, setText] = useState("");
   const [withDevice, setWithDevice] = useState(true);
   const [sent, setSent] = useState(false);
-  // One screenshot, if they add one: shrunk here, sent with the email, kept nowhere (Ke Li 2026-12-30).
-  const [shot, setShot] = useState("");
+  // Screenshots, if they add any: shrunk here, sent with the email, kept nowhere (Ke Li 2026-12-30).
+  const [shots, setShots] = useState<string[]>([]);
   const [shotError, setShotError] = useState(false);
   async function pick(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
+    const files = [...(input.files ?? [])];
     input.value = "";
-    if (!file) return;
     setShotError(false);
-    try {
-      setShot(await shrinkPhoto(file));
-    } catch {
-      setShotError(true);
+    // Each as it is read; what is over the few an email takes is left out.
+    for (const file of files) {
+      try {
+        const shot = await shrinkPhoto(file);
+        setShots((had) => (had.length < SHOTS ? [...had, shot] : had));
+      } catch {
+        setShotError(true);
+      }
     }
   }
   const device = useDeviceInfo();
@@ -66,7 +73,9 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
       class="fb-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (await run(() => api("/api/groups/feedback", { text, device: withDevice ? device : "", screenshot: shot })))
+        if (
+          await run(() => api("/api/groups/feedback", { text, device: withDevice ? device : "", screenshots: shots }))
+        )
           setSent(true);
       }}
     >
@@ -111,20 +120,32 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
             {t("截图")}
             <small>{t("可选")}</small>
           </strong>
-          {shot ? (
-            <button type="button" class="button secondary" onClick={() => setShot("")}>
-              {t("去掉截图")}
-            </button>
-          ) : (
+          {shots.length < SHOTS && (
             <label class="button secondary">
-              <input type="file" accept="image/*" onChange={pick} />
+              <input type="file" accept="image/*" multiple onChange={pick} />
               {t("添加截图")}
             </label>
           )}
         </div>
-        {shot && <img class="fb-shot-img" src={`data:image/jpeg;base64,${shot}`} alt={t("截图")} />}
+        {shots.length > 0 && (
+          <ul class="fb-shots">
+            {shots.map((shot, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a few pictures, told apart by their place
+              <li key={i}>
+                <img src={`data:image/jpeg;base64,${shot}`} alt={t("截图 {n}", { n: i + 1 })} />
+                <button
+                  type="button"
+                  aria-label={t("去掉截图 {n}", { n: i + 1 })}
+                  onClick={() => setShots(shots.filter((_, at) => at !== i))}
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {shotError && <p class="error">{t("这张图片读不出来，请换一张。")}</p>}
-        <p class="muted small">{t("截图作为邮件附件发给网站维护者，网站不保存。")}</p>
+        <p class="muted small">{t("最多 {n} 张，作为邮件附件发给网站维护者，网站不保存。", { n: SHOTS })}</p>
       </section>
       {error && <p class="error">{error}</p>}
       <button type="submit" class="button block" disabled={busy || !text.trim()}>

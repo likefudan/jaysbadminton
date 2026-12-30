@@ -676,7 +676,8 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   截图: { tw: "截圖", en: "Screenshot" },
   可选: { tw: "可選", en: "Optional" },
   添加截图: { tw: "加入截圖", en: "Add a screenshot" },
-  去掉截图: { tw: "移除截圖", en: "Remove" },
+  "截图 {n}": { tw: "截圖 {n}", en: "Screenshot {n}" },
+  "去掉截图 {n}": { tw: "移除截圖 {n}", en: "Remove screenshot {n}" },
   "这张图片读不出来，请换一张。": {
     tw: "這張圖片讀不出來，請換一張。",
     en: "This picture could not be read. Please pick another.",
@@ -686,9 +687,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Goes to the site maintainer with your name and email {email}, so they can reply.",
   },
   "发出去的就是上面这些。": { tw: "傳出去的就是上面這些。", en: "The text above is all that is sent." },
-  "截图作为邮件附件发给网站维护者，网站不保存。": {
-    tw: "截圖作為電子郵件附件傳給網站維護者，網站不保存。",
-    en: "Sent to the site maintainer as an email attachment. The site doesn't keep it.",
+  "最多 {n} 张，作为邮件附件发给网站维护者，网站不保存。": {
+    tw: "最多 {n} 張，作為電子郵件附件傳給網站維護者，網站不保存。",
+    en: "Up to {n}, sent to the site maintainer as email attachments. The site doesn't keep them.",
   },
   附上设备信息: { tw: "附上裝置資訊", en: "Include device info" },
   "已经发出去了，谢谢。网站维护者会通过邮件回复你。": {
