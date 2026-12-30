@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS t_sides (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,
   event_id  INTEGER NOT NULL REFERENCES events (id),
   pos       INTEGER NOT NULL,             -- its place in the draw, from 0
+  grp       INTEGER NOT NULL DEFAULT 0,   -- its group, from 0; everyone is in 0 when there are none
   p1_member TEXT NOT NULL REFERENCES members (id),
   p1_name   TEXT,
   p2_member TEXT REFERENCES members (id), -- NULL in singles
@@ -35,10 +36,11 @@ CREATE INDEX IF NOT EXISTS t_sides_event ON t_sides (event_id);
 CREATE TABLE IF NOT EXISTS t_matches (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   event_id     INTEGER NOT NULL REFERENCES events (id),
-  round        INTEGER NOT NULL,          -- from 0
+  stage        TEXT NOT NULL DEFAULT 'g', -- g: a group or the round robin; ko: knockout; co: consolation
+  round        INTEGER NOT NULL,          -- from 0, within its stage
   pos          INTEGER NOT NULL,          -- its place in the round, from 0
-  a            INTEGER NOT NULL REFERENCES t_sides (id),
-  b            INTEGER NOT NULL REFERENCES t_sides (id),
+  a            INTEGER REFERENCES t_sides (id), -- NULL in a knockout: who meets follows from earlier results
+  b            INTEGER REFERENCES t_sides (id),
   games        TEXT,
   winner       INTEGER,                   -- 0 = a, 1 = b
   by_member    TEXT REFERENCES members (id),
