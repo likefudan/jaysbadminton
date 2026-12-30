@@ -114,7 +114,7 @@ html.panel-open body {
     width: min(560px, calc(100vw - 32px));
     max-height: min(760px, calc(100vh - 64px));
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: var(--r-xl);
     overflow: hidden;
     background: var(--surface-raised);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
@@ -267,7 +267,7 @@ html.panel-open body {
   align-items: center;
   min-height: 32px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--r-l);
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--text);
@@ -319,7 +319,7 @@ button.calendar-link {
   max-width: 260px;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-l);
   background: var(--account-menu-bg);
   box-shadow: 0 12px 32px #0003;
   color: var(--text);
@@ -333,7 +333,7 @@ button.calendar-link {
 }
 .cal-menu a {
   padding: 10px 12px;
-  border-radius: 9px;
+  border-radius: var(--r-m);
   color: var(--text);
   text-decoration: none;
 }

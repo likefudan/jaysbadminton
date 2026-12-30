@@ -1,6 +1,6 @@
 /* ======================================================================================
  * Appearance: data-accent (one of the schemes of shared/themes.ts) × data-mode (light | dark)
- * on <html>. The page itself is flat warm paper with thin lines in every scheme; a scheme sets the
+ * on <html>. The page itself is flat cool grey with thin lines in every scheme; a scheme sets the
  * accent (buttons, the chosen tab, links), the big colour blocks and the app's mark.
  * Every colour below is a plain value — no color-mix(), so older WeChat browsers render it too.
  * ====================================================================================== */
@@ -11,32 +11,32 @@
     "Geist Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei", sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
-  --bg: #f7f4ef;
+  --bg: #eef0f1;
   --surface: #ffffff;
   --surface-raised: #ffffff;
   --account-menu-bg: #ffffff;
-  --surface-2: #f3efe9;
-  --line: #e9e3da;
-  --edge: #e9e3da;
+  --surface-2: #f0f2f3;
+  --line: #dadee1;
+  --edge: #dadee1;
   --shine: transparent;
   --field: #ffffff;
-  --text: #1f1d1a;
-  --text-2: #55504a;
+  --text: #111315;
+  --text-2: #484d52;
   /* 4.7:1 or better on the page, cards and soft fills (was #8a847c, 3.2 to 3.7:1). */
-  --muted: #6f6962;
-  --faint: #a8a29a;
-  --shadow: 0 1px 2px rgba(60, 40, 20, 0.04);
-  --radius: 14px;
-  --radius-sm: 10px;
-  --btn-radius: 10px;
+  --muted: #61676c;
+  --faint: #9aa0a6;
+  --shadow: 0 1px 2px rgba(20, 30, 40, 0.04);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --btn-radius: 7px;
   --blur: none;
-  --topbar: rgba(247, 244, 239, 0.86);
+  --topbar: rgba(238, 240, 241, 0.86);
   --seg-on: #ffffff;
   --ok: #3f8f5c;
   --ok-dot: #4f9a69;
   --ok-soft: rgba(79, 154, 105, 0.13);
-  --cq-stripe-a: #e6e1d9;
-  --cq-stripe-b: #cfc8be;
+  --cq-stripe-a: #dfe2e4;
+  --cq-stripe-b: #c3c8cc;
   --warn: #a65a14;
   --warn-dot: #e09a2d;
   --warn-soft: rgba(224, 154, 45, 0.15);
@@ -47,8 +47,8 @@
   /* accent: 夜场 */
   --acc: #17181d;
   --acc-ink: #17181d;
-  --acc-soft: #ebe7e0;
-  --acc-line: #d6d1c7;
+  --acc-soft: #e6e9eb;
+  --acc-line: #cfd4d8;
   /* The two ends of a big colour block (--fill-1, --fill-2 below); a scheme without them uses --acc. */
   --acc-1: var(--acc);
   --acc-2: var(--acc);
@@ -62,26 +62,26 @@
   color-scheme: light;
 }
 [data-mode="dark"] {
-  --bg: #171513;
-  --surface: #211e1b;
-  --surface-raised: #2a2622;
-  --account-menu-bg: #2a2622;
-  --surface-2: #2b2723;
-  --line: #332f2a;
-  --edge: #332f2a;
-  --field: #1b1917;
-  --text: #f3efe9;
-  --text-2: #cfc8bf;
-  --muted: #a19a90;
-  --faint: #7d776f;
+  --bg: #0c0d0f;
+  --surface: #17191c;
+  --surface-raised: #1d2024;
+  --account-menu-bg: #1d2024;
+  --surface-2: #202327;
+  --line: #2a2e33;
+  --edge: #2a2e33;
+  --field: #121416;
+  --text: #f3f4f3;
+  --text-2: #c8ccd0;
+  --muted: #969ca2;
+  --faint: #737a80;
   --shadow: none;
-  --topbar: rgba(23, 21, 19, 0.86);
-  --seg-on: #3a3530;
+  --topbar: rgba(12, 13, 15, 0.86);
+  --seg-on: #30353a;
   --ok: #7cc495;
   --ok-dot: #6dbb88;
   --ok-soft: rgba(109, 187, 136, 0.15);
-  --cq-stripe-a: #2f2b27;
-  --cq-stripe-b: #4a443d;
+  --cq-stripe-a: #25292d;
+  --cq-stripe-b: #40464c;
   --warn: #f2b562;
   --warn-dot: #e8a640;
   --warn-soft: rgba(224, 154, 45, 0.14);
@@ -96,8 +96,8 @@
 [data-accent="night"] {
   --acc: #17181d;
   --acc-ink: #17181d;
-  --acc-soft: #ebe7e0;
-  --acc-line: #d6d1c7;
+  --acc-soft: #e6e9eb;
+  --acc-line: #cfd4d8;
   --acc-1: #2c303a;
   --acc-2: #0b0c10;
   --on-acc: #ffffff;

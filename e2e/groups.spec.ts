@@ -1581,8 +1581,8 @@ test("夜场 on a dark page: charcoal blocks, and the chosen tab and 去付款 i
   await expect(on).toHaveCSS("background-color", volt);
   await expect(on).toHaveCSS("color", "rgb(20, 21, 15)");
   await expect(page.locator(".sp-owing-go")).toHaveCSS("background-color", volt);
-  // The large card is deep charcoal (Ke Li 2026-12-28), not the grey-blue it was.
-  await expect(page.locator("a.sp-poster")).toHaveCSS("background-image", /rgb\(48, 51, 60\).*rgb\(23, 24, 28\)/);
+  // The large card is one flat deep charcoal (Ke Li 2026-12-28 and 12-30), between #30333c and #17181c.
+  await expect(page.locator("a.sp-poster")).toHaveCSS("background-image", /color\(srgb 0\.129\d* 0\.136\d* 0\.16/);
 });
 
 test("a status colour steps aside in the looks whose own colour is nearly it, and 夜场's 待付款 has a warning edge", async ({
@@ -2989,10 +2989,12 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
     /12\/20.*CBA Milpitas.*周末羽毛球.*每人自付场地费.*自付 \$15\.00/,
     /11\/28.*Bay Badminton.*SBBC.*\$10\.25.*＋自付/,
   ]);
-  // The date stands against the group's edge, as on 活动's cards: nothing white between them.
+  // The date stands clear of the group's edge, as in 活动's list: close to it, never under it.
   const first = page.locator(".ph-card").first();
   const edge = (await first.locator(".g-edge").boundingBox())!;
-  expect((await first.locator(".ec-date").boundingBox())!.x).toBeCloseTo(edge.x + edge.width, 0);
+  const gap = (await first.locator(".ec-date b").boundingBox())!.x - (edge.x + edge.width);
+  expect(gap).toBeGreaterThanOrEqual(4);
+  expect(gap).toBeLessThanOrEqual(12);
   await expect(page.getByRole("heading", { name: "2026 年 12 月 · 2 场活动 · 共 $24.00" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "2026 年 11 月 · 1 场活动 · 共 $10.25" })).toBeVisible();
   // The Owner's own work: the one to settle and the one being collected, not what is still to come.

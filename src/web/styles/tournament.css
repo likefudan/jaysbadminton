@@ -18,7 +18,7 @@ html:is([data-accent="night"], :not([data-accent])) :is(.tn, .tn-wide) {
 /* Only the old look still has a header here; the event's own card says it in the new one. */
 .tn-head {
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--r-xl);
   background: #17181d;
   color: #fff;
 }
@@ -53,7 +53,8 @@ html[lang="en"] .sp-chip.sp-kind {
 .tn-stage-now b {
   display: block;
   margin-bottom: 9px;
-  font-size: 20px;
+  font-family: var(--num, var(--font));
+  font-size: 24px;
   font-weight: 800;
   line-height: 1.2;
 }
@@ -136,7 +137,7 @@ html[lang="en"] .sp-chip.sp-kind {
 .tn .tn-me {
   flex: none;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--btn-fill);
   color: var(--on-acc);
   font-size: 11px;
@@ -223,6 +224,12 @@ html[lang="en"] .sp-chip.sp-kind {
   padding: 8px 4px;
   border-top: 1px solid var(--line);
   text-align: center;
+  font-family: var(--num, var(--font));
+  font-size: 18px;
+  font-weight: 700;
+}
+.tn-table td:first-child {
+  font: inherit;
   font-weight: 650;
 }
 .tn-table :is(th, td):first-child {
@@ -244,7 +251,8 @@ html[lang="en"] .sp-chip.sp-kind {
   min-width: 20px;
   border-radius: 6px;
   background: var(--line);
-  font-size: 12px;
+  font-family: var(--num, var(--font));
+  font-size: 14px;
   font-style: normal;
   line-height: 20px;
   text-align: center;
@@ -291,8 +299,15 @@ button.tn-match {
 .tn-line > .tn-team {
   flex: 1;
 }
+/* A score in a box of its own, the winner's lit, as on a scoreboard. */
 .tn-line b {
-  min-width: 26px;
+  min-width: 40px;
+  padding: 5px 0;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font-family: var(--num, var(--font));
+  font-size: 23px;
+  line-height: 1;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -303,10 +318,14 @@ button.tn-match {
 .tn-line.won {
   font-weight: 750;
 }
+.tn-line.won b {
+  background: var(--tn-lit);
+  color: var(--tn-lit-text);
+}
 .tn-act {
   flex: none;
   padding: 5px 13px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--btn-fill);
   color: var(--on-acc);
   font-size: 13.5px;
@@ -315,7 +334,7 @@ button.tn-match {
 .tn-wait {
   flex: none;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--warn-soft);
   color: var(--warn);
   font-size: 12.5px;
@@ -341,11 +360,12 @@ button.tn-match {
   min-height: 68px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: 32px;
+  font-family: var(--num, var(--font));
+  font-size: 40px;
   font-weight: 800;
   line-height: 66px;
   text-align: center;
@@ -436,7 +456,7 @@ button.tn-match {
   content: "";
   position: absolute;
   width: var(--bk-gap);
-  border: 0 solid var(--tn-line, #cfcac0);
+  border: 0 solid var(--tn-line, #c5cace);
 }
 .bk-col:not(:last-child) .bk-cell::after {
   right: 0;
@@ -470,7 +490,7 @@ button.tn-match {
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--r-m);
   background: var(--surface);
   color: inherit;
   font: inherit;
@@ -570,7 +590,7 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--surface-2);
   color: inherit;
   font: inherit;
@@ -592,7 +612,7 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
 .tn-formats i {
   margin-left: 8px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: #17181d;
   color: #fff;
   font-size: 12px;
@@ -724,7 +744,7 @@ html[lang="en"] .tn-time b {
   min-height: 32px;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
@@ -771,7 +791,7 @@ html[lang="en"] .tn-time b {
 }
 .tn-sheet-head i {
   padding: 2px 11px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--tn-lit);
   color: var(--tn-lit-text);
   font-size: 12.5px;
@@ -893,7 +913,7 @@ html[lang="en"] .tn-time b {
   margin-right: 8px;
   padding: 6px 3px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: rgba(128, 128, 128, 0.14);
   color: var(--muted);
   font: inherit;

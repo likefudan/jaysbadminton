@@ -4,12 +4,28 @@
  * so the website's own look is untouched. Colours come from the same variables as the rest, so
  * the eight accents and light/dark follow by themselves.
  * ====================================================================================== */
+/* The digits alone of a narrow face, for dates, times, places, amounts and scores (Ke Li 2026-12-30, 方案 B in
+   small steps); words keep the phone's font. Drawn larger, to stand as tall as the words beside them. */
+@font-face {
+  font-family: "Num";
+  src: url("@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 1 1000;
+  font-display: swap;
+  size-adjust: 128%;
+  ascent-override: 86%;
+  descent-override: 20%;
+  line-gap-override: 0%;
+  /* $ % + , - . / 0-9 : – − */
+  unicode-range: U+24-25, U+2B-3A, U+2013, U+2212;
+}
 html.sport {
   /* The phone's own font, as apps use; times and amounts in it too, with even-width digits. */
   --font:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, "Segoe UI", Roboto,
     "Microsoft YaHei", sans-serif;
   --mono: var(--font);
+  --num: "Num", var(--font);
   /* The dark card and the picked chip: black on a light page, near-white on a dark one. */
   --sp-inv: #111113;
   --sp-inv-text: #ffffff;
@@ -17,15 +33,23 @@ html.sport {
      (Ke Li 2026-12-28: 「这个下面的修改按钮为何不是主题色？」). */
   --sp-btn: var(--btn-fill);
   --sp-btn-text: var(--on-acc);
-  /* The big block of the group's colour: lighter at the top left, deeper at the bottom right, so
-     white text reads on every accent. */
-  --sp-colour:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 40%, rgba(40, 14, 0, 0.3) 100%),
-    linear-gradient(135deg, var(--fill-1), var(--fill-2));
+  /* The big block of one's own look: one flat colour between its two ends (as an image, since it is used
+     as one). 紫青 is the run of colour itself, which is what Ke Li picked it for. */
+  --sp-flat: color-mix(in srgb, var(--fill-1) 40%, var(--fill-2));
+  --sp-colour: linear-gradient(var(--sp-flat), var(--sp-flat));
+}
+/* A browser from before 2023 can't mix colours: the deeper end, or the white words would have no block. */
+@supports not (color: color-mix(in srgb, red 40%, blue)) {
+  html.sport {
+    --sp-flat: var(--fill-2);
+  }
+}
+html.sport[data-accent="violet"] {
+  --sp-colour: linear-gradient(135deg, var(--fill-1), var(--fill-2));
 }
 /* The new look's type and corner scale (12/24 component standard). Every text size and corner in
    sport.css and rally.css comes from here; only the few very large numerals (40px and up) are set
-   on their own. A pill is 999px. */
+   on their own. A button, a tag and a chip have the corner --r-pill; only faces, dots and switches are round. */
 :root {
   --fs-tab: 11.5px; /* tab labels, tiny captions */
   --fs-label: 13px; /* section titles, tags */
@@ -35,13 +59,14 @@ html.sport {
   --fs-head: 22px; /* sheet and page headings */
   --fs-date: 26px; /* dates and amounts on cards */
   --fs-num: 32px; /* big numbers */
-  --r-s: 12px;
-  --r-m: 16px;
-  --r-l: 20px;
-  --r-xl: 26px;
+  --r-s: 6px;
+  --r-pill: 7px;
+  --r-m: 8px;
+  --r-l: 10px;
+  --r-xl: 12px;
 }
 html.sport[data-mode="dark"] {
-  --sp-inv: #f4f3f0;
+  --sp-inv: #f3f4f3;
   --sp-inv-text: #0c0c0d;
 }
 
@@ -109,7 +134,7 @@ html.under-clock .sp-top:not(.after-banner) {
   height: 38px;
   padding: 0 14px 0 13px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
@@ -183,7 +208,7 @@ html.under-clock .sp-top:not(.after-banner) {
   height: 42px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--r-l);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
@@ -280,6 +305,7 @@ html.under-clock .sp-top:not(.after-banner) {
   gap: 0;
   padding: 5px;
   border: 0;
+  border-radius: 18px;
   /* Frosted glass, as iOS's own tab bars (Ke Li 2026-12-17): the page shows through, blurred. */
   background: rgba(250, 250, 252, 0.62);
   -webkit-backdrop-filter: blur(24px) saturate(1.8);
@@ -320,6 +346,11 @@ html[data-mode="dark"]:is([data-accent="night"], :not([data-accent])) :is(.app-t
   background: var(--acc);
   color: var(--on-acc);
 }
+/* And on a light page its blocks are as black as the bar of what is owed: white there, as on the large card. */
+html:not([data-mode="dark"]):is([data-accent="night"], :not([data-accent])) .sp-owing-go {
+  background: #ffffff;
+  color: #17181d;
+}
 /* Five tabs (with 管理) on a narrow phone. */
 @media (max-width: 400px) {
   .app-tabs.sp-tabs a {
@@ -351,7 +382,7 @@ html[data-mode="dark"]:is([data-accent="night"], :not([data-accent])) :is(.app-t
   }
   .app-tabs.sp-tabs.sp-round a {
     width: var(--app-tabs-h);
-    border-radius: 50%;
+    border-radius: 13px;
   }
 }
 @media (min-width: 1000px) {

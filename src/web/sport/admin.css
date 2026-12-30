@@ -35,7 +35,7 @@
 .sp .page-body > .button.block:first-child {
   min-height: 52px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--sp-btn);
   box-shadow: none;
   color: var(--sp-btn-text);
@@ -64,7 +64,7 @@
 }
 .sp .event-link .ev-foot .count {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   font-size: var(--fs-label);
 }
@@ -99,7 +99,7 @@ html.sport .panel-back {
   min-height: 42px;
   padding: 0 2px 0 0;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: var(--r-l);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
@@ -133,10 +133,10 @@ html.sport .panel-bar {
   font-size: var(--fs-label);
 }
 .sp-collected strong {
-  font-size: 40px;
+  font-family: var(--num);
+  font-size: 46px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
   line-height: 1.05;
 }
 .sp-collected strong span {
@@ -148,13 +148,13 @@ html.sport .panel-bar {
   height: 8px;
   margin-top: 8px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--sp-inv-text) 18%, transparent);
 }
 .sp-collected-bar i {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--sp-colour);
 }
 
@@ -172,7 +172,7 @@ html.sport .panel-bar {
 .sp-adm-status {
   display: inline-block;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.22);
   font-size: var(--fs-label);
   font-weight: 700;
@@ -185,10 +185,10 @@ html.sport .panel-bar {
   margin: 10px 0 2px;
 }
 .sp-adm-when b {
-  font-size: 44px;
+  font-family: var(--num);
+  font-size: 48px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
   line-height: 1;
 }
 .sp-adm-when span {
@@ -213,7 +213,7 @@ html.sport .panel-bar {
   min-height: 34px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.92);
   box-shadow: none;
   color: #1c1c1e;
@@ -321,7 +321,7 @@ html.sport .panel-bar {
   min-height: 36px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--sp-btn);
   box-shadow: none;
   color: var(--sp-btn-text);
@@ -347,7 +347,7 @@ html.sport .sp-settle-sum {
 html.sport .sp-settle > .button.block:not(.secondary) {
   min-height: 52px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--sp-colour);
   box-shadow: none;
   color: #ffffff;
@@ -469,7 +469,7 @@ html.sport .sp-settle > .button.block:not(.secondary) {
   padding: 26px 18px calc(16px + env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: 28px 28px 0 0;
+  border-radius: 18px 18px 0 0;
   background: var(--surface-raised);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
@@ -659,11 +659,16 @@ button.sp-row.on {
 }
 .me-nums b {
   display: block;
-  font-size: var(--fs-num);
+  font-family: var(--num);
+  font-size: 42px;
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 359.98px) {
+  .me-nums b {
+    font-size: 34px;
+  }
 }
 .me-nums span {
   font-size: var(--fs-label);

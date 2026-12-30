@@ -19,7 +19,7 @@ ul.audit li:first-child {
   min-height: 34px;
   padding: 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   color: var(--text);
   font-size: 12px;
@@ -53,7 +53,7 @@ ul.audit li:first-child {
 }
 .install-head img {
   flex: none;
-  border-radius: 12px;
+  border-radius: var(--r-m);
 }
 .install-head strong {
   font-size: 16px;
@@ -226,7 +226,7 @@ ul.audit li:first-child {
   height: 34px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: var(--r-l);
   background: var(--surface);
   color: var(--text-2);
   display: inline-flex;
@@ -249,14 +249,14 @@ ul.audit li:first-child {
   min-width: 132px;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-l);
   background: var(--account-menu-bg);
   box-shadow: 0 12px 32px #0003;
 }
 .lang-menu button {
   padding: 9px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-m);
   background: none;
   color: var(--text);
   font: 500 14px / 1.2 var(--font);

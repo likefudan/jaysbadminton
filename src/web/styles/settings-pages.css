@@ -36,7 +36,7 @@
   height: 20px;
   margin: 0 2px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--surface-2);
   color: var(--text);
   vertical-align: -4px;
@@ -213,7 +213,7 @@ label.set-row,
   top: 0;
   z-index: 2;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--text);
   color: var(--bg);
   font-size: 13px;
@@ -304,7 +304,7 @@ label.set-row,
   padding: 0;
   margin: -8px 0 -8px -8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: transparent;
   color: var(--muted);
   cursor: grab;

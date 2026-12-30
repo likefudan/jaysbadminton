@@ -31,7 +31,7 @@
 .fg-nums div,
 .fg-card {
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--r-l);
   background: var(--fg-surface);
   box-shadow: 0 0 0 1px var(--fg-edge);
 }
@@ -39,7 +39,7 @@
   display: block;
   font-size: 28px;
   font-weight: 800;
-  letter-spacing: -0.8px;
+  font-family: var(--num, var(--font));
   line-height: 1.2;
 }
 .fg-nums small {
@@ -140,7 +140,7 @@
 .fg-hero {
   margin-bottom: 10px;
   padding: 20px;
-  border-radius: 26px;
+  border-radius: var(--r-xl);
   background:
     linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)),
     linear-gradient(var(--acc-block), var(--acc-block));

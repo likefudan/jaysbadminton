@@ -96,9 +96,9 @@
 }
 .rl-nums b {
   display: block;
-  font-size: var(--fs-date);
+  font-family: var(--num);
+  font-size: var(--fs-num);
   font-weight: 800;
-  letter-spacing: -0.8px;
   line-height: 1.2;
 }
 .rl-nums small {
@@ -207,9 +207,9 @@
 }
 .rl-tile strong {
   margin-top: auto;
+  font-family: var(--num);
   font-size: var(--fs-num);
   font-weight: 800;
-  letter-spacing: -1px;
   line-height: 1.1;
 }
 .rl-tile small {
@@ -250,7 +250,7 @@
   margin: 0 0 12px;
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--rl-surface);
   box-shadow: 0 0 0 1px var(--rl-edge);
   color: var(--rl-text);
@@ -269,7 +269,7 @@
   height: 36px;
   padding: 0 13px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--rl-surface);
   box-shadow: 0 0 0 1px var(--rl-edge);
   font-size: var(--fs-sub);
@@ -318,9 +318,7 @@
 .rl-face,
 .rl-hero,
 .rl .rl-tile:not(.add) {
-  background:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(40, 14, 0, 0.28)),
-    linear-gradient(var(--acc-block), var(--acc-block));
+  background: var(--sp-colour);
   color: #fff;
 }
 .rl-face {
@@ -333,8 +331,8 @@
   font-weight: 800;
 }
 .rl .fg-card > .rl-sum {
+  font-family: var(--num);
   font-size: var(--fs-num);
-  letter-spacing: -0.8px;
 }
 /* 活跃, 安静, 久没活动, 已停用 */
 .rl-state {
@@ -403,7 +401,7 @@
 .rl .rl-seg a {
   flex: 1;
   height: 36px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   color: var(--rl-muted);
   font-size: var(--fs-sub);
   font-weight: 700;
@@ -595,7 +593,7 @@
   gap: 6px;
   min-height: 26px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   color: var(--text-2);
   font-size: var(--fs-label);
@@ -691,9 +689,9 @@
 .hub-date {
   display: block;
   margin-top: 6px;
+  font-family: var(--num);
   font-size: var(--fs-date);
   font-weight: 800;
-  letter-spacing: -0.5px;
 }
 .hub-date small {
   margin-left: 8px;
@@ -825,9 +823,9 @@ button.hub-choice {
 .rs-when {
   flex: none;
   width: 52px;
-  font-size: var(--fs-title);
+  font-family: var(--num);
+  font-size: 19px;
   font-weight: 800;
-  letter-spacing: -0.02em;
 }
 .rs-x {
   flex: 1;
@@ -890,7 +888,7 @@ button.hub-choice {
   align-items: center;
   height: 26px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--acc-soft);
   color: var(--muted);
   font-size: var(--fs-label);
@@ -912,7 +910,7 @@ button.hub-choice {
 .rs-do {
   height: 30px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--sp-btn);
   color: var(--sp-btn-text);
   font-size: var(--fs-label);
@@ -1094,58 +1092,56 @@ html.sport .rs-row:active {
     cursor: grab;
   }
 }
-/* 活动 (12/26): an event as a low card. */
+/* 活动 (12/26): an event as a low row; one list with a line between (Ke Li 2026-12-30). */
 .ec-list {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ec-list > .ec + .ec {
+  border-top: 1px solid var(--line);
 }
 .ec {
   position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  overflow: hidden;
-  border-radius: var(--r-l);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
   text-decoration: none;
 }
 html.sport .ec:active {
   opacity: 0.75;
 }
-/* The date as a block of one's own look. */
+/* The date as a column of its own. */
 .ec-cal {
-  min-height: 76px;
+  gap: 10px;
+  min-height: 70px;
   padding-right: 12px;
 }
 .ec-date {
   flex: none;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 76px;
-  margin-left: var(--g-edge);
-  background: var(--sp-colour);
-  color: #ffffff;
+  width: 79px;
+  padding-left: 12px;
 }
 .ec-date b {
-  font-size: var(--fs-head);
+  font-family: var(--num);
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
-  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 .ec-date span {
+  color: var(--muted);
   font-size: var(--fs-label);
-  font-weight: 700;
+  font-weight: 600;
 }
 /* Every card is in one's own look (Ke Li 2026-12-28); whose event it is shows as the edge and the tag
    of the group's colour (sport/events.css, groupMark.tsx). */
-.ec {
-  --g-edge: 7px;
-}
 .rs-x small .g-tag,
 .rs-signup-what .g-tag {
   margin-right: 6px;
@@ -1274,7 +1270,7 @@ div.rs-row {
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--r-l);
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--text);
@@ -1372,6 +1368,7 @@ button.ph-card {
   /* A button's own padding would stand between the group's edge and the date. */
   padding: 0 12px 0 0;
   border: 0;
+  background: none;
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -1396,12 +1393,13 @@ button.ph-card {
   text-align: right;
 }
 .ph-cost b {
-  font-size: var(--fs-sub);
+  font-family: var(--num);
+  font-size: 16px;
   font-weight: 800;
 }
 .ph-cost small {
   padding: 2px 9px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--sp-seg, rgba(120, 120, 128, 0.14));
   color: var(--text-2);
   font-size: var(--fs-label);
@@ -1441,7 +1439,7 @@ button.ph-card {
   min-height: 40px;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -1496,6 +1494,8 @@ button.ph-card {
 .ec-time {
   margin-right: 6px;
   color: var(--text);
+  font-family: var(--num);
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 .kind-tag {
@@ -1520,17 +1520,26 @@ button.ph-card {
 /* 我的进度: three numbers, and how far the next 出勤 badge is. */
 .sp .card.td-prog {
   margin: 12px 0;
+  padding: 0;
+  overflow: hidden;
 }
 .td-prog-nums {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  text-align: center;
+}
+.td-prog-nums > div {
+  min-width: 0;
+  padding: 12px 14px 11px;
+}
+.td-prog-nums > div + div {
+  border-left: 1px solid var(--line);
 }
 .td-prog-nums b {
   display: block;
-  font-size: 26px;
+  font-family: var(--num);
+  font-size: 33px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.05;
 }
 .td-prog-nums b small {
   margin-left: 2px;
@@ -1573,6 +1582,7 @@ button.ph-card {
   align-items: baseline;
 }
 .td-sec a {
+  flex: none;
   color: var(--text);
 }
 
