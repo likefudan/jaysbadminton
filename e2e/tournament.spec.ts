@@ -23,6 +23,7 @@ const base = {
   tables: [] as object[][],
   rounds: [] as any[][],
   knockout: [] as any[][],
+  consolation: [] as any[][],
   podium: null as number[] | null,
   confirmed: false,
   canConfirm: false,
@@ -190,13 +191,16 @@ test("once sign-up has closed: the list is confirmed first, then drawn", async (
   await expect(page.getByText("名单已确认，共 4 队")).toBeVisible();
   await shot(page, "13-confirmed");
   await page.getByRole("button", { name: "随机抽签" }).click();
-  await expect(page.locator(".sp-ask")).toContainText("4 队打循环赛，一共 6 场");
-  await page.locator(".sp-ask").getByRole("button", { name: "确定" }).click();
+  const pick = page.getByRole("group", { name: "赛制" }).getByRole("button");
+  await expect(pick).toHaveCount(2);
+  await expect(pick.first()).toContainText("循环赛");
+  await expect(pick.first()).toContainText("一共 6 场");
+  await page.getByRole("button", { name: "开始抽签" }).click();
   await expect
     .poll(() => posts)
     .toEqual([
       ["list", {}],
-      ["draw", {}],
+      ["draw", { format: "rr" }],
     ]);
 });
 
@@ -267,7 +271,8 @@ test("six sides: the draw offers the formats that fit, the recommended one picke
   const posts = await open(page, () => event({ ...six, confirmed: true, canDraw: true, manages: true }));
   await page.getByRole("button", { name: "随机抽签" }).click();
   const pick = page.getByRole("group", { name: "赛制" }).getByRole("button");
-  await expect(pick).toHaveCount(2);
+  await expect(pick).toHaveCount(3);
+  await expect(pick.nth(2)).toContainText("最多 8 场");
   await expect(pick.first()).toContainText("小组赛 + 淘汰赛");
   await expect(pick.first()).toContainText("一共 9 场");
   await expect(pick.first()).toHaveAttribute("aria-pressed", "true");
@@ -314,6 +319,89 @@ test("a long bracket scrolls by itself, not the page", async ({ page }) => {
     document.documentElement.dataset.mode = "dark";
   });
   await shot(page, "10-dark");
+});
+
+const EIGHT = [...SIX, ["Ben", "Olivia"], ["Frank", "Ann"]];
+/** 淘汰赛 + 安慰赛 for eight, over but for the last match of 安慰赛 when `left`. */
+const knockout = (left: boolean) => ({
+  ...base,
+  count: 8,
+  sides: EIGHT.map((names, i) => ({ id: i + 1, names, mine: i === 1 })),
+  format: "ko",
+  drawn: true,
+  knockout: [
+    [
+      match(1, 1, 4, [[21, 9]], "done"),
+      match(2, 3, 5, [[18, 21]], "done"),
+      match(3, 2, 6, [[21, 19]], "done"),
+      match(4, 8, 7, [[14, 21]], "done"),
+    ],
+    [match(5, 1, 5, [[21, 16]], "done"), match(6, 2, 7, [[21, 15]], "done")],
+    [match(7, 1, 2, [[19, 21]], "done")],
+  ],
+  consolation: [
+    [match(8, 4, 3, [[15, 21]], "done"), match(9, 6, 8, [[21, 17]], "done")],
+    [left ? match(10, 3, 6, null, "open") : match(10, 3, 6, [[21, 12]], "done")],
+  ],
+  podium: [2, 1],
+});
+
+test("淘汰赛 with 安慰赛: both draws, the full view fits the screen, and the poster", async ({ page }) => {
+  await open(page, () => event(knockout(false)));
+  await expect(page.locator(".tn-head > b")).toHaveText("比赛结束");
+  await expect(page.locator(".tn-steps li")).toHaveText(["抽签", "1/4 决赛", "半决赛", "决赛"]);
+  await expect(page.locator(".tn-champ")).toContainText("安慰赛冠军 Nick / Ivy");
+  await expect(page.locator(".tn-ko")).toHaveCount(2);
+  await expect(page.locator(".tn-table")).toHaveCount(0);
+  await shot(page, "14-knockout");
+
+  const fits = async () => {
+    const [box, sheet] = [
+      (await page.locator(".tn-stage").boundingBox())!,
+      (await page.locator(".tn-sheet").boundingBox())!,
+    ];
+    expect(sheet.x).toBeGreaterThanOrEqual(box.x - 1);
+    expect(sheet.y).toBeGreaterThanOrEqual(box.y - 1);
+    expect(sheet.x + sheet.width).toBeLessThanOrEqual(box.x + box.width + 1);
+    expect(sheet.y + sheet.height).toBeLessThanOrEqual(box.y + box.height + 1);
+    return sheet;
+  };
+  await page.getByRole("button", { name: "横屏大图" }).click();
+  await expect(page.locator(".tn-sheet .bk")).toHaveCount(2);
+  await page.waitForTimeout(400);
+  const upright = await fits();
+  expect(upright.height).toBeGreaterThan(upright.width); // on its side on an upright phone
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/15-wide-phone.png` });
+  for (const [name, width, height] of [
+    ["16-wide-turned", 844, 390],
+    ["17-wide-desktop", 1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    const s = await fits();
+    expect(s.width).toBeGreaterThan(s.height);
+    expect((await page.locator(".panel.tn-wide").boundingBox())!).toEqual({ x: 0, y: 0, width, height });
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "返回" }).last().click();
+  await expect(page.locator(".tn-stage")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "冠军海报" }).click();
+  const poster = page.getByRole("img", { name: "冠军 小明 / 陈晨" });
+  await expect(poster).toBeVisible();
+  await page.waitForTimeout(400);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/18-poster.png` });
+});
+
+test("the champion stands while 安慰赛 is still on, and a bye reads 轮空", async ({ page }) => {
+  await open(page, () => {
+    const t = knockout(true);
+    t.knockout[0]![0] = { ...match(1, 1, 0, null, "open"), b: -1 } as any;
+    return event(t);
+  });
+  await expect(page.locator(".tn-head > b")).toHaveText("安慰赛进行中");
+  await expect(page.locator(".bk-box").first()).toContainText("轮空");
 });
 
 test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) => {

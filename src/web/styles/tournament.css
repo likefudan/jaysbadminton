@@ -1,14 +1,17 @@
 /* 比赛 (Ke Li 2026-12-30, 浅色版): a dark header, then light boxes in one's own look. */
-.tn {
+.tn,
+.tn-wide {
   /* What stands out on the dark header: one's own accent, and the lime where that is black. */
   --tn-lit: var(--acc);
   --tn-lit-text: var(--on-acc);
+}
+.tn {
   margin: 14px 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-html:is([data-accent="night"], :not([data-accent])) .tn {
+html:is([data-accent="night"], :not([data-accent])) :is(.tn, .tn-wide) {
   --tn-lit: #c9f227;
   --tn-lit-text: #17181d;
 }
@@ -415,7 +418,7 @@ button.tn-match {
 .bk .bk-cell.done::after {
   border-color: var(--text);
 }
-[data-mode="dark"] .tn {
+[data-mode="dark"] :is(.tn, .tn-wide) {
   --tn-line: #55555e;
 }
 .bk-box {
@@ -607,4 +610,139 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
 .opt-row .opt-money .opt-value {
   width: 96px;
   text-align: right;
+}
+
+.tn-champ > div {
+  flex: 1;
+  min-width: 0;
+}
+.tn-champ > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(23, 24, 29, 0.12);
+  color: inherit;
+  cursor: pointer;
+}
+.tn-champ > button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tn-ko h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tn-ko h4 small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+}
+.tn-ko h4 button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip, rgba(128, 128, 128, 0.14));
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+/* 横屏大图: the panel is the stage, and the sheet lies in its middle, turned and scaled to fit. */
+.panel.tn-wide {
+  display: flex;
+  flex-direction: column;
+}
+.panel.tn-wide .panel-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+}
+.tn-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+.tn-sheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  padding: 18px 24px;
+}
+.tn-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  white-space: nowrap;
+}
+.tn-sheet-head b {
+  font-size: 22px;
+  font-weight: 850;
+}
+.tn-sheet-head i {
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: var(--tn-lit);
+  color: var(--tn-lit-text);
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 750;
+}
+.tn-sheet-head span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tn-sheet-draws {
+  display: flex;
+  align-items: flex-start;
+  gap: 48px;
+}
+.tn-sheet h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.tn-sheet .bk-scroll {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.tn-sheet .bk {
+  --bk-gap: 18px;
+}
+.tn-sheet .bk-col {
+  flex: 0 0 194px;
+}
+/* On a wide screen too it takes the whole of it, not the right half other panels get. */
+@media (min-width: 800px) {
+  .panel-backdrop > .panel.tn-wide {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
 }

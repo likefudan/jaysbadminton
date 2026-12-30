@@ -388,7 +388,7 @@ export interface TSide {
 
 export interface TMatch {
   id: number;
-  /** The two sides' ids; null in a knockout while who gets there is open. */
+  /** The two sides' ids; in a knockout null while who gets there is open, and BYE (-1) for 轮空. */
   a: number | null;
   b: number | null;
   /** Each game, side a's points first; null until someone records it. */
@@ -426,6 +426,8 @@ export interface Tournament {
   rounds: TMatch[][];
   /** The knockout by round, the final last; empty when the format has none. */
   knockout: TMatch[][];
+  /** 安慰赛 by round, for those who lost their first match; empty when the format has none. */
+  consolation: TMatch[][];
   /** The champion's and the runner-up's side ids, once decided. */
   podium: [number, number] | null;
   /** Before the draw: the viewer's partner; id null for a friend by name. */

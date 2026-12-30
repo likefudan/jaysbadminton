@@ -15,9 +15,9 @@ export function playersPerSide(kind: Kind): 1 | 2 {
 export const FORMATS = ["rr", "groups", "ko"] as const;
 export type Format = (typeof FORMATS)[number];
 
-/** Up to five sides play everyone; from six on, groups and then a knockout. */
+/** Up to five sides play everyone; six to eight, groups and then a knockout; with more, a knockout alone. */
 export function recommendedFormat(sides: number): Format {
-  return sides <= 5 ? "rr" : "groups";
+  return sides <= 5 ? "rr" : sides <= 8 ? "groups" : "ko";
 }
 
 /** The fewest sides a format makes sense with. */
@@ -158,8 +158,9 @@ export type Slot = number | null;
 
 /**
  * The first round of a knockout for sides 0…n-1 in the order of the draw. The draw has the next
- * power of two places; the byes are spread over different matches, from both ends inward, so that
- * no match is two byes and the sides with a bye don't all meet in the same half.
+ * power of two places; the byes are spread over different matches, from both ends inward and first
+ * over matches whose winners don't meet next, so that no match is two byes and the sides with a bye
+ * don't all meet in the same half.
  */
 export function knockoutFirstRound(sides: number): [Slot, Slot][] {
   if (sides < 2) return [];
@@ -168,7 +169,11 @@ export function knockoutFirstRound(sides: number): [Slot, Slot][] {
   const matches = size / 2;
   const byes = size - sides;
   const withBye = new Set<number>();
-  for (let i = 0; i < byes; i++) withBye.add(i % 2 === 0 ? i / 2 : matches - 1 - (i - 1) / 2);
+  // 0, last, 2, last − 2, … take one match of each two that lead to the same next one.
+  for (const offset of [0, 1])
+    for (let i = offset; i < matches / 2; i += 2)
+      for (const m of [i, matches - 1 - i]) if (withBye.size < byes) withBye.add(m);
+  for (let m = 0; m < matches; m++) if (withBye.size < byes) withBye.add(m);
   let next = 0;
   return Array.from({ length: matches }, (_, m): [Slot, Slot] => (withBye.has(m) ? [next++, null] : [next++, next++]));
 }
@@ -215,41 +220,64 @@ export function groupKnockout(groups: 2 | 4): [[number, number], [number, number
       ];
 }
 
-/** How many matches a format makes of this many sides. */
+/** 安慰赛 can be a match shorter: a side with a bye may win its first match and never come there. */
+export const mayBeFewer = (format: Format, sides: number): boolean =>
+  format === "ko" && consolationSides(sides).some(([least, most]) => least !== most);
+
+/** How many sides may come to each match of 安慰赛's first round, at least and at most. */
+function consolationSides(sides: number): [number, number][] {
+  const first = knockoutFirstRound(sides);
+  return Array.from({ length: first.length / 2 }, (_, j) => {
+    const byes = [first[2 * j]!, first[2 * j + 1]!].filter(([, b]) => b === null).length;
+    return byes === 0 ? [2, 2] : byes === 1 ? [1, 2] : [1, 1];
+  });
+}
+
+/** How many matches a format makes of this many sides, at most (see {@link mayBeFewer}). */
 export function matchCount(format: Format, sides: number): number {
   const all = (n: number) => (n * (n - 1)) / 2;
   if (format === "rr") return all(sides);
-  if (format === "ko") return Math.max(0, sides - 1);
+  if (format === "ko") return sides - 1 + consolationSides(sides).reduce((n, [, most]) => n + most, 0) - 1;
   const groups = dealGroups(Array.from({ length: sides }, (_, i) => i));
   // Two go on from each group, and a knockout has one match fewer than it has sides.
   return groups.reduce((n, g) => n + all(g.length), 0) + 2 * groups.length - 1;
 }
 
-/** The formats that can be drawn so far. */
-const BUILT: readonly Format[] = ["rr", "groups"];
-
 /** The formats this many sides can play, the recommended one first. */
 export function formatsFor(sides: number): Format[] {
   const best = recommendedFormat(sides);
-  return BUILT.filter((f) => sides >= minSides(f)).sort((a, b) => Number(b === best) - Number(a === best));
+  return FORMATS.filter((f) => sides >= minSides(f)).sort((a, b) => Number(b === best) - Number(a === best));
+}
+
+/** In a place of a knockout: 轮空, nobody comes here, and whoever they would have met goes on. */
+export const BYE = -1;
+
+/** What is on record for a knockout match: the sides it was played by, and the winner once the score counts. */
+type Played = (round: number, pos: number) => { sides: readonly [Slot, Slot]; winner: 0 | 1 | null } | null;
+
+/** Who goes on from a match, or null while that isn't known. */
+function through([a, b]: readonly [Slot, Slot], winner: 0 | 1 | null): Slot {
+  if (a === BYE) return b;
+  if (b === BYE) return a;
+  return winner === null ? null : winner === 0 ? a : b;
+}
+
+/** Who is out after a match: {@link BYE} when it isn't played, null while that isn't known. */
+function out([a, b]: readonly [Slot, Slot], winner: 0 | 1 | null): Slot {
+  if (a === BYE || b === BYE) return BYE;
+  return winner === null ? null : winner === 0 ? b : a;
 }
 
 /**
  * Who meets in every round of a knockout, by side: the first round as given, and later the winners
- * of the two matches before it; null while that isn't known. `played` answers what is on record for
- * a match: the sides it was played by, which stand, and the winner once the score counts.
+ * of the two matches before it; null while that isn't known, BYE where nobody comes. The sides on
+ * record for a match stand.
  */
-export function bracketSides(
-  first: readonly (readonly [Slot, Slot])[],
-  played: (round: number, pos: number) => { sides: readonly [Slot, Slot]; winner: 0 | 1 | null } | null,
-): [Slot, Slot][][] {
+export function bracketSides(first: readonly (readonly [Slot, Slot])[], played: Played): [Slot, Slot][][] {
   const rounds: [Slot, Slot][][] = [];
   for (let r = 0; r < knockoutRounds(first.length); r++) {
     const before = rounds[r - 1];
-    const won = (pos: number): Slot => {
-      const w = played(r - 1, pos)?.winner ?? null;
-      return w === null ? null : (before?.[pos]?.[w] ?? null);
-    };
+    const won = (pos: number): Slot => through(before![pos]!, played(r - 1, pos)?.winner ?? null);
     rounds.push(
       Array.from({ length: first.length / 2 ** r }, (_, pos): [Slot, Slot] => {
         const [a, b] = before ? [won(2 * pos), won(2 * pos + 1)] : first[pos]!;
@@ -259,6 +287,28 @@ export function bracketSides(
     );
   }
   return rounds;
+}
+
+/**
+ * 安慰赛: whoever loses their first match plays on here, so that everyone gets at least two matches
+ * where it goes. The first round pairs the losers of neighbouring first-round matches. A side with a
+ * bye plays its first match a round later: losing that one brings it here too, in its own place.
+ */
+export function consolationFirst(main: readonly (readonly [Slot, Slot])[][], played: Played): [Slot, Slot][] {
+  const winner = (r: number, pos: number) => played(r, pos)?.winner ?? null;
+  return Array.from({ length: (main[0]?.length ?? 0) / 2 }, (_, j): [Slot, Slot] => {
+    const pair = [main[0]![2 * j]!, main[0]![2 * j + 1]!] as const;
+    const next = main[1]![j]!;
+    const bye = pair.map((m) => m.includes(BYE));
+    const later = out(next, winner(1, j));
+    // Both with a bye: they meet each other next, and one of them comes.
+    if (bye[0] && bye[1]) return [later, BYE];
+    const place = (k: 0 | 1): Slot => {
+      if (!bye[k]) return out(pair[k], winner(0, 2 * j + k));
+      return later === null || pair[k].includes(later) ? later : BYE;
+    };
+    return [place(0), place(1)];
+  });
 }
 
 /** The kinds' names in Chinese, as stored in a title made for one; pages translate them. */
@@ -290,7 +340,7 @@ export const FORMAT_ZH: Record<Format, string> = {
 export const FORMAT_HOW: Record<Format, string> = {
   rr: "每队都和其他队打一场",
   groups: "先分组打循环，每组前两名进淘汰赛",
-  ko: "输了首轮的队还有安慰赛",
+  ko: "输一场就出局，第一场就输的队再打安慰赛",
 };
 
 export const gamesOf = (scoring: Scoring): 1 | 3 => parts(scoring).games;
