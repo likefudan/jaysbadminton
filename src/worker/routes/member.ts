@@ -33,6 +33,7 @@ import {
   guestChoices,
   guestCount,
   guestsMissed,
+  newcomers,
   removeSignup,
   roster,
   setSignup,
@@ -493,7 +494,7 @@ async function myEvents(
       let names: MyRosterEntry[] | null = null;
       if (selfOn) {
         faces ??= avatarsById(env);
-        const face = await faces;
+        const [face, firsts] = await Promise.all([faces, newcomers(env, row)]);
         names = people.map((r) => ({
           name: r.name,
           // Their own photo, else their Google picture, as on the 排行榜; a friend by name has none.
@@ -502,6 +503,7 @@ async function myEvents(
           friendOf: r.friendIndex > 0 ? r.memberName : r.memberId !== m.id ? r.paidByName : null,
           mine: r.memberId === m.id || r.paidBy === m.id,
           absent: settled && !r.attended,
+          first: r.friendIndex === 0 && firsts.has(r.memberId),
           arrive: r.arrive,
           leave: r.leave,
         }));
@@ -540,6 +542,7 @@ async function myEvents(
         likes: await likeSummary(
           env,
           row,
+          m.id,
           m.status === "active" && rows.some((r) => r.friend_index === 0 && r.attended === 1),
           mine.likesOf(e.id),
           likeCfg,
@@ -681,7 +684,7 @@ memberRoutes.get("/:token/events/:id/likes", async (c) => {
 memberRoutes.post("/:token/events/:id/likes", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
   const body = await readJson(c.req.raw);
-  await setLike(c.env, c.get("member"), e, body.to, body.on === true);
+  await setLike(c.env, c.get("member"), e, body.to, body.on === true, body.title);
   return c.json(await eventLikes(c.env, c.get("member"), e));
 });
 

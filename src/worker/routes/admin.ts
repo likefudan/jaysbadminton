@@ -679,6 +679,7 @@ const RESET_TABLES = [
   "queue_courts",
   "queue_accounts",
   "queue_credits",
+  "like_titles",
   "likes",
   "extra_spend",
   "lottery_watchers",

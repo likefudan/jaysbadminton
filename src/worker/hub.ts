@@ -1,8 +1,10 @@
 import { venueMaps } from "./venueMap";
 import { avatarOf } from "./avatars";
+import { buddiesAt } from "./buddies";
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { toLocal } from "../shared/time";
+import type { Buddy } from "../shared/types";
 import { APPLE_PREFIX } from "./appleTokens";
 import { directory, groupsOf, lastApplication, runs } from "./directory";
 import type { Env } from "./env";
@@ -61,6 +63,8 @@ export interface HubEvent {
    * ago (likes.ts justPlayed). Not a coming event: it is told for 点赞 and 卡路里 alone.
    */
   played?: true;
+  /** 球友也来: up to three they often play with who are signed up; a coming event with none has no field. */
+  buddies?: Buddy[];
 }
 
 export interface HubAnswer {
@@ -239,6 +243,11 @@ export async function hubAnswer(
     headcount: number;
     mine: number;
   };
+  const buddies = await buddiesAt(
+    env,
+    m.id,
+    (events!.results as Row[]).map((e) => e.id),
+  );
   const told = (e: Row, over: boolean): HubEvent => ({
     id: e.id,
     code: e.code,
@@ -254,6 +263,7 @@ export async function hubAnswer(
     startAt: e.start_at,
     timeZone: zoneOf(env),
     ...(over && { played: true as const }),
+    ...(!over && buddies.has(e.id) && { buddies: buddies.get(e.id) }),
   });
   const role = memberRole(env, m);
   const lets = role === "owner" || role === "admin";

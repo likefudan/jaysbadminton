@@ -191,3 +191,22 @@ export function checkGames(games: unknown): [number, number][] | string {
   }
   return out;
 }
+
+/**
+ * 称号 a like may carry (Ke Li 2026-12-30), kept by id: one or none each, and who got it sees how many of
+ * each, never from whom.
+ */
+export const LIKE_TITLES = [
+  { id: "save", label: "救球王" },
+  { id: "partner", label: "最佳搭档" },
+  { id: "mood", label: "气氛担当" },
+  { id: "smash", label: "杀球王" },
+  { id: "progress", label: "进步最大" },
+] as const;
+export type LikeTitle = (typeof LIKE_TITLES)[number]["id"];
+export const isLikeTitle = (id: unknown): id is LikeTitle => LIKE_TITLES.some((x) => x.id === id);
+
+/** 球友也来 (Ke Li 2026-12-30): both came to the same event this many times in this many days; a card names this many. */
+export const BUDDY_TIMES = 3;
+export const BUDDY_DAYS = 90;
+export const BUDDY_MAX = 3;

@@ -405,3 +405,40 @@ test("今天: on no list yet, the soonest event to sign up for is the large card
   expect(asked).toBe(0);
   await expect(page.locator(".td-prog")).toHaveCount(0);
 });
+
+test("球友也来: before signing up, the card says who of those one often plays with is coming", async ({ page }) => {
+  const buddies = ["小王", "Amy", "Ben"].map((name) => ({ name, avatar: null }));
+  await page.route("**/api/m/session/events/*", (r) => r.fulfill({ json: { event: null } }));
+  await serve(page, [
+    group("Jay's", "jay", "#fde7c8", [
+      ev({ date: "2026-12-30", startAt: iso(1500), buddies }),
+      ev({ id: 2, code: "27-0102", date: "2027-01-02", startAt: iso(5000), buddies: buddies.slice(0, 2) }),
+      ev({ id: 3, code: "27-0103", date: "2027-01-03", startAt: iso(6500) }),
+    ]),
+  ]);
+  await page.goto("/groups/today");
+  const line = page.locator(".rs-hero .sp-buddies");
+  await expect(line).toContainText("小王、Amy、Ben 也来");
+  await expect(line.locator("i")).toHaveText(["小", "A", "B"]);
+  // A low card has room for one.
+  await expect(page.locator(".ec-buddy")).toHaveText(["小王 也来"]);
+  await shot(page, "8-buddies");
+});
+
+test("欢迎新人: 谁会来 says who comes for the first time", async ({ page }) => {
+  const e = mine({});
+  const roster = (e.roster as Ev[]).map((r, i) => ({ ...r, first: i === 2 }));
+  await page.route("**/g/jay/api/m/session/events/1", (r) =>
+    r.fulfill({ json: { event: { ...e, roster, likes: null } } }),
+  );
+  await serve(page, [
+    group("Jay's", "jay", "#fde7c8", [ev({ signedUp: true, startTime: "17:00", endTime: "20:00", startAt: iso(-60) })]),
+  ]);
+  await page.goto("/groups/today");
+  const who = page.locator(".sp-who");
+  await expect(who.locator("summary")).toContainText("3 人 · 1 位新朋友");
+  await who.locator("summary").click();
+  await expect(who.locator("li", { hasText: "Ben" })).toContainText("第一次来");
+  await expect(who.getByText("第一次来")).toHaveCount(1);
+  await shot(page, "9-first");
+});

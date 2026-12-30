@@ -10,5 +10,6 @@
   "0060_push_old_address.sql": "在旧网址上打开的推送，旧版本不读它",
   "0064_push_address.sql": "老网址上显示整个网站时打开的推送，旧版本不读它",
   "0065_put_away.sql": "成员自己收起的「刚打完」活动，旧版本不读它",
-  "0066_telegram_moves.sql": "换到共用 Telegram 机器人的聊天，旧版本不读它"
+  "0066_telegram_moves.sql": "换到共用 Telegram 机器人的聊天，旧版本不读它",
+  "0072_like_titles.sql": "点赞带的称号，旧版本不读它"
 }

@@ -1,4 +1,12 @@
-import { DEFAULT_LIKE_HOURS, DEFAULT_LIKE_PCT, LIKE_HOURS_MAX, likeCap } from "../shared/rules";
+import {
+  DEFAULT_LIKE_HOURS,
+  DEFAULT_LIKE_PCT,
+  isLikeTitle,
+  LIKE_HOURS_MAX,
+  LIKE_TITLES,
+  type LikeTitle,
+  likeCap,
+} from "../shared/rules";
 import type { EventLikes, LikeSummary } from "../shared/types";
 import { FACE_COLUMNS, type FaceFields, avatarUrls } from "./avatars";
 import { getSettings, now } from "./db";
@@ -129,22 +137,43 @@ async function likeMax(env: Env, eventId: number, pct: number): Promise<number> 
   return likeCap(row?.n ?? 0, pct);
 }
 
+/** The 称号 the member got at this event, the most given first: only those of likes that count. */
+async function likeTitles(env: Env, eventId: number, memberId: string): Promise<LikeSummary["titles"]> {
+  const { results } = await env.DB.prepare(
+    `SELECT lx.title, COUNT(*) AS n FROM like_titles lx
+       JOIN likes l ON l.event_id = lx.event_id AND l.from_member = lx.from_member AND l.to_member = lx.to_member
+       ${COUNTED_LIKE}
+     WHERE l.event_id = ? AND l.to_member = ? GROUP BY lx.title`,
+  )
+    .bind(eventId, memberId)
+    .all<{ title: string; n: number }>();
+  return LIKE_TITLES.map((x) => ({ id: x.id, n: results.find((r) => r.title === x.id)?.n ?? 0 }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n);
+}
+
 /** The card's 点赞 line: for a member who played, once it is over; null otherwise. */
 export async function likeSummary(
   env: Env,
   e: Pick<EventRow, "id" | "status" | "end_at">,
+  memberId: string,
   played: boolean,
   counts: { given: number; received: number } | undefined,
   cfg: LikeSettings,
 ): Promise<LikeSummary | null> {
   if (!played || !likeShown(e)) return null;
   const open = likeOpen(e, cfg.hours);
+  const [max, titles] = await Promise.all([
+    open ? likeMax(env, e.id, cfg.pct) : 0,
+    counts?.received ? likeTitles(env, e.id, memberId) : [],
+  ]);
   return {
     open,
     // Only needed while likes can still be given.
-    max: open ? await likeMax(env, e.id, cfg.pct) : 0,
+    max,
     given: counts?.given ?? 0,
     received: counts?.received ?? 0,
+    titles,
   };
 }
 
@@ -170,19 +199,22 @@ function mustPlay(ok: boolean) {
 export async function eventLikes(env: Env, m: MemberRow, e: EventRow): Promise<EventLikes> {
   mustPlay(m.status === "active" && likeShown(e) && (await played(env, e.id, m.id)));
   const cfg = await likeSettings(env);
-  const [people, counts, max] = await Promise.all([
+  const [people, counts, max, titles] = await Promise.all([
     env.DB.prepare(
       `SELECT m.id, m.username, ${FACE_COLUMNS("m")},
-         EXISTS (SELECT 1 FROM likes l WHERE l.event_id = ?1 AND l.from_member = ?2 AND l.to_member = m.id) AS liked
+         EXISTS (SELECT 1 FROM likes l WHERE l.event_id = ?1 AND l.from_member = ?2 AND l.to_member = m.id) AS liked,
+         (SELECT x.title FROM like_titles x JOIN likes l USING (event_id, from_member, to_member)
+           WHERE x.event_id = ?1 AND x.from_member = ?2 AND x.to_member = m.id) AS title
        FROM members m LEFT JOIN registrations r ON r.event_id = ?1 AND r.member_id = m.id AND r.friend_index = 0
        WHERE m.id != ?2 AND ((r.id IS NOT NULL AND ${PLAYED("r", "m")})
          OR m.id IN (SELECT to_member FROM likes WHERE event_id = ?1 AND from_member = ?2))
        ORDER BY r.id IS NULL OR NOT (${PLAYED("r", "m")}), r.created_at, r.id`,
     )
       .bind(e.id, m.id)
-      .all<FaceFields & { id: string; username: string; liked: number }>(),
+      .all<FaceFields & { id: string; username: string; liked: number; title: string | null }>(),
     likeCounts(env, m.id, [e.id]),
     likeMax(env, e.id, cfg.pct),
+    likeTitles(env, e.id, m.id),
   ]);
   const c = counts.get(e.id);
   const faces = await avatarUrls(env, people.results);
@@ -192,15 +224,31 @@ export async function eventLikes(env: Env, m: MemberRow, e: EventRow): Promise<E
     max,
     given: c?.given ?? 0,
     received: c?.received ?? 0,
-    people: people.results.map((p, i) => ({ id: p.id, name: p.username, avatar: faces[i]!, liked: p.liked === 1 })),
+    titles,
+    people: people.results.map((p, i) => ({
+      id: p.id,
+      name: p.username,
+      avatar: faces[i]!,
+      liked: p.liked === 1,
+      title: isLikeTitle(p.title) ? p.title : null,
+    })),
   };
 }
 
 /**
  * Give or take back a like. At most the event's cap, every like of theirs counted (as likeCounts
- * gives them), in the same statement so two taps at once can't pass it.
+ * gives them), in the same statement so two taps at once can't pass it. `title` is the 称号 it carries,
+ * null for none; left out, one it has stays.
  */
-export async function setLike(env: Env, m: MemberRow, e: EventRow, to: unknown, on: boolean): Promise<void> {
+export async function setLike(
+  env: Env,
+  m: MemberRow,
+  e: EventRow,
+  to: unknown,
+  on: boolean,
+  title?: unknown,
+): Promise<void> {
+  if (title != null && !isLikeTitle(title)) throw badRequest("没有这个称号");
   if (!likeShown(e)) throw badRequest("活动结束后才能点赞");
   const cfg = await likeSettings(env);
   if (!likeOpen(e, cfg.hours)) throw badRequest(`点赞已截止，活动结束后 ${cfg.hours} 小时内可以点赞`);
@@ -209,9 +257,15 @@ export async function setLike(env: Env, m: MemberRow, e: EventRow, to: unknown, 
   // Taking one back works even if they have since dropped off the list.
   if (on && !(await played(env, e.id, to))) throw badRequest("只能给一起打球的人点赞");
   if (!on) {
-    await env.DB.prepare("DELETE FROM likes WHERE event_id = ? AND from_member = ? AND to_member = ?")
-      .bind(e.id, m.id, to)
-      .run();
+    await env.DB.batch(
+      ["like_titles", "likes"].map((table) =>
+        env.DB.prepare(`DELETE FROM ${table} WHERE event_id = ? AND from_member = ? AND to_member = ?`).bind(
+          e.id,
+          m.id,
+          to,
+        ),
+      ),
+    );
     return;
   }
   const max = await likeMax(env, e.id, cfg.pct);
@@ -223,9 +277,27 @@ export async function setLike(env: Env, m: MemberRow, e: EventRow, to: unknown, 
   )
     .bind(e.id, m.id, to, now(), max)
     .run();
-  if (res.meta.changes) return;
-  const already = await env.DB.prepare("SELECT 1 FROM likes WHERE event_id = ? AND from_member = ? AND to_member = ?")
-    .bind(e.id, m.id, to)
-    .first();
-  if (!already) throw badRequest(`这场最多点 ${max} 个赞`);
+  if (!res.meta.changes) {
+    const already = await env.DB.prepare("SELECT 1 FROM likes WHERE event_id = ? AND from_member = ? AND to_member = ?")
+      .bind(e.id, m.id, to)
+      .first();
+    if (!already) throw badRequest(`这场最多点 ${max} 个赞`);
+  }
+  if (title !== undefined) await setTitle(env, e.id, m.id, to, title as LikeTitle | null);
+}
+
+/** Give a like its 称号, or take it off with null; nothing without the like. */
+async function setTitle(env: Env, eventId: number, from: string, to: string, title: LikeTitle | null): Promise<void> {
+  const q = title
+    ? env.DB.prepare(
+        `INSERT INTO like_titles (event_id, from_member, to_member, title)
+         SELECT event_id, from_member, to_member, ?4 FROM likes WHERE event_id = ?1 AND from_member = ?2 AND to_member = ?3
+         ON CONFLICT (event_id, from_member, to_member) DO UPDATE SET title = excluded.title`,
+      ).bind(eventId, from, to, title)
+    : env.DB.prepare("DELETE FROM like_titles WHERE event_id = ? AND from_member = ? AND to_member = ?").bind(
+        eventId,
+        from,
+        to,
+      );
+  await q.run();
 }

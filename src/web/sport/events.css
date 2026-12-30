@@ -939,6 +939,17 @@ html.sport .sp-row:active {
   outline: 2.5px solid var(--acc);
   outline-offset: 2px;
 }
+/* 欢迎新人 (Ke Li 2026-12-30): a small tag under who comes for the first time. */
+.sp-who li .sp-newcomer {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--acc);
+  color: var(--on-acc, #ffffff);
+  font-size: 10.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
 .sp-who li.absent {
   opacity: 0.4;
 }
