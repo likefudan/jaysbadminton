@@ -97,6 +97,11 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   }
   if (body === undefined) noteAnswer(res);
   const data = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
+  // Cut off half-way (the page being left, a phone losing its network): no answer, not an empty one, which
+  // the pages would read as theirs and break on.
+  if (body === undefined && res.ok && data === null) {
+    throw new ApiError("network", tk("网络连接失败，请检查网络后重试"));
+  }
   if (!res.ok || data?.error) {
     throw new ApiError(
       data?.error?.code ?? "http",

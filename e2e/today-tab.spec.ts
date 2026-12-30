@@ -555,6 +555,8 @@ test("in English, a card just played keeps its button inside and the group's nam
     if (!today) await page.addInitScript(() => localStorage.removeItem("my-today"));
     await page.goto("/groups");
     const card = page.locator(".rs-hero").first();
+    // A phone's own letters may be wider than this machine's.
+    await page.addStyleTag({ content: 'html.sport { --font: "DejaVu Sans" !important }' });
     const go = card.locator(".sp-go");
     await expect(go).toContainText(today ? "View" : "Likes · Calories");
     if (today) await expect(card.locator(".sp-faces i")).toHaveCount(3);

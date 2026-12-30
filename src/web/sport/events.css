@@ -114,7 +114,7 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
 .sp-poster-foot {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   margin-top: auto;
   padding-top: 18px;
   font-size: var(--fs-sub);
@@ -280,6 +280,7 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
 }
 .rs-hero .sp-go {
   flex: none;
+  padding: 0 14px;
   border: 0;
   font-family: inherit;
   white-space: nowrap;

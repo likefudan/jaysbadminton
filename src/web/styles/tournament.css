@@ -589,7 +589,8 @@ html:is([data-accent="night"], :not([data-accent])) .bk-line.won b {
 }
 /* "Tournament" is a word of its own length: the Chinese column let it run into the date. */
 html[lang="en"] .tn-time b {
-  width: 6.2em;
+  width: min-content;
+  min-width: 6.2em;
 }
 .tn-time span {
   min-width: 0;
