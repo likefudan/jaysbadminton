@@ -1167,10 +1167,10 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
   expect(await page.evaluate(() => (window as unknown as { prefs: Record<string, string> }).prefs["app-pass"])).toBe(
     "p2",
   );
-  // 我的 has no 推送通知 of the browser's: the app's notifications are the phone's own.
+  // 我的 has 推送通知 in the app too (Ke Li 2026-12-29): which groups, and which kinds of push from each.
   await page.locator("nav.app-tabs").getByRole("link", { name: "我的", exact: true }).click();
   await expect(page.getByRole("link", { name: /外观/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /推送通知/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /推送通知/ })).toHaveAttribute("href", "/groups/push");
   await expect(page.getByRole("link", { name: /早鸟/ }).first()).toBeVisible();
   // 加群 is the website's page in the app too (Ke Li 2026-12-25), and 扫二维码 on it is the phone's scanner.
   const invited = await invites(page);
