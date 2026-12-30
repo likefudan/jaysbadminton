@@ -183,7 +183,7 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
   padding-left: 25px;
   box-shadow: 0 14px 30px -10px var(--fill-2);
 }
-/* The streets around the venue, its pin 100px in from the card's right (src/worker/venueMap.ts PIN, drawn
+/* The streets around the venue, its pin 105px in from the card's right (src/worker/venueMap.ts PIN, drawn
    a quarter larger so that the pin stands clear of the icons over it); a tap around the pin is the way there. */
 .sp-map {
   position: absolute;

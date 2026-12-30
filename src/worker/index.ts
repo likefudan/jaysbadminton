@@ -404,7 +404,7 @@ export default {
     }
     if (env.DIRECTORY) {
       try {
-        await drawVenueMaps(directory(env)); // the streets around a venue new to the website
+        await drawVenueMaps(directory(env), env.ASSETS); // the streets around a venue new to the website
       } catch (err) {
         console.error("drawing the venues' maps failed:", err);
       }
