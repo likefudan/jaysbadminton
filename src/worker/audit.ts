@@ -31,6 +31,7 @@ export type AuditAction =
   | "transfer"
   | "reassign"
   | "roster_add"
+  | "confirm_list"
   | "roster_rename"
   | "roster_remove"
   | "self_signup"

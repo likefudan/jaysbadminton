@@ -939,7 +939,7 @@ export async function pushSettle(env: Env, e: EventRow, headcount: number, warn:
     title: "请结算羽毛球活动",
     body: [
       `${named(e)} 已结束（报名 ${headcount} 人）`,
-      "请填写场地费和用球数，然后点「结算费用」。",
+      e.kind ? "请填写比赛报名费，然后点「结算费用」。" : "请填写场地费和用球数，然后点「结算费用」。",
       warn ? "还剩不到 2 小时，过时会自动归档，不收费。" : "",
     ]
       .filter(Boolean)
@@ -953,8 +953,8 @@ export async function pushSettle(env: Env, e: EventRow, headcount: number, warn:
 export async function pushDeadline(env: Env, e: EventRow, headcount: number): Promise<boolean> {
   return pushToStaff(env, e.manager_id, "deadline", e.id, {
     title: "报名已截止",
-    body: `${named(e)}，共 ${headcount} 人。`,
-    url: adminEvent(e),
+    body: `${named(e)}，共 ${headcount} 人。${e.kind ? "请到活动页确认名单，然后抽签。" : ""}`,
+    url: e.kind ? `/e/${e.code}` : adminEvent(e),
     tag: `deadline-${e.id}`,
   });
 }

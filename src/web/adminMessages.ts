@@ -1797,6 +1797,12 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   结算费用: { tw: "結算費用", en: "Finalize" },
   "费用（已结算，可修改）": { tw: "費用（已结算，可修改）", en: "Costs (finalized, can be changed)" },
+  "比赛报名费总额（美元）": { tw: "比賽報名費總額（美元）", en: "Total entry fees (USD)" },
+  "名单上的人平摊。": { tw: "名單上的人平攤。", en: "Split evenly among everyone on the list." },
+  "名单 {x} 人 · 每人报名费 {x3}": {
+    tw: "名單 {x} 人 · 每人報名費 {x3}",
+    en: "{x} on the list \u00b7 entry fee each {x3}",
+  },
   "场地总费用（美元）": { tw: "場地總費用（美元）", en: "Total court fee (USD)" },
   用球个数: { tw: "用球個數", en: "Shuttlecocks used" },
   "球单价（美元）": { tw: "球單價（美元）", en: "Price per shuttlecock (USD)" },

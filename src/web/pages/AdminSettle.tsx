@@ -16,20 +16,27 @@ const perShare = (cents: number, extra: number) =>
   `$${dollars(cents)}${extra > 0 ? t("（{n} 份 {amount}）", { n: extra, amount: usd(cents + 1) }) : ""}`;
 
 /** 报名 12 人 · 到场 12 人 · 每人场地费 … · 每人球费 …, the line over the previewed bills. */
-const shares = (p: Settlement) =>
-  tx("报名 {x} 人 · 到场 {x2} 人 · 每人场地费 {x3} · 每人球费 {x4}", {
-    x: p.registered,
-    x2: p.attended,
-    x3: perShare(p.courtShareCents, p.courtExtraShares),
-    x4: perShare(p.shuttleShareCents, p.shuttleExtraShares),
-  });
+const shares = (p: Settlement, contest: boolean) =>
+  contest
+    ? tx("名单 {x} 人 · 每人报名费 {x3}", {
+        x: p.registered,
+        x3: perShare(p.courtShareCents, p.courtExtraShares),
+      })
+    : tx("报名 {x} 人 · 到场 {x2} 人 · 每人场地费 {x3} · 每人球费 {x4}", {
+        x: p.registered,
+        x2: p.attended,
+        x3: perShare(p.courtShareCents, p.courtExtraShares),
+        x4: perShare(p.shuttleShareCents, p.shuttleExtraShares),
+      });
 
 export function SettleCard(props: { base: string; e: EventDetail; view: SettlementView; onDone: () => void }) {
   const eb = `${props.base}/events/${props.e.id}`;
   const v = props.view;
   const finalized = props.e.status === "finalized";
   const [court, setCourt] = useState(v.inputs?.courtTotal ?? "");
-  const [count, setCount] = useState(String(v.inputs?.shuttleCount ?? ""));
+  // 比赛: one 比赛报名费 for everything, so nothing is asked about shuttles (Ke Li 2026-12-30).
+  const contest = !!props.e.kind;
+  const [count, setCount] = useState(String(v.inputs?.shuttleCount ?? (contest ? 0 : "")));
   const [price, setPrice] = useState(v.inputs?.shuttlePrice ?? v.defaultShuttlePrice);
   const [preview, setPreview] = useState<Settlement | null>(null);
   const { busy, error, run } = useAction();
@@ -80,11 +87,20 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
   const sport = sportUi();
   return (
     <Card title={finalized ? t("费用（已结算，可修改）") : t("结算")} class={sport ? "sp-settle" : undefined}>
-      <Field label={t("场地总费用（美元）")} type="text" value={court} onInput={setCourt} />
-      <div class="inline">
-        <Field label={t("用球个数")} type="number" value={count} onInput={setCount} />
-        <Field label={t("球单价（美元）")} type="text" value={price} onInput={setPrice} />
-      </div>
+      <Field
+        label={contest ? t("比赛报名费总额（美元）") : t("场地总费用（美元）")}
+        type="text"
+        value={court}
+        onInput={setCourt}
+      />
+      {contest ? (
+        <p class="muted small">{t("名单上的人平摊。")}</p>
+      ) : (
+        <div class="inline">
+          <Field label={t("用球个数")} type="number" value={count} onInput={setCount} />
+          <Field label={t("球单价（美元）")} type="text" value={price} onInput={setPrice} />
+        </div>
+      )}
       {error && <p class="error">{error}</p>}
       <button type="button" class="button secondary block" disabled={busy} onClick={doPreview}>
         {t("预览每人金额")}
@@ -92,7 +108,7 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
       {/* The old look: the amounts under the button. The new look: a sheet over the page, as 报名 is. */}
       {preview && !sport && (
         <>
-          <p class="small">{shares(preview)}</p>
+          <p class="small">{shares(preview, contest)}</p>
           {bills(preview)}
           <p class="small">{t("合计应收 {amount}", { amount: usd(preview.totalCents) })}</p>
           {noShuttleShare && <p class="error">{t("所有人都标成了未出席，球费不会算进任何人的账单。")}</p>}
@@ -107,7 +123,7 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
             <div class="sp-collected sp-settle-sum">
               <small>{t("合计应收")}</small>
               <strong>${dollars(preview.totalCents)}</strong>
-              <small>{shares(preview)}</small>
+              <small>{shares(preview, contest)}</small>
             </div>
             {bills(preview)}
             {noShuttleShare && <p class="error">{t("所有人都标成了未出席，球费不会算进任何人的账单。")}</p>}

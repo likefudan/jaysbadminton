@@ -70,7 +70,7 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
   const knownVenue = (v: Venue) => {
     setQueueOn(v.queueRoundMin !== null);
     setRoundMin(String(v.queueRoundMin ?? QUEUE_DEFAULT_ROUND_MIN));
-    setNoFee(v.noFee);
+    if (!contest) setNoFee(v.noFee);
   };
 
   async function submit(ev: Event) {
@@ -83,11 +83,11 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
       location,
       address,
       notes,
-      queueRoundMin: queueOn ? Number(roundMin) : null,
+      queueRoundMin: queueOn && !contest ? Number(roundMin) : null,
       noFee,
       deadlineDays: days,
       deadlineHours: hours,
-      noDeadline: !deadlineOn,
+      noDeadline: !deadlineOn && !contest,
       joinSelf,
       ...(contest ? { kind, scoring } : {}),
     };
@@ -132,7 +132,14 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
           <button type="button" aria-pressed={!contest} onClick={() => setContest(false)}>
             {t("自由打球")}
           </button>
-          <button type="button" aria-pressed={contest} onClick={() => setContest(true)}>
+          <button
+            type="button"
+            aria-pressed={contest}
+            onClick={() => {
+              setContest(true);
+              setNoFee(false);
+            }}
+          >
             {t("比赛")}
           </button>
         </div>
@@ -179,8 +186,9 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
         <OptionRows>
           <OptionSwitch label={t("我自己也报名")} on={joinSelf} onOn={setJoinSelf} />
           <FeeField noFee={noFee} onNoFee={setNoFee} />
-          <QueueField on={queueOn} minutes={roundMin} onOn={setQueueOn} onMinutes={setRoundMin} />
+          {!contest && <QueueField on={queueOn} minutes={roundMin} onOn={setQueueOn} onMinutes={setRoundMin} />}
           <DeadlineField
+            always={contest}
             on={deadlineOn}
             days={days}
             hours={hours}
@@ -368,6 +376,8 @@ export function FeeField(props: { noFee: boolean; onNoFee: (noFee: boolean) => v
 
 /** 报名截止时间: on with how long before the start, or off (sign-up open until the end). */
 export function DeadlineField(props: {
+  /** 比赛: sign-up always closes before it, so there is nothing to switch off. */
+  always?: boolean;
   on: boolean;
   days: number;
   hours: number;
@@ -377,8 +387,14 @@ export function DeadlineField(props: {
 }) {
   return (
     <>
-      <OptionSwitch label={t("报名截止时间")} on={props.on} onOn={props.onOn} />
-      {props.on && (
+      {props.always ? (
+        <div class="opt-row">
+          <span>{t("报名截止时间")}</span>
+        </div>
+      ) : (
+        <OptionSwitch label={t("报名截止时间")} on={props.on} onOn={props.onOn} />
+      )}
+      {(props.on || props.always) && (
         <div class="opt-sub">
           <span>{t("活动开始前")}</span>
           <select
@@ -612,9 +628,10 @@ export function EditEvent(props: { eb: string; e: EventDetail; onDone: () => voi
           <OptionRows>
             {scoring && <ScoringRow value={scoring} onPick={setScoring} />}
             {feeOpen && <FeeField noFee={noFee} onNoFee={setNoFee} />}
-            <QueueField on={queueOn} minutes={roundMin} onOn={setQueueOn} onMinutes={setRoundMin} />
+            {!props.e.kind && <QueueField on={queueOn} minutes={roundMin} onOn={setQueueOn} onMinutes={setRoundMin} />}
             {feeOpen && (
               <DeadlineField
+                always={!!props.e.kind}
                 on={deadlineOn}
                 days={days}
                 hours={hours}

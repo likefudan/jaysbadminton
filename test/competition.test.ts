@@ -21,6 +21,7 @@ const signup = (p: P, id: number, body: Record<string, unknown> = {}) =>
   anon.call(`${at(p, id)}/signup`, { friends: [], ...body });
 const see = async (p: { base: string }, id: number) => (await anon.call(at(p, id))).data.event;
 const close = (id: number) => env.DB.prepare("UPDATE events SET status = 'closed' WHERE id = ?").bind(id).run();
+const list = (p: { base: string }, id: number) => anon.call(`${at(p, id)}/list`, {});
 /** Makes this player the Owner, who runs every event (admins and organizers need a flag on). */
 async function admin(_ctx: Ctx, p: P) {
   await env.DB.prepare("UPDATE members SET is_owner = 0").run();
@@ -78,33 +79,83 @@ describe("比赛: draw and scores", () => {
     await signup(b, e.id);
     expect((await anon.call(`${at(a, e.id)}/draw`, {})).status).toBe(400); // still open
     await close(e.id);
-    expect((await anon.call(`${at(b, e.id)}/draw`, {})).status).toBe(400); // a player
-    expect((await anon.call(`${at(a, e.id)}/draw`, {})).status).toBe(400); // two sides
+    expect((await list(b, e.id)).status).toBe(400); // a player
+    expect((await list(a, e.id)).status).toBe(400); // two sides
     await env.DB.prepare("UPDATE events SET status = 'open' WHERE id = ?").bind(e.id).run();
     await signup(c, e.id);
+    expect((await list(a, e.id)).status).toBe(400); // open again
     await close(e.id);
+    expect((await anon.call(`${at(a, e.id)}/draw`, {})).status).toBe(400); // the list first
+    expect((await list(a, e.id)).status).toBe(200);
+    expect((await anon.call(`${at(b, e.id)}/draw`, {})).status).toBe(400); // a player
     expect((await anon.call(`${at(a, e.id)}/draw`, {})).status).toBe(200);
+    expect((await list(a, e.id)).status).toBe(400); // drawn
     const t = (await see(b, e.id)).tournament;
     expect(t).toMatchObject({ drawn: true, format: "rr", count: 3, canRedraw: false, canDraw: false });
     expect(t.rounds.flat()).toHaveLength(3);
     expect(t.sides.filter((s: any) => s.mine)).toHaveLength(1);
   });
 
-  it("pairs up players without a partner and leaves out an odd one", async () => {
+  it("确认名单 pairs up players without a partner and takes the odd one, the last to sign up, off the list", async () => {
     const names = ["Ann", "Bob", "Cat", "Dan", "Eve", "Fay", "Gus"];
     const { ctx, e, people } = await competition("WD", names);
-    await admin(ctx, people[0]!);
+    const org = people[0]!;
+    await admin(ctx, org);
+    for (const p of people) await signup(p, e.id);
+    const now = async (p: P) => (await see(p, e.id)).tournament;
+    expect(await now(org)).toMatchObject({ canConfirm: false, confirmed: false, leftOut: "Gus" });
+    await close(e.id);
+    expect(await now(org)).toMatchObject({ canConfirm: true, canDraw: false, count: 3 });
+    expect((await now(people[1]!)).leftOut).toBeNull(); // only for whoever runs it
+    expect((await list(org, e.id)).status).toBe(200);
+    const t = await now(org);
+    expect(t).toMatchObject({
+      canConfirm: false,
+      canDraw: true,
+      confirmed: true,
+      count: 3,
+      waiting: [],
+      leftOut: null,
+    });
+    expect(t.sides.flatMap((s: any) => s.names).sort()).toEqual(names.slice(0, 6));
+    const { results } = await env.DB.prepare("SELECT member_id FROM registrations WHERE event_id = ?").bind(e.id).all();
+    expect(results.map((r) => r.member_id)).not.toContain(people[6]!.id);
+    // The draw keeps the sides as they were confirmed.
+    await anon.call(`${at(org, e.id)}/draw`, {});
+    const pairs = (x: any) => x.sides.map((s: any) => s.names.join()).sort();
+    expect(pairs(await now(org))).toEqual(pairs(t));
+  });
+
+  it("someone coming off the list after it was confirmed asks for it again; the other pairs stay", async () => {
+    const { ctx, e, people } = await competition("WD", ["Ann", "Bob", "Cat", "Dan", "Eve", "Fay", "Gus", "Hal"]);
+    const org = people[0]!;
+    await admin(ctx, org);
     for (const p of people) await signup(p, e.id);
     await close(e.id);
-    const res = await anon.call(`${at(people[0]!, e.id)}/draw`, {});
-    expect(res.data.left).toHaveLength(1);
-    const t = (await see(people[0]!, e.id)).tournament;
-    expect(
-      t.sides
-        .flatMap((s: any) => s.names)
-        .concat(res.data.left)
-        .sort(),
-    ).toEqual(names);
+    await list(org, e.id);
+    const before = (await see(org, e.id)).tournament;
+    await env.DB.prepare("DELETE FROM registrations WHERE event_id = ? AND member_id = ?")
+      .bind(e.id, people[7]!.id)
+      .run();
+    const t = (await see(org, e.id)).tournament;
+    expect(t).toMatchObject({ confirmed: false, canConfirm: true, canDraw: false, count: 3 });
+    expect(t.waiting).toEqual([t.leftOut]);
+    expect((await anon.call(`${at(org, e.id)}/draw`, {})).status).toBe(400);
+    expect((await list(org, e.id)).status).toBe(200);
+    const pairs = (x: any) => x.sides.map((s: any) => [...s.names].sort().join());
+    for (const pair of pairs((await see(org, e.id)).tournament)) expect(pairs(before)).toContain(pair);
+  });
+
+  it("has no court queue, always a deadline, and leaves the venue's usual settings alone", async () => {
+    const ctx = await setUpAdmin();
+    const venue = { location: "Hall X", queueRoundMin: 45 };
+    await createTestEvent(ctx, venue);
+    const e = await createTestEvent(ctx, { ...venue, kind: "MS", noDeadline: true, deadlineDays: 1 });
+    const row = await getEvent(env, e.id);
+    expect(row).toMatchObject({ queue_round_min: null, no_deadline: 0 });
+    expect(await env.DB.prepare("SELECT queue_round_min AS q FROM locations WHERE name = 'Hall X'").first()).toEqual({
+      q: 45,
+    });
   });
 
   async function drawnSingles() {
@@ -113,6 +164,7 @@ describe("比赛: draw and scores", () => {
     await admin(c.ctx, org);
     for (const p of c.people.slice(0, 3)) await signup(p, c.e.id);
     await close(c.e.id);
+    await list(org, c.e.id);
     await anon.call(`${at(org, c.e.id)}/draw`, {});
     const [ann, bob, cat] = c.people as [P, P, P];
     const t = (await see(ann, c.e.id)).tournament;
@@ -135,12 +187,12 @@ describe("比赛: draw and scores", () => {
     expect((await anon.call(url(ann, "score"), { games })).status).toBe(200);
     expect(await now(ann)).toMatchObject({ state: "pending", canConfirm: false, canRecord: true });
     expect(await now(bob)).toMatchObject({ state: "pending", canConfirm: true });
-    expect((await see(ann, e.id)).tournament.table.every((r: any) => r.played === 0)).toBe(true);
+    expect((await see(ann, e.id)).tournament.tables[0].every((r: any) => r.played === 0)).toBe(true);
     expect((await anon.call(url(ann, "confirm"), { games })).status).toBe(400); // their own
     expect((await anon.call(url(cat, "confirm"), { games })).status).toBe(400);
     expect((await anon.call(url(bob, "confirm"), { games })).status).toBe(200);
     expect(await now(bob)).toMatchObject({ state: "done", canRecord: false });
-    expect((await see(ann, e.id)).tournament.table[0]).toMatchObject({ side: side("Ann"), won: 1, net: 6 });
+    expect((await see(ann, e.id)).tournament.tables[0][0]).toMatchObject({ side: side("Ann"), won: 1, net: 6 });
     expect((await anon.call(url(bob, "score"), { games: score(15, 21) })).status).toBe(400); // settled
   });
 
@@ -167,7 +219,13 @@ describe("比赛: draw and scores", () => {
   it("shows no sides or scores to a member who isn't on it", async () => {
     const { ctx, e } = await drawnSingles();
     const zoe = await approveMember(ctx, "Zoe");
-    expect((await see(zoe, e.id)).tournament).toMatchObject({ count: 3, sides: [], rounds: [], table: [] });
+    expect((await see(zoe, e.id)).tournament).toMatchObject({
+      count: 3,
+      sides: [],
+      rounds: [],
+      tables: [],
+      knockout: [],
+    });
   });
 
   it("goes with its event, and with a member erased for good", async () => {
@@ -178,5 +236,100 @@ describe("比赛: draw and scores", () => {
     expect([await count("t_sides"), await count("t_matches")]).toEqual([2, 1]);
     await deleteEvent(env as any, await getEvent(env as any, e.id));
     expect([await count("t_sides"), await count("t_matches")]).toEqual([0, 0]);
+  });
+});
+
+describe("比赛: 小组赛 + 淘汰赛", () => {
+  const names = ["Ann", "Bob", "Cat", "Dan", "Eve", "Fay"];
+  async function groups() {
+    const { ctx, e, people } = await competition("MS", names);
+    const org = people[0]!;
+    await admin(ctx, org);
+    for (const p of people) await signup(p, e.id);
+    await close(e.id);
+    await list(org, e.id);
+    const res = await anon.call(`${at(org, e.id)}/draw`, { format: "groups" });
+    expect(res.status).toBe(200);
+    const see1 = async () => (await see(org, e.id)).tournament;
+    const score = (id: number, a: number, b: number) =>
+      anon.call(`${at(org, e.id)}/matches/${id}/score`, { games: [[a, b]] });
+    return { e, people, org, see1, score };
+  }
+
+  it("draws two groups, fills the semi-finals from them and ends with a champion", async () => {
+    const { see1, score } = await groups();
+    let t = await see1();
+    expect(t).toMatchObject({ format: "groups", podium: null, count: 6 });
+    expect(t.tables.map((x: any) => x.length)).toEqual([3, 3]);
+    expect(t.rounds.flat()).toHaveLength(6);
+    expect(t.knockout.map((r: any) => r.length)).toEqual([2, 1]);
+    expect(t.knockout[0][0]).toMatchObject({ a: null, b: null, canRecord: false });
+    expect((await score(t.knockout[0][0].id, 21, 10)).status).toBe(400); // nobody there yet
+
+    // The side drawn first wins every group match, so each group ends in the order of its ids.
+    for (const m of t.rounds.flat()) await score(m.id, m.a < m.b ? 21 : 10, m.a < m.b ? 10 : 21);
+    t = await see1();
+    const [ga, gb] = t.tables.map((x: any) => x.map((r: any) => r.side));
+    expect(t.knockout[0].map((m: any) => [m.a, m.b])).toEqual([
+      [ga[0], gb[1]],
+      [gb[0], ga[1]],
+    ]);
+    await score(t.knockout[0][0].id, 21, 15);
+    expect((await see1()).knockout[1][0]).toMatchObject({ a: ga[0], b: null });
+    await score(t.knockout[0][1].id, 12, 21);
+    t = await see1();
+    expect(t.knockout[1][0]).toMatchObject({ a: ga[0], b: ga[1], state: "open", canRecord: true });
+    await score(t.knockout[1][0].id, 19, 21);
+    expect((await see1()).podium).toEqual([ga[1], ga[0]]);
+  });
+
+  it("a correction moves who goes on, until the match they go to has a score", async () => {
+    const { see1, score } = await groups();
+    let t = await see1();
+    for (const m of t.rounds.flat()) await score(m.id, m.a < m.b ? 21 : 10, m.a < m.b ? 10 : 21);
+    t = await see1();
+    const [semi, other] = t.knockout[0];
+    await score(semi.id, 21, 15);
+    await score(semi.id, 15, 21);
+    expect((await see1()).knockout[1][0].a).toBe(semi.b);
+    await score(other.id, 21, 15);
+    await score(t.knockout[1][0].id, 21, 15);
+    // The final was played by the one who came out of that semi-final: its winner stands, its points don't.
+    expect((await score(semi.id, 21, 15)).status).toBe(400);
+    expect((await score(semi.id, 18, 21)).status).toBe(200);
+    // And a group result that would send someone else to the semi-finals is refused too.
+    const [first, second] = t.tables[0].map((r: any) => r.side);
+    const m = t.rounds.flat().find((x: any) => [x.a, x.b].includes(first) && [x.a, x.b].includes(second));
+    expect((await score(m.id, m.winner === 0 ? 10 : 21, m.winner === 0 ? 21 : 10)).status).toBe(400);
+  });
+
+  it("plays a knockout match by the same rule: the other side confirms, then the winner moves on", async () => {
+    const { e, people, org, see1, score } = await groups();
+    let t = await see1();
+    for (const m of t.rounds.flat()) await score(m.id, m.a < m.b ? 21 : 10, m.a < m.b ? 10 : 21);
+    t = await see1();
+    const who = (id: number) => people[names.indexOf(t.sides.find((s: any) => s.id === id).names[0])]!;
+    const m = t.knockout[0].find((x: any) => who(x.a) !== org && who(x.b) !== org) ?? null;
+    if (!m) throw new Error("one semi-final is always without the organizer");
+    const post = (p: P, what: string) => anon.call(`${at(p, e.id)}/matches/${m.id}/${what}`, { games: [[21, 9]] });
+    expect((await post(who(m.a), "score")).status).toBe(200);
+    expect((await see1()).knockout[1][0]).toMatchObject({ a: null, b: null });
+    expect((await post(who(m.a), "confirm")).status).toBe(400);
+    expect((await post(who(m.b), "confirm")).status).toBe(200);
+    const final = (await see1()).knockout[1][0];
+    expect([final.a, final.b]).toContain(m.a);
+  });
+
+  it("recommends itself from six sides on, and refuses a format that doesn't fit", async () => {
+    const { ctx, e, people } = await competition("MS", names);
+    await admin(ctx, people[0]!);
+    for (const p of people.slice(0, 5)) await signup(p, e.id);
+    await close(e.id);
+    await list(people[0]!, e.id);
+    const draw = (body: object) => anon.call(`${at(people[0]!, e.id)}/draw`, body);
+    expect((await draw({ format: "groups" })).status).toBe(400);
+    expect((await draw({ format: "nope" })).status).toBe(400);
+    expect((await draw({})).status).toBe(200);
+    expect((await see(people[0]!, e.id)).tournament.format).toBe("rr");
   });
 });

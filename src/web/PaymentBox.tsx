@@ -5,7 +5,8 @@ import { t, tx } from "./i18n";
 
 const inWeChat = () => /MicroMessenger/i.test(navigator.userAgent);
 
-export function PaymentBox(props: { p: MyPayment }) {
+/** `contest`: a 比赛, whose fee is one 报名费 and no court or shuttles. */
+export function PaymentBox(props: { p: MyPayment; contest?: boolean }) {
   const p = props.p;
   const owed = p.amountCents - p.paidCents; // what the Venmo button asks for after a partial payment
   return (
@@ -20,8 +21,12 @@ export function PaymentBox(props: { p: MyPayment }) {
               {!s.attended && <em>{t("未出席")}</em>}
             </span>
             <span class="muted">
-              {t("场地 {amount}", { amount: `$${dollars(s.courtCents)}` })}
-              {s.attended && ` + ${t("球 {amount}", { amount: `$${dollars(s.shuttleCents)}` })}`}
+              {props.contest
+                ? t("报名费 {amount}", { amount: `$${dollars(s.courtCents)}` })
+                : t("场地 {amount}", { amount: `$${dollars(s.courtCents)}` })}
+              {s.attended &&
+                !(props.contest && s.shuttleCents === 0) &&
+                ` + ${t("球 {amount}", { amount: `$${dollars(s.shuttleCents)}` })}`}
             </span>
           </li>
         ))}

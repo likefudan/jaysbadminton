@@ -386,9 +386,9 @@ export interface TSide {
 
 export interface TMatch {
   id: number;
-  /** The two sides' ids. */
-  a: number;
-  b: number;
+  /** The two sides' ids; null in a knockout while who gets there is open. */
+  a: number | null;
+  b: number | null;
   /** Each game, side a's points first; null until someone records it. */
   games: Game[] | null;
   winner: 0 | 1 | null;
@@ -412,9 +412,20 @@ export interface Tournament {
   sides: TSide[];
   /** Before the draw, in doubles: who has no partner yet. */
   waiting: string[];
-  /** Sides by their place, `side` being a side's id. */
-  table: Standing[];
+  /** 确认名单: whoever runs it settled who plays, and nobody came or went since. */
+  confirmed: boolean;
+  /** Whoever runs it can confirm the list now. */
+  canConfirm: boolean;
+  /** An odd one without a partner, who would come off the list then; only for whoever runs it. */
+  leftOut: string | null;
+  /** Each group's sides by their place, `side` being a side's id; the round robin is one group. */
+  tables: Standing[][];
+  /** The groups' (or the round robin's) matches by round. */
   rounds: TMatch[][];
+  /** The knockout by round, the final last; empty when the format has none. */
+  knockout: TMatch[][];
+  /** The champion's and the runner-up's side ids, once decided. */
+  podium: [number, number] | null;
   /** Before the draw: the viewer's partner; id null for a friend by name. */
   myPartner: { id: string | null; name: string } | null;
   canDraw: boolean;

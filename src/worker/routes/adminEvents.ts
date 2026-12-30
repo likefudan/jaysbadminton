@@ -188,13 +188,15 @@ adminEventRoutes.post("/events", async (c) => {
     // A 比赛 without a title is called by its kind, so that every list and notice says what it is.
     title: str(b.title).trim() || (isKind(b.kind) ? `${KIND_ZH[b.kind]}比赛` : ""),
     notes: str(b.notes),
-    queueRoundMin: cleanRoundMin(b.queueRoundMin),
+    // A 比赛 has no court queue, and always closes sign-up before it starts: its list has to be
+    // confirmed and drawn first.
+    queueRoundMin: isKind(b.kind) ? null : cleanRoundMin(b.queueRoundMin),
     noFee: b.noFee === true,
     kind: isKind(b.kind) ? b.kind : null,
     scoring: isScoring(b.scoring) ? b.scoring : DEFAULT_SCORING,
     deadlineDays: num(b.deadlineDays),
     deadlineHours: num(b.deadlineHours),
-    noDeadline: b.noDeadline === true,
+    noDeadline: b.noDeadline === true && !isKind(b.kind),
     pastDays: can(actor.role, "group") ? await pastEventDays(c.env) : undefined,
   });
   await audit(c.env, e.id, actorId(actor), "create", `创建活动（${e.date} ${e.location}）`);
@@ -522,7 +524,7 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
   // closed event opens again if the end is still ahead); switched on or changed, the deadline is
   // that long before the (new) start. Left as it was, it moves with the start as below.
   const live = e.status === "open" || e.status === "closed";
-  const noDeadline = b.noDeadline === undefined || !live ? e.no_deadline === 1 : b.noDeadline === true;
+  const noDeadline = b.noDeadline === undefined || !live ? e.no_deadline === 1 : b.noDeadline === true && !e.kind;
   let offsetMin = e.deadline_offset_min;
   if (live && !noDeadline && b.deadlineDays !== undefined)
     offsetMin = deadlineOffset(num(b.deadlineDays), num(b.deadlineHours));
@@ -546,7 +548,11 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
     if (deadline > endAt) deadline = endAt;
     if (deadline <= now()) status = "closed";
   }
-  const queueRoundMin = b.queueRoundMin === undefined ? e.queue_round_min : cleanRoundMin(b.queueRoundMin);
+  const queueRoundMin = e.kind
+    ? null
+    : b.queueRoundMin === undefined
+      ? e.queue_round_min
+      : cleanRoundMin(b.queueRoundMin);
   // 无需收款 can change only before Finalize: after it there are bills.
   const noFee = b.noFee === undefined ? e.no_fee === 1 : b.noFee === true;
   if (noFee !== (e.no_fee === 1) && e.status !== "open" && e.status !== "closed")
@@ -578,7 +584,7 @@ adminEventRoutes.post("/events/:id/edit", async (c) => {
       e.status,
       e.deadline_at,
     ),
-    saveVenue(c.env, location, address, queueRoundMin, noFee, ts),
+    saveVenue(c.env, location, address, e.kind ? null : { queueRoundMin, noFee }, ts),
   ]);
   if (!res?.meta.changes) throw badRequest("这个活动刚刚有了变化，请刷新后再改");
   const after = await getEvent(c.env, e.id);

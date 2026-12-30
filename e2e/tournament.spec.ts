@@ -20,8 +20,13 @@ const base = {
   count: 4,
   sides: NAMES.map((names, i) => ({ id: i + 1, names, mine: i === 1 })),
   waiting: [] as string[],
-  table: [] as object[],
-  rounds: [] as object[][],
+  tables: [] as object[][],
+  rounds: [] as any[][],
+  knockout: [] as any[][],
+  podium: null as number[] | null,
+  confirmed: false,
+  canConfirm: false,
+  leftOut: null as string | null,
   myPartner: null as object | null,
   canDraw: false,
   canRedraw: false,
@@ -43,11 +48,13 @@ const drawn = (last: object) => ({
   ...base,
   format: "rr",
   drawn: true,
-  table: [
-    { side: 1, played: 2, won: 2, lost: 0, net: 13 },
-    { side: 2, played: 1, won: 1, lost: 0, net: 6 },
-    { side: 4, played: 1, won: 0, lost: 1, net: -5 },
-    { side: 3, played: 2, won: 0, lost: 2, net: -14 },
+  tables: [
+    [
+      { side: 1, played: 2, won: 2, lost: 0, net: 13 },
+      { side: 2, played: 1, won: 1, lost: 0, net: 6 },
+      { side: 4, played: 1, won: 0, lost: 1, net: -5 },
+      { side: 3, played: 2, won: 0, lost: 2, net: -14 },
+    ],
   ],
   rounds: [
     [match(1, 1, 4, [[21, 16]], "done"), match(2, 2, 3, [[21, 15]], "done")],
@@ -116,7 +123,7 @@ async function open(page: Page, e: () => object) {
       json: { members: ["陈晨", "David", "Ken", "Mia"].map((name, i) => ({ id: `M10${i}`, name })) },
     }),
   );
-  await page.route(/\/events\/9\/(signup|draw|matches\/\d+\/\w+)$/, (r) => {
+  await page.route(/\/events\/9\/(signup|list|draw|matches\/\d+\/\w+)$/, (r) => {
     posts.push([new URL(r.request().url()).pathname.split("/events/9/")[1]!, r.request().postDataJSON()]);
     return r.fulfill({ json: { ok: true, left: [] } });
   });
@@ -150,14 +157,46 @@ test("signing up for doubles: a member, a friend by name, or nobody yet", async 
   await expect.poll(() => posts[1]).toEqual(["signup", { friends: ["Lin"], partner: null }]);
 });
 
-test("whoever runs it draws once sign-up has closed", async ({ page }) => {
-  const posts = await open(page, () => event({ ...base, waiting: ["Lin", "Leo"], canDraw: true, manages: true }));
-  await expect(page.locator(".tn-entry")).toHaveCount(6);
+test("the timeline says when sign-up closes, when the list is final, and when and where it is", async ({ page }) => {
+  await open(page, () => event({ ...base, waiting: ["Lin"] }, { status: "open", canEdit: true }));
+  const steps = page.getByRole("list", { name: "时间安排" }).getByRole("listitem");
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0)).toContainText("报名截止11月17日 周日 17:00");
+  await expect(steps.nth(1)).toContainText("报名截止后由 Jay 确认");
+  await expect(steps.nth(2)).toContainText("11月18日 周一13:00–17:00 · Synergy");
+  await expect(steps.nth(0)).toHaveClass("now");
+  await expect(page.getByText("比赛报名费：赛后由 Jay 结算")).toBeVisible();
+  await shot(page, "11-timeline");
+});
+
+test("once sign-up has closed: the list is confirmed first, then drawn", async ({ page }) => {
+  let confirmed = false;
+  const posts = await open(page, () =>
+    event(
+      confirmed
+        ? { ...base, confirmed, canDraw: true, manages: true }
+        : { ...base, waiting: ["Lin"], leftOut: "Lin", canConfirm: true, manages: true },
+    ),
+  );
+  await expect(page.getByRole("button", { name: "随机抽签" })).toHaveCount(0);
   await shot(page, "3-before-draw");
+  await page.getByRole("button", { name: "确认名单" }).click();
+  await expect(page.locator(".sp-ask")).toContainText("Lin 落单，会从名单上拿掉，不收费。");
+  await page.waitForTimeout(300);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/12-ask.png` });
+  confirmed = true;
+  await page.locator(".sp-ask").getByRole("button", { name: "确定" }).click();
+  await expect(page.getByText("名单已确认，共 4 队")).toBeVisible();
+  await shot(page, "13-confirmed");
   await page.getByRole("button", { name: "随机抽签" }).click();
   await expect(page.locator(".sp-ask")).toContainText("4 队打循环赛，一共 6 场");
   await page.locator(".sp-ask").getByRole("button", { name: "确定" }).click();
-  await expect.poll(() => posts).toEqual([["draw", {}]]);
+  await expect
+    .poll(() => posts)
+    .toEqual([
+      ["list", {}],
+      ["draw", {}],
+    ]);
 });
 
 test("a recorded score is confirmed, or changed; an impossible one is not sent", async ({ page }) => {
@@ -186,7 +225,8 @@ test("the champion shows once every match counts", async ({ page }) => {
   await open(page, () => {
     const t = drawn(match(4, 2, 4, [[21, 18]], "done"));
     t.rounds[2] = [match(5, 1, 2, [[21, 19]], "done"), match(6, 3, 4, [[21, 10]], "done")];
-    t.table = [
+    t.podium = [1, 2];
+    t.tables[0] = [
       { side: 1, played: 3, won: 3, lost: 0, net: 15 },
       { side: 2, played: 3, won: 2, lost: 1, net: 7 },
       { side: 3, played: 3, won: 1, lost: 2, net: -3 },
@@ -197,6 +237,82 @@ test("the champion shows once every match counts", async ({ page }) => {
   await expect(page.locator(".tn-champ")).toContainText("Jay / Amy");
   await expect(page.locator(".tn-head > b")).toHaveText("比赛结束");
   await shot(page, "6-champion");
+});
+
+const SIX = [...NAMES, ["Leo", "Mia"], ["高高", "Fay"]];
+const six = { ...base, count: 6, sides: SIX.map((names, i) => ({ id: i + 1, names, mine: i === 1 })) };
+const row = (side: number, won: number, lost: number, net: number) => ({ side, played: won + lost, won, lost, net });
+/** 小组赛 + 淘汰赛 after the groups: one semi-final played, the viewer's own to come. */
+const groups = () => ({
+  ...six,
+  format: "groups",
+  drawn: true,
+  tables: [
+    [row(1, 2, 0, 13), row(4, 1, 1, 2), row(5, 0, 2, -15)],
+    [row(2, 2, 0, 9), row(6, 1, 1, -1), row(3, 0, 2, -8)],
+  ],
+  rounds: [
+    [match(1, 1, 4, [[21, 16]], "done"), match(2, 2, 6, [[21, 17]], "done")],
+    [match(3, 1, 5, [[21, 13]], "done"), match(4, 2, 3, [[21, 16]], "done")],
+    [match(5, 4, 5, [[21, 14]], "done"), match(6, 6, 3, [[21, 18]], "done")],
+  ],
+  knockout: [
+    [match(7, 1, 6, [[21, 15]], "done"), match(8, 2, 4, null, "open", { canRecord: true }) as any],
+    [{ ...match(9, 1, 0, null, "open"), b: null } as any],
+  ],
+});
+
+test("six sides: the draw offers the formats that fit, the recommended one picked", async ({ page }) => {
+  const posts = await open(page, () => event({ ...six, confirmed: true, canDraw: true, manages: true }));
+  await page.getByRole("button", { name: "随机抽签" }).click();
+  const pick = page.getByRole("group", { name: "赛制" }).getByRole("button");
+  await expect(pick).toHaveCount(2);
+  await expect(pick.first()).toContainText("小组赛 + 淘汰赛");
+  await expect(pick.first()).toContainText("一共 9 场");
+  await expect(pick.first()).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(400);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/7-format.png` });
+  await pick.nth(1).click();
+  await page.getByRole("button", { name: "开始抽签" }).click();
+  await expect.poll(() => posts).toEqual([["draw", { format: "rr" }]]);
+});
+
+test("groups, then the bracket: who meets, and a match's score from its box", async ({ page }) => {
+  await open(page, () => event(groups()));
+  await expect(page.locator(".tn-head > b")).toHaveText("半决赛");
+  await expect(page.locator(".tn-table")).toHaveCount(2);
+  await expect(page.locator(".bk-col h5")).toHaveText(["半决赛", "决赛"]);
+  const boxes = page.locator(".bk-box");
+  await expect(boxes.nth(0).locator(".won")).toContainText("Jay / Amy");
+  await expect(boxes.nth(1)).toHaveClass(/act/);
+  await expect(boxes.nth(2)).toContainText("待定");
+  // The final sits level with the middle between the two semi-finals.
+  const mid = async (i: number) => {
+    const b = (await boxes.nth(i).boundingBox())!;
+    return b.y + b.height / 2;
+  };
+  expect(Math.abs((await mid(2)) - ((await mid(0)) + (await mid(1))) / 2)).toBeLessThan(1);
+  await shot(page, "8-bracket");
+  await boxes.nth(0).click();
+  await expect(page.locator(".tn-score b.won")).toHaveText("21");
+  await expect(page.getByRole("button", { name: "保存" })).toHaveCount(0); // not theirs to change
+});
+
+test("a long bracket scrolls by itself, not the page", async ({ page }) => {
+  await open(page, () => {
+    const g = groups();
+    const tbd = (id: number) => ({ ...match(id, 0, 0, null, "open"), a: null, b: null });
+    g.knockout = [[g.knockout[0]![0], g.knockout[0]![1], tbd(10), tbd(11)], [tbd(12), tbd(13)], [tbd(14)]];
+    return event(g);
+  });
+  await expect(page.locator(".bk-col h5")).toHaveText(["1/4 决赛", "半决赛", "决赛"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await page.locator(".bk-scroll").evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await shot(page, "9-long");
+  await page.evaluate(() => {
+    document.documentElement.dataset.mode = "dark";
+  });
+  await shot(page, "10-dark");
 });
 
 test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) => {
@@ -237,7 +353,11 @@ test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) =>
   await expect(page.getByRole("button", { name: "创建比赛" })).toBeDisabled();
   await page.getByRole("button", { name: "混双" }).click();
   await expect(page.locator(".opt-note")).toHaveText("一男一女，或两位女生");
+  await expect(page.getByText("排队系统")).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "报名截止时间" })).toHaveCount(0);
   await shot(page, "1-new");
   await page.getByRole("button", { name: "创建比赛" }).click();
-  await expect.poll(() => body).toMatchObject({ kind: "XD", scoring: "1x21", date: "2030-01-05" });
+  await expect
+    .poll(() => body)
+    .toMatchObject({ kind: "XD", scoring: "1x21", noFee: false, queueRoundMin: null, noDeadline: false });
 });
