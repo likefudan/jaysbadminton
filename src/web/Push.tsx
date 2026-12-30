@@ -4,7 +4,7 @@ import { BASE, ownKey, SITE_SW_SCOPE, SW_SCOPE } from "./base";
 import { Card, SettingRow, useAction } from "./components";
 import { isIos, standalone } from "./Install";
 import { t } from "./i18n";
-import { appPush, appPushPermission, appPushToken } from "./native";
+import { appPush, appPushPermission, appPushToken, capApp } from "./native";
 import { PUSH_KINDS, type PushKind } from "../shared/pushKinds";
 
 /**
@@ -201,10 +201,48 @@ const noteOf = (told: Tested): TestNote =>
           }),
         };
 
+/**
+ * While notifications are refused: asks the phone again every other second on screen, and counts up
+ * once they no longer are, so the page looks again by itself. Android's Chrome copies an installed
+ * app's setting over only when the app starts, some seconds after the page: a single look on
+ * opening or coming back would still find the old answer.
+ */
+function useAllowedAgain(denied: boolean): number {
+  const [times, setTimes] = useState(0);
+  useEffect(() => {
+    if (!denied) return;
+    const timer = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const now = appPush() ? await appPushPermission(false).catch(() => "denied") : Notification.permission;
+      if (now !== "denied") setTimes((n) => n + 1);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [denied]);
+  return times;
+}
+
+/** Notifications are refused on this device: where to allow them, for how this page is opened. */
+export function PushDenied() {
+  const ua = navigator.userAgent;
+  const text = isIos()
+    ? capApp()
+      ? t("你之前关掉了 App 的通知。请在 iPhone 设置 › 通知 › Badminton Rally 里允许通知。")
+      : t("通知被关掉了。请在 iPhone 设置 › 通知里找到这个 App，允许通知。")
+    : /Android/.test(ua)
+      ? standalone()
+        ? t("通知被关掉了。长按桌面上的图标 › 应用信息 › 通知，打开后，把这个 App 完全关掉再重新打开。")
+        : /SamsungBrowser/.test(ua)
+          ? t("通知被关掉了。请在浏览器的菜单 › 设置 › 网站和下载 › 通知里，允许 {site}。", { site: location.host })
+          : t("通知被关掉了。点网址左边的图标 › 权限 › 通知，选「允许」。")
+      : t("通知被关掉了。请在浏览器的网站设置里允许通知。");
+  return <p class="hint">{text}</p>;
+}
+
 /** This browser's state, and turning it on or off for the member whose page this is. */
 export function usePush(base: string, home: string, memberId: string) {
   const [state, setState] = useState<PushState>("loading");
   const action = useAction();
+  const again = useAllowedAgain(state === "denied");
   useEffect(() => {
     let alive = true;
     (async (): Promise<PushState> => {
@@ -286,7 +324,7 @@ export function usePush(base: string, home: string, memberId: string) {
     return () => {
       alive = false;
     };
-  }, [base, home, memberId]);
+  }, [base, home, memberId, again]);
 
   const enable = () =>
     action.run(async () => {
@@ -416,13 +454,7 @@ export function PushRow(props: { base: string; home: string; memberId: string; l
               {t("这个浏览器不支持推送通知（比如微信里打开的网页）。请用 Chrome、Safari 或 Edge 打开。")}
             </p>
           )}
-          {push.state === "denied" && (
-            <p class="hint">
-              {appPush()
-                ? t("你之前关掉了 App 的通知。请在 iPhone 设置 › 通知 › Badminton Rally 里允许通知。")
-                : t("请在浏览器设置里允许通知，然后刷新页面。")}
-            </p>
-          )}
+          {push.state === "denied" && <PushDenied />}
           {push.state === "other" && (
             <p class="hint">
               {t("这台设备的推送可能是别的成员开启的。改成推送给你以后，对方在这台设备上就收不到了。")}
@@ -620,8 +652,10 @@ async function remember(groups: PushGroup[], fcmToken: string | null) {
  */
 export function useSitePush() {
   const [state, setState] = useState<Exclude<PushState, "other">>("loading");
-  const [groups, setGroups] = useState<PushGroup[]>([]);
+  /** Null until the server has told: not the same as being in no group. */
+  const [groups, setGroups] = useState<PushGroup[] | null>(null);
   const action = useAction();
+  const again = useAllowedAgain(state === "denied");
   const subscription = async () =>
     (await (await navigator.serviceWorker.getRegistration(SITE_SCOPE))?.pushManager.getSubscription()) ?? null;
   /** What the server is told of this browser or app: its subscription, or the app's token. */
@@ -638,13 +672,20 @@ export function useSitePush() {
 
   useEffect(() => {
     let alive = true;
+    /** Refused on this phone; whether they are in a group at all is still worth telling. */
+    const refused = () => {
+      api<SiteAnswer>("/api/groups/push", {})
+        .then((answer) => alive && setGroups(answer.groups))
+        .catch(() => {});
+      return "denied" as const;
+    };
     (async (): Promise<Exclude<PushState, "other">> => {
       if (appPush()) {
-        if ((await appPushPermission(false)) === "denied") return "denied";
+        if ((await appPushPermission(false)) === "denied") return refused();
       } else {
         if (isIos() && !standalone()) return "ios-install";
         if (!supported()) return "unsupported";
-        if (Notification.permission === "denied") return "denied";
+        if (Notification.permission === "denied") return refused();
       }
       const body = await mine();
       const answer = await api<SiteAnswer>("/api/groups/push", body ?? {});
@@ -662,7 +703,7 @@ export function useSitePush() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [again]);
 
   /** Asks for permission and the subscription if there is none yet. Null when the person said no. */
   const obtain = async (): Promise<Record<string, unknown> | null> => {
@@ -741,7 +782,7 @@ export function useSitePush() {
       let told: Tested = body ? await api<Tested>("/api/groups/push/test", body) : { result: "none" };
       // It looked on here and the server has lost it: handed over again to the groups that had it.
       if (body && told.result === "none") {
-        for (const g of groups.filter((x) => x.on)) await ask({ ...body, set: { slug: g.slug, on: true } });
+        for (const g of (groups ?? []).filter((x) => x.on)) await ask({ ...body, set: { slug: g.slug, on: true } });
         told = await api<Tested>("/api/groups/push/test", body);
       }
       if (told.result === "gone" || told.result === "none") {
@@ -769,7 +810,7 @@ export function SitePushPrompt() {
     }
   });
   const decided = typeof Notification !== "undefined" && Notification.permission !== "default";
-  if (dismissed || push.state !== "off" || decided || push.groups.length === 0) return null;
+  if (dismissed || push.state !== "off" || decided || !push.groups?.length) return null;
   function dismiss() {
     try {
       localStorage.setItem(DISMISSED, "1");

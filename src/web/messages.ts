@@ -498,9 +498,25 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "We only use your Google identity, email and photo. We never read your Gmail.",
   },
   今年: { tw: "今年", en: "this year" },
-  "请在浏览器设置里允许通知，然后刷新页面。": {
-    tw: "請在瀏覽器設定裡允許通知，然後重新整理頁面。",
-    en: "Allow notifications in your browser settings, then reload the page.",
+  "通知被关掉了。请在 iPhone 设置 › 通知里找到这个 App，允许通知。": {
+    tw: "通知被關掉了。請在 iPhone 設定 › 通知裡找到這個 App，允許通知。",
+    en: "Notifications are off. In iPhone Settings › Notifications, find this app and allow them.",
+  },
+  "通知被关掉了。长按桌面上的图标 › 应用信息 › 通知，打开后，把这个 App 完全关掉再重新打开。": {
+    tw: "通知被關掉了。長按主畫面上的圖示 › 應用程式資訊 › 通知，開啟後，把這個 App 完全關掉再重新開啟。",
+    en: "Notifications are off. Hold the app's icon › App info › Notifications and turn them on, then close the app fully and open it again.",
+  },
+  "通知被关掉了。请在浏览器的菜单 › 设置 › 网站和下载 › 通知里，允许 {site}。": {
+    tw: "通知被關掉了。請在瀏覽器的選單 › 設定 › 網站和下載 › 通知裡，允許 {site}。",
+    en: "Notifications are off. In the browser's menu › Settings › Sites and downloads › Notifications, allow {site}.",
+  },
+  "通知被关掉了。点网址左边的图标 › 权限 › 通知，选「允许」。": {
+    tw: "通知被關掉了。點網址左邊的圖示 › 權限 › 通知，選「允許」。",
+    en: "Notifications are off. Tap the icon left of the address › Permissions › Notifications, then Allow.",
+  },
+  "通知被关掉了。请在浏览器的网站设置里允许通知。": {
+    tw: "通知被關掉了。請在瀏覽器的網站設定裡允許通知。",
+    en: "Notifications are off. Allow them in your browser's settings for this site.",
   },
   "你取消了 Google 登录，可以再试一次。": {
     tw: "你取消了 Google 登入，可以再試一次。",

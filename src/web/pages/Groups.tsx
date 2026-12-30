@@ -31,7 +31,7 @@ import { RallyHome } from "./RallyHome";
 import { AllSpend, PastEvents } from "./rally/past";
 import { ScanGroup } from "./ScanGroup";
 import { Panel } from "../Panel";
-import { type PushGroup, PushKindList, useSitePush } from "../Push";
+import { PushDenied, type PushGroup, PushKindList, useSitePush } from "../Push";
 import type { PushKind } from "../../shared/pushKinds";
 import { deviceZone } from "../zones";
 import { ZoneSelect } from "../ZoneSelect";
@@ -864,6 +864,8 @@ const Chevron = (props: { open: boolean }) => (
 function PushPage(props: { me: Home }) {
   const push = useSitePush();
   const on = push.state === "on";
+  // Nobody to hear from yet: turning it on would only ask the phone, and be off again next time.
+  const none = push.groups?.length === 0;
   return (
     <Screen title={t("推送通知")} back={["/groups/me", t("我的")]} tabs={tabsOf(props.me, "me")}>
       {push.state === "loading" ? (
@@ -880,7 +882,7 @@ function PushPage(props: { me: Home }) {
                 role="switch"
                 aria-checked={on}
                 checked={on}
-                disabled={push.busy || (push.state !== "on" && push.state !== "off")}
+                disabled={push.busy || (push.state !== "on" && (push.state !== "off" || none))}
                 onChange={() => push.setAll(!on)}
               />
             </label>
@@ -894,13 +896,7 @@ function PushPage(props: { me: Home }) {
                 {t("这个浏览器不支持推送通知（比如微信里打开的网页）。请用 Chrome、Safari 或 Edge 打开。")}
               </p>
             )}
-            {push.state === "denied" && (
-              <p class="hint">
-                {capApp()
-                  ? t("你之前关掉了 App 的通知。请在 iPhone 设置 › 通知 › Badminton Rally 里允许通知。")
-                  : t("请在浏览器设置里允许通知，然后刷新页面。")}
-              </p>
-            )}
+            {push.state === "denied" && <PushDenied />}
             <p class="muted small">{t("每台手机或电脑要各自打开一次。")}</p>
             {on && (
               <button type="button" class="button secondary block" disabled={push.busy} onClick={push.test}>
@@ -914,7 +910,7 @@ function PushPage(props: { me: Home }) {
             )}
             <Oops error={push.error ?? undefined} />
           </div>
-          {on && push.groups.length > 0 && (
+          {on && !!push.groups?.length && (
             <>
               <Head title={t("接收哪些群的")} />
               <div class="rl-switches">
@@ -930,9 +926,7 @@ function PushPage(props: { me: Home }) {
               </div>
             </>
           )}
-          {push.groups.length === 0 && (
-            <p class="muted small rl-note">{t("加入一个群以后，就可以在这里打开它的推送。")}</p>
-          )}
+          {none && <p class="muted small rl-note">{t("加入一个群以后，就可以在这里打开它的推送。")}</p>}
         </>
       )}
     </Screen>

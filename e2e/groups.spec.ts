@@ -1040,6 +1040,68 @@ test("推送通知 under Rally's 我的: on for every group at once, then off fo
   expect(asked.at(-1)).toMatchObject({ set: { on: false } });
 });
 
+test("推送通知 refused on an Android phone: says where to allow it, and looks again by itself", async ({ page }) => {
+  await serve(page, null, true);
+  await page.addInitScript(() => {
+    const w = window as unknown as { allowed: string };
+    w.allowed = "denied";
+    Object.defineProperty(window, "Notification", {
+      value: {
+        get permission() {
+          return w.allowed;
+        },
+      },
+    });
+    Object.defineProperty(navigator, "serviceWorker", { value: { getRegistration: async () => undefined } });
+    if (!("PushManager" in window)) Object.defineProperty(window, "PushManager", { value: {} });
+    const ua = sessionStorage.getItem("ua") ?? "Chrome/143.0.0.0 Mobile";
+    Object.defineProperty(navigator, "userAgent", { get: () => `Mozilla/5.0 (Linux; Android 10; K) ${ua}` });
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q: string) =>
+      q.includes("display-mode: standalone") && sessionStorage.getItem("installed")
+        ? ({ ...real(q), matches: true, addEventListener() {}, removeEventListener() {} } as MediaQueryList)
+        : real(q);
+  });
+  let groups: object[] = [{ slug: "bay-smash", name: "湾区扣杀", memberId: "m1", on: false }];
+  await page.route("**/api/groups/push", (r) => r.fulfill({ json: { publicKey: "BK", groups } }));
+  const all = page.getByRole("switch", { name: /打开推送通知/ });
+  const join = page.getByText("加入一个群以后，就可以在这里打开它的推送。");
+
+  // In Chrome, already in a group: not told to join one.
+  const told = page.waitForResponse("**/api/groups/push");
+  await page.goto("/groups/push");
+  await expect(page.getByText("点网址左边的图标 › 权限 › 通知")).toBeVisible();
+  await expect(all).toBeDisabled();
+  await told;
+  await expect(join).toHaveCount(0);
+  // Samsung's own browser keeps it elsewhere.
+  await page.evaluate(() => sessionStorage.setItem("ua", "SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile"));
+  await page.reload();
+  await expect(page.getByText("网站和下载 › 通知里，允许 localhost:8788")).toBeVisible();
+  // Added to the home screen: the phone's own settings.
+  await page.evaluate(() => sessionStorage.setItem("installed", "1"));
+  await page.reload();
+  const app = page.getByText("长按桌面上的图标 › 应用信息 › 通知");
+  await expect(app).toBeVisible();
+  if (process.env.PUSH_SHOTS) await page.screenshot({ path: `${process.env.PUSH_SHOTS}/denied-app.png` });
+  // Allowed since: no reload needed.
+  await page.evaluate(() => {
+    (window as unknown as { allowed: string }).allowed = "default";
+  });
+  await expect(app).toHaveCount(0);
+  await expect(all).toBeEnabled();
+  // In no group: told so, and nothing to turn on yet.
+  groups = [];
+  await page.reload();
+  await expect(join).toBeVisible();
+  await page.evaluate(() => {
+    (window as unknown as { allowed: string }).allowed = "default";
+  });
+  await expect(app).toHaveCount(0);
+  await expect(all).toBeDisabled();
+  await expect(join).toBeVisible();
+});
+
 test("外观 goes with the account: the newer pick holds, here or on another phone", async ({ page }) => {
   await serve(page, null, true);
   let kept: { theme: string | null; mode: string; at: number } | null = { theme: "aurora-mint", mode: "dark", at: 5 };
