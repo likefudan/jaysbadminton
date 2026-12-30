@@ -682,9 +682,9 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "這張圖片讀不出來，請換一張。",
     en: "This picture could not be read. Please pick another.",
   },
-  "发给网站维护者，带上你的名字和邮箱 {email}，方便回复。": {
-    tw: "傳給網站維護者，帶上你的名字和電子郵件 {email}，方便回覆。",
-    en: "Goes to the site maintainer with your name and email {email}, so they can reply.",
+  "发给网站维护者，会附上你的名字。回复会寄到你登录的邮箱 {email}。": {
+    tw: "傳給網站維護者，會附上你的名字。回覆會寄到你登入的電子郵件 {email}。",
+    en: "Goes to the site maintainer with your name. The reply comes to the email you signed in with, {email}.",
   },
   "发出去的就是上面这些。": { tw: "傳出去的就是上面這些。", en: "The text above is all that is sent." },
   "最多 {n} 张，作为邮件附件发给网站维护者，网站不保存。": {
