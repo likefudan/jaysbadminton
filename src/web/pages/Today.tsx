@@ -9,7 +9,7 @@ import { CourtLines } from "../CourtLines";
 import { mineStatus, monthDay } from "../events";
 import { LeftNotice } from "../Leave";
 import { useApi } from "../hooks";
-import { currentLang, t, weekdayOf } from "../i18n";
+import { currentLang, dayAhead, t, weekdayOf } from "../i18n";
 import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { LotteryCard } from "../heavy";
 import { PushPrompt } from "../Push";
@@ -132,14 +132,13 @@ function Body(props: {
   );
 }
 
-/** 今天 / 明天 / 后天, the weekday within a week, else the date. English has no word for 后天. */
+/** 今天 / 明天 / 后天, else the date. English has no word for 后天. */
 function dayWord(date: string, today: string): { big: string; small: string } {
   const diff = Math.round(dayNumber(date) - dayNumber(today));
   if (diff === 0) return { big: t("今天"), small: "" };
   if (diff === 1) return { big: t("明天"), small: "" };
   if (diff === 2 && currentLang() !== "en") return { big: t("后天"), small: "" };
-  if (diff > 0 && diff < 7) return { big: weekdayOf(date), small: monthDay(date) };
-  return { big: monthDay(date), small: weekdayOf(date) };
+  return { big: dayAhead(date, today), small: weekdayOf(date) };
 }
 
 /** The next event as one big block of the group's colour: when, what, where, how many, and the way in. */

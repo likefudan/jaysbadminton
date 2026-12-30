@@ -2,12 +2,11 @@ import type { VNode } from "preact";
 import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
 import type { MyEventResponse, PublicEvent } from "../../../shared/types";
-import { toLocal } from "../../../shared/time";
 import { tm } from "../../i18n";
 import { FeeLine, mapLink } from "../../events";
 import { GroupTag } from "../../groupMark";
 import { refreshAll, useApi } from "../../hooks";
-import { t } from "../../lang";
+import { fmtDeadline, t } from "../../lang";
 import { SheetClose, SignupForm } from "../../Signup";
 import { Chevron, type HomeEvent, type HomeGroup, at, colourOf, md, weekday } from "./common";
 
@@ -64,7 +63,6 @@ function SignupSheet({ g, e, onClose }: Coming & { onClose: () => void }) {
   const mine = res.state === "ok" ? res.data.event : null;
   const changing = !!mine && (mine.selfSignedUp || !!mine.broughtBy || (mine.myFriends?.length ?? 0) > 0);
   const title = changing ? t("修改") : t("报名");
-  const closes = mine && !mine.noDeadline ? toLocal(mine.deadlineAt, e.timeZone ?? "UTC") : null;
   // Within the page, where the new look's styles reach it; over the page and its tabs.
   return createPortal(
     <>
@@ -87,10 +85,8 @@ function SignupSheet({ g, e, onClose }: Coming & { onClose: () => void }) {
             </a>
           )}
           {mine && <FeeLine e={mine} />}
-          {closes && e.timeZone && (
-            <div class="ev-meta">
-              {t("报名截止 {time}", { time: `${weekday(closes.date)} ${md(closes.date)} ${closes.time}` })}
-            </div>
+          {mine && !mine.noDeadline && e.timeZone && (
+            <div class="ev-meta">{t("报名截止 {time}", { time: fmtDeadline(mine.deadlineAt, e.timeZone) })}</div>
           )}
           {mine?.notes?.trim() && <div class="ev-meta event-notes">{mine.notes}</div>}
         </div>

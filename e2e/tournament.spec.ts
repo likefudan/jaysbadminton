@@ -163,9 +163,9 @@ test("the timeline says when sign-up closes, when the list is final, and when an
   await open(page, () => event({ ...base, waiting: ["Lin"] }, { status: "open", canEdit: true }));
   const steps = page.getByRole("list", { name: "时间安排" }).getByRole("listitem");
   await expect(steps).toHaveCount(3);
-  await expect(steps.nth(0)).toContainText("报名截止11月17日 周日 17:00");
+  await expect(steps.nth(0)).toContainText("报名截止2030年11月17日 周日 17:00");
   await expect(steps.nth(1)).toContainText("报名截止后由 Jay 确认");
-  await expect(steps.nth(2)).toContainText("11月18日 周一13:00–17:00 · Synergy");
+  await expect(steps.nth(2)).toContainText("2030年11月18日 周一13:00–17:00 · Synergy");
   await expect(steps.nth(0)).toHaveClass("now");
   await expect(page.getByText("每人 $20")).toBeVisible();
   await shot(page, "11-timeline");

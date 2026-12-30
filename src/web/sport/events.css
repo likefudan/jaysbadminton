@@ -223,6 +223,7 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
   flex-shrink: 1000;
   min-width: 0;
   line-height: 1.2;
+  word-break: keep-all; /* 截止 stays whole */
 }
 .rs-hero .sp-chip > span {
   overflow: hidden;
