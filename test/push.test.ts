@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventRow } from "../src/worker/events";
 import { pushBills, drainPushes } from "../src/worker/push";
 import worker from "../src/worker/index";
-import { ORIGIN, approveMember, billingScenario, futureDate, setUpAdmin } from "./helpers";
+import { ORIGIN, appoint, approveMember, billingScenario, futureDate, googleJoin, setUpAdmin } from "./helpers";
 
 // ---- A browser on the other end: its keys, and RFC 8291 decryption of what it is sent ----
 
@@ -543,5 +543,74 @@ describe("what gets pushed", () => {
       throw new Error("network down");
     });
     await createEvent(ctx);
+  });
+});
+
+describe("新成员申请", () => {
+  /** Push on for this member in a browser of their own. */
+  async function on(memberId: string, name: string) {
+    const b = await browser(name);
+    await env.DB.prepare(
+      "INSERT INTO push_subscriptions (endpoint, member_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)",
+    )
+      .bind(b.endpoint, memberId, b.keys.p256dh, b.keys.auth, new Date().toISOString())
+      .run();
+    return b;
+  }
+
+  it("reaches the Owner and admins, not organizers or members, and says nothing but the two names", async () => {
+    const ctx = await setUpAdmin();
+    const [ann, olga, mia] = [
+      await approveMember(ctx, "Ann"),
+      await approveMember(ctx, "Olga"),
+      await approveMember(ctx, "Mia"),
+    ];
+    await appoint(ann.id, "Ann", "admin");
+    await appoint(olga.id, "Olga", "organizer");
+    const ownerId = (await env.DB.prepare("SELECT id FROM members WHERE is_owner = 1").first<{ id: string }>())!.id;
+    const [owner, admin, organizer, member] = [
+      await on(ownerId, "owner"),
+      await on(ann.id, "ann"),
+      await on(olga.id, "olga"),
+      await on(mia.id, "mia"),
+    ];
+
+    const { data } = await googleJoin("Dan", "dan_wx", { email: "dan@gmail.com", message: "朋友介绍的" });
+    expect(data.pending).toBe(true);
+    const want = {
+      title: "新的入群申请",
+      body: "Dan（dan_wx） 申请入群，请在「成员」里审核。",
+      url: "/admin/google?tab=members",
+      tag: `join-${data.id}`,
+    };
+    expect(await received(owner)).toEqual([want]);
+    expect(await received(admin)).toEqual([want]);
+    expect(await received(organizer)).toEqual([]);
+    expect(await received(member)).toEqual([]);
+  });
+
+  it("tells them of someone 入群不需要审核 let straight in", async () => {
+    const ctx = await setUpAdmin();
+    await call(`${ctx.base}/settings`, { autoJoin: true }, ctx.admin.cookie);
+    const ownerId = (await env.DB.prepare("SELECT id FROM members WHERE is_owner = 1").first<{ id: string }>())!.id;
+    const owner = await on(ownerId, "owner");
+    const { data } = await googleJoin("Dan", "Dan");
+    expect(data.pending).toBe(false);
+    expect(await received(owner)).toEqual([
+      expect.objectContaining({
+        title: "新成员已入群",
+        body: "Dan 已加入（入群不需要审核）。不认识的话，可以在「成员」里停用。",
+      }),
+    ]);
+    // The newcomer's own phone, had it push on already, hears nothing of themselves.
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM push_outbox").first()).toEqual({ n: 0 });
+  });
+
+  it("lets the application through when the push service is down", async () => {
+    await setUpAdmin();
+    const ownerId = (await env.DB.prepare("SELECT id FROM members WHERE is_owner = 1").first<{ id: string }>())!.id;
+    await on(ownerId, "owner");
+    status = 500;
+    expect((await googleJoin("Dan", "dan_wx")).status).toBe(200);
   });
 });

@@ -20,8 +20,9 @@ import { zoneOf } from "./zone";
 /**
  * 推送通知 to members' browsers (Web Push, RFC 8030/8291/8292). Members turn it on from their own
  * page; what is pushed: a new event open for sign-up, a reminder 10 minutes before an event
- * they're on starts (with its 预定场地), their bill once an event is finalized, and changes someone
- * else made to their sign-up (added or taken off the list, the event cancelled). The request queues them in push_outbox and sends them after its response
+ * they're on starts (with its 预定场地), their bill once an event is finalized, changes someone
+ * else made to their sign-up (added or taken off the list, the event cancelled), and, to the Owner
+ * and admins, a newcomer's application. The request queues them in push_outbox and sends them after its response
  * (sendSoon), so they never slow it down, fail it or use up what it needs for its own notices; the
  * cron sends anything left over and retries what failed.
  */
@@ -649,6 +650,36 @@ async function pushTo(env: Env, memberId: string, kind: string, e: EventRow, msg
      WHERE s.member_id = ? AND m.deleted_at IS NULL`,
   )
     .bind(kind, e.id, JSON.stringify(msg), now(), memberId)
+    .run();
+  return res.meta.changes > 0;
+}
+
+/**
+ * 新成员申请 on the phones of the Owner and every admin (Ke Li 2026-12-30), beside the Telegram notice
+ * (approvalEmail.ts); organizers can't approve and get none. `joined`: 入群不需要审核 already let them
+ * in. Only the two names they gave, as it shows on a locked screen: no email, no 留言.
+ */
+export async function pushApplication(
+  env: Env,
+  m: { id: string; username: string; wechat_nickname: string },
+  joined: boolean,
+): Promise<boolean> {
+  const name =
+    m.wechat_nickname && m.wechat_nickname !== m.username ? `${m.username}（${m.wechat_nickname}）` : m.username;
+  const msg: PushMessage = {
+    title: joined ? "新成员已入群" : "新的入群申请",
+    body: joined
+      ? `${name} 已加入（入群不需要审核）。不认识的话，可以在「成员」里停用。`
+      : `${name} 申请入群，请在「成员」里审核。`,
+    url: "/admin/google?tab=members",
+    tag: `join-${m.id}`,
+  };
+  const res = await env.DB.prepare(
+    `INSERT INTO push_outbox (endpoint, member_id, kind, payload, created_at)
+     SELECT s.endpoint, s.member_id, 'join', ?1, ?2 FROM push_subscriptions s JOIN members m ON m.id = s.member_id
+     WHERE m.status = 'active' AND m.deleted_at IS NULL AND m.id IS NOT ?3 AND (m.is_owner = 1 OR m.role = 'admin')`,
+  )
+    .bind(JSON.stringify(msg), now(), m.id)
     .run();
   return res.meta.changes > 0;
 }
