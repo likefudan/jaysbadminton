@@ -22,7 +22,6 @@ import { useState } from "preact/hooks";
 import type { MyEventResponse } from "../../../shared/types";
 import { mapLink } from "../../events";
 import { useApi } from "../../hooks";
-import { faceHue } from "../../sport";
 import { t } from "../../lang";
 import { InstallPrompt } from "../../Install";
 import { useAppearance } from "../../site";
@@ -30,8 +29,8 @@ import { SitePushPrompt } from "../../Push";
 import { Carousel } from "../../Carousel";
 import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
 import { Screen, type TabsAt, Wait } from "../RallyLook";
-import { WHO_PEEK, WhoFace } from "../Member";
-import { Arrow, CourtLines, Tick } from "../Today";
+import { EventBlock } from "../EventBlock";
+import { Arrow } from "../Today";
 
 /** The device's own day, as the events' dates are written. */
 export const todayIs = () => {
@@ -42,13 +41,6 @@ const DAY_MS = 86_400_000;
 /** The first day after the seven that start today: what 这一周 on 活动 and all of 今天 stop before. */
 export const weekEnd = (today: string) =>
   new Date(Date.parse(`${today}T12:00:00Z`) + 7 * DAY_MS).toISOString().slice(0, 10);
-/** 今天 / 明天, the weekday within a week, else the date. */
-export function dayWord(date: string, today: string): string {
-  const diff = Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / DAY_MS);
-  if (diff === 0) return t("今天");
-  if (diff === 1) return t("明天");
-  return diff > 1 && diff < 7 ? weekday(date) : md(date);
-}
 /** The groups opened on this phone, the latest first (GroupSwitch.tsx keeps it). */
 export function lately(): string[] {
   try {
@@ -89,117 +81,44 @@ export const faceOf = <T extends { avatar: string | null }>(g: HomeGroup, r: T):
 });
 
 /**
- * A few of who is coming, on the card of an event one is on (Ke Li 2026-12-30). From the event's own answer,
- * so the list is shown to whom the event's page shows it: not before one has signed up.
+ * An event of any group as the large block (EventBlock.tsx), the same as on the event's own page. Who is
+ * coming is from the event's own answer, so the list is shown to whom that page shows it: not before one
+ * has signed up.
  */
-function Faces({ g, e }: Coming) {
-  const [res] = useApi<MyEventResponse>(`${at(g, "/api/m/session")}/events/${e.id}`);
-  const roster = (res.state === "ok" && res.data.event?.roster) || [];
-  if (roster.length === 0) return null;
-  return (
-    <span class="sp-faces" aria-hidden="true">
-      {roster.slice(0, WHO_PEEK).map((r, i) => (
-        <span key={i} style={{ "--h": faceHue(r.friendOf ?? r.name) }}>
-          <WhoFace r={faceOf(g, r)} />
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/**
- * 球友也来 (Ke Li 2026-12-30): who of those one often plays with is signed up, before one signs up oneself
- * too. Their faces are here only until then: after it the card has the faces of the whole list.
- */
-function Buddies({ g, e }: Coming) {
-  const list = e.buddies ?? [];
-  if (list.length === 0) return null;
-  return (
-    <span class="sp-buddies">
-      {!e.signedUp && (
-        <span class="sp-faces" aria-hidden="true">
-          {list.map((b) => (
-            <span key={b.name} style={{ "--h": faceHue(b.name) }}>
-              <WhoFace r={faceOf(g, b)} />
-            </span>
-          ))}
-        </span>
-      )}
-      <span>{t("{names} 也来", { names: list.map((b) => b.name).join(t("、")) })}</span>
-    </span>
-  );
-}
-
-/** The streets around the venue behind the card (venueMap.ts on the server); court lines where there is no map. */
-function Streets({ e }: { e: HomeEvent }) {
-  const [failed, setFailed] = useState(false);
-  if (!e.map || failed) return <CourtLines />;
-  return (
-    <>
-      <img class="sp-map" src={e.map} alt="" width="420" height="300" onError={() => setFailed(true)} />
-      {/* A tap around the pin is the way there, as on the address on the event's page. */}
-      <span class="sp-map-go" data-map="" />
-    </>
-  );
-}
-
-/**
- * An event of any group as a large block, as 今天 has it in a group (Today.tsx): in one's own look, the
- * group as an edge and a tag of its colour (groupMark.tsx). `full`, on Rally's 今天: with the streets around
- * the venue and who is coming.
- */
-export function Hero({ g, e, today, running, full }: Coming & { today: string; running?: boolean; full?: boolean }) {
+export function Hero({ g, e, today, running }: Coming & { today: string; running?: boolean }) {
   const signup = useSignup({ g, e });
-  const look = groupLook(colourOf(g));
+  const listed = e.signedUp && !!e.id && onThisSite(g);
+  const [mine] = useApi<MyEventResponse>(listed ? `${at(g, "/api/m/session")}/events/${e.id}` : "");
+  const roster = (listed && mine.state === "ok" && mine.data.event?.roster) || [];
+  const coming = !running && !e.played;
   const onClick = (ev: MouseEvent) => {
     const onMap = ev.target instanceof Element && ev.target.closest("[data-map]");
     if (!onMap || !e.address) return signup.onClick(ev);
     ev.preventDefault();
     window.open(mapLink(e.address), "_blank", "noreferrer");
   };
+  const label = () => {
+    if (running) return t("正在进行");
+    if (e.played) return t("刚打完");
+    if (e.signedUp) return t("已报名");
+    return e.status === "open" ? t("报名中") : t("已截止");
+  };
   return (
     <>
-      <a class={`sp-poster rs-hero`} style={look} href={at(g, `/e/${e.code}`)} rel="external" onClick={onClick}>
-        <GroupEdge />
-        {full ? <Streets key={e.map} e={e} /> : <CourtLines />}
-        <span class="sp-poster-top">
-          <span class={running ? "sp-chip td-running" : "sp-chip"}>
-            {e.signedUp && !e.played && !running && <Tick />}
-            {/* On 今天 (today.tsx): it has begun, and what goes on there is under the card. */}
-            {running
-              ? t("正在进行")
-              : e.played
-                ? t("刚打完")
-                : e.signedUp
-                  ? t("已报名")
-                  : e.status === "open"
-                    ? t("报名中")
-                    : t("已截止")}
-          </span>
-        </span>
-        <span class="sp-poster-when">
-          {dayWord(e.date, today)}
-          <small>
-            {e.startTime}
-            {elsewhere(e)}
-          </small>
-        </span>
-        <span class="sp-poster-what">
-          {e.title || e.location}
-          {e.title && e.location && ` · ${e.location}`}
-        </span>
-        {/* Today's own: the address whole, since venues of one name are several (Ke Li 2026-12-29). */}
-        {(full || e.date === today) && !e.played && e.address && (
-          <span class={full ? "sp-poster-where one" : "sp-poster-where"}>{e.address}</span>
-        )}
-        {!running && !e.played && <Buddies g={g} e={e} />}
-        <span class="sp-poster-foot">
-          <GroupTag name={g.name} />
-          {/* Under way or over, the list itself is right under the card (today.tsx Live). */}
-          {full && e.signedUp && !running && !e.played && e.id && onThisSite(g) && <Faces g={g} e={e} />}
-          <span>{t("{n} 人", { n: e.headcount })}</span>
-          {/* 报名 is the one part of the card that signs up here; the rest of it opens the event's page. */}
-          {e.status === "open" && !e.signedUp && !e.played ? (
+      <EventBlock
+        e={{ ...e, buddies: coming ? e.buddies?.map((b) => faceOf(g, b)) : undefined }}
+        today={today}
+        chip={{ label: label(), tick: e.signedUp && coming, running }}
+        zone={elsewhere(e)}
+        timeZone={e.timeZone}
+        group={{ name: g.name, color: colourOf(g) }}
+        roster={roster.map((r) => faceOf(g, r))}
+        signedUp={e.signedUp}
+        href={at(g, `/e/${e.code}`)}
+        onClick={onClick}
+        end={
+          // 报名 is the one part of the card that signs up here; the rest of it opens the event's page.
+          e.status === "open" && !e.signedUp && !e.played ? (
             <span class="sp-go" {...SIGNUP_BUTTON}>
               {t("报名")}
             </span>
@@ -208,9 +127,9 @@ export function Hero({ g, e, today, running, full }: Coming & { today: string; r
               {e.played ? t("点赞 · 卡路里") : t("查看")}
               <Arrow />
             </span>
-          )}
-        </span>
-      </a>
+          )
+        }
+      />
       {signup.sheet}
     </>
   );

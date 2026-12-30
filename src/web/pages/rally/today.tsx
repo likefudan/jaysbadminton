@@ -110,7 +110,7 @@ function Quiet({ groups, coming, today }: { groups: HomeGroup[]; coming: Coming[
       <p class="td-nothing">{t("今天没有活动")}</p>
       <h2 class="sp-sec">{t("下一场")}</h2>
       <div class="td-stack">
-        <Hero {...next} today={today} full />
+        <Hero {...next} today={today} />
       </div>
       <Progress groups={groups} today={today} />
       {open.length > 0 && (
@@ -167,7 +167,7 @@ export function TodayPage(props: { me: HomeMe; tabs: TabsAt }) {
                       const running = live.includes(c);
                       return (
                         <div key={c.g.home + c.e.code} class="td-one">
-                          <Hero {...c} today={today} running={running} full />
+                          <Hero {...c} today={today} running={running} />
                           {(running || c.e.played) && onThisSite(c.g) && c.e.id && <Live {...c} />}
                         </div>
                       );

@@ -10,6 +10,9 @@ import { eventSeen } from "../seen";
 import { sportUi } from "../sport";
 import { inWeChat, WeChatSheet } from "../WeChat";
 import { CardCornerIcons } from "../ShareCard";
+import { useOwnMark } from "../groupMark";
+import { siteZone } from "../zone";
+import { EventBlock, dayAt } from "./EventBlock";
 import { SignupCard } from "./Member";
 
 /**
@@ -128,20 +131,32 @@ function MemberView(props: { e: PublicEvent }) {
 /** The event in the same card as 我的活动 (coloured top, date, place), with only what anyone may see. */
 function PublicCard(props: { e: PublicEvent }) {
   const e = props.e;
+  const mark = useOwnMark();
   return (
     <section class={`card ev-card tone-${e.status === "open" ? "soft" : "plain"}`}>
-      <div class="ev-head">
-        <EventHero e={e} status={publicStatus(e.status)} action={<CardCornerIcons e={e} calendar />} />
-      </div>
+      {sportUi() ? (
+        <EventBlock
+          e={{ ...e, deadlineAt: e.status === "open" && !e.noDeadline ? e.deadlineAt : undefined }}
+          today={dayAt(siteZone())}
+          chip={{ label: publicStatus(e.status)?.label ?? t("已截止") }}
+          group={mark}
+          signedUp={false}
+          corner={<CardCornerIcons e={e} calendar />}
+        />
+      ) : (
+        <div class="ev-head">
+          <EventHero e={e} status={publicStatus(e.status)} action={<CardCornerIcons e={e} calendar />} />
+        </div>
+      )}
       <div class="ev-main">
-        {e.address && (
+        {e.address && !sportUi() && (
           <a class="ev-meta address" href={mapLink(e.address)} target="_blank" rel="noreferrer">
             {e.address} ↗
           </a>
         )}
         <FeeLine e={e} />
         {e.notes?.trim() && <div class="ev-meta event-notes">{e.notes}</div>}
-        <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>
+        {!sportUi() && <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>}
       </div>
     </section>
   );

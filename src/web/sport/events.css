@@ -62,7 +62,7 @@
 }
 /* On a white card the palest of them (柠檬, 青柠, 薄荷, 蜜桃) all but vanished, so off a filled card the
    edge is a fifth deeper (Ke Li 2026-12-28); the tag keeps the colour as it is. */
-html:not([data-mode="dark"]) :not(.sp-poster, .ev-head) > .g-edge {
+html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
   background: color-mix(in srgb, var(--g, transparent) 80%, #000000);
 }
 .g-tag {
@@ -79,13 +79,6 @@ html:not([data-mode="dark"]) :not(.sp-poster, .ev-head) > .g-edge {
   text-overflow: ellipsis;
   vertical-align: bottom;
   white-space: nowrap;
-}
-.sp .ev-head:has(.g-edge) {
-  padding-left: 27px;
-}
-.hero-group {
-  display: block;
-  margin-top: 12px;
 }
 .sp-poster-when {
   margin-top: 14px;
@@ -182,6 +175,131 @@ html:not([data-mode="dark"]) :not(.sp-poster, .ev-head) > .g-edge {
   color: #26211d;
   font-size: var(--fs-sub);
   font-weight: 800;
+}
+/* The large block of 今天, 活动 and an event's own page (pages/EventBlock.tsx). */
+.rs-hero {
+  isolation: isolate;
+  min-height: 236px;
+  padding-left: 25px;
+  box-shadow: 0 14px 30px -10px var(--fill-2);
+}
+/* The streets around the venue, its pin 92px in from the card's right (src/worker/venueMap.ts PIN, drawn
+   15% larger so that the pin stands clear of the icons over it); a tap around the pin is the way there. */
+.sp-map {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 483px;
+  max-width: none;
+  height: 345px;
+  pointer-events: none;
+}
+.sp-map-go {
+  position: absolute;
+  z-index: 1;
+  top: 50px;
+  right: 24px;
+  width: 136px;
+  height: 80px;
+}
+/* The calendar's menu opens over what is below it. */
+.rs-hero > .sp-poster-top {
+  position: relative;
+  z-index: 2;
+}
+.rs-hero .sp-chip {
+  min-width: 0;
+}
+.rs-hero .sp-chip svg {
+  flex: none;
+}
+/* Short of room, the deadline takes two lines before the status is cut. */
+.rs-hero .sp-kicker {
+  flex-shrink: 1000;
+  min-width: 0;
+  line-height: 1.2;
+}
+.rs-hero .sp-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rs-hero .corner-icons {
+  flex: none;
+  margin-left: auto;
+}
+.rs-hero .share-icon {
+  background: rgba(23, 24, 29, 0.6);
+  box-shadow: none;
+  color: #ffffff;
+}
+.rs-hero .sp-poster-when small {
+  display: block;
+  margin: 7px 0 0;
+  font-size: var(--fs-title);
+}
+.rs-hero .sp-poster-what {
+  font-size: var(--fs-body);
+}
+/* One small line, cut where it ends; whole on the event's page (Ke Li 2026-12-30). */
+.rs-hero .sp-poster-where {
+  overflow: hidden;
+  font-size: var(--fs-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rs-hero .sp-poster-where.whole {
+  color: inherit;
+  text-decoration: none;
+  white-space: normal;
+}
+.rs-hero:has(.sp-map) .whole::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 50px;
+  right: 24px;
+  width: 136px;
+  height: 80px;
+}
+@media (max-width: 359.98px) {
+  .sp-poster-foot .sp-faces span:nth-child(n + 3) {
+    display: none;
+  }
+}
+.rs-hero .sp-count b {
+  font-weight: inherit;
+  white-space: nowrap;
+}
+.rs-hero .sp-go {
+  flex: none;
+  border: 0;
+  font-family: inherit;
+  white-space: nowrap;
+}
+/* On its own page the block is no link: only its button gives way to a tap. */
+html.sport div.sp-poster:active {
+  transform: none;
+}
+.sp .ev-main:empty {
+  display: none;
+}
+/* 球友也来: a line of its own over the foot, and a few words on a low card. */
+.sp-buddies {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+.sp-buddies > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-buddies .sp-faces {
+  flex: none;
 }
 .sp-trio {
   display: grid;
@@ -861,46 +979,11 @@ html.sport .sp-row:active {
   font-size: var(--fs-sub);
   font-weight: 700;
 }
-/* Folded: a few small faces, each a little over the one before. Opened, the list itself shows them. */
-.sp-who-peek {
-  display: flex;
-  padding-left: 8px;
-}
-.sp-who details[open] .sp-who-peek {
-  display: none;
-}
-.sp-who-peek span {
-  display: contents;
-}
 .sp-who i img {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-}
-.sp-who-peek i {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin-left: -8px;
-  border-radius: 50%;
-  background: hsl(var(--h) 42% 58%);
-  box-shadow: 0 0 0 2px var(--surface);
-  color: #ffffff;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 800;
-}
-.sp-who-peek .friend i {
-  background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1.5px hsl(var(--h) 42% 58%),
-    0 0 0 2px var(--surface);
-  color: hsl(var(--h) 42% 48%);
-}
-[data-mode="dark"] .sp-who-peek .friend i {
-  color: hsl(var(--h) 50% 70%);
 }
 .sp-who ul {
   display: grid;
@@ -981,18 +1064,18 @@ html.sport .sp-row:active {
 .sp-who .stay-chart {
   margin: 10px 0 4px;
 }
-/* 修改 / 我也报名 in the card's corner (someone already on the event, or whose friends are): the venue wraps before it; the time's line ends above it. */
-.sp .ev-head > .ev-cta-in {
-  right: 16px;
+/* 报名, on a screen with room, in the card's corner as 修改 is; on a phone as below. */
+.ev-block {
+  position: relative;
+}
+.ev-block > .sp-poster {
+  margin-bottom: 0;
+}
+.sp .ev-block > .ev-cta {
+  right: 18px;
   bottom: 16px;
-  min-height: 38px;
+  min-height: 40px;
   border-radius: 999px;
-}
-.sp .ev-head:has(.ev-cta-in) :is(.hero-what, .hero-group) {
-  padding-right: 88px;
-}
-.sp .ev-head:has(.ev-cta-long) :is(.hero-what, .hero-group) {
-  padding-right: 124px;
 }
 /* On a phone a page opened from another has no tab bar (the back button leads out), and the
    event's 报名 is one wide button at the bottom instead. Once signed up, 修改 is the small button
@@ -1001,7 +1084,7 @@ html.sport .sp-row:active {
   .sp-sub .app-tabs.sp-tabs {
     display: none;
   }
-  .sp-sub .ev-head > .ev-cta:not(.ev-cta-in) {
+  .sp-sub .ev-block > .ev-cta {
     position: fixed;
     left: 16px;
     right: 16px;

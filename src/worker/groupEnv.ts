@@ -1,3 +1,4 @@
+import { venueMaps } from "./venueMap";
 import { shareLinksOf } from "./shareLinks";
 import { inviteOf } from "./invites";
 import { isZone } from "../shared/time";
@@ -52,6 +53,7 @@ export async function groupEnv(
     ACCOUNT_AVATAR: accountAvatarOf(env, group.id),
     LOGINS: loginsOf(env),
     SHARE_LINKS: shareLinksOf(directory(env), group.id),
+    VENUE_MAP: async (address) => (await venueMaps(directory(env), [address])).get(address),
     // Not imported above: push.ts imports this file.
     ADDRESS_KEYS: async (host) => (await import("./push")).keysAt(env, host),
     INVITES: { today: (days) => inviteOf(directory(env), { id: group.id, time_zone: group.time_zone ?? null }, days) },

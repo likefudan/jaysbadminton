@@ -4,14 +4,13 @@ import { api } from "../../api";
 import { ApplicationFields } from "../../ApplicationFields";
 import { AppAccountSignIn } from "../../AppShell";
 import { useAction } from "../../components";
-import { fmtDate, t } from "../../lang";
+import { t } from "../../lang";
 import { capApp, enterAppGroup } from "../../native";
 import { signInError } from "../Account";
 import { Oops, Screen } from "../RallyLook";
-import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
 import { inWeChat, WeChatSheet } from "../../WeChat";
-import { CourtLines } from "../Today";
-import { dayWord, todayIs } from "./sport";
+import { EventBlock } from "../EventBlock";
+import { todayIs } from "./sport";
 
 /** What an event's share link shows (/api/groups/shared/<token>): that event, and nothing else of its group. */
 interface Shared {
@@ -86,40 +85,29 @@ export function SharedEvent(props: { token: string }) {
     e.preventDefault();
     setSteps(true);
   };
-  // The app's own large card (sport.tsx Hero), so the page looks like the app it leads into.
+  // The app's own large card, so the page looks like the app it leads into.
   const card = (
-    <div class="sp-poster rs-hero rl-shared" style={groupLook(ev.color)}>
-      <GroupEdge />
-      <CourtLines />
-      <span class="sp-poster-top">
-        <span class="sp-chip">{t("报名中")}</span>
-        <span class="sp-kicker">{fmtDate(ev.date, false)}</span>
-      </span>
-      <span class="sp-poster-when">
-        {dayWord(ev.date, today)}
-        <small>
-          {ev.startTime}–{ev.endTime}
-        </small>
-      </span>
-      <span class="sp-poster-what">
-        {ev.title || ev.location}
-        {ev.title && ev.location && ` · ${ev.location}`}
-      </span>
-      {ev.address && <span class="sp-poster-where">{ev.address}</span>}
-      <span class="sp-poster-foot">
-        <GroupTag name={ev.group} />
-        <span>
-          {t("{n} 人", { n: ev.headcount })}
+    <EventBlock
+      e={ev}
+      today={today}
+      chip={{ label: t("报名中") }}
+      group={{ name: ev.group, color: ev.color }}
+      signedUp={false}
+      more={
+        <>
           {ev.noFee && ` · ${t("场地费自付")}`}
           {!!ev.entryFeeCents && ` · ${t("报名费每人 {amount}", { amount: usd(ev.entryFeeCents) })}`}
-        </span>
-        {!ev.signedIn && !capApp() && (
+        </>
+      }
+      end={
+        !ev.signedIn &&
+        !capApp() && (
           <a class="sp-go" href={`/api/auth/google?next=/e/${props.token}`} rel="external" onClick={signIn}>
             {t("报名")}
           </a>
-        )}
-      </span>
-    </div>
+        )
+      }
+    />
   );
   const result =
     done ??

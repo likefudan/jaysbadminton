@@ -228,7 +228,10 @@ describe("making a group", () => {
     expect(await event()).toMatchObject({ address: "9 Map St, Fremont" });
     expect((await event()).map).toBeUndefined();
     await db.prepare("UPDATE venue_maps SET svg = '<svg/>' WHERE address = '9 map st, fremont'").run();
-    const { map } = await event();
+    const { map, id, deadlineAt } = await event();
+    expect(deadlineAt).toBeTruthy();
+    // The event's own page has the same card, so the same map.
+    expect((await lily(`/g/sv-weekend/api/m/session/events/${id}`)).data.event.map).toBe(map);
     const picture = (path: string) =>
       worker.fetch(new Request(ORIGIN + path), site, { waitUntil: () => {} } as unknown as ExecutionContext);
     const res = await picture(map);

@@ -41,6 +41,9 @@ describe("球友也来", () => {
     const names = async (who: Person) => (await buddiesAt(env, who.id, [next.id])).get(next.id)?.map((x) => x.name);
     // Cat four times, the rest three, by name; no more than three; Fay not often enough.
     expect(await names(A)).toEqual(["Cat", "Bob", "Dan"]);
+    // The event's own page says the same.
+    const own = (await anon.call(`${A.base}/events/${next.id}`)).data.event;
+    expect(own.buddies.map((x: { name: string }) => x.name)).toEqual(["Cat", "Bob", "Dan"]);
     // Never themselves, and nobody for someone who seldom plays.
     expect(await names(B)).toEqual(["Cat", "Dan", "Eve"]);
     expect(await names(F)).toBeUndefined();

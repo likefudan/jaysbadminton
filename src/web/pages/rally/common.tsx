@@ -23,6 +23,8 @@ export interface HomeEvent {
   title: string;
   status: "open" | "closed";
   headcount: number;
+  /** Until when one can sign up; none once closed, or with no deadline (nor before 2026-12-30). */
+  deadlineAt?: string;
   /** 球友也来: up to three they often play with who are signed up (buddies.ts on the server). */
   buddies?: Buddy[];
   signedUp: boolean;

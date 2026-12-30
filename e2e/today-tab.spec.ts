@@ -451,3 +451,82 @@ test("欢迎新人: 谁会来 says who comes for the first time", async ({ page 
   await expect(who.getByText("第一次来")).toHaveCount(1);
   await shot(page, "9-first");
 });
+
+/** Ke Li 2026-12-30: 「卡片本身应该和点进去的详情页的卡片是一样的」. */
+for (const signed of [true, false])
+  test(`an event's own page has the same card as 今天, ${signed ? "signed up" : "not yet signed up"}`, async ({
+    page,
+  }) => {
+    const address = "46049 Warm Springs Blvd, Fremont, CA 94539";
+    const buddies = [{ name: "Amy", avatar: null }];
+    const deadlineAt = "2026-12-31T03:00:00Z";
+    const same = { date: "2026-12-31", startTime: "19:00", endTime: "21:00", address, map: MAP, headcount: 3, buddies };
+    const event = mine({
+      ...same,
+      code: "26-1231",
+      status: "open",
+      deadlineAt,
+      noDeadline: false,
+      courts: [],
+      canEdit: true,
+      myGuests: [],
+      myStay: { arrive: null, leave: null },
+      selfSignedUp: signed,
+      ...(!signed && { roster: null, myFriends: null }),
+    });
+    await page.route(`**${MAP}`, (r) =>
+      r.fulfill({
+        contentType: "image/svg+xml",
+        body: process.env.TODAY_MAP ? readFileSync(process.env.TODAY_MAP, "utf8") : SVG,
+      }),
+    );
+    await page.route("**/api/m/session/events/1", (r) => r.fulfill({ json: { event } }));
+    await serve(page, [
+      group("Jay's", "jay", "#fde7c8", [
+        ev({ ...same, code: "26-1231", status: "open", signedUp: signed, startAt: iso(2940), deadlineAt }),
+      ]),
+    ]);
+    const card = page.locator(".sp-poster");
+    const seen = async () => ({
+      text: (await card.innerText()).replace(/\n(查看|修改|报名)$/, ""),
+      map: await card.locator("img.sp-map").getAttribute("src"),
+    });
+    await page.goto("/groups/today");
+    await expect(card.locator(".sp-faces i").first()).toBeVisible();
+    await shot(page, `10-today-${signed}`);
+    const list = await seen();
+    for (const part of ["明天 19:00 截止", "周四", "12/31 19:00–21:00", address, "Amy 也来", "Jay's", "3 人"])
+      expect(list.text).toContain(part);
+
+    await page.route("**/api/auth/session", (r) =>
+      r.fulfill({
+        json: { enabled: true, signedIn: true, hasMember: true, email: "x@example.com", picture: null, role: "member" },
+      }),
+    );
+    await page.route("**/api/m/session/me", (r) =>
+      r.fulfill({ json: { id: "M7", username: "Kevin", wechatNickname: "k", active: true, isOwner: false } }),
+    );
+    await page.route("**/api/public/events/26-1231", (r) => r.fulfill({ json: event }));
+    await page.route("**/api/groups/color?*", (r) => r.fulfill({ json: { name: "Jay's", color: "#fde7c8" } }));
+    await page.route("**/g/jay/api/public/site", (r) =>
+      r.fulfill({ json: { title: "Jay's", theme: "court-night", rally: true, groups: true } }),
+    );
+    await page.goto("/g/jay/e/26-1231");
+    await expect(card.locator("img.sp-map")).toBeVisible();
+    await expect(card.locator(".g-tag")).toBeVisible();
+    await shot(page, `10-page-${signed}`);
+    expect(await seen()).toEqual(list);
+    // The address is said once, and leads to the maps, as a tap around the pin does.
+    await expect(page.getByText(address)).toHaveCount(1);
+    const to = card.getByRole("link", { name: address });
+    await expect(to).toHaveAttribute("href", /maps/);
+    const box = (await card.boundingBox())!;
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.className,
+      [box.x + box.width - 92, box.y + 85],
+    );
+    expect(hit).toContain("sp-poster-where");
+    const button = page.getByRole("button", { name: signed ? "修改" : "报名", exact: true });
+    await button.click();
+    await expect(page.locator(".ev-edit")).toBeVisible();
+  });
