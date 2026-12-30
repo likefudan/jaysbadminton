@@ -46,13 +46,14 @@ const people = ["Amy", "Bob", "Cat", "Dan", "Eve", "Fay"].map((name, i) => ({
 /** 点赞 (Ke Li 2026-11-11): from the card, up to 3 people, then the card shows how many were given. */
 test("a member likes up to 3 others after the event, anonymously", async ({ page }) => {
   let liked = new Set<string>();
+  const titles = new Map<string, string>();
   const state = () => ({
     open: true,
     hours: 24,
     max: 3,
     given: liked.size,
     received: 2,
-    people: people.map((p) => ({ ...p, liked: liked.has(p.id) })),
+    people: people.map((p) => ({ ...p, liked: liked.has(p.id), title: titles.get(p.id) ?? null })),
   });
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
   await page.route("**/api/m/tok/me", (route) =>
@@ -65,7 +66,7 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
   await page.route("**/api/m/tok/events", (route) =>
     route.fulfill({
       json: {
-        events: [event({ open: true, max: 3, given: liked.size, received: 2 })],
+        events: [event({ open: true, max: 3, given: liked.size, received: 2, titles: [{ id: "save", n: 2 }] })],
         history: [
           {
             id: 9,
@@ -94,6 +95,8 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
       liked = new Set(liked);
       if (body.on) liked.add(body.to);
       else liked.delete(body.to);
+      if (body.title) titles.set(body.to, body.title);
+      if (body.title === null || !body.on) titles.delete(body.to);
     }
     return route.fulfill({ json: state() });
   });
@@ -102,6 +105,7 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
   const row = page.locator(".like-row");
   await expect(row).toContainText("收到 2 个赞");
   await expect(row).toContainText("这场最多 3 个，匿名");
+  await expect(page.locator(".like-got")).toHaveText("救球王 ×2");
   await expect(page.locator(".mini-likes")).toContainText("4");
   if (SHOTS) await row.scrollIntoViewIfNeeded().then(() => page.screenshot({ path: `${SHOTS}/1-card.png` }));
 
@@ -109,6 +113,19 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
   const panel = page.getByRole("dialog", { name: "点赞" });
   await expect(panel).toContainText("还能点 3 个");
   for (const name of ["Amy", "Cat", "Eve"]) await panel.getByRole("button", { name }).click();
+  // 称号: for the one just liked; another picked takes its place, a second tap takes it off.
+  const strip = panel.getByRole("region", { name: "给Eve一个称号" });
+  await strip.getByRole("button", { name: "救球王" }).click();
+  await strip.getByRole("button", { name: "气氛担当" }).click();
+  await expect(panel.locator(".like-title")).toHaveText(["气氛担当"]);
+  await strip.getByRole("button", { name: "气氛担当" }).click();
+  await expect(panel.locator(".like-title")).toHaveCount(0);
+  // Tapped again, someone liked is asked about: a title, or the like taken back.
+  await panel.getByRole("button", { name: "Cat" }).click();
+  await panel.getByRole("button", { name: "收回赞" }).click();
+  await expect(panel).toContainText("还能点 1 个");
+  await panel.getByRole("button", { name: "Cat" }).click();
+  await panel.getByRole("region", { name: "给Cat一个称号" }).getByRole("button", { name: "最佳搭档" }).click();
   await expect(panel).toContainText("3 个赞都点完了");
   await expect(panel.getByRole("button", { name: "Bob" })).toBeDisabled();
   await expect(panel.getByRole("button", { name: "Amy" })).toHaveAttribute("aria-pressed", "true");

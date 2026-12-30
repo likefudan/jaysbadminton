@@ -561,7 +561,7 @@ export const WHO_PEEK = 5;
  * One face of 谁会来: the member's 头像 (their own photo, else their Google picture; Ke Li 2026-12-28),
  * and the first letter of the name on their colour when there is none or it does not load.
  */
-export function WhoFace(props: { r: MyRosterEntry }) {
+export function WhoFace(props: { r: Pick<MyRosterEntry, "name" | "avatar"> }) {
   const { r } = props;
   const [failed, setFailed] = useState<string | null>(null);
   const src = r.avatar && failed !== r.avatar ? r.avatar : null;
@@ -594,6 +594,8 @@ export function SportFaces(props: {
 }) {
   const list = byArrival(props.roster, props.start);
   const absent = list.filter((r) => r.absent).length;
+  // 欢迎新人 (Ke Li 2026-12-30): who comes for the first time, so the others look after them.
+  const fresh = list.filter((r) => r.first).length;
   const [open, onToggle] = useRosterFold(props.eventId, props.open);
   const cls = (r: (typeof list)[number]) =>
     [r.friendOf ? "friend" : "", r.mine ? "mine" : "", r.absent ? "absent" : ""].join(" ").trim();
@@ -611,6 +613,7 @@ export function SportFaces(props: {
           </span>
           <small>
             {absent > 0 ? t("{n} 人，{absent} 人未到", { n: list.length, absent }) : t("{n} 人", { n: list.length })}
+            {fresh > 0 && ` · ${t("{n} 位新朋友", { n: fresh })}`}
           </small>
         </summary>
         <ul>
@@ -618,6 +621,7 @@ export function SportFaces(props: {
             <li key={i} class={cls(r)} style={{ "--h": faceHue(r.friendOf ?? r.name) }}>
               <WhoFace r={r} />
               <span>{r.name}</span>
+              {r.first && <small class="sp-newcomer">{t("第一次来")}</small>}
               {r.friendOf && !r.name.startsWith(r.friendOf) && <small>{t("{name}带", { name: r.friendOf })}</small>}
               {/* Six a row leaves no room for 20:15–21:45 on one line: 走 goes under 到. */}
               {r.arrive && r.leave ? (

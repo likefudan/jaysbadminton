@@ -1,4 +1,4 @@
-import type { Greeting } from "./rules";
+import type { Greeting, LikeTitle } from "./rules";
 import type { PhotoUsage } from "./ai";
 import type { QueueInfo } from "./courtQueue";
 import type { MilestoneKey } from "./milestones";
@@ -496,13 +496,15 @@ export interface LikeSummary {
   given: number;
   /** How many they got. */
   received: number;
+  /** The 称号 that came with them, the most given first; empty for none. */
+  titles: { id: LikeTitle; n: number }[];
 }
 
 /** 点赞 panel: everyone else who played, and whom they liked. */
 export interface EventLikes extends LikeSummary {
   /** How many hours after the end likes may be given. */
   hours: number;
-  people: { id: string; name: string; avatar: string | null; liked: boolean }[];
+  people: { id: string; name: string; avatar: string | null; liked: boolean; title: LikeTitle | null }[];
 }
 
 /** 读取卡路里: what the page hands the Shortcut. upload takes the number once, within 15 minutes. */
@@ -562,6 +564,12 @@ export interface MyHistoryEvent {
   unsettled: boolean;
 }
 
+/** 球友也来: someone the member often plays with who is signed up for a coming event. */
+export interface Buddy {
+  name: string;
+  avatar: string | null;
+}
+
 export interface MyRosterEntry {
   name: string;
   /** 头像: a member's own photo, else their Google picture; null for none, and always for a friend known only by name. */
@@ -572,6 +580,8 @@ export interface MyRosterEntry {
   mine: boolean;
   /** Marked absent at settlement (only reported once the event is finalized). */
   absent: boolean;
+  /** 欢迎新人 (Ke Li 2026-12-30): a member on no earlier event of the group; only until this one is over. */
+  first: boolean;
   /** 在场时间 (the group's HH:MM), null when not given; a friend has the time of who brings them. */
   arrive: string | null;
   leave: string | null;

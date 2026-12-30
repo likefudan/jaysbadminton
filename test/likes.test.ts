@@ -27,6 +27,34 @@ const like = (base: string, eventId: number, to: string, on = true) =>
   anon.call(`${base}/events/${eventId}/likes`, { to, on });
 
 describe("点赞", () => {
+  it("carries a 称号 if one is picked: counted for who got it, never from whom", async () => {
+    const { ctx, e, people } = await played(["Amy", "Bob", "Cat", "Dan"]);
+    const [amy, bob, cat] = people as [(typeof people)[0], ...typeof people];
+    await ctx.admin.call(`${ctx.base}/settings`, { likePct: 60 });
+    const give = (base: string, to: string, title: unknown, on = true) =>
+      anon.call(`${base}/events/${e.id}/likes`, { to, on, title });
+    const titleOf = (r: { data: { people: { id: string; title: string | null }[] } }, id: string) =>
+      r.data.people.find((p) => p.id === id)?.title;
+
+    expect((await give(amy.base, bob!.id, "best")).status).toBe(400);
+    expect(titleOf(await give(amy.base, bob!.id, "save"), bob!.id)).toBe("save");
+    // Another one takes its place; a plain like of the same person leaves it.
+    expect(titleOf(await give(amy.base, bob!.id, "mood"), bob!.id)).toBe("mood");
+    expect(titleOf(await like(amy.base, e.id, bob!.id), bob!.id)).toBe("mood");
+    await give(cat!.base, bob!.id, "mood");
+    const got = async () => (await anon.call(`${bob!.base}/events/${e.id}`)).data.event.likes;
+    expect(await got()).toMatchObject({ received: 2, titles: [{ id: "mood", n: 2 }] });
+    // Bob's own panel shows no title on Amy or Cat: it is theirs alone.
+    const panel = (await anon.call(`${bob!.base}/events/${e.id}/likes`)).data;
+    expect(panel.people.every((p: { title: string | null }) => p.title === null)).toBe(true);
+    // Taken off, the like stays; taken back, both go.
+    await give(cat!.base, bob!.id, null);
+    expect(await got()).toMatchObject({ received: 2, titles: [{ id: "mood", n: 1 }] });
+    await like(amy.base, e.id, bob!.id, false);
+    expect(await got()).toMatchObject({ received: 1, titles: [] });
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM like_titles").first<{ n: number }>())?.n).toBe(0);
+  });
+
   it("opens once the event ends, for the hours set", () => {
     const end = new Date("2026-11-01T05:00:00Z");
     const e = { status: "closed" as const, end_at: end.toISOString() };
@@ -82,7 +110,7 @@ describe("点赞", () => {
 
     // Bob sees how many, never who: the card and the panel carry counts only.
     const card = (await anon.call(`${bob!.base}/events/${e.id}`)).data.event;
-    expect(card.likes).toEqual({ open: true, max: 3, given: 0, received: 2 });
+    expect(card.likes).toEqual({ open: true, max: 3, given: 0, received: 2, titles: [] });
     const bobPanel = (await anon.call(`${bob!.base}/events/${e.id}/likes`)).data;
     expect(bobPanel.received).toBe(2);
     expect(JSON.stringify(bobPanel)).not.toContain("given_by");
@@ -143,6 +171,7 @@ describe("点赞", () => {
       max: 0,
       given: 0,
       received: 1,
+      titles: [],
     });
     // Given 48 hours in 设置, it is open again.
     expect((await ctx.admin.call(`${ctx.base}/settings`, { likeHours: 721 })).status).toBe(400);

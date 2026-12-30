@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { type Loaded, onRefresh, refreshAll, useApi } from "../../hooks";
 import { appHome, capApp, enterAppGroup } from "../../native";
 import { chosenLang, t, tk } from "../../lang";
+import type { Buddy } from "../../../shared/types";
 import { toLocal } from "../../../shared/time";
 import { deviceZone, zoneShort } from "../../zones";
 import { named, rememberMarks } from "../../groupMark";
@@ -22,6 +23,8 @@ export interface HomeEvent {
   title: string;
   status: "open" | "closed";
   headcount: number;
+  /** 球友也来: up to three they often play with who are signed up (buddies.ts on the server). */
+  buddies?: Buddy[];
   signedUp: boolean;
   /** The moment it starts and its group's time zone (a site from before 2026-12-24 says neither). */
   startAt?: string;

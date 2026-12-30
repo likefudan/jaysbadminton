@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { LIKE_TITLES, type LikeTitle } from "../shared/rules";
 import type { EventLikes, MyEvent } from "../shared/types";
 import { api } from "./api";
 import { Avatar } from "./Avatar";
@@ -18,6 +19,9 @@ export const HeartIcon = (props: { size?: number; filled?: boolean }) => (
     />
   </svg>
 );
+
+/** 称号 by its id, in the page's language. */
+const titleOf = (id: LikeTitle) => t(LIKE_TITLES.find((x) => x.id === id)!.label);
 
 /**
  * 点赞 at the foot of an event card (Ke Li 2026-11-11): once it is over, likes for others who
@@ -56,6 +60,15 @@ export function LikeRow(props: { base: string; e: MyEvent; onChange: () => void 
             </button>
           ))}
       </div>
+      {l.titles?.length > 0 && (
+        <p class="like-got">
+          {l.titles.map((x) => (
+            <span key={x.id}>
+              {titleOf(x.id)} ×{x.n}
+            </span>
+          ))}
+        </p>
+      )}
       {open && (
         <LikePanel
           base={props.base}
@@ -85,14 +98,19 @@ function LikePicker(props: { url: string; initial: EventLikes }) {
   const { busy, error, run } = useAction();
   // Fewer than given once the share or the players change: none left, the likes given stay.
   const left = Math.max(0, d.max - d.given);
-  async function toggle(id: string, on: boolean) {
-    const next = await run(() => api<EventLikes>(props.url, { to: id, on }));
-    if (next) setD(next);
+  // Whom the 称号 strip is about: the one just liked, or someone liked before and tapped again.
+  const [about, setAbout] = useState<string | null>(null);
+  const who = d.open ? d.people.find((p) => p.id === about && p.liked) : undefined;
+  async function send(to: string, on: boolean, title?: LikeTitle | null) {
+    const next = await run(() => api<EventLikes>(props.url, { to, on, title }));
+    if (!next) return;
+    setD(next);
+    setAbout(on ? to : null);
   }
   return (
-    <div class="like-panel">
+    <div class={`like-panel${who ? " titling" : ""}`}>
       <p class="like-intro">
-        {t("给这场打得开心的球友点个赞，最多 {n} 个。对方只看到收到几个赞，不会知道是谁点的。", { n: d.max })}
+        {t("给这场打得开心的球友点个赞，最多 {n} 个。对方只看到收到几个赞和什么称号，不会知道是谁点的。", { n: d.max })}
       </p>
       <p class="like-left">
         {d.open
@@ -115,7 +133,7 @@ function LikePicker(props: { url: string; initial: EventLikes }) {
                   class={`like-person${p.liked ? " on" : ""}`}
                   aria-pressed={p.liked}
                   disabled={busy || !d.open || full}
-                  onClick={() => toggle(p.id, !p.liked)}
+                  onClick={() => (p.liked ? setAbout(p.id) : send(p.id, true))}
                 >
                   <span class="like-face">
                     <Avatar src={p.avatar} name={p.name} size={56} />
@@ -124,11 +142,37 @@ function LikePicker(props: { url: string; initial: EventLikes }) {
                     </span>
                   </span>
                   <span class="like-name">{p.name}</span>
+                  {p.title && <span class="like-title">{titleOf(p.title)}</span>}
                 </button>
               </li>
             );
           })}
         </ul>
+      )}
+      {/* 称号 (Ke Li 2026-12-30): one or none, a second tap takes it off. */}
+      {who && (
+        <section class="like-strip" aria-label={t("给{name}一个称号", { name: who.name })}>
+          <div class="like-strip-head">
+            <b>{t("给{name}一个称号", { name: who.name })}</b>
+            <small>{t("可选")}</small>
+            <button type="button" class="link-button" disabled={busy} onClick={() => send(who.id, false)}>
+              {t("收回赞")}
+            </button>
+          </div>
+          <div class="like-titles">
+            {LIKE_TITLES.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                aria-pressed={who.title === x.id}
+                disabled={busy}
+                onClick={() => send(who.id, true, who.title === x.id ? null : x.id)}
+              >
+                {t(x.label)}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

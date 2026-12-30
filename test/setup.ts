@@ -19,6 +19,7 @@ const TABLES = [
   "push_old_address",
   "push_address",
   "put_away",
+  "like_titles",
   "event_devices",
   "event_audit",
   "payment_aliases",

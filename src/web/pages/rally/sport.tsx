@@ -104,6 +104,29 @@ function Faces({ g, e }: Coming) {
   );
 }
 
+/**
+ * 球友也来 (Ke Li 2026-12-30): who of those one often plays with is signed up, before one signs up oneself
+ * too. Their faces are here only until then: after it the card has the faces of the whole list.
+ */
+function Buddies({ g, e }: Coming) {
+  const list = e.buddies ?? [];
+  if (list.length === 0) return null;
+  return (
+    <span class="sp-buddies">
+      {!e.signedUp && (
+        <span class="sp-faces" aria-hidden="true">
+          {list.map((b) => (
+            <span key={b.name} style={{ "--h": faceHue(b.name) }}>
+              <WhoFace r={faceOf(g, b)} />
+            </span>
+          ))}
+        </span>
+      )}
+      <span>{t("{names} 也来", { names: list.map((b) => b.name).join(t("、")) })}</span>
+    </span>
+  );
+}
+
 /** The streets around the venue behind the card (venueMap.ts on the server); court lines where there is no map. */
 function Streets({ e }: { e: HomeEvent }) {
   const [failed, setFailed] = useState(false);
@@ -166,6 +189,7 @@ export function Hero({ g, e, today, running, full }: Coming & { today: string; r
         {(full || e.date === today) && !e.played && e.address && (
           <span class={full ? "sp-poster-where one" : "sp-poster-where"}>{e.address}</span>
         )}
+        {!running && !e.played && <Buddies g={g} e={e} />}
         <span class="sp-poster-foot">
           <GroupTag name={g.name} />
           {/* Under way or over, the list itself is right under the card (today.tsx Live). */}
@@ -216,6 +240,7 @@ export function EventCard({ g, e, today }: Coming & { today: string }) {
       <GroupTag name={g.name} />
       {elsewhere(e) && `${elsewhere(e)} · `}
       {t("{n} 人", { n: e.headcount })}
+      {e.buddies?.[0] && <b class="ec-buddy">{t("{names} 也来", { names: e.buddies[0].name })}</b>}
     </small>
   );
   const what = e.title || e.location;

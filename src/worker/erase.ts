@@ -89,6 +89,7 @@ export async function eraseMember(env: Env, m: MemberRow, again = false): Promis
     gone("DELETE FROM calories WHERE member_id = ?"),
     gone("DELETE FROM calorie_uploads WHERE member_id = ?"),
     gone("DELETE FROM extra_spend WHERE member_id = ?"),
+    gone("DELETE FROM like_titles WHERE from_member = ?1 OR to_member = ?1"),
     gone("DELETE FROM likes WHERE from_member = ?1 OR to_member = ?1"),
     gone("DELETE FROM put_away WHERE member_id = ?"),
     // 比分 they recorded or played in go whole: a match without one of its players means nothing.

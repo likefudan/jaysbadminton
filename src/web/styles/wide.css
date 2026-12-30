@@ -98,6 +98,92 @@
   white-space: nowrap;
 }
 
+/* 称号 (Ke Li 2026-12-30): on who was given one, on one's own card, and the strip they are picked in. */
+.like-title,
+.like-got span {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--heart) 13%, transparent);
+  color: color-mix(in srgb, var(--heart) 82%, var(--text));
+  font-weight: 700;
+}
+.like-title {
+  max-width: 100%;
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+.like-got {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.like-got span {
+  padding: 4px 11px;
+  font-size: 13px;
+}
+.like-panel.titling {
+  padding-bottom: 170px;
+}
+/* Against the panel, which on a wide screen is only a part of it: the list scrolls under. */
+.like-strip {
+  position: absolute;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 12px;
+  z-index: 3;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 14px 16px 16px;
+  border-radius: 22px;
+  background: var(--surface-raised);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 24%);
+}
+.like-strip-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.like-strip-head b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.like-strip-head small {
+  flex: none;
+  margin-right: auto;
+  color: var(--muted);
+}
+.like-strip-head .link-button {
+  flex: none;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 0;
+}
+.like-titles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.like-titles button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.like-titles button[aria-pressed="true"] {
+  border-color: var(--heart);
+  background: var(--heart);
+  color: #ffffff;
+}
+
 /* ---- Wide screens (Ke Li 2026-11-11, option C) ----
  * An unfolded iPhone Duo, a phone turned sideways, a tablet or a computer: every page's cards in
  * two columns. Keep in step with WIDE_QUERY in hooks.ts. */

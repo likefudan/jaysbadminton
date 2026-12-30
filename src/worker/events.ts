@@ -185,6 +185,26 @@ export async function roster(env: Env, eventId: number): Promise<RosterEntry[]> 
   }));
 }
 
+/**
+ * 欢迎新人 (Ke Li 2026-12-30): the members on this event who were on no earlier one of the group, for
+ * 第一次来 beside their name until it is over. Nobody at the group's own first event, where it says nothing.
+ */
+export async function newcomers(env: Env, e: EventRow): Promise<Set<string>> {
+  if (e.status === "cancelled" || Date.now() >= Date.parse(e.end_at)) return new Set();
+  const { results } = await env.DB.prepare(
+    `SELECT r.member_id FROM registrations r
+     WHERE r.event_id = ?1 AND r.friend_index = 0
+       AND EXISTS (SELECT 1 FROM events p JOIN registrations pr ON pr.event_id = p.id
+         WHERE p.status != 'cancelled' AND p.start_at < ?2 AND pr.attended = 1)
+       AND NOT EXISTS (SELECT 1 FROM registrations o JOIN events p ON p.id = o.event_id
+         WHERE o.member_id = r.member_id AND o.friend_index = 0 AND o.attended = 1
+           AND p.status != 'cancelled' AND p.start_at < ?2)`,
+  )
+    .bind(e.id, e.start_at)
+    .all<{ member_id: string }>();
+  return new Set(results.map((r) => r.member_id));
+}
+
 /** The admin page's view of an event; `viewer` is whoever is looking (their member id). */
 export async function detail(env: Env, e: EventRow, viewer: string | null): Promise<EventDetail> {
   const [list, payee, manager, usage, canRestore, devices] = await Promise.all([
@@ -235,6 +255,7 @@ export async function deleteEvent(env: Env, e: EventRow): Promise<void> {
     // The tokens were spent all the same: the usage stays, just no longer tied to an event.
     env.DB.prepare("UPDATE ai_usage SET event_id = NULL WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM calories WHERE event_id = ?").bind(e.id),
+    env.DB.prepare("DELETE FROM like_titles WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM likes WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM put_away WHERE event_id = ?").bind(e.id),
     env.DB.prepare("DELETE FROM event_devices WHERE event_id = ?").bind(e.id),

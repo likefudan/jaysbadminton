@@ -1515,6 +1515,28 @@ button.ph-card {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 球友也来: a line of its own over the foot, and a few words on a low card. */
+.sp-buddies {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+.sp-buddies > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-buddies .sp-faces {
+  flex: none;
+}
+.ec-buddy {
+  margin-left: 6px;
+  color: var(--acc-ink);
+  font-weight: 700;
+}
 /* 我的进度: three numbers, and how far the next 出勤 badge is. */
 .sp .card.td-prog {
   margin: 12px 0;
