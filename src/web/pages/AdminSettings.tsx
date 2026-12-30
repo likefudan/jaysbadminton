@@ -202,8 +202,10 @@ function SignOut(props: { onClick: () => void }) {
 /**
  * The row and page that held the group's look. A group of the website of all groups has only its tag's
  * colour there now, so the name says that (Ke Li 2026-12-28); a website that is one group alone keeps its look.
+ * Until the settings are here it has a group's name, so that the row does not change its words on the way.
  */
-const looksName = (g: GeneralSettings | null): string => (g?.tagInTurn ? t("标签颜色和公共页面") : t("外观和公共页面"));
+const looksName = (g: GeneralSettings | null): string =>
+  !g || g.tagInTurn ? t("标签颜色和公共页面") : t("外观和公共页面");
 
 /** The group settings both the Owner and admins change, by sub-page. */
 function GroupSubPage(props: {
@@ -292,11 +294,17 @@ const isAdv = (s: Sub | null): s is Adv => ADVANCED.includes(s as Adv);
 function AdvancedMenu(props: {
   base: string;
   organizer?: boolean;
+  /** The settings as the menu above has them. */
+  general: Loaded<GeneralSettings>;
   telegram: Loaded<TelegramStatus>;
   open: (s: Sub) => void;
 }) {
   const [s] = useApi<GeneralSettings>(`${props.base}/settings`);
   const v = s.state === "ok" ? s.data : null;
+  // Which rows there are is the website's and never changes, so the menu above knows it already; only
+  // the values wait for the fresh answer. Opened straight from a link, the rows are a group's until it
+  // is here: a row that came in later pushed the ones below it down (Ke Li 2026-12-30).
+  const rows = v ?? (props.general.state === "ok" ? props.general.data : null);
   const row = (sub: Sub, label: string, value?: ComponentChildren) => (
     <SettingRow label={label} value={value} onClick={() => props.open(sub)} />
   );
@@ -311,8 +319,8 @@ function AdvancedMenu(props: {
       {row("scores", t("比分记录"), v && (v.scoresOn ? t("开") : t("关")))}
       {row("points", t("群积分"), v && (v.pointsOn ? t("开") : t("关")))}
       {/* `organizer` here is an admin, who may turn it on as the Owner may. */}
-      {v?.venueMaps !== undefined && row("maps", t("活动地图"), v.venueMaps ? t("开") : t("关"))}
-      {v && !v.aiCentral && row("ai", t("AI 和快捷指令"))}
+      {(!rows || rows.venueMaps !== undefined) && row("maps", t("活动地图"), v && (v.venueMaps ? t("开") : t("关")))}
+      {rows && !rows.aiCentral && row("ai", t("AI 和快捷指令"))}
       {row("export", t("导出数据"))}
       {row("log", t("群操作记录"))}
     </section>
@@ -462,7 +470,7 @@ export function Settings(props: { base: string; sub?: string; viaGoogle: boolean
     if (sub === "advanced")
       return (
         <SubPage title={t("高级设置")} back={home}>
-          <AdvancedMenu base={props.base} telegram={telegram} open={open} />
+          <AdvancedMenu base={props.base} general={general} telegram={telegram} open={open} />
         </SubPage>
       );
     if (isAdv(sub))
@@ -641,7 +649,7 @@ export function AdminRoleSettings(props: { base: string; sub?: string }) {
     if (sub === "advanced")
       return (
         <SubPage title={t("高级设置")} back={home}>
-          <AdvancedMenu base={props.base} organizer telegram={telegram} open={open} />
+          <AdvancedMenu base={props.base} organizer general={general} telegram={telegram} open={open} />
         </SubPage>
       );
     if (isAdv(sub))
