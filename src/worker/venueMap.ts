@@ -4,9 +4,10 @@ import { randomToken } from "./lib/crypto";
 /**
  * The streets around a venue, drawn as the background of the large card on 今天 (Ke Li 2026-12-30: 「街道线」).
  * One picture an address, from OpenStreetMap, whose licence (ODbL) lets it be drawn from and kept as long as
- * it says where it is from: the picture does. The address alone goes out, once and from here, so no member's
- * phone ever asks a map company. The website's cron draws what is new, so no page waits for it; until then, and
- * for an address OpenStreetMap doesn't know, the card keeps its court lines.
+ * it says where it is from: the picture does. A house it doesn't have is looked up at the US Census Bureau
+ * (Ke Li 2026-12-30: 「补上」), whose answers are free of rights; Google's may not go with another's map. The
+ * address alone goes out, once and from here, so no member's phone ever asks a map company. The website's cron draws what is new, so no page waits for it; until then, and
+ * for an address neither knows, the card keeps its court lines.
  */
 export const MAP_PATH = "/api/groups/venue-map/";
 /** A map is kept this long after the last event that named its address. */
@@ -73,7 +74,7 @@ export async function drawVenueMaps(db: D1Database): Promise<void> {
   for (const { address, tries } of results) {
     let wait: number;
     try {
-      const spot = await whereIs(address);
+      const spot = (await whereIs(address)) ?? (await censusSpot(address));
       const svg = spot && drawStreets(spot, await streetsAround(spot, STREET_SERVERS[tries % STREET_SERVERS.length]!));
       if (svg) {
         await db.prepare("UPDATE venue_maps SET svg = ? WHERE address = ?").bind(svg, address).run();
@@ -109,10 +110,32 @@ const STREET_WORDS = new Set(
   ),
 );
 
-/**
- * Where a street address is, or null when OpenStreetMap doesn't have that very house: a map of the wrong place
- * is worse than none, so the house number and the street both have to be in the address.
- */
+interface House {
+  /** One building may have several numbers: "48860;48890". */
+  numbers: string;
+  street: string;
+  town: (string | undefined)[];
+}
+
+/** Whether a server's answer is the very house asked for: a map of the wrong place is worse than none. */
+function isThatHouse(address: string, { numbers, street, town }: House): boolean {
+  const key = addressKey(address);
+  // Fremont Boulevard isn't in "48900 Milmont Dr, Fremont": the street is looked for before the town.
+  const line = /^\d/.test(key) ? key.split(",")[0]! : key;
+  const written = new Set(line.split(/[\s,.#]+/));
+  const has = (w: string) => (/^[\x20-\x7e]+$/.test(w) ? written.has(w) : line.includes(w));
+  // "746 S Main St, Suite 5": the house is 746. Where the number isn't first (Taiwan), any of them may be it.
+  const asked = new Set(/^\d+/.exec(key) ?? key.match(/\d+/g));
+  const house = numbers.split(/[;,]/).some((n) => asked.has(n.match(/\d+/)?.[0] ?? ""));
+  // The street's own words, as "S" and "South", "Dr" and "Drive" are written either way; and the same town.
+  const words = street.toLowerCase().split(/\s+/).filter(Boolean);
+  const own = words.filter((w) => !STREET_WORDS.has(w));
+  const named = words.length > 0 && (own.length > 0 ? own : words).every(has);
+  const towns = town.filter((s) => !!s) as string[];
+  return house && named && (towns.length === 0 || towns.some((s) => key.includes(s.toLowerCase())));
+}
+
+/** Where a street address is, or null when OpenStreetMap doesn't have that very house. */
 export async function whereIs(address: string): Promise<Spot | null> {
   const json = (await answerOf(
     `https://photon.komoot.io/api/?q=${encodeURIComponent(address)}&limit=5&lang=en`,
@@ -123,24 +146,41 @@ export async function whereIs(address: string): Promise<Spot | null> {
       properties?: { housenumber?: string; street?: string; city?: string; postcode?: string };
     }[];
   };
-  const key = addressKey(address);
-  // Fremont Boulevard isn't in "48900 Milmont Dr, Fremont": the street is looked for before the town.
-  const line = /^\d/.test(key) ? key.split(",")[0]! : key;
-  const written = new Set(line.split(/[\s,.#]+/));
-  const has = (w: string) => (/^[\x20-\x7e]+$/.test(w) ? written.has(w) : line.includes(w));
-  // "746 S Main St, Suite 5": the house is 746. Where the number isn't first (Taiwan), any of them may be it.
-  const numbers = new Set(/^\d+/.exec(key) ?? key.match(/\d+/g));
   for (const { geometry, properties: p } of json.features ?? []) {
     const [lon, lat] = geometry?.coordinates ?? [];
     if (typeof lat !== "number" || typeof lon !== "number" || !p?.housenumber || !p.street) continue;
-    // One building may have several numbers: "48860;48890".
-    const house = p.housenumber.split(/[;,]/).some((n) => numbers.has(n.match(/\d+/)?.[0] ?? ""));
-    // The street's own words, as "S" and "South", "Dr" and "Drive" are written either way; and the same town.
-    const words = p.street.toLowerCase().split(/\s+/);
-    const own = words.filter((w) => !STREET_WORDS.has(w));
-    const named = (own.length > 0 ? own : words).every(has);
-    const town = [p.city, p.postcode].filter((s) => !!s) as string[];
-    if (house && named && (town.length === 0 || town.some((s) => key.includes(s.toLowerCase())))) return { lat, lon };
+    if (isThatHouse(address, { numbers: p.housenumber, street: p.street, town: [p.city, p.postcode] }))
+      return { lat, lon };
+  }
+  return null;
+}
+
+/** "…, Fremont, CA 94538, USA": it ends in a state, as only an address in the US does. */
+const IN_THE_US = /\b[a-z]{2}(\s+\d{5}(-\d{4})?)?([,\s]+(usa|us|united states))?$/;
+
+/**
+ * Where a US address is by the Census Bureau, which knows what numbers each block of a street has and puts the
+ * house in between: up to some 100 m off (tried on known houses), good enough for the streets around it.
+ */
+export async function censusSpot(address: string): Promise<Spot | null> {
+  if (!IN_THE_US.test(addressKey(address))) return null;
+  const json = (await answerOf(
+    `https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=${encodeURIComponent(address)}&benchmark=Public_AR_Current&format=json`,
+    LOOK_UP_MS,
+  )) as {
+    result?: {
+      addressMatches?: {
+        matchedAddress?: string;
+        coordinates?: { x?: number; y?: number };
+        addressComponents?: { preQualifier?: string; streetName?: string; city?: string; zip?: string };
+      }[];
+    };
+  };
+  for (const { matchedAddress, coordinates: at, addressComponents: c } of json.result?.addressMatches ?? []) {
+    if (typeof at?.y !== "number" || typeof at.x !== "number" || !matchedAddress || !c?.streetName) continue;
+    const street = `${c.preQualifier ?? ""} ${c.streetName}`;
+    if (isThatHouse(address, { numbers: matchedAddress.split(" ")[0]!, street, town: [c.city, c.zip] }))
+      return { lat: at.y, lon: at.x };
   }
   return null;
 }

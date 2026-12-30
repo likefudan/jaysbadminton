@@ -214,7 +214,7 @@ The venue form's 地址 field asks our own endpoint (`GET /api/admin/{token}/pla
 
 ## Street map on a card
 
-The large cards on Rally's 今天 have the streets around the venue behind them (`src/worker/venueMap.ts`). A new street address is put down in the directory's `venue_maps` when someone's events are asked for (`GET /api/groups/home`); the website's cron then looks it up with Photon and asks an Overpass server for the streets, two addresses a turn, trying the next server when one is busy. The drawing is an SVG in white, see-through, so one picture fits every look; it is served for good from `/api/groups/venue-map/<id>.svg` and says © OpenStreetMap, as the ODbL asks. An address OpenStreetMap doesn't have, to the house number, keeps the court lines. Google's maps are not used: its terms don't allow keeping the pictures.
+The large cards on Rally's 今天 have the streets around the venue behind them (`src/worker/venueMap.ts`). A new street address is put down in the directory's `venue_maps` when someone's events are asked for (`GET /api/groups/home`); the website's cron then looks it up with Photon and asks an Overpass server for the streets, two addresses a turn, trying the next server when one is busy. The drawing is an SVG in white, see-through, so one picture fits every look; it is served for good from `/api/groups/venue-map/<id>.svg` and says © OpenStreetMap, as the ODbL asks. A US address OpenStreetMap doesn't have, to the house number, is looked up at the Census Bureau (`censusSpot`), which reckons the house's place along its block, up to some 100 m off; one that neither has keeps the court lines. Google's maps are not used: its terms don't allow keeping the pictures, nor its coordinates with another's map.
 
 ## Appearance
 
