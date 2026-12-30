@@ -1556,29 +1556,9 @@ button.ph-card {
   margin-left: 2px;
   font-size: var(--fs-label);
 }
-.td-prog-nums span,
-.td-prog p {
+.td-prog-nums span {
   color: var(--muted);
   font-size: var(--fs-label);
-}
-.td-prog-bar {
-  height: 6px;
-  margin: 14px 0 8px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--text) 12%, transparent);
-}
-.td-prog-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--sp-colour);
-}
-.td-prog p {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
 }
 /* A day with nothing on: the seven days from today, round, the ones with an event marked. */
 .td-week {

@@ -1779,8 +1779,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   本月出勤: { tw: "本月出勤", en: "This month" },
   连续出勤: { tw: "連續出勤", en: "Streak" },
   我的进度: { tw: "我的進度", en: "My progress" },
-  "{name} 出勤里程碑": { tw: "{name} 出勤里程碑", en: "{name} attendance badge" },
-  "{n} / {goal}，还差 {left} 次": { tw: "{n} / {goal}，還差 {left} 次", en: "{n} / {goal}, {left} to go" },
   本月出勤榜: { tw: "本月出勤榜", en: "Attendance" },
   今年出勤: { tw: "今年出勤", en: "This year" },
   去付款: { tw: "去付款", en: "Pay" },

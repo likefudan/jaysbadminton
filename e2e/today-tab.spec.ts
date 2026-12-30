@@ -318,16 +318,14 @@ test("今天 with nothing on: the week ahead, the next event one is on as the la
 /** A street map as the website draws them (src/worker/venueMap.ts), small: one road and the pin. */
 const MAP = "/api/groups/venue-map/m1.svg";
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" width="420" height="300"><path d="M0 60L420 90" stroke="#fff" stroke-width="4"/><circle cx="340" cy="74" r="8" fill="#e5432d"/></svg>`;
-const year = (page: Page, slug: string, came: string[], attendance: number) =>
+const year = (page: Page, slug: string, came: string[]) =>
   Promise.all([
     page.route(`**/g/${slug}/api/m/session/stats`, (r) =>
       r.fulfill({
         json: { yearCount: came.length, yearSpendCents: 0, history: came.map((date) => ({ date, attended: true })) },
       }),
     ),
-    page.route(`**/g/${slug}/api/m/session/year`, (r) =>
-      r.fulfill({ json: { hours: 1, venues: [], milestones: [{ key: "attendance", value: attendance, tier: 1 }] } }),
-    ),
+    page.route(`**/g/${slug}/api/m/session/year`, (r) => r.fulfill({ json: { hours: 1, venues: [], milestones: [] } })),
   ]);
 
 test("今天: the streets around the venue, a few faces, the address in one line, and one's own 出勤", async ({
@@ -343,8 +341,8 @@ test("今天: the streets around the venue, a few faces, the address in one line
   await page.route("**/g/jay/api/m/session/events/1", (r) =>
     r.fulfill({ json: { event: mine({ status: "open", headcount: 3 }) } }),
   );
-  await year(page, "jay", ["2026-12-08", "2026-12-15", "2026-12-22"], 11);
-  await year(page, "sbbc", ["2026-11-30", "2025-12-30"], 2);
+  await year(page, "jay", ["2026-12-08", "2026-12-15", "2026-12-22"]);
+  await year(page, "sbbc", ["2026-11-30", "2025-12-30"]);
   await serve(page, [
     group("Jay's", "jay", "#fde7c8", [
       ev({ signedUp: true, date: "2026-12-31", startAt: iso(2940), address, map: MAP, headcount: 3 }),
@@ -360,11 +358,10 @@ test("今天: the streets around the venue, a few faces, the address in one line
   const where = card.locator(".sp-poster-where");
   await expect(where).toHaveText(address);
   expect((await where.boundingBox())!.height).toBeLessThan(24);
-  // Both groups together; the badge is the one with the fewest to go.
+  // Both groups together.
   const prog = page.getByRole("region", { name: "我的进度" });
   await expect(prog.locator(".td-prog-nums b")).toHaveText(["3次", "4周", "4次"]);
-  await expect(prog).toContainText("SBBC 出勤里程碑");
-  await expect(prog).toContainText("2 / 5，还差 3 次");
+  await expect(prog).not.toContainText("里程碑"); // Ke Li 2026-12-30: no badge to reach here
   await shot(page, "7-map");
   // Around the pin: the way there, and the page stays.
   await page.evaluate(() => {
