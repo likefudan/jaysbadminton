@@ -28,6 +28,7 @@ import type { GuestChoice, MyEvent, TMatch, Tournament, TSide } from "../shared/
 import { api } from "./api";
 import { ask } from "./ask";
 import { Card, Load, useAction } from "./components";
+import { MatchBoard } from "./heavy";
 import { useApi } from "./hooks";
 import { t } from "./i18n";
 import { fmtAhead, fmtDeadline } from "./lang";
@@ -591,6 +592,7 @@ function MatchPanel(props: {
   // 没来 or 中途退赛, and which side.
   const [ended, setEnded] = useState<Ended | null>(m.ended);
   const [loser, setLoser] = useState<0 | 1 | null>(m.ended && m.winner !== null ? (m.winner === 0 ? 1 : 0) : null);
+  const [board, setBoard] = useState(false);
   const { busy, error, run, setError } = useAction();
   const names = [nameOf(sides.get(m.a ?? -1)), nameOf(sides.get(m.b ?? -1))] as const;
   const put = (i: number, side: 0 | 1, v: string) =>
@@ -611,9 +613,19 @@ function MatchPanel(props: {
     const body = ended
       ? { games: ended === "wo" ? [] : parsed, ended, winner: loser === 0 ? 1 : 0 }
       : { games: parsed };
-    if ((await run(() => api(`${props.url}/matches/${m.id}/score`, body))) === undefined) return;
+    await send(body);
+  }
+  async function send(body: object): Promise<boolean> {
+    if ((await run(() => api(`${props.url}/matches/${m.id}/score`, body))) === undefined) return false;
     buzz();
     props.onClose(true);
+    return true;
+  }
+  /** What 计分板 counted: sent as if typed here, and left in the fields when it couldn't be. */
+  async function counted(played: [number, number][]) {
+    setBoard(false);
+    setGames(games.map((_, i): [string, string] => (played[i] ? [`${played[i][0]}`, `${played[i][1]}`] : ["", ""])));
+    return send({ games: played });
   }
   async function confirm() {
     const seen = m.ended ? { games: m.games, ended: m.ended, winner: m.winner } : { games: m.games };
@@ -625,6 +637,11 @@ function MatchPanel(props: {
   return (
     <Panel title={title} label={title} onClose={() => props.onClose(false)}>
       <Card>
+        {editing && !ended && (
+          <button type="button" class="button secondary block tn-board" disabled={busy} onClick={() => setBoard(true)}>
+            {t("打开计分板，边打边记")}
+          </button>
+        )}
         <div class="tn-score">
           <div class="tn-score-row tn-score-names">
             <span>{names[0]}</span>
@@ -726,6 +743,15 @@ function MatchPanel(props: {
           </>
         )}
       </Card>
+      {board && (
+        <MatchBoard
+          id={`${props.url}/${m.id}`}
+          names={names}
+          scoring={tn.scoring}
+          onClose={() => setBoard(false)}
+          onDone={counted}
+        />
+      )}
     </Panel>
   );
 }

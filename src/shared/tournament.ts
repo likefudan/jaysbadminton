@@ -31,7 +31,8 @@ export type Scoring = (typeof SCORINGS)[number];
 
 export type Game = readonly [number, number];
 
-function parts(scoring: Scoring): { games: 1 | 3; target: 15 | 21; cap: number } {
+/** How many games decide a match, what a game is played to, and the score that ends it whatever the lead. */
+export function parts(scoring: Scoring): { games: 1 | 3; target: 15 | 21; cap: number } {
   const target = scoring.endsWith("21") ? 21 : 15;
   // To 21: two clear from 20-all, 30 ends it. To 15: two clear from 14-all, 21 ends it.
   return { games: scoring.startsWith("3") ? 3 : 1, target, cap: target === 21 ? 30 : 21 };

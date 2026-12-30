@@ -1,0 +1,305 @@
+/* 计分板 (Scoreboard.tsx): the setup's fields, then the board, which takes the whole screen. */
+.sb-setup {
+  display: grid;
+  gap: 12px;
+}
+.sb-setup h4 {
+  margin: 6px 0 0;
+}
+.sb-setup .seg {
+  margin: 0;
+}
+.sb-setup .seg button {
+  min-height: 44px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-setup > p {
+  margin: 0;
+  text-align: center;
+}
+.sb-team .field {
+  margin: 0;
+}
+.sb-colours {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.sb-colours button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--sb-bg);
+  cursor: pointer;
+}
+.sb-colours button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--text);
+}
+/* 红, 绿, 蓝, 黄, 白: a light and a dark one to begin with, told apart by those who don't see red from green. */
+:is(.sb-colours button, .sb-half)[data-c="red"] {
+  --sb-bg: #d3242b;
+  --sb-ink: #fff;
+}
+:is(.sb-colours button, .sb-half)[data-c="green"] {
+  --sb-bg: #43c772;
+  --sb-ink: #0c0d10;
+}
+:is(.sb-colours button, .sb-half)[data-c="blue"] {
+  --sb-bg: #1f5fd6;
+  --sb-ink: #fff;
+}
+:is(.sb-colours button, .sb-half)[data-c="yellow"] {
+  --sb-bg: #f7d02c;
+  --sb-ink: #0c0d10;
+}
+:is(.sb-colours button, .sb-half)[data-c="white"] {
+  --sb-bg: #f4f5f6;
+  --sb-ink: #0c0d10;
+}
+
+.panel-backdrop > .panel.sb {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #0c0d10;
+  overflow: hidden;
+}
+.panel.sb .panel-bar {
+  display: none;
+}
+.panel.sb .panel-body {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.sb-box {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.sb-board {
+  /* Clear of the line at the foot of an iPhone, and as much at the top: it reads the same both ways up. */
+  --sb-edge: max(12px, env(safe-area-inset-bottom));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+/* Upright, that line is at the end of the board, beside the numbers. */
+.sb-board.on-side {
+  --sb-edge: 12px;
+}
+.sb-halves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+}
+.sb-half {
+  position: relative;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--sb-bg);
+  color: var(--sb-ink);
+  font: inherit;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.sb-half:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: -8px;
+}
+.sb-hit {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: sb-hit 0.35s;
+}
+@keyframes sb-hit {
+  from {
+    opacity: 0.45;
+  }
+}
+.sb-up,
+.sb-down {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 50%;
+  padding-bottom: var(--sb-edge);
+}
+.sb-up {
+  bottom: 0;
+}
+.sb-down {
+  top: 0;
+  transform: rotate(180deg);
+}
+.sb-half b {
+  margin-bottom: calc(var(--n) * 0.057);
+  font-size: var(--n);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 0.76;
+}
+/* The foot of the number: upside down, a 6 is a 9. */
+.sb-half b::after {
+  content: "";
+  display: block;
+  height: 0.045em;
+  margin-top: 0.06em;
+  border-radius: 1em;
+  background: currentColor;
+}
+.sb-half b + span {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  max-width: 94%;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.sb-half em {
+  min-width: 0;
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-half small {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.sb-shuttle {
+  position: absolute;
+  width: 38px;
+  fill: currentColor;
+}
+.sb-shuttle.near {
+  bottom: 14%;
+}
+.sb-shuttle.far {
+  top: 14%;
+}
+.sb-shuttle.left {
+  right: 8px;
+}
+.sb-shuttle.right {
+  left: 8px;
+}
+.sb-mid {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sb-edge) 0;
+}
+.sb-mid button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 68px;
+  min-height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sb-mid svg {
+  width: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sb-mid .sb-undo {
+  min-height: 104px;
+  background: #fff;
+  color: #0c0d10;
+}
+.sb-undo:disabled {
+  opacity: 0.35;
+}
+.sb-say {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(12, 13, 16, 0.85);
+}
+.sb-say > div {
+  width: min(540px, 100%);
+  padding: 18px 20px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+}
+.sb-say h3 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.3;
+}
+.sb-say p {
+  margin: 4px 0 0;
+  font-size: 46px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.sb-say > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.sb-say .button {
+  flex: 1 1 30%;
+  min-height: 52px;
+  margin: 0;
+  padding: 4px 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-hit {
+    animation: none;
+  }
+}

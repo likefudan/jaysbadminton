@@ -16,6 +16,7 @@ import type { MeResponse } from "../../../shared/types";
 import { Arrow } from "../Today";
 import { SportHeat } from "../../SportMe";
 import { SignInsRow } from "./SignIns";
+import { ScoreTool } from "../../heavy";
 import { FeedbackForm } from "./feedback";
 import { MyGroups, useYears } from "./mine";
 import { MyYear } from "./numbers";
@@ -56,6 +57,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const [facing, setFacing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState(false);
+  const [scoring, setScoring] = useState(false);
   const face = pic.state === "ok" ? pic.data.avatar : null;
   return (
     <Screen title={t("我的")} tabs={props.tabs} bare>
@@ -103,6 +105,19 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           </div>
         </section>
       )}
+      {/* 小工具 (Ke Li 2026-12-30): what is handy at the court, whether one is in a group or not. */}
+      <section class="card rs-own">
+        <h2>{t("小工具")}</h2>
+        <div class="hub-rows">
+          <button type="button" class="menu-row" onClick={() => setScoring(true)}>
+            <span>
+              <strong>{t("计分板")}</strong>
+              <small>{t("点左边或右边加一分，正着倒着都能看")}</small>
+            </span>
+            <Chevron />
+          </button>
+        </div>
+      </section>
       {/* No 设置 or 账号 over these two cards (Ke Li 2026-12-29): the rows say what they are. */}
       <section class="card">
         <div class="hub-rows">
@@ -208,6 +223,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
           <FeedbackForm email={me.email} close={() => setFeedback(false)} />
         </Panel>
       )}
+      {scoring && <ScoreTool onClose={() => setScoring(false)} />}
       {deleting && (
         <Panel title={t("删除账号")} label={t("删除账号")} onClose={() => setDeleting(false)}>
           <section class="card">
