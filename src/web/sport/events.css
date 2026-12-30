@@ -292,6 +292,12 @@ html.sport div.sp-poster:active {
 .sp .ev-main:empty {
   display: none;
 }
+/* One line on whom to ask needs no card of its own. */
+.sp .ev-main:has(> p.muted:only-child) {
+  padding: 0 18px;
+  background: none;
+  box-shadow: none;
+}
 /* 球友也来: a line of its own over the foot, and a few words on a low card. */
 .sp-buddies {
   display: flex;

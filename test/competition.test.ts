@@ -64,8 +64,11 @@ describe("比赛: sign-up", () => {
     const { e, people } = await competition("MD", ["Ann"]);
     await signup(people[0]!, e.id, { friends: ["Dan"], partner: null });
     const t = (await see(people[0]!, e.id)).tournament;
-    expect(t.sides).toEqual([{ id: 0, names: ["Ann", "Dan"], mine: true }]);
+    expect(t.sides).toEqual([{ id: 0, names: ["Ann", "Dan"], faces: [null, null], mine: true }]);
     expect(t.myPartner).toEqual({ id: null, name: "Dan" });
+    // A member's own photo goes with their name; a friend by name has none.
+    await env.DB.prepare("UPDATE members SET avatar = 'pic1' WHERE id = ?").bind(people[0]!.id).run();
+    expect((await see(people[0]!, e.id)).tournament.sides[0].faces).toEqual(["/api/public/avatars/pic1", null]);
     await env.DB.prepare("UPDATE events SET kind = 'MS' WHERE id = ?").bind(e.id).run();
     expect((await see(people[0]!, e.id)).tournament.count).toBe(2);
   });

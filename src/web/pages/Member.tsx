@@ -1,4 +1,4 @@
-import { TournamentPart } from "../Tournament";
+import { Stage, TournamentPart, contestFacts } from "../Tournament";
 import { herePath } from "../base";
 import { ScoreRow } from "../Scores";
 import type { ComponentChildren } from "preact";
@@ -696,6 +696,9 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
   const corner = (
     <CardCornerIcons e={e} calendar={signedUp && onIt && (e.status === "open" || e.status === "closed")} />
   );
+  // A 比赛 in the app's look: how it is played and how far it is are on the card itself, and its table,
+  // its matches and the rest are cards of their own under it (Ke Li 2026-12-30).
+  const tn = sportUi() && e.status !== "cancelled" ? e.tournament : null;
   return (
     <section class={`card ev-card tone-${tone}`}>
       {sportUi() ? (
@@ -710,6 +713,8 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
             group={mark}
             roster={e.roster}
             signedUp={signedUp}
+            facts={tn ? contestFacts(e, tn) : undefined}
+            stage={tn && <Stage e={e} tn={tn} />}
             corner={corner}
             end={startAt === "card" && cta("sp-go")}
           />
@@ -723,6 +728,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
             cta(`next-cta ev-cta${brought || signedUp ? " ev-cta-in" : friendsOnly ? " ev-cta-in ev-cta-long" : ""}`)}
         </div>
       )}
+      {tn && <TournamentPart base={props.base} e={e} onChange={props.onChange} />}
       <div class="ev-main">
         {e.address && !sportUi() && (
           <a class="ev-meta address" href={mapLink(e.address)} target="_blank" rel="noreferrer">
@@ -730,7 +736,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
           </a>
         )}
         {e.courts?.length > 0 && <CourtsLine courts={e.courts} />}
-        <FeeLine e={e} />
+        {!(tn && e.entryFeeCents) && <FeeLine e={e} />}
         {e.organizer && <div class="ev-meta">{t("组织：{name}", { name: e.organizer })}</div>}
         {e.notes?.trim() && <div class="ev-meta event-notes">{e.notes}</div>}
         {/* Right under the top, near the 报名 / 修改 button that opens it. */}
@@ -767,7 +773,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
             )}
           </div>
         )}
-        <TournamentPart base={props.base} e={e} onChange={props.onChange} />
+        {!tn && <TournamentPart base={props.base} e={e} onChange={props.onChange} />}
         {!e.roster?.length && !sportUi() && (
           <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>
         )}
@@ -801,7 +807,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
         )}
         {!signedUp && !friendsOnly && !e.canEdit && <p class="muted">{t("你没有报名这次活动。")}</p>}
         {!e.canEdit && e.status === "closed" && (signedUp || friendsOnly) && !brought && (
-          <p class="muted small">{t("修改请联系{name}", { name: runner })}</p>
+          <p class="muted small">{t("修改请联系 {name}", { name: runner })}</p>
         )}
         {e.payment && <PaymentBox p={e.payment} contest={!!e.kind} />}
         {/* Last on the card, under its own line (Ke Li): it comes after the game, the bill included. */}

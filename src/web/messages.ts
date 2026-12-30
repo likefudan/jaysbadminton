@@ -1611,7 +1611,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "{adder}在你名下加了 {n} 個朋友，費用算在你帳上",
     en: "{adder} added {n} friend(s) under you; you pay for them",
   },
-  "修改请联系{name}": { tw: "修改請聯絡{name}", en: "Contact {name} to make changes" },
+  "修改请联系 {name}": { tw: "修改請聯絡 {name}", en: "Contact {name} to make changes" },
   // Shown outside the 管理页 too (the address box, the test site's developer tools, an organizer's own notices).
   排行榜: { tw: "排行榜", en: "Leaderboard" },
   // The bottom tab bar of the app added to the home screen (AppTabs.tsx); 管理 is on the 管理页 too.
@@ -2096,6 +2096,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "名单上的人都会收到通知。": { tw: "名單上的人都會收到通知。", en: "Everyone on the list is notified." },
   "报名费每人 {amount}": { tw: "報名費每人 {amount}", en: "Entry fee {amount} each" },
+  我: { tw: "我", en: "Me" },
+  "每人 {amount}": { tw: "每人 {amount}", en: "{amount} each" },
   "比赛报名费：每人 {amount}": { tw: "比賽報名費：每人 {amount}", en: "Entry fee: {amount} each" },
   请选哪一队没来: { tw: "請選哪一隊沒來", en: "Please pick the side that didn't come" },
   请选哪一队退赛: { tw: "請選哪一隊退賽", en: "Please pick the side that retired" },

@@ -1,3 +1,4 @@
+import { avatarsById } from "./avatars";
 import {
   BYE,
   bracketSides,
@@ -222,6 +223,11 @@ function standing(format: Format, sides: SideRow[], matches: MatchRow[]) {
 }
 
 const membersOf = (s: SideRow) => [s.p1_member, s.p2_member].filter((id): id is string => id !== null);
+/** The players' pictures in the order of their names; a friend by name has none, as in 谁会来. */
+const facesOf = (s: SideRow, face: Map<string, string | null>) => [
+  s.p1_name === null ? (face.get(s.p1_member) ?? null) : null,
+  ...(s.p2_member === null ? [] : [s.p2_name === null ? (face.get(s.p2_member) ?? null) : null]),
+];
 const namesOf = (s: SideRow) => [s.p1_name ?? s.n1 ?? "", ...(s.p2_member === null ? [] : [s.p2_name ?? s.n2 ?? ""])];
 
 const formatOf = (e: EventRow): Format => (FORMATS.includes(e.format as Format) ? (e.format as Format) : "rr");
@@ -261,6 +267,7 @@ export async function tournamentOf(
   manages: boolean,
 ): Promise<Tournament | null> {
   if (!isKind(e.kind)) return null;
+  const face = inside ? await avatarsById(env) : new Map<string, string | null>();
   const base = { kind: e.kind, scoring: isScoring(e.scoring) ? e.scoring : DEFAULT_SCORING };
   if (!e.drawn_at) {
     const { sides, solos } = await entries(env, e);
@@ -278,9 +285,19 @@ export async function tournamentOf(
       sides: !inside
         ? []
         : settled
-          ? settled.map((s) => ({ id: s.id, names: namesOf(s), mine: membersOf(s).includes(viewer) }))
+          ? settled.map((s) => ({
+              id: s.id,
+              names: namesOf(s),
+              faces: facesOf(s, face),
+              mine: membersOf(s).includes(viewer),
+            }))
           : sides.map(
-              (s, i): TSide => ({ id: i, names: s.map((p) => p.label), mine: s.some((p) => p.member === viewer) }),
+              (s, i): TSide => ({
+                id: i,
+                names: s.map((p) => p.label),
+                faces: s.map((p) => (p.friend === null ? (face.get(p.member) ?? null) : null)),
+                mine: s.some((p) => p.member === viewer),
+              }),
             ),
       waiting: inside && !settled ? solos.map((p) => p.label) : [],
       tables: [],
@@ -337,7 +354,9 @@ export async function tournamentOf(
     format,
     drawn: true,
     count: sides.length,
-    sides: inside ? sides.map((s) => ({ id: s.id, names: namesOf(s), mine: mineIds.has(s.id) })) : [],
+    sides: inside
+      ? sides.map((s) => ({ id: s.id, names: namesOf(s), faces: facesOf(s, face), mine: mineIds.has(s.id) }))
+      : [],
     waiting: [],
     confirmed: true,
     canConfirm: false,
