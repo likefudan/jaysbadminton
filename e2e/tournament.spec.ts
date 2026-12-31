@@ -538,3 +538,64 @@ test("in English no step of the timeline runs into its date", async ({ page }) =
   await expect(names).toHaveCount(3);
   expect(await names.evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth))).toBe(true);
 });
+
+test("AI 记比分: a sheet's matches are checked, then recorded one after another", async ({ page }) => {
+  const mine = { canRecord: true };
+  const tn = {
+    ...drawn(match(4, 2, 4, null, "open", mine)),
+    manages: true,
+    ai: true,
+  };
+  tn.rounds[2] = [match(5, 1, 2, null, "open", mine), match(6, 3, 4, null, "open", mine)];
+  const posts = await open(page, () => event(tn));
+  await page.route("**/events/9/matches/read", (r) =>
+    r.fulfill({
+      json: {
+        matches: [
+          { id: 4, games: [[21, 18]], unsure: [0] },
+          { id: 5, games: [[21, 20]], unsure: [0] },
+          { id: 6, games: [[21, 10]], unsure: [] },
+        ],
+        left: 3,
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "拍计分纸，一次记几场" }).click();
+  const jpeg = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 600;
+    c.height = 200;
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#fbf8ee";
+    x.fillRect(0, 0, 600, 200);
+    x.fillStyle = "#24407c";
+    x.font = "28px sans-serif";
+    ["Ming / Chen - Ken / Eva  21:18", "Jay / Amy - Ming / Chen  21:20", "Nick / Ivy - Ken / Eva  21:10"].forEach(
+      (s, i) => x.fillText(s, 40, 50 + i * 50),
+    );
+    return c.toDataURL("image/jpeg").split(",")[1]!;
+  });
+  const file = { name: "sheet.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg, "base64") };
+  await page.locator(".read-box input[type=file]").first().setInputFiles(file);
+  const panel = page.getByRole("dialog", { name: "核对比分" });
+  await expect(panel.locator(".read-match")).toHaveCount(3);
+  await expect(panel).toContainText("另外 3 场没列出来");
+  if (SHOTS) await page.waitForTimeout(400).then(() => page.screenshot({ path: `${SHOTS}/16-sheet.png` }));
+  await panel.getByRole("button", { name: "3 场都没错，保存" }).click();
+  await expect(panel.locator(".read-match .error")).toHaveText("比分不对：这场是一局 21 分");
+  expect(posts).toEqual([]);
+  await panel.getByLabel("小明 / 陈晨 第 1 局").nth(1).fill("19");
+  // One is refused by the server: the others are in, and it stays to be put right.
+  await page.route("**/matches/6/score", (r) => r.fulfill({ status: 400, json: { error: { message: "x" } } }), {
+    times: 1,
+  });
+  await panel.getByRole("button", { name: "3 场都没错，保存" }).click();
+  await expect(panel.locator(".read-match")).toHaveCount(1);
+  await panel.getByRole("button", { name: "1 场都没错，保存" }).click();
+  await expect(page.locator(".panel")).toHaveCount(0);
+  expect(posts).toEqual([
+    ["matches/4/score", { games: [[21, 18]] }],
+    ["matches/5/score", { games: [[21, 19]] }],
+    ["matches/6/score", { games: [[21, 10]] }],
+  ]);
+});

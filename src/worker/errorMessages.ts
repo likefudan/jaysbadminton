@@ -870,6 +870,28 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "至少要 {n} 隊才能比賽，現在有 {m} 隊",
     en: "The draw needs at least {n} teams; there are {m} now.",
   },
+  请说一句或写一句这场打得怎么样: {
+    tw: "請說一句或寫一句這場打得怎麼樣",
+    en: "Say or write how the match went first.",
+  },
+  "没有看懂，请换个说法或手动填写": {
+    tw: "沒有看懂，請換個說法或手動填寫",
+    en: "That couldn't be understood. Try other words, or fill it in by hand.",
+  },
+  "AI 记比分还没有开通，请手动填写": {
+    tw: "AI 記比分還沒有開通，請手動填寫",
+    en: "AI score entry isn't available. Please fill it in by hand.",
+  },
+  "今天的 AI 记比分已经用完（每天最多 {n} 次），请手动填写，明天再用": {
+    tw: "今天的 AI 記比分已經用完（每天最多 {n} 次），請手動填寫，明天再用",
+    en: "Today's AI score entries are used up (at most {n} a day). Please fill it in by hand and try again tomorrow.",
+  },
+  还没有抽签: { tw: "還沒有抽籤", en: "The draw hasn't been made yet." },
+  只有组织者可以一次记几场比分: {
+    tw: "只有組織者可以一次記幾場比分",
+    en: "Only the organizer can enter several scores at once.",
+  },
+  现在没有要记的比分: { tw: "現在沒有要記的比分", en: "No match is waiting for a score." },
   请填比分: { tw: "請填比分", en: "Enter the score." },
   找不到这场比赛: { tw: "找不到這場比賽", en: "That match can't be found." },
   只有这场比赛的人可以记比分: {

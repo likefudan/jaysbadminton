@@ -443,6 +443,8 @@ export interface Tournament {
   canRedraw: boolean;
   /** The viewer runs it: records and corrects scores without the other side. */
   manages: boolean;
+  /** Several scores can be read from a sheet at once (AI), for whoever runs it. */
+  ai?: boolean;
 }
 
 /** One player in a recorded match: a member, or a 路人 (id null, name maybe empty). */
@@ -484,6 +486,33 @@ export interface ScoreSummary {
   open: boolean;
   /** Confirmed matches, plus the viewer's own ones in any state; oldest first. */
   matches: Match[];
+  /** 说一句 and 拍计分纸 are offered. */
+  ai?: boolean;
+}
+
+/** AI 记比分: a player as read; id null for a 路人. `said` is what stood there, to ask by when unsure. */
+export interface ReadSeat {
+  id: string | null;
+  name: string;
+  said: string;
+  unsure: boolean;
+}
+
+/** One match as read, the recorder's side first. An empty seat or no games: it wasn't said. */
+export interface ReadMatch {
+  doubles: boolean;
+  partner: ReadSeat | null;
+  opponents: (ReadSeat | null)[];
+  games: [number, number][];
+  /** Which games to check, by index. */
+  unsure: number[];
+}
+
+/** A 比赛's score sheet as read: the draw's matches with their games, side a's points first. */
+export interface ReadSheet {
+  matches: { id: number; games: [number, number][]; unsure: number[] }[];
+  /** How many more were on it: already recorded, or no match of this draw. */
+  left: number;
 }
 
 /** Who can be picked for a match: everyone else who played. */

@@ -28,6 +28,7 @@ import {
 } from "../shared/tournament";
 import { dollars, parseDollars } from "../shared/settle";
 import type { TMatch, TSide, Tournament } from "../shared/types";
+import { aiEnabled } from "./ai";
 import { now } from "./db";
 import type { Env } from "./env";
 import { type EventRow, liveStatus, roster, setSignup } from "./events";
@@ -370,6 +371,7 @@ export async function tournamentOf(
     canDraw: false,
     canRedraw: manages && drawable(e) && matches.every((x) => x.games === null),
     manages,
+    ai: manages && aiEnabled(env),
   };
 }
 

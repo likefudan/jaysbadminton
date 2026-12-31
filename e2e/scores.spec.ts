@@ -179,3 +179,70 @@ test("records a doubles match with a guest and confirms one recorded by someone 
     },
   ]);
 });
+
+/** AI 记比分 (Ke Li 2026-12-30): what was read fills the form, what wasn't clear is yellow until changed. */
+test("fills the form from a sentence, and takes a sheet's matches one after another", async ({ page }) => {
+  const posts: [string, any][] = [];
+  await setUp(
+    page,
+    () => ({ open: true, matches: [], ai: true }),
+    (path, body) => posts.push([path, body]),
+  );
+  const seat = (id: string | null, name: string, said = name, unsure = false) => ({ id, name, said, unsure });
+  const one = {
+    doubles: true,
+    partner: seat("M001", "Amy"),
+    opponents: [seat("M004", "Dan", "小丹", true), seat("M003", "Cat")],
+    games: [
+      [21, 15],
+      [21, 18],
+    ],
+    unsure: [1],
+  };
+  const two = { doubles: false, partner: null, opponents: [seat(null, "阿杰", "阿杰", true)], games: [], unsure: [] };
+  const asked: any[] = [];
+  let answer: object[] = [];
+  await page.route("**/api/m/tok/events/1/scores/read", (route) => {
+    asked.push(route.request().postDataJSON());
+    return route.fulfill({ json: { matches: answer } });
+  });
+  await page.goto("/m/tok");
+  await page.getByRole("button", { name: "记录比分" }).click();
+  const panel = page.getByRole("dialog", { name: "记录比分" });
+  const fill = panel.getByRole("button", { name: "填好" });
+  await expect(fill).toBeDisabled();
+  await panel.getByLabel("说一句，或打字").fill("我和 Amy 21 比 15 赢了小丹和 Cat，第二局 21 比 18");
+  if (SHOTS) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${SHOTS}/3-say.png` }));
+  await fill.click();
+  await expect(panel).toContainText("没有找到你打的比赛");
+  answer = [one, two];
+  await fill.click();
+  await expect(panel).toContainText("第 1 场，共 2 场");
+  expect(asked[1]).toEqual({ text: "我和 Amy 21 比 15 赢了小丹和 Cat，第二局 21 比 18" });
+  await expect(panel).toContainText("「小丹」是 Dan 吗？");
+  await expect(panel.locator(".score-slot.unsure")).toHaveCount(1);
+  await expect(panel.getByLabel("第 2 局对方")).toHaveClass("unsure");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/4-check.png` });
+  await panel.getByLabel("第 2 局对方").fill("19");
+  await expect(panel.locator("input.unsure")).toHaveCount(0);
+  await panel.getByRole("button", { name: "保存" }).click();
+  await expect(panel).toContainText("第 2 场，共 2 场");
+  expect(posts.at(-1)![1]).toMatchObject({
+    partner: { id: "M001" },
+    opponents: [{ id: "M004" }, { id: "M003" }],
+    games: [
+      [21, 15],
+      [21, 19],
+    ],
+  });
+  // A stranger is a 路人; the score wasn't said, so it is left to type. This one is not wanted.
+  await expect(panel).toContainText("名单上没有「阿杰」");
+  await expect(panel.getByLabel("第 1 局我方")).toHaveValue("");
+  await panel.getByRole("button", { name: "不记这场" }).click();
+  await expect(panel).toBeHidden();
+  expect(posts).toHaveLength(1);
+
+  await page.getByRole("button", { name: "记录比分" }).click();
+  await panel.getByRole("button", { name: "自己填" }).click();
+  await expect(panel.getByLabel("第 1 局我方")).toBeVisible();
+});

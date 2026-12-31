@@ -176,6 +176,9 @@ export const GAME_POINTS_MAX = 99;
 /** A 路人's name, optional. */
 export const GUEST_NAME_MAX = 20;
 
+/** AI 记比分: how long the sentence may be. */
+export const SCORE_TEXT_MAX = 500;
+
 /** The games as entered, or why not: 1 to 3, whole numbers 0–99, never a draw. */
 export function checkGames(games: unknown): [number, number][] | string {
   if (!Array.isArray(games) || games.length < 1 || games.length > MATCH_GAMES_MAX) return ek("请填 1 到 3 局比分");

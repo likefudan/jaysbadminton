@@ -1,13 +1,16 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { GUEST_NAME_MAX, MATCH_GAMES_MAX, SCORE_DAYS } from "../shared/rules";
-import type { Match, MatchPlayer, MyEvent, ScorePeople } from "../shared/types";
+import type { Match, MatchPlayer, MyEvent, ReadMatch, ReadSeat, ScorePeople } from "../shared/types";
 import { api } from "./api";
 import { Avatar } from "./Avatar";
-import { Load, useAction } from "./components";
+import { Card, Load, useAction } from "./components";
 import { useApi } from "./hooks";
 import { t } from "./i18n";
 import { Panel } from "./Panel";
+import { Oops } from "./ui/Oops";
+import { PhotoView } from "./ui/PhotoInputs";
+import { ReadBox } from "./ReadScores";
 
 /** A shuttlecock: the feathered skirt over the cork. */
 const ShuttleIcon = () => (
@@ -177,6 +180,7 @@ export function ScoreRow(props: { base: string; e: MyEvent; onChange: () => void
           base={props.base}
           eventId={props.e.id}
           redo={form.redo}
+          ai={!!s.ai}
           onClose={(saved) => {
             setForm(null);
             if (saved) props.onChange();
@@ -190,15 +194,77 @@ export function ScoreRow(props: { base: string; e: MyEvent; onChange: () => void
 /** A picked player: a member, or a 路人 with a name that may stay empty. */
 type Seat = { id: string; name: string } | { guest: string } | null;
 type SlotKey = "partner" | "opp0" | "opp1";
+const SLOTS: SlotKey[] = ["partner", "opp0", "opp1"];
 
-function RecordPanel(props: { base: string; eventId: number; redo?: Match; onClose: (saved: boolean) => void }) {
-  const [res] = useApi<ScorePeople>(`${props.base}/events/${props.eventId}/scores/people`);
+function RecordPanel(props: {
+  base: string;
+  eventId: number;
+  redo?: Match;
+  ai: boolean;
+  onClose: (saved: boolean) => void;
+}) {
+  const url = `${props.base}/events/${props.eventId}/scores`;
+  const [res] = useApi<ScorePeople>(`${url}/people`);
+  // 说一句 or 拍计分纸 first, 自己填 below it; a sheet may hold several matches, checked one after another.
+  const [byHand, setByHand] = useState(!props.ai || !!props.redo);
+  const [read, setRead] = useState<{ matches: ReadMatch[]; photo: string | null; at: number } | null>(null);
+  const [none, setNone] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const title = t("记录比分");
+  const next = (done: boolean) => {
+    if (!read || read.at + 1 >= read.matches.length) return props.onClose(saved || done);
+    if (done) setSaved(true);
+    setRead({ ...read, at: read.at + 1 });
+  };
   return (
-    <Panel title={t("记录比分")} label={t("记录比分")} onClose={() => props.onClose(false)}>
-      <Load result={res}>{(d) => <RecordForm {...props} people={d.people} onSaved={() => props.onClose(true)} />}</Load>
+    <Panel title={title} label={title} onClose={() => props.onClose(saved)}>
+      <Load result={res}>
+        {(d) =>
+          !byHand && !read ? (
+            <Card>
+              <ReadBox<{ matches: ReadMatch[] }>
+                path={`${url}/read`}
+                example={t("例如：我和 Amy 21 比 15 赢了 Leo 和陈晨")}
+                onRead={({ matches }, photo) => {
+                  setNone(matches.length === 0);
+                  if (matches.length > 0) setRead({ matches, photo, at: 0 });
+                }}
+              />
+              <Oops error={none ? t("没有找到你打的比赛。换个说法，或者自己填。") : null} />
+              <button type="button" class="button secondary block" onClick={() => setByHand(true)}>
+                {t("自己填")}
+              </button>
+            </Card>
+          ) : (
+            <>
+              {read?.photo && <PhotoView url={read.photo} alt={t("计分纸照片")} />}
+              {read && read.matches.length > 1 && (
+                <p class="read-count">
+                  <b>{t("第 {n} 场，共 {total} 场", { n: read.at + 1, total: read.matches.length })}</b>
+                  <button type="button" class="link-button" onClick={() => next(false)}>
+                    {t("不记这场")}
+                  </button>
+                </p>
+              )}
+              <RecordForm
+                key={read?.at ?? 0}
+                base={props.base}
+                eventId={props.eventId}
+                redo={props.redo}
+                read={read?.matches[read.at]}
+                people={d.people}
+                onSaved={() => next(true)}
+              />
+            </>
+          )
+        }
+      </Load>
     </Panel>
   );
 }
+
+const readSeat = (s: ReadSeat | null | undefined): Seat =>
+  !s ? null : s.id === null ? { guest: s.name } : { id: s.id, name: s.name };
 
 const seatOf = (p: MatchPlayer | undefined): Seat =>
   !p ? null : p.id === null ? { guest: p.name } : { id: p.id, name: p.name };
@@ -207,22 +273,38 @@ function RecordForm(props: {
   base: string;
   eventId: number;
   redo?: Match;
+  /** What AI made of a sentence or a sheet: filled in, to be checked. */
+  read?: ReadMatch;
   people: ScorePeople["people"];
   onSaved: () => void;
 }) {
   const r = props.redo;
-  const [doubles, setDoubles] = useState(r ? r.doubles : true);
-  const [seats, setSeats] = useState<Record<SlotKey, Seat>>({
-    partner: seatOf(r?.sides[0][1]),
-    opp0: seatOf(r?.sides[1][0]),
-    opp1: seatOf(r?.sides[1][1]),
-  });
-  const [active, setActive] = useState<SlotKey | null>(r ? null : doubles ? "partner" : "opp0");
-  const [games, setGames] = useState<[string, string][]>(
-    r ? r.games.map(([a, b]) => [String(a), String(b)]) : [["", ""]],
+  const { read } = props;
+  const [doubles, setDoubles] = useState((r ?? read)?.doubles ?? true);
+  const [seats, setSeats] = useState<Record<SlotKey, Seat>>(
+    read
+      ? { partner: readSeat(read.partner), opp0: readSeat(read.opponents[0]), opp1: readSeat(read.opponents[1]) }
+      : { partner: seatOf(r?.sides[0][1]), opp0: seatOf(r?.sides[1][0]), opp1: seatOf(r?.sides[1][1]) },
   );
+  const [active, setActive] = useState<SlotKey | null>(() =>
+    r ? null : ((doubles ? SLOTS : SLOTS.slice(1, 2)).find((k) => !seats[k]) ?? null),
+  );
+  const [games, setGames] = useState<[string, string][]>(() => {
+    const given = (r ?? read)?.games ?? [];
+    return given.length > 0 ? given.map(([a, b]) => [String(a), String(b)]) : [["", ""]];
+  });
+  // What AI wasn't sure of stays yellow until it is changed.
+  const [doubt, setDoubt] = useState<Partial<Record<SlotKey, ReadSeat>>>(() => {
+    const of = { partner: read?.partner, opp0: read?.opponents[0], opp1: read?.opponents[1] };
+    return Object.fromEntries(SLOTS.flatMap((k) => (of[k]?.unsure ? [[k, of[k]]] : [])));
+  });
+  const [doubtGames, setDoubtGames] = useState<number[]>(read?.unsure ?? []);
+  const putGame = (i: number, side: 0 | 1, v: string) => {
+    setDoubtGames(doubtGames.filter((n) => n !== i));
+    setGames(games.map((g, j) => (j !== i ? g : side === 0 ? [v, g[1]] : [g[0], v])));
+  };
   const { busy, error, run, setError } = useAction();
-  const keys: SlotKey[] = doubles ? ["partner", "opp0", "opp1"] : ["opp0"];
+  const keys: SlotKey[] = doubles ? SLOTS : ["opp0"];
   const used = new Set(keys.flatMap((k) => (seats[k] && "id" in seats[k]! ? [(seats[k] as { id: string }).id] : [])));
 
   const put = (seat: Seat) => {
@@ -233,13 +315,12 @@ function RecordForm(props: {
   };
   const tapSlot = (k: SlotKey) => {
     setSeats({ ...seats, [k]: null });
+    setDoubt({ ...doubt, [k]: undefined });
     setActive(k);
   };
   const setMode = (d: boolean) => {
     setDoubles(d);
-    setActive(
-      (d ? (["partner", "opp0", "opp1"] as SlotKey[]) : (["opp0"] as SlotKey[])).find((k) => !seats[k]) ?? null,
-    );
+    setActive((d ? SLOTS : SLOTS.slice(1, 2)).find((k) => !seats[k]) ?? null);
   };
 
   const slot = (k: SlotKey) => {
@@ -257,7 +338,7 @@ function RecordForm(props: {
       );
     if ("guest" in s)
       return (
-        <span key={k} class="score-slot guest">
+        <span key={k} class={`score-slot guest${doubt[k] ? " unsure" : ""}`}>
           <input
             type="text"
             value={s.guest}
@@ -272,7 +353,13 @@ function RecordForm(props: {
         </span>
       );
     return (
-      <button type="button" key={k} class="score-slot" onClick={() => tapSlot(k)} aria-label={t("换人")}>
+      <button
+        type="button"
+        key={k}
+        class={`score-slot${doubt[k] ? " unsure" : ""}`}
+        onClick={() => tapSlot(k)}
+        aria-label={t("换人")}
+      >
         <Avatar src={props.people.find((p) => p.id === s.id)?.avatar ?? null} name={s.name} size={26} />
         {s.name}
         <span class="score-x" aria-hidden="true">
@@ -294,6 +381,21 @@ function RecordForm(props: {
       </button>
     </div>
   );
+
+  /** 「小李」是 Leo 吗: under the side it is about, until that seat is changed. */
+  const asks = (list: SlotKey[]) =>
+    list.map((k) => {
+      const d = doubles || k === "opp0" ? doubt[k] : undefined;
+      if (!d) return null;
+      const said = d.said || d.name;
+      return (
+        <p key={`ask-${k}`} class="read-hint">
+          {d.id === null
+            ? t("名单上没有「{said}」，先当路人。是群友的话点 × 重选。", { said })
+            : t("「{said}」是 {name} 吗？不是就点名字换人。", { said, name: d.name })}
+        </p>
+      );
+    });
 
   const toPlayer = (s: Seat) => (!s ? null : "id" in s ? { id: s.id } : { guest: s.guest });
   /** The other side's members, any of whom may confirm. */
@@ -333,6 +435,7 @@ function RecordForm(props: {
           <span class="score-slot me">{t("你")}</span>
           {doubles && slot("partner")}
         </div>
+        {asks(["partner"])}
         {active === "partner" && picker}
       </section>
       <section class="score-team">
@@ -341,6 +444,7 @@ function RecordForm(props: {
           {slot("opp0")}
           {doubles && slot("opp1")}
         </div>
+        {asks(["opp0", "opp1"])}
         {(active === "opp0" || active === "opp1") && picker}
         <p class="muted small">{t("只能选这场来打球的人。对方至少要有一位群友。")}</p>
       </section>
@@ -357,9 +461,8 @@ function RecordForm(props: {
                 max={99}
                 value={a}
                 aria-label={t("第 {n} 局我方", { n: i + 1 })}
-                onInput={(ev) =>
-                  setGames(games.map((g, j) => (j === i ? [(ev.target as HTMLInputElement).value, g[1]] : g)))
-                }
+                class={doubtGames.includes(i) ? "unsure" : ""}
+                onInput={(ev) => putGame(i, 0, (ev.target as HTMLInputElement).value)}
               />
               <b>:</b>
               <input
@@ -369,13 +472,13 @@ function RecordForm(props: {
                 max={99}
                 value={b}
                 aria-label={t("第 {n} 局对方", { n: i + 1 })}
-                onInput={(ev) =>
-                  setGames(games.map((g, j) => (j === i ? [g[0], (ev.target as HTMLInputElement).value] : g)))
-                }
+                class={doubtGames.includes(i) ? "unsure" : ""}
+                onInput={(ev) => putGame(i, 1, (ev.target as HTMLInputElement).value)}
               />
             </div>
           ))}
         </div>
+        {doubtGames.length > 0 && <p class="read-hint">{t("黄色的拿不准，请对一下。")}</p>}
         <div class="score-more">
           {games.length < MATCH_GAMES_MAX && (
             <button type="button" class="link-button" onClick={() => setGames([...games, ["", ""]])}>
