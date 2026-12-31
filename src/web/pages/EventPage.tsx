@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { MyEventResponse, PublicEvent } from "../../shared/types";
+import type { MyEventResponse, PublicEvent, Session } from "../../shared/types";
 import { go, herePath } from "../base";
 import { fmtDate, t } from "../i18n";
 import { Card, Load, Page } from "../components";
@@ -64,7 +64,7 @@ function Shown(props: { code?: string }) {
  * the review is told so; anyone else is shown the way to join, which is an invite code.
  */
 function MembersOnly(props: { member: "none" | "pending"; join: string }) {
-  const [session] = useApi<{ signedIn: boolean }>("/api/auth/session");
+  const [session] = useApi<Session>("/api/auth/session");
   const [steps, setSteps] = useState(false);
   const signedIn = session.state === "ok" && session.data.signedIn;
   return (

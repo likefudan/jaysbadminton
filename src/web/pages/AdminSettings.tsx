@@ -1,6 +1,7 @@
 import { Together } from "../Together";
 import { RetireCard, SecurityPage } from "./admin/settings/security";
-import { type GeneralSettings, SubPage, done } from "./admin/settings/common";
+import type { GroupSettings } from "../../shared/types";
+import { SubPage, done } from "./admin/settings/common";
 import { ForwardingCard, MyPaymentCard, PaymentCard, type PaymentProfile } from "./admin/settings/payment";
 import { FiguresIcon, GearIcon, JoinIcon, LockIcon, LooksIcon, PayIcon, ToolsIcon } from "./admin/settings/icons";
 import {
@@ -53,10 +54,10 @@ import { GroupLogPage } from "./AdminGroupLog";
  * colour there now, so the name says that (Ke Li 2026-12-28); a website that is one group alone keeps its look.
  * Until the settings are here it has a group's name, so that the row does not change its words on the way.
  */
-const looksName = (g: GeneralSettings | null): string =>
+const looksName = (g: GroupSettings | null): string =>
   !g || g.tagInTurn ? t("标签颜色和公共页面") : t("外观和公共页面");
 
-function joinValue(g: Loaded<GeneralSettings>) {
+function joinValue(g: Loaded<GroupSettings>) {
   return g.state === "ok" ? (g.data.autoJoin ? t("入群不需要审核") : t("入群要审核")) : null;
 }
 function telegramValue(s: Loaded<TelegramStatus>) {
@@ -96,9 +97,9 @@ interface Ctx {
   base: string;
   /** An admin (admin-role.zh.md); otherwise the Owner. */
   admin: boolean;
-  general: Loaded<GeneralSettings>;
+  general: Loaded<GroupSettings>;
   /** The same once it is here. */
-  g: GeneralSettings | null;
+  g: GroupSettings | null;
   telegram: Loaded<TelegramStatus>;
   reloadTelegram: () => void;
   /** An admin's own payment settings; the Owner's come with the group's. */
@@ -124,12 +125,12 @@ interface PageDef {
 }
 
 /** A page made of the group's settings, asked for anew each time it opens. */
-function Fresh(props: { base: string; children: (v: GeneralSettings) => ComponentChildren }) {
-  const [s] = useApi<GeneralSettings>(`${props.base}/settings`);
+function Fresh(props: { base: string; children: (v: GroupSettings) => ComponentChildren }) {
+  const [s] = useApi<GroupSettings>(`${props.base}/settings`);
   return <Load result={s}>{props.children}</Load>;
 }
 const fresh =
-  (draw: (v: GeneralSettings, c: Ctx) => ComponentChildren): PageDef["draw"] =>
+  (draw: (v: GroupSettings, c: Ctx) => ComponentChildren): PageDef["draw"] =>
   (c) => <Fresh base={c.base}>{(v) => draw(v, c)}</Fresh>;
 const onOff = (on: boolean | undefined) => (on ? t("开") : t("关"));
 
@@ -382,7 +383,7 @@ function useSubPages(from: string | undefined, has: readonly Sub[], reload: () =
  * cards down one page.
  */
 function AdvancedMenu(props: Ctx) {
-  const [s] = useApi<GeneralSettings>(`${props.base}/settings`);
+  const [s] = useApi<GroupSettings>(`${props.base}/settings`);
   // Which rows there are is the website's and never changes, so the menu above knows it already; only
   // the values wait for the fresh answer. Opened straight from a link, the rows are a group's until it
   // is here: a row that came in later pushed the ones below it down (Ke Li 2026-12-30).
@@ -434,7 +435,7 @@ const ADMIN_MENU: Sub[] = ["figures", "pay", "looks", "join", "tools", "advanced
 export function Settings(props: { base: string; sub?: string; admin?: boolean }) {
   const { base } = props;
   const admin = !!props.admin;
-  const [general, reloadGeneral] = useApi<GeneralSettings>(`${base}/settings`);
+  const [general, reloadGeneral] = useApi<GroupSettings>(`${base}/settings`);
   // Shared by the Telegram card and the guide's checklist, as is the payment profile.
   const [telegram, reloadTelegram] = useApi<TelegramStatus>(`${base}/telegram`);
   const [profile, reloadProfile] = useApi<PaymentProfile>(admin ? `${base}/payment-profile` : "");

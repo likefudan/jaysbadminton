@@ -1,3 +1,4 @@
+import type { GroupSettings } from "../../shared/types";
 import { SaveButton } from "../ui/SaveButton";
 import { Switch } from "../ui/Switch";
 import { useEffect, useState } from "preact/hooks";
@@ -199,15 +200,10 @@ function BotTokenForm(props: { base: string; replacing: boolean; onSaved: () => 
   );
 }
 
-interface ReminderSettings {
-  reminderEnabled: boolean;
-  reminderHours: number;
-  dunningHour: number;
-  weeklyDigest: boolean;
-}
+type ReminderSettings = Pick<GroupSettings, "reminderEnabled" | "reminderHours" | "dunningHour" | "weeklyDigest">;
 
 export function RemindersCard(props: { base: string }) {
-  const [s] = useApi<ReminderSettings>(`${props.base}/settings`);
+  const [s] = useApi<GroupSettings>(`${props.base}/settings`);
   return <Load result={s}>{(v) => <RemindersForm base={props.base} initial={v} />}</Load>;
 }
 
@@ -262,7 +258,7 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
 
 /** 账单提醒时间 (in 收款设置): the hour bill reminders go out, which the Monday digest also uses. */
 export function DunningCard(props: { base: string }) {
-  const [s] = useApi<ReminderSettings>(`${props.base}/settings`);
+  const [s] = useApi<GroupSettings>(`${props.base}/settings`);
   return <Load result={s}>{(v) => <DunningForm base={props.base} initial={v.dunningHour} />}</Load>;
 }
 
@@ -300,7 +296,7 @@ function DunningForm(props: { base: string; initial: number }) {
  * finalized. Past it the event is archived with nothing billed; 0 (the switch off) never does.
  */
 export function SettleDeadlineCard(props: { base: string }) {
-  const [s] = useApi<{ settleDeadlineHours: number }>(`${props.base}/settings`);
+  const [s] = useApi<GroupSettings>(`${props.base}/settings`);
   return <Load result={s}>{(v) => <SettleDeadlineForm base={props.base} initial={v.settleDeadlineHours} />}</Load>;
 }
 

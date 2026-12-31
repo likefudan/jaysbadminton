@@ -5,13 +5,13 @@ import { Card, Field, typedNumber, useAction } from "../../../components";
 import { Oops } from "../../../ui/Oops";
 import { SaveButton } from "../../../ui/SaveButton";
 import { Switch } from "../../../ui/Switch";
-import type { GeneralSettings } from "./common";
+import type { GroupSettings } from "../../../../shared/types";
 
 /**
  * The cards of 设置: most settings are one of these three. `name` is the setting's own on the server
  * (SETTINGS in src/worker/groupSettings.ts), and what it is now comes with the page.
  */
-type Name = Extract<keyof GeneralSettings, string> | "likeHours" | "likePct";
+type Name = Extract<keyof GroupSettings, string> | "likeHours" | "likePct";
 
 /** Something chosen saves at once, and goes back to what it was when that fails. */
 function useSetting<T>(base: string, name: Name, initial: T) {

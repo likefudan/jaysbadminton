@@ -1,7 +1,7 @@
 import { SITE } from "./base";
 import { useEffect } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import type { HomeResponse, MeResponse, MemberProfile, MyEventsResponse } from "../shared/types";
+import type { HomeResponse, MeResponse, MemberProfile, MyEventsResponse, Session } from "../shared/types";
 import { keptAnswer } from "./api";
 import { mineStatus } from "./events";
 import { TAB_DATA, useApi, warm } from "./hooks";
@@ -26,7 +26,6 @@ function hex(name: string, fallback: string): string {
     : fallback;
 }
 
-type Session = { signedIn: boolean; hasMember?: boolean; pending?: boolean };
 let sent = "";
 
 /**

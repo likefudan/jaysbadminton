@@ -1,3 +1,4 @@
+import type { Session } from "../../shared/types";
 import { Oops } from "../ui/Oops";
 import { Row } from "../ui/Row";
 import { go } from "../base";
@@ -21,16 +22,6 @@ import { AppleNoMatchCard, AppSignInCard, OtherGoogleCard } from "../AppShell";
 import { appAccount, appProfile, appSignOut, capApp, rememberAppProfile } from "../native";
 import { endSignIn } from "../GoogleAccount";
 
-type Session = {
-  enabled: boolean;
-  signedIn: boolean;
-  email: string | null;
-  hasMember: boolean;
-  pending: boolean;
-  emailNotificationsEnabled?: boolean;
-  /** Signed in with an Apple ID in the iPhone app that no member holds (yet). */
-  apple?: boolean;
-};
 const ERRORS: Record<string, string> = {
   not_configured: tk("网站尚未启用 Google 登录。"),
   invalid_state: tk("登录请求已过期，请重新登录。"),

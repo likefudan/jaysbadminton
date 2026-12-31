@@ -1,3 +1,4 @@
+import type { GroupSettings } from "../../shared/types";
 import { readSettings, settingsNow } from "../groupSettings";
 import { offerTo } from "../ownerChange";
 import { Hono } from "hono";
@@ -61,7 +62,7 @@ adminSettingsRoutes.get("/settings", async (c) => {
     ? { venmoUsername: s.venmo_username ?? "", venmoEmail: s.venmo_email ?? "", zelleAccount: s.zelle_account ?? "" }
     : {};
   const site = await appNames(c.env);
-  return c.json({
+  const answer: GroupSettings = {
     ...(await settingsNow(c.env)),
     likes: await likeSettings(c.env),
     pointsOn: (await pointsSettings(c.env)).on,
@@ -95,7 +96,8 @@ adminSettingsRoutes.get("/settings", async (c) => {
     aiDaily: await aiDaily(c.env),
     // The AI and the Shortcut are set for every group at once, in 管理: not changed here.
     aiCentral: !!c.env.SITE_SETTINGS,
-  });
+  };
+  return c.json(answer);
 });
 
 /**

@@ -1,3 +1,4 @@
+import type { Session } from "../shared/types";
 import { useEffect } from "preact/hooks";
 import { useApi } from "./hooks";
 import { capApp } from "./native";
@@ -41,7 +42,7 @@ export function pictureLink(): string | null {
 
 /** On every page, Rally's and a group's: asks as above when the session's answer says to. */
 export function useAskPicture() {
-  const [session] = useApi<{ askPicture?: boolean }>("/api/auth/session");
+  const [session] = useApi<Session>("/api/auth/session");
   const ask = session.state === "ok" && !!session.data.askPicture;
   useEffect(() => {
     if (ask) askPicture();

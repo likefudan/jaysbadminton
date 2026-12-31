@@ -1,3 +1,4 @@
+import type { Session } from "../../shared/types";
 import { MAINTAINER_CONTACT } from "../../shared/contact";
 import { keptUntil } from "../../shared/groupEnd";
 import { toLocal } from "../../shared/time";
@@ -16,7 +17,7 @@ import { siteZone } from "../zone";
  */
 export function Stopped() {
   const title = useSiteTitle();
-  const [session] = useApi<{ stopReason?: string; role?: string }>("/api/auth/session");
+  const [session] = useApi<Session>("/api/auth/session");
   const rally = useRally();
   const many = useManyGroups();
   const since = stoppedSince();

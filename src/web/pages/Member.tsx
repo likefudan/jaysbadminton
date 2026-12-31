@@ -13,7 +13,7 @@ import type {
   PaymentStatus,
   YearReview,
 } from "../../shared/types";
-import { statusZh } from "../../shared/types";
+import { type Session, statusZh } from "../../shared/types";
 import { Card, Load, Page, SectionTitle } from "../components";
 import { CourtsLine, FeeLine, friendCount, mineStatus, monthDay, onCard } from "../events";
 import { PaymentBox } from "../PaymentBox";
@@ -70,13 +70,7 @@ export function MemberProfilePage() {
   useEffect(() => {
     if (boardsLink) history.replaceState(history.state, "", location.pathname);
   }, [boardsLink]);
-  const [session] = useApi<{
-    email: string | null;
-    hasMember?: boolean;
-    pending?: boolean;
-    role?: string;
-    waiting?: number;
-  }>("/api/auth/session");
+  const [session] = useApi<Session>("/api/auth/session");
   // Beside Rally this is the group's one page for its member, reached from Rally's 我的群 (Ke Li
   // 2026-12-28): inviting, running the group, what is owed and leaving are here too.
   const whole = besideRally(useRally());
