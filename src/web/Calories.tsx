@@ -57,7 +57,9 @@ export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => vo
     return () => document.removeEventListener("visibilitychange", back);
   }, [waiting]);
 
-  const canRead = e.kcalOpen && ios;
+  // The Android app reads Health Connect itself (native.ts), so it has the button too.
+  const canRead = e.kcalOpen && (ios || app);
+  const connect = app && !ios;
   const update = canRead && !app && (e.kcalUpdate ?? false);
   const kcal = e.kcal ?? null;
   if (kcal === null && !canRead) return null;
@@ -95,12 +97,12 @@ export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => vo
         {kcal === null ? (
           <span class="kcal-text">
             {t("这场打球消耗了多少？")}
-            <small>{t("从 iPhone「健康」读取")}</small>
+            <small>{!connect ? t("从 iPhone「健康」读取") : t("从 Health Connect 读取")}</small>
           </span>
         ) : (
           <span class="kcal-text">
             {tx("{n} 千卡", { n: <b class="kcal-num">{kcalText(kcal)}</b> })}
-            <small>{t("{time} · 来自 Apple 健康", { time: span })}</small>
+            <small>{connect ? span : t("{time} · 来自 Apple 健康", { time: span })}</small>
           </span>
         )}
         {canRead &&

@@ -48,7 +48,6 @@
       },
       "suspicious": {
         "noExplicitAny": "off",
-        "noFocusedTests": "off",
         "useIterableCallbackReturn": "off"
       },
       "correctness": {

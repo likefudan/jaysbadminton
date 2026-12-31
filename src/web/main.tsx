@@ -15,11 +15,9 @@ import { BASE, full, GROUPS_PAGES, inner, SCOPE, startBase, WHOLE } from "./base
 import { typedShare } from "../shared/invite";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
-import { addMessages, chosenLang, listeners, useActiveLang } from "./i18n";
+import { addMessages, chosenLang, useActiveLang } from "./i18n";
 import { later, page } from "./later";
 import { ranToday } from "./seen";
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
 import "./styles.css";
 import "./sport.css";
 import numFont from "@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2?url";
@@ -62,13 +60,6 @@ const Manage = page(managePages, (m) => m.Manage);
 const Privacy = page(legalPages, (m) => m.Privacy);
 const Terms = page(legalPages, (m) => m.Terms);
 const OwnerTerms = page(legalPages, (m) => m.OwnerTerms);
-
-// Messages from the server are translated from the same tables (tm), and a few a member can get are
-// worded in the admin pages' file: in 繁體 and English, fetch that too once the page is up.
-const allMessages = () =>
-  chosenLang() !== "zh-CN" && void import("./adminMessages").then((m) => addMessages(m.ADMIN_MESSAGES)).catch(() => {});
-setTimeout(allMessages, 3000);
-listeners.add(allMessages);
 
 // The pages' own texts in 繁體 and English (messages.ts) download only for someone who reads one of them:
 // most of the group reads Simplified, which is what the code holds. Asked for right away, alongside

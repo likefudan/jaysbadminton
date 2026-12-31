@@ -217,7 +217,7 @@ The roads of the Bay Area are a file of the website's own, `src/web/public/map/b
 
 ## Appearance
 
-Two styles (`minimal`, `aurora`) × four accents each, light and dark. `src/shared/themes.ts` lists them as `style-accent` ids (`minimal-coral` is the default); `styles.css` keys every colour off `data-style`, `data-accent` and `data-mode` on `<html>`. The Owner's choice is the `theme` setting (old palette names map to the nearest new id). A visitor's own choice and their light/dark/auto mode live only in `localStorage` (`my-theme`, `my-mode`); `index.html` applies them before first paint. Colours are plain values or `rgba(var(--triplet), a)` — no `color-mix()` — so older WeChat WebViews render them. Fonts: Geist and Geist Mono (Latin only, bundled); Chinese uses the system font.
+Two styles (`minimal`, `aurora`) × four accents each, light and dark. `src/shared/themes.ts` lists them as `style-accent` ids (`minimal-coral` is the default); `styles.css` keys every colour off `data-style`, `data-accent` and `data-mode` on `<html>`. The Owner's choice is the `theme` setting (old palette names map to the nearest new id). A visitor's own choice and their light/dark/auto mode live only in `localStorage` (`my-theme`, `my-mode`); `index.html` applies them before first paint. Colours are plain values or `rgba(var(--triplet), a)` — no `color-mix()` — so older WeChat WebViews render them. Fonts: the system font; codes to copy use the system monospace font.
 
 ## Health alerts and weekly digest
 
@@ -267,7 +267,7 @@ One TypeScript repository (`likefudan/jaysbadminton`) builds one Worker that ser
 | Runtime | Cloudflare Workers with static assets | Pages, API, cron and email in one deployable |
 | Router | Hono | Small, typed, built for Workers |
 | Database | D1 + SQL migrations via Wrangler | Free, SQLite, versioned schema |
-| Front end | Preact + Vite, Chinese UI, no CSS framework, self-hosted Geist fonts, and Sofia Sans Extra Condensed for digits | Small bundle for slow WeChat in-app browsers |
+| Front end | Preact + Vite, Chinese UI, no CSS framework, system fonts, and Sofia Sans Extra Condensed for digits | Small bundle for slow WeChat in-app browsers |
 | QR codes | `qrcode` npm package, rendered in the browser | Owner long-presses to save, as required |
 | Email parsing | `postal-mime` | Standard MIME parser for Email Workers |
 | Tests | Vitest + `@cloudflare/vitest-pool-workers`; Playwright browser tests (`e2e/`) | Unit/integration against a real local D1; browser tests drive the main flows on a local Worker with a fresh database (`scripts/e2e-server.sh`) |

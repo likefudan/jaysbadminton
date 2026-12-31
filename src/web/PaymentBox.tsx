@@ -77,12 +77,19 @@ export function PaymentBox(props: { p: MyPayment; contest?: boolean }) {
               <dd>{t("同上")}</dd>
             </dl>
             {p.zelleAccount && (
-              <p class="muted small">
-                {t("也可以用 Zelle 转到 {account}，但需要{name}手动确认。", {
-                  account: p.zelleAccount,
-                  name: p.payeeName,
-                })}
-              </p>
+              <>
+                <p class="muted small">
+                  {t("也可以用 Zelle 转到 {account}，但需要{name}手动确认。", {
+                    account: p.zelleAccount,
+                    name: p.payeeName,
+                  })}
+                </p>
+                <div class="memo">
+                  <span class="memo-label">Zelle</span>
+                  <code>{p.zelleAccount}</code>
+                  <CopyButton text={p.zelleAccount} label={t("复制")} />
+                </div>
+              </>
             )}
           </details>
         </>

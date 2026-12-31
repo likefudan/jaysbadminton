@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, it } from "vitest";
 import { checkUsername } from "../src/shared/rules";
+import { compilePatterns, matchMessage } from "../src/shared/translate";
 import { eventCardText, siteCardText } from "../src/shared/shareCard";
 import { STYLES } from "../src/shared/themes";
 import { STATUS_ZH } from "../src/shared/types";
@@ -162,6 +163,14 @@ describe("t / tm", () => {
     expect(tm("找不到这个活动")).toBe("Event not found");
     expect(tm("服务器说了别的")).toBe("服务器说了别的");
     expect(tm("请填写邮箱 或 昵称")).toBe("请填写邮箱 或 昵称");
+  });
+
+  it("translates what a member's own pages check from the members' texts alone", () => {
+    // Members no longer download the admin pages' texts (main.tsx): the names they type are checked on
+    // the page (ApplicationFields, Profile, FriendsEditor), and those messages must be in messages.ts.
+    const patterns = compilePatterns(MEMBER_MESSAGES);
+    const said = ["", "a".repeat(30), "a b", "a😀", ".a"].map((name) => checkUsername(name)!);
+    expect(said.filter((s) => !matchMessage(MEMBER_MESSAGES, patterns, s))).toEqual([]);
   });
 
   it("writes dates the way each language does", () => {

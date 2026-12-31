@@ -16,8 +16,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
-    "@fontsource-variable/geist": "^5.3.1",
-    "@fontsource-variable/geist-mono": "^5.3.1",
     "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.1",
     "hono": "^5.0.3",
     "jose": "^6.3.1",
