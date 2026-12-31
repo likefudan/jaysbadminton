@@ -1,19 +1,17 @@
 import { useState } from "preact/hooks";
-import { AI_SLOTS, AI_USES, type AiChoice, type AiPicks, type AiProvider, type AiSlot, type AiUse } from "../shared/ai";
+import {
+  AI_SLOTS,
+  AI_USES,
+  type AiChoice,
+  type AiMenu,
+  type AiPicks,
+  type AiProvider,
+  type AiSlot,
+  type AiUse,
+} from "../shared/ai";
 import { api } from "./api";
 import { useAction } from "./components";
 import { useApi } from "./hooks";
-
-interface AiModels {
-  /** On Azure: what is deployed; `ready` says its key is set. */
-  models: string[];
-  ready: boolean;
-  /** On Claude Platform: the Claude models it offers; `claudeReady` says its key is set. */
-  claudeModels?: string[];
-  claudeReady?: boolean;
-  /** Providers that didn't answer just now. */
-  failed?: string[];
-}
 
 const sameChoice = (a: AiChoice, b: AiChoice) =>
   a.provider === b.provider && a.model === b.model && a.effort === b.effort;
@@ -24,7 +22,7 @@ const sameChoice = (a: AiChoice, b: AiChoice) =>
  * has not the one picked before; without it, the first offered.
  */
 export function useAiPicks(settings: string, initial: Record<AiUse, AiPicks>, prefer?: string) {
-  const [list] = useApi<AiModels>(`${settings}/ai-models`);
+  const [list] = useApi<AiMenu>(`${settings}/ai-models`);
   const [pick, setPick] = useState(initial);
   // What the server has: only changes from it are sent, so the log names just those.
   const [stored, setStored] = useState(initial);

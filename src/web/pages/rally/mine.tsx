@@ -1,3 +1,4 @@
+import type { HomeGroup, RallyMe } from "../../../shared/rallyTypes";
 import type { ComponentType } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { ActivityDay, MemberProfile, MyStats, YearReview } from "../../../shared/types";
@@ -7,7 +8,7 @@ import { Rejoin } from "../../Leave";
 import { t } from "../../lang";
 import { Panel } from "../../Panel";
 import { Arrow } from "../../ui/Arrow";
-import { type HomeGroup, type HomeMe, ROLES, at, colourOf, enter, money, named } from "./common";
+import { ROLES, at, colourOf, enter, money, named } from "./common";
 import { GroupRow, RowText } from "../../ui/GroupRow";
 
 /** A group's own 我的: its member's year, badges, 资料, and the ways to invite, run and leave it. */
@@ -102,7 +103,7 @@ export const dollars = (cents: number) => `$${Math.round(cents / 100)}`;
 const owed = (g: HomeGroup) =>
   g.member.unpaidCents > 0 ? t("待付 {amount}", { amount: `$${money(g.member.unpaidCents)}` }) : "";
 
-type Application = NonNullable<HomeMe["application"]>;
+type Application = NonNullable<RallyMe["application"]>;
 
 /**
  * A group one asked for, among one's groups until it is one (Ke Li 2026-12-28: 「只有一栏就是我的群」):
@@ -152,7 +153,7 @@ export function MyGroups(props: {
   groups: HomeGroup[];
   left?: HomeGroup[];
   /** One's application for a group of one's own, until a group was made of it. */
-  application?: HomeMe["application"];
+  application?: RallyMe["application"];
 }) {
   const [gone, setGone] = useState<HomeGroup | null>(null);
   // A group's invitation, opened from its row. The form comes when first asked for, as on the group's own 我的.

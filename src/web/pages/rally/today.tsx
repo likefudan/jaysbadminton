@@ -1,3 +1,4 @@
+import type { HomeEvent, HomeGroup, RallyMe } from "../../../shared/rallyTypes";
 import { Together } from "../../Together";
 import { useEffect, useState } from "preact/hooks";
 import type { MyEventResponse } from "../../../shared/types";
@@ -12,7 +13,7 @@ import { LikeRow } from "../../Likes";
 import { SitePushPrompt, offerKnown } from "../../Push";
 import { SportFaces } from "../Member";
 import { RALLY, Screen, type TabsAt, Wait } from "../RallyLook";
-import { type HomeEvent, type HomeGroup, type HomeMe, More, Partial, at, md, useGroups, weekday } from "./common";
+import { More, Partial, at, md, useGroups, weekday } from "./common";
 import { yearAsks } from "./mine";
 import { Progress } from "./progress";
 import {
@@ -159,7 +160,7 @@ function Quiet({ groups, coming, today }: { groups: HomeGroup[]; coming: Coming[
  * what is owed, then today's events of every group as large cards one under the other, one's own first.
  * One under way or just played shows what its own page would, right here. 活动 is then the plain list.
  */
-export function TodayPage(props: { me: HomeMe; tabs: TabsAt }) {
+export function TodayPage(props: { me: RallyMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   const today = todayIs();
   const now = useNow();

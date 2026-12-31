@@ -1,8 +1,9 @@
+import type { ManageHome, RallyMe } from "../../shared/rallyTypes";
 import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
 import { Log, Reviewers } from "./manage/people";
 import { Delete, NewOwner, OneGroup, Stop } from "./manage/group";
-import { type At, type Home, ROOT, SITE, day, tabsOf, waited, waitingIn } from "./manage/common";
+import { type At, ROOT, SITE, day, tabsOf, waited, waitingIn } from "./manage/common";
 import { Applications, Decided, OneApplication, RenameList, WaitingList } from "./manage/applications";
 import { Announce } from "./manage/announce";
 import { AiUse, AllGroups } from "./manage/groups";
@@ -37,21 +38,9 @@ import { useGroups } from "./rally/common";
 addMessages(GROUP_MESSAGES);
 managePinOn();
 
-/**
- * 管理 is one place (Ke Li 2026-12-24, 方案 B): the groups this person runs, each leading to its own
- * 管理, and one row to 全站管理 for who has a role above the groups. A group's 设置 ends with the same two
- * (AdminBeyond.tsx), so it is the same wherever it is opened.
- */
-interface Mine {
-  role: Home["role"] | null;
-  rally: boolean;
-  waiting: number;
-  manages: boolean;
-  groups: { slug: string; name: string; role: string; pending: boolean; stopped: boolean }[];
-}
 const RUNS: Record<string, string> = { owner: tk("群主"), admin: tk("管理员"), organizer: tk("组织者") };
 function MineHome() {
-  const [mine] = useApi<Mine>("/api/groups");
+  const [mine] = useApi<RallyMe>("/api/groups");
   // How many wait to be let in, per group: each group's own answer, as Rally's other pages have it.
   const homes = useGroups(false);
   const waits = (slug: string) =>
@@ -132,7 +121,7 @@ export function Manage(props: { section?: string; id?: string }) {
 }
 
 function SiteManage(props: { section?: string; id?: string }) {
-  const [home, reload] = useApi<Home>("/api/groups/manage");
+  const [home, reload] = useApi<ManageHome>("/api/groups/manage");
   const { path } = useLocation();
   useEffect(() => window.scrollTo(0, 0), [path]);
 

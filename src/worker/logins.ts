@@ -1,3 +1,4 @@
+import type { Way } from "../shared/rallyTypes";
 import { APPLE_PREFIX, revokeAppleToken } from "./appleTokens";
 import { type Account, directory, groupsOf } from "./directory";
 import type { Env } from "./env";
@@ -17,7 +18,7 @@ import { manageRole } from "./manage";
  * verified by Apple, is a Google account's is linked to it without asking (Ke Li 2026-12-25).
  */
 
-export type Way = "google" | "apple";
+export type { Way };
 export interface Identity {
   provider: Way;
   sub: string;

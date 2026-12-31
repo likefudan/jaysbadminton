@@ -1,3 +1,4 @@
+import type { AnnouncedTo, AnnounceSent, Announcements } from "../../../shared/rallyTypes";
 import { Oops } from "../../ui/Oops";
 import { type At, SITE, dayTime, tabsOf } from "./common";
 import { useState } from "preact/hooks";
@@ -11,7 +12,6 @@ import { Head, Screen, Wait } from "../RallyLook";
 /** A long detail (an announcement's words) as its beginning: the whole is on the page it came from. */
 export const brief = (words: string) => (words.length > 120 ? `${words.slice(0, 120)}…` : words);
 
-type To = { email: string; groups: string; result: "sent" | "failed" | "unknown" | "none" };
 const RESULT = {
   sent: tk("已发出"),
   failed: tk("没发出去"),
@@ -21,11 +21,11 @@ const RESULT = {
 
 /** Who one announcement went to, fetched when the list is opened: the addresses are not sent with the page. */
 function SentTo({ id }: { id: number }) {
-  const [to, setTo] = useState<To[] | null>(null);
+  const [to, setTo] = useState<AnnouncedTo[] | null>(null);
   const { error, run } = useAction();
   async function open(e: Event) {
     if (!(e.currentTarget as HTMLDetailsElement).open || to) return;
-    const list = await run(() => api<To[]>(`/api/groups/announce/${id}`));
+    const list = await run(() => api<AnnouncedTo[]>(`/api/groups/announce/${id}`));
     if (list) setTo(list);
   }
   return (
@@ -64,11 +64,7 @@ export const TEXT_MAX = 4000;
  * F6). It can't be taken back, so the page says how many it reaches and asks once more.
  */
 export function Announce({ home }: At) {
-  const [result, again] = useApi<{
-    owners: number;
-    none: string[];
-    past: { id: number; at: string; subject: string; text: string | null; listed: number }[];
-  }>("/api/groups/announce");
+  const [result, again] = useApi<Announcements>("/api/groups/announce");
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
   const [sent, setSent] = useState<{ to: number; sent: number } | null>(null);
@@ -80,7 +76,7 @@ export function Announce({ home }: At) {
           async function send(e: Event) {
             e.preventDefault();
             if (!(await ask(t("发给 {n} 位群主？发出去就收不回来。", { n: a.owners })))) return;
-            const done = await run(() => api<{ to: number; sent: number }>("/api/groups/announce", { subject, text }));
+            const done = await run(() => api<AnnounceSent>("/api/groups/announce", { subject, text }));
             if (!done) return;
             setSent(done);
             setSubject("");

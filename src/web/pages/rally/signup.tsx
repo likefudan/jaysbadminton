@@ -1,3 +1,4 @@
+import type { HomeEvent, HomeGroup } from "../../../shared/rallyTypes";
 import { FormSheet } from "../../SportSheet";
 import { partnerAsks } from "../../contest";
 import { useContestCode } from "../../heavy";
@@ -10,7 +11,7 @@ import { GroupTag } from "../../groupMark";
 import { refreshAll, useApi } from "../../hooks";
 import { fmtDeadline, t } from "../../lang";
 import { SignupForm } from "../../Signup";
-import { Chevron, type HomeEvent, type HomeGroup, at, colourOf, md, weekday } from "./common";
+import { Chevron, at, colourOf, md, weekday } from "./common";
 import { Oops } from "../../ui/Oops";
 import { GroupRow } from "../../ui/GroupRow";
 

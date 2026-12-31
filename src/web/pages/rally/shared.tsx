@@ -1,3 +1,4 @@
+import type { SharedEventView, SharedJoined } from "../../../shared/rallyTypes";
 import { Oops } from "../../ui/Oops";
 import { usd } from "../../../shared/settle";
 import { useEffect, useState } from "preact/hooks";
@@ -13,30 +14,6 @@ import { inWeChat, WeChatSheet } from "../../WeChat";
 import { EventBlock } from "../EventBlock";
 import { todayIs } from "./sport";
 
-/** What an event's share link shows (/api/groups/shared/<token>): that event, and nothing else of its group. */
-interface Shared {
-  group: string;
-  color: string;
-  review: boolean;
-  title: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  location: string;
-  address?: string;
-  noFee: boolean;
-  /** 比赛报名费 for each player; null for an ordinary event. */
-  entryFeeCents: number | null;
-  headcount: number;
-  signedIn: boolean;
-  mine: { pending: boolean; page: string } | null;
-}
-interface Joined {
-  state: "pending" | "member" | "signed";
-  name: string;
-  page?: string;
-}
-
 /**
  * 分享活动 (Ke Li 2026-12-26): the page behind an event's share link, for people who are not in the
  * group. They see when and where (the address whole) and how many are coming, on a card like the
@@ -45,13 +22,13 @@ interface Joined {
  * them. Someone in the group already goes on to the event's own page.
  */
 export function SharedEvent(props: { token: string }) {
-  const [ev, setEv] = useState<Shared | null>();
-  const [done, setDone] = useState<Joined>();
+  const [ev, setEv] = useState<SharedEventView | null>();
+  const [done, setDone] = useState<SharedJoined>();
   const [steps, setSteps] = useState(false);
   const { busy, error, run } = useAction();
   const path = `/api/groups/shared/${props.token}`;
   useEffect(() => {
-    api<Shared>(path).then(setEv, () => setEv(null));
+    api<SharedEventView>(path).then(setEv, () => setEv(null));
   }, [path]);
   const open = (page: string) => {
     const at = /^(\/g\/[^/]+)(\/.*)$/.exec(page);
@@ -59,7 +36,7 @@ export function SharedEvent(props: { token: string }) {
     location.assign(page);
   };
   async function join(as: Joining) {
-    const res = await run(() => api<Joined>(`${path}/join`, as));
+    const res = await run(() => api<SharedJoined>(`${path}/join`, as));
     if (res) setDone(res);
   }
   if (ev === undefined) return <Screen title={t("活动")}>{null}</Screen>;
@@ -85,7 +62,7 @@ export function SharedEvent(props: { token: string }) {
   // The app's own large card, so the page looks like the app it leads into.
   const card = (
     <EventBlock
-      e={ev}
+      e={{ ...ev, deadlineAt: ev.deadlineAt ?? undefined }}
       today={today}
       chip={{ label: t("报名中") }}
       group={{ name: ev.group, color: ev.color }}
@@ -107,7 +84,9 @@ export function SharedEvent(props: { token: string }) {
   );
   const result =
     done ??
-    (ev.mine && !ev.mine.pending ? ({ state: "member", name: ev.group, page: ev.mine.page } as Joined) : undefined);
+    (ev.mine && !ev.mine.pending
+      ? ({ state: "member", name: ev.group, page: ev.mine.page } as SharedJoined)
+      : undefined);
   if (result)
     return (
       <Screen title={t("活动")}>

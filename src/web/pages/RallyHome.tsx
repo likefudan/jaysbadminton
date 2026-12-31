@@ -1,8 +1,8 @@
+import type { RallyMe } from "../../shared/rallyTypes";
 import { SportEvents } from "./rally/sport";
 import { Me } from "./rally/me";
 import { TodayPage } from "./rally/today";
 import { RallyBoards } from "./rally/boards";
-import type { HomeMe } from "./rally/common";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { addMessages } from "../lang";
 import type { TabsAt } from "./RallyLook";
@@ -16,7 +16,7 @@ import type { TabsAt } from "./RallyLook";
 
 addMessages(GROUP_MESSAGES);
 
-export function RallyHome(props: { page: "today" | "events" | "boards" | "me"; me: HomeMe; tabs: TabsAt }) {
+export function RallyHome(props: { page: "today" | "events" | "boards" | "me"; me: RallyMe; tabs: TabsAt }) {
   // 今天, a tab of its own for who turned it on (Ke Li 2026-12-29); 活动 is then the plain list.
   if (props.page === "today") return <TodayPage {...props} />;
   if (props.page === "boards") return <RallyBoards {...props} />;

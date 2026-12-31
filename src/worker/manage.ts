@@ -1,3 +1,4 @@
+import type { ManageRole } from "../shared/rallyTypes";
 import type { AiPrices } from "../shared/ai";
 import { now } from "./db";
 import { type AiMonth, activityOf, type Figures, rising, spentOn } from "../shared/figures";
@@ -23,7 +24,7 @@ export const NOTE_MAX = 300;
  * record; a 网站管理员 (Ke Li 2026-12-24), who is a 审核员 and also changes 全站设置 and stops a group or
  * opens it again; a 审核员. None of them deletes anything.
  */
-export type ManageRole = "super" | "admin" | "reviewer" | null;
+export type { ManageRole };
 /** Who runs the website: 全站设置, stopping groups, the flags and the whole site's figures. */
 export const runsSite = (role: ManageRole) => role === "super" || role === "admin";
 
@@ -378,7 +379,10 @@ export async function decidedApplications(db: D1Database, by: string | null) {
     )
     .bind(...(by ? [by] : []))
     .all<
-      Pick<Application, "id" | "group_name" | "status" | "decided_at" | "decision_note"> & {
+      Pick<Application, "id" | "group_name" | "decision_note"> & {
+        // Only those decided are asked for.
+        status: "approved" | "rejected";
+        decided_at: string;
         name: string;
         decider: string | null;
         slug: string | null;

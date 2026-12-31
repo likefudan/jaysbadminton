@@ -20,7 +20,7 @@ writing the thing again beside it.
 | A card, a labelled box | `Card`, `Field` (`components.tsx`) | |
 | A sheet from the bottom (`FormSheet`: with something to fill in), a full page above the page | `SportSheet.tsx`, `Panel.tsx` | `role="dialog"` by hand |
 | "Are you sure?" | `ask` (`ask.ts`) | `confirm()` |
-| What a route answers | a type in `src/shared/types.ts`, given to the route's answer and to `useApi<…>` | `useApi<{ … }>` with the fields written on the page |
+| What a route answers | a type in `src/shared/types.ts` (`rallyTypes.ts` for `/api/groups`), given to the route's `c.json<…>()` and to `useApi<…>` or `api<…>` | a type or `{ … }` with the fields written on the page |
 | Text sizes and corners | `var(--fs-…)`, `var(--r-…)` | a size in px |
 
 New common parts go in `src/web/ui/`, one to a file.

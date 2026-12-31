@@ -1,3 +1,4 @@
+import type { AiMenu } from "../../shared/ai";
 import type { GroupSettings } from "../../shared/types";
 import { readSettings, settingsNow } from "../groupSettings";
 import { offerTo } from "../ownerChange";
@@ -105,7 +106,7 @@ adminSettingsRoutes.get("/settings", async (c) => {
  * time the card opens). `ready` says the provider's key is set; a provider that doesn't answer is
  * named in `failed` and the other still shows.
  */
-adminSettingsRoutes.get("/settings/ai-models", async (c) => c.json(await aiMenu(c.env)));
+adminSettingsRoutes.get("/settings/ai-models", async (c) => c.json<AiMenu>(await aiMenu(c.env)));
 
 adminSettingsRoutes.post("/settings", async (c) => {
   const b = await readJson(c.req.raw);

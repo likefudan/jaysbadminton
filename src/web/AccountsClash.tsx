@@ -1,7 +1,7 @@
+import type { Way } from "../shared/rallyTypes";
 import { MAINTAINER_CONTACT } from "../shared/contact";
 import { t } from "./lang";
 
-export type Way = "google" | "apple";
 export const WAY_NAMES: Record<Way, string> = { google: "Google", apple: "Apple" };
 
 /**

@@ -1,4 +1,35 @@
+import type { AiMenu } from "../../shared/ai";
 import type { SiteSettingsAnswer } from "../../shared/types";
+import type {
+  AddressCheck,
+  AnnouncedTo,
+  Announcements,
+  AnnounceSent,
+  ApplicationDetail,
+  DecidedApplication,
+  DeviceCounts,
+  GroupApplication,
+  GroupDetail,
+  GroupInvitation,
+  GroupMade,
+  HomeGroups,
+  InvitedGroup,
+  InviteJoined,
+  ListedGroup,
+  ManageHome,
+  RallyMe,
+  OwnApplication,
+  PushTest,
+  Reviewer,
+  SharedEventView,
+  SharedJoined,
+  SignInWays,
+  SiteAiUse,
+  SiteLogEntry,
+  SitePush,
+  WaitingApplication,
+  WaitingRename,
+} from "../../shared/rallyTypes";
 import { accountAvatar, everywhere, keepAccountPicture, keepOnAccount, membersOf } from "../accountAvatar";
 import { keepGooglePicture } from "../avatars";
 import { deleteAccount, GroupRefuses } from "../accountDelete";
@@ -51,7 +82,6 @@ import { venueMapSvg } from "../venueMap";
 import {
   drainPushes,
   endpointOf,
-  type PushTest,
   pushKinds,
   pushTest,
   pushWelcome,
@@ -212,7 +242,7 @@ async function who(c: C) {
 async function reviewer(c: C) {
   const me = await who(c);
   if (!me.role) throw new HttpError(403, "forbidden", "你没有审核的权限");
-  return me;
+  return { ...me, role: me.role };
 }
 
 /** The 超级管理员 or a 网站管理员 (Ke Li 2026-12-24): every guard for what both may do is this one. */
@@ -310,7 +340,7 @@ async function tellSuper(env: Env, db: D1Database, by: Account, g: Group, stoppe
   await sendEmail(env, { to, ...mail, key: `group-stop-super/${g.id}/${stopped ? "stop" : "resume"}/${Date.now()}` });
 }
 
-const shown = (a: Application) => ({
+const shown = (a: Application): GroupApplication => ({
   id: a.id,
   groupName: a.group_name,
   place: a.place,
@@ -326,9 +356,9 @@ const shown = (a: Application) => ({
 });
 
 /** Their own, to the applicant: with what whoever decided it wrote to them, as in the email. */
-const own = (a: Application) => ({ ...shown(a), note: a.decision_note, decidedAt: a.decided_at });
+const own = (a: Application): OwnApplication => ({ ...shown(a), note: a.decision_note, decidedAt: a.decided_at });
 /** And with the group the approval made, to welcome its Owner there (the 建群 page). */
-async function ownWithGroup(db: D1Database, a: Application | null) {
+async function ownWithGroup(db: D1Database, a: Application | null): Promise<OwnApplication | null> {
   if (!a) return null;
   const made =
     a.group_id && a.slug
@@ -384,7 +414,7 @@ const invitation = (group: { role: string }, invite: { code: string; endsOn: str
 const linksAt = (env: Env) => (env.AT ? { at: new URL(env.SITE_ORIGIN).origin } : {});
 groupRoutes.get("/invite", async (c) => {
   const { db, group, days } = await inviting(c, c.req.query("group"));
-  return c.json({ ...invitation(group, await inviteOf(db, group, days), days), ...linksAt(c.env) });
+  return c.json<GroupInvitation>({ ...invitation(group, await inviteOf(db, group, days), days), ...linksAt(c.env) });
 });
 groupRoutes.post("/invite/:what{new|revoke}", async (c) => {
   const { db, group, days, account } = await inviting(c, (await readJson(c.req.raw)).group);
@@ -394,7 +424,7 @@ groupRoutes.post("/invite/:what{new|revoke}", async (c) => {
   if (all) await revokeInvites(db, group.id);
   const invite = await inviteOf(db, group, days, true);
   console.log(`invite codes of ${group.slug}: ${all ? "all ended" : "a new one"} by account ${account.id}`);
-  return c.json({ ...invitation(group, invite, days), ...linksAt(c.env) });
+  return c.json<GroupInvitation>({ ...invitation(group, invite, days), ...linksAt(c.env) });
 });
 
 /** The group an invite code leads to, as its join page shows it; one's own place in it, if any. */
@@ -413,7 +443,7 @@ groupRoutes.post("/invite/open", async (c) => {
     .prepare("SELECT COUNT(*) AS n FROM memberships WHERE group_id = ? AND pending = 0")
     .bind(group.id)
     .first<number>("n");
-  return c.json({
+  return c.json<InvitedGroup>({
     name: group.name,
     color: groupColor(group),
     members: members ?? 0,
@@ -429,7 +459,7 @@ groupRoutes.post("/invite/join", async (c) => {
   const { pending } = await registerMember(env, session, body);
   // 群组 shows the group at once, waiting or joined.
   await noteGroup(c.env, env);
-  return c.json({ slug: group.slug, name: group.name, pending });
+  return c.json<InviteJoined>({ slug: group.slug, name: group.name, pending });
 });
 
 /**
@@ -447,7 +477,7 @@ groupRoutes.get("/shared/:token", async (c) => {
   const mine = session ? await memberByGoogle(env, session.google_sub) : null;
   c.header("X-Robots-Tag", "noindex, nofollow");
   c.header("Cache-Control", "no-store");
-  return c.json({
+  return c.json<SharedEventView>({
     group: group.name,
     color: groupColor(group),
     review: !(await autoJoinEnabled(env)),
@@ -482,15 +512,15 @@ groupRoutes.post("/shared/:token/join", async (c) => {
   const known = await memberByGoogle(env, session.google_sub);
   if (known?.status === "pending") {
     await wishSignup(env, known.id, e.id);
-    return c.json({ state: "pending", name: group.name });
+    return c.json<SharedJoined>({ state: "pending", name: group.name });
   }
-  if (known) return c.json({ state: "member", name: group.name, page });
+  if (known) return c.json<SharedJoined>({ state: "member", name: group.name, page });
   const { id, pending } = await registerMember(env, session, await readJson(c.req.raw));
   if (pending) await wishSignup(env, id, e.id);
   // Closed in the moment between: they have joined, and its page says that sign-up is over.
   const signed = !pending && (await signUpIfOpen(env, e.id, id));
   await noteGroup(c.env, env);
-  return c.json({ state: pending ? "pending" : signed ? "signed" : "member", name: group.name, page });
+  return c.json<SharedJoined>({ state: pending ? "pending" : signed ? "signed" : "member", name: group.name, page });
 });
 
 /**
@@ -540,7 +570,7 @@ groupRoutes.post("/push", async (c) => {
     c.executionCtx.waitUntil(drainPushes(first.env, endpoint).catch((err) => console.error("push failed:", err)));
   }
   const groups = there.map((r) => r.group);
-  return c.json({ publicKey: (await pageKeys(c.env)).publicKey, groups });
+  return c.json<SitePush>({ publicKey: (await pageKeys(c.env)).publicKey, groups });
 });
 
 /**
@@ -556,7 +586,7 @@ groupRoutes.post("/push/test", async (c) => {
     const m = await accountMember(env, known.email, known.sub, known.apple);
     if (!m || m.status === "pending") continue;
     const told = await pushTest(env, m.id, endpoint, "/me");
-    if (told.result !== "none") return c.json(told);
+    if (told.result !== "none") return c.json<PushTest>(told);
   }
   return c.json<PushTest>({ result: "none" });
 });
@@ -660,11 +690,11 @@ groupRoutes.get("/venue-map/:file", async (c) => {
 groupRoutes.get("/home", async (c) => {
   const { known, account } = await who(c);
   const { groups, partial, more } = await hubGroupsWhole(c.env, known.email, known.sub, known.apple, account.id);
-  return c.json({
+  return c.json<HomeGroups>({
     ...(more > 0 && { more }),
-    groups: groups
-      .filter((g) => g.member)
-      .map((g) => ({ name: g.site.name, color: g.color, home: `/g/${g.slug}`, member: g.member, events: g.events })),
+    groups: groups.flatMap((g) =>
+      g.member ? [{ name: g.site.name, color: g.color, home: `/g/${g.slug}`, member: g.member, events: g.events }] : [],
+    ),
     // A group that didn't answer: the page says the list may not be whole.
     ...(partial && { partial: true }),
   });
@@ -677,7 +707,7 @@ groupRoutes.get("/home", async (c) => {
  */
 groupRoutes.get("/logins", async (c) => {
   const { db, account } = await who(c);
-  return c.json(
+  return c.json<SignInWays>(
     {
       ways: await waysOf(db, account),
       can: { apple: appleSignInEnabled(c.env), google: nativeSignInEnabled(c.env) },
@@ -727,7 +757,7 @@ groupRoutes.get("/", async (c) => {
     applyAfter(db, account.id),
     waysOf(db, account),
   ]);
-  return c.json({
+  return c.json<RallyMe>({
     email: account.email,
     // 登录方式: the account's own way first. An account made with Apple that has no other way is asked
     // once whether it used Google before (Ke Li 2026-12-25).
@@ -809,7 +839,7 @@ groupRoutes.get("/address", async (c) => {
     .bind(account.id)
     .first<number>("id");
   const wrong = slugProblem(slug);
-  if (wrong) return c.json({ problem: wrong });
+  if (wrong) return c.json<AddressCheck>({ problem: wrong });
   // Whether a 群号 is taken says that a group is there: asked often enough for a form being filled in,
   // not for going through 群号 one after another.
   const at = new Date();
@@ -823,13 +853,13 @@ groupRoutes.get("/address", async (c) => {
     .prepare("INSERT INTO address_checks (account_id, at) VALUES (?, ?)")
     .bind(account.id, at.toISOString())
     .run();
-  return c.json({ problem: (await slugFree(db, slug, mine)) ? null : "这个群号已经有人用了，请换一个" });
+  return c.json<AddressCheck>({ problem: (await slugFree(db, slug, mine)) ? null : "这个群号已经有人用了，请换一个" });
 });
 
 groupRoutes.post("/create", async (c) => {
   const { account } = await who(c);
   const group = await makeGroup(c.env, account, await readJson(c.req.raw));
-  return c.json({ slug: group.slug, name: group.name, number: group.number });
+  return c.json<GroupMade>({ slug: group.slug, name: group.name, number: group.number });
 });
 
 /** 管理's first page. The figures of the whole site are for who runs it. */
@@ -843,7 +873,7 @@ groupRoutes.get("/manage", async (c) => {
   const spent = all && set && spentOn(all.months.find((m) => m.month === thisMonth())?.used ?? [], sitePrices(set));
   const budget = set && siteBudget(set);
   const { pending, oldest, renames, decided, groups, stopped, members, reviewers: n, admins, flags } = seen;
-  return c.json({
+  return c.json<ManageHome>({
     role,
     // Rally's other tabs are at this address too; the test site has only its own pages.
     rally: besideHub(c.env),
@@ -860,7 +890,7 @@ groupRoutes.get("/manage", async (c) => {
       flags,
       active: all.active,
       events: all.events,
-      ai: spent,
+      ai: spent ?? undefined,
       rising: all.rising,
       // How many problems the last check of all groups found (管理 › 健康).
       trouble: await troubleCount(c.env),
@@ -876,7 +906,7 @@ groupRoutes.get("/manage", async (c) => {
 groupRoutes.get("/ai", async (c) => {
   const { db } = await runner(c);
   const { months, groups } = await wholeSite(db);
-  return c.json({ months, groups, prices: await pricesOf(db) });
+  return c.json<SiteAiUse>({ months, groups, prices: await pricesOf(db) });
 });
 
 /** 全站设置: what every group goes by (siteSettings.ts). */
@@ -901,7 +931,7 @@ groupRoutes.get("/settings", async (c) => {
 });
 groupRoutes.get("/settings/ai-models", async (c) => {
   await runner(c);
-  return c.json(await aiMenu(c.env));
+  return c.json<AiMenu>(await aiMenu(c.env));
 });
 // 管理 PIN: whether they have one and gave it lately, giving it, and setting it with a code by email.
 groupRoutes.get("/pin", async (c) => {
@@ -993,7 +1023,7 @@ groupRoutes.post("/all/:slug/old-address", async (c) => {
 groupRoutes.get("/all", async (c) => {
   const { db, role } = await reviewer(c);
   const [list, prices] = await Promise.all([allGroups(db), pricesOf(db)]);
-  return c.json(
+  return c.json<ListedGroup[]>(
     list.map((g) => ({
       slug: g.slug,
       number: g.number,
@@ -1012,7 +1042,7 @@ groupRoutes.get("/all", async (c) => {
 groupRoutes.get("/all/:slug", async (c) => {
   const { db, account, role } = await reviewer(c);
   const { group: g, facts: f, notes, figures, short } = await groupDetail(db, c.req.param("slug"));
-  return c.json({
+  return c.json<GroupDetail>({
     role,
     slug: g.slug,
     number: g.number,
@@ -1034,14 +1064,16 @@ groupRoutes.get("/all/:slug", async (c) => {
       g.old_host && { oldAddress: { host: g.old_host, mode: await oldAddressMode(c.env, g.old_host) } }),
     aiCap: g.ai_cap,
     siteCap: siteAiCap(await allSiteSettings(db)),
-    application: f.application && { id: f.application, at: f.decided_at, by: f.decided_by },
-    stopped: g.suspended_at && {
-      at: g.suspended_at,
-      by: f.stopped_by,
-      reason: f.suspended_reason,
-      // The day it can be deleted from, and whether it can be now (its Owner reminded in time).
-      end: endOf(g),
-    },
+    application: f.application && f.decided_at ? { id: f.application, at: f.decided_at, by: f.decided_by } : null,
+    stopped: g.suspended_at
+      ? {
+          at: g.suspended_at,
+          by: f.stopped_by,
+          reason: f.suspended_reason,
+          // The day it can be deleted from, and whether it can be now (its Owner reminded in time).
+          end: endOf(g),
+        }
+      : null,
     // What is said about a group is not for its own Owner, a 审核员 or not.
     notes: (role === "super" || g.owner_id !== account.id ? notes : []).map((n) => ({
       id: n.id,
@@ -1068,7 +1100,7 @@ groupRoutes.post("/health/check", async (c) => {
 // 管理 › 系统和浏览器: how many browsers of each kind opened the website lately (devices.ts). Numbers only.
 groupRoutes.get("/devices", async (c) => {
   await runner(c);
-  return c.json(await deviceCounts(directory(c.env)));
+  return c.json<DeviceCounts>(await deviceCounts(directory(c.env)));
 });
 
 // 知道了 on 「AI 花销突然变多」: it leaves what waits until another month's rise.
@@ -1136,7 +1168,7 @@ groupRoutes.post("/notes/:id/handled", async (c) => {
   return c.json({ ok: true });
 });
 groupRoutes.get("/log", async (c) =>
-  c.json(
+  c.json<SiteLogEntry[]>(
     await logged((await boss(c)).db, { before: Number(c.req.query("before")) || undefined, find: c.req.query("find") }),
   ),
 );
@@ -1144,7 +1176,7 @@ groupRoutes.get("/log", async (c) =>
 groupRoutes.get("/applications", async (c) => {
   const { db, account, role } = await reviewer(c);
   const list = await applications(db, "pending");
-  return c.json(
+  return c.json<WaitingApplication[]>(
     list.map((a) => ({ ...shown(a), name: a.name, mine: role !== "super" && a.account_id === account.id })),
   );
 });
@@ -1152,7 +1184,7 @@ groupRoutes.get("/applications", async (c) => {
 groupRoutes.get("/applications/decided", async (c) => {
   const { db, account } = await reviewer(c);
   const list = await decidedApplications(db, c.req.query("by") === "me" ? account.email : null);
-  return c.json(
+  return c.json<DecidedApplication[]>(
     list.map((a) => ({
       id: a.id,
       groupName: a.group_name,
@@ -1169,7 +1201,7 @@ groupRoutes.get("/applications/decided", async (c) => {
 groupRoutes.get("/applications/:id{[0-9]+}", async (c) => {
   const { db, account, role } = await reviewer(c);
   const a = await applicationDetail(db, Number(c.req.param("id")));
-  return c.json({
+  return c.json<ApplicationDetail>({
     ...shown(a),
     name: a.name,
     // Once decided it is an Owner's address, which is the 超级管理员's to see.
@@ -1218,7 +1250,7 @@ const runsIt = async (db: D1Database, accountId: string, groupId: string) =>
 groupRoutes.get("/renames", async (c) => {
   const { db, account, role } = await reviewer(c);
   const list = await waitingRenames(db);
-  return c.json(
+  return c.json<WaitingRename[]>(
     await Promise.all(
       list.map(async (r) => ({
         id: r.id,
@@ -1253,7 +1285,7 @@ groupRoutes.post("/renames/:id{[0-9]+}/:decision{approve|reject}", async (c) => 
 groupRoutes.get("/announce", async (c) => {
   const { db } = await boss(c);
   const all = await owners(db);
-  return c.json({
+  return c.json<Announcements>({
     owners: all.filter((o) => o.email).length,
     none: all.filter((o) => !o.email).map((o) => o.groups),
     past: await announced(db),
@@ -1262,7 +1294,7 @@ groupRoutes.get("/announce", async (c) => {
 /** Who one of them went to: every address, the Owner's groups, and whether the email went out. */
 groupRoutes.get("/announce/:id{[0-9]+}", async (c) => {
   const { db } = await boss(c);
-  return c.json(await announcedTo(db, Number(c.req.param("id"))));
+  return c.json<AnnouncedTo[]>(await announcedTo(db, Number(c.req.param("id"))));
 });
 groupRoutes.post("/announce", async (c) => {
   const { db, account } = await confirmed(c, await boss(c));
@@ -1274,10 +1306,10 @@ groupRoutes.post("/announce", async (c) => {
   if (await sentOfLate(db, subject, Date.now())) throw badRequest("刚发过同样标题的公告，请过几分钟再发");
   // Noted first: a second press while the emails go out finds it, and what was said is on record.
   const noted = await log(db, account.email, "announce", subject, text);
-  return c.json(await announce(c.env, db, noted.meta.last_row_id, subject, text));
+  return c.json<AnnounceSent>(await announce(c.env, db, noted.meta.last_row_id, subject, text));
 });
 
-groupRoutes.get("/reviewers", async (c) => c.json(await reviewerList((await boss(c)).db)));
+groupRoutes.get("/reviewers", async (c) => c.json<Reviewer[]>(await reviewerList((await boss(c)).db)));
 groupRoutes.post("/reviewers/:what{add|remove}", async (c) => {
   const { db, account } = await confirmed(c, await boss(c));
   const body = await readJson(c.req.raw);
@@ -1285,7 +1317,7 @@ groupRoutes.post("/reviewers/:what{add|remove}", async (c) => {
   const add = c.req.param("what") === "add";
   const role: Named = body.role === "admin" ? "admin" : "reviewer";
   const was = await namedAs(db, email);
-  if (add ? was === role : !was) return c.json(await reviewerList(db)); // so already
+  if (add ? was === role : !was) return c.json<Reviewer[]>(await reviewerList(db)); // so already
   // The 超级管理员 is that by the configuration, and nothing less.
   if (add && email === superAdmin(c.env)) throw badRequest("超级管理员不用再任命");
   await (add ? addReviewer(db, email, role) : removeReviewer(db, email));
@@ -1293,5 +1325,5 @@ groupRoutes.post("/reviewers/:what{add|remove}", async (c) => {
   if (was === "admin" && (!add || role !== "admin")) await forgetPin(db, email);
   const what = (add ? role : was) === "admin" ? "admin" : "reviewer";
   await log(db, account.email, `${add ? "add" : "remove"}_${what}`, email);
-  return c.json(await reviewerList(db));
+  return c.json<Reviewer[]>(await reviewerList(db));
 });

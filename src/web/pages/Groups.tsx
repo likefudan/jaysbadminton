@@ -1,3 +1,12 @@
+import type {
+  AddressCheck,
+  GroupMade,
+  InviteJoined,
+  InvitedGroup,
+  RallyMe,
+  OwnApplication,
+  PushGroup,
+} from "../../shared/rallyTypes";
 import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
 import { Switch } from "../ui/Switch";
@@ -34,7 +43,7 @@ import { GoogleSignIn, Welcome } from "./rally/Welcome";
 import { AllSpend, PastEvents } from "./rally/past";
 import { ScanGroup } from "./ScanGroup";
 import { Panel } from "../Panel";
-import { PushDenied, type PushGroup, PushKindList, useSitePush } from "../Push";
+import { PushDenied, PushKindList, useSitePush } from "../Push";
 import type { PushKind } from "../../shared/pushKinds";
 import { deviceZone } from "../zones";
 import { ZoneSelect } from "../ZoneSelect";
@@ -47,43 +56,7 @@ import { GroupRow } from "../ui/GroupRow";
  */
 addMessages(GROUP_MESSAGES);
 
-type Status = "pending" | "approved" | "rejected";
-export interface Application {
-  id: number;
-  groupName: string;
-  place: string;
-  size: string;
-  intro: string;
-  status: Status;
-  appliedAt: string;
-  decidedAt?: string | null;
-  used: boolean;
-  /** What whoever decided it wrote to the applicant: on their own application only. */
-  note?: string | null;
-  /** What the group will be, as the application said (those since 建群 is one step). */
-  groupSlug?: string;
-  theme?: string | null;
-  approval?: boolean;
-  username?: string | null;
-  /** Where they play. */
-  timeZone?: string;
-  /** The group its approval made, on the applicant's own. */
-  made?: { slug: string; number: number; name: string };
-}
-interface Home {
-  email: string;
-  role: "super" | "reviewer" | null;
-  /** Whether Rally is at this address. */
-  rally: boolean;
-  /** Whether they run a group: with that, or a role, they have 管理. */
-  manages?: boolean;
-  groups: { slug: string; name: string; color: string; next: string | null; pending: boolean; stopped: boolean }[];
-  application: Application | null;
-  /** Refused twice of late: from when they may apply again. */
-  applyAfter?: string | null;
-  waiting: number;
-}
-const tabsOf = (me: Home, on: "today" | "events" | "boards" | "me"): TabsAt => ({
+const tabsOf = (me: RallyMe, on: "today" | "events" | "boards" | "me"): TabsAt => ({
   on,
   waiting: me.role || me.manages ? me.waiting : null,
 });
@@ -112,7 +85,7 @@ const MOVED: Record<string, string> = {
 const ENTERED = "rally-entered";
 
 export function Groups(props: { page?: string }) {
-  const [home, reload] = useApi<Home>("/api/groups");
+  const [home, reload] = useApi<RallyMe>("/api/groups");
   const { today } = useAppearance();
   const { route } = useLocation();
   // Where the emails and people's bookmarks from before 管理 lead.
@@ -219,7 +192,7 @@ export function Groups(props: { page?: string }) {
 }
 
 /** What whoever decided the application wrote: until now it was in the email alone. */
-function Said({ a }: { a: Application }) {
+function Said({ a }: { a: OwnApplication }) {
   return a.status !== "pending" && a.note ? <p class="rl-said">{t("审核的人说：{note}", { note: a.note })}</p> : null;
 }
 
@@ -235,26 +208,15 @@ export function InviteLink(props: { code?: string }) {
   return null;
 }
 
-/** The group an invite code leads to, as 加群 shows it before they join. */
-interface Invited {
-  name: string;
-  color: string;
-  members: number;
-  /** The group looks at who joins: an application, not an entry. */
-  review: boolean;
-  /** Theirs already: in it, or waiting. */
-  mine: { slug: string; pending: boolean } | null;
-}
-
 /**
  * 加群 (Ke Li 2026-12-26): only with the invite code someone in the group gave, typed here or scanned.
  * A QR code is the join address with the code in it, so both are one thing. With the right code the
  * group shows, and the same two names as ever join it; whether someone looks at the application first
  * is the group's own setting.
  */
-function Join(props: { me: Home; reload: () => void }) {
+function Join(props: { me: RallyMe; reload: () => void }) {
   const [code, setCode] = useState(() => shownInvite(keptInvite() ?? ""));
-  const [found, setFound] = useState<Invited>();
+  const [found, setFound] = useState<InvitedGroup>();
   const [joined, setJoined] = useState<{ name: string; pending: boolean }>();
   const [scanning, setScanning] = useState(false);
   const { busy, error, run, setError } = useAction();
@@ -262,7 +224,7 @@ function Join(props: { me: Home; reload: () => void }) {
   async function open(typed: string) {
     setFound(undefined);
     if (!typedInvite(typed)) return setError(t("邀请码是 8 位字母和数字"));
-    const group = await run(() => api<Invited>("/api/groups/invite/open", { code: typed }));
+    const group = await run(() => api<InvitedGroup>("/api/groups/invite/open", { code: typed }));
     // One that is wrong or over is not tried again by itself on the next visit.
     if (!group) dropInvite();
     setFound(group);
@@ -272,7 +234,7 @@ function Join(props: { me: Home; reload: () => void }) {
     if (keptInvite()) void open(code);
   }, []);
   async function join(as: Joining) {
-    const done = await run(() => api<{ name: string; pending: boolean }>("/api/groups/invite/join", { code, ...as }));
+    const done = await run(() => api<InviteJoined>("/api/groups/invite/join", { code, ...as }));
     if (!done) return;
     dropInvite();
     setJoined(done);
@@ -389,7 +351,7 @@ function Join(props: { me: Home; reload: () => void }) {
  * and what the reviewer wants to know. The 群号 is checked as it is typed and held while the application
  * waits; the group is made the moment it is approved. One that was refused is there to change.
  */
-function Apply(props: { me: Home; onDone: () => void }) {
+function Apply(props: { me: RallyMe; onDone: () => void }) {
   const last = props.me.application;
   // One that waits can be changed or taken back; one that was refused is where the next one starts.
   const waits = last?.status === "pending" ? last : null;
@@ -536,7 +498,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
     </Screen>
   );
 }
-const backFrom = (_me: Home): [string, string] => ["/groups/me", t("我的")];
+const backFrom = (_me: RallyMe): [string, string] => ["/groups/me", t("我的")];
 
 /** What an address could be, from the group's name: "Sunnyvale 周末羽毛球" → "sunnyvale". */
 const addressFrom = (name: string) =>
@@ -606,7 +568,7 @@ function useAddress(slug: string): string | null | undefined {
   useEffect(() => {
     if (!slug) return;
     const timer = setTimeout(() => {
-      api<{ problem: string | null }>(`/api/groups/address?slug=${encodeURIComponent(slug)}`).then(
+      api<AddressCheck>(`/api/groups/address?slug=${encodeURIComponent(slug)}`).then(
         (r) => setKnown({ slug, problem: r.problem }),
         () => {}, // 建群 asks again
       );
@@ -620,7 +582,7 @@ function useAddress(slug: string): string | null | undefined {
  * 建群 for an application from before it was one step (approved, its group not made yet): the group, how
  * one joins and who runs it. And for every new group, where to go next once it is there.
  */
-function Create(props: { me: Home }) {
+function Create(props: { me: RallyMe }) {
   const a = props.me.application;
   const [step, setStep] = useState(1);
   const [name, setName] = useState(a?.groupName ?? "");
@@ -660,7 +622,7 @@ function Create(props: { me: Home }) {
     const wrong = checkPassword(password) ?? (password !== again ? t("两次输入的密码不一致") : null);
     if (wrong) return setError(wrong);
     const group = await run(() =>
-      api<{ slug: string; name: string; number?: number }>("/api/groups/create", {
+      api<GroupMade>("/api/groups/create", {
         name,
         slug,
         approval,
@@ -818,7 +780,7 @@ const Chevron = (props: { open: boolean }) => (
  * Rally's 我的 › 推送通知 (Ke Li 2026-12-24): one switch for the whole website on this phone or
  * computer, and under it which groups' pushes are wanted.
  */
-function PushPage(props: { me: Home }) {
+function PushPage(props: { me: RallyMe }) {
   const push = useSitePush();
   const on = push.state === "on";
   // Nobody to hear from yet: turning it on would only ask the phone, and be off again next time.

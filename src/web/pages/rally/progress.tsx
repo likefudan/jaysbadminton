@@ -1,6 +1,6 @@
+import type { HomeGroup } from "../../../shared/rallyTypes";
 import { weekStreak } from "../../../shared/streak";
 import { t } from "../../lang";
-import type { HomeGroup } from "./common";
 import { askedOf, useYears } from "./mine";
 
 /**
