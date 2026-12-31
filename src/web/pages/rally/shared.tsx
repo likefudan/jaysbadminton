@@ -2,7 +2,7 @@ import { Oops } from "../../ui/Oops";
 import { usd } from "../../../shared/settle";
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../../api";
-import { ApplicationFields } from "../../ApplicationFields";
+import { JoinForm, type Joining } from "../../ApplicationFields";
 import { AppAccountSignIn } from "../../AppShell";
 import { useAction } from "../../components";
 import { t } from "../../lang";
@@ -47,9 +47,6 @@ interface Joined {
 export function SharedEvent(props: { token: string }) {
   const [ev, setEv] = useState<Shared | null>();
   const [done, setDone] = useState<Joined>();
-  const [username, setUsername] = useState("");
-  const [nickname, setNickname] = useState("");
-  const [message, setMessage] = useState("");
   const [steps, setSteps] = useState(false);
   const { busy, error, run } = useAction();
   const path = `/api/groups/shared/${props.token}`;
@@ -61,9 +58,8 @@ export function SharedEvent(props: { token: string }) {
     if (capApp() && at) return enterAppGroup(location.origin + at[1], at[2]);
     location.assign(page);
   };
-  async function join(e?: Event) {
-    e?.preventDefault();
-    const res = await run(() => api<Joined>(`${path}/join`, { username, wechatNickname: nickname, message }));
+  async function join(as: Joining) {
+    const res = await run(() => api<Joined>(`${path}/join`, as));
     if (res) setDone(res);
   }
   if (ev === undefined) return <Screen title={t("活动")}>{null}</Screen>;
@@ -161,7 +157,12 @@ export function SharedEvent(props: { token: string }) {
         <div class="card">
           <p>{t("你的入群申请已经提交，请等待审核。")}</p>
           <Oops error={error} />
-          <button type="button" class="button block" disabled={busy} onClick={() => join()}>
+          <button
+            type="button"
+            class="button block"
+            disabled={busy}
+            onClick={() => join({ username: "", wechatNickname: "", message: "" })}
+          >
             {t("通过后为我报名")}
           </button>
         </div>
@@ -170,25 +171,13 @@ export function SharedEvent(props: { token: string }) {
   return (
     <Screen title={t("活动")}>
       {card}
-      <form onSubmit={join}>
-        <div class="card">
-          <ApplicationFields
-            username={username}
-            setUsername={setUsername}
-            nickname={nickname}
-            setNickname={setNickname}
-            message={message}
-            setMessage={setMessage}
-          />
-          <Oops error={error} />
-          <button class="button block" type="submit" disabled={busy || !username.trim() || !nickname.trim()}>
-            {ev.review ? t("申请加入并报名") : t("加入并报名")}
-          </button>
-          <p class="muted small">
-            {ev.review ? t("这个群需要审核。通过后自动为你报名这场活动。") : t("提交后就加入这个群，并报上这场活动。")}
-          </p>
-        </div>
-      </form>
+      <JoinForm
+        button={ev.review ? t("申请加入并报名") : t("加入并报名")}
+        note={ev.review ? t("这个群需要审核。通过后自动为你报名这场活动。") : t("提交后就加入这个群，并报上这场活动。")}
+        busy={busy}
+        error={error}
+        onJoin={join}
+      />
     </Screen>
   );
 }

@@ -1,5 +1,4 @@
 import { useShown } from "../../Together";
-import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
 import { dollars } from "../../../shared/settle";
 import { parseDollars } from "../../../shared/spending";
@@ -9,7 +8,7 @@ import { CalorieRow } from "../../Calories";
 import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
 import { onRefresh, useApi } from "../../hooks";
 import { t, tm } from "../../lang";
-import { SheetClose } from "../../Signup";
+import { FormSheet } from "../../SportSheet";
 import { SpendingCard } from "../../Stats";
 import { Screen, type TabsAt } from "../RallyLook";
 import { type Past, costText, pastOf } from "../SportEvents";
@@ -239,12 +238,6 @@ function PastSheet({ p, onClose, onSaved }: { p: Played; onClose: () => void; on
   // The event as its group's own page has it, for 卡路里 (whether it can still be read is the group's to say).
   const [res, reload] = useApi<MyEventResponse>(`${base}/events/${e.id}`);
   const mine = res.state === "ok" ? res.data.event : null;
-  const close = () => !busy && onClose();
-  useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && close();
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [busy]);
   async function save(cents: number) {
     setBusy(true);
     setError("");
@@ -264,66 +257,61 @@ function PastSheet({ p, onClose, onSaved }: { p: Played; onClose: () => void; on
     else void save(cents);
   }
   const title = `${md(e.date)} ${weekday(e.date)} · ${e.title || e.location}`;
-  // Within the page, where the new look's styles reach it; over the page and its tabs (as 报名's sheet).
-  return createPortal(
-    <>
-      <div class="sp-sheet-scrim" aria-hidden="true" onClick={close} />
-      <div class="ev-edit rs-signup ph-sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <h3 class="sp-sheet-title">
-          {title}
-          <small style={{ "--g": colourOf(g) }}>
-            <GroupTag name={g.name} />
-          </small>
-        </h3>
-        <div class="ph-line">
-          <span>{t("群里收")}</span>
-          <b>{costText(e)}</b>
-        </div>
-        {p.extraCents !== null ? (
-          <form class="ph-own" onSubmit={submit}>
-            <label>
-              <span>{t("自付费用")}</span>
-              <span class="ph-input">
-                $
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="15"
-                  aria-label={t("自付费用")}
-                  value={text}
-                  onInput={(ev) => {
-                    setText((ev.target as HTMLInputElement).value);
-                    setError("");
-                  }}
-                />
-              </span>
-            </label>
-            <p class={error ? "error small" : "muted small"}>
-              {error ? tm(error) : t("自己另外付的钱，比如进门交的场地费。只有你看得到。")}
-            </p>
-            <button type="submit" class="button block" disabled={busy}>
-              {t("保存")}
-            </button>
-            {p.extraCents > 0 && (
-              <button type="button" class="button danger block" disabled={busy} onClick={() => void save(0)}>
-                {t("清除")}
-              </button>
-            )}
-          </form>
-        ) : (
-          <p class="muted small">{t("这场你没到场，也没有账单，所以不记自付费用。")}</p>
-        )}
-        {mine && <CalorieRow base={base} e={mine} onChange={reload} />}
-        <a class="rs-row rs-signup-more" href={at(g, `/e/${e.code}`)} rel="external" onClick={enter(g, `/e/${e.code}`)}>
-          <span class="rs-x">
-            <strong>{t("打开活动页面")}</strong>
-          </span>
-          <Chevron />
-        </a>
-        <SheetClose disabled={busy} onClick={close} />
+  return (
+    <FormSheet
+      title={title}
+      sub={<GroupTag name={g.name} />}
+      busy={busy}
+      onClose={onClose}
+      class="ph-sheet"
+      colour={colourOf(g)}
+    >
+      <div class="ph-line">
+        <span>{t("群里收")}</span>
+        <b>{costText(e)}</b>
       </div>
-    </>,
-    document.querySelector(".page.sp") ?? document.body,
+      {p.extraCents !== null ? (
+        <form class="ph-own" onSubmit={submit}>
+          <label>
+            <span>{t("自付费用")}</span>
+            <span class="ph-input">
+              $
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder="15"
+                aria-label={t("自付费用")}
+                value={text}
+                onInput={(ev) => {
+                  setText((ev.target as HTMLInputElement).value);
+                  setError("");
+                }}
+              />
+            </span>
+          </label>
+          <p class={error ? "error small" : "muted small"}>
+            {error ? tm(error) : t("自己另外付的钱，比如进门交的场地费。只有你看得到。")}
+          </p>
+          <button type="submit" class="button block" disabled={busy}>
+            {t("保存")}
+          </button>
+          {p.extraCents > 0 && (
+            <button type="button" class="button danger block" disabled={busy} onClick={() => void save(0)}>
+              {t("清除")}
+            </button>
+          )}
+        </form>
+      ) : (
+        <p class="muted small">{t("这场你没到场，也没有账单，所以不记自付费用。")}</p>
+      )}
+      {mine && <CalorieRow base={base} e={mine} onChange={reload} />}
+      <a class="rs-row rs-signup-more" href={at(g, `/e/${e.code}`)} rel="external" onClick={enter(g, `/e/${e.code}`)}>
+        <span class="rs-x">
+          <strong>{t("打开活动页面")}</strong>
+        </span>
+        <Chevron />
+      </a>
+    </FormSheet>
   );
 }
 

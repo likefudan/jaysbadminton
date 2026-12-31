@@ -21,7 +21,7 @@ import { addMessages, fmtInstant, t, tk } from "../lang";
 import { appAccount, appRallyBounce, appScan, capApp, enterAppGroup } from "../native";
 import { scannedGroup } from "../../shared/groupLink";
 import { scannedInvite, shownInvite, typedInvite } from "../../shared/invite";
-import { ApplicationFields } from "../ApplicationFields";
+import { JoinForm, type Joining } from "../ApplicationFields";
 import { dropInvite, keepInvite, keptInvite } from "../invite";
 import type { ComponentChildren } from "preact";
 import { AppAccountSignIn } from "../AppShell";
@@ -265,9 +265,6 @@ function Join(props: { me: Home; reload: () => void }) {
   const [code, setCode] = useState(() => shownInvite(keptInvite() ?? ""));
   const [found, setFound] = useState<Invited>();
   const [joined, setJoined] = useState<{ name: string; pending: boolean }>();
-  const [username, setUsername] = useState("");
-  const [nickname, setNickname] = useState("");
-  const [message, setMessage] = useState("");
   const [scanning, setScanning] = useState(false);
   const { busy, error, run, setError } = useAction();
   const scanned = useAction();
@@ -283,16 +280,8 @@ function Join(props: { me: Home; reload: () => void }) {
   useEffect(() => {
     if (keptInvite()) void open(code);
   }, []);
-  async function join(e: Event) {
-    e.preventDefault();
-    const done = await run(() =>
-      api<{ name: string; pending: boolean }>("/api/groups/invite/join", {
-        code,
-        username,
-        wechatNickname: nickname,
-        message,
-      }),
-    );
+  async function join(as: Joining) {
+    const done = await run(() => api<{ name: string; pending: boolean }>("/api/groups/invite/join", { code, ...as }));
     if (!done) return;
     dropInvite();
     setJoined(done);
@@ -360,26 +349,15 @@ function Join(props: { me: Home; reload: () => void }) {
     );
   if (found)
     return screen(
-      <form onSubmit={join}>
-        <div class="card">
-          {face}
-          <ApplicationFields
-            username={username}
-            setUsername={setUsername}
-            nickname={nickname}
-            setNickname={setNickname}
-            message={message}
-            setMessage={setMessage}
-          />
-          <Oops error={error} />
-          <button class="button block" type="submit" disabled={busy || !username.trim() || !nickname.trim()}>
-            {found.review ? t("申请加入") : t("加入")}
-          </button>
-          <p class="muted small">
-            {found.review ? t("提交后需要审核，通过后才能报名活动。") : t("提交后就能报名活动。")}
-          </p>
-        </div>
-      </form>,
+      <JoinForm
+        button={found.review ? t("申请加入") : t("加入")}
+        note={found.review ? t("提交后需要审核，通过后才能报名活动。") : t("提交后就能报名活动。")}
+        busy={busy}
+        error={error}
+        onJoin={join}
+      >
+        {face}
+      </JoinForm>,
     );
   return screen(
     <>
@@ -473,30 +451,19 @@ function Apply(props: { me: Home; onDone: () => void }) {
         )
       )}
       <form onSubmit={submit}>
-        <div class="card">
-          <Field label={t("群名称")} value={groupName} onInput={setGroupName} />
-          <Field
-            label={t("群号")}
-            value={slug}
-            onInput={(v) => {
-              setOwn(true);
-              setTyped(v.trim().toLowerCase());
-            }}
-            hint={
-              problem === null
-                ? t("可以用，审核期间为你留着。群的网址是 {address}。建好后不能再改。", {
-                    address: `${location.host}/g/${slug}`,
-                  })
-                : t("4 到 30 个字符：小写字母、数字和中间的 -，以字母开头。大家用它加群，建好后不能再改。")
-            }
-            error={slug ? problem : null}
-            verbatim
-          />
-        </div>
-        <div class="group-preview" style={{ background: `linear-gradient(135deg, ${swatch[0]}, ${swatch[1]})` }}>
-          <i aria-hidden="true">{[...groupName.trim()][0] ?? ""}</i>
-          <strong>{groupName}</strong>
-        </div>
+        <GroupNameFields
+          name={groupName}
+          setName={setGroupName}
+          slug={slug}
+          setSlug={(v) => {
+            setOwn(true);
+            setTyped(v);
+          }}
+          problem={problem}
+          free={t("可以用，审核期间为你留着。群的网址是 {address}。建好后不能再改。", {
+            address: `${location.host}/g/${slug}`,
+          })}
+        />
         <Head title={t("入群方式")} />
         <div class="card">
           <label class="check sw">
@@ -595,7 +562,43 @@ const addressFrom = (name: string) =>
     .slice(0, 30)
     .replace(/-+$/, "");
 
-/** What is wrong with an address, asked a moment after the typing stops; undefined until it is known. */
+/** A new group's name and 群号, and how its card will look. */
+function GroupNameFields(props: {
+  name: string;
+  setName: (v: string) => void;
+  slug: string;
+  setSlug: (v: string) => void;
+  /** useAddress's answer. */
+  problem: string | null | undefined;
+  /** Under a 群号 that can be had. */
+  free: string;
+}) {
+  const { name, slug, problem } = props;
+  return (
+    <>
+      <div class="card">
+        <Field label={t("群名称")} value={name} onInput={props.setName} />
+        <Field
+          label={t("群号")}
+          value={slug}
+          onInput={(v) => props.setSlug(v.trim().toLowerCase())}
+          hint={
+            problem === null
+              ? props.free
+              : t("4 到 30 个字符：小写字母、数字和中间的 -，以字母开头。大家用它加群，建好后不能再改。")
+          }
+          error={slug ? problem : null}
+          verbatim
+        />
+      </div>
+      <div class="group-preview" style={{ background: `linear-gradient(135deg, ${swatch[0]}, ${swatch[1]})` }}>
+        <i aria-hidden="true">{[...name.trim()][0] ?? ""}</i>
+        <strong>{name}</strong>
+      </div>
+    </>
+  );
+}
+
 /** The 群主条款 over the application. Its text is the legal pages' own, fetched when first opened. */
 function OwnerTermsPanel(props: { onClose: () => void }) {
   const [text, setText] = useState<typeof import("./Legal")>();
@@ -612,6 +615,7 @@ function OwnerTermsPanel(props: { onClose: () => void }) {
   );
 }
 
+/** What is wrong with an address, asked a moment after the typing stops; undefined until it is known. */
 function useAddress(slug: string): string | null | undefined {
   const [known, setKnown] = useState<{ slug: string; problem: string | null }>();
   useEffect(() => {
@@ -692,29 +696,14 @@ function Create(props: { me: Home }) {
     >
       <form onSubmit={next}>
         {step === 1 ? (
-          <>
-            <div class="card">
-              <Field label={t("群名称")} value={name} onInput={setName} />
-              <Field
-                label={t("群号")}
-                value={slug}
-                onInput={(v) => setSlug(v.trim().toLowerCase())}
-                hint={
-                  problem === null
-                    ? t("可以用。群的网址是 {address}。建好后不能再改。", {
-                        address: `${location.host}/g/${slug}`,
-                      })
-                    : t("4 到 30 个字符：小写字母、数字和中间的 -，以字母开头。大家用它加群，建好后不能再改。")
-                }
-                error={slug ? problem : null}
-                verbatim
-              />
-            </div>
-            <div class="group-preview" style={{ background: `linear-gradient(135deg, ${swatch[0]}, ${swatch[1]})` }}>
-              <i aria-hidden="true">{[...name.trim()][0] ?? ""}</i>
-              <strong>{name}</strong>
-            </div>
-          </>
+          <GroupNameFields
+            name={name}
+            setName={setName}
+            slug={slug}
+            setSlug={setSlug}
+            problem={problem}
+            free={t("可以用。群的网址是 {address}。建好后不能再改。", { address: `${location.host}/g/${slug}` })}
+          />
         ) : (
           <>
             <div class="card">

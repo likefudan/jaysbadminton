@@ -17,7 +17,7 @@ writing the thing again beside it.
 | A number typed in a box | `typedNumber` (`components.tsx`) | `Number(text)`, which makes an empty box 0 |
 | One line of a list | `SettingRow` (`components.tsx`), `Row` (`pages/RallyLook.tsx`) | a `menu-row`, `rs-row` or `set-row` by hand |
 | A card, a labelled box | `Card`, `Field` (`components.tsx`) | |
-| A sheet from the bottom, a full page above the page | `SportSheet.tsx`, `Panel.tsx` | `role="dialog"` by hand |
+| A sheet from the bottom (`FormSheet`: with something to fill in), a full page above the page | `SportSheet.tsx`, `Panel.tsx` | `role="dialog"` by hand |
 | "Are you sure?" | `ask` (`ask.ts`) | `confirm()` |
 | Text sizes and corners | `var(--fs-…)`, `var(--r-…)` | a size in px |
 
