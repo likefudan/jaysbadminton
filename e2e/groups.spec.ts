@@ -2456,6 +2456,14 @@ test("报名 on Rally's cards: only the 报名 button signs up in a sheet; the c
   await sheet.getByRole("button", { name: "返回" }).click();
   await expect(sheet).toBeHidden();
   expect(sent).toHaveLength(1);
+  // The system's back (Android's button, the iPhone's edge swipe) closes the sheet too, and stays on the page.
+  await poster.getByText("报名", { exact: true }).click();
+  await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  expect(page.url()).toMatch(/\/groups$/);
+  await expect(poster).toBeVisible();
+  expect(sent).toHaveLength(1);
   // What the group's server refuses is said in the sheet, and the sheet stays.
   await page.route("**/g/jay/api/m/session/events/41/signup", (r) =>
     r.fulfill({ status: 400, json: { error: { code: "bad_request", message: "报名已截止，不能再修改" } } }),
