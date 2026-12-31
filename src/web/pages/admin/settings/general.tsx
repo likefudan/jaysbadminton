@@ -38,6 +38,7 @@ import {
 } from "../../../site";
 import { LANGS, t, tx } from "../../../i18n";
 import { groupNo } from "../../../../shared/groupNumber";
+import { Oops } from "../../../ui/Oops";
 
 /**
  * 公共页面 (Ke Li 2026-11-05, option C): one list like the 设置 menu. 名称 opens the page that holds
@@ -172,7 +173,7 @@ export function NamesPage(props: { base: string; initial: GeneralSettings }) {
           <p class="set-foot">{t("最多 {n} 个字。已添加的图标要删掉重新添加才会变。", { n: APP_NAME_MAX })}</p>
         </>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <SaveButton busy={busy} saved={saved} onSave={save} />
     </>
   );
@@ -223,7 +224,7 @@ export function ZoneCard(props: { base: string; initial: string; mine: boolean }
               {t("改了以后，所有活动的日期和钟点都不变（原来写晚上 7 点的还是晚上 7 点），只是换成新时区的时间。")}
             </p>
             <OwnerSecret base={props.base} value={password} onInput={setPassword} />
-            {error && <p class="error">{error}</p>}
+            <Oops error={error} />
             <button type="submit" class="button block" disabled={busy || !password || next === has}>
               {t("保存时区")}
             </button>
@@ -284,7 +285,7 @@ export function JoinCard(props: { base: string; initial: GeneralSettings }) {
           <SaveButton busy={busy} saved={saved} onSave={saveCap} />
         </>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </Card>
   );
 }
@@ -504,7 +505,7 @@ export function ShortcutCard(props: { base: string; initial: GeneralSettings }) 
       </p>
       <Field label={t("iCloud 链接")} type="url" verbatim value={url} onInput={edit(setUrl)} />
       <Field label={t("版本号（快捷指令发送的 v）")} type="number" value={version} onInput={edit(setVersion)} />
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <SaveButton
         busy={busy}
         saved={saved}
@@ -534,7 +535,7 @@ export function ThemeCard(props: { base: string }) {
         <SchemePicker value={a.site} onPick={choose} />
       </section>
       {a.mine && <p class="set-foot">{t("（你自己选了别的外观，所以这里换了你看不到变化。）")}</p>}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </>
   );
 }
@@ -576,7 +577,7 @@ export function TagCard(props: { base: string; name: string; initial: GroupTagId
         </div>
       </section>
       <p class="set-foot">{t("活动卡片、分享图片和群的图标都用这个颜色，所有人看到的都一样。")}</p>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </>
   );
 }
@@ -610,7 +611,7 @@ export function GlassCard(props: { base: string; initial: Glass }) {
             </button>
           ))}
         </div>
-        {error && <p class="error">{error}</p>}
+        <Oops error={error} />
       </section>
     </>
   );

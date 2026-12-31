@@ -11,6 +11,7 @@ import { PaymentDiagnostics } from "./AdminPaymentDiagnostics";
 import { t, tx, fmtInstant } from "../i18n";
 import { ask } from "../ask";
 import { siteZone } from "../zone";
+import { Oops } from "../ui/Oops";
 
 /** Forwarded Venmo payments that carry our code but could not be pinned to one bill. */
 export function InboundTab(props: { base: string; owner: boolean }) {
@@ -123,7 +124,7 @@ function Item(props: { base: string; item: InboundRow; groups: [string, OpenPaym
     <div class="inbound">
       <Summary item={i} />
       {i.reason && <p class="small reason">{i.reason}</p>}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <div class="link-row">
         {props.groups.some(([, list]) => list.length > 0) && (
           <>
@@ -176,7 +177,7 @@ function IgnoredItem(props: { base: string; item: InboundRow; onDone: () => void
     <div class="inbound">
       <Summary item={props.item} />
       {props.item.reason && <p class="small reason">{props.item.reason}</p>}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <div class="link-row">
         <button type="button" class="button secondary" disabled={busy} onClick={() => act("unignore")}>
           {t("移回待确认")}
@@ -200,7 +201,7 @@ function DeleteButton(props: { base: string; item: InboundRow; onDone: () => voi
       <button type="button" class="button secondary" disabled={busy} onClick={remove}>
         {t("删除")}
       </button>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </>
   );
 }
@@ -241,7 +242,7 @@ function Trash(props: { base: string; list: InboundRow[]; owner: boolean; onDone
   return (
     <Card title={t("已删除 ({n})", { n: props.list.length })}>
       <p class="muted small">{t("删除的收款保留 {n} 天，之后自动永久删除。", { n: TRASH_DAYS })}</p>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {props.list.map((i) => (
         <div class="inbound" key={i.id}>
           <Summary item={i} />
@@ -292,7 +293,7 @@ function Refunds(props: { base: string; list: RefundRow[]; onDone: () => void })
   if (props.list.length === 0) return null;
   return (
     <Card title={t("需要退款 ({n})", { n: props.list.length })}>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {props.list.map((r) => (
         <div class="inbound" key={r.paymentId}>
           <div>

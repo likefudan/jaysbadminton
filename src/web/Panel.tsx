@@ -3,6 +3,7 @@ import { createPortal } from "preact/compat";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { followScroll } from "./barsAway";
 import { t } from "./i18n";
+import { BackArrow } from "./ui/Arrow";
 
 /** The panels open now, the last on top (账号管理 opens over 登记球场). */
 const stack: object[] = [];
@@ -138,16 +139,7 @@ export function Panel(props: {
       >
         <div class="panel-bar" ref={bar}>
           <button type="button" class="panel-back" onClick={props.onClose}>
-            <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden="true">
-              <path
-                d="M10 2L2 10l8 8"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
+            <BackArrow />
             {t("返回")}
           </button>
           <strong class="panel-title">{props.title}</strong>

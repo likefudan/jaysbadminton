@@ -5,7 +5,8 @@ import { api } from "./api";
 import { BOARDS } from "./Boards";
 import { useAction } from "./components";
 import { useApi } from "./hooks";
-import { t, tm } from "./i18n";
+import { t } from "./i18n";
+import { Oops } from "./ui/Oops";
 
 /**
  * 参加的排行榜 on 设置 › 隐私 (Ke Li 2026-11-21): one switch per board. 能量 is the same switch as
@@ -25,7 +26,7 @@ export function MyBoardsCard(props: { base: string; onChange?: () => void }) {
           }}
         />
       ) : mine.state === "error" ? (
-        <p class="error">{tm(mine.message)}</p>
+        <Oops error={mine.message} />
       ) : null}
     </section>
   );
@@ -51,7 +52,7 @@ function BoardSwitches(props: { base: string; mine: MyBoards; onChange: () => vo
           <Switch on={!!mine[k]} disabled={busy} onTurn={(next) => toggle(k, next)} />
         </label>
       ))}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </div>
   );
 }

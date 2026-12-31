@@ -9,18 +9,17 @@ import {
   AI_SLOTS,
   AI_USE_NAME,
   AI_USES,
-  type AiChoice,
   type AiDaily,
   type AiEffort,
   type AiPicks,
   type AiProvider,
-  type AiSlot,
   type AiUse,
 } from "../../../../shared/ai";
 import { api } from "../../../api";
 import { Card, Field, useAction } from "../../../components";
-import { useApi } from "../../../hooks";
-import { t, tk, tm } from "../../../i18n";
+import { t, tk } from "../../../i18n";
+import { Oops } from "../../../ui/Oops";
+import { useAiPicks } from "../../../aiPicks";
 
 export const AI_USE_HINT: Record<AiUse, string> = {
   photo: tk("读球馆排队屏幕的照片，要能看图"),
@@ -28,50 +27,17 @@ export const AI_USE_HINT: Record<AiUse, string> = {
 };
 export const EFFORT_LABEL: Record<AiEffort, string> = { low: tk("低（快）"), medium: tk("中"), high: tk("高（慢）") };
 
-export interface AiModels {
-  /** On Azure: what is deployed; `ready` says its key is set. */
-  models: string[];
-  ready: boolean;
-  /** On Claude Platform: the Claude models it offers; `claudeReady` says its key is set. */
-  claudeModels?: string[];
-  claudeReady?: boolean;
-  /** Providers that didn't answer just now. */
-  failed?: string[];
-}
-
-export const sameChoice = (a: AiChoice, b: AiChoice) =>
-  a.provider === b.provider && a.model === b.model && a.effort === b.effort;
-
 /**
  * AI 模型 (Ke Li): per use a 首选 and a 备选, each on her Azure or on Claude Platform, picked from
  * what is there right now. A saved model that is no longer there still shows, marked, so the menu
  * never hides the setting.
  */
 export function AiCard(props: { base: string; initial: Record<AiUse, AiPicks> }) {
-  const [list] = useApi<AiModels>(`${props.base}/settings/ai-models`);
-  const [pick, setPick] = useState(props.initial);
-  // What the server has: only changes from it are sent, so 群操作记录 names just those.
-  const [stored, setStored] = useState(props.initial);
-  const [saved, setSaved] = useState(false);
-  const { busy, error, run } = useAction();
-  const data = list.state === "ok" ? list.data : null;
-  const ready = (p: AiProvider) => !!(p === "azure" ? data?.ready : data?.claudeReady);
-  const modelsOn = (p: AiProvider) => (p === "azure" ? (data?.models ?? []) : (data?.claudeModels ?? []));
-  const set = (use: AiUse, slot: AiSlot, part: Partial<AiChoice>) => {
-    setPick((p) => ({ ...p, [use]: { ...p[use], [slot]: { ...p[use][slot], ...part } } }));
-    setSaved(false);
-  };
-  const setProvider = (use: AiUse, slot: AiSlot, provider: AiProvider) => {
-    const models = modelsOn(provider);
-    const now = pick[use][slot].model;
-    // Keep the model when the other provider has it too, else Sonnet, else the first offered.
-    const model = models.includes(now)
-      ? now
-      : models.includes("claude-sonnet-5-5")
-        ? "claude-sonnet-5-5"
-        : (models[0] ?? now);
-    set(use, slot, { provider, model });
-  };
+  const { list, data, pick, ready, modelsOn, set, setProvider, save, saved, busy, error } = useAiPicks(
+    `${props.base}/settings`,
+    props.initial,
+    "claude-sonnet-5-5",
+  );
   return (
     <Card title={t("AI 模型")}>
       {data && !data.ready && !data.claudeReady && (
@@ -80,11 +46,9 @@ export function AiCard(props: { base: string; initial: Record<AiUse, AiPicks> })
         </p>
       )}
       {data?.failed?.map((p) => (
-        <p key={p} class="error">
-          {t("{p} 暂时查不到模型，请稍后再试", { p })}
-        </p>
+        <Oops key={p} error={t("{p} 暂时查不到模型，请稍后再试", { p })} />
       ))}
-      {list.state === "error" && <p class="error">{tm(list.message)}</p>}
+      {list.state === "error" && <Oops error={list.message} />}
       {AI_USES.map((use) => (
         <div key={use} class="ai-model">
           <strong>{t(AI_USE_NAME[use])}</strong>
@@ -145,23 +109,8 @@ export function AiCard(props: { base: string; initial: Record<AiUse, AiPicks> })
         </div>
       ))}
       <p class="muted small">{t("首选出错时自动改用备选。Kimi、DeepSeek 等模型没有思考强度，选了也不起作用。")}</p>
-      {error && <p class="error">{error}</p>}
-      <SaveButton
-        busy={busy}
-        saved={saved}
-        onSave={async () => {
-          const ai = Object.fromEntries(
-            AI_USES.flatMap((u) => {
-              const changed = AI_SLOTS.filter((slot) => !sameChoice(pick[u][slot], stored[u][slot]));
-              return changed.length ? [[u, Object.fromEntries(changed.map((slot) => [slot, pick[u][slot]]))]] : [];
-            }),
-          );
-          if (await run(() => api(`${props.base}/settings`, { ai }))) {
-            setStored(pick);
-            setSaved(true);
-          }
-        }}
-      />
+      <Oops error={error} />
+      <SaveButton busy={busy} saved={saved} onSave={save} />
     </Card>
   );
 }
@@ -189,7 +138,7 @@ export function AiCapCard(props: { base: string; initial: AiDaily }) {
         }}
         hint={t("拍照登记和球场图一起算，到了上限当天改为手动填写。今天已用 {n} 张", { n: props.initial.used })}
       />
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <SaveButton busy={busy} saved={saved} onSave={save} />
     </Card>
   );

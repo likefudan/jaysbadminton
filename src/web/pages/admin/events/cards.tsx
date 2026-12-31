@@ -12,12 +12,13 @@ import type {
 } from "../../../../shared/types";
 import { BOOKED_COURTS_MAX, BOOKED_COURT_MAX } from "../../../../shared/types";
 import { api } from "../../../api";
-import { Card, copyText, Empty, Field, Load, useAction } from "../../../components";
+import { AuditLines, Card, copyText, Empty, Field, Load, useAction } from "../../../components";
 import { OwnerSecret } from "../../AdminPin";
 import { type FriendSlot, FriendsEditor, fromSlots, toSlots } from "../../../FriendsEditor";
 import { useApi } from "../../../hooks";
 import { t, fmtDate, fmtInstant, tk } from "../../../i18n";
 import { ask } from "../../../ask";
+import { Oops } from "../../../ui/Oops";
 
 export const count = (n: number) => n.toLocaleString("en-US");
 export const dollars = (n: number) => (n > 0 && n < 0.01 ? "< $0.01" : `$${n.toFixed(2)}`);
@@ -136,22 +137,7 @@ export function AuditList(props: { eb: string; e: EventDetail }) {
   }, [props.e]);
   return (
     <Load result={log}>
-      {({ entries }) =>
-        entries.length === 0 ? (
-          <Empty>{t("还没有记录")}</Empty>
-        ) : (
-          <ul class="audit">
-            {entries.map((a) => (
-              <li key={a.id}>
-                <small class="muted">
-                  {fmtInstant(a.at)} · {a.actor}
-                </small>
-                <div>{a.detail}</div>
-              </li>
-            ))}
-          </ul>
-        )
-      }
+      {({ entries }) => (entries.length === 0 ? <Empty>{t("还没有记录")}</Empty> : <AuditLines entries={entries} />)}
     </Load>
   );
 }
@@ -215,7 +201,7 @@ export function Transfer(props: {
               ? t("已经结算：只换负责人，钱仍然付给原来的收款人，直到收齐。")
               : t("还没结算：负责人和收款人一起换。")}
           </p>
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <button type="button" class="button secondary block" disabled={busy || !to} onClick={submit}>
             {t("转交")}
           </button>
@@ -255,7 +241,7 @@ export function DeleteEvent(props: { eb: string; e: EventDetail; onDone: () => v
         <form onSubmit={submit}>
           <p class="error">{t("这次活动的报名名单、账单、付款记录和匹配到的 Venmo 收款都会被一并删除，无法恢复。")}</p>
           <OwnerSecret base={props.eb.replace(/\/events\/\d+$/, "")} value={password} onInput={setPassword} />
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <button type="submit" class="button danger block" disabled={busy || !password}>
             {t("永久删除")}
           </button>
@@ -346,7 +332,7 @@ export function MySignup(props: {
             onChange={setFriends}
             choices={async () => guestChoices(props.members, e.roster, me.id)}
           />
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <button type="button" class="button block" disabled={busy} onClick={save}>
             {signedUp ? t("保存修改") : t("确认报名")}
           </button>
@@ -357,7 +343,7 @@ export function MySignup(props: {
       )}
       {canEdit && !editing && !broughtBy && (
         <>
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           {signedUp ? (
             <div class="inline">
               <button
@@ -463,9 +449,9 @@ export function BookedCourts(props: { eb: string; e: EventDetail; onDone: () => 
           </button>
         )}
       </div>
-      {note && <p class="error">{note}</p>}
-      {tooMany && <p class="error">{t("最多 {n} 块场地", { n: BOOKED_COURTS_MAX })}</p>}
-      {error && <p class="error">{error}</p>}
+      <Oops error={note} />
+      {tooMany && <Oops error={t("最多 {n} 块场地", { n: BOOKED_COURTS_MAX })} />}
+      <Oops error={error} />
       <button
         type="button"
         class="button block"
@@ -490,7 +476,7 @@ export function Reopen(props: { eb: string; e: EventDetail; onDone: () => void }
         <Field label={t("截止日期")} type="date" value={date} onInput={setDate} />
         <Field label={t("截止时间")} type="time" value={time} onInput={setTime} />
       </div>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button
         type="button"
         class="button secondary block"
@@ -593,7 +579,7 @@ export function AddPeople(props: {
         label={t("挂在他名下的朋友")}
         choices={memberId && !brought ? async () => guestChoices(props.members, props.roster, memberId) : undefined}
       />
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button
         type="button"
         class="button block"
@@ -623,7 +609,7 @@ export function EndNoFee(props: { eb: string; e: EventDetail; onDone: () => void
           time: fmtInstant(props.e.autoEndAt),
         })}
       </p>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {props.e.status === "closed" && (
         <button type="button" class="button block" disabled={busy} onClick={end}>
           {t("现在结束活动")}

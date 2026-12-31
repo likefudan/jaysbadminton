@@ -8,6 +8,7 @@ import { useApi } from "../hooks";
 import { t, tx } from "../i18n";
 import { ask } from "../ask";
 import { SportSheet } from "../SportSheet";
+import { Oops } from "../ui/Oops";
 
 /** Fee inputs, live preview and Finalize. After Finalize the same form saves changes. */
 /** "$13.33", or "$13.33（1 份 $13.34）" when some shares carry a leftover cent. */
@@ -106,7 +107,7 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
           <Field label={t("球单价（美元）")} type="text" value={price} onInput={setPrice} />
         </div>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button type="button" class="button secondary block" disabled={busy} onClick={doPreview}>
         {t("预览每人金额")}
       </button>
@@ -121,7 +122,7 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
             </div>
             {bills(preview)}
             {noShuttleShare && <p class="error">{t("所有人都标成了未出席，球费不会算进任何人的账单。")}</p>}
-            {error && <p class="error">{error}</p>}
+            <Oops error={error} />
             <button type="button" class="button block" disabled={busy} onClick={doFinalize}>
               {finalized ? t("保存修改") : t("结算费用")}
             </button>
@@ -175,7 +176,7 @@ export function PaymentsBoard(props: { base: string; e: EventDetail; view: Settl
       {settled && <div class="collected">{t("✓ 已收齐，活动已归档")}</div>}
       <Card title={t("收款看板")}>
         <SportCollected totals={v.totals} />
-        {error && <p class="error">{error}</p>}
+        <Oops error={error} />
         {v.payments.length === 0 && <Empty>{t("没有应付款")}</Empty>}
         {v.payments.map((p) => {
           // Paid in full with nothing to give back: one line; a tap shows the code and the receipts

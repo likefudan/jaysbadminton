@@ -7,6 +7,7 @@ import { type Loaded, useApi } from "../../../hooks";
 import { ForwardingSteps } from "../../AdminGuide";
 import { t, tx, fmtInstant } from "../../../i18n";
 import { ask } from "../../../ask";
+import { Oops } from "../../../ui/Oops";
 
 export interface PaymentProfile {
   venmoUsername: string;
@@ -22,6 +23,55 @@ export interface PaymentProfile {
   gmailConfirm: string | null;
   gmailConfirmAt: string | null;
 }
+
+/** Where the money goes, as typed: a group's own form and an organizer's ask the same three things. */
+function usePayTo(initial: Pick<PaymentProfile, "venmoUsername" | "venmoEmail" | "zelleAccount">) {
+  const [typed, setTyped] = useState({
+    venmoUsername: initial.venmoUsername,
+    venmoEmail: initial.venmoEmail,
+    zelleAccount: initial.zelleAccount,
+  });
+  const set = (key: keyof typeof typed) => (v: string) => setTyped((now) => ({ ...now, [key]: v }));
+  return { typed, set };
+}
+function PayTo(props: { to: ReturnType<typeof usePayTo>; venmoHint: string; zelleHint: string }) {
+  const { typed, set } = props.to;
+  return (
+    <>
+      <Field
+        label={t("你的 Venmo 用户名")}
+        value={typed.venmoUsername}
+        onInput={set("venmoUsername")}
+        hint={props.venmoHint}
+      />
+      <Field
+        label={t("Venmo 通知邮箱")}
+        type="email"
+        value={typed.venmoEmail}
+        onInput={set("venmoEmail")}
+        hint={t("Venmo 账户里登记的、接收收款通知的邮箱。只有发到这个邮箱的 Venmo 收款邮件才会自动对账")}
+      />
+      <Field
+        label={t("你的 Zelle 账号（选填）")}
+        value={typed.zelleAccount}
+        onInput={set("zelleAccount")}
+        hint={props.zelleHint}
+      />
+    </>
+  );
+}
+const SavePayTo = (props: { busy: boolean; onCancel?: () => void }) => (
+  <>
+    <button type="submit" class="button block" disabled={props.busy}>
+      {t("保存收款设置")}
+    </button>
+    {props.onCancel && (
+      <button class="button secondary block" type="button" onClick={props.onCancel}>
+        {t("取消")}
+      </button>
+    )}
+  </>
+);
 
 /** 我的收款设置: where members pay for the events this organizer runs. Finalize needs Venmo and its email. */
 export function MyPaymentCard(props: { base: string; profile: Loaded<PaymentProfile>; reload: () => void }) {
@@ -76,19 +126,18 @@ export function MyPaymentForm(props: {
   onDone: () => void;
   onCancel?: () => void;
 }) {
-  const [venmo, setVenmo] = useState(props.initial.venmoUsername);
-  const [venmoEmail, setVenmoEmail] = useState(props.initial.venmoEmail);
-  const [zelle, setZelle] = useState(props.initial.zelleAccount);
+  const to = usePayTo(props.initial);
   const { busy, error, run } = useAction();
   const open = props.initial.outstandingBills;
   async function save(e: Event) {
     e.preventDefault();
-    const changed = props.initial.venmoUsername && venmo.replace(/^@/, "") !== props.initial.venmoUsername;
+    const changed =
+      props.initial.venmoUsername && to.typed.venmoUsername.replace(/^@/, "") !== props.initial.venmoUsername;
     const note =
       changed && open > 0 ? t("\n\n你还有 {open} 张账单没收齐：60 天内付到旧账户的钱仍然会自动记账。", { open }) : "";
     if (!props.first && !(await ask(t("修改后，成员付款页上的收款账号会立即改变。确定修改吗？{note}", { note }))))
       return;
-    const body = { venmoUsername: venmo, venmoEmail, zelleAccount: zelle };
+    const body = to.typed;
     if (await run(() => api(`${props.base}/payment-profile`, body))) props.onDone();
   }
   return (
@@ -99,29 +148,13 @@ export function MyPaymentForm(props: {
             {t("你负责的活动，成员把钱付到这里。填好 Venmo 用户名和通知邮箱之前，你的活动可以报名，但不能结算。")}
           </p>
         )}
-        <Field label={t("你的 Venmo 用户名")} value={venmo} onInput={setVenmo} hint={t("不用加 @")} />
-        <Field
-          label={t("Venmo 通知邮箱")}
-          type="email"
-          value={venmoEmail}
-          onInput={setVenmoEmail}
-          hint={t("Venmo 账户里登记的、接收收款通知的邮箱。只有发到这个邮箱的 Venmo 收款邮件才会自动对账")}
+        <PayTo
+          to={to}
+          venmoHint={t("不用加 @")}
+          zelleHint={t("手机号或邮箱，显示在付款页作为备选；Zelle 收款需要你手动标记已付")}
         />
-        <Field
-          label={t("你的 Zelle 账号（选填）")}
-          value={zelle}
-          onInput={setZelle}
-          hint={t("手机号或邮箱，显示在付款页作为备选；Zelle 收款需要你手动标记已付")}
-        />
-        {error && <p class="error">{error}</p>}
-        <button type="submit" class="button block" disabled={busy}>
-          {t("保存收款设置")}
-        </button>
-        {props.onCancel && (
-          <button class="button secondary block" type="button" onClick={props.onCancel}>
-            {t("取消")}
-          </button>
-        )}
+        <Oops error={error} />
+        <SavePayTo busy={busy} onCancel={props.onCancel} />
       </form>
     </Card>
   );
@@ -227,34 +260,19 @@ export function PaymentForm(props: {
   onCancel?: () => void;
 }) {
   const secret = useOwnerSecret();
-  const [venmo, setVenmo] = useState(props.initial.venmoUsername);
-  const [venmoEmail, setVenmoEmail] = useState(props.initial.venmoEmail);
-  const [zelle, setZelle] = useState(props.initial.zelleAccount);
+  const to = usePayTo(props.initial);
   const [password, setPassword] = useState("");
   const { busy, error, run } = useAction();
   async function save(e: Event) {
     e.preventDefault();
     if (!props.first && !(await ask(t("修改后，成员付款页上的收款账号会立即改变。确定修改吗？")))) return;
-    const body = { venmoUsername: venmo, venmoEmail, zelleAccount: zelle, password };
+    const body = { ...to.typed, password };
     if (await run(() => api(`${props.base}/settings/payment`, body))) props.onDone();
   }
   return (
     <Card title={t("收款账户")}>
       <form onSubmit={save}>
-        <Field label={t("你的 Venmo 用户名")} value={venmo} onInput={setVenmo} hint={t("不用加 @，例如 JayVenmo")} />
-        <Field
-          label={t("Venmo 通知邮箱")}
-          type="email"
-          value={venmoEmail}
-          onInput={setVenmoEmail}
-          hint={t("Venmo 账户里登记的、接收收款通知的邮箱。只有发到这个邮箱的 Venmo 收款邮件才会自动对账")}
-        />
-        <Field
-          label={t("你的 Zelle 账号（选填）")}
-          value={zelle}
-          onInput={setZelle}
-          hint={t("手机号或邮箱，显示在付款页作为备选")}
-        />
+        <PayTo to={to} venmoHint={t("不用加 @，例如 JayVenmo")} zelleHint={t("手机号或邮箱，显示在付款页作为备选")} />
         <OwnerSecret
           base={props.base}
           value={password}
@@ -263,15 +281,8 @@ export function PaymentForm(props: {
             secret.pin ? t("为防止误改，保存收款设置需要输入安全 PIN") : t("为防止误改，保存收款设置需要输入群主密码")
           }
         />
-        {error && <p class="error">{error}</p>}
-        <button type="submit" class="button block" disabled={busy || !password}>
-          {t("保存收款设置")}
-        </button>
-        {props.onCancel && (
-          <button class="button secondary block" type="button" onClick={props.onCancel}>
-            {t("取消")}
-          </button>
-        )}
+        <Oops error={error} />
+        <SavePayTo busy={busy || !password} onCancel={props.onCancel} />
       </form>
     </Card>
   );

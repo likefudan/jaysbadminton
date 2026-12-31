@@ -10,6 +10,7 @@ import { isIos } from "./Install";
 import { fmtDate, t, tx } from "./i18n";
 import { appReadCalories, appReadsHealth } from "./native";
 import { ask } from "./ask";
+import { Oops } from "./ui/Oops";
 
 const INSTALLED_KEY = "kcal-shortcut-installed";
 
@@ -128,7 +129,7 @@ export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => vo
           {t("快捷指令有新版本，点这里更新")}
         </button>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {guide && <CalorieGuide install={e.kcalInstall} update={update} onRead={read} onClose={() => setGuide(false)} />}
     </div>
   );
@@ -330,7 +331,7 @@ export function CaloriesPage(props: { c: MyCalories; base: string; onChange: () 
           {t("删除我的全部卡路里记录")}
         </button>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </>
   );
 }

@@ -12,6 +12,7 @@ import { api } from "../api";
 import { useAction } from "../components";
 import { t } from "../i18n";
 import { ask } from "../ask";
+import { Oops } from "../ui/Oops";
 
 export function busyAccounts(q: QueueInfo, now: number, except: number | null): Map<string, number[]> {
   const busy = new Map<string, number[]>();
@@ -65,6 +66,37 @@ export function freeFirst<A extends QueueAccount>(list: A[], inUse: Map<string, 
 
 /** Room kept under the accounts box for 保存 and the panel's bottom edge. */
 export const BELOW_BOX_PX = 124;
+
+/** The two boxes of a new account, 用户名 and 密码, and the ＋ that adds it. */
+function NewAccount(props: {
+  username: string;
+  setUsername: (v: string) => void;
+  password: string;
+  setPassword: (v: string) => void;
+  busy: boolean;
+}) {
+  const box = (label: string, value: string, set: (v: string) => void) => (
+    <input
+      aria-label={label}
+      placeholder={label}
+      autocomplete="off"
+      autocapitalize="none"
+      autocorrect="off"
+      spellcheck={false}
+      value={value}
+      onInput={(ev) => set((ev.target as HTMLInputElement).value)}
+    />
+  );
+  return (
+    <>
+      {box(t("用户名"), props.username, props.setUsername)}
+      {box(t("密码"), props.password, props.setPassword)}
+      <button type="submit" class="cq-add-plus" aria-label={t("添加")} disabled={props.busy || !props.username.trim()}>
+        <PlusIcon />
+      </button>
+    </>
+  );
+}
 
 export function PlusIcon() {
   return (
@@ -185,29 +217,13 @@ export function AccountPicker(props: {
             if (!saving) add();
           }}
         >
-          <input
-            aria-label={t("用户名")}
-            placeholder={t("用户名")}
-            autocomplete="off"
-            autocapitalize="none"
-            autocorrect="off"
-            spellcheck={false}
-            value={username}
-            onInput={(ev) => setUsername((ev.target as HTMLInputElement).value)}
+          <NewAccount
+            username={username}
+            setUsername={setUsername}
+            password={password}
+            setPassword={setPassword}
+            busy={saving}
           />
-          <input
-            aria-label={t("密码")}
-            placeholder={t("密码")}
-            autocomplete="off"
-            autocapitalize="none"
-            autocorrect="off"
-            spellcheck={false}
-            value={password}
-            onInput={(ev) => setPassword((ev.target as HTMLInputElement).value)}
-          />
-          <button type="submit" class="cq-add-plus" aria-label={t("添加")} disabled={saving || !username.trim()}>
-            <PlusIcon />
-          </button>
           <button type="button" class="cq-add-close" aria-label={t("关闭")} onClick={() => setAdding(false)}>
             ✕
           </button>
@@ -223,7 +239,7 @@ export function AccountPicker(props: {
         search
       )}
       <div ref={box} class={inline ? "chips cq-chips cq-chips-pw" : "chips cq-chips"}>
-        {inline && error && <p class="error">{error}</p>}
+        {inline && <Oops error={error} />}
         {list.map((a) => {
           const on = busy.get(a.username.toLowerCase());
           const court = on && t("{n}号", { n: on.join("、") });
@@ -353,31 +369,15 @@ export function AccountsList(props: {
           if (!busy && username.trim()) add();
         }}
       >
-        <input
-          aria-label={t("用户名")}
-          placeholder={t("用户名")}
-          autocomplete="off"
-          autocapitalize="none"
-          autocorrect="off"
-          spellcheck={false}
-          value={username}
-          onInput={(ev) => setUsername((ev.target as HTMLInputElement).value)}
+        <NewAccount
+          username={username}
+          setUsername={setUsername}
+          password={password}
+          setPassword={setPassword}
+          busy={busy}
         />
-        <input
-          aria-label={t("密码")}
-          placeholder={t("密码")}
-          autocomplete="off"
-          autocapitalize="none"
-          autocorrect="off"
-          spellcheck={false}
-          value={password}
-          onInput={(ev) => setPassword((ev.target as HTMLInputElement).value)}
-        />
-        <button type="submit" class="cq-add-plus" aria-label={t("添加")} disabled={busy || !username.trim()}>
-          <PlusIcon />
-        </button>
       </form>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {props.bar.batch && <BatchAdd path={`${path}/batch`} q={props.q} onDone={props.onChange} />}
       {props.q.locked && <p class="muted small">{t("来打过一次球、这场结算之后，才能看到别人填的密码。")}</p>}
       {shown.length > 0 && (
@@ -472,7 +472,7 @@ export function BatchAdd(props: { path: string; q: QueueInfo; onDone: () => void
         </div>
       )}
       {result && <p class="muted small">{t("已添加 {n} 个账号", { n: result.added })}</p>}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button type="button" class="button block" disabled={busy || fresh.length === 0} onClick={save}>
         {t("添加 {n} 个账号", { n: fresh.length })}
       </button>

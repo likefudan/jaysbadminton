@@ -5,6 +5,7 @@ import { Card, Load, useAction } from "../components";
 import { refreshAll, useApi } from "../hooks";
 import { fmtInstant, t } from "../i18n";
 import { OwnerSecret } from "./AdminPin";
+import { Oops } from "../ui/Oops";
 
 /*
  * 更换群主 (Ke Li 2026-12-24): the Owner asks one of the admins, with the 安全 PIN, and nothing changes
@@ -50,7 +51,7 @@ function Hand(props: { base: string; view: View; reload: () => void }) {
         <p class="muted small">
           {t("对方接受之前什么都不会变。邀请到 {until} 为止。", { until: fmtInstant(offer.until) })}
         </p>
-        {error && <p class="error">{error}</p>}
+        <Oops error={error} />
         <button type="button" class="button secondary block" disabled={busy} onClick={withdraw}>
           {t("撤回邀请")}
         </button>
@@ -88,7 +89,7 @@ function Hand(props: { base: string; view: View; reload: () => void }) {
         <li>{t("现在的安全 PIN 会作废，{name} 要设一个新的。", { name })}</li>
       </ul>
       <OwnerSecret base={props.base} value={password} onInput={setPassword} />
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button type="submit" class="button block" disabled={busy || !to || !password}>
         {t("请 {name} 来当群主", { name })}
       </button>
@@ -121,7 +122,7 @@ export function OwnerOfferCard(props: { base: string; offer: { from: string; unt
         <li>{t("原来的安全 PIN 会作废，接受后请在「账号与安全」里设一个新的。")}</li>
       </ul>
       <p class="muted small">{t("你不接受，什么都不会变。邀请到 {until} 为止。", { until: fmtInstant(until) })}</p>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button type="button" class="button block" disabled={busy} onClick={accept}>
         {t("接受，当群主")}
       </button>

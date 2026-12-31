@@ -4,6 +4,7 @@ import { api } from "../../api";
 import { useAction } from "../../components";
 import { t } from "../../lang";
 import { shrinkPhoto } from "../../photo";
+import { Oops } from "../../ui/Oops";
 
 const MAX = 1000;
 /** As the server takes them (FEEDBACK_SHOTS in src/worker/feedback.ts). */
@@ -139,10 +140,10 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
             ))}
           </ul>
         )}
-        {shotError && <p class="error">{t("这张图片读不出来，请换一张。")}</p>}
+        {shotError && <Oops error={t("这张图片读不出来，请换一张。")} />}
         <p class="muted small">{t("最多 {n} 张，作为邮件附件发给网站维护者，网站不保存。", { n: SHOTS })}</p>
       </section>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button type="submit" class="button block" disabled={busy || !text.trim()}>
         {t("发送")}
       </button>

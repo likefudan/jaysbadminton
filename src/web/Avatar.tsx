@@ -5,6 +5,7 @@ import { api } from "./api";
 import { useAction } from "./components";
 import { t } from "./i18n";
 import { faceHue } from "./sport";
+import { Oops } from "./ui/Oops";
 
 /**
  * 头像 (Ke Li 2026-11-10): a member's own photo, else their Google account's picture, else an empty
@@ -116,7 +117,7 @@ export function AvatarForm(props: {
               : ""}{" "}
         {t("只有群里的成员看得到。")}
       </p>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <div class="inline avatar-actions">
         <label class={`button${busy ? " disabled" : ""}`}>
           {me.avatarMode === "own" ? t("换一张照片") : t("上传照片")}
@@ -260,7 +261,7 @@ function Cropper(props: {
         value={view.scale / fit}
         onInput={(e) => zoomTo(fit * Number((e.target as HTMLInputElement).value))}
       />
-      {props.error && <p class="error">{props.error}</p>}
+      <Oops error={props.error} />
       <div class="inline">
         <button type="button" class="button" disabled={props.busy} onClick={save}>
           {props.busy ? t("保存中…") : t("保存")}

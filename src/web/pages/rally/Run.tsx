@@ -9,7 +9,8 @@ import { t } from "../../lang";
 import { NEW_EVENT, Plus } from "../../newEvent";
 import { Panel } from "../../Panel";
 import { ShareCardView } from "../../ShareCard";
-import { Arrow } from "../Today";
+import { Oops } from "../../ui/Oops";
+import { GroupRow } from "../../ui/GroupRow";
 
 /** The groups one runs (群主, 管理员, 组织者): theirs to make events in. */
 export const runBy = (groups: HomeGroup[]) => groups.filter((g) => !g.member.pending && !!ROLES[g.member.role]);
@@ -60,7 +61,7 @@ export function Invite(props: { home: string; name: string }) {
     const next = await run(() => api<Invitation>(`${ROOT}/api/groups/invite/${what}`, { group: slug }));
     if (next) setInvite(next);
   }
-  if (error && !invite) return <p class="error">{error}</p>;
+  if (error && !invite) return <Oops error={error} />;
   if (!site || (slug && !invite)) return <p class="muted">{t("正在生成…")}</p>;
   // A group at an address of its own has no code here: its picture leads to the group, as before.
   if (!invite)
@@ -94,21 +95,24 @@ export function Invite(props: { home: string; name: string }) {
       </div>
       {invite.manages && (
         <div class="sp-rows invite-manage">
-          <button type="button" class="rs-row" disabled={busy} onClick={() => change("new")}>
-            <span class="rs-x">
-              <strong>{t("现在换一个新码")}</strong>
-              <small>{t("以前的码照常用到各自的到期日")}</small>
-            </span>
-          </button>
-          <button type="button" class="rs-row danger" disabled={busy} onClick={() => change("revoke")}>
-            <span class="rs-x">
-              <strong>{t("让所有旧码立刻失效")}</strong>
-              <small>{t("邀请码传到外面去了就点这个；已经加入的人不受影响")}</small>
-            </span>
-          </button>
+          <GroupRow
+            label={t("现在换一个新码")}
+            sub={t("以前的码照常用到各自的到期日")}
+            disabled={busy}
+            onClick={() => change("new")}
+            still
+          />
+          <GroupRow
+            class="danger"
+            label={t("让所有旧码立刻失效")}
+            sub={t("邀请码传到外面去了就点这个；已经加入的人不受影响")}
+            disabled={busy}
+            onClick={() => change("revoke")}
+            still
+          />
         </div>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </ShareCardView>
   );
 }
@@ -120,28 +124,16 @@ function GroupRows(props: {
 }) {
   return (
     <div class="sp-rows">
-      {props.groups.map((g) => {
-        const { href, onClick } = props.row(g);
-        const inside = (
-          <>
-            <i class="rm-dot" style={`--g:${colourOf(g)}`} />
-            <span class="rs-x">
-              <strong>{named(g.name)}</strong>
-              {ROLES[g.member.role] && <small>{t(ROLES[g.member.role]!)}</small>}
-            </span>
-            <Arrow />
-          </>
-        );
-        return href ? (
-          <a key={g.home} class="rs-row" href={href} rel="external" onClick={onClick}>
-            {inside}
-          </a>
-        ) : (
-          <button key={g.home} type="button" class="rs-row" onClick={onClick}>
-            {inside}
-          </button>
-        );
-      })}
+      {props.groups.map((g) => (
+        <GroupRow
+          key={g.home}
+          dot={colourOf(g)}
+          label={named(g.name)}
+          sub={ROLES[g.member.role] && t(ROLES[g.member.role]!)}
+          external
+          {...props.row(g)}
+        />
+      ))}
     </div>
   );
 }

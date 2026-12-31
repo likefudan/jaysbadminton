@@ -17,6 +17,8 @@ import { Picker } from "./boards";
 import { Chevron, type HomeGroup, type HomeMe, ROLES, at, colourOf, enter, md, useGroups, weekday } from "./common";
 import { askedOf } from "./mine";
 import { todayIs } from "./sport";
+import { Oops } from "../../ui/Oops";
+import { GroupRow } from "../../ui/GroupRow";
 
 /**
  * 历史活动 of every group on one page (Ke Li 2026-12-28: 「我是不是现在看不到历史活动了？…我可能要补一些数据，
@@ -125,30 +127,27 @@ export function PastEvents(props: { me: HomeMe; tabs: TabsAt; back: [string, str
           </h2>
           <div class="sp-rows">
             {waiting.map(({ g, e }) => (
-              <a
+              <GroupRow
                 key={g.home + e.id}
-                class="rs-row"
                 href={at(g, adminEvent(e.id))}
-                rel="external"
+                external
                 onClick={enter(g, adminEvent(e.id))}
-              >
-                <span class="rs-x">
-                  <strong>
-                    {md(e.date)} {e.title || e.location}
-                  </strong>
-                  <small>
+                label={`${md(e.date)} ${e.title || e.location}`}
+                sub={
+                  <>
                     <GroupMarkTag g={g} />
                     {e.status === "finalized" ? t("待收款") : t("还没结算")}
-                  </small>
-                </span>
-                <span class="rs-do">{e.status === "finalized" ? t("改账单") : t("去结算")}</span>
-              </a>
+                  </>
+                }
+                end={<span class="rs-do">{e.status === "finalized" ? t("改账单") : t("去结算")}</span>}
+                still
+              />
             ))}
           </div>
         </section>
       )}
       {loading && <p class="muted">{t("加载中…")}</p>}
-      {found.state === "error" && <p class="error">{tm(found.message)}</p>}
+      {found.state === "error" && <Oops error={found.message} />}
       {!loading && found.state === "ok" && played.length === 0 && (
         <section class="card">
           <p class="muted">{t("还没有历史活动")}</p>
@@ -305,12 +304,15 @@ function PastSheet({ p, onClose, onSaved }: { p: Played; onClose: () => void; on
         <p class="muted small">{t("这场你没到场，也没有账单，所以不记自付费用。")}</p>
       )}
       {mine && <CalorieRow base={base} e={mine} onChange={reload} />}
-      <a class="rs-row rs-signup-more" href={at(g, `/e/${e.code}`)} rel="external" onClick={enter(g, `/e/${e.code}`)}>
-        <span class="rs-x">
-          <strong>{t("打开活动页面")}</strong>
-        </span>
-        <Chevron />
-      </a>
+      <GroupRow
+        class="rs-signup-more"
+        label={t("打开活动页面")}
+        href={at(g, `/e/${e.code}`)}
+        external
+        onClick={enter(g, `/e/${e.code}`)}
+        end={<Chevron />}
+        still
+      />
     </FormSheet>
   );
 }
@@ -351,7 +353,7 @@ export function AllSpend(props: { me: HomeMe; tabs: TabsAt }) {
           <Picker all groups={groups} on={only} pick={setOnly} />
         </div>
       )}
-      {found.state === "error" && <p class="error">{tm(found.message)}</p>}
+      {found.state === "error" && <Oops error={found.message} />}
       {(!shown || (!stats && !done)) && <p class="muted">{t("加载中…")}</p>}
       {shown && stats && <SpendingCard stats={stats} base={one ? mineIn(one) : undefined} onChanged={again} />}
       {done && answers.length < groups.length && (

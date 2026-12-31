@@ -4,6 +4,7 @@ import type { GuestChoice } from "../shared/types";
 import { Field } from "./components";
 import { checkFriendName } from "../shared/rules";
 import { t, tm } from "./i18n";
+import { Oops } from "./ui/Oops";
 
 /** One friend they bring: a name (may be blank), or a group member picked with 选群友 (带群友). */
 export interface FriendSlot {
@@ -165,7 +166,7 @@ function GuestPicker(props: {
         value={q}
         onInput={(e) => setQ((e.target as HTMLInputElement).value)}
       />
-      {failed && <p class="error">{t("加载失败，请稍后再试")}</p>}
+      {failed && <Oops error={t("加载失败，请稍后再试")} />}
       {!list && !failed && <p class="muted">{t("加载中…")}</p>}
       <ul class="guest-list">
         {shown.map((c) => {

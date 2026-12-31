@@ -17,7 +17,6 @@ import {
   type AiEffort,
   type AiPicks,
   type AiProvider,
-  type AiSlot,
   type AiUse,
 } from "../../shared/ai";
 import { SHORTCUT_URL_RE } from "../../shared/calories";
@@ -27,6 +26,7 @@ import { useApi } from "../hooks";
 import { t, tk } from "../lang";
 import { many, usd } from "./Figures";
 import { Screen, type TabsAt, Wait } from "./RallyLook";
+import { useAiPicks } from "../aiPicks";
 
 /**
  * 管理 › 全站设置 (Ke Li 2026-12-24), the 超级管理员's: what is set once for every group. AI 模型 and the AI limit
@@ -120,16 +120,6 @@ export function SiteSettings({ tabs }: Page) {
   );
 }
 
-interface AiModels {
-  models: string[];
-  ready: boolean;
-  claudeModels?: string[];
-  claudeReady?: boolean;
-  failed?: string[];
-}
-const sameChoice = (a: AiChoice, b: AiChoice) =>
-  a.provider === b.provider && a.model === b.model && a.effort === b.effort;
-
 /** AI 模型: per use a 首选 and a 备选, picked from what the providers have right now. */
 export function SiteAi({ tabs }: Page) {
   const [site] = useApi<Site>("/api/groups/settings");
@@ -140,38 +130,11 @@ export function SiteAi({ tabs }: Page) {
   );
 }
 function AiForm({ site }: { site: Site }) {
-  const [list] = useApi<AiModels>("/api/groups/settings/ai-models");
-  const [pick, setPick] = useState(site.ai);
-  // Only what changed is sent, so 操作记录 names just that.
-  const [stored, setStored] = useState(site.ai);
-  const [saved, setSaved] = useState(false);
-  const { busy, error, run } = useAction();
-  const data = list.state === "ok" ? list.data : null;
-  const ready = (p: AiProvider) => !!(p === "azure" ? data?.ready : data?.claudeReady);
-  const modelsOn = (p: AiProvider) => (p === "azure" ? (data?.models ?? []) : (data?.claudeModels ?? []));
-  const set = (use: AiUse, slot: AiSlot, part: Partial<AiChoice>) => {
-    setPick((p) => ({ ...p, [use]: { ...p[use], [slot]: { ...p[use][slot], ...part } } }));
-    setSaved(false);
-  };
-  const setProvider = (use: AiUse, slot: AiSlot, provider: AiProvider) => {
-    const models = modelsOn(provider);
-    const now = pick[use][slot].model;
-    // Keep the model where the other provider has it too, else the first it offers.
-    set(use, slot, { provider, model: models.includes(now) ? now : (models[0] ?? now) });
-  };
+  const { list, data, pick, ready, modelsOn, set, setProvider, save, saved, busy, error } = useAiPicks(
+    "/api/groups/settings",
+    site.ai,
+  );
   const value = (e: Event) => (e.target as HTMLSelectElement).value;
-  async function save() {
-    const ai = Object.fromEntries(
-      AI_USES.flatMap((u) => {
-        const changed = AI_SLOTS.filter((slot) => !sameChoice(pick[u][slot], stored[u][slot]));
-        return changed.length ? [[u, Object.fromEntries(changed.map((slot) => [slot, pick[u][slot]]))]] : [];
-      }),
-    );
-    if (await run(() => api("/api/groups/settings", { ai }))) {
-      setStored(pick);
-      setSaved(true);
-    }
-  }
   return (
     <>
       {data?.failed?.map((p) => (

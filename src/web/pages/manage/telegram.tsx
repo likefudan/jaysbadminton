@@ -6,6 +6,7 @@ import { useApi } from "../../hooks";
 import { t } from "../../lang";
 import { dayTime } from "./common";
 import { Head, Nothing, Screen, type TabsAt, Wait } from "../RallyLook";
+import { Oops } from "../../ui/Oops";
 
 /**
  * 管理 › Telegram 机器人, for the 超级管理员 (Ke Li 2026-12-29, 「都换成同一个 bot」): the groups that still
@@ -63,7 +64,7 @@ export function ManageTelegram(props: { tabs: TabsAt; back: [string, string] }) 
                 )}
               </p>
               {unread}
-              {error && <p class="error">{error}</p>}
+              <Oops error={error} />
               {b.groups.map((g) => {
                 const left = g.chats - g.moved;
                 return (

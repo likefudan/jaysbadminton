@@ -5,11 +5,12 @@ import { ApiError, api } from "../../api";
 import { ask } from "../../ask";
 import { useAction } from "../../components";
 import { refreshAll, useApi } from "../../hooks";
-import { t, tm } from "../../lang";
+import { t } from "../../lang";
 import { appLinkWay, appSignInWays, capApp } from "../../native";
 import { Panel } from "../../Panel";
 import { Clash, WAY_NAMES as NAMES, type Way } from "../../AccountsClash";
 import type { HomeMe } from "./common";
+import { Oops } from "../../ui/Oops";
 
 /*
  * One account, several ways in (Ke Li 2026-12-25: Apple 和 Google 登录共用一个账号; src/worker/logins.ts).
@@ -97,7 +98,7 @@ function SignIns() {
     }
   });
   const off = useAction();
-  if (found.state !== "ok") return found.state === "error" ? <p class="error">{tm(found.message)}</p> : null;
+  if (found.state !== "ok") return found.state === "error" ? <Oops error={found.message} /> : null;
   const { ways, can } = found.data;
   const has = (w: Way) => ways.find((x) => x.provider === w);
   async function unlink(w: Way) {
@@ -151,11 +152,7 @@ function SignIns() {
           })}
         </div>
       </section>
-      {(error || off.error) && (
-        <p class="error" role="alert">
-          {error || off.error}
-        </p>
-      )}
+      {(error || off.error) && <Oops error={error || off.error} />}
       <p class="muted small ways-note">
         {ways.length > 1
           ? t("注册账号时用的那一种不能解绑，所以至少会留一种登录方式。")
@@ -223,11 +220,7 @@ export function AppleFirstTime(props: { me: HomeMe; children: ComponentChildren 
         >
           {t("没用过，我是新来的")}
         </button>
-        {error && (
-          <p class="error" role="alert">
-            {error}
-          </p>
-        )}
+        <Oops error={error} />
         <p class="muted small">{t("以后也可以在「我的 › 登录方式」里绑定。")}</p>
       </section>
       {clash && <Clash {...clash} />}

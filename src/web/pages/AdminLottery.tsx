@@ -19,6 +19,7 @@ import { LotteryShow, num3, useClock } from "../Lottery";
 import { Panel } from "../Panel";
 import { ask } from "../ask";
 import { siteZone } from "../zone";
+import { Oops } from "../ui/Oops";
 
 /**
  * 设置 → 抽奖 (Ke Li 2026-11-16, 百人庆祝抽奖): for the Owner and admins. Set one up, 预演 it as
@@ -319,7 +320,7 @@ function Setup(props: {
           {t("开了推送的成员：{n} 人。公布、开奖前半小时和开奖时会推送给他们。", { n: props.d.pushMembers })}
         </p>
       </Card>
-      {act.error && <p class="error">{act.error}</p>}
+      <Oops error={act.error} />
       <button type="button" class="button secondary block" disabled={act.busy} onClick={rehearse}>
         {t("预演一遍（只有你看得到）")}
       </button>
@@ -357,7 +358,7 @@ function ListPanel(props: {
           )}
         </p>
         {onChange && <p class="muted small">{t("去掉勾的人不参加抽奖，号码不变，也不会有别人补上。")}</p>}
-        {props.error && <p class="error">{props.error}</p>}
+        <Oops error={props.error} />
         <ol class="lot-list">
           {props.entries.map((e) => {
             const out = off.includes(e.id);
@@ -435,7 +436,7 @@ function Current(props: {
           {open && !v.locked ? t("查看名单，选不参加的人") : t("查看完整名单（{n} 人）", { n: v.entries.length })}
         </button>
       </Card>
-      {act.error && <p class="error">{act.error}</p>}
+      <Oops error={act.error} />
       {open ? (
         <>
           <button type="button" class="button block" onClick={() => setWatch(true)}>
@@ -491,7 +492,7 @@ function Current(props: {
         <Panel title={t("修改抽奖")} label={t("修改抽奖")} onClose={() => setEditing(null)}>
           <Card>
             <LotteryForm value={editing} onChange={setEditing} sizeFixed />
-            {act.error && <p class="error">{act.error}</p>}
+            <Oops error={act.error} />
             <button
               type="button"
               class="button block"

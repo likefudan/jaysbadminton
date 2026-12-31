@@ -5,6 +5,7 @@ import { Card, Field, useAction } from "./components";
 import { stopPush } from "./Push";
 import { useApi } from "./hooks";
 import { t } from "./i18n";
+import { Oops } from "./ui/Oops";
 
 export function DeveloperLogin() {
   const [password, setPassword] = useState("");
@@ -26,11 +27,7 @@ export function DeveloperLogin() {
           onInput={setPassword}
           autocomplete="current-password"
         />
-        {error && (
-          <p class="error" role="alert">
-            {error}
-          </p>
-        )}
+        <Oops error={error} />
         <button type="submit" class="button block" disabled={busy}>
           {busy ? t("登录中…") : t("开发者登录")}
         </button>
@@ -68,11 +65,7 @@ export function DeveloperSwitch() {
           <button type="button" class="button secondary block" disabled={busy} onClick={logout}>
             {t("退出开发者登录")}
           </button>
-          {error && (
-            <p class="error" role="alert">
-              {error}
-            </p>
-          )}
+          <Oops error={error} />
         </section>
       )}
       <button type="button" class="button developer-switch" aria-expanded={open} onClick={() => setOpen(!open)}>

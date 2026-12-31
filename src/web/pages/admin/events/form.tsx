@@ -21,6 +21,7 @@ import {
   SCORINGS,
   type Scoring,
 } from "../../../../shared/tournament";
+import { Oops } from "../../../ui/Oops";
 
 /** 再开一个项目: the 比赛 the next 新建活动 starts from; taken once, by the form it opens. */
 let another: EventDetail | null = null;
@@ -199,7 +200,7 @@ export function CreateForm(props: { base: string; owner: boolean; d: EventDefaul
           />
           <OptionLink label={t("标题和备注")} value={more} empty={t("选填")} onOpen={() => setPanel("more")} />
         </OptionRows>
-        {error && <p class="error">{error}</p>}
+        <Oops error={error} />
         <button type="submit" class="button block" disabled={busy || !date || (contest && !kind)}>
           {contest ? t("创建比赛") : t("创建活动")}
         </button>
@@ -666,7 +667,7 @@ export function EditEvent(props: { eb: string; e: EventDetail; onDone: () => voi
               />
             )}
           </OptionRows>
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <button type="button" class="button block" disabled={busy} onClick={save}>
             {t("保存修改")}
           </button>

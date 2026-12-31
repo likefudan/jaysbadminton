@@ -22,6 +22,7 @@ import { liveLines } from "./courtLive";
 import { appLive, setCourtLive } from "./native";
 import { ask } from "./ask";
 import { siteZone } from "./zone";
+import { Oops } from "./ui/Oops";
 
 /** How often the card fetches what others entered, while it is on screen. */
 const REFRESH_MS = 60_000;
@@ -189,7 +190,7 @@ export function CourtQueue(props: { base: string; e: MyEvent; onChange: () => vo
           </div>
         </>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {shown.length > 0 && choosing && (
         <div class="cq-legend cq-pickbar">
           <span>{t("已选 {n} 个", { n: ticked.length })}</span>

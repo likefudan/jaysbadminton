@@ -4,7 +4,7 @@ import { OWNER } from "./audit";
 import { OWNER_PIN } from "./auth";
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
-import { HttpError, badRequest, groupsOnly } from "./http";
+import { badRequest, groupsOnly } from "./http";
 import { organizersEnabled } from "./organizers";
 
 /*

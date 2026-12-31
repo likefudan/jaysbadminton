@@ -7,7 +7,7 @@ import { toLocal } from "../../../shared/time";
 import type { Kind } from "../../../shared/tournament";
 import { deviceZone, zoneShort } from "../../zones";
 import { named, rememberMarks } from "../../groupMark";
-import { Arrow } from "../Today";
+import { Arrow } from "../../ui/Arrow";
 
 export interface HomeEvent {
   /** Its number in its group, for signing up from the card (an answer from before 2026-12-26 has none). */

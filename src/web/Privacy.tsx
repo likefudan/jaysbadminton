@@ -10,6 +10,7 @@ import { Panel } from "./Panel";
 import { ask } from "./ask";
 import { endSignIn } from "./GoogleAccount";
 import { besideRally } from "./site";
+import { Oops } from "./ui/Oops";
 
 /**
  * 设置 › 隐私 (Ke Li 2026-11-21): a page of its own for what decides what others see of them and
@@ -146,7 +147,7 @@ function ReportForm(props: { base: string; close: () => void }) {
           onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
         />
       </label>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <div class="inline">
         <button type="submit" class="button" disabled={busy || !text.trim()}>
           {t("发送")}
@@ -187,7 +188,7 @@ export function DeleteAccountForm(props: {
   return (
     <div>
       <p class="muted small">{props.what}</p>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <div class="inline">
         <button type="button" class="button danger" disabled={busy} onClick={remove}>
           {t("删除账号")}

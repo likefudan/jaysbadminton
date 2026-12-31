@@ -37,6 +37,7 @@ import { PushDenied, type PushGroup, PushKindList, useSitePush } from "../Push";
 import type { PushKind } from "../../shared/pushKinds";
 import { deviceZone } from "../zones";
 import { ZoneSelect } from "../ZoneSelect";
+import { GroupRow } from "../ui/GroupRow";
 
 /**
  * 我的群, 申请创建群 and 建群申请 (Ke Li 2026-12-23, mockups new-group/apply-board): /groups,
@@ -315,13 +316,7 @@ function Join(props: { me: Home; reload: () => void }) {
     </Screen>
   );
   const face = found && (
-    <div class="rs-row rl-invited">
-      <i class="rm-dot" style={`--g:${found.color}`} />
-      <span class="rs-x">
-        <strong>{found.name}</strong>
-        <small>{t("{n} 人", { n: found.members })}</small>
-      </span>
-    </div>
+    <GroupRow class="rl-invited" dot={found.color} label={found.name} sub={t("{n} 人", { n: found.members })} />
   );
   if (joined)
     return screen(

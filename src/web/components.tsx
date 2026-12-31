@@ -3,9 +3,10 @@ import { appWidgets } from "./native";
 import type { AccessibleInputHTMLAttributes, ComponentChildren, HTMLInputTypeAttribute } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Loaded } from "./hooks";
-import { t, tm } from "./i18n";
+import { fmtInstant, t, tm } from "./i18n";
 import { type PageProps, SportPage } from "./SportShell";
 import { WidgetFeed } from "./WidgetFeed";
+import { Oops } from "./ui/Oops";
 
 /** Every page, in its shell (SportShell.tsx). */
 export function Page(props: PageProps) {
@@ -53,7 +54,7 @@ export function Load<T>(props: { result: Loaded<T>; children: (data: T) => Compo
         <i />
       </div>
     );
-  if (r.state === "error") return <p class="error">{tm(r.message)}</p>;
+  if (r.state === "error") return <Oops error={r.message} />;
   return <>{props.children(r.data)}</>;
 }
 
@@ -166,3 +167,17 @@ export function LinkCard(props: { title: string; link: string; note?: string }) 
     </div>
   );
 }
+
+/** 操作记录: when, who, and what they did. */
+export const AuditLines = (props: { entries: { id: number; at: string; actor: string; detail: string }[] }) => (
+  <ul class="audit">
+    {props.entries.map((a) => (
+      <li key={a.id}>
+        <small class="muted">
+          {fmtInstant(a.at)} · {a.actor}
+        </small>
+        <div>{a.detail}</div>
+      </li>
+    ))}
+  </ul>
+);

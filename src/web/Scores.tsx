@@ -118,7 +118,7 @@ export function ScoreRow(props: { base: string; e: MyEvent; onChange: () => void
           </button>
         )}
       </div>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {ask.length > 0 && (
         <ul class="score-list">
           {ask.map((m) => (
@@ -500,7 +500,7 @@ function RecordForm(props: {
             })
           : t("对方有一人确认就算数；{n} 天内没确认就作废。", { n: SCORE_DAYS })}
       </p>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button type="button" class="button score-save" disabled={busy} onClick={save}>
         {t("保存")}
       </button>

@@ -7,6 +7,7 @@ import { isIos } from "./Install";
 import { t, weekdayOf } from "./i18n";
 import { LikeRow } from "./Likes";
 import { clock } from "./Stay";
+import { Oops } from "./ui/Oops";
 
 /** Something for the card to show: 点赞 still open or already given/got, or 卡路里 read or readable here. */
 const hasRows = (e: MyEvent) =>
@@ -60,7 +61,7 @@ export function PutAwayRow(props: { base: string; e: MyEvent; onChange: () => vo
       <button type="button" disabled={busy} onClick={put}>
         {t("收进历史活动")}
       </button>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </div>
   );
 }

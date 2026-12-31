@@ -34,7 +34,8 @@ import { KindTag } from "../../KindTag";
 import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
 import { Screen, type TabsAt, Wait } from "../RallyLook";
 import { EventBlock } from "../EventBlock";
-import { Arrow } from "../Today";
+import { Arrow } from "../../ui/Arrow";
+import { GroupRow } from "../../ui/GroupRow";
 
 /** The device's own day, as the events' dates are written. */
 export const todayIs = () => {
@@ -236,13 +237,20 @@ export function Owing(props: { bills: HomeGroup[] }) {
       {open && (
         <div class="sp-rows rs-owe-list">
           {bills.map((g) => (
-            <a key={g.home} class="rs-row" href={at(g, "/me")} rel="external" onClick={enter(g)}>
-              <span class="rs-x">
-                <strong>{named(g.name)}</strong>
-              </span>
-              <span class="rs-chip due">${money(g.member.unpaidCents)}</span>
-              <Chevron />
-            </a>
+            <GroupRow
+              key={g.home}
+              label={named(g.name)}
+              href={at(g, "/me")}
+              external
+              onClick={enter(g)}
+              end={
+                <>
+                  <span class="rs-chip due">${money(g.member.unpaidCents)}</span>
+                  <Chevron />
+                </>
+              }
+              still
+            />
           ))}
         </div>
       )}
