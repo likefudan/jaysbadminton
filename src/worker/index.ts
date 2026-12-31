@@ -188,7 +188,7 @@ app.get("/robots.txt", (c) =>
       ? "User-agent: *\nDisallow: /\n"
       : c.env.DIRECTORY && besideHub(c.env)
         ? "User-agent: *\nDisallow: /api/\nDisallow: /groups\nDisallow: /j/\nDisallow: /e/\nDisallow: /g/\n"
-        : "User-agent: *\nDisallow: /m/\nDisallow: /admin\nDisallow: /api/\n",
+        : "User-agent: *\nDisallow: /admin\nDisallow: /api/\n",
   ),
 );
 

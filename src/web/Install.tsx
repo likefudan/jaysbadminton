@@ -119,26 +119,26 @@ function useApp(asRally?: boolean) {
   return { rally, name: rally ? t("Rally约球") : t("羽毛球"), elsewhere: rally ? null : rallyHome() };
 }
 
-/** Where ?add=1 sends them: 个人信息 adds the site from 我的活动, so the icon opens there. */
+/** Where ?add=1 sends them: 个人信息 adds the site from 活动, so the icon opens there. */
 const ADD_PARAM = "add";
+export const installAsked = () => new URLSearchParams(location.search).get(ADD_PARAM) === "1";
 
 /**
- * 我的活动: a prominent offer at the top, until they add it or say 不用了. Opens the guide when
+ * A prominent offer at the top of the page, until they add it or say 不用了. Opens the guide when
  * 个人信息 sent them here with ?add=1 (the query is dropped at once, so it isn't what's added).
  */
-export function InstallPrompt(props: { onShown?: (shown: boolean) => void; rally?: boolean }) {
+export function InstallPrompt(props: { rally?: boolean }) {
   const install = useInstall();
   const app = useApp(props.rally);
   const [dismissed, setDismissed] = useState(() => store.get(DISMISSED));
   useEffect(() => {
+    if (!installAsked()) return;
     const url = new URL(location.href);
-    if (url.searchParams.get(ADD_PARAM) !== "1") return;
     url.searchParams.delete(ADD_PARAM);
     history.replaceState(history.state, "", url.pathname + url.search + url.hash);
     if (kind() === "ios") install.add();
   }, []);
   const shown = !dismissed && install.kind !== "none";
-  useEffect(() => props.onShown?.(shown), [shown]);
   function dismiss() {
     store.set(DISMISSED);
     setDismissed(true);
@@ -194,20 +194,20 @@ function blurb(k: InstallKind) {
 }
 
 /**
- * 个人信息 → 添加到主屏幕, kept here for good (also after 不用了 on 我的活动). iPhone goes back to
- * 我的活动 to add it (Safari adds the page it's on, and the icon should open there); Chrome's
+ * 个人信息 → 添加到主屏幕, kept here for good (also after 不用了). iPhone goes to
+ * 活动 to add it (Safari adds the page it's on, and the icon should open there); Chrome's
  * one-tap prompt can only run on the tap itself, so it stays here.
  */
-export function InstallRow(props: { home: string; rally?: boolean }) {
+export function InstallRow(props: { rally?: boolean }) {
   const install = useInstall();
   const app = useApp(props.rally);
   if (install.kind === "none") return null;
   // Rally is added from any of its pages (its manifest says where it opens); a website of its own
-  // from 我的活动; a group at its old address, from the same group beside Rally.
+  // from 活动; a group at its old address, from the same group beside Rally.
   const there = app.elsewhere
     ? `${app.elsewhere}/me?${ADD_PARAM}=1`
     : install.kind === "ios" && !app.rally
-      ? `${props.home}?${ADD_PARAM}=1`
+      ? `/me?${ADD_PARAM}=1`
       : undefined;
   return (
     <>

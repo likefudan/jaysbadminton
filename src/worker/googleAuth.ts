@@ -14,7 +14,7 @@ import { type JWTPayload, createRemoteJWKSet, jwtVerify } from "jose";
 import type { Env } from "./env";
 import { now } from "./db";
 import { randomToken, sha256, timingSafeEqual } from "./lib/crypto";
-import { emailTaken, memberByToken, type MemberRow } from "./members";
+import { emailTaken, type MemberRow } from "./members";
 import { HttpError, readJson, str } from "./http";
 import { memberRole, organizersEnabled } from "./organizers";
 import { typedShare } from "../shared/invite";
@@ -26,12 +26,7 @@ const NEXT_COOKIE = "jb_google_next";
 const QUIET_COOKIE = "jb_google_quiet";
 /** Where to land after Google: only this site's own pages, never another host. */
 const safeNext = (v: string | undefined) =>
-  v &&
-  /^(\/g\/[a-z0-9-]+)?\/(me|m\/[\w-]+\/profile|groups(\/[\w-]+){0,3}|admin\/[\w-]+|e\/[\w-]+)(\?[\w=&-]*)?$/.test(v)
-    ? v
-    : null;
-/** The page of a member's own 专属链接. */
-const isMemberLink = (next: string | null) => !!next && /^\/m\//.test(next);
+  v && /^(\/g\/[a-z0-9-]+)?\/(me|groups(\/[\w-]+){0,3}|admin\/[\w-]+|e\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
 const keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 export const googleEnabled = (env: Env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 const cookieOptions = (c: Ctx) => ({
@@ -140,8 +135,7 @@ export const memberByGoogle = (env: Env, sub: string) =>
 
 /**
  * A member from before Google who signs in with the very address on their own record is that member
- * (Ke Li 2026-12-30: 自动认出本人): Google has proved the address is theirs, so the account is bound as with
- * their 专属链接, which goes. Not the Owner, who binds in 设置, nor an address on more than one record.
+ * (Ke Li 2026-12-30: 自动认出本人): Google has proved the address is theirs, so the account is bound. Not the Owner, nor an address on more than one record.
  * Returns them, or null when nobody was waiting for this account.
  */
 async function claimMember(env: Env, session: SessionRow): Promise<MemberRow | null> {
@@ -159,7 +153,7 @@ async function claimMember(env: Env, session: SessionRow): Promise<MemberRow | n
     // A deleted member keeps their history but lets go of the Google account.
     env.DB.prepare("UPDATE members SET google_sub = NULL WHERE google_sub = ? AND deleted_at IS NOT NULL").bind(sub),
     env.DB.prepare(
-      "UPDATE members SET google_sub = ?, google_email = ?, google_picture = ?, token_hash = NULL, token_enc = NULL WHERE id = ? AND google_sub IS NULL AND deleted_at IS NULL",
+      "UPDATE members SET google_sub = ?, google_email = ?, google_picture = ? WHERE id = ? AND google_sub IS NULL AND deleted_at IS NULL",
     ).bind(sub, email, picture, m.id),
   ]);
   return memberByGoogle(env, sub);
@@ -169,27 +163,24 @@ async function claimMember(env: Env, session: SessionRow): Promise<MemberRow | n
  * claimMember where the sign-in is: this website's one group, or on the website of all groups those that
  * had a website of their own before, the only ones with members from before Google. Signing in never fails by it.
  */
-async function claimMembers(env: Env, session: SessionRow): Promise<boolean> {
-  if (session.google_sub.startsWith(APPLE_PREFIX)) return false;
+async function claimMembers(env: Env, session: SessionRow): Promise<void> {
+  if (session.google_sub.startsWith(APPLE_PREFIX)) return;
   try {
-    const own = env.DIRECTORY && env.GROUPS && besideHub(env) ? null : await claimMember(env, session);
-    if (!env.DIRECTORY || !env.GROUPS) return !!own;
+    if (!(env.DIRECTORY && env.GROUPS && besideHub(env))) await claimMember(env, session);
+    if (!env.DIRECTORY || !env.GROUPS) return;
     const { results } = await directory(env)
       .prepare("SELECT * FROM groups WHERE old_host IS NOT NULL AND suspended_at IS NULL")
       .all<Group>();
-    const claimed = await Promise.all(
+    await Promise.all(
       results.map(async (g) => {
         const group = await groupEnv(env, g);
-        if (!(await claimMember(group, session))) return false;
+        if (!(await claimMember(group, session))) return;
         // 群组 shows the group at once. Not imported above: newGroup.ts imports this file.
         await (await import("./newGroup")).noteGroup(env, group);
-        return true;
       }),
     );
-    return !!own || claimed.includes(true);
   } catch (err) {
     console.error("looking for the member of a new sign-in failed:", err);
-    return false;
   }
 }
 
@@ -302,15 +293,13 @@ async function startSession(c: Ctx, sub: string, email: string, picture: string 
 
 /**
  * Signs in as a Google account, or as the account it was linked to as a second way in (logins.ts):
- * an account made with Apple, to which its Google picture means nothing. Returns who that is, and
- * whether a member from before was found to be them (claimMembers).
+ * an account made with Apple, to which its Google picture means nothing.
  */
 async function startGoogleSession(c: Ctx, sub: string, email: string, picture: string | null | undefined) {
   const to = await logins(c.env)?.signsInAs({ provider: "google", sub }, email);
   if (to) await startSession(c, to.sub, to.email, undefined);
   else await startSession(c, sub, email, picture);
-  const claimed = !to && (await claimMembers(c.env, { google_sub: sub, email, picture: picture ?? null }));
-  return { sub: to?.sub ?? sub, claimed };
+  if (!to) await claimMembers(c.env, { google_sub: sub, email, picture: picture ?? null });
 }
 /** Signs this page in as someone else, after 登录方式 made two accounts one (routes/groups.ts). */
 export const switchSession = (c: Ctx, sub: string, email: string) => startSession(c, sub, email, undefined);
@@ -391,8 +380,6 @@ googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));
  * all groups has no /login of its own (that address is the 总入口's).
  */
 const failedAt = (next: string | null, error: string) => {
-  // 绑定 Google 账号 on a member's own link: they are still there, and told there.
-  if (isMemberLink(next)) return `${next}?error=${error}`;
   if (next === "/groups/join" || (next?.startsWith("/e/") && typedShare(next.slice(3))))
     return `${next}?error=${error}`;
   const at = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(next ?? "")?.[0];
@@ -513,9 +500,8 @@ googleRoutes.get("/google/callback", async (c) => {
           .run();
       return c.redirect(next);
     }
-    const { claimed } = await startGoogleSession(c, payload.sub, payload.email, profilePicture(payload.picture));
-    // Their 专属链接 is gone now that they are bound, and with it the page they came from.
-    return c.redirect(claimed && isMemberLink(next) ? "/me" : next);
+    await startGoogleSession(c, payload.sub, payload.email, profilePicture(payload.picture));
+    return c.redirect(next);
   } catch {
     // Never log codes, tokens, or provider responses.
     return c.redirect(signInPage(next, "failed"));
@@ -840,30 +826,6 @@ googleRoutes.post("/register", async (c) => {
   // members decide who hears of it (routes/groups.ts): the group's address alone lets nobody in.
   if (c.env.GROUP) throw new HttpError(403, "invite_required", "加入这个群需要邀请码，请向群里的朋友要一个");
   return c.json(await registerMember(c.env, session, await readJson(c.req.raw)));
-});
-googleRoutes.post("/link", async (c) => {
-  const session = await googleSession(c);
-  if (!session) throw loginRequired();
-  const body = await readJson(c.req.raw);
-  const m = await memberByToken(c.env, str(body.token));
-  if (!m) throw new HttpError(403, "invalid_link", "原成员链接无效，请联系群主");
-  if (m.google_sub === session.google_sub) return c.json({ ok: true });
-  const holder = await memberByGoogle(c.env, session.google_sub);
-  if (holder) throw new HttpError(409, "already_linked", "此成员或 Google 账号已绑定，请使用原账号登录");
-  // The member's own email may match; anyone else's may not.
-  if (await emailTaken(c.env, session.email, m.id)) throw googleEmailTaken();
-  try {
-    const result = await c.env.DB.prepare(
-      // Bound to Google, the old link stops working: 专属链接 are going away (Ke Li 2026-11-04).
-      "UPDATE members SET google_sub = ?, google_email = ?, google_picture = ?, token_hash = NULL, token_enc = NULL WHERE id = ? AND google_sub IS NULL AND deleted_at IS NULL",
-    )
-      .bind(session.google_sub, session.email, session.picture, m.id)
-      .run();
-    if (!result.meta.changes) throw new Error("already linked");
-  } catch {
-    throw new HttpError(409, "already_linked", "此成员或 Google 账号已绑定，请使用原账号登录");
-  }
-  return c.json({ ok: true });
 });
 googleRoutes.post("/logout", async (c) => {
   await endDeveloperSession(c);

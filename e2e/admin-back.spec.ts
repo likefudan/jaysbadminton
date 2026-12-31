@@ -7,13 +7,13 @@ import { expect, test } from "@playwright/test";
  */
 test("管理页: back goes up one level, reload stays, tabs replace", async ({ page }) => {
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (r) =>
+  await page.route("**/api/admin/google/members", (r) =>
     r.fulfill({ json: { pending: [], active: [], inactive: [], deleted: [], viewer: { caps: ["owner"] } } }),
   );
-  await page.route("**/api/admin/test-token/events?*", (r) =>
+  await page.route("**/api/admin/google/events?*", (r) =>
     r.fulfill({ json: { current: [], past: [], morePast: false } }),
   );
-  await page.route("**/api/admin/test-token/telegram", (r) => r.fulfill({ json: {} }));
+  await page.route("**/api/admin/google/telegram", (r) => r.fulfill({ json: {} }));
   // Everything 高级设置's cards read: one that throws while drawing leaves the page before it on
   // screen, so going back now and then showed 高级设置's bar twice (when this answered {}, and again
   // after AI 每天上限 came without its aiDaily here). Any such throw now fails the test.
@@ -34,14 +34,14 @@ test("管理页: back goes up one level, reload stays, tabs replace", async ({ p
   };
   const thrown: string[] = [];
   page.on("pageerror", (e) => thrown.push(e.message));
-  await page.route("**/api/admin/test-token/settings", (r) => r.fulfill({ json: settings }));
-  await page.route("**/api/admin/test-token/settings/ai-models", (r) =>
+  await page.route("**/api/admin/google/settings", (r) => r.fulfill({ json: settings }));
+  await page.route("**/api/admin/google/settings/ai-models", (r) =>
     r.fulfill({ json: { models: ["m"], ready: true } }),
   );
 
   // Where the 管理页 was opened from: going back from its first page leaves it.
   await page.goto("/privacy");
-  await page.goto("/admin/test-token");
+  await page.goto("/admin/google");
   const tabs = page.locator(".tabs");
   await expect(page.getByRole("button", { name: "＋ 新建活动" })).toBeVisible();
 
@@ -83,7 +83,7 @@ test("管理页: back goes up one level, reload stays, tabs replace", async ({ p
   await expect(page).toHaveURL(/\?tab=events&event=new$/);
   await page.goBack();
   await expect(page.getByRole("button", { name: "＋ 新建活动" })).toBeVisible();
-  await expect(page).toHaveURL(/\/admin\/test-token$/);
+  await expect(page).toHaveURL(/\/admin\/google$/);
 
   // Nothing above piled up: one more back leaves the 管理页 for where it was opened from.
   await page.goBack();
@@ -92,7 +92,7 @@ test("管理页: back goes up one level, reload stays, tabs replace", async ({ p
   // Opened straight into a sub-page (as Google sign-in comes back): 「‹」 goes up in place.
   // On a wide screen the page sits beside its list with the site's top bar instead.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/admin/test-token?tab=settings&sub=pay");
+  await page.goto("/admin/google?tab=settings&sub=pay");
   await page.locator(".sub-bar").getByRole("button", { name: "设置" }).click();
   await expect(page).toHaveURL(/\?tab=settings$/);
   expect(thrown).toEqual([]);
@@ -108,11 +108,11 @@ test("新建活动: created right after 完成 on a panel, it opens the new even
     history.back = () => void setTimeout(back, 400);
   });
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (r) =>
+  await page.route("**/api/admin/google/members", (r) =>
     r.fulfill({ json: { pending: [], active: [], inactive: [], deleted: [], viewer: { caps: ["owner"] } } }),
   );
-  await page.route("**/api/admin/test-token/telegram", (r) => r.fulfill({ json: {} }));
-  await page.route("**/api/admin/test-token/events/defaults", (r) =>
+  await page.route("**/api/admin/google/telegram", (r) => r.fulfill({ json: {} }));
+  await page.route("**/api/admin/google/events/defaults", (r) =>
     r.fulfill({
       json: {
         startTime: "19:00",
@@ -128,16 +128,16 @@ test("新建活动: created right after 完成 on a panel, it opens the new even
     }),
   );
   let created = 0;
-  await page.route("**/api/admin/test-token/events", (r) => {
+  await page.route("**/api/admin/google/events", (r) => {
     created++;
     return r.fulfill({ json: { id: 7 } });
   });
-  await page.route("**/api/admin/test-token/events?*", (r) =>
+  await page.route("**/api/admin/google/events?*", (r) =>
     r.fulfill({ json: { current: [], past: [], morePast: false } }),
   );
-  await page.route("**/api/admin/test-token/events/7", (r) => r.fulfill({ status: 404, json: { error: "x" } }));
+  await page.route("**/api/admin/google/events/7", (r) => r.fulfill({ status: 404, json: { error: "x" } }));
 
-  await page.goto("/admin/test-token");
+  await page.goto("/admin/google");
   await page.getByRole("button", { name: "＋ 新建活动" }).click();
   await page.getByLabel("日期", { exact: true }).fill("2030-01-05");
   await page.getByRole("button", { name: /^标题和备注/ }).click();

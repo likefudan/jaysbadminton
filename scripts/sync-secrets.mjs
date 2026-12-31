@@ -2,12 +2,12 @@
 // - ADMIN_PASSWORD comes from the GitHub secret on every deploy; the Worker resets the stored
 //   password hash when it changes, which is how a forgotten password is recovered.
 // - TELEGRAM_BOT_TOKEN and GOOGLE_MAPS_API_KEY come from the GitHub secrets when they are set.
-// - TOKEN_KEY is never replaced: it decrypts member links and peppers the password hash. Its backup
+// - TOKEN_KEY is never replaced: it decrypts the stored keys and peppers the password hash. Its backup
 //   lives in the GitHub secret LINK_ENCRYPTION_KEY (LINK_ENCRYPTION_KEY_STAGING for the test site),
-//   passed in here as LINK_ENCRYPTION_KEY. Every deploy checks the backup still opens the stored
-//   admin link; if the Worker ever loses its key, the backup is put back instead of a new one.
+//   passed in here as LINK_ENCRYPTION_KEY. Every deploy checks the backup still opens what is
+//   stored encrypted; if the Worker ever loses its key, the backup is put back instead of a new one.
 // - An extra site from sites.json has no secrets of its own: ADMIN_PASSWORD is the shared
-//   SITES_ADMIN_PASSWORD (only for first-time setup; the Owner then picks their own), and its
+//   SITES_ADMIN_PASSWORD (until the Owner picks their own), and its
 //   TOKEN_KEY is derived from the shared SITES_KEY and the site id, so SITES_KEY backs up every site.
 // Usage: node scripts/sync-secrets.mjs [production|staging|site <id>] — each Worker has its own secrets.
 import { execFileSync } from "node:child_process";
@@ -31,9 +31,9 @@ const backup = siteId
   : process.env.LINK_ENCRYPTION_KEY;
 
 /**
- * True when `key` is the one this site's data is encrypted with: it decrypts the stored admin link
- * (AES-GCM fails on any other key) to the token whose hash is stored. Null when there is no admin
- * link yet to check against. Nothing secret is printed.
+ * True when `key` is the one this site's data is encrypted with: it decrypts one of the stored
+ * settings (AES-GCM fails on any other key). Null when nothing is stored encrypted yet. Nothing
+ * secret is printed.
  */
 async function keyMatches(key) {
   const out = JSON.parse(
@@ -47,29 +47,27 @@ async function keyMatches(key) {
         "--remote",
         "--json",
         "--command",
-        "SELECT key, value FROM settings WHERE key IN ('admin_token_hash', 'admin_token_enc')",
+        // Not the password's pepper: it is made again when the key changes.
+        "SELECT value FROM settings WHERE key LIKE '%!_enc' ESCAPE '!' AND key != 'admin_password_key_enc'",
         ...envArgs,
       ],
       { encoding: "utf8" },
     ),
   );
-  const s = Object.fromEntries((out[0]?.results ?? []).map((r) => [r.key, r.value]));
-  if (!s.admin_token_hash || !s.admin_token_enc) return null;
+  const stored = (out[0]?.results ?? []).map((r) => r.value).filter(Boolean);
+  if (stored.length === 0) return null;
   // Same format as src/worker/lib/crypto.ts: base64url(iv || ciphertext), AES key = SHA-256(TOKEN_KEY).
-  const bytes = Buffer.from(s.admin_token_enc, "base64url");
   const aes = await webcrypto.subtle.importKey("raw", createHash("sha256").update(key).digest(), "AES-GCM", false, [
     "decrypt",
   ]);
-  try {
-    const token = await webcrypto.subtle.decrypt(
-      { name: "AES-GCM", iv: bytes.subarray(0, 12) },
-      aes,
-      bytes.subarray(12),
+  const opens = (value) => {
+    const bytes = Buffer.from(value, "base64url");
+    return webcrypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, aes, bytes.subarray(12)).then(
+      () => true,
+      () => false,
     );
-    return createHash("sha256").update(Buffer.from(token).toString("utf8")).digest("hex") === s.admin_token_hash;
-  } catch {
-    return false;
-  }
+  };
+  return (await Promise.all(stored.map(opens))).includes(true);
 }
 
 const existing = new Set(JSON.parse(wrangler("secret", "list", "--format", "json")).map((s) => s.name));
@@ -125,11 +123,11 @@ if (backup) {
     console.log(`::warning::Could not check ${backupName}: ${err.message.split("\n")[0]}`);
     return null;
   });
-  if (ok === null) console.log(`${backupName}: not checked (no admin link yet, or the query failed)`);
-  else if (ok) console.log(`✓ ${backupName} matches the key this site's links are encrypted with`);
+  if (ok === null) console.log(`${backupName}: not checked (nothing encrypted yet, or the query failed)`);
+  else if (ok) console.log(`✓ ${backupName} matches the key this site's data is encrypted with`);
   else {
     console.log(
-      `::error::${backupName} does not match the key this site's links are encrypted with; put the GitHub secret back to its earlier value (Cloudflare can't show TOKEN_KEY)`,
+      `::error::${backupName} does not match the key this site's data is encrypted with; put the GitHub secret back to its earlier value (Cloudflare can't show TOKEN_KEY)`,
     );
     process.exitCode = 1;
   }

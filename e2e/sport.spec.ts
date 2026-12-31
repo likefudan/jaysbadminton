@@ -679,15 +679,15 @@ test("管理页: a page one level down has its own bar in place of the group pil
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (r) =>
+  await page.route("**/api/admin/google/members", (r) =>
     r.fulfill({ json: { pending: [], active: [], inactive: [], deleted: [], viewer: { caps: ["owner"] } } }),
   );
-  await page.route("**/api/admin/test-token/events?*", (r) =>
+  await page.route("**/api/admin/google/events?*", (r) =>
     r.fulfill({ json: { current: [], past: [], morePast: false } }),
   );
-  await page.route("**/api/admin/test-token/telegram", (r) => r.fulfill({ json: {} }));
-  await page.route("**/api/admin/test-token/settings", (r) => r.fulfill({ json: { friendCap: 2 } }));
-  await page.goto("/admin/test-token");
+  await page.route("**/api/admin/google/telegram", (r) => r.fulfill({ json: {} }));
+  await page.route("**/api/admin/google/settings", (r) => r.fulfill({ json: { friendCap: 2 } }));
+  await page.goto("/admin/google");
   await expect(page.getByRole("button", { name: "＋ 新建活动" })).toBeVisible();
   await expect(page.locator(".sp-head h1")).toBeVisible();
   const tabs = page.locator(".tabs.admin-tabs");

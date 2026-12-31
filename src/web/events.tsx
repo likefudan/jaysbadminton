@@ -221,22 +221,3 @@ export function EventHero(props: {
     </>
   );
 }
-
-/** A small card in a sideways row: date, name, and one line underneath (headcount or what they paid). */
-export function MiniEventCard(props: {
-  e: { code: string; date: string; title: string; location: string };
-  line: ComponentChildren;
-  muted?: boolean;
-}) {
-  const e = props.e;
-  return (
-    <a class={props.muted ? "mini-card muted-card" : "mini-card"} href={`/e/${e.code}`}>
-      <span class="mini-date">
-        {monthDay(e.date)}
-        <small>{weekdayOf(e.date)}</small>
-      </span>
-      <span class="mini-title">{e.title || e.location}</span>
-      <span class="mini-line">{props.line}</span>
-    </a>
-  );
-}

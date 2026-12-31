@@ -1,11 +1,10 @@
-import { execSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { answer, sayYes } from "./ask";
+import { googleSession, OWNER, signIn, sql } from "./signIn";
 
 /**
  * The main path through the site in a phone-sized browser, one step per test and in order:
- * setup → join → approve → create → sign up → 个人信息 → public pages → Google sign-in → close & settle → pay → appearance.
+ * payment details → join → approve → create → sign up → 个人信息 → public pages → Google sign-in → close & settle → pay → appearance.
  * Each run starts from an empty database (scripts/e2e-server.sh).
  */
 test.describe.configure({ mode: "serial" });
@@ -14,36 +13,18 @@ test.use({ extraHTTPHeaders: {} });
 
 const PASSWORD = "local-password";
 const VENUE = "Test Gym";
-let adminPath = "";
-let memberPath = "";
+/** 小明's sign-in, once he is approved. */
+let ming = "";
 let eventCode = "";
 
-const pathOf = (link: string) => new URL(link).pathname;
 const field = (page: Page, label: string) =>
   page.locator("label.field", { has: page.getByText(label, { exact: true }) }).locator("input, select");
 
-/** Opens the admin page, logging in with the password when this browser has no session yet. */
+/** Opens the admin page, signed in as the Owner. */
 async function openAdmin(page: Page) {
-  await page.goto(adminPath);
-  await page.locator('.tabs, input[type="password"]').first().waitFor();
-  if (await page.locator('input[type="password"]').count()) {
-    await field(page, "群主密码").fill(PASSWORD);
-    await page.getByRole("button", { name: "登录" }).click();
-  }
+  await signIn(page, OWNER);
+  await page.goto("/admin/google");
   await expect(page.locator(".tabs")).toBeVisible();
-}
-
-/**
- * A signed-in Google session for `sub`, written straight into the test server's database (the
- * local server has no Google client; the OAuth exchange itself is covered by the unit tests).
- */
-function googleSession(sub: string, email: string, extraSql = ""): string {
-  const token = randomUUID();
-  const hash = createHash("sha256").update(token).digest("hex");
-  const expires = new Date(Date.now() + 86400e3).toISOString();
-  const sql = `${extraSql}INSERT INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES ('${hash}', '${sub}', '${email}', '${expires}')`;
-  execSync(`npx wrangler d1 execute DB --local --persist-to .wrangler/e2e --command "${sql}"`, { stdio: "ignore" });
-  return token;
 }
 
 /** Seven days from today in Pacific time, as the date input wants it. */
@@ -53,31 +34,21 @@ function inAWeek(): string {
   );
 }
 
-test("the Owner sets up the site and the payment details", async ({ page }) => {
-  await page.goto("/admin");
-  await field(page, "群主密码").fill(PASSWORD);
-  await field(page, "你的用户名").fill("Jay");
-  await field(page, "你的微信昵称").fill("Jay");
-  await page.getByRole("button", { name: "生成管理链接" }).click();
-  await expect(page.getByText("你的管理链接")).toBeVisible();
-  await expect(page.getByText("你自己的成员链接")).toHaveCount(0); // the Owner signs up from the admin page
-  adminPath = pathOf(await page.locator("code.link").first().innerText());
-  expect(adminPath).toMatch(/^\/admin\/[\w-]{20,}$/);
-
-  // Same browser, so the admin session from setup applies.
-  const token = adminPath.split("/").pop();
-  const res = await page.request.post(`/api/admin/${token}/settings/payment`, {
+test("the Owner fills in the payment details", async ({ page }) => {
+  await openAdmin(page);
+  const res = await page.request.post("/api/admin/google/settings/payment", {
+    headers: { Origin: "http://localhost:8788" },
     data: { password: PASSWORD, venmoUsername: "Jays-Badminton", venmoEmail: "owner@example.com" },
   });
   expect(res.ok()).toBe(true);
 
-  // 设置 is a menu; 账号与安全 offers binding a Google account for the admin page; nothing is bound yet.
-  await page.goto(`${adminPath}?tab=settings`);
+  // 设置 is a menu. 账号与安全 holds no link and no way to unbind Google: it is how the Owner gets in.
+  await page.goto("/admin/google?tab=settings");
   await page.getByRole("button", { name: /^账号与安全/ }).click();
   await expect(page.getByRole("heading", { name: "账号与安全" })).toBeVisible();
-  const google = page.locator(".card", { has: page.getByText("用 Google 登录管理页") });
-  await expect(google).toContainText("绑定一个 Google 账号（只能一个）");
-  await expect(google.getByRole("button", { name: "先登录 Google" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "修改群主密码" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "危险操作" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("管理链接");
 
   // 卡路里快捷指令 (in 高级设置): the link and version members install, set here instead of in a deploy.
   await page.locator(".sub-bar").getByRole("button", { name: "设置" }).click();
@@ -95,7 +66,9 @@ test("the Owner sets up the site and the payment details", async ({ page }) => {
   await expect(shortcut.getByRole("button", { name: "已保存" })).toBeVisible();
 });
 
-test("a newcomer finds Google only; an old email applicant still gets their link", async ({ page }) => {
+test("a newcomer finds Google only; an old email applicant is approved and signs in with that address", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.getByRole("link", { name: "登录 / 注册" }).click();
   await expect(page.getByRole("heading", { name: "登录 / 注册", exact: true })).toBeVisible();
@@ -106,13 +79,13 @@ test("a newcomer finds Google only; an old email applicant still gets their link
   await expect(page.getByRole("heading", { name: "登录 / 注册", exact: true })).toBeVisible();
 
   // 用邮箱注册 is gone for newcomers (Ke Li 2026-11-04), but applications sent by email before then
-  // still wait in 待审核, and approving one still makes them a /m/ link.
+  // still wait in 待审核.
   const seq = "(SELECT value FROM settings WHERE key = 'next_member_seq')";
-  const sql =
+  const applied =
     "UPDATE settings SET value = CAST(value AS INTEGER) + 1 WHERE key = 'next_member_seq'; " +
     "INSERT INTO members (id, username, wechat_nickname, status, requested_at, application_message, email) " +
     `VALUES ('M' || printf('%03d', ${seq}), '小明', 'xiaoming', 'pending', '${new Date().toISOString()}', '小王介绍的', 'ming.reg@example.com')`;
-  execSync(`npx wrangler d1 execute DB --local --persist-to .wrangler/e2e --command "${sql}"`, { stdio: "ignore" });
+  sql(applied);
 
   await openAdmin(page);
   // 待审核 sits at the top of 成员 (Ke Li 2026-11-18); the tab shows how many wait.
@@ -121,11 +94,9 @@ test("a newcomer finds Google only; an old email applicant still gets their link
   await expect(page.locator(".row", { hasText: "小明" })).toContainText("留言：小王介绍的");
   await expect(page.locator(".row", { hasText: "小明" })).toContainText("邮箱：ming.reg@example.com");
   await page.getByRole("button", { name: "通过" }).click();
-  await expect(page.getByText("小明 的专属链接")).toBeVisible();
-  await expect(page.getByText("已自动发到 ming.reg@example.com")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "已通过 小明" })).toBeVisible();
+  await expect(page.getByText("对方用 Google（ming.reg@example.com）登录网站就能报名。")).toBeVisible();
   await expect(page.getByText(/邮件服务尚未配置/)).toBeVisible(); // the test server has no Resend key
-  memberPath = pathOf(await page.locator("code.link").first().innerText());
-  expect(memberPath).toMatch(/^\/m\/[\w-]{20,}$/);
 
   // 成员: the Owner sees who still has no Google account bound (the Owner is left out).
   await page.locator(".tabs").getByRole("button", { name: "成员" }).click();
@@ -133,7 +104,17 @@ test("a newcomer finds Google only; an old email applicant still gets their link
   await expect(google.locator(".google-missing")).toBeHidden(); // one line until opened
   await google.locator("summary").click();
   await expect(google.locator(".google-missing")).toHaveText("小明");
-  await expect(google).toContainText("现在还有 1 个专属链接有效。");
+
+  // He signs in with Google (that the address finds him is in test/googleAuth.test.ts), and the card is gone.
+  ming = googleSession(
+    "google-ming",
+    "ming.reg@example.com",
+    "UPDATE members SET google_sub = 'google-ming', google_email = 'ming.reg@example.com' WHERE username = '小明'; ",
+  );
+  await openAdmin(page);
+  await page.locator(".tabs").getByRole("button", { name: "成员" }).click();
+  await expect(page.locator(".member-row", { hasText: "小明" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^还没用 Google 登录/ })).toHaveCount(0);
 });
 
 test("the Owner creates an event and is signed up for it", async ({ page }) => {
@@ -182,6 +163,7 @@ test("the Owner creates an event and is signed up for it", async ({ page }) => {
   await expect(info).toContainText("报名中");
   await expect(info.locator(".event-notes")).toHaveText("请自带球拍\n提前十分钟到场");
   await expect(page.getByRole("heading", { name: "名单（1）" })).toBeVisible();
+  eventCode = (await (await page.request.get("/api/public/home")).json()).currentEvents[0].code;
 
   // 我的报名 is one row saying where they stand; the Owner manages their own sign-up on its panel.
   const myRow = page.getByRole("button", { name: /^我的报名/ });
@@ -283,7 +265,8 @@ test("新建活动 in English: every switch stays whole inside its box", async (
 });
 
 test("the member signs up with a friend and can add it to a calendar", async ({ page }) => {
-  await page.goto(memberPath);
+  await signIn(page, ming);
+  await page.goto(`/e/${eventCode}`);
   const card = page.locator(".ev-card", { hasText: VENUE });
   await expect(card.locator(".event-notes")).toHaveText("请自带球拍\n提前十分钟到场");
   expect(await card.locator(".event-notes").evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("pre-wrap");
@@ -324,9 +307,6 @@ test("the member signs up with a friend and can add it to a calendar", async ({ 
   // it opens a short menu of Apple 日历 / Outlook (the .ics) and Google 日历.
   const corner = card.locator(".sp-poster-top .share-icon");
   await expect(corner).toHaveCount(2);
-  // 分享 the whole group sits at the bottom of 我的活动, not under the boards (Ke Li 2026-11-19).
-  await expect(page.locator(".page-body > .share-site")).toHaveCount(1);
-  await expect(page.locator(".board-block .share-site")).toHaveCount(0);
   await expect(card.locator(".calendar")).toHaveCount(0);
   await card.getByRole("button", { name: "加入日历" }).click();
   await expect(card.getByRole("menuitem")).toHaveText(["Apple 日历 / Outlook", "Google 日历"]);
@@ -340,7 +320,7 @@ test("the member signs up with a friend and can add it to a calendar", async ({ 
   const ics = await (await import("node:fs/promises")).readFile((await file.path())!, "utf8");
   expect(ics).toContain("BEGIN:VCALENDAR");
   expect(ics).toContain(`LOCATION:${VENUE}`);
-  expect(new URL(page.url()).pathname).toBe(memberPath); // still on the member page
+  expect(new URL(page.url()).pathname).toBe(`/e/${eventCode}`); // still on the event's page
   await expect(card.getByRole("menu")).toHaveCount(0); // the menu closes once a calendar is picked
   await expect(corner.last()).toHaveAccessibleName("分享");
   // The same 活动名片 as on the public page, from inside their own event card.
@@ -349,17 +329,17 @@ test("the member signs up with a friend and can add it to a calendar", async ({ 
     "src",
     /^data:image\/png;base64,/,
   );
-  await page.getByRole("button", { name: "返回" }).click();
+  await page.locator(".panel-back").click();
 });
 
 test("the member sees their 个人信息 and the Owner adds a 备注名", async ({ page }) => {
-  await page.goto(memberPath);
+  await signIn(page, ming);
+  await page.goto(`/e/${eventCode}`);
   await expect(page.locator(".ev-card").first()).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/M\d{3}/); // members never see their ID
-  await page.goto(`${memberPath}/profile`);
+  await page.goto("/me/profile");
   await expect(page.locator(".me-card")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/M\d{3}/);
-  await expect(page.getByRole("button", { name: /退出/ })).toHaveCount(0);
   const hero = page.locator(".me-card");
   // 昵称, 入群时间 and 入群编号 aren't on the top card: 我的资料 has them (Ke Li 2026-11-17, 2026-11-22).
   await expect(hero).not.toContainText("xiaoming");
@@ -421,8 +401,9 @@ test("the member sees their 个人信息 and the Owner adds a 备注名", async 
   await expect(page.locator(".who", { hasText: "小明" })).toContainText("备注：周六队长");
   await expect(page).not.toHaveURL(/member=/); // the way back has arrived
 
-  await page.goto(`${memberPath}/profile`);
-  await expect(page.locator(".me-card")).toBeVisible();
+  await signIn(page, ming);
+  await page.goto("/me/profile");
+  await expect(page.locator(".me-card")).toContainText("小明");
   await expect(page.locator("main")).not.toContainText("周六队长");
 });
 
@@ -432,7 +413,7 @@ test("public pages show the headcount and a link preview, never names", async ({
   await expect(row).toContainText("3 人");
   await expect(page.locator("main")).not.toContainText("小明");
   await expect(page.locator("main")).not.toContainText("阿强");
-  eventCode = (await row.getAttribute("href"))!.split("/").pop()!;
+  await expect(row).toHaveAttribute("href", `/e/${eventCode}`);
 
   // What WeChat sees when the link is pasted: tags in the raw HTML, no script needed.
   const html = await (await page.request.get(`/e/${eventCode}`)).text();
@@ -533,42 +514,18 @@ test("the event's 系统 card tells which kind of phone opened it and saw it", a
   }
 });
 
-test("signed in with Google: the member sees the roster on shared pages; the Owner binds Google for the admin page", async ({
-  page,
-  context,
-  baseURL,
-}) => {
-  await sayYes(page);
-  const ming = googleSession(
-    "google-ming",
-    "ming@example.com",
-    "UPDATE members SET google_sub = 'google-ming' WHERE username = '小明'; ",
-  );
-  await context.addCookies([{ name: "jb_member", value: ming, url: baseURL! }]);
-  await page.goto(`/e/${eventCode}`);
-  await expect(page.locator(".sp-poster .sp-chip")).toHaveText("已报名");
-  await expect(page.locator(".sp-who summary")).toHaveText("谁会来3 人");
+test("signed in, the member's home page is 活动 with the same card; the Owner's bar has 管理", async ({ page }) => {
+  await signIn(page, ming);
   await page.goto("/");
-  // Signed in, the home page is 活动: the same card.
   await expect(page.locator(".sp-poster .sp-chip")).toHaveText("已报名");
   await expect(page.getByRole("link", { name: "登录 / 注册" })).toHaveCount(0);
 
-  // The Owner binds their Google account in 设置, then gets in with it alone.
-  const jay = googleSession("google-jay", "jay@example.com");
-  await context.addCookies([{ name: "jb_member", value: jay, url: baseURL! }]);
-  await page.goto("/admin/google");
-  await expect(page.getByRole("button", { name: /Google 账号登录|使用 Google 登录/ })).toBeVisible(); // not bound yet
-  await openAdmin(page);
-  await page.goto(`${adminPath}?tab=settings&sub=security`);
-  const card = page.locator(".card", { has: page.getByText("用 Google 登录管理页") });
-  await card.getByRole("button", { name: "绑定 jay@example.com" }).click();
-  await expect(card).toContainText("已绑定 jay@example.com");
-  await context.clearCookies({ name: "jb_admin" });
-  await page.goto("/admin/google");
-  await expect(page.locator(".tabs")).toBeVisible();
+  await signIn(page, OWNER);
   await page.goto("/me");
   const bar = page.getByRole("navigation", { name: "主导航" });
   await expect(bar.getByRole("link", { name: "管理" })).toHaveAttribute("href", "/admin/google");
+  // 分享 the whole group sits at the bottom of 活动, not under the boards (Ke Li 2026-11-19).
+  await expect(page.locator(".share-site")).toHaveCount(1);
 });
 
 test("the Owner cancels the event and restores it, roster and all", async ({ page }) => {
@@ -615,7 +572,8 @@ test("the Owner closes sign-up and settles; the member sees the bill and a Venmo
   await page.getByRole("button", { name: "结算费用" }).click();
   await expect(page.getByText("费用（已结算，可修改）")).toBeVisible();
 
-  await page.goto(memberPath);
+  await signIn(page, ming);
+  await page.goto(`/e/${eventCode}`);
   const bill = page.locator(".card", { hasText: "本次应付" });
   await expect(bill.locator(".amount")).toHaveText("$48.00"); // 小明 + 阿强
   await expect(bill.locator(".sp-poster .sp-chip")).toHaveText("已报名（待付款）");
@@ -647,8 +605,8 @@ test("the Owner appoints an organizer, hands them an event and revokes them", as
   await expect(block).toHaveCount(0); // nobody appointed yet: no empty card
   const ming = page.locator(".member-row", { hasText: "小明" });
   await memberAction(page, "小明", "设为组织者");
-  // Linked to Google here without an email, so nobody could be told: the Owner is asked to.
-  await expect(page.getByText(/小明 已成为组织者，但他没有可以收信的邮箱/)).toBeVisible();
+  // This test server sends no email, so the Owner is asked to tell him.
+  await expect(page.getByText(/小明 已成为组织者，但邮件服务没有配置/)).toBeVisible();
   await backToMembers(page);
   await expect(ming.locator(".badge")).toHaveText("组织者");
   await expect(block).toContainText("收款设置没填好");
@@ -712,8 +670,7 @@ test("an organizer signs in with Google and runs their own event", async ({ page
   await expect(page.getByText(/小明 已成为组织者/)).toBeVisible();
 
   // 小明 signs in with Google; his bar has 管理.
-  const ming = googleSession("google-ming", "ming@example.com");
-  await context.addCookies([{ name: "jb_member", value: ming, url: baseURL! }]);
+  await signIn(page, ming);
   await page.goto("/me");
   await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "管理" }).click();
   await expect(page).toHaveURL(/\/admin\/google$/);
@@ -724,7 +681,7 @@ test("an organizer signs in with Google and runs their own event", async ({ page
   await tabs.getByRole("button", { name: "成员" }).click();
   await expect(page.locator(".member-row", { hasText: "Jay" }).first()).toBeVisible();
   await page.locator(".member-row", { hasText: "Jay" }).first().click();
-  for (const name of ["停用", "链接", "重新生成", "生成备用链接", "设为组织者", "撤销组织者", "撤销"])
+  for (const name of ["停用", "设为组织者", "撤销组织者", "撤销"])
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
   await backToMembers(page);
   expect((await page.request.get("/api/admin/google/sheets")).status()).toBe(403);
@@ -793,8 +750,7 @@ test("an organizer signs in with Google and runs their own event", async ({ page
   await expect(page.getByText("费用（已结算，可修改）")).toBeVisible();
 
   // Jay's bill for it names the organizer and pays into his Venmo.
-  const jay = googleSession("google-jay", "jay@example.com");
-  await context.addCookies([{ name: "jb_member", value: jay, url: baseURL! }]);
+  await signIn(page, OWNER);
   await page.goto("/me");
   await page.locator("main a[href*='/e/']", { hasText: "Ming Gym" }).click();
   const card = page.locator(".card", { hasText: "Ming Gym" });
@@ -831,8 +787,7 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
   const members = page.locator(".card", { has: page.getByRole("heading", { name: /^成员（/ }) });
   await memberAction(page, "小明", "升为管理员");
   await expect(page.getByText(/小明 已成为管理员/)).toBeVisible();
-  const ming = googleSession("google-ming", "ming@example.com");
-  await context.addCookies([{ name: "jb_member", value: ming, url: baseURL! }]);
+  await signIn(page, ming);
   await page.goto("/admin/google");
   const tabs = page.locator(".tabs");
   await expect(tabs.getByRole("button")).toHaveText(["活动", "收款", "成员1", "设置"]);
@@ -856,7 +811,7 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
   await page.locator(".sub-bar").getByRole("button", { name: "设置" }).click();
   await expect(page.getByRole("button", { name: "不再当管理员" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^账号与安全/ })).toHaveCount(0);
-  const ownerOnly = ["修改群主密码", "管理链接", "危险操作", "用 Google 登录管理页", "收款账户"];
+  const ownerOnly = ["修改群主密码", "危险操作", "收款账户"];
   await page.getByRole("button", { name: /^收款设置/ }).click();
   await expect(page.getByRole("heading", { name: "我的收款设置" })).toBeVisible();
   for (const heading of ownerOnly)
@@ -920,8 +875,9 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
   await expect(owner).toContainText("负责人：小明 · 收款人：Jay");
 });
 
-test("a visitor's appearance choice survives a reload", async ({ page }) => {
-  await page.goto(memberPath);
+test("an appearance choice survives a reload", async ({ page }) => {
+  await signIn(page, OWNER);
+  await page.goto("/me/profile");
   await expect(page.locator("html")).toHaveAttribute("data-accent", "night");
   await page.getByRole("main").getByRole("button", { name: "外观" }).click();
   const sheet = page.getByRole("dialog", { name: "外观" });

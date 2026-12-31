@@ -27,7 +27,6 @@ describe("test site vs production", () => {
     expect((await prod.json<{ staging: boolean }>()).staging).toBe(false);
     expect(prod.headers.get("X-Robots-Tag")).toBeNull();
     const robots = await (await call("/robots.txt", "production")).text();
-    expect(robots).toContain("Disallow: /m/");
     expect(robots).not.toContain("Disallow: /\n");
   });
 

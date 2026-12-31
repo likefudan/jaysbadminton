@@ -482,11 +482,11 @@ test("rounds played to the end fold away; 没来 is a choice in the score panel"
 test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (r) =>
+  await page.route("**/api/admin/google/members", (r) =>
     r.fulfill({ json: { pending: [], active: [], inactive: [], deleted: [], viewer: { caps: ["owner"] } } }),
   );
-  await page.route("**/api/admin/test-token/telegram", (r) => r.fulfill({ json: {} }));
-  await page.route("**/api/admin/test-token/events/defaults", (r) =>
+  await page.route("**/api/admin/google/telegram", (r) => r.fulfill({ json: {} }));
+  await page.route("**/api/admin/google/events/defaults", (r) =>
     r.fulfill({
       json: {
         startTime: "13:00",
@@ -502,15 +502,15 @@ test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) =>
     }),
   );
   let body: any;
-  await page.route("**/api/admin/test-token/events", (r) => {
+  await page.route("**/api/admin/google/events", (r) => {
     body = r.request().postDataJSON();
     return r.fulfill({ json: { id: 7 } });
   });
-  await page.route("**/api/admin/test-token/events/7", (r) => r.fulfill({ status: 404, json: { error: "x" } }));
-  await page.route("**/api/admin/test-token/events?*", (r) =>
+  await page.route("**/api/admin/google/events/7", (r) => r.fulfill({ status: 404, json: { error: "x" } }));
+  await page.route("**/api/admin/google/events?*", (r) =>
     r.fulfill({ json: { current: [], past: [], morePast: false } }),
   );
-  await page.goto("/admin/test-token?tab=events&event=new");
+  await page.goto("/admin/google?tab=events&event=new");
   await page.getByLabel("日期", { exact: true }).fill("2030-01-05");
   await page.getByRole("button", { name: "比赛", exact: true }).click();
   await expect(page.getByRole("button", { name: "创建比赛" })).toBeDisabled();

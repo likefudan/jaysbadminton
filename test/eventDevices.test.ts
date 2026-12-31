@@ -2,7 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { EVENT_DEVICE_DAYS, eventDevices, systemOf } from "../src/worker/eventDevices";
 import { tidyGroup } from "../src/worker/tidy";
-import { ORIGIN, approveMember, createTestEvent, setUpAdmin } from "./helpers";
+import { approveMember, createTestEvent, ORIGIN, setUpAdmin, signedAs } from "./helpers";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
@@ -11,12 +11,14 @@ const ANDROID =
 const MAC =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
 
-const post = (path: string, ua: string, body: unknown) =>
-  exports.default.fetch(`${ORIGIN}${path}`, {
+const post = async (asked: string, ua: string, body: unknown) => {
+  const { path, cookie } = await signedAs(asked);
+  return exports.default.fetch(`${ORIGIN}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Origin: ORIGIN, "User-Agent": ua },
+    headers: { "Content-Type": "application/json", Cookie: cookie, Origin: ORIGIN, "User-Agent": ua },
     body: JSON.stringify(body),
   });
+};
 
 describe("an event's systems", () => {
   it("knows four kinds of system and nothing finer", () => {

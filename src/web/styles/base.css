@@ -180,23 +180,6 @@ select:focus {
 .ok {
   color: var(--ok);
 }
-.linkcard {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  padding: 12px;
-  margin: 12px 0;
-  text-align: center;
-}
-.linkcard .qr {
-  width: 220px;
-  height: 220px;
-  margin: 8px auto 0;
-  display: block;
-  background: #fff;
-  padding: 6px;
-  border-radius: var(--r-m);
-}
 .link {
   display: block;
   word-break: break-all;

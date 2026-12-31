@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_SESSION, openEvent } from "./signIn";
 import { plan } from "./fixtures/courtPlan";
 import { answer, sayYes } from "./ask";
 
@@ -110,22 +111,19 @@ async function openAccounts(page: Page) {
 
 async function setUp(page: Page, ev = event) {
   const posts: { url: string; body: unknown }[] = [];
-  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
   );
   for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/tok/${path}`, (route) =>
+    await page.route(`**/api/m/session/${path}`, (route) =>
       route.fulfill({ status: 503, json: { error: { message: "x" } } }),
     );
-  await page.route("**/api/m/tok/events", (route) =>
-    route.fulfill({ json: { events: [ev], history: [], friendCap: 2 } }),
-  );
-  await page.route("**/api/m/tok/events/9/queue/**", (route) => {
+  await page.route("**/api/m/session/events/9/queue/**", (route) => {
     posts.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
     return route.fulfill({ json: { ok: true } });
   });
-  await page.goto("/m/tok");
+  await openEvent(page, () => ev);
   return posts;
 }
 
@@ -259,13 +257,13 @@ test("a court opens to change its time, accounts or status, or to remove it", as
   await sheet.getByRole("button", { name: "保存" }).click();
   await expect(sheet).toBeHidden();
   expect(posts.at(-1)).toEqual({
-    url: "/api/m/tok/events/9/queue/courts",
+    url: "/api/m/session/events/9/queue/courts",
     body: { id: 7, court: 8, position: 2, minutes: 25, accounts: ["Zhichun", "Mark"] },
   });
 
   await page.locator(".cq-court", { hasText: "7号" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "删除（提前结束，不打了）" }).click();
-  await expect.poll(() => posts.at(-1)?.url).toBe("/api/m/tok/events/9/queue/courts/2/remove");
+  await expect.poll(() => posts.at(-1)?.url).toBe("/api/m/session/events/9/queue/courts/2/remove");
 });
 
 /** The court tile with exactly this number ("1号" would also find 16号). */
@@ -312,7 +310,7 @@ test("选择 lets the Owner and admins tick courts, playing or queued, and delet
   await answer(page);
   await expect
     .poll(() => posts.at(-1))
-    .toEqual({ url: "/api/m/tok/events/9/queue/courts/remove", body: { ids: [1, 6] } });
+    .toEqual({ url: "/api/m/session/events/9/queue/courts/remove", body: { ids: [1, 6] } });
   // Done: back to the colour key.
   await expect(page.locator(".cq-pickbar")).toHaveCount(0);
   await expect(page.locator(".cq-legend")).toContainText("5 分钟内");
@@ -494,7 +492,7 @@ test("hall accounts: everyone's are listed, yours can be removed, and more added
   await expect
     .poll(() => posts.at(-1))
     .toEqual({
-      url: "/api/m/tok/events/9/queue/accounts",
+      url: "/api/m/session/events/9/queue/accounts",
       body: { username: "Lina", password: "4321" },
     });
 });
@@ -529,7 +527,7 @@ test("球馆账号 in 登记球场: one button on the card, passwords on the acc
   await sheet.getByRole("button", { name: "添加", exact: true }).click();
   await expect
     .poll(() => posts.at(-1))
-    .toEqual({ url: "/api/m/tok/events/9/queue/accounts", body: { username: "nina", password: "moon8" } });
+    .toEqual({ url: "/api/m/session/events/9/queue/accounts", body: { username: "nina", password: "moon8" } });
   await expect(sheet.locator(".cq-picked")).toContainText("nina");
   await expect(sheet.getByRole("button", { name: "＋ 新账号" })).toBeVisible();
 
@@ -573,7 +571,7 @@ test("清空全部账号 is for the Owner and admins, after a confirm", async ({
   expect(posts).toHaveLength(0);
   await clear.click();
   expect(await answer(page)).toBe("清空这场的全部 18 个球馆账号？已登记的球场不受影响。");
-  await expect.poll(() => posts.at(-1)).toEqual({ url: "/api/m/tok/events/9/queue/accounts/clear", body: {} });
+  await expect.poll(() => posts.at(-1)).toEqual({ url: "/api/m/session/events/9/queue/accounts/clear", body: {} });
 });
 
 test("批量添加 reads a pasted list as typed, skips accounts already there, and says what it couldn't read", async ({
@@ -600,7 +598,7 @@ test("批量添加 reads a pasted list as typed, skips accounts already there, a
   await expect(sheet.locator(".cq-batch-preview .cq-unsure-note")).toContainText("4. pandaQ");
   await sheet.locator(".cq-batch").scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath("court-queue-batch.png") });
-  await page.route("**/api/m/tok/events/9/queue/accounts/batch", (route) => {
+  await page.route("**/api/m/session/events/9/queue/accounts/batch", (route) => {
     posts.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
     return route.fulfill({ json: { added: 3, skipped: [] } });
   });
@@ -609,7 +607,7 @@ test("批量添加 reads a pasted list as typed, skips accounts already there, a
   await expect
     .poll(() => posts.at(-1))
     .toEqual({
-      url: "/api/m/tok/events/9/queue/accounts/batch",
+      url: "/api/m/session/events/9/queue/accounts/batch",
       body: {
         accounts: [
           { username: "rosa", password: "river4" },
@@ -624,7 +622,7 @@ test("拍照登记 fills the form from the photo, one court at a time, with unsu
   await sayYes(page);
   const posts = await setUp(page);
   let sent: { image: string } | null = null;
-  await page.route("**/api/m/tok/events/9/queue/photo", (route) => {
+  await page.route("**/api/m/session/events/9/queue/photo", (route) => {
     sent = route.request().postDataJSON();
     return route.fulfill({
       json: {
@@ -693,7 +691,7 @@ test("拍照登记 fills the form from the photo, one court at a time, with unsu
   await sheet.getByRole("button", { name: "保存" }).click();
   await expect(sheet.getByRole("spinbutton", { name: "场号" })).toHaveValue("12");
   expect(posts.at(-1)).toEqual({
-    url: "/api/m/tok/events/9/queue/courts",
+    url: "/api/m/session/events/9/queue/courts",
     body: { id: 3, court: 16, position: 0, minutes: 25, accounts: ["Wenxi", "Am"] },
   });
   await expect(sheet.locator(".cq-found-list .chip").first()).toHaveText("✓ 16号 · 在打");
@@ -707,7 +705,7 @@ test("拍照登记 fills the form from the photo, one court at a time, with unsu
   await sheet.getByRole("button", { name: "保存" }).click();
   await expect(sheet).toBeHidden();
   expect(posts.at(-1)).toEqual({
-    url: "/api/m/tok/events/9/queue/courts",
+    url: "/api/m/session/events/9/queue/courts",
     body: { court: 12, position: 1, minutes: 10, accounts: ["Chris", "Weicheng"] },
   });
 });
@@ -721,7 +719,7 @@ test("拍照登记: ✕ skips a court read wrongly, it isn't saved, and a tap br
     minutesLeft,
     accounts: accounts.map((username) => ({ username, uncertain: false })),
   });
-  await page.route("**/api/m/tok/events/9/queue/photo", (route) =>
+  await page.route("**/api/m/session/events/9/queue/photo", (route) =>
     route.fulfill({
       json: {
         courts: [
@@ -781,7 +779,7 @@ test("拍照登记: skipping every court left closes the sheet", async ({ page }
     minutesLeft: 20,
     accounts: [{ username: "Mark", uncertain: false }],
   });
-  await page.route("**/api/m/tok/events/9/queue/photo", (route) =>
+  await page.route("**/api/m/session/events/9/queue/photo", (route) =>
     route.fulfill({ json: { courts: [one(5), one(6)], unreadable: [] } }),
   );
   await page.getByRole("button", { name: "＋ 登记球场" }).click();

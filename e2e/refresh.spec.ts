@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_SESSION } from "./signIn";
 
 /**
  * A page left open shows what's new without a reload: on coming back after a while, and (in the
@@ -6,13 +7,11 @@ import { expect, test, type Page } from "@playwright/test";
  */
 async function member(page: Page) {
   let name = "Dawei";
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: false, signedIn: false, hasMember: false } }),
-  );
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: name, wechatNickname: "dawei", active: true, isOwner: false } }),
   );
-  await page.route("**/api/m/tok/events", (route) =>
+  await page.route("**/api/m/session/events", (route) =>
     route.fulfill({ json: { events: [], history: [], friendCap: 3 } }),
   );
   await page.addInitScript(() => {
@@ -24,8 +23,8 @@ async function member(page: Page) {
 test("coming back after a while loads the page again", async ({ page }) => {
   await page.clock.install();
   const site = await member(page);
-  await page.goto("/m/tok");
-  await expect(page.getByRole("heading", { name: "你好，Dawei" })).toBeVisible();
+  await page.goto("/me/profile");
+  await expect(page.locator(".me-card").getByText("Dawei")).toBeVisible();
   site.rename("大飞");
 
   const away = async (ms: number) => {
@@ -42,16 +41,16 @@ test("coming back after a while loads the page again", async ({ page }) => {
   // A quick look at another app: nothing reloads.
   await away(5_000);
   await page.waitForTimeout(300);
-  await expect(page.getByRole("heading", { name: "你好，Dawei" })).toBeVisible();
+  await expect(page.locator(".me-card").getByText("Dawei")).toBeVisible();
   await away(60_000);
-  await expect(page.getByRole("heading", { name: "你好，大飞" })).toBeVisible();
+  await expect(page.locator(".me-card").getByText("大飞")).toBeVisible();
 });
 
 test("the home-screen app refreshes on pull-down", async ({ page }) => {
   const site = await member(page);
   await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { get: () => true }));
-  await page.goto("/m/tok");
-  await expect(page.getByRole("heading", { name: "你好，Dawei" })).toBeVisible();
+  await page.goto("/me/profile");
+  await expect(page.locator(".me-card").getByText("Dawei")).toBeVisible();
   site.rename("大飞");
   await page.evaluate(async () => {
     const touch = (y: number) => new Touch({ identifier: 1, target: document.body, clientX: 100, clientY: y });
@@ -63,5 +62,5 @@ test("the home-screen app refreshes on pull-down", async ({ page }) => {
     for (let y = 120; y <= 220; y += 20) fire("touchmove", y);
     fire("touchend", 220);
   });
-  await expect(page.getByRole("heading", { name: "你好，大飞" })).toBeVisible();
+  await expect(page.locator(".me-card").getByText("大飞")).toBeVisible();
 });

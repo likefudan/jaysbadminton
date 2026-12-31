@@ -3,10 +3,7 @@
   --app-tabs-h: 54px;
   padding-bottom: calc(var(--app-tabs-h) + 32px + env(safe-area-inset-bottom));
 }
-/* 排行榜 has a tab of its own. */
-.has-app-tabs .board-block {
-  display: none;
-}
+
 .has-app-tabs .cq-legend {
   bottom: calc(var(--app-tabs-h) + 18px + env(safe-area-inset-bottom));
   padding-bottom: 9px;

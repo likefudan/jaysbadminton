@@ -5,14 +5,12 @@ import { getSettings } from "../db";
 import { calendarEntry, icsFile } from "../../shared/calendar";
 import type { EventSummary, HomeResponse, PublicEvent } from "../../shared/types";
 import { summaries, type EventRow } from "../events";
-import { adminLinkExists, checkPassword, issueAdminToken, noPasswordSignIn, startSession } from "../auth";
 import type { Env } from "../env";
-import { HttpError, readJson, str } from "../http";
-import { appNames, isStaging, linkBase, siteGlass, siteTheme } from "../site";
+import { HttpError, readJson } from "../http";
+import { appNames, isStaging, siteGlass, siteTheme } from "../site";
 import { boardSettings, leaderboard, onlyBoards } from "../stats";
 import { memberOnPage, signedInMember } from "../googleAuth";
 import { readAvatar } from "../avatars";
-import { createMember } from "../members";
 import { autoJoinEnabled } from "../joining";
 import { zoneOf } from "../zone";
 import { countEventDevice } from "../eventDevices";
@@ -162,43 +160,4 @@ publicRoutes.get("/events/:code/calendar.ics", async (c) => {
     "Content-Type": "text/calendar; charset=utf-8",
     "Content-Disposition": `inline; filename="badminton-${e.date}.ics"`,
   });
-});
-
-/**
- * 用邮箱注册 is gone (Ke Li 2026-11-04): new members join with Google only, so nobody new gets a
- * /m/ link. Members who already have one keep it, and 找回我的专属链接 still mails it to them.
- */
-publicRoutes.post("/join", () => {
-  throw new HttpError(410, "google_only", "新成员请用 Google 登录申请入群");
-});
-
-/** 找回我的专属链接 is off too (Ke Li 2026-11-04): 专属链接 are going away, so none is mailed out again. */
-publicRoutes.post("/recover-link", () => {
-  throw new HttpError(410, "google_only", "专属链接已停止找回，请用 Google 登录");
-});
-
-/** First-time setup: only available while no admin link exists. */
-publicRoutes.get("/admin-setup", async (c) => c.json({ needed: !(await adminLinkExists(c.env)) }));
-
-publicRoutes.post("/admin-setup", async (c) => {
-  if (await adminLinkExists(c.env)) throw new HttpError(409, "already_set_up", "管理链接已经设置过了");
-  await noPasswordSignIn(c.env);
-  const body = await readJson(c.req.raw);
-  if (!(await checkPassword(c.env, str(body.password)))) throw new HttpError(401, "wrong_password", "密码不正确");
-
-  const origin = linkBase(c.env, c.req.url);
-  // The Owner is also a player (on rosters and bills), but signs up from the admin page, so they
-  // get no member link of their own: the admin link is the only one to keep.
-  const owner = await c.env.DB.prepare("SELECT id FROM members WHERE is_owner = 1").first<{ id: string }>();
-  if (!owner) {
-    await createMember(c.env, {
-      username: str(body.username),
-      wechatNickname: str(body.wechatNickname),
-      status: "active",
-      isOwner: true,
-    });
-  }
-  const adminToken = await issueAdminToken(c.env);
-  await startSession(c);
-  return c.json({ adminLink: `${origin}/admin/${adminToken}` });
 });

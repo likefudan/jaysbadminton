@@ -20,7 +20,7 @@ test("已删除: delete a payment, restore one, and 清空 with the password", a
   const calls: string[] = [];
   const deletedAt = new Date(Date.now() - 2 * 86400_000).toISOString();
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (route) =>
+  await page.route("**/api/admin/google/members", (route) =>
     route.fulfill({
       json: {
         pending: [],
@@ -36,7 +36,7 @@ test("已删除: delete a payment, restore one, and 清空 with the password", a
       },
     }),
   );
-  await page.route("**/api/admin/test-token/inbound", (route) =>
+  await page.route("**/api/admin/google/inbound", (route) =>
     route.fulfill({
       json: {
         open: [row(1, "open")],
@@ -48,15 +48,15 @@ test("已删除: delete a payment, restore one, and 清空 with the password", a
       },
     }),
   );
-  await page.route("**/api/admin/test-token/inbound/**", (route) => {
+  await page.route("**/api/admin/google/inbound/**", (route) => {
     calls.push(
-      `${new URL(route.request().url()).pathname.replace("/api/admin/test-token", "")} ${route.request().postData()}`,
+      `${new URL(route.request().url()).pathname.replace("/api/admin/google", "")} ${route.request().postData()}`,
     );
     return route.fulfill({ json: { ok: true } });
   });
   const asked = await sayYes(page);
 
-  await page.goto("/admin/test-token");
+  await page.goto("/admin/google");
   await page.getByRole("button", { name: "收款", exact: true }).click();
   const trash = page.locator(".card", { has: page.getByRole("heading", { name: "已删除 (2)" }) });
   await expect(trash).toContainText("28 天后永久删除");

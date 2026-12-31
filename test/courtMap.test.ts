@@ -12,13 +12,14 @@ import {
 } from "../src/shared/courtMap";
 import { purgeCourtMapHistory, readCourtMapPhotos, rekeyCourtMaps, tendCourtMapPhotos } from "../src/worker/courtMap";
 import worker from "../src/worker/index";
-import { approveMember, appoint, Client, createTestEvent, GOOGLE, ORIGIN, setUpAdmin } from "./helpers";
+import { appoint, approveMember, Client, createTestEvent, GOOGLE, ORIGIN, setUpAdmin, signedAs } from "./helpers";
 
 const anon = new Client();
 const image = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 1, 2, 3));
 /** Through the Worker with an AI key and the organizer roles on. GET without a body. */
 const AI = { ...env, AZURE_FOUNDRY_API_KEY: "test-key", SITE_ORIGIN: ORIGIN, ORGANIZERS: "1" };
-const post = async (path: string, body?: unknown, cookie = "") => {
+const post = async (asked: string, body?: unknown, signedIn = "") => {
+  const { path, cookie } = await signedAs(asked, signedIn);
   const res = await worker.fetch(
     new Request(`${ORIGIN}${path}`, {
       method: body === undefined ? "GET" : "POST",

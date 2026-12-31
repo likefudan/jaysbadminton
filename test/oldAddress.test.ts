@@ -8,12 +8,11 @@ import { withStore } from "../src/worker/groupDb";
 import { groupEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
-import { createMember, issueMemberToken, type MemberRow } from "../src/worker/members";
+import { createMember, type MemberRow } from "../src/worker/members";
 import { MEMBER_COOKIE } from "../src/worker/googleAuth";
 import { oldAddressMode, setOldAddressMode } from "../src/worker/oldAddress";
-import { memberLinkBase } from "../src/worker/site";
 import { drainPushes, keysAt, pageKeys, subscribe, vapidKeys } from "../src/worker/push";
-import { futureDate } from "./helpers";
+import { emailMember, futureDate } from "./helpers";
 
 /**
  * The whole website at the address a group had as a website of its own (src/worker/oldAddress.ts, Ke Li
@@ -183,13 +182,9 @@ describe("the address a group had before", () => {
     expect(await json("/api/m/session/profile", "in")).toMatchObject({ username: "阿成" });
     expect((await ask("/export/nothing/all.json")).status).toBe(403);
     expect((await ask("/api/calories/nothing", "", { method: "POST", body: "{}" })).status).not.toBe(302);
-    // A member's own link and the 管理页's open without a sign-in: the group's pages, as before.
-    expect(await to("/m/abc")).toBe("(200)");
-    expect(await to("/admin/abc")).toBe("(200)");
-    expect(await json("/api/public/site", "", { headers: { Referer: at("/admin/abc") } })).toMatchObject({
-      title: "群 old-club",
-      address: `${ORIGIN}/g/old-club`,
-    });
+    // The links from before Google lead to where one signs in with it now.
+    expect(await to("/m/abc/profile")).toBe(at("/g/old-club/me"));
+    expect(await to("/admin/abc")).toBe(at("/g/old-club/admin/google"));
     // A page of the group left open at the root from before goes on as the group's.
     expect(await json("/api/auth/session", "in", { headers: { Referer: at("/me") } })).toMatchObject({
       hasMember: true,
@@ -201,35 +196,10 @@ describe("the address a group had before", () => {
     expect((await ask("/logout?own=1", "in", { method: "POST" })).status).toBe(404);
   });
 
-  it("binds Google on a member's own link, which opens there and never under /g/", async () => {
-    await setOldAddressMode(root, OLD, "on");
-    const input = { username: "老成员", wechatNickname: "x", status: "active" } as const;
-    const m = await createMember(old, input);
-    const token = await issueMemberToken(old, m.id);
-    expect(old.GROUP?.linksAt).toBe(OLD);
-    expect(memberLinkBase(old)).toBe(at(""));
-    expect(memberLinkBase(other)).toBe(`${ORIGIN}/g/other-club`);
-
-    const page = `/m/${token}/profile`;
-    expect(await to(page)).toBe("(200)");
-    expect(await json("/api/auth/session", "stranger", { headers: { Referer: at(page) } })).toMatchObject({
-      signedIn: true,
-      hasMember: false,
-    });
-    // Google leads back to that page.
-    const start = await ask(`/api/auth/google?next=${encodeURIComponent(page)}`);
-    expect(start.headers.get("Set-Cookie")).toContain(encodeURIComponent(page));
-    const bind = { method: "POST", headers: { Origin: at("") }, body: JSON.stringify({ token }) };
-    expect(await json("/api/auth/link", "stranger", bind)).toEqual({ ok: true });
-    expect(await json("/g/old-club/api/m/session/profile", "stranger")).toMatchObject({ username: "老成员" });
-    await old.DB.prepare("DELETE FROM members WHERE id = ?").bind(m.id).run();
-  });
-
   it("finds the member from before Google when they sign in with the address on their record", async () => {
     await setOldAddressMode(root, OLD, "on");
-    const input = { username: "早先", wechatNickname: "x", status: "active", email: "Early@x.co" } as const;
-    const m = await createMember(old, input);
-    const page = `/m/${await issueMemberToken(old, m.id)}/profile`;
+    const m = await emailMember("早先", "Early@x.co", "active", old.DB);
+    const page = "/g/old-club/me";
     const start = await ask(`/api/auth/google?next=${encodeURIComponent(page)}`);
     const cookies = start.headers.getSetCookie().map((c) => c.split(";")[0]!);
     const google = new URL(start.headers.get("Location")!);
@@ -256,8 +226,7 @@ describe("the address a group had before", () => {
       headers: { Cookie: cookies.join("; ") },
     });
     net.mockRestore();
-    // Their link is gone with the binding, so not back to it.
-    expect(back.headers.get("Location")).toBe("/me");
+    expect(back.headers.get("Location")).toBe(page);
     const signedIn = /jb_member=([^;,]+)/.exec(back.headers.get("Set-Cookie")!)![1]!;
     expect(await json("/g/old-club/api/m/session/profile", signedIn)).toMatchObject({ username: "早先" });
     // 群组 has the group at once.

@@ -249,7 +249,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   不公开: { tw: "不公開", en: "Hidden" },
   前往开发者登录: { tw: "前往開發者登入", en: "Go to developer sign-in" },
   链接无效: { tw: "連結無效", en: "Invalid link" },
-  "这个管理链接已失效。": { tw: "這個管理連結已失效。", en: "This admin link no longer works." },
   收款: { tw: "收款", en: "Payments" },
   管理页登录: { tw: "管理頁登入", en: "Admin sign-in" },
   群主登录: { tw: "群主登入", en: "Owner sign-in" },
@@ -263,15 +262,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "换一个 Google 账号登录": { tw: "換一個 Google 帳號登入", en: "Sign in with a different Google account" },
   "使用 Google 登录": { tw: "使用 Google 登入", en: "Sign in with Google" },
-  "群主在管理页「设置」里绑定过的 Google 账号，以及管理员和组织者自己的 Google 账号能进。群主没绑定的话，请用管理链接和密码登录。":
-    {
-      tw: "群主在管理頁「設定」裡綁定過的 Google 帳號，以及管理員和組織者自己的 Google 帳號能進。群主沒綁定的話，請用管理連結和密碼登入。",
-      en: "The Google account the owner linked under Settings on the admin page can get in, and so can admins and organizers with their own Google accounts. If the owner hasn't linked one, sign in with the admin link and password.",
-    },
-  "只有在管理页「设置」里绑定过的那个 Google 账号能进。没绑定的话，请用管理链接和密码登录。": {
-    tw: "只有在管理頁「設定」裡綁定過的那個 Google 帳號能進。沒綁定的話，請用管理連結和密碼登入。",
-    en: "Only the Google account linked under Settings on the admin page can get in. If none is linked, sign in with the admin link and password.",
-  },
   群主密码: { tw: "群主密碼", en: "Owner password" },
   登录: { tw: "登入", en: "Sign in" },
   "备注：{note}": { tw: "備註：{note}", en: "Note: {note}" },
@@ -284,21 +274,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   " · 邮箱：{email}": { tw: " · 電子郵件：{email}", en: " · Email: {email}" },
   专属链接: { tw: "專屬連結", en: "personal link" },
   审核通知: { tw: "審核通知", en: "approval notice" },
-  "专属链接已发到对方的邮箱。": {
-    tw: "專屬連結已發到對方的電子郵件。",
-    en: "The personal link was sent to their email.",
-  },
   "审核通知已发送至对方的 Google 邮箱。": {
     tw: "審核通知已傳送至對方的 Google 電子郵件。",
     en: "The approval notice was sent to their Google email.",
-  },
-  "成员已通过审核，但邮件服务尚未配置，{what}没有发出。配置后可在成员列表重试，或者把链接私发给对方。": {
-    tw: "成員已通過審核，但郵件服務尚未設定，{what}沒有發出。設定後可在成員列表重試，或者把連結私發給對方。",
-    en: "Member approved, but email isn't set up, so the {what} wasn't sent. Once it is, retry from the member list, or send them the link privately.",
-  },
-  "成员已通过审核，但{what}邮件发送失败。可以在成员列表重试，或者把链接私发给对方。": {
-    tw: "成員已通過審核，但{what}郵件傳送失敗。可以在成員列表重試，或者把連結私發給對方。",
-    en: "Member approved, but the {what} email failed to send. Retry from the member list, or send them the link privately.",
   },
   "成员已通过审核，可以使用 Google 账号登录。": {
     tw: "成員已通過審核，可以使用 Google 帳號登入。",
@@ -308,20 +286,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "確定拒絕並刪除 {name} 的申請嗎？",
     en: "Reject and delete {name}'s application?",
   },
-  "{name} 的专属链接": { tw: "{name} 的專屬連結", en: "{name}'s personal link" },
-  "已自动发到 {email}；对方没收到时，可以把链接或二维码私发给对方。": {
-    tw: "已自動發到 {email}；對方沒收到時，可以把連結或 QR 碼私發給對方。",
-    en: "Sent automatically to {email}. If they didn't get it, send them the link or QR code privately.",
-  },
-  "通过微信私聊发给对方（链接或二维码都可以）。": {
-    tw: "透過微信私訊發給對方（連結或 QR 碼都可以）。",
-    en: "Send it to them in a WeChat private chat (the link or the QR code).",
-  },
   "已通过 {name}": { tw: "已通過 {name}", en: "Approved {name}" },
-  "对方是用 Google（{email}）申请的，不用发链接：用这个 Google 账号登录网站就能报名。": {
-    tw: "對方是用 Google（{email}）申請的，不用發連結：用這個 Google 帳號登入網站就能報名。",
-    en: "They applied with Google ({email}), so there's no link to send: they sign in with that Google account to sign up for events.",
-  },
   完成: { tw: "完成", en: "Done" },
   "只有群主和管理员可以通过或拒绝申请。": {
     tw: "只有群主和管理員可以通過或拒絕申請。",
@@ -333,34 +298,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   拒绝: { tw: "拒絕", en: "Reject" },
   "还没用 Google 登录（{n}）": { tw: "還沒用 Google 登入（{n}）", en: "Not signed in with Google yet ({n})" },
   "Google 登录": { tw: "Google 登入", en: "Google sign-in" },
-  "✓ 所有成员都已绑定 Google 账号。": {
-    tw: "✓ 所有成員都已綁定 Google 帳號。",
-    en: "✓ Every member has linked a Google account.",
-  },
-  "用入群时登记的邮箱登录 Google，会自动绑上。没登记邮箱的，打开自己的专属链接，在个人信息里点「绑定 Google 账号」。": {
-    tw: "用入群時登記的信箱登入 Google，會自動綁上。沒登記信箱的，開啟自己的專屬連結，在個人資訊裡點「綁定 Google 帳號」。",
-    en: 'Signing in with Google by the email they joined with links it automatically. Those with no email on file open their personal link and tap "Link Google account" under Profile.',
-  },
-  "另有 {n} 个已停用的成员没有绑定 Google。": {
-    tw: "另有 {n} 個已停用的成員沒有綁定 Google。",
-    en: "{n} more deactivated member(s) haven't linked Google.",
-  },
-  "现在还有 {links} 个专属链接有效。": {
-    tw: "現在還有 {links} 個專屬連結有效。",
-    en: "{links} personal link(s) still work.",
-  },
-  "已经没有有效的专属链接。": { tw: "已經沒有有效的專屬連結。", en: "No personal links work any more." },
-  "重新生成后，{name} 的旧链接会立即失效。继续吗？": {
-    tw: "重新生成後，{name} 的舊連結會立即失效。繼續嗎？",
-    en: "After regenerating, {name}'s old link stops working right away. Continue?",
-  },
   "\n\n{name} 是{title}，停用会先撤销{title}身份。{revokeSummary}": {
     tw: "\n\n{name} 是{title}，停用會先撤銷{title}身份。{revokeSummary}",
     en: "\n\n{name} is {title}; deactivating removes the {title} role first. {revokeSummary}",
-  },
-  "停用后 {name} 不能再报名，正在报名中的活动会被取消报名；他的链接还能用来付清欠款。{revoke}\n\n继续吗？": {
-    tw: "停用後 {name} 不能再報名，正在報名中的活動會被取消報名；他的連結還能用來付清欠款。{revoke}\n\n繼續嗎？",
-    en: "Once deactivated, {name} can't sign up any more and is removed from events still open for sign-up; their link still works for paying what they owe.{revoke}\n\nContinue?",
   },
   "把 {name} 设为组织者？\n\n他用 Google 登录后可以发起活动、管理自己的活动，钱付到他自己的 Venmo；也能只读查看成员和待审核。":
     {
@@ -416,16 +356,11 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
       tw: "刪除 {name}？他的登入、名字、頭像、電子郵件和個人記錄會全部刪掉，不能復原；以前的名單和帳單會留著，只顯示為「已刪除成員」。",
       en: 'Delete {name}? Their sign-in, name, avatar, email and personal records are removed for good. Past rosters and bills stay, shown only as "Deleted member".',
     },
-  "已生成新链接，旧链接已失效。请重新发给对方。": {
-    tw: "已生成新連結，舊連結已失效。請重新發給對方。",
-    en: "New link created; the old one no longer works. Please send it to them again.",
-  },
   "成员（{n}）": { tw: "成員（{n}）", en: "Members ({n})" },
   还没有成员: { tw: "還沒有成員", en: "No members yet" },
   重试审核邮件: { tw: "重試審核郵件", en: "Resend approval email" },
   链接: { tw: "連結", en: "Link" },
   重新生成: { tw: "重新生成", en: "Regenerate" },
-  生成备用链接: { tw: "生成備用連結", en: "Create backup link" },
   设为组织者: { tw: "設為組織者", en: "Make organizer" },
   升为管理员: { tw: "升為管理員", en: "Promote to admin" },
   设为管理员: { tw: "設為管理員", en: "Make admin" },
@@ -434,18 +369,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   撤销管理员: { tw: "撤銷管理員", en: "Remove admin" },
   停用: { tw: "停用", en: "Deactivate" },
   "已停用（{n}）": { tw: "已停用（{n}）", en: "Deactivated ({n})" },
-  "已停用的成员不能报名，但还能打开专属链接付清欠款。": {
-    tw: "已停用的成員不能報名，但還能開啟專屬連結付清欠款。",
-    en: "Deactivated members can't sign up, but can still open their personal link to pay what they owe.",
-  },
   "欠 {amount}": { tw: "欠 {amount}", en: "Owes {amount}" },
-  生成链接: { tw: "生成連結", en: "Create link" },
   恢复: { tw: "恢復", en: "Restore" },
   "已删除（{n}）": { tw: "已刪除（{n}）", en: "Deleted ({n})" },
-  "专属链接已失效；以前的报名和付款记录仍然保留在统计和导出里。": {
-    tw: "專屬連結已失效；以前的報名和付款記錄仍然保留在統計和匯出裡。",
-    en: "Personal links no longer work; past sign-ups and payments stay in the stats and exports.",
-  },
   群操作记录: { tw: "群操作記錄", en: "Group activity log" },
   还没有记录: { tw: "還沒有記錄", en: "Nothing logged yet" },
   显示更早的记录: { tw: "顯示更早的記錄", en: "Show older entries" },
@@ -534,7 +460,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   没报名: { tw: "沒報名", en: "Not signed up" },
   还没填: { tw: "還沒填", en: "Not set" },
   "＋ 添加": { tw: "＋ 新增", en: "+ Add" },
-  "✓ 都已绑定": { tw: "✓ 都已綁定", en: "✓ All linked" },
   // 使用指南 / 给管理员的说明 / 给组织者的说明 (2026-11-13: 开始使用 + 怎么做)
   去设置: { tw: "去設定", en: "Set up" },
   开始使用: { tw: "開始使用", en: "Getting started" },
@@ -609,10 +534,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "The page warns you when too many accounts sit idle.",
   },
   "成员把钱付到这个 Venmo": { tw: "成員把錢付到這個 Venmo", en: "Members pay to this Venmo" },
-  "提醒和收款异常发到这里，忘了管理链接也靠它找回": {
-    tw: "提醒和收款異常發到這裡，忘了管理連結也靠它找回",
-    en: "Reminders and payment problems arrive here; it also recovers a lost admin link",
-  },
   成员付款后自动记账: { tw: "成員付款後自動記帳", en: "Payments are recorded automatically" },
   看步骤: { tw: "看步驟", en: "See steps" },
   每天把数据备份到你自己的表格: { tw: "每天把資料備份到你自己的表格", en: "A daily backup to your own spreadsheet" },
@@ -686,50 +607,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "撤銷時頁面會先列出受影響的活動：沒結算的轉給你，在收款的錢繼續付到他帳戶直到收齊。",
     en: "Revoking first lists the events affected: ones not yet finalized pass to you; ones being collected keep paying into their account until fully paid.",
   },
-  "只有你能做：任命和撤销管理员、群主密码和管理链接、清空数据、永久删除活动和收款、删除成员。谁做了什么都记在「设置 › 高级设置 › 群操作记录」。":
-    {
-      tw: "只有你能做：任命和撤銷管理員、群主密碼和管理連結、清空資料、永久刪除活動和收款、刪除成員。誰做了什麼都記在「設定 › 進階設定 › 群操作記錄」。",
-      en: 'Only you can: appoint and revoke admins, change the owner password and admin link, clear data, permanently delete events and payments, delete members. Who did what is in "Settings › Advanced › Group activity log".',
-    },
-  忘了管理链接或密码: { tw: "忘了管理連結或密碼", en: "Lost the admin link or password" },
-  "忘了链接：在 Telegram 里给机器人发「管理页面」，它把链接发给你。": {
-    tw: "忘了連結：在 Telegram 裡給機器人發「管理頁面」，它把連結發給你。",
-    en: 'Lost the link: send "admin" to the bot in Telegram and it sends you the link.',
-  },
-  "没连 Telegram：请网站维护者重置管理链接，然后打开 {code}，用群主密码重新生成。": {
-    tw: "沒連 Telegram：請網站維護者重置管理連結，然後打開 {code}，用群主密碼重新產生。",
-    en: "No Telegram: ask the site maintainer to reset the admin link, then open {code} and create a new one with the owner password.",
-  },
-  "不用管理链接也能进来：用你的账号登录，就能打开管理页。": {
-    tw: "不用管理連結也能進來：用你的帳號登入，就能打開管理頁。",
-    en: "You don't need the admin link: sign in with your account to open the admin page.",
-  },
-  "忘了密码：到「设置 › 账号与安全」点「忘记当前密码」，用发到你邮箱的验证码设一个新的。": {
-    tw: "忘了密碼：到「設定 › 帳號與安全」點「忘記目前密碼」，用寄到你信箱的驗證碼設一個新的。",
-    en: 'Lost the password: under "Settings › Account & security", tap "Forgot the current password" and set a new one with the code sent to your email.',
-  },
-  "忘了密码：请网站维护者重置群主密码，用新密码登录后，到「设置 › 账号与安全」改成你自己的。所有设备会退出登录。": {
-    tw: "忘了密碼：請網站維護者重置群主密碼，用新密碼登入後，到「設定 › 帳號與安全」改成你自己的。所有裝置會登出。",
-    en: 'Lost the password: ask the site maintainer to reset the owner password, sign in with the new one, then change it under "Settings › Account & security". Every device is signed out.',
-  },
-  "给网站维护者：GitHub › Actions › CI › Run workflow，「Use workflow from」选最新的版本标签（v 开头，测试环境选 main）。重置链接勾选 reset_admin_link；重置密码先改仓库的 ADMIN_PASSWORD（测试环境是 ADMIN_PASSWORD_STAGING）再运行。":
-    {
-      tw: "給網站維護者：GitHub › Actions › CI › Run workflow，「Use workflow from」選最新的版本標籤（v 開頭，測試環境選 main）。重置連結勾選 reset_admin_link；重置密碼先改儲存庫的 ADMIN_PASSWORD（測試環境是 ADMIN_PASSWORD_STAGING）再執行。",
-      en: 'For the site maintainer: GitHub › Actions › CI › Run workflow, with "Use workflow from" set to the latest version tag (starting with v; main for staging). To reset the link, tick reset_admin_link; to reset the password, change the repository\'s ADMIN_PASSWORD first (ADMIN_PASSWORD_STAGING for staging), then run it.',
-    },
-  "换手机、交接给新群主": { tw: "換手機、交接給新群主", en: "New phone, or handing over to a new owner" },
-  "换手机：用管理链接打开，输入群主密码。每台设备记住登录 30 天，所以管理链接要收藏好。": {
-    tw: "換手機：用管理連結打開，輸入群主密碼。每台裝置記住登入 30 天，所以管理連結要收藏好。",
-    en: "New phone: open the admin link and enter the owner password. Each device stays signed in for 30 days, so keep the admin link bookmarked.",
-  },
-  "还在用初始密码的话，到「设置 › 账号与安全 › 修改群主密码」改成你自己的。": {
-    tw: "還在用初始密碼的話，到「設定 › 帳號與安全 › 修改群主密碼」改成你自己的。",
-    en: 'If you still use the initial password, change it under "Settings › Account & security › Change owner password".',
-  },
-  "交接：用「设置 › 账号与安全」里的「清空所有数据」重置网站，新群主在 {code} 用群主密码重新设置。": {
-    tw: "交接：用「設定 › 帳號與安全」裡的「清空所有資料」重置網站，新群主在 {code} 用群主密碼重新設定。",
-    en: 'Handing over: reset the site with "Clear all data" under "Settings › Account & security"; the new owner sets it up again at {code} with the owner password.',
-  },
   "要收场地费才需要，成员把钱付到这里": {
     tw: "要收場地費才需要，成員把錢付到這裡",
     en: "Only needed to collect court fees; members pay here",
@@ -766,10 +643,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   "球场排队里你还能批量删除球场、清空账号。": {
     tw: "球場排隊裡你還能批次刪除球場、清空帳號。",
     en: "In the court queue you can also delete courts in bulk and clear the accounts.",
-  },
-  "只有群主能做：任命管理员、密码和管理链接、清空数据、永久删除，以及修改群主和管理员的成员记录。": {
-    tw: "只有群主能做：任命管理員、密碼和管理連結、清空資料、永久刪除，以及修改群主和管理員的成員記錄。",
-    en: "Only the owner can: appoint admins, change the password and admin link, clear data, delete permanently, and change the owner's and admins' member records.",
   },
   不再当管理员: { tw: "不再當管理員", en: "Step down as admin" },
   "点下面的「不再当管理员」，弹窗会先列出你的活动会怎么处理。": {
@@ -1225,10 +1098,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Only steps that ran are shown; after an early stop, later steps don't run. Don't trust the content of emails that failed or didn't finish the signature check.",
   },
   两次输入的新密码不一致: { tw: "兩次輸入的新密碼不一致", en: "The two new passwords don't match" },
-  "重新生成后，当前管理链接立即失效。继续吗？": {
-    tw: "重新生成後，當前管理連結立即失效。繼續嗎？",
-    en: "After regenerating, the current admin link stops working right away. Continue?",
-  },
   活动详情: { tw: "活動詳情", en: "Event" },
   外观和公共页面: { tw: "外觀和公共頁面", en: "Look & public page" },
   标签颜色和公共页面: { tw: "標籤顏色和公共頁面", en: "Tag color & public page" },
@@ -1260,7 +1129,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "每天把資料備份到你自己的 Google 表格",
     en: "Back up the data to your own Google Sheet every day",
   },
-  "修改后所有设备都会退出登录。": { tw: "修改後所有裝置都會登出。", en: "Changing it signs out every device." },
   忘记当前密码: { tw: "忘記目前密碼", en: "Forgot the current password" },
   重设群主密码: { tw: "重設群主密碼", en: "Reset owner password" },
   "我们会把验证码发到你登录用的邮箱，用它设一个新密码。": {
@@ -1279,18 +1147,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   新密码: { tw: "新密碼", en: "New password" },
   再输一次新密码: { tw: "再輸一次新密碼", en: "New password again" },
   保存新密码: { tw: "儲存新密碼", en: "Save new password" },
-  "修改后所有设备都会退出登录。忘记密码时，改 GitHub 里的 ADMIN_PASSWORD 并重新部署即可重置。": {
-    tw: "修改後所有裝置都會退出登入。忘記密碼時，改 GitHub 裡的 ADMIN_PASSWORD 並重新部署即可重置。",
-    en: "All devices are signed out after the change. If you forget the password, change ADMIN_PASSWORD on GitHub and redeploy to reset it.",
-  },
   管理链接: { tw: "管理連結", en: "Admin link" },
-  新的管理链接: { tw: "新的管理連結", en: "New admin link" },
-  "旧链接已失效，请收藏新链接。": {
-    tw: "舊連結已失效，請收藏新連結。",
-    en: "The old link no longer works; bookmark the new one.",
-  },
-  打开新链接: { tw: "開啟新連結", en: "Open new link" },
-  重新生成管理链接: { tw: "重新生成管理連結", en: "Regenerate admin link" },
   看看每天的备份是否正常: { tw: "看看每天的備份是否正常", en: "Check that the daily backups are working" },
   我的收款设置: { tw: "我的收款設定", en: "My payment settings" },
   "（未填）": { tw: "（未填）", en: "(not set)" },
@@ -1363,19 +1220,7 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Events you run go to the owner. For events already billed, members still pay into your account until everyone has paid.",
   },
   清空所有数据: { tw: "清空所有資料", en: "Clear all data" },
-  "清空后，所有成员、活动、报名、付款记录和设置都会被删除，网站回到初次设置状态。确定要继续吗？": {
-    tw: "清空後，所有成員、活動、報名、付款記錄和設定都會被刪除，網站回到初次設定狀態。確定要繼續嗎？",
-    en: "Clearing deletes all members, events, sign-ups, payment records and settings, and returns the site to first-time setup. Continue?",
-  },
   "最后确认：真的清空所有数据？": { tw: "最後確認：真的清空所有資料？", en: "Final check: really clear all data?" },
-  "把网站重置成全新状态。只保留群主密码，清空后用它在 /admin 重新做初次设置。": {
-    tw: "把網站重置成全新狀態。只保留群主密碼，清空後用它在 /admin 重新做初次設定。",
-    en: "Resets the site to brand new. Only the owner password is kept; use it at /admin to do first-time setup again.",
-  },
-  "所有成员、活动、报名、付款记录、设置都会被删除，管理链接和所有成员链接都会失效。": {
-    tw: "所有成員、活動、報名、付款記錄、設定都會被刪除，管理連結和所有成員連結都會失效。",
-    en: "All members, events, sign-ups, payment records and settings will be deleted, and the admin link and all member links will stop working.",
-  },
   "请输入「{phrase}」": { tw: "請輸入「{phrase}」", en: 'Type "{phrase}"' },
   确认清空: { tw: "確認清空", en: "Clear everything" },
   公共页面: { tw: "公共頁面", en: "Public pages" },
@@ -1483,36 +1328,8 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "（你自己選了別的外觀，所以這裡換了你看不到變化。）",
     en: "(You picked a different look for yourself, so you won't see changes made here.)",
   },
-  "解除后不能再用这个 Google 账号进入管理页（管理链接和密码照常可用）。继续吗？": {
-    tw: "解除後不能再用這個 Google 帳號進入管理頁（管理連結和密碼照常可用）。繼續嗎？",
-    en: "After unlinking, this Google account can no longer open the admin page (the admin link and password still work). Continue?",
-  },
-  "用 Google 登录管理页": { tw: "用 Google 登入管理頁", en: "Sign in to the admin page with Google" },
-  "已绑定 {strong}。用这个账号登录后，在首页或 /admin 就能直接进入管理页，不用链接和密码。": {
-    tw: "已綁定 {strong}。用這個帳號登入後，在首頁或 /admin 就能直接進入管理頁，不用連結和密碼。",
-    en: "Linked to {strong}. Signed in with this account, you can open the admin page from the home page or /admin without the link and password.",
-  },
   "Google 账号": { tw: "Google 帳號", en: "Google account" },
-  解除绑定: { tw: "解除綁定", en: "Unlink" },
-  "绑定一个 Google 账号（只能一个），以后用它登录就能直接进入管理页。管理链接和密码仍然可用。": {
-    tw: "綁定一個 Google 帳號（只能一個），以後用它登入就能直接進入管理頁。管理連結和密碼仍然可用。",
-    en: "Link one Google account (only one) to open the admin page just by signing in with it. The admin link and password still work.",
-  },
-  "当前登录的 {x} 已经属于成员「{x2}」，一个 Google 账号只能对应一个人。请换一个账号。": {
-    tw: "當前登入的 {x} 已經屬於成員「{x2}」，一個 Google 帳號只能對應一個人。請換一個帳號。",
-    en: '{x}, which you\'re signed in with, already belongs to member "{x2}"; a Google account can only belong to one person. Please use another account.',
-  },
-  "当前浏览器登录的 Google 账号：{email}": {
-    tw: "當前瀏覽器登入的 Google 帳號：{email}",
-    en: "Google account signed in on this browser: {email}",
-  },
-  "绑定 {x}": { tw: "綁定 {x}", en: "Link {x}" },
   "换一个 Google 账号": { tw: "換一個 Google 帳號", en: "Use another Google account" },
-  "先登录 Google": { tw: "先登入 Google", en: "Sign in to Google first" },
-  "请给这个 Google 账号开启两步验证：绑定后它就是进入管理页的钥匙。": {
-    tw: "請給這個 Google 帳號開啟兩步驗證：綁定後它就是進入管理頁的鑰匙。",
-    en: "Please turn on 2-Step Verification for this Google account: once linked, it's the key to the admin page.",
-  },
   "（{n} 份 {amount}）": { tw: "（{n} 份 {amount}）", en: " ({n} at {amount})" },
   "所有人都标成了未出席，球费不会算进任何人的账单。\n": {
     tw: "所有人都標成了未出席，球費不會算進任何人的帳單。\n",
@@ -1595,40 +1412,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   标记已付: { tw: "標記已付", en: "Mark as paid" },
   "已停止账单提醒 · 点此恢复": { tw: "已停止帳單提醒 · 點此恢復", en: "Bill reminders stopped · tap to resume" },
   停止账单提醒: { tw: "停止帳單提醒", en: "Stop bill reminders" },
-  "也可以使用你的专属管理链接进入管理页。": {
-    tw: "也可以使用你的專屬管理連結進入管理頁。",
-    en: "You can also open the admin page with your own admin link.",
-  },
-  "管理链接丢失时，可在 GitHub Actions 里手动运行部署并勾选「reset_admin_link」（正式环境选最新的版本标签，测试环境选 main），然后回到这里用群主密码重新设置。":
-    {
-      tw: "管理連結丟失時，可在 GitHub Actions 裡手動執行部署並勾選「reset_admin_link」（正式環境選最新的版本標籤，測試環境選 main），然後回到這裡用群主密碼重新設定。",
-      en: 'If the admin link is lost, run the deploy by hand in GitHub Actions with "reset_admin_link" checked (choose the latest version tag for production, main for the test site), then come back here and set it up again with the owner password.',
-    },
-  进入管理页: { tw: "進入管理頁", en: "Open admin page" },
-  "需要先在管理页「设置」里绑定你的 Google 账号。": {
-    tw: "需要先在管理頁「設定」裡綁定你的 Google 帳號。",
-    en: "First link your Google account under Settings on the admin page.",
-  },
-  设置完成: { tw: "設定完成", en: "Setup complete" },
-  你的管理链接: { tw: "你的管理連結", en: "Your admin link" },
-  "请收藏这个链接，管理页只能从这里进入。": {
-    tw: "請收藏這個連結，管理頁只能從這裡進入。",
-    en: "Bookmark this link; it's the only way into the admin page.",
-  },
-  "你自己报名打球也在管理页里：打开某个活动，在「我的报名」里报名、带朋友。": {
-    tw: "你自己報名打球也在管理頁裡：開啟某個活動，在「我的報名」裡報名、帶朋友。",
-    en: 'You sign up to play from the admin page too: open an event and sign up or bring friends under "My sign-up".',
-  },
-  首次设置: { tw: "首次設定", en: "First-time setup" },
-  "当前的群主密码（第一次部署时就是 GitHub 里的 ADMIN_PASSWORD；在管理页改过的话用改后的）": {
-    tw: "當前的群主密碼（第一次部署時就是 GitHub 裡的 ADMIN_PASSWORD；在管理頁改過的話用改後的）",
-    en: "The current owner password (ADMIN_PASSWORD on GitHub at first deploy; if changed on the admin page, the new one)",
-  },
-  你的用户名: { tw: "你的使用者名稱", en: "Your username" },
-  你作为成员报名时显示的名字: { tw: "你作為成員報名時顯示的名字", en: "The name shown when you sign up as a member" },
-  你的微信昵称: { tw: "你的微信暱稱", en: "Your WeChat nickname" },
-  "设置中…": { tw: "設定中…", en: "Setting up…" },
-  生成管理链接: { tw: "生成管理連結", en: "Create admin link" },
   "断开后，你负责的活动的提醒会改发给群主。继续吗？": {
     tw: "斷開後，你負責的活動的提醒會改發給群主。繼續嗎？",
     en: "After disconnecting, reminders for your events go to the owner instead. Continue?",
@@ -2082,4 +1865,97 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Weeks must be a whole number from {min} to {max}",
   },
   "分数请填 0–100 的整数": { tw: "分數請填 0–100 的整數", en: "Points must be a whole number from 0 to 100" },
+  "群主、管理员和组织者用自己的 Google 账号能进。": {
+    tw: "群主、管理員和組織者用自己的 Google 帳號能進。",
+    en: "The owner, admins and organizers get in with their own Google accounts.",
+  },
+  "只有群主绑定的那个 Google 账号能进。": {
+    tw: "只有群主綁定的那個 Google 帳號能進。",
+    en: "Only the owner's own Google account gets in.",
+  },
+  "成员已通过审核，但邮件服务尚未配置，通知没有发出。请你自己告诉对方。": {
+    tw: "成員已通過審核，但郵件服務尚未設定，通知沒有寄出。請你自己告訴對方。",
+    en: "Approved, but the email service isn't set up, so no notice was sent. Please tell them yourself.",
+  },
+  "成员已通过审核，但通知邮件发送失败。可以在成员列表重试，或者自己告诉对方。": {
+    tw: "成員已通過審核，但通知郵件寄送失敗。可以在成員列表重試，或者自己告訴對方。",
+    en: "Approved, but the notice email failed to send. Try again from the member list, or tell them yourself.",
+  },
+  "对方用 Google（{email}）登录网站就能报名。": {
+    tw: "對方用 Google（{email}）登入網站就能報名。",
+    en: "They can sign up for events once they sign in with Google ({email}).",
+  },
+  "用入群时登记的邮箱登录 Google，会自动认出本人。没登记邮箱的，请他用 Google 登录后重新申请入群。": {
+    tw: "用入群時登記的電子郵件登入 Google，會自動認出本人。沒登記的，請他用 Google 登入後重新申請入群。",
+    en: "Signing in with a Google account that has the email they joined with brings them back as themselves. Anyone with no email on record needs to sign in with Google and apply to join again.",
+  },
+  "停用后 {name} 不能再报名，正在报名中的活动会被取消报名；他登录后还能付清欠款。{revoke}\n\n继续吗？": {
+    tw: "停用後 {name} 不能再報名，正在報名中的活動會被取消報名；他登入後還能付清欠款。{revoke}\n\n繼續嗎？",
+    en: "Once disabled, {name} can't sign up any more, and their sign-ups for open events are cancelled. They can still sign in to pay what they owe.{revoke}\n\nContinue?",
+  },
+  "已停用的成员不能报名，但登录后还能付清欠款。": {
+    tw: "已停用的成員不能報名，但登入後還能付清欠款。",
+    en: "Disabled members can't sign up, but can still sign in to pay what they owe.",
+  },
+  "以前的报名和付款记录仍然保留在统计和导出里。": {
+    tw: "以前的報名和付款記錄仍然保留在統計和匯出裡。",
+    en: "Their past sign-ups and payments stay in the statistics and exports.",
+  },
+  提醒和收款异常发到这里: { tw: "提醒和收款異常傳到這裡", en: "Reminders and payment problems go here" },
+  "只有你能做：任命和撤销管理员、安全 PIN 或群主密码、清空数据、永久删除活动和收款、删除成员。谁做了什么都记在「设置 › 高级设置 › 群操作记录」。":
+    {
+      tw: "只有你能做：任命和撤銷管理員、安全 PIN 或群主密碼、清空資料、永久刪除活動和收款、刪除成員。誰做了什麼都記在「設定 › 進階設定 › 群操作記錄」。",
+      en: 'Only you can: appoint and remove admins, change the Security PIN or owner password, erase all data, delete events and payments for good, and delete members. Who did what is recorded in "Settings › Advanced › Group activity log".',
+    },
+  "换手机、忘了安全 PIN 或密码": {
+    tw: "換手機、忘了安全 PIN 或密碼",
+    en: "New phone, or a forgotten Security PIN or password",
+  },
+  "管理页用你的 Google 账号进：登录后点「管理」。换手机也一样，不用另外设置。": {
+    tw: "管理頁用你的 Google 帳號進：登入後點「管理」。換手機也一樣，不用另外設定。",
+    en: 'The admin page opens with your Google account: sign in, then tap "Manage". The same goes for a new phone; there is nothing else to set up.',
+  },
+  "在 Telegram 里给机器人发「管理页面」，它会回你管理页的网址。": {
+    tw: "在 Telegram 裡給機器人傳「管理頁面」，它會回你管理頁的網址。",
+    en: 'Send the bot "admin" on Telegram and it answers with the admin page\'s address.',
+  },
+  "忘了安全 PIN：到「设置 › 账号与安全」点「重设 PIN」，用发到你邮箱的验证码设一个新的。": {
+    tw: "忘了安全 PIN：到「設定 › 帳號與安全」點「重設 PIN」，用寄到你信箱的驗證碼設一個新的。",
+    en: 'Forgot the Security PIN: tap "Reset PIN" under "Settings › Account & security" and set a new one with the code sent to your email.',
+  },
+  "忘了密码：请网站维护者重置群主密码，再到「设置 › 账号与安全」改成你自己的。": {
+    tw: "忘了密碼：請網站維護者重設群主密碼，再到「設定 › 帳號與安全」改成你自己的。",
+    en: 'Forgot the password: ask the site maintainer to reset the owner password, then change it to your own under "Settings › Account & security".',
+  },
+  "给网站维护者：先改仓库的 ADMIN_PASSWORD（测试环境是 ADMIN_PASSWORD_STAGING），再到 GitHub › Actions › CI › Run workflow 运行，「Use workflow from」选最新的版本标签（v 开头，测试环境选 main）。":
+    {
+      tw: "給網站維護者：先改儲存庫的 ADMIN_PASSWORD（測試環境是 ADMIN_PASSWORD_STAGING），再到 GitHub › Actions › CI › Run workflow 執行，「Use workflow from」選最新的版本標籤（v 開頭，測試環境選 main）。",
+      en: 'For the site maintainer: change the repository\'s ADMIN_PASSWORD first (ADMIN_PASSWORD_STAGING for staging), then run GitHub › Actions › CI › Run workflow, with "Use workflow from" set to the latest version tag (starting with v; main for staging).',
+    },
+  交接给新群主: { tw: "交接給新群主", en: "Handing over to a new owner" },
+  "在「设置 › 账号与安全」的「把群交给别人」里选一位管理员，输入安全 PIN。对方在自己的「设置」里接受后，群主就换好了，你留下来当管理员。":
+    {
+      tw: "在「設定 › 帳號與安全」的「把群交給別人」裡選一位管理員，輸入安全 PIN。對方在自己的「設定」裡接受後，群主就換好了，你留下來當管理員。",
+      en: 'Under "Settings › Account & security › Hand the group over", choose one of the admins and enter your Security PIN. Once they accept under their own "Settings", they are the owner and you stay on as an admin.',
+    },
+  "只有群主能做：任命管理员、安全 PIN 或群主密码、清空数据、永久删除，以及修改群主和管理员的成员记录。": {
+    tw: "只有群主能做：任命管理員、安全 PIN 或群主密碼、清空資料、永久刪除，以及修改群主和管理員的成員記錄。",
+    en: "Only the owner can: appoint admins, change the Security PIN or owner password, erase all data, delete things for good, and change the member records of the owner and admins.",
+  },
+  "忘记密码时，改 GitHub 里的 ADMIN_PASSWORD 并重新部署即可重置。": {
+    tw: "忘記密碼時，改 GitHub 裡的 ADMIN_PASSWORD 並重新部署即可重設。",
+    en: "If you forget the password, change ADMIN_PASSWORD in GitHub and deploy again to reset it.",
+  },
+  "清空后，所有成员、活动、报名、付款记录和设置都会被删除，不能恢复。确定要继续吗？": {
+    tw: "清空後，所有成員、活動、報名、付款記錄和設定都會被刪除，不能恢復。確定要繼續嗎？",
+    en: "This deletes all members, events, sign-ups, payment records and settings, and can't be undone. Continue?",
+  },
+  "把这个群清空成刚建好的样子：只留下你这位群主、群名、颜色和群主密码。": {
+    tw: "把這個群清空成剛建好的樣子：只留下你這位群主、群名、顏色和群主密碼。",
+    en: "Empties the group to how it was on its first day: only you as its owner, its name, its colour and the owner password stay.",
+  },
+  "除了你自己，所有成员、活动、报名、付款记录、设置都会被删除。": {
+    tw: "除了你自己，所有成員、活動、報名、付款記錄、設定都會被刪除。",
+    en: "Every member but you, and all events, sign-ups, payment records and settings will be deleted.",
+  },
 };

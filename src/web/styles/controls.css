@@ -368,8 +368,7 @@ input[role="switch"]:checked {
 .hint,
 pre.raw,
 pre.script,
-.status-line,
-.linkcard {
+.status-line {
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);

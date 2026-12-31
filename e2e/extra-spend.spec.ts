@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { MEMBER_SESSION } from "./signIn";
 
 const SHOTS = process.env.UI_REVIEW_SCREENSHOTS;
 
@@ -14,25 +15,23 @@ test("the member notes a drop-in fee in 明细 and it adds to their spending", a
     { id: 2, date: daysAgo(2), title: "", location: "Bintang", cents: 0, extraCents: 0, attended: true },
   ];
   const saved: unknown[] = [];
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: false, signedIn: false, hasMember: false } }),
-  );
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Dawei", wechatNickname: "dawei", active: true, isOwner: false } }),
   );
-  await page.route("**/api/m/tok/events", (route) =>
+  await page.route("**/api/m/session/events", (route) =>
     route.fulfill({ json: { events: [], history: [], friendCap: 3 } }),
   );
-  await page.route("**/api/m/tok/profile", (route) =>
+  await page.route("**/api/m/session/profile", (route) =>
     route.fulfill({ status: 503, json: { error: { message: "x" } } }),
   );
-  await page.route("**/api/m/tok/stats/extra", async (route) => {
+  await page.route("**/api/m/session/stats/extra", async (route) => {
     const body = route.request().postDataJSON() as { eventId: number; cents: number };
     saved.push(body);
     history.find((h) => h.id === body.eventId)!.extraCents = body.cents;
     await route.fulfill({ json: { ok: true } });
   });
-  await page.route("**/api/m/tok/stats", (route) =>
+  await page.route("**/api/m/session/stats", (route) =>
     route.fulfill({
       json: {
         year: 2026,
@@ -47,7 +46,7 @@ test("the member notes a drop-in fee in 明细 and it adds to their spending", a
       },
     }),
   );
-  await page.goto("/m/tok/profile");
+  await page.goto("/me/profile");
   await page.getByRole("button", { name: /我的花费/ }).click();
   const card = page.locator(".card.spend");
   await card.getByRole("button", { name: "30D" }).click();

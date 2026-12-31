@@ -115,7 +115,6 @@ describe("the website of all groups", () => {
   };
   const file = async (key: string) => {
     const name = `${ID}/x.json.gz.enc`;
-    const link = encrypt("link", key);
     const dump = {
       migrations: env.TEST_MIGRATIONS.map((m) => ({ name: m.name, applied_at: "2026-10-01 00:00:00" })),
       counters: [],
@@ -126,7 +125,6 @@ describe("the website of all groups", () => {
             "id",
             "username",
             "wechat_nickname",
-            "token_enc",
             "status",
             "requested_at",
             "google_sub",
@@ -134,8 +132,8 @@ describe("the website of all groups", () => {
             "is_owner",
           ],
           rows: [
-            ["a", "Ann", "微信", null, "active", "x", "g-ann", "Ann@x.co", 1],
-            ["b", "Bo", "微信", link, "active", "x", null, null, 0],
+            ["a", "Ann", "微信", "active", "x", "g-ann", "Ann@x.co", 1],
+            ["b", "Bo", "微信", "active", "x", null, null, 0],
           ],
         },
         {
@@ -143,7 +141,7 @@ describe("the website of all groups", () => {
           columns: ["key", "value"],
           rows: [
             ["site_title", "南湾"],
-            ["admin_token_enc", link],
+            ...(key === groupKey(all.TOKEN_KEY, ID) ? [] : [["telegram_bot_token_enc", encrypt("bot", key)]]),
             ["relay_key", "relay"],
           ],
         },
@@ -171,7 +169,7 @@ describe("the website of all groups", () => {
 
     const name = await file(groupKey(all.TOKEN_KEY, ID));
     const { status, data } = await ops({ action: "adopt", slug: "sbbc", title: "SBBC", name });
-    expect({ status, data }).toEqual({ status: 200, data: { rows: 5, members: 1, owner: true, ownBot: false } });
+    expect({ status, data }).toEqual({ status: 200, data: { rows: 4, members: 1, owner: true, ownBot: false } });
     // The group answers who is in it (gate.ts): Ann, signed in.
     await all.DB.prepare(
       "INSERT OR REPLACE INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES (?, 'g-ann', 'Ann@x.co', '2099')",

@@ -61,15 +61,6 @@ export const BOT_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "✅ Notifications will be in {name} from now on.",
   },
   "管理页（用 Google 登录）：": { tw: "管理頁（用 Google 登入）：", en: "Admin page (sign in with Google):" },
-  "管理页面：": { tw: "管理頁面：", en: "Admin page:" },
-  "打开后还需要输入群主密码。请不要转发这个链接。": {
-    tw: "開啟後還需要輸入群主密碼。請不要轉發這個連結。",
-    en: "You will also need the owner password after opening it. Please don't forward this link.",
-  },
-  "（之前的管理链接无法找回，已为你生成新的，旧链接已失效。）": {
-    tw: "（之前的管理連結無法找回，已為你生成新的，舊連結已失效。）",
-    en: "(The previous admin link can't be recovered, so a new one was made and the old one no longer works.)",
-  },
   "⏰ {day} 的活动报名还剩约 {left} 小时截止，目前 {n} 人。": {
     tw: "⏰ {day} 的活動報名還剩約 {left} 小時截止，目前 {n} 人。",
     en: "⏰ Sign-up for {day} closes in about {left} h, {n} signed up so far.",

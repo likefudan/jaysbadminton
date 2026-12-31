@@ -14,11 +14,9 @@ export interface MemberSummary {
   requestedAt: string;
   approvedAt: string | null;
   deletedAt: string | null;
-  /** False for members disabled before links were kept; the admin can generate a new one. */
-  hasLink: boolean;
   /** The Google account a member signs in with, if any (shown so the admin knows who applied). */
   googleEmail: string | null;
-  /** The email they registered with or entered in 个人信息; links are sent here. */
+  /** The email they registered with or entered in 个人信息. */
   email?: string | null;
   /** 给群主的留言, written with the application; "" when none. */
   applicationMessage?: string;
@@ -105,19 +103,9 @@ export interface AdminViewer {
 /** What a role may do; see ROLE_CAPABILITIES in src/worker/organizers.ts. */
 export type Capability = "owner" | "data" | "group" | "events.create" | "event" | "payee" | "members.read" | "self";
 
-export interface LinkResponse {
-  link: string;
-}
-
-/** Approving a request: a link to send, or none when they applied with Google and just sign in. */
-export type ApprovalEmailStatus = "sent" | "failed" | "not_configured" | "not_needed";
-
+export type ApprovalEmailStatus = "not_needed" | "not_configured" | "sent" | "failed";
 export interface ApproveResponse {
-  emailStatus?: ApprovalEmailStatus;
-  link: string | null;
-  googleEmail: string | null;
-  /** Registered with email: where the link was sent. */
-  email?: string | null;
+  emailStatus: ApprovalEmailStatus;
 }
 
 /** One event on the 个人信息 activity map (the member's own sign-up, not friends). */

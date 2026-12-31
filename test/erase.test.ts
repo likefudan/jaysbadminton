@@ -134,7 +134,7 @@ describe("删除账号 by the member", () => {
     expect(row.username).toBe(`已删除成员（${id}）`);
     expect(row.google_email).toBeNull();
     expect((await json(await request("/api/m/session/me", dan.cookie))).status).not.toBe(200);
-    expect(await count("SELECT COUNT(*) AS n FROM member_sessions")).toBe(0);
+    expect(await count("SELECT COUNT(*) AS n FROM member_sessions WHERE google_sub != 'google-owner'")).toBe(0);
     const { data: log } = await ctx.admin.call(`${ctx.base}/group-audit`);
     expect(log.entries[0]).toMatchObject({ action: "delete", detail: `已删除成员（${id}） 自己删除了账号` });
 
@@ -188,7 +188,7 @@ describe("清空所有数据", () => {
     });
     expect(reset.status).toBe(200);
     expect(await count("SELECT COUNT(*) AS n FROM member_avatars")).toBe(0);
-    expect(await count("SELECT COUNT(*) AS n FROM members")).toBe(0);
+    expect(await count("SELECT COUNT(*) AS n FROM members WHERE is_owner = 0")).toBe(0);
   });
 });
 

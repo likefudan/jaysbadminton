@@ -2,12 +2,8 @@ import { Row } from "../ui/Row";
 import { Stage, TournamentPart, contestFacts, partnerAsks } from "../Tournament";
 import { herePath } from "../base";
 import { ScoreRow } from "../Scores";
-import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { Leaders } from "../Boards";
-import { dollars } from "../../shared/settle";
 import type {
-  HomeResponse,
   MeResponse,
   MemberProfile,
   MyCalories,
@@ -19,8 +15,8 @@ import type {
   YearReview,
 } from "../../shared/types";
 import { statusZh } from "../../shared/types";
-import { Card, Empty, Load, Page, SectionTitle } from "../components";
-import { CourtsLine, FeeLine, MiniEventCard, friendCount, mineStatus, monthDay, onCard } from "../events";
+import { Card, Load, Page, SectionTitle } from "../components";
+import { CourtsLine, FeeLine, friendCount, mineStatus, monthDay, onCard } from "../events";
 import { PaymentBox } from "../PaymentBox";
 import { AccountList, AppSettingsList, Heatmap, MeCard } from "../Profile";
 import { AvatarForm } from "../Avatar";
@@ -28,33 +24,27 @@ import { byArrival, stays, useRosterFold } from "../Roster";
 import { clock, StayChart, stayText } from "../Stay";
 import { useOwnMark } from "../groupMark";
 import { useApi, warm } from "../hooks";
-import { CardCornerIcons, GroupShareButton } from "../ShareCard";
-import { SwipeSection } from "../Swipe";
+import { CardCornerIcons } from "../ShareCard";
 import { SpendingCard, thisYear } from "../Stats";
 import { YearReviewTop } from "../YearReview";
-import { JustPlayedCard, PutAwayRow, justPlayedOf } from "../JustPlayed";
-import { HeartIcon, LikeRow } from "../Likes";
-import { CalorieRow, CaloriesPage, FlameIcon, caloriesShown, kcalText } from "../Calories";
+import { PutAwayRow } from "../JustPlayed";
+import { LikeRow } from "../Likes";
+import { CalorieRow, CaloriesPage, caloriesShown, kcalText } from "../Calories";
 import { Panel } from "../Panel";
 import { EventBlock, dayAt } from "./EventBlock";
 import { SportHistory } from "./SportEvents";
-import { AppBadge } from "../badge";
 import { SIGNUP_HASH } from "../native";
 import { faceHue } from "../sport";
 import { SportHeat } from "../SportMe";
 import { GroupActs, LeaveRow } from "../GroupOwn";
 import { besideRally } from "../AppTabs";
 import { toLocal } from "../../shared/time";
-import { InstallPrompt } from "../Install";
-import { PushPrompt } from "../Push";
-import { GoogleLink } from "./Account";
-import { CourtQueue, LotteryCard } from "../heavy";
-import { t, tk, tx } from "../i18n";
+import { CourtQueue } from "../heavy";
+import { t, tk } from "../i18n";
 import { SignupForm } from "../Signup";
 import { SheetClose } from "../SportSheet";
 import { siteZone } from "../zone";
 import { useRally } from "../site";
-import { LeftNotice } from "../Leave";
 
 /** On your own page a settled event shows where your bill stands, not the group's. */
 const BILL_STATUS: Record<PaymentStatus, { cls: string; label: string }> = {
@@ -63,66 +53,14 @@ const BILL_STATUS: Record<PaymentStatus, { cls: string; label: string }> = {
   paid: { cls: "settled", label: tk("已付清") },
 };
 
-/** 我的活动: the events they signed up for (newest first), the ones still open to join, and 历史活动. */
-export function Member(props: { token?: string }) {
-  const base = `/api/m/${props.token ?? "session"}`;
-  const [me] = useApi<MeResponse>(`${base}/me`);
-  // For 排行榜 under the event cards.
-  const [home] = useApi<HomeResponse>("/api/public/home");
-  // One offer at a time: adding to the home screen first (iPhone needs it before push).
-  const [installShown, setInstallShown] = useState(false);
-  return (
-    <Load result={me}>
-      {(m) => {
-        return (
-          // No big title (Ke Li 2026-11-13): the tabs say which page this is, as on the admin pages.
-          <Page title={t("你好，{name}", { name: m.username })}>
-            {props.token && <p class="hint">{t("请不要把这个链接转发给别人。")}</p>}
-            {!m.active &&
-              (m.left ? (
-                <LeftNotice base={base} me={m} />
-              ) : (
-                <p class="hint">{t("你的账号已停用，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。")}</p>
-              ))}
-            <InstallPrompt onShown={setInstallShown} />
-            {m.active && !installShown && (
-              <PushPrompt base={base} home={props.token ? `/m/${props.token}` : "/me"} memberId={m.id} />
-            )}
-            {/* 抽奖 (Ke Li 2026-11-16): while one is under way, on top. */}
-            <LotteryCard base={base} />
-            <MyEvents
-              base={base}
-              board={
-                home.state === "ok" &&
-                home.data.leaderboard && (
-                  // One block, so on a wide screen its title and its card stay in the same column.
-                  <div class="board-block">
-                    <Leaders
-                      board={home.data.leaderboard}
-                      mine={m.active ? `${props.token ? `/m/${props.token}` : "/me"}/profile?boards` : undefined}
-                    />
-                  </div>
-                )
-              }
-            />
-            {/* 分享 the whole group, at the bottom of 我的活动 as on the public home page (Ke Li 2026-11-19). */}
-            <GroupShareButton />
-          </Page>
-        );
-      }}
-    </Load>
-  );
-}
-
 /**
  * 个人信息 (Ke Li 2026-11-10, option C): what members come for first (who they are and their
  * year, the badges, who they play with), then 我的数据, one line each that opens a page of its
  * own, and at the bottom 账户信息 and 设置 (Ke Li 2026-11-22: one place for it all, instead of a
  * gear on the top card and 我的资料 under 我的数据).
  */
-export function MemberProfilePage(props: { token?: string }) {
-  const base = `/api/m/${props.token ?? "session"}`;
-  const home = props.token ? `/m/${props.token}` : "/me";
+export function MemberProfilePage() {
+  const base = "/api/m/session";
   const [me, reloadMe] = useApi<MeResponse>(`${base}/me`);
   const [profile, reloadProfile] = useApi<MemberProfile>(`${base}/profile`);
   const [stats, reloadStats] = useApi<MyStats>(`${base}/stats`);
@@ -142,7 +80,7 @@ export function MemberProfilePage(props: { token?: string }) {
   }>("/api/auth/session");
   // Beside Rally this is the group's one page for its member, reached from Rally's 我的群 (Ke Li
   // 2026-12-28): inviting, running the group, what is owed and leaving are here too.
-  const whole = besideRally(useRally()) && !props.token;
+  const whole = besideRally(useRally());
   const [mine] = useApi<MyEventsResponse>(whole ? `${base}/events` : "");
   // The page shows once everything on it is in (Ke Li 2026-12-09: parts coming in one by one flicker).
   const ready = [profile, stats, calories, year, session, ...(whole ? [mine] : [])].every((r) => r.state !== "loading");
@@ -221,11 +159,10 @@ export function MemberProfilePage(props: { token?: string }) {
             <AppSettingsList
               me={m}
               base={base}
-              home={home}
               boards={boardsLink}
               onChange={reload}
               group={whole}
-              own={!props.token && session.state === "ok" && !!session.data.hasMember && !session.data.pending}
+              own={session.state === "ok" && !!session.data.hasMember && !session.data.pending}
             />
             {whole && m.active && <LeaveRow base={base} />}
             {open === "past" && (
@@ -238,7 +175,6 @@ export function MemberProfilePage(props: { token?: string }) {
                 <AccountList me={m} profile={p} base={base} onChange={reload} />
               </Panel>
             )}
-            {props.token && <GoogleLink token={props.token} />}
             {open === "spend" && s && (
               <Panel title={t("我的花费")} label={t("我的花费")} onClose={close}>
                 <SpendingCard stats={s} base={base} onChanged={reloadStats} />
@@ -287,108 +223,6 @@ export const settledForMe = (e: MyEvent) =>
     : e.broughtBy
       ? e.broughtBy.paid || e.status === "settled"
       : e.status === "finalized" || e.status === "settled");
-
-/**
- * 我的活动 in three parts (Ke Li's order): 报名中, signed up or not; 待付款, past the deadline with
- * their part not paid yet; 已结清, their part paid (an event closed early and settled lands here too,
- * even if it's still ahead). The first two run soonest first, 已结清 newest first.
- */
-function MyEvents(props: { base: string; board?: ComponentChildren }) {
-  const [res, reload] = useApi<MyEventsResponse>(`${props.base}/events`);
-  return (
-    <Load result={res}>
-      {(r) => {
-        // 无需收款: nothing to pay, so after the deadline it stays up here until it ends.
-        const upcoming = (e: MyEvent) => e.status === "open" || (e.noFee && e.status === "closed");
-        const open = r.events.filter(upcoming).sort(byTime);
-        const owing = r.events.filter((e) => !upcoming(e) && !settledForMe(e)).sort(byTime);
-        const settled = [
-          ...r.events.filter(settledForMe).map((e) => ({
-            ...e,
-            amountCents: e.payment?.amountCents ?? null,
-            paidBy: e.broughtBy?.name ?? null,
-            likes: e.likes?.received ?? 0,
-            likeOpen: e.likes?.open ?? false,
-          })),
-          ...r.history,
-        ].sort((a, b) => byTime(b, a));
-        const played = justPlayedOf(r.events);
-        return (
-          <>
-            <AppBadge count={r.events.filter((e) => e.payment && e.payment.status !== "paid").length} />
-            {/* 刚打完 (Ke Li 2026-12-17): 卡路里 and 点赞 on top, before 报名中. */}
-            {played.length > 0 && (
-              <div class="card-grid jp-grid">
-                {played.map((e) => (
-                  <JustPlayedCard key={e.id} base={props.base} e={e} onChange={reload} />
-                ))}
-              </div>
-            )}
-            <SectionTitle>{t("报名中")}</SectionTitle>
-            {open.length === 0 && (
-              <Empty>
-                {r.events.length === 0 && r.history.length === 0 ? t("还没有报名过活动") : t("暂时没有可以报名的活动")}
-              </Empty>
-            )}
-            <div class="card-grid">
-              {open.map((e) => (
-                <SignupCard key={e.id} base={props.base} e={e} onChange={reload} />
-              ))}
-            </div>
-            {owing.length > 0 && (
-              <>
-                <SectionTitle>{t("待付款")}</SectionTitle>
-                <div class="card-grid">
-                  {owing.map((e) => (
-                    <SignupCard key={e.id} base={props.base} e={e} onChange={reload} />
-                  ))}
-                </div>
-              </>
-            )}
-            {/* 排行榜 right under the event cards, where everyone sees it (Ke Li 2026-11-12). */}
-            {props.board}
-            {settled.length > 0 && (
-              <SwipeSection title={t("已结清")} span>
-                {settled.map((h) => (
-                  <MiniEventCard
-                    key={h.id}
-                    e={h}
-                    line={
-                      <>
-                        {h.noFee
-                          ? t("每人自付场地费")
-                          : h.unsettled
-                            ? t("未结算，不收费")
-                            : h.paidBy
-                              ? t("{name} 已付清", { name: h.paidBy })
-                              : h.amountCents
-                                ? tx("已付清 {amount}", { amount: <b>${dollars(h.amountCents)}</b> })
-                                : t("没有费用")}
-                        {h.kcal != null && (
-                          <span class="mini-kcal">
-                            <FlameIcon size={12} />
-                            {kcalText(h.kcal)}
-                          </span>
-                        )}
-                        {/* 点赞 on the event's own page, where the card opens. */}
-                        {(h.likes > 0 || h.likeOpen) && (
-                          <span class="mini-likes" title={t("收到 {n} 个赞", { n: h.likes })}>
-                            <HeartIcon size={12} filled={h.likes > 0} />
-                            {h.likes > 0 ? h.likes : t("点个赞")}
-                          </span>
-                        )}
-                      </>
-                    }
-                  />
-                ))}
-              </SwipeSection>
-            )}
-          </>
-        );
-      }}
-    </Load>
-  );
-}
 
 /**
  * One face of 谁会来: the member's 头像 (their own photo, else their Google picture; Ke Li 2026-12-28),

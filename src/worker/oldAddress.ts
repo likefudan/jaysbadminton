@@ -85,7 +85,11 @@ const GROUP_PATH = /^\/g\/([a-z0-9-]{1,40})(\/.*)?$/;
 /** Where the 总入口's /enter may lead back to: this website's own pages only. */
 const BACK = /^\/(g\/[a-z0-9-]+|groups|e|j)(\/[\w./-]*)?(\?[\w=&%.-]*)?$/;
 
-const LINKED = /^\/(m|admin)(\/|$)/;
+/** What was a 专属链接 or a 管理链接 (Ke Li 2026-12-30: both are gone), and where that is now. */
+const LINKS = [
+  [/^\/m(\/|$)/, "/me"],
+  [/^\/admin(\/(?!google$|developer$)|$)/, "/admin/google"],
+] as const;
 const ASKED_FIRST = /^\/api\/(public\/site|auth\/session)$/;
 const refererPath = (request: Request) => {
   try {
@@ -126,13 +130,8 @@ export async function oldAddress(
     return { group: true };
   }
   const site: Env = { ...env, AT: host };
-  // A member's own link and the 管理页's (/m/…, /admin/…) open without a sign-in, which a group under /g/
-  // never does: they stay the group's at the root, with what those pages ask first.
-  if (page && LINKED.test(path)) return { group: true };
-  // So does a page of the group that was open at the root when the switch went on, until it is opened again.
+  // A page of the group that was open at the root when the switch went on stays the group's, until it is opened again.
   if (ASKED_FIRST.test(path) && atRoot(refererPath(request))) return { group: true };
-  // 绑定 Google 账号 on a member's own link: the member is the group's.
-  if (path === "/api/auth/link") return { group: true };
   if (GROUP_PATH.test(path)) return { site };
   // The rest of the API at the root is the group's, as it was.
   if (/^\/(api|export)\//.test(path)) return SITE_API.test(path) ? { site } : { group: true };
@@ -150,5 +149,6 @@ export async function oldAddress(
     return { answer: to(url, BACK.test(back) ? back : "/groups") };
   }
   // What the group had at its root (/me, /board, /e/26-1105, /admin/…): the same page, where it is now.
-  return { answer: to(url, own + path + url.search) };
+  const link = LINKS.find(([was]) => was.test(path));
+  return { answer: to(url, own + (link ? link[1] : path + url.search)) };
 }

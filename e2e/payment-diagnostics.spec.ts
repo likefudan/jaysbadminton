@@ -20,7 +20,7 @@ test("Owner can enable diagnosis, inspect the failed layer and disable recording
     },
   ];
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (route) =>
+  await page.route("**/api/admin/google/members", (route) =>
     route.fulfill({
       json: {
         pending: [],
@@ -36,7 +36,7 @@ test("Owner can enable diagnosis, inspect the failed layer and disable recording
       },
     }),
   );
-  await page.route("**/api/admin/test-token/inbound", (route) =>
+  await page.route("**/api/admin/google/inbound", (route) =>
     route.fulfill({
       json: {
         open: [],
@@ -48,7 +48,7 @@ test("Owner can enable diagnosis, inspect the failed layer and disable recording
       },
     }),
   );
-  await page.route("**/api/admin/test-token/payment-diagnostics", (route) => {
+  await page.route("**/api/admin/google/payment-diagnostics", (route) => {
     if (route.request().method() === "POST") {
       enabled = route.request().postDataJSON().enabled;
       changes.push(enabled);
@@ -56,7 +56,7 @@ test("Owner can enable diagnosis, inspect the failed layer and disable recording
     }
     return route.fulfill({ json: { enabled, records: changes.length ? records : [], nextBefore: null } });
   });
-  await page.goto("/admin/test-token");
+  await page.goto("/admin/google");
   await page.getByRole("button", { name: "收款", exact: true }).click();
   const card = page.locator(".card", { has: page.getByRole("heading", { name: "付款记录诊断", exact: true }) });
   const toggle = card.getByRole("checkbox", { name: "开启付款记录诊断" });

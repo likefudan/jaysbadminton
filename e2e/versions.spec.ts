@@ -21,7 +21,7 @@ const RELEASES = {
 };
 
 async function mock(page: import("@playwright/test").Page, role: "owner" | "organizer") {
-  const T = "**/api/admin/test-token/";
+  const T = "**/api/admin/google/";
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
   await page.route(`${T}members`, (r) =>
     r.fulfill({
@@ -45,7 +45,7 @@ async function mock(page: import("@playwright/test").Page, role: "owner" | "orga
 for (const role of ["owner", "organizer"] as const) {
   test(`版本和更新记录 (${role})`, async ({ page }) => {
     await mock(page, role);
-    await page.goto("/admin/test-token?tab=settings");
+    await page.goto("/admin/google?tab=settings");
     const row = page.getByRole("button", { name: /^版本和更新记录/ });
     await expect(row).toContainText("v2026.11.10");
     await row.click();
@@ -65,10 +65,10 @@ for (const role of ["owner", "organizer"] as const) {
 
 test("群概况", async ({ page }) => {
   await mock(page, "owner");
-  await page.route("**/api/admin/test-token/figures", (r) =>
+  await page.route("**/api/admin/google/figures", (r) =>
     r.fulfill({ json: { figures: FIGURES, since: "2026-01-01" } }),
   );
-  await page.goto("/admin/test-token?tab=settings");
+  await page.goto("/admin/google?tab=settings");
   await page.getByRole("button", { name: "群概况" }).click();
   await expect(page).toHaveURL(/sub=figures$/);
   await expect(page.getByText(/上次活动 (2026\/)?12\/21/)).toBeVisible();
@@ -80,7 +80,7 @@ test("群概况", async ({ page }) => {
 
 test("群概况 is not an organizer's", async ({ page }) => {
   await mock(page, "organizer");
-  await page.goto("/admin/test-token?tab=settings");
+  await page.goto("/admin/google?tab=settings");
   await expect(page.getByRole("button", { name: /^版本和更新记录/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "群概况" })).toHaveCount(0);
 });

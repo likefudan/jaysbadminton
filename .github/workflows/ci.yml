@@ -17,10 +17,6 @@ on:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
-      reset_admin_link:
-        description: "Invalidate the admin link so /admin offers first-time setup again. Only on a v* tag: production. Set up again with the current admin password (ADMIN_PASSWORD unless changed in settings)"
-        type: boolean
-        default: false
       sites:
         description: "On a v* tag: which production sites to deploy. all = every site; or ids separated by commas: the ids in sites.json that have not moved (sbbc, groups)"
         type: string
@@ -491,8 +487,6 @@ jobs:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
           APPLE_SIGNIN_KEY: ${{ secrets.APPLE_SIGNIN_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      - if: inputs.reset_admin_link
-        run: npx wrangler d1 execute DB --remote --command "DELETE FROM settings WHERE key IN ('admin_token_hash', 'admin_token_enc')"
       - name: Smoke test the live site
         run: node scripts/smoke.mjs
       # 正式版发布通知: the Owner and the admins hear in Telegram what this release changed.

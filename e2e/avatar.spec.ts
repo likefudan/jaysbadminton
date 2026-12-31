@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { MEMBER_SESSION } from "./signIn";
 
 const PHOTO = "e2e/fixtures/avatar-photo.jpg";
 const SHOTS = process.env.UI_REVIEW_SCREENSHOTS;
@@ -31,23 +32,21 @@ test("a member crops a photo into their avatar, and can go back to none", async 
   await avatars(page);
   let current = me({});
   let sent = "";
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: false, signedIn: false, hasMember: false } }),
-  );
-  await page.route("**/api/m/tok/me", (route) => route.fulfill({ json: current }));
-  await page.route(/\/api\/m\/tok\/(profile|stats|calories|events|year)/, (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) => route.fulfill({ json: current }));
+  await page.route(/\/api\/m\/session\/(profile|stats|calories|events|year)/, (route) =>
     route.fulfill({ status: 503, json: { error: { message: "x" } } }),
   );
-  await page.route("**/api/m/tok/avatar", (route) => {
+  await page.route("**/api/m/session/avatar", (route) => {
     sent = route.request().postDataJSON().image;
     current = me({ avatar: "/api/public/avatars/a1", avatarMode: "own" });
     return route.fulfill({ json: { avatar: current.avatar } });
   });
-  await page.route("**/api/m/tok/avatar/mode", (route) => {
+  await page.route("**/api/m/session/avatar/mode", (route) => {
     current = me({ avatar: null, avatarMode: route.request().postDataJSON().mode });
     return route.fulfill({ json: { ok: true } });
   });
-  await page.goto("/m/tok/profile");
+  await page.goto("/me/profile");
   // No Google account, no photo: the empty face.
   await expect(page.locator(".me-card .avatar svg")).toBeVisible();
   await page.locator(".me-card").getByRole("button", { name: "头像" }).click();
@@ -147,16 +146,14 @@ test("the boards show avatars to members and names alone to visitors", async ({ 
 /** 年度回顾 → 最常一起打球: their faces instead of the first letter. */
 test("最常一起打球 shows the buddies' avatars", async ({ page }) => {
   await avatars(page);
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: false, signedIn: false, hasMember: false } }),
-  );
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: me({ avatar: "/api/public/avatars/m2", avatarMode: "own" }) }),
   );
-  await page.route(/\/api\/m\/tok\/(profile|stats|calories|events)$/, (route) =>
+  await page.route(/\/api\/m\/session\/(profile|stats|calories|events)$/, (route) =>
     route.fulfill({ status: 503, json: { error: { message: "x" } } }),
   );
-  await page.route("**/api/m/tok/year*", (route) =>
+  await page.route("**/api/m/session/year*", (route) =>
     route.fulfill({
       json: {
         year: 2026,
@@ -177,7 +174,7 @@ test("最常一起打球 shows the buddies' avatars", async ({ page }) => {
       },
     }),
   );
-  await page.goto("/m/tok/profile");
+  await page.goto("/me/profile");
   const buddies = page.locator(".buddy");
   await expect(buddies).toHaveCount(3);
   await expect(buddies.nth(0).locator("img")).toHaveAttribute("src", "/api/public/avatars/b0");

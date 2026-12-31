@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { MEMBER_SESSION, openEvent } from "./signIn";
 
 const SHOTS = process.env.UI_REVIEW_SCREENSHOTS;
 
@@ -44,26 +45,23 @@ const event = (scores: object) => ({
   scores,
 });
 
-async function setUp(page: Page, scores: () => object, onPost: (path: string, body: any) => void) {
-  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
-  await page.route("**/api/m/tok/me", (route) =>
+async function setUp(page: Page, onPost: (path: string, body: any) => void) {
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
   );
   for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/tok/${path}`, (route) =>
+    await page.route(`**/api/m/session/${path}`, (route) =>
       route.fulfill({ status: 503, json: { error: { message: "x" } } }),
     );
-  await page.route("**/api/m/tok/events", (route) =>
-    route.fulfill({ json: { events: [event(scores())], history: [], friendCap: 2 } }),
-  );
-  await page.route("**/api/m/tok/events/1/scores/people", (route) =>
+  await page.route("**/api/m/session/events/1/scores/people", (route) =>
     route.fulfill({
       json: {
         people: ["Amy", "Bob", "Cat", "Dan"].map((name, i) => ({ id: `M00${i + 1}`, name, avatar: null })),
       },
     }),
   );
-  await page.route(/\/api\/m\/tok\/events\/1\/scores(\/\d+\/\w+)?$/, (route) => {
+  await page.route(/\/api\/m\/session\/events\/1\/scores(\/\d+\/\w+)?$/, (route) => {
     onPost(new URL(route.request().url()).pathname, route.request().postDataJSON());
     return route.fulfill({ json: { ok: true, id: 9 } });
   });
@@ -128,12 +126,12 @@ test("records a doubles match with a guest and confirms one recorded by someone 
       },
     ],
   });
-  await setUp(page, scores, (path, body) => {
+  await setUp(page, (path, body) => {
     posts.push([path, body]);
     if (path.endsWith("/3/answer")) answered = true;
   });
 
-  await page.goto("/m/tok");
+  await openEvent(page, () => event(scores()));
   const foot = page.locator(".score-foot");
   await expect(foot).toContainText("Bob 记录了这场，等你确认");
   // The viewer's side on the left, even when they played on the other side.
@@ -146,7 +144,7 @@ test("records a doubles match with a guest and confirms one recorded by someone 
   if (SHOTS) await foot.scrollIntoViewIfNeeded().then(() => page.screenshot({ path: `${SHOTS}/1-card.png` }));
 
   await ask.getByRole("button", { name: "确认" }).click();
-  await expect.poll(() => posts.map((p) => p[0])).toContain("/api/m/tok/events/1/scores/3/answer");
+  await expect.poll(() => posts.map((p) => p[0])).toContain("/api/m/session/events/1/scores/3/answer");
   expect(posts.at(-1)![1]).toEqual({ ok: true });
   await expect(foot).not.toContainText("等你确认");
 
@@ -167,7 +165,7 @@ test("records a doubles match with a guest and confirms one recorded by someone 
   await panel.getByRole("button", { name: "保存" }).click();
   await expect(panel).toBeHidden();
   expect(posts.at(-1)).toEqual([
-    "/api/m/tok/events/1/scores",
+    "/api/m/session/events/1/scores",
     {
       doubles: true,
       partner: { id: "M001" },
@@ -183,11 +181,8 @@ test("records a doubles match with a guest and confirms one recorded by someone 
 /** AI 记比分 (Ke Li 2026-12-30): what was read fills the form, what wasn't clear is yellow until changed. */
 test("fills the form from a sentence, and takes a sheet's matches one after another", async ({ page }) => {
   const posts: [string, any][] = [];
-  await setUp(
-    page,
-    () => ({ open: true, matches: [], ai: true }),
-    (path, body) => posts.push([path, body]),
-  );
+  const scores = () => ({ open: true, matches: [], ai: true });
+  await setUp(page, (path, body) => posts.push([path, body]));
   const seat = (id: string | null, name: string, said = name, unsure = false) => ({ id, name, said, unsure });
   const one = {
     doubles: true,
@@ -202,11 +197,11 @@ test("fills the form from a sentence, and takes a sheet's matches one after anot
   const two = { doubles: false, partner: null, opponents: [seat(null, "阿杰", "阿杰", true)], games: [], unsure: [] };
   const asked: any[] = [];
   let answer: object[] = [];
-  await page.route("**/api/m/tok/events/1/scores/read", (route) => {
+  await page.route("**/api/m/session/events/1/scores/read", (route) => {
     asked.push(route.request().postDataJSON());
     return route.fulfill({ json: { matches: answer } });
   });
-  await page.goto("/m/tok");
+  await openEvent(page, () => event(scores()));
   await page.getByRole("button", { name: "记录比分" }).click();
   const panel = page.getByRole("dialog", { name: "记录比分" });
   const fill = panel.getByRole("button", { name: "填好" });

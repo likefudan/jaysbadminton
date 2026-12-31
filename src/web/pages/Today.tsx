@@ -14,6 +14,7 @@ import { useApi } from "../hooks";
 import { currentLang, dayAhead, t, weekdayOf } from "../i18n";
 import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
 import { LotteryCard } from "../heavy";
+import { InstallPrompt, installAsked } from "../Install";
 import { PushPrompt, offerKnown } from "../Push";
 import { GroupShareButton } from "../ShareCard";
 import { clock } from "../Stay";
@@ -39,18 +40,21 @@ export function Today() {
   const [profile] = useApi<MemberProfile>(`${BASE}/profile`);
   const [home] = useApi<HomeResponse>("/api/public/home");
   const [offered, setOffered] = useState(false);
+  // 添加到主屏幕 on 个人信息 (or at the group's old address) leads here, to be added from this page.
+  const [adding] = useState(installAsked);
   return (
     <Page title={t("活动")} oneColumn>
       <Load result={me}>
         {(m) => (
           <>
+            {adding && <InstallPrompt />}
             {!m.active &&
               (m.left ? (
                 <LeftNotice base={BASE} me={m} />
               ) : (
                 <p class="hint">{t("你的账号已停用，不能再报名活动。如果还有没付清的费用，可以在下面继续付款。")}</p>
               ))}
-            {m.active && <PushPrompt base={BASE} home="/me" memberId={m.id} onKnown={() => setOffered(true)} />}
+            {m.active && <PushPrompt base={BASE} memberId={m.id} onKnown={() => setOffered(true)} />}
             <Together
               paths={[`${BASE}/lottery`]}
               known={events.state !== "loading" && (offered || !m.active || offerKnown(m.id))}

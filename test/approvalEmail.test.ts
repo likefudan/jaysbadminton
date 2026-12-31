@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMember } from "../src/worker/members";
 import { mailFrom, sendApprovalEmail, sendApplicationNotice } from "../src/worker/approvalEmail";
-import { Client, googleJoin, linkMember, setUpAdmin, tokenOf } from "./helpers";
+import { emailMember, googleJoin, setUpAdmin } from "./helpers";
 
 const bindings = () => ({
   ...env,
@@ -87,41 +87,28 @@ describe("用邮箱注册 (members from before 2026-11-04)", () => {
       (c) => JSON.parse(String((c[1] as RequestInit).body)) as { to: string[]; subject: string; text: string },
     );
 
-  it("one person per email: the address of an old link member can't be used again", async () => {
-    const alice = await linkMember("Alice", "Alice微信", "alice@example.com");
-    expect((await linkMember("Bob", "Bob", "nope").catch((e) => e)).status).toBe(400);
+  it("one person per email: the address of an old email applicant can't be used again", async () => {
+    const alice = await emailMember("Alice", "alice@example.com");
     const again = await googleJoin("Alice2", "a", { email: "ALICE@example.com" });
     // Google proves the address is hers, so it is the same member, not a second one.
     expect(again).toMatchObject({ status: 200, data: { id: alice.id, pending: true } });
     expect((await googleJoin("Alice3", "a", { email: "alice@example.com" })).status).toBe(409);
   });
 
-  it("approving an old email applicant mails them their own link and shows the admin the address", async () => {
+  it("approving an old email applicant tells them which Google account to sign in with, and shows the admin the address", async () => {
     const ctx = await setUpAdmin();
-    const body = { email: "alice@example.com" };
-    const joined = await linkMember("Alice", "Alice微信", body.email);
+    const joined = await emailMember("Alice", "alice@example.com");
     const { data: pending } = await ctx.admin.call(`${ctx.base}/members`);
-    expect(pending.pending.find((m: { id: string }) => m.id === joined.id).email).toBe(body.email);
+    expect(pending.pending.find((m: { id: string }) => m.id === joined.id).email).toBe(joined.email);
     // The test worker has no Resend key: approval still works and says so.
     const { data } = await ctx.admin.call(`${ctx.base}/members/${joined.id}/approve`, {});
-    expect(data).toMatchObject({ email: body.email, emailStatus: "not_configured", googleEmail: null });
-    expect(data.link).toContain("/m/");
+    expect(data).toEqual({ emailStatus: "not_configured" });
 
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ id: "e" }));
     expect(await sendApprovalEmail(bindings(), joined.id)).toBe("sent");
     const [mail] = sentTo(fetchMock);
-    expect(mail).toMatchObject({ to: [body.email], subject: "你的羽毛球群专属链接" });
-    expect(mail!.text).toContain(`https://badminton.test/m/${tokenOf(data.link)}`);
-    expect(mail!.text).toContain("垃圾邮件");
-  });
-
-  it("找回专属链接 is off: nothing is mailed, whoever asks (Ke Li 2026-11-04)", async () => {
-    await setUpAdmin();
-    await linkMember("Alice", "Alice", "alice@example.com");
-    const fetchMock = vi.spyOn(globalThis, "fetch");
-    const res = await new Client().call("/api/public/recover-link", { email: "alice@example.com" });
-    expect(res.status).toBe(410);
-    expect(res.data.error.message).toBe("专属链接已停止找回，请用 Google 登录");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mail).toMatchObject({ to: [joined.email] });
+    expect(mail!.text).toContain(`请使用 ${joined.email} 这个 Google 账号登录`);
+    expect(mail!.text).not.toContain("/m/");
   });
 });

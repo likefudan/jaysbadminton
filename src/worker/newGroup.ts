@@ -1,7 +1,7 @@
 import { checkPassword as checkPasswordRule } from "../shared/rules";
 import { isGroupTag } from "../shared/groupTags";
 import { isTheme, normalizeSiteTheme } from "../shared/themes";
-import { issueAdminToken, OWNER_PIN, setPassword, syncEnvPassword, takePassword } from "./auth";
+import { OWNER_PIN, setPassword, syncEnvPassword, takePassword } from "./auth";
 import { APPLE_PREFIX } from "./appleTokens";
 import { getSettings, now, setSetting } from "./db";
 import {
@@ -72,7 +72,6 @@ async function stock(
   await syncEnvPassword(env); // first, or it would put its own over the Owner's later
   if (password === null) await setSetting(env.DB, OWNER_PIN, "none").run();
   else await setPassword(env, password);
-  await issueAdminToken(env); // the first-time setup page is not for this group
   await store.nameIt(id);
 }
 const wipe = (site: Env, id: string) =>
@@ -231,13 +230,9 @@ export async function adoptGroup(
     const rows = await store.restore(is.file);
     await store.nameIt(is.id);
     const env = await groupEnv(site, is);
-    const s = await getSettings(env.DB, ["admin_token_enc", "telegram_bot_token_enc", "site_title", "theme"]);
-    // Whatever was encrypted opens with this group's key, or links and the bot would be lost unnoticed.
-    const { results: links } = await env.DB.prepare(
-      "SELECT token_enc AS enc FROM members WHERE token_enc IS NOT NULL",
-    ).all<{ enc: string }>();
-    for (const enc of [s.admin_token_enc, s.telegram_bot_token_enc, ...links.map((l) => l.enc)])
-      if (enc) await decryptToken(enc, env.TOKEN_KEY);
+    const s = await getSettings(env.DB, ["telegram_bot_token_enc", "site_title", "theme"]);
+    // Its bot opens with this group's key, or it would be lost unnoticed.
+    if (s.telegram_bot_token_enc) await decryptToken(s.telegram_bot_token_enc, env.TOKEN_KEY);
     await syncEnvPassword(env);
     // Its number: the one kept for it (0 to 3 are the four first groups', and one that left and comes back
     // has its own still), or the next.

@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { LocationProvider, Route, Router, useLocation } from "preact-iso";
 import { EventPage } from "./pages/EventPage";
 import { Home } from "./pages/Home";
-import { Member, MemberProfilePage } from "./pages/Member";
 import { Account, AccountBoards, AccountProfile } from "./pages/Account";
 import { NotFound } from "./pages/NotFound";
 import { NoGroup } from "./pages/NoGroup";
@@ -42,7 +41,6 @@ const groupPages = later(() => import("./pages/Groups"));
 const managePages = later(() => import("./pages/Manage"));
 const legalPages = later(() => import("./pages/Legal"));
 const Admin = page(adminPages, (m) => m.Admin);
-const AdminSetup = page(adminPages, (m) => m.AdminSetup);
 const Groups = page(groupPages, (m) => m.Groups);
 const InviteLink = page(groupPages, (m) => m.InviteLink);
 const SharedEvent = page(groupPages, (m) => m.SharedEvent);
@@ -50,6 +48,15 @@ const SharedEvent = page(groupPages, (m) => m.SharedEvent);
 function EventAt(props: { code?: string }) {
   const token = BASE ? null : typedShare(props.code ?? "");
   return token ? <SharedEvent token={token} /> : <EventPage code={props.code} />;
+}
+/**
+ * /m/… and /admin/…: a 专属链接 or 管理链接 from before Google, saved or in an old message (both gone,
+ * Ke Li 2026-12-30). It leads to where one signs in now.
+ */
+function OldLink(props: { admin?: boolean }) {
+  const { route } = useLocation();
+  useEffect(() => route(props.admin ? "/admin/google" : "/me", true), []);
+  return null;
 }
 const Manage = page(managePages, (m) => m.Manage);
 const Privacy = page(legalPages, (m) => m.Privacy);
@@ -136,10 +143,10 @@ function Pages() {
       <Route path="/groups/:page" component={Groups} />
       <Route path="/j/:code?" component={InviteLink} />
       <Route path="/e/:code" component={EventAt} />
-      <Route path="/m/:token" component={Member} />
-      <Route path="/m/:token/profile" component={MemberProfilePage} />
-      <Route path="/admin" component={AdminSetup} />
-      <Route path="/admin/:token" component={Admin} />
+      <Route path="/m/:token/:page?" component={OldLink} />
+      <Route path="/admin/google" component={Admin} token="google" />
+      <Route path="/admin/developer" component={Admin} token="developer" />
+      <Route path="/admin/:token?" component={OldLink} admin />
       <Route default component={NotFound} />
     </Router>
   );

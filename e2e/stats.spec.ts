@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { MEMBER_SESSION } from "./signIn";
 
 /** 我的统计 on the 个人信息 page, with a fixed history so the numbers are known. */
 test("the member picks a range and the spending chart and figures follow", async ({ page }) => {
@@ -15,19 +16,17 @@ test("the member picks a range and the spending chart and figures follow", async
     extraCents: 0,
     attended,
   });
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: false, signedIn: false, hasMember: false } }),
-  );
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Dawei", wechatNickname: "dawei", active: true, isOwner: false } }),
   );
-  await page.route("**/api/m/tok/events", (route) =>
+  await page.route("**/api/m/session/events", (route) =>
     route.fulfill({ json: { events: [], history: [], friendCap: 3 } }),
   );
-  await page.route("**/api/m/tok/profile", (route) =>
+  await page.route("**/api/m/session/profile", (route) =>
     route.fulfill({ status: 503, json: { error: { message: "x" } } }),
   );
-  await page.route("**/api/m/tok/stats", (route) =>
+  await page.route("**/api/m/session/stats", (route) =>
     route.fulfill({
       json: {
         year: 2026,
@@ -47,7 +46,7 @@ test("the member picks a range and the spending chart and figures follow", async
       },
     }),
   );
-  await page.goto("/m/tok/profile");
+  await page.goto("/me/profile");
   // 我的数据 → 我的花费 opens the chart on a page of its own.
   await page.getByRole("button", { name: /我的花费/ }).click();
   const card = page.locator(".card.spend");

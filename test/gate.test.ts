@@ -109,7 +109,6 @@ describe("a group's address", () => {
       "/api/public/home",
       `/api/public/events/${code}`,
       `/api/public/events/${code}/calendar.ics`,
-      "/api/public/admin-setup",
       "/api/auth/session",
       "/api/auth/google?next=/me",
       "/api/auth/hub?next=/me",
@@ -139,7 +138,6 @@ describe("a group's address", () => {
       ["/api/auth/app", { note: "made-up" }],
       ["/api/calories/nothing", { kcal: 300 }],
       ["/api/relayed-email", {}],
-      ["/api/public/admin-setup", { password: "x" }],
       ["/api/admin/anything/login", { password: "x" }],
     ] as const) {
       const [here, nowhere] = await Promise.all([

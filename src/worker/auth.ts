@@ -1,21 +1,8 @@
-import { getCookie, setCookie, deleteCookie } from "hono/cookie";
-import type { Context } from "hono";
-import {
-  decryptToken,
-  encryptToken,
-  hashPassword,
-  hmac,
-  passwordHashIsOld,
-  randomToken,
-  sha256,
-  verifyPassword,
-} from "./lib/crypto";
+import { decryptToken, hashPassword, hmac, passwordHashIsOld, verifyPassword } from "./lib/crypto";
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
-import { basePath } from "./groupEnv";
-import { HttpError, invalidLink } from "./http";
+import { HttpError } from "./http";
 
-export const SESSION_COOKIE = "jb_admin";
 /**
  * The 安全 PIN of a group under /g/ (Ke Li 2026-12-24): "none" in a group made in one step (newGroup.ts)
  * until its Owner sets one with a code sent to their email (passwordReset.ts), "set" from then on. A
@@ -34,7 +21,6 @@ export async function pinState(env: Env): Promise<PinState> {
 export async function noPasswordSignIn(env: Env): Promise<void> {
   if (await pinState(env)) throw new HttpError(403, "account_only", "这个群用账号登录，不用密码");
 }
-const SESSION_DAYS = 30;
 
 /**
  * Makes the stored password follow the ADMIN_PASSWORD secret: when the secret changes (the
@@ -148,79 +134,4 @@ export async function takePassword(env: Env, hash: string, keyEnc: string): Prom
     setSetting(env.DB, "admin_password_key_enc", keyEnc),
   ]);
   return true;
-}
-
-export async function adminLinkExists(env: Env): Promise<boolean> {
-  const s = await getSettings(env.DB, ["admin_token_hash"]);
-  return !!s.admin_token_hash;
-}
-
-/**
- * Creates (or replaces) the admin link token and returns the raw token. It is kept hashed (to
- * check links) and encrypted (so the Owner's Telegram can be sent the link again).
- */
-export async function issueAdminToken(env: Env): Promise<string> {
-  const token = randomToken();
-  await env.DB.batch([
-    setSetting(env.DB, "admin_token_hash", await sha256(token)),
-    setSetting(env.DB, "admin_token_enc", await encryptToken(token, env.TOKEN_KEY)),
-  ]);
-  return token;
-}
-
-/**
- * The current admin link token, or a new one when the stored link can't be read back: it predates
- * encryption, or TOKEN_KEY has been replaced since.
- */
-export async function currentAdminToken(env: Env): Promise<{ token: string; renewed: boolean }> {
-  const s = await getSettings(env.DB, ["admin_token_hash", "admin_token_enc"]);
-  if (s.admin_token_hash && s.admin_token_enc) {
-    const token = await decryptToken(s.admin_token_enc, env.TOKEN_KEY).catch(() => null);
-    if (token !== null && (await sha256(token)) === s.admin_token_hash) return { token, renewed: false };
-  }
-  return { token: await issueAdminToken(env), renewed: true };
-}
-
-export async function assertAdminToken(env: Env, token: string): Promise<void> {
-  const s = await getSettings(env.DB, ["admin_token_hash"]);
-  if (!s.admin_token_hash || s.admin_token_hash !== (await sha256(token))) throw invalidLink();
-}
-
-export async function startSession<E extends { Bindings: Env }>(c: Context<E>): Promise<void> {
-  const raw = randomToken();
-  const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
-  await c.env.DB.batch([
-    c.env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at < ?").bind(now()),
-    c.env.DB.prepare("INSERT INTO admin_sessions (id_hash, created_at, expires_at) VALUES (?, ?, ?)").bind(
-      await sha256(raw),
-      now(),
-      expires.toISOString(),
-    ),
-  ]);
-  setCookie(c, SESSION_COOKIE, raw, {
-    path: `${basePath(c.env)}/api/admin`,
-    httpOnly: true,
-    secure: true,
-    sameSite: "Strict",
-    expires,
-  });
-}
-
-export async function hasSession<E extends { Bindings: Env }>(c: Context<E>): Promise<boolean> {
-  const raw = getCookie(c, SESSION_COOKIE);
-  if (!raw) return false;
-  await syncEnvPassword(c.env);
-  const row = await c.env.DB.prepare("SELECT 1 FROM admin_sessions WHERE id_hash = ? AND expires_at > ?")
-    .bind(await sha256(raw), now())
-    .first();
-  return !!row;
-}
-
-export async function endSession<E extends { Bindings: Env }>(c: Context<E>): Promise<void> {
-  const raw = getCookie(c, SESSION_COOKIE);
-  if (raw)
-    await c.env.DB.prepare("DELETE FROM admin_sessions WHERE id_hash = ?")
-      .bind(await sha256(raw))
-      .run();
-  deleteCookie(c, SESSION_COOKIE, { path: `${basePath(c.env)}/api/admin` });
 }

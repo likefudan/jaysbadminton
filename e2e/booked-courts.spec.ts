@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_SESSION, openEvent } from "./signIn";
 
 /** 预定场地 on a player's card (set from the admin page; the API is covered by the unit tests). */
 const event = {
@@ -33,18 +34,15 @@ const event = {
 };
 
 async function open(page: Page, courts: number[]) {
-  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
   );
   for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/tok/${path}`, (route) =>
+    await page.route(`**/api/m/session/${path}`, (route) =>
       route.fulfill({ status: 503, json: { error: { message: "x" } } }),
     );
-  await page.route("**/api/m/tok/events", (route) =>
-    route.fulfill({ json: { events: [{ ...event, courts }], history: [], friendCap: 2 } }),
-  );
-  await page.goto("/m/tok");
+  await openEvent(page, () => ({ ...event, courts }));
 }
 
 test("shows the booked courts on the card of an event one is on", async ({ page }) => {

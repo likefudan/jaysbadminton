@@ -18,18 +18,18 @@ test("admin reorders boards with touch, mouse and keyboard; failed saves restore
     ]),
   );
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (r) =>
+  await page.route("**/api/admin/google/members", (r) =>
     r.fulfill({ json: { pending: [], active: [], inactive: [], deleted: [], viewer: { caps: ["owner"] } } }),
   );
-  await page.route("**/api/admin/test-token/telegram", (r) => r.fulfill({ json: {} }));
-  await page.route("**/api/admin/test-token/settings", async (r) => {
+  await page.route("**/api/admin/google/telegram", (r) => r.fulfill({ json: {} }));
+  await page.route("**/api/admin/google/settings", async (r) => {
     if (r.request().method() === "POST") {
       if (fail) return r.fulfill({ status: 503, json: { error: { message: "保存失败" } } });
       order = r.request().postDataJSON().leaderboardOrder ?? order;
     }
     return r.fulfill({ json: {} });
   });
-  await page.route("**/api/admin/test-token/leaderboard", (r) =>
+  await page.route("**/api/admin/google/leaderboard", (r) =>
     r.fulfill({
       json: {
         board: { ...preview, year: 2026, month: 11, monthly: empty, boards: order },
@@ -38,7 +38,7 @@ test("admin reorders boards with touch, mouse and keyboard; failed saves restore
       },
     }),
   );
-  const visit = () => page.goto("/admin/test-token?tab=settings&sub=boards");
+  const visit = () => page.goto("/admin/google?tab=settings&sub=boards");
   await visit();
   const names = page.locator(".board-open .name");
   const handles = page.locator(".board-handle");

@@ -209,8 +209,7 @@ describe("whoever runs the event signs up with the Owner's old privileges", () =
     ).toBe(200);
 
     // The Owner on her event is a player like Bob: locked out after the deadline.
-    const link = (await s.admin.call(`${s.base}/members/${s.owner}/regenerate`, {})).data.link as string;
-    const jay = `/api/m/${link.split("/").pop()}`;
+    const jay = `/api/m/${s.owner}`;
     const own = (await new Client().call(`${jay}/events`)).data.events.find((x: { id: number }) => x.id === s.e.id);
     expect(own).toMatchObject({ canEdit: false, friendCap: 3 });
     expect((await new Client().call(`${jay}/events/${s.e.id}/signup`, { friends: [] })).status).toBe(400);

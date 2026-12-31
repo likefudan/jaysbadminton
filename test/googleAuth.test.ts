@@ -3,8 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
-import { createMember, issueMemberToken } from "../src/worker/members";
-import { createTestEvent, setUpAdmin } from "./helpers";
+import { createMember } from "../src/worker/members";
+import { createTestEvent, emailMember, setUpAdmin } from "./helpers";
 
 const ORIGIN = "https://jaysbadminton.test";
 const bindings = () => ({
@@ -297,12 +297,8 @@ describe("Google member access", () => {
         applicationMessage: "小明介绍的",
       }),
     ]);
-    // Applied with Google, so there is no link to send: they just sign in.
     const approved = await ctx.admin.call(`${ctx.base}/members/${id}/approve`, {});
-    expect(approved.data).toMatchObject({ link: null, googleEmail: "alice@gmail.com", emailStatus: "not_configured" });
-    expect(
-      (await ctx.admin.call(`${ctx.base}/members`)).data.active.find((m: { id: string }) => m.id === id),
-    ).toMatchObject({ hasLink: false });
+    expect(approved.data).toEqual({ emailStatus: "not_configured" });
 
     expect(await (await request("/api/auth/session", cookie)).json()).toMatchObject({
       hasMember: true,
@@ -358,12 +354,9 @@ describe("Google member access", () => {
     );
   });
   it("knows a member from before Google by the address on their record, at the sign-in and when applying", async () => {
-    const early = { username: "Alice", wechatNickname: "Alice", status: "active", email: "Alice@Gmail.com" } as const;
-    const m = await createMember(env, early);
-    const token = await issueMemberToken(env, m.id);
+    const m = await emailMember("Alice", "Alice@Gmail.com", "active");
     const { cookie } = await login();
     expect(((await (await request("/api/m/session/me", cookie)).json()) as any).id).toBe(m.id);
-    expect((await request(`/api/m/${token}/me`)).status).toBe(404); // bound: the 专属链接 is gone
 
     // Signed in since before this, applying finds them too: no second member.
     await env.DB.prepare("UPDATE members SET google_sub = NULL, google_email = NULL WHERE id = ?").bind(m.id).run();
@@ -372,8 +365,7 @@ describe("Google member access", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE username LIKE 'Alice%'").first("n")).toBe(1);
   });
   it("binds nobody by an address that is the Owner's, a bound member's or on a deleted record", async () => {
-    const input = { username: "Alice", wechatNickname: "A", status: "active", email: "alice@gmail.com" } as const;
-    const m = await createMember(env, input);
+    const m = await emailMember("Alice", "alice@gmail.com", "active");
     const sub = () => env.DB.prepare("SELECT google_sub FROM members WHERE id = ?").bind(m.id).first("google_sub");
     await env.DB.prepare("UPDATE members SET is_owner = 1 WHERE id = ?").bind(m.id).run();
     await login();
@@ -388,12 +380,7 @@ describe("Google member access", () => {
     expect(await sub()).toBeNull();
   });
   it("refuses a Google account whose email another member already holds", async () => {
-    const holder = await createMember(env, {
-      username: "Ally",
-      wechatNickname: "Ally",
-      status: "active",
-      email: "Alice@Gmail.com",
-    });
+    const holder = await emailMember("Ally", "Alice@Gmail.com", "active");
     const holds = (sub: string | null) =>
       env.DB.prepare("UPDATE members SET google_sub = ? WHERE id = ?").bind(sub, holder.id).run();
     await holds("google-ally");
@@ -403,35 +390,13 @@ describe("Google member access", () => {
     expect(((await reg.json()) as any).error.code).toBe("email_taken");
     expect(await env.DB.prepare("SELECT 1 FROM members WHERE username = 'Alice'").first()).toBeNull();
 
-    // Linking someone else's link is refused too; linking the member who holds the email is fine.
-    const other = await createMember(env, { username: "Other", wechatNickname: "Other", status: "active" });
-    expect((await request("/api/auth/link", cookie, { token: await issueMemberToken(env, other.id) })).status).toBe(
-      409,
-    );
+    // The holder has not signed in with Google yet: then it is them, and no second member.
     await holds(null);
-    expect((await request("/api/auth/link", cookie, { token: await issueMemberToken(env, holder.id) })).status).toBe(
-      200,
-    );
-    // Once linked, trying another link says it is already linked rather than blaming the email.
-    const again = await request("/api/auth/link", cookie, { token: await issueMemberToken(env, other.id) });
-    expect(((await again.json()) as any).error.code).toBe("already_linked");
+    const same = await request("/api/auth/register", cookie, { username: "Alice", wechatNickname: "Alice" });
+    expect(await same.json()).toMatchObject({ id: holder.id, pending: false });
   });
-
-  it("binds an existing member without changing ID or records, drops their link and prevents reassignment", async () => {
-    const m = await createMember(env, { username: "Alice", wechatNickname: "Alice", status: "active" });
-    const token = await issueMemberToken(env, m.id);
-    const cookie = await session();
-    expect((await request("/api/auth/link", cookie, { token })).status).toBe(200);
-    expect(((await (await request("/api/m/session/me", cookie)).json()) as any).id).toBe(m.id);
-    // Bound to Google, the 专属链接 is gone (Ke Li 2026-11-04).
-    expect((await request(`/api/m/${token}/me`)).status).toBe(404);
-    const row = await env.DB.prepare("SELECT token_hash, token_enc FROM members WHERE id = ?").bind(m.id).first();
-    expect(row).toEqual({ token_hash: null, token_enc: null });
-    expect((await request("/api/auth/link", await session("other-google"), { token })).status).toBe(403);
-    const other = await createMember(env, { username: "Other", wechatNickname: "Other", status: "active" });
-    const otherToken = await issueMemberToken(env, other.id);
-    expect((await request("/api/auth/link", cookie, { token: otherToken })).status).toBe(409);
-    expect((await request("/api/auth/link", cookie, { token: "wrong" })).status).toBe(403);
+  it("has no way to bind a sign-in to a member any more", async () => {
+    expect((await request("/api/auth/link", await session(), { token: "any" })).status).toBe(404);
   });
   it("does not merge people by matching usernames and keeps disabled/deleted restrictions", async () => {
     const ctx = await setUpAdmin();
@@ -515,34 +480,20 @@ describe("Google member access", () => {
 
 describe("Google login for the admin", () => {
   const jay = () => session("google-jay", undefined, "jay@gmail.com");
-  async function bindJay() {
-    const ctx = await setUpAdmin();
-    const google = await jay();
-    const res = await request(`${ctx.base}/settings/google/bind`, `${ctx.admin.cookie}; ${google}`, {});
-    expect(res.status).toBe(200);
-    return { ctx, google };
-  }
 
   it("opens /admin/google only for the Google account bound to the Owner", async () => {
-    await setUpAdmin();
+    const ctx = await setUpAdmin();
     expect((await request("/api/admin/google/members")).status).toBe(401);
-    const res = await request("/api/admin/google/members", await jay());
-    expect(res.status).toBe(401);
-    expect(((await res.json()) as any).error.code).toBe("google_admin_required");
-  });
+    for (const other of [await jay(), await session("google-alice")]) {
+      const res = await request("/api/admin/google/members", other);
+      expect(res.status).toBe(401);
+      expect(((await res.json()) as any).error.code).toBe("google_admin_required");
+    }
 
-  it("binds the signed-in account from the admin page, then lets it in without link or password", async () => {
-    const { ctx, google } = await bindJay();
+    const google = ctx.admin.cookie;
     const members = await request("/api/admin/google/members", google);
-    expect(members.status).toBe(200);
     expect(((await members.json()) as any).active[0]).toMatchObject({ isOwner: true });
     expect(await (await request("/api/auth/session", google)).json()).toMatchObject({ role: "owner", hasMember: true });
-    expect(await (await request(`${ctx.base}/settings/google`, `${ctx.admin.cookie}; ${google}`)).json()).toMatchObject(
-      {
-        bound: "jay@gmail.com",
-        current: { isOwner: true, holder: null },
-      },
-    );
     // The Owner's own sign-ups work through the same session.
     const e = await createTestEvent(ctx);
     expect((await request(`/api/admin/google/events/${e.id}/self-signup`, google, { friends: [] })).status).toBe(200);
@@ -550,55 +501,6 @@ describe("Google login for the admin", () => {
     expect(
       (await request(`/api/admin/google/events/${e.id}/self-cancel`, google, {}, "https://evil.example")).status,
     ).toBe(403);
-    // Someone else's Google account still can't get in.
-    expect((await request("/api/admin/google/members", await session("google-alice"))).status).toBe(401);
-  });
-
-  it("keeps one Google account to one person", async () => {
-    const ctx = await setUpAdmin();
-    await createMember(env, {
-      username: "Alice",
-      wechatNickname: "Alice",
-      status: "active",
-      googleSub: "google-alice",
-      googleEmail: "alice@gmail.com",
-    });
-    const alice = await session("google-alice");
-    const taken = await request(`${ctx.base}/settings/google/bind`, `${ctx.admin.cookie}; ${alice}`, {});
-    expect(taken.status).toBe(409);
-    expect(((await taken.json()) as any).error.message).toContain("Alice");
-    expect(await (await request(`${ctx.base}/settings/google`, `${ctx.admin.cookie}; ${alice}`)).json()).toMatchObject({
-      bound: null,
-      current: { holder: "Alice" },
-    });
-    // Alice's account stays a member's: it doesn't open the admin page.
-    expect((await request("/api/admin/google/members", alice)).status).toBe(401);
-
-    expect((await request(`${ctx.base}/settings/google/bind`, `${ctx.admin.cookie}; ${await jay()}`, {})).status).toBe(
-      200,
-    );
-    // Bound already: a second account needs an unbind first.
-    expect(
-      (await request(`${ctx.base}/settings/google/bind`, `${ctx.admin.cookie}; ${await session("google-other")}`, {}))
-        .status,
-    ).toBe(409);
-  });
-
-  it("refuses a Google account whose email another member holds", async () => {
-    const ctx = await setUpAdmin();
-    await createMember(env, { username: "Carol", wechatNickname: "Carol", status: "active", email: "Jay@Gmail.com" });
-    const res = await request(`${ctx.base}/settings/google/bind`, `${ctx.admin.cookie}; ${await jay()}`, {});
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as any).error.code).toBe("email_taken");
-    expect((await env.DB.prepare("SELECT google_sub FROM members WHERE is_owner = 1").first())?.google_sub).toBeNull();
-  });
-
-  it("unbinding shuts the Google way in; the link and password still work", async () => {
-    const { ctx, google } = await bindJay();
-    expect((await request("/api/admin/google/settings/google/unbind", google, {})).status).toBe(200);
-    expect((await request("/api/admin/google/members", google)).status).toBe(401);
-    expect((await request(`${ctx.base}/members`, ctx.admin.cookie)).status).toBe(200);
-    expect(await (await request("/api/auth/session", google)).json()).toMatchObject({ role: "member" });
   });
 
   it("returns to the page that asked for Google, and only to this site's pages", async () => {

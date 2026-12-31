@@ -23,8 +23,7 @@
   background: color-mix(in srgb, currentColor 13%, transparent);
 }
 .kcal-row .flame,
-.kcal-privacy .flame,
-.mini-kcal .flame {
+.kcal-privacy .flame {
   flex: none;
   color: var(--flame);
 }
@@ -75,14 +74,6 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-}
-.mini-kcal {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: 6px;
-  color: var(--flame);
-  font-weight: 650;
 }
 .kcal-intro {
   margin: 0 0 10px;

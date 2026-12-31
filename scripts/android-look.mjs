@@ -10,9 +10,9 @@
 // Before it: the site built, `sh scripts/e2e-server.sh` running on :8788 with a fresh database, an
 // emulator connected, `adb reverse tcp:8788 tcp:8788`. To try the script without a phone, start any
 // Chromium with --remote-debugging-port=9222 and run it with ANDROID_LOOK_NO_ADB=1.
-import { execFileSync, execSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { OWNER } from "./seed-owner.mjs";
 
 const SITE = "http://localhost:8788";
 const PORT = 9222;
@@ -28,24 +28,14 @@ mkdirSync(OUT, { recursive: true });
 
 // ── An Owner, one open event they are on, and their sign-in ─────────────────────────────────────────
 async function seed() {
-  const json = { "content-type": "application/json" };
-  const setup = await fetch(`${SITE}/api/public/admin-setup`, {
-    method: "POST",
-    headers: json,
-    body: JSON.stringify({ password: "local-password", username: "Jay", wechatNickname: "Jay" }),
-  });
-  if (!setup.ok) throw new Error(`setup: ${setup.status} ${await setup.text()}`);
-  const cookie = setup.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-  const token = (await setup.json()).adminLink.split("/").pop();
+  // The Owner is there and signed in already: scripts/e2e-server.sh.
+  const session = OWNER.cookie;
   const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(
     new Date(Date.now() + 3 * 86400e3),
   );
-  const made = await fetch(`${SITE}/api/admin/${token}/events`, {
+  const made = await fetch(`${SITE}/api/admin/google/events`, {
     method: "POST",
-    headers: { ...json, cookie },
+    headers: { "content-type": "application/json", origin: SITE, cookie: `jb_member=${session}` },
     body: JSON.stringify({
       date,
       startTime: "19:00",
@@ -60,14 +50,6 @@ async function seed() {
   });
   if (!made.ok) throw new Error(`event: ${made.status} ${await made.text()}`);
   const { code } = await made.json();
-  // The local server has no Google client: the sign-in is written straight into its database.
-  const session = randomUUID();
-  const hash = createHash("sha256").update(session).digest("hex");
-  const expires = new Date(Date.now() + 86400e3).toISOString();
-  const sql =
-    "UPDATE members SET google_sub = 'google-jay', google_email = 'jay@example.com' WHERE is_owner = 1; " +
-    `INSERT INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES ('${hash}', 'google-jay', 'jay@example.com', '${expires}')`;
-  execSync(`npx wrangler d1 execute DB --local --persist-to .wrangler/e2e --command "${sql}"`, { stdio: "ignore" });
   return { code, session };
 }
 

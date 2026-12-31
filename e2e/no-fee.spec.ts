@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_SESSION, openEvent } from "./signIn";
 
 /** 无需收款 on a player's card (the admin side and the API are covered by the unit tests). */
 const event = {
@@ -33,42 +34,24 @@ const event = {
   courts: [],
 };
 const plain = { ...event, id: 10, code: "30-1026", date: "2030-10-26", noFee: false, status: "open" };
-const past = {
-  id: 5,
-  code: "30-1001",
-  date: "2030-10-01",
-  title: "",
-  location: "Bintang Badminton Center",
-  amountCents: null,
-  attended: true,
-  friends: 0,
-  paidBy: null,
-  kcal: null,
-  noFee: true,
-};
 
-async function open(page: Page) {
-  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
-  await page.route("**/api/m/tok/me", (route) =>
+async function member(page: Page) {
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
   );
   for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/tok/${path}`, (route) =>
+    await page.route(`**/api/m/session/${path}`, (route) =>
       route.fulfill({ status: 503, json: { error: { message: "x" } } }),
     );
-  await page.route("**/api/m/tok/events", (route) =>
-    route.fulfill({ json: { events: [event, plain], history: [past], friendCap: 2 } }),
-  );
-  await page.goto("/m/tok");
 }
 
-test("says how the court fee is paid, and keeps a closed 无需收款 event out of 待付款", async ({ page }) => {
-  await open(page);
-  const cards = page.locator(".ev-card");
-  await expect(cards).toHaveCount(2);
-  await expect(page.locator(".section-title", { hasText: "待付款" })).toHaveCount(0);
-  await expect(cards.nth(0)).toContainText("每人自付场地费");
-  await expect(cards.nth(1)).toContainText("活动后由 Arturo 结算");
-  await expect(page.locator(".mini-card")).toContainText("每人自付场地费");
+test("says how the court fee is paid", async ({ page }) => {
+  await member(page);
+  const card = page.locator(".ev-card");
+  await openEvent(page, () => event);
+  await expect(card).toContainText("每人自付场地费");
   await page.screenshot({ path: test.info().outputPath("no-fee-member.png"), fullPage: true });
+  await openEvent(page, () => plain);
+  await expect(card).toContainText("活动后由 Arturo 结算");
 });

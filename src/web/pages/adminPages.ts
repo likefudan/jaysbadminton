@@ -5,4 +5,3 @@ import { addMessages } from "../lang";
 addMessages(ADMIN_MESSAGES);
 
 export { Admin } from "./Admin";
-export { AdminSetup } from "./AdminSetup";

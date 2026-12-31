@@ -131,7 +131,7 @@ export async function appointOrganizer(
       `${m.username}，你好！\n${who} 已把你设为组织者：你可以发起活动、管理自己的活动、给自己的活动收款。\n\n` +
       `请用 Google 账号 ${m.google_email} 登录，然后打开管理页：\n${site(env, "/admin/google")}\n\n` +
       "发起活动前，请先在管理页「设置」里填好你的收款设置（Venmo 用户名和 Venmo 通知邮箱）：成员会把钱直接付到你的 Venmo，没填好不能结算。\n" +
-      "用专属链接打开网站时仍是普通成员页面，管理功能只在 Google 登录时可用。\n\n" +
+      "\n" +
       SPAM_HINT,
     key: `organizer-appoint/${m.id}/${ts}`,
   });
@@ -180,7 +180,7 @@ export async function appointAdmin(
       (from === "organizer"
         ? "你原来的活动、收款设置和 Telegram 都保留不变。\n"
         : "你自己发起活动前，请先在管理页「设置」里填好你的收款设置（Venmo 用户名和 Venmo 通知邮箱）：你发起的活动，成员会把钱直接付到你的 Venmo。\n") +
-      "用专属链接打开网站时仍是普通成员页面，管理功能只在 Google 登录时可用。\n\n" +
+      "\n" +
       SPAM_HINT,
     key: `admin-appoint/${m.id}/${ts}`,
   });

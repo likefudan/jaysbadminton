@@ -26,8 +26,8 @@ describe("个人信息", () => {
 
     const { status, data } = await anon.call(`${alice.base}/profile`);
     expect(status).toBe(200);
-    expect(data).toMatchObject({ id: alice.id, username: "Alice", wechatNickname: "Alice", emailFromGoogle: false });
-    expect(data.email).toMatch(/@example\.com$/); // the address she registered with
+    expect(data).toMatchObject({ id: alice.id, username: "Alice", wechatNickname: "Alice", emailFromGoogle: true });
+    expect(data.email).toBe("Alice@gmail.com"); // she gave no other
     expect(Date.parse(data.joinedAt)).toBeGreaterThan(Date.now() - 60_000);
     expect(data).not.toHaveProperty("adminNote");
     expect(data.activity.map((a: { date: string; status: string }) => [a.date, a.status])).toEqual([

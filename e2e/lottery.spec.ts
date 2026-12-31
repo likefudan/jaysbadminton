@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_SESSION } from "./signIn";
 import { drawWinners, sha256Hex } from "../src/shared/lottery";
 import { answer, sayYes } from "./ask";
 
@@ -66,13 +67,13 @@ const view = (over: Record<string, unknown> = {}) => ({
 
 async function member(page: Page, lottery: () => object | null) {
   const cheers: number[] = [];
-  await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false, hasMember: false } }));
-  await page.route("**/api/m/tok/me", (r) =>
+  await page.route("**/api/auth/session", (r) => r.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (r) =>
     r.fulfill({ json: { id: "M037", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
   );
-  await page.route("**/api/m/tok/events", (r) => r.fulfill({ json: { events: [], history: [] } }));
-  await page.route("**/api/m/tok/lottery", (r) => r.fulfill({ json: { lottery: lottery() } }));
-  await page.route("**/api/m/tok/lottery/cheer", (r) => {
+  await page.route("**/api/m/session/events", (r) => r.fulfill({ json: { events: [], history: [] } }));
+  await page.route("**/api/m/session/lottery", (r) => r.fulfill({ json: { lottery: lottery() } }));
+  await page.route("**/api/m/session/lottery/cheer", (r) => {
     cheers.push(r.request().postDataJSON().n);
     return r.fulfill({
       json: { cheers: 213 + cheers.reduce((a, b) => a + b, 0), mine: 3 + cheers.reduce((a, b) => a + b, 0) },
@@ -83,7 +84,7 @@ async function member(page: Page, lottery: () => object | null) {
 
 test("a member sees the 抽奖 on 我的活动, their number, and cheers", async ({ page }) => {
   const cheers = await member(page, () => view());
-  await page.goto("/m/tok");
+  await page.goto("/me");
   const card = page.getByRole("button", { name: /百人庆祝抽奖/ });
   await expect(card).toContainText("你的抽奖号 037");
   await shot(page, "lottery-0-card");
@@ -133,13 +134,13 @@ test("a member sits the 抽奖 out from the card, and comes back", async ({ page
       me: { id: "M037", rank: 37, inPool: !out, cheers: 0, optedOut: out, canOpt: true },
     });
   await member(page, mine);
-  await page.route("**/api/m/tok/lottery/opt", (r) => {
+  await page.route("**/api/m/session/lottery/opt", (r) => {
     out = r.request().postDataJSON().out;
     posts.push(out);
     return r.fulfill({ json: { lottery: mine() } });
   });
   await sayYes(page);
-  await page.goto("/m/tok");
+  await page.goto("/me");
   const card = page.locator(".lot-ev");
   await expect(card).toContainText("你的抽奖号 037");
   await card.getByRole("button", { name: "我不想参加这次抽奖" }).click();
@@ -156,7 +157,7 @@ test("the faces on the wall change places while everyone waits", async ({ page }
   let ahead = 0;
   await page.clock.install();
   await member(page, () => view({ now: new Date(Date.now() + ahead).toISOString() }));
-  await page.goto("/m/tok?lottery=1");
+  await page.goto("/me?lottery=1");
   const panel = page.getByRole("dialog", { name: "百人庆祝抽奖" });
   await expect(panel.locator(".lot-face")).toHaveCount(100);
   const order = () => panel.locator(".lot-face small").allTextContents();
@@ -171,7 +172,7 @@ test("the whole page fits one screen of a large phone before the draw", async ({
   // iPhone 16 Pro Max, less the status bar and the home bar.
   await page.setViewportSize({ width: 440, height: 860 });
   await member(page, () => view());
-  await page.goto("/m/tok?lottery=1");
+  await page.goto("/me?lottery=1");
   const panel = page.getByRole("dialog", { name: "百人庆祝抽奖" });
   await expect(panel.locator(".lot-face")).toHaveCount(100);
   const bottom = await panel.locator(".lot-cheer").evaluate((el) => el.getBoundingClientRect().bottom);
@@ -182,7 +183,7 @@ test("the whole page fits one screen of a large phone before the draw", async ({
 test("the 抽奖 page's top bar slides away reading down and back going up, like the site's", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 500 });
   await member(page, () => view());
-  await page.goto("/m/tok?lottery=1");
+  await page.goto("/me?lottery=1");
   const panel = page.getByRole("dialog", { name: "百人庆祝抽奖" });
   await expect(panel.locator(".lot-face")).toHaveCount(100);
   const bar = panel.locator(".panel-bar");
@@ -212,7 +213,7 @@ test("everyone watches the shuttle land on each winner, then can check the resul
       winners: winners.filter((w) => drawnAt + 5_000 + (w.drawNo - 1) * 15_000 <= now),
     });
   });
-  await page.goto("/m/tok?lottery=1");
+  await page.goto("/me?lottery=1");
   const panel = page.getByRole("dialog", { name: "百人庆祝抽奖" });
   await expect(panel).toContainText("直播开奖中 · 在线 81/100");
   await expect(panel).toContainText("第 4 / 5 次 · 黑航空");
@@ -248,7 +249,7 @@ test.describe("for review", () => {
         winners: winners.filter((w) => drawnAt + 5_000 + (w.drawNo - 1) * 15_000 <= now),
       });
     });
-    await page.goto("/m/tok?lottery=1");
+    await page.goto("/me?lottery=1");
     const panel = page.getByRole("dialog", { name: "百人庆祝抽奖" });
     await expect(panel.locator(".lot-face")).toHaveCount(100);
     await expect(panel).toContainText("落在了 082 号", { timeout: 20_000 });
@@ -259,7 +260,7 @@ test.describe("for review", () => {
     test.skip(!VIDEO, "only with LOTTERY_VIDEO=1");
     test.setTimeout(60_000);
     await member(page, () => view({ now: new Date().toISOString() }));
-    await page.goto("/m/tok?lottery=1");
+    await page.goto("/me?lottery=1");
     const panel = page.getByRole("dialog", { name: "百人庆祝抽奖" });
     await expect(panel.locator(".lot-face")).toHaveCount(100);
     await panel.locator(".lot-wall").scrollIntoViewIfNeeded();
@@ -287,7 +288,7 @@ test("after the draw: the winners, and one's own place", async ({ page }) => {
       me: { id: "M113", rank: 113, inPool: false, cheers: 0 },
     }),
   );
-  await page.goto("/m/tok?lottery=1");
+  await page.goto("/me?lottery=1");
   const panel = page.getByRole("dialog", { name: "百人庆祝抽奖" });
   await expect(panel).toContainText("开奖结果");
   await expect(panel).toContainText("请中奖的球友联系 Jay 领奖");
@@ -297,7 +298,7 @@ test("after the draw: the winners, and one's own place", async ({ page }) => {
   await shot(page, "lottery-4-result");
 });
 
-const API = "**/api/admin/test-token";
+const API = "**/api/admin/google";
 
 async function admin(page: Page, current: () => object | null, canLock = true, excluded: object[] = []) {
   const posts: { url: string; body: any }[] = [];
@@ -378,7 +379,7 @@ async function admin(page: Page, current: () => object | null, canLock = true, e
 
 test("设置 → 抽奖: set one up, rehearse it (only for whoever pressed), then publish", async ({ page }) => {
   const posts = await admin(page, () => null);
-  await page.goto("/admin/test-token?tab=settings&sub=lottery");
+  await page.goto("/admin/google?tab=settings&sub=lottery");
   await expect(page.getByText("现在的前 100 名：100 人")).toBeVisible();
   await page.getByLabel("奖品名称").fill("亚3");
   await page.getByLabel("数量").fill("3");
@@ -418,7 +419,7 @@ test("设置 → 抽奖: set one up, rehearse it (only for whoever pressed), the
   await expect(panel).toContainText("开奖放完后，预演推送会发到你的 2 台设备和 Telegram");
   expect(posts.some((p) => p.url.endsWith("/announce"))).toBe(false);
   expect(posts[0]).toMatchObject({
-    url: "/api/admin/test-token/lottery/rehearse",
+    url: "/api/admin/google/lottery/rehearse",
     body: {
       poolSize: 100,
       prizes: [
@@ -441,7 +442,7 @@ test("设置 → 抽奖: the Owner locks it; locked, it can't be changed or canc
 }) => {
   let locked = true;
   const posts = await admin(page, () => view({ locked, me: null }));
-  await page.goto("/admin/test-token?tab=settings&sub=lottery");
+  await page.goto("/admin/google?tab=settings&sub=lottery");
   await expect(page.getByText("🔒 群主已锁定")).toBeVisible();
   await expect(page.getByRole("button", { name: "修改时间和奖品" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "取消抽奖" })).toBeDisabled();
@@ -450,12 +451,12 @@ test("设置 → 抽奖: the Owner locks it; locked, it can't be changed or canc
   locked = false;
   await page.getByRole("button", { name: "解锁" }).click();
   await expect(page.getByRole("button", { name: "修改时间和奖品" })).toBeEnabled();
-  expect(posts.map((p) => p.url)).toContain("/api/admin/test-token/lottery/1/unlock");
+  expect(posts.map((p) => p.url)).toContain("/api/admin/google/lottery/1/unlock");
 });
 
 test("设置 → 抽奖: published and not locked, someone can still be taken off or put back", async ({ page }) => {
   const posts = await admin(page, () => view({ me: null, entries: entries.slice(1) }), true, [entries[0]]);
-  await page.goto("/admin/test-token?tab=settings&sub=lottery");
+  await page.goto("/admin/google?tab=settings&sub=lottery");
   await expect(page.getByText("· 1 人不参加")).toBeVisible();
   await page.getByRole("button", { name: "查看名单，选不参加的人" }).click();
   const list = page.getByRole("dialog", { name: "抽奖名单" });
@@ -467,7 +468,7 @@ test("设置 → 抽奖: published and not locked, someone can still be taken of
 test("设置 → 抽奖: a 预演's push and Telegram message go out only when its last draw has landed", async ({ page }) => {
   test.setTimeout(60_000);
   const posts = await admin(page, () => view({ me: null }), true);
-  await page.goto("/admin/test-token?tab=settings&sub=lottery");
+  await page.goto("/admin/google?tab=settings&sub=lottery");
   await page.getByRole("button", { name: "预演一遍（只有你看得到）" }).first().click();
   const panel = page.getByRole("dialog", { name: "预演" });
   await expect(panel).toContainText("开奖放完后，预演推送会发到你的 2 台设备和 Telegram");

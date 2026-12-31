@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_SESSION, openEvent } from "./signIn";
 
 const base = {
   startTime: "20:30",
@@ -32,74 +33,70 @@ const bill = (status: string) => ({
 });
 const ev = (id: number, date: string, title: string, o: object) => ({ ...base, id, code: `E${id}`, date, title, ...o });
 
-/** 我的活动 in Ke Li's three parts, whatever the dates: 报名中, 待付款, 已结清. */
-export async function memberEvents(page: Page) {
-  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
-  await page.route("**/api/m/tok/me", (route) =>
+const events = [
+  // Newest first, as the server sends them.
+  ev(6, "2030-11-10", "提前结清", { status: "settled", payment: bill("paid") }),
+  ev(5, "2030-11-03", "还能报名", { status: "open", myFriends: null, selfSignedUp: false, canEdit: true }),
+  ev(4, "2030-10-27", "已报名", {
+    status: "open",
+    canEdit: true,
+    myFriends: ["朋友"],
+    roster: [
+      { name: "Ke", friendOf: null, mine: true, absent: false },
+      { name: "Ke的朋友1", friendOf: "Ke", mine: true, absent: false },
+      { name: "arturo", friendOf: null, mine: false, absent: false },
+    ],
+  }),
+  ev(3, "2030-10-20", "已截止", { status: "closed" }),
+  ev(2, "2030-10-13", "待付款", { status: "finalized", payment: bill("unpaid") }),
+];
+
+async function memberEvents(page: Page) {
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
   );
   for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/tok/${path}`, (route) =>
+    await page.route(`**/api/m/session/${path}`, (route) =>
       route.fulfill({ status: 503, json: { error: { message: "x" } } }),
     );
-  await page.route("**/api/m/tok/events", (route) =>
+  await page.route("**/api/m/session/events", (route) =>
     route.fulfill({
       json: {
-        events: [
-          // Newest first, as the server sends them.
-          ev(6, "2030-11-10", "提前结清", { status: "settled", payment: bill("paid") }),
-          ev(5, "2030-11-03", "还能报名", { status: "open", myFriends: null, selfSignedUp: false, canEdit: true }),
-          ev(4, "2030-10-27", "已报名", {
-            status: "open",
-            canEdit: true,
-            myFriends: ["朋友"],
-            roster: [
-              { name: "Ke", friendOf: null, mine: true, absent: false },
-              { name: "Ke的朋友1", friendOf: "Ke", mine: true, absent: false },
-              { name: "arturo", friendOf: null, mine: false, absent: false },
-            ],
-          }),
-          ev(3, "2030-10-20", "已截止", { status: "closed" }),
-          ev(2, "2030-10-13", "待付款", { status: "finalized", payment: bill("unpaid") }),
-        ],
-        history: [
-          {
-            id: 1,
-            code: "E1",
-            date: "2030-10-06",
-            title: "以前",
-            location: "Synergy",
-            amountCents: 1100,
-            attended: true,
-            friends: 0,
-          },
-        ],
+        events,
+        history: [],
         friendCap: 2,
       },
     }),
   );
 }
 
-test("我的活动 groups events into 报名中, 待付款 and 已结清, each in its own order", async ({ page }) => {
+/** 活动: the next event they are on, what is owed, then what they are on and what they could join. */
+test("活动 puts each event where it belongs", async ({ page }) => {
   await memberEvents(page);
-  await page.goto("/m/tok");
-  const titles = page.locator("main .section-title");
-  await expect(titles).toHaveText(["报名中", "待付款", "已结清"]);
-  // 报名中 and 待付款 soonest first; 已结清 newest first, the future event settled early included.
-  await expect(page.locator(".ev-card .sp-poster-what")).toHaveText([
-    "已报名 · Synergy",
-    "还能报名 · Synergy",
-    "待付款 · Synergy",
-    "已截止 · Synergy",
-  ]);
-  await expect(page.locator(".mini-card .mini-title")).toHaveText(["提前结清", "以前"]);
-  await expect(page.locator(".mini-card").first()).toContainText("已付清 $12.00");
-  // Their own events in the accent colour until billed (closed ones too), one they could join in the light one, billed ones plain.
-  await expect(page.locator(".ev-card", { hasText: "已报名 ·" })).toHaveClass(/tone-hero/);
-  await expect(page.locator(".ev-card", { hasText: "还能报名" })).toHaveClass(/tone-soft/);
-  await expect(page.locator(".ev-card", { hasText: "已截止 ·" })).toHaveClass(/tone-hero/); // closed, but they're on it
-  await expect(page.locator(".ev-card", { hasText: "待付款 ·" })).toHaveClass(/tone-plain/);
-  // Their own ones say so with a tick: 已报名, then （已截止） once closed, （请付款） while the bill is open.
-  await expect(page.locator(".ev-card .sp-chip")).toHaveText(["已报名", "已报名（待付款）", "已报名（已截止）"]);
-  await expect(page.locator(".ev-card .sp-chip svg")).toHaveCount(3);
+  await page.goto("/me");
+  // Closed to sign-ups, but they are on it and it is the soonest.
+  await expect(page.locator(".sp-poster")).toContainText("已截止 · Synergy");
+  await expect(page.locator("h2.sp-sec")).toHaveText(["我报名的", "可以报名"]);
+  await expect(page.locator("main")).toContainText("待付款");
+  // Paid before it was played: nothing left to do.
+  await expect(page.locator("main")).not.toContainText("提前结清");
+});
+
+test("an event's card is coloured by where one stands with it, and says so", async ({ page }) => {
+  await memberEvents(page);
+  const card = page.locator(".ev-card");
+  // Their own in the accent colour until billed (closed ones too), one they could join in the light one, billed ones plain.
+  for (const [title, tone, chip] of [
+    ["已报名", "hero", "已报名"],
+    ["还能报名", "soft", null],
+    ["已截止", "hero", "已报名（已截止）"],
+    ["待付款", "plain", "已报名（待付款）"],
+  ] as const) {
+    await openEvent(page, () => events.find((e) => e.title === title)!);
+    await expect(card).toHaveClass(new RegExp(`tone-${tone}`));
+    // Their own ones say so with a tick.
+    if (chip) await expect(card.locator(".sp-chip")).toHaveText(chip);
+    await expect(card.locator(".sp-chip svg")).toHaveCount(chip ? 1 : 0);
+  }
 });

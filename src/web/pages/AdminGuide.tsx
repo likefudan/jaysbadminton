@@ -201,7 +201,6 @@ export function AdminGuide(props: {
   const s = useStatus(props.base, props.telegram);
   const organizers = props.telegram.state === "ok" && props.telegram.data.organizers;
   const join = `${shareSite()}/login`; // 登录 / 注册: Google
-  const admin = `${shareSite()}/admin`;
   const venmo = useRef<HTMLDetailsElement>(null);
   const showVenmo = () => {
     if (!venmo.current) return;
@@ -219,7 +218,7 @@ export function AdminGuide(props: {
         <Step
           done={s?.telegram}
           name={t("连接 Telegram")}
-          why={t("提醒和收款异常发到这里，忘了管理链接也靠它找回")}
+          why={t("提醒和收款异常发到这里")}
           go={() => props.go("notify")}
         />
         <Step
@@ -304,46 +303,36 @@ export function AdminGuide(props: {
           </Steps>
           <p class="muted small">
             {t(
-              "只有你能做：任命和撤销管理员、群主密码和管理链接、清空数据、永久删除活动和收款、删除成员。谁做了什么都记在「设置 › 高级设置 › 群操作记录」。",
+              "只有你能做：任命和撤销管理员、安全 PIN 或群主密码、清空数据、永久删除活动和收款、删除成员。谁做了什么都记在「设置 › 高级设置 › 群操作记录」。",
             )}
           </p>
         </Section>
       )}
-      <Section title={t("忘了管理链接或密码")}>
+      <Section title={t("换手机、忘了安全 PIN 或密码")}>
         <Steps>
-          {t("忘了链接：在 Telegram 里给机器人发「管理页面」，它把链接发给你。")}
-          <>
-            {BASE
-              ? t("不用管理链接也能进来：用你的账号登录，就能打开管理页。")
-              : tx("没连 Telegram：请网站维护者重置管理链接，然后打开 {code}，用群主密码重新生成。", {
-                  code: <code>{admin}</code>,
-                })}
-          </>
+          {t("管理页用你的 Google 账号进：登录后点「管理」。换手机也一样，不用另外设置。")}
+          {t("在 Telegram 里给机器人发「管理页面」，它会回你管理页的网址。")}
           {BASE
-            ? t("忘了密码：到「设置 › 账号与安全」点「忘记当前密码」，用发到你邮箱的验证码设一个新的。")
-            : t(
-                "忘了密码：请网站维护者重置群主密码，用新密码登录后，到「设置 › 账号与安全」改成你自己的。所有设备会退出登录。",
-              )}
+            ? t("忘了安全 PIN：到「设置 › 账号与安全」点「重设 PIN」，用发到你邮箱的验证码设一个新的。")
+            : t("忘了密码：请网站维护者重置群主密码，再到「设置 › 账号与安全」改成你自己的。")}
         </Steps>
         {!BASE && (
           <p class="muted small">
             {t(
-              "给网站维护者：GitHub › Actions › CI › Run workflow，「Use workflow from」选最新的版本标签（v 开头，测试环境选 main）。重置链接勾选 reset_admin_link；重置密码先改仓库的 ADMIN_PASSWORD（测试环境是 ADMIN_PASSWORD_STAGING）再运行。",
+              "给网站维护者：先改仓库的 ADMIN_PASSWORD（测试环境是 ADMIN_PASSWORD_STAGING），再到 GitHub › Actions › CI › Run workflow 运行，「Use workflow from」选最新的版本标签（v 开头，测试环境选 main）。",
             )}
           </p>
         )}
       </Section>
-      <Section title={t("换手机、交接给新群主")}>
-        <Steps>
-          {t("换手机：用管理链接打开，输入群主密码。每台设备记住登录 30 天，所以管理链接要收藏好。")}
-          {t("还在用初始密码的话，到「设置 › 账号与安全 › 修改群主密码」改成你自己的。")}
-          <>
-            {tx("交接：用「设置 › 账号与安全」里的「清空所有数据」重置网站，新群主在 {code} 用群主密码重新设置。", {
-              code: <code>{admin}</code>,
-            })}
-          </>
-        </Steps>
-      </Section>
+      {BASE && (
+        <Section title={t("交接给新群主")}>
+          <p>
+            {t(
+              "在「设置 › 账号与安全」的「把群交给别人」里选一位管理员，输入安全 PIN。对方在自己的「设置」里接受后，群主就换好了，你留下来当管理员。",
+            )}
+          </p>
+        </Section>
+      )}
     </Card>
   );
 }
@@ -409,7 +398,7 @@ export function OrganizerGuide(props: {
               {t("球场排队里你还能批量删除球场、清空账号。")}
             </Steps>
             <p class="muted small">
-              {t("只有群主能做：任命管理员、密码和管理链接、清空数据、永久删除，以及修改群主和管理员的成员记录。")}
+              {t("只有群主能做：任命管理员、安全 PIN 或群主密码、清空数据、永久删除，以及修改群主和管理员的成员记录。")}
             </p>
           </Section>
           <Section title={t("不再当管理员")}>

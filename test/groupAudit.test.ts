@@ -35,7 +35,6 @@ describe("群操作记录", () => {
     expect((await asAdmin(`/members/${other.id}/reject`, {})).status).toBe(200);
     await asAdmin(`/members/${bob.id}/note`, { note: "周六队长" });
     await asAdmin(`/members/${bob.id}/note`, { note: "周六队长" }); // unchanged: nothing recorded
-    await asAdmin(`/members/${bob.id}/regenerate`, {});
     await asAdmin(`/members/${bob.id}/deactivate`, {});
     await asAdmin(`/members/${bob.id}/deactivate`, {}); // second click: nothing more
     await asAdmin(`/members/${bob.id}/reactivate`, {});
@@ -65,13 +64,6 @@ describe("群操作记录", () => {
         action: "note",
         actor: "Carol",
         detail: `把 ${gone} 的备注名改为「周六队长」`,
-      },
-      {
-        id: expect.any(Number),
-        at: expect.any(String),
-        action: "link_regen",
-        actor: "Carol",
-        detail: `重新生成 ${gone} 的专属链接`,
       },
       { id: expect.any(Number), at: expect.any(String), action: "deactivate", actor: "Carol", detail: `停用 ${gone}` },
       { id: expect.any(Number), at: expect.any(String), action: "reactivate", actor: "Carol", detail: `恢复 ${gone}` },
