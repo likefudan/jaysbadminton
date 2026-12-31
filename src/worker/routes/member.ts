@@ -71,7 +71,7 @@ import {
 } from "../push";
 import { googleMember, requireSameOrigin } from "../googleAuth";
 import { readCourtPhoto } from "../courtPhoto";
-import { avatarMode, avatarOf, avatarsById, setAvatarMode, uploadAvatar } from "../avatars";
+import { avatarOf, avatarsById, faceOf, setAvatarMode, uploadAvatar } from "../avatars";
 import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
 import { readMyScores, readScoreSheet } from "../readScores";
@@ -145,8 +145,7 @@ memberRoutes.get("/session/me", async (c) => {
     canAdmin: !(await developerMember(c)) && m.status === "active" && memberRole(c.env, m) !== "member",
     active: m.status === "active",
     ...(m.status === "inactive" && m.left_at && { left: true, rejoinAsked: !!m.rejoin_asked_at }),
-    avatar: await avatarOf(c.env, m),
-    avatarMode: avatarMode(m),
+    ...(await faceOf(c.env, m)),
     googlePicture: !!m.google_picture,
     greeting: await siteGreeting(c.env),
   });
@@ -155,15 +154,20 @@ memberRoutes.get("/session/me", async (c) => {
 // 头像: a photo cropped and shrunk on the phone, or back to the Google picture, or none.
 memberRoutes.post("/session/avatar", async (c) => {
   const body = await readJson(c.req.raw);
-  const avatar = await uploadAvatar(c.env, c.get("member"), body.image);
-  // One 头像 for every group of the account (accountAvatar.ts).
-  await c.env.ACCOUNT_AVATAR?.also(c.get("member"), { image: body.image });
-  return c.json({ avatar });
+  const m = c.get("member");
+  // The account's, one for every group, and no copy here (accountAvatar.ts); the group's own where no
+  // account stands behind the member, as on a website of one group.
+  if (await c.env.ACCOUNT_AVATAR?.set(m, { image: body.image })) {
+    await setAvatarMode(c.env, m, "google");
+    return c.json({ avatar: await avatarOf(c.env, m) });
+  }
+  return c.json({ avatar: await uploadAvatar(c.env, m, body.image) });
 });
 memberRoutes.post("/session/avatar/mode", async (c) => {
   const body = await readJson(c.req.raw);
+  if (body.mode !== "google" && body.mode !== "none") throw badRequest("请选择头像");
+  await c.env.ACCOUNT_AVATAR?.set(c.get("member"), { mode: body.mode });
   await setAvatarMode(c.env, c.get("member"), body.mode);
-  await c.env.ACCOUNT_AVATAR?.also(c.get("member"), { mode: body.mode });
   return c.json({ ok: true });
 });
 

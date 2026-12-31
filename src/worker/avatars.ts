@@ -78,6 +78,28 @@ export async function avatarUrls(env: Env, rows: FaceFields[]): Promise<(string 
 }
 export const avatarOf = async (env: Env, m: FaceFields) => (await avatarUrls(env, [m]))[0]!;
 
+/** One's own 头像 and which kind it is (the 头像 page): the account's word once it has one, else the group's. */
+export async function faceOf(env: Env, m: FaceFields): Promise<{ avatar: string | null; avatarMode: AvatarMode }> {
+  const key = accountKey(m);
+  const account =
+    key && env.ACCOUNT_AVATAR
+      ? ((
+          await env.ACCOUNT_AVATAR.faces([key]).catch((err) => {
+            console.error("account avatar not read:", err);
+            return [];
+          })
+        )[0] ?? null)
+      : null;
+  const mode: AvatarMode = account?.settled
+    ? account.avatar === "none"
+      ? "none"
+      : account.avatar
+        ? "own"
+        : "google"
+    : avatarMode(m);
+  return { avatar: faceUrl(m, account), avatarMode: mode };
+}
+
 /** Every active member's avatar URL by member id, for lists of names (排行榜, 谁会来). */
 export async function avatarsById(env: Env): Promise<Map<string, string | null>> {
   const { results } = await env.DB.prepare(

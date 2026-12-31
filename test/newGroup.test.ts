@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { accountAvatarOf } from "../src/worker/accountAvatar";
+import { faceOf } from "../src/worker/avatars";
+import type { MemberRow } from "../src/worker/members";
 import { accountFor, apply, decide, directory, groupBySlug } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
 import { objectEnv } from "../src/worker/groupEnv";
@@ -257,23 +259,30 @@ describe("making a group", () => {
     await g.DB.prepare("DELETE FROM events WHERE code = 'map-1'").run();
   });
 
-  it("头像 is the account's: set under 我的, it is written to her groups, and a group's own change comes back", async () => {
+  it("头像 is the account's: set under 我的, her groups show it and keep no copy of it", async () => {
     const g = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
     const hers = () =>
       g.DB.prepare("SELECT avatar FROM members WHERE google_sub = 'sub-lily'").first<string | null>("avatar");
     expect((await lily("/api/groups/avatar")).data).toMatchObject({ avatarMode: "google" });
     const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
+    // The group has a copy from before, when each group kept its own.
+    const copies = () => g.DB.prepare("SELECT COUNT(*) AS n FROM member_avatars").first<number>("n");
+    await g.DB.batch([
+      g.DB.prepare(
+        "INSERT INTO member_avatars (id, member_id, image, created_at) SELECT 'copy-from-before', id, x'ffd8ffe0', '2026-12-01T00:00:00.000Z' FROM members WHERE google_sub = 'sub-lily'",
+      ),
+      g.DB.prepare("UPDATE members SET avatar = 'copy-from-before' WHERE google_sub = 'sub-lily'"),
+    ]);
     const set = (await lily("/api/groups/avatar", { image })).data;
     expect(set.avatarMode).toBe("own");
-    // The account keeps it (Ke Li 2026-12-28), and the group still has its own copy of it.
+    // The account keeps it (Ke Li 2026-12-28), and the group none: its copy of the one before went with it.
     const kept = () =>
       db
         .prepare("SELECT avatar, avatar_at IS NOT NULL AS settled FROM accounts WHERE sub = 'sub-lily'")
         .first<{ avatar: string | null; settled: number }>();
     let id = (await kept())!.avatar;
     expect(set.avatar).toBe(`/g/sv-weekend/api/public/avatars/${id}`);
-    expect(await hers()).toMatch(/^[\w-]{20,}$/);
-    expect(await hers()).not.toBe(id);
+    expect([await hers(), await copies()]).toEqual([null, 0]);
     // The photo is a file as well (pictures.ts), the same bytes; a second one takes the first one's place.
     const files = async () => (await site.PICTURES!.list({ prefix: "avatars/" })).objects.map((o) => o.key);
     expect(await files()).toEqual([`avatars/${id}`]);
@@ -283,10 +292,13 @@ describe("making a group", () => {
     expect(await files()).toEqual([`avatars/${second}`]);
     id = (await kept())!.avatar;
     set.avatar = `/g/sv-weekend/api/public/avatars/${id}`;
-    // Her group's address serves the account's photo like its own copy, and shows hers by the account's.
+    // Her group's address serves the account's photo, and the group shows hers by the account's.
     expect((await lily(set.avatar)).status).toBe(200);
-    expect((await lily(`/g/sv-weekend/api/public/avatars/${await hers()}`)).status).toBe(200);
-    expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${id}`);
+    expect((await lily("/g/sv-weekend/api/public/avatars/copy-from-before")).status).toBe(404);
+    expect((await lily("/g/sv-weekend/api/m/session/me")).data).toMatchObject({
+      avatar: `/api/public/avatars/${id}`,
+      avatarMode: "own",
+    });
     // The photo is the file alone: the directory's row says whose it is and holds none.
     const inRow = () =>
       db.prepare("SELECT length(image) AS n FROM account_avatars WHERE id = ?").bind(id).first<number>("n");
@@ -305,8 +317,8 @@ describe("making a group", () => {
     await site.PICTURES!.put(`avatars/${id}`, Buffer.from(image, "base64"));
     await db.prepare("UPDATE account_avatars SET image = x'' WHERE id = ?").bind(id).run();
     expect(await served("no-such-photo")).toBeNull();
-    // The group's copy lost or stale: what the group shows is still the account's.
-    await g.DB.prepare("UPDATE members SET avatar = NULL WHERE google_sub = 'sub-lily'").run();
+    // Whatever the group itself still says of her: what it shows is the account's.
+    await g.DB.prepare("UPDATE members SET avatar = 'none' WHERE google_sub = 'sub-lily'").run();
     expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${id}`);
     // None, on purpose, in every group; and what isn't a photo is refused.
     expect((await lily("/api/groups/avatar/mode", { mode: "none" })).data).toMatchObject({
@@ -614,7 +626,7 @@ describe("making a group", () => {
     expect(((await boss("/api/groups/settings")).data.prices as { own: boolean }[]).some((p) => p.own)).toBe(false);
   });
 
-  it("头像 comes along to a group joined later, and a change made in one group shows in the other", async () => {
+  it("头像 shows in a group joined later, and a change made in one group shows in the other, with no copy in either", async () => {
     const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9, 8, 7]).toString("base64");
     expect((await lily("/api/groups/avatar", { image })).data.avatarMode).toBe("own");
     // A second group, made by someone else; she joins it.
@@ -626,19 +638,36 @@ describe("making a group", () => {
     expect((await joins(nora, lily, "wed-night", join)).status).toBe(200);
     const there = (await objectEnv(site, (await groupBySlug(db, "wed-night"))!.id))!;
     const here = (await objectEnv(site, (await groupBySlug(db, "sv-weekend"))!.id))!;
-    const photo = async (g: typeof here) => {
-      const id = await g.DB.prepare("SELECT avatar FROM members WHERE google_sub = 'sub-lily'").first<string>("avatar");
-      const row = await g.DB.prepare("SELECT image FROM member_avatars WHERE id = ?")
-        .bind(id)
-        .first<{ image: ArrayBuffer }>();
-      return row ? Buffer.from(new Uint8Array(row.image)).toString("base64") : id;
+    // Neither group holds a photo or a word of its own: each shows the account's.
+    const own = async (g: typeof here) => [
+      await g.DB.prepare("SELECT avatar FROM members WHERE google_sub = 'sub-lily'").first<string | null>("avatar"),
+      await g.DB.prepare("SELECT COUNT(*) AS n FROM member_avatars").first<number>("n"),
+    ];
+    // (In the second group she still waits to be let in, so it is asked directly.)
+    const shown = async (slug: string) => {
+      const g = slug === "wed-night" ? there : here;
+      const m = await g.DB.prepare("SELECT * FROM members WHERE google_sub = 'sub-lily'").first<MemberRow>();
+      const me = await faceOf(g, m!);
+      return [me.avatar, me.avatarMode];
     };
-    expect(await photo(there)).toBe(image);
+    const first = await db.prepare("SELECT avatar FROM accounts WHERE sub = 'sub-lily'").first<string>("avatar");
+    expect([await own(here), await own(there)]).toEqual([
+      [null, 0],
+      [null, 0],
+    ]);
+    expect(await shown("wed-night")).toEqual([`/api/public/avatars/${first}`, "own"]);
     // Changed in the first group's own page: the second follows.
     const next = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 4, 4, 4]).toString("base64");
-    expect((await lily("/g/sv-weekend/api/m/session/avatar", { image: next })).status).toBe(200);
-    expect(await photo(here)).toBe(next);
-    expect(await photo(there)).toBe(next);
+    const changed = await lily("/g/sv-weekend/api/m/session/avatar", { image: next });
+    const second = await db.prepare("SELECT avatar FROM accounts WHERE sub = 'sub-lily'").first<string>("avatar");
+    expect(second).not.toBe(first);
+    expect([changed.status, changed.data.avatar]).toEqual([200, `/api/public/avatars/${second}`]);
+    expect(await shown("sv-weekend")).toEqual([`/api/public/avatars/${second}`, "own"]);
+    expect(await shown("wed-night")).toEqual([`/api/public/avatars/${second}`, "own"]);
+    expect([await own(here), await own(there)]).toEqual([
+      [null, 0],
+      [null, 0],
+    ]);
     // And the account has it, from whichever group it was changed in.
     const onAccount = async () => {
       const avatar = await db.prepare("SELECT avatar FROM accounts WHERE sub = 'sub-lily'").first<string>("avatar");
@@ -647,7 +676,15 @@ describe("making a group", () => {
     };
     expect(await onAccount()).toBe(next);
     expect((await lily("/g/sv-weekend/api/m/session/avatar/mode", { mode: "google" })).status).toBe(200);
-    expect([await photo(here), await photo(there), await onAccount()]).toEqual([null, null, null]);
+    expect([await own(here), await own(there), await onAccount()]).toEqual([[null, 0], [null, 0], null]);
+    expect((await shown("wed-night"))[1]).toBe("google");
+    // 不用头像 from a group's page: the account's word, and each group notes it.
+    expect((await lily("/g/sv-weekend/api/m/session/avatar/mode", { mode: "none" })).status).toBe(200);
+    expect(await shown("wed-night")).toEqual([null, "none"]);
+    expect((await own(there))[0]).toBe("none");
+    expect((await lily("/g/sv-weekend/api/m/session/me")).data).toMatchObject({ avatar: null, avatarMode: "none" });
+    expect((await lily("/g/sv-weekend/api/m/session/avatar/mode", { mode: "selfie" })).status).toBe(400);
+    expect((await lily("/g/sv-weekend/api/m/session/avatar/mode", { mode: "google" })).status).toBe(200);
   });
 
   it("an account from before takes its 头像 from its groups once, and they keep theirs (Ke Li 2026-12-28)", async () => {
@@ -682,6 +719,19 @@ describe("making a group", () => {
     );
     await nora("/api/groups/avatar");
     expect((await account())!.avatar).toBe(kept.avatar);
+    // The same when she joins another group before 我的 ever looked: the account takes it then.
+    await db.batch([
+      db.prepare("DELETE FROM account_avatars WHERE id = ?").bind(kept.avatar),
+      db.prepare("UPDATE accounts SET avatar = NULL, avatar_at = NULL WHERE sub = 'sub-nora'"),
+    ]);
+    const row = await there.DB.prepare("SELECT * FROM members WHERE id = ?").bind(her).first<MemberRow>();
+    await accountAvatarOf(site, "a-group-she-joins").bring(row!);
+    const again = (await account())!;
+    expect(again.avatar_at).not.toBeNull();
+    expect(Buffer.from((await photoFile(site, again.avatar!))!).equals(old)).toBe(true);
+    expect(await there.DB.prepare("SELECT avatar FROM members WHERE id = ?").bind(her).first("avatar")).toBe(
+      "old-photo",
+    );
   });
 
   it("the Google picture of a sign-in reaches her groups, where signing in is the website's (Ke Li 2026-12-28)", async () => {

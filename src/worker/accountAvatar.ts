@@ -1,15 +1,6 @@
 import type { AvatarMode } from "../shared/types";
 import { APPLE_PREFIX } from "./appleTokens";
-import {
-  AVATAR_MAX_BYTES,
-  type AccountFace,
-  avatarMode,
-  avatarUrl,
-  keepAvatar,
-  readAvatar,
-  setAvatarMode,
-  uploadAvatar,
-} from "./avatars";
+import { AVATAR_MAX_BYTES, type AccountFace, avatarMode, avatarUrl, readAvatar, setAvatarMode } from "./avatars";
 import { now } from "./db";
 import { directory, groupsOf } from "./directory";
 import type { Env } from "./env";
@@ -21,14 +12,17 @@ import { dropPhotos, keepPhoto, photoFile } from "./pictures";
 import type { MemberRow } from "./members";
 
 /**
- * 头像 is the account's, one for every group on this website (Ke Li 2026-12-24: 「允许上传，全站通用」).
- * Each group still keeps its own copy beside its member, so nothing changes in how a group shows it;
- * what changes is that a new photo, or the choice of the Google picture or of none, is written to every
- * group the account is a member of, from whichever of them (or Rally's 我的) it was made in.
+ * 头像 is the account's, one for every group on this website (Ke Li 2026-12-24: 「允许上传，全站通用」;
+ * 2026-12-28: 「跟着上级的账号走的，不应该说每个群里面存一份」; 2026-12-31: with the photos in file
+ * storage, why would a group's database keep one). A new photo, or the choice of the Google picture or
+ * of none, is the account's alone, from whichever group (or Rally's 我的) it was made in: no group gets
+ * a copy, and the copy a group had of the photo before goes with that photo, as it always did.
  *
- * Photos from before, when each group had its own: nothing is rewritten by itself. Rally's 我的 shows
- * the one uploaded last, and each group keeps what it has until the next change, which replaces them
- * all as the person's own act. So no photo is lost by the move.
+ * Photos from before, when each group had its own: nothing is rewritten by itself. An account that has
+ * settled none yet shows what its groups hold, and takes the one uploaded last the first time Rally's
+ * 我的 looks at it or it joins another group; the groups keep theirs until the person's next change.
+ * So no photo is lost. A member no account stands behind, and a website of one group, keep the photo
+ * beside the member (avatars.ts).
  */
 
 type There = { env: Env; member: MemberRow; home: string };
@@ -62,12 +56,7 @@ const accountOf = (env: Env, known: Known) =>
     .bind(known.apple ? "apple" : "google", known.apple ?? known.sub)
     .first<string>("id");
 
-/*
- * The account's own (Ke Li 2026-12-28: 头像 goes with the account, not a copy in each group). First step:
- * the account keeps its choice and its photo in the directory, and a group shows that (avatars.ts
- * avatarUrls). Each group still gets its copy as above, so nothing is lost and a release from before
- * this goes on working; an account that has not settled one yet shows what its groups have.
- */
+/* What the account keeps in the directory: its choice, and whose photo is which (the photo is a file). */
 type Kept = { avatar: string | null; avatar_at: string | null; google_picture: string | null };
 const keptOf = (site: Env, accountId: string) =>
   directory(site)
@@ -167,44 +156,35 @@ async function newestOf(all: There[]): Promise<{ at: string; there: There } | nu
 }
 
 /**
- * What a group is given to reach the account's other groups with (groupEnv.ts): a group's own code sees
- * no other group, so the website does it for it. `site` is the website's own environment.
+ * What a group is given to reach the account and its other groups with (groupEnv.ts): a group's own
+ * code sees neither, so the website does it for it. `site` is the website's own environment.
  *
- * `also`: the change just made on this group's 头像 page, in the account's other groups; a group that
- * fails keeps what it had. `bring`: someone who just joined this group starts with the account's 头像,
- * the photo uploaded last in their other groups, or none where they chose none in all of them. Joining
- * never fails over it.
+ * `set`: the change just made on this group's 头像 page is kept on the account, and the copies the
+ * account's other groups had of the photo before go; a group that fails keeps what it had, which
+ * nobody is shown any more. False for a member no account stands behind: the group keeps the photo
+ * itself. `bring`: an account that has settled no 头像 yet takes it from its other groups when it joins
+ * this one. Joining never fails over it.
  */
 export const accountAvatarOf = (site: Env, groupId: string): NonNullable<Env["ACCOUNT_AVATAR"]> => {
-  const others = async (m: MemberRow) => {
+  const accountAnd = async (m: MemberRow) => {
     const known = knownAs(m);
     const account = known && (await accountOf(site, known));
-    return account ? membersOf(site, account, known, groupId) : [];
+    return account ? { account, others: await membersOf(site, account, known, groupId) } : null;
   };
   return {
-    also: async (m, change) => {
-      const known = knownAs(m);
-      const account = known && (await accountOf(site, known));
-      if (account)
-        await keepOnAccount(site, account, change).catch((err) =>
-          console.error("avatar not kept on the account:", err),
-        );
-      for (const there of await others(m))
-        await ("image" in change
-          ? uploadAvatar(there.env, there.member, change.image)
-          : setAvatarMode(there.env, there.member, change.mode)
-        ).catch((err) => console.error("avatar not carried to a group:", err));
+    set: async (m, change) => {
+      const mine = await accountAnd(m);
+      if (!mine) return false;
+      await keepOnAccount(site, mine.account, change);
+      await everywhere.clear(mine.others, change);
+      return true;
     },
-    bring: async (here, m) => {
+    bring: async (m) => {
       try {
-        const all = await others(m);
-        const newest = await newestOf(all);
-        if (newest) {
-          const image = await readAvatar(newest.there.env, newest.there.member.avatar!);
-          if (image) await keepAvatar(here, m, new Uint8Array(image));
-        } else if (all.length && all.every((t) => t.member.avatar === "none")) await setAvatarMode(here, m, "none");
+        const mine = await accountAnd(m);
+        if (mine) await settle(site, mine.account, mine.others);
       } catch (err) {
-        console.error("avatar not brought to the new group:", err);
+        console.error("the account's avatar was not settled from its groups:", err);
       }
     },
     faces: async (keys) => {
@@ -259,11 +239,16 @@ export async function accountAvatar(
   return { avatar: home ? `${home}/api/public/avatars/${kept.avatar}` : null, avatarMode: "own", googlePicture };
 }
 
+/**
+ * Once the account has the change: each of these groups lets go of the copy it had of the photo before,
+ * and notes 不用头像 where that was the choice. One that fails keeps what it had, which nobody is shown.
+ */
 export const everywhere = {
-  upload: async (all: There[], image: unknown) => {
-    for (const t of all) await uploadAvatar(t.env, t.member, image);
-  },
-  mode: async (all: There[], mode: unknown) => {
-    for (const t of all) await setAvatarMode(t.env, t.member, mode);
+  clear: async (all: There[], change: { image: unknown } | { mode: unknown }) => {
+    const mode = "mode" in change && change.mode === "none" ? "none" : "google";
+    for (const t of all)
+      await setAvatarMode(t.env, t.member, mode).catch((err) =>
+        console.error("a group's copy of a photo stayed:", err),
+      );
   },
 };
