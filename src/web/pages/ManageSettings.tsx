@@ -17,7 +17,6 @@ import {
   AI_USES,
   type AiChoice,
   type AiEffort,
-  type AiPicks,
   type AiProvider,
   type AiUse,
 } from "../../shared/ai";

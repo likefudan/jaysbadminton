@@ -4,7 +4,6 @@ import { Oops } from "../../ui/Oops";
 import { type At, ROOT, Words, day, dayTime, tabsOf } from "./common";
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import type { Activity, Figures } from "../../../shared/figures";
 import { groupNo } from "../../../shared/groupNumber";
 import { toLocal } from "../../../shared/time";
 import { api, keptAnswer } from "../../api";

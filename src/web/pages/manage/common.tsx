@@ -1,6 +1,5 @@
 import type { ManageHome } from "../../../shared/rallyTypes";
 import { useEffect, useState } from "preact/hooks";
-import type { Spent } from "../../../shared/figures";
 import { toLocal } from "../../../shared/time";
 import { t } from "../../lang";
 import { shortDay } from "../Figures";

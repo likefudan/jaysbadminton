@@ -2,7 +2,6 @@ import type {
   ApplicationDetail,
   DecidedApplication,
   GroupApplication,
-  ListedGroup,
   ManageHome,
   WaitingApplication,
   WaitingRename,

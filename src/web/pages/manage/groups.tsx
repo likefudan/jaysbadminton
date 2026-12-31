@@ -3,15 +3,7 @@ import { Row } from "../../ui/Row";
 import { type At, ROOT, SITE, day, tabsOf, useWide } from "./common";
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import type { AiPrices } from "../../../shared/ai";
-import {
-  type Activity,
-  type AiMonth,
-  type Figures,
-  type FigureUse,
-  spentOn,
-  type Spent,
-} from "../../../shared/figures";
+import { type Activity, type FigureUse, spentOn, type Spent } from "../../../shared/figures";
 import { groupNo } from "../../../shared/groupNumber";
 import { toLocal } from "../../../shared/time";
 import { useApi } from "../../hooks";
