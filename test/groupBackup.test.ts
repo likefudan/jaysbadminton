@@ -127,11 +127,28 @@ describe("backups of a group's object", () => {
     await db
       .prepare("INSERT INTO groups (id, slug, name, theme, created_at) VALUES ('g1', 'sv', 'SV', 'coral', 'now')")
       .run();
+    // A street map's drawing is made again when it is missing: the backup keeps its row without it.
+    await db
+      .prepare(
+        "INSERT INTO venue_maps (address, id, svg, next_at, asked_on) VALUES ('9 map st', 'm1', '<svg/>', '2026-01-01T00:00:00.000Z', '2026-12-30')",
+      )
+      .run();
     const { name } = await drill(site, "directory", false);
     const dump = JSON.parse(
       openGroupBackup(Buffer.from(await (await site.BACKUPS.get(name))!.arrayBuffer()), name, KEY),
     ) as Dump;
     expect(dump.tables.find((t) => t.table === "groups")!.rows).toHaveLength(1);
+    const maps = dump.tables.find((t) => t.table === "venue_maps")!;
+    const kept = Object.fromEntries(maps.columns.map((c, i) => [c, maps.rows[0]![i]]));
+    expect(maps.rows).toHaveLength(1);
+    expect(kept).toMatchObject({ address: "9 map st", id: "m1", svg: null });
+    // Here it is still drawn; brought back from the file it waits for the next turn of the jobs.
+    expect(await db.prepare("SELECT svg FROM venue_maps").first("svg")).toBe("<svg/>");
+    const store0 = site.DIRECTORY!.get(site.DIRECTORY!.idFromName("directory"));
+    await store0.restore(name);
+    expect(
+      await db.prepare("SELECT COUNT(*) AS n FROM venue_maps WHERE svg IS NULL AND next_at <= '2026-12-31'").first("n"),
+    ).toBe(1);
     expect(await db.prepare("SELECT slug FROM groups").first("slug")).toBe("sv");
     const store = site.DIRECTORY!.get(site.DIRECTORY!.idFromName("directory"));
     expect(await runDurableObjectAlarm(store)).toBe(true);
