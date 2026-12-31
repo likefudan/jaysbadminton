@@ -131,7 +131,7 @@ describe("connecting each person's Telegram", () => {
     expect((await request(`${GOOGLE}/telegram/test`, org, {})).status).toBe(400);
   });
 
-  it("ignores strangers, organizers asking for the admin link, and a code made before a revoke", async () => {
+  it("ignores strangers, whoever is connected no more asking for the 管理页, and a code made before a revoke", async () => {
     const { org, alice } = await scenario();
     await connectOwner();
     const link = (await json(await request(`${GOOGLE}/telegram/connect`, org, {}))).data.link as string;
@@ -148,7 +148,7 @@ describe("connecting each person's Telegram", () => {
     ).toBeNull();
     // The Owner still gets the link.
     await hook("管理页面", 42);
-    expect(to(OWNER_CHAT)[0]).toContain("管理页面");
+    expect(to(OWNER_CHAT)[0]).toContain("管理页（用 Google 登录）");
   });
 
   it("binds a code once even when /start arrives twice, and answers an organizer's 管理页面 with the Google way in", async () => {

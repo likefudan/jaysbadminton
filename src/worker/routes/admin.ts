@@ -6,7 +6,7 @@ import { venue, when } from "../eventText";
 import { zoneOf } from "../zone";
 import { type Context, Hono } from "hono";
 import { checkPassword as checkPasswordRule, checkPin } from "../../shared/rules";
-import type { ApproveResponse, LinkResponse, MemberProfile, MembersResponse } from "../../shared/types";
+import type { ApproveResponse, MemberProfile, MembersResponse } from "../../shared/types";
 import { type AdminEnv, adminAccess, assertMayActOn } from "../access";
 import { ROLE_CAPABILITIES, ROLE_TITLE, STAFF_SQL, can, isStaff, memberRole, ownerId } from "../organizers";
 import {
@@ -19,22 +19,12 @@ import {
   revokeImpact,
   revokeOrganizer,
 } from "../appointments";
-import {
-  checkPassword,
-  endSession,
-  issueAdminToken,
-  noPasswordSignIn,
-  OWNER_PIN,
-  pinState,
-  setPassword,
-  startSession,
-} from "../auth";
+import { checkPassword, OWNER_PIN, pinState, setPassword } from "../auth";
 import { now } from "../db";
 import { closeExpired } from "../events";
 import { actorId, audit, groupAudit, groupAuditRows } from "../audit";
 import { leaveDays } from "../leaving";
 import type { Env } from "../env";
-import { linkBase, memberLinkBase } from "../site";
 import { HttpError, badRequest, readJson, str } from "../http";
 import { isZone } from "../../shared/time";
 import { zoneNow } from "../zone";
@@ -43,19 +33,9 @@ import { adminEventRoutes } from "./adminEvents";
 import { adminMoneyRoutes } from "./adminMoney";
 import { adminSettingsRoutes } from "./adminSettings";
 import { adminToolRoutes } from "./adminTools";
-import {
-  type MemberRow,
-  emailTaken,
-  forgetPush,
-  issueMemberToken,
-  memberLink,
-  requireMember,
-  revealMemberToken,
-  toSummary,
-} from "../members";
+import { type MemberRow, requireMember, toSummary } from "../members";
 import { memberProfile, setAdminNote } from "../profile";
 import { memberAttendance, membersAttendance, parseWindow } from "../attendance";
-import { googleSession, memberByGoogle, requireSameOrigin } from "../googleAuth";
 import { ownerConfirms, resetPassword, sendResetCode } from "../passwordReset";
 import { acceptOwner, dropOffer, offerOwner, ownerChangeView } from "../ownerChange";
 import { saveBotToken } from "../telegram";
@@ -65,17 +45,8 @@ export const adminRoutes = new Hono<AdminEnv>();
 // Who is calling and whether they may: one table for every endpoint (access.ts).
 adminRoutes.use("/:token/*", adminAccess);
 
-adminRoutes.post("/:token/login", async (c) => {
-  await noPasswordSignIn(c.env);
-  const body = await readJson(c.req.raw);
-  if (!(await checkPassword(c.env, str(body.password)))) throw new HttpError(401, "wrong_password", "密码不正确");
-  await startSession(c);
-  return c.json({ ok: true });
-});
-
 adminRoutes.post("/:token/logout", async (c) => {
   if (c.req.param("token") === "developer") await endDeveloperSession(c);
-  await endSession(c);
   return c.json({ ok: true });
 });
 
@@ -222,23 +193,7 @@ adminRoutes.post("/:token/members/:id/approve", async (c) => {
     ...wished.signed.map((e) => `已为你报名：${when(e, zoneOf(c.env))} ${venue(e)}`),
     ...wished.missed.map((e) => `没能为你报名（报名已截止）：${when(e, zoneOf(c.env))} ${venue(e)}`),
   ].join("\n");
-  // Applied with Google: they sign in with it, so there is no link to send (a spare one can still
-  // be made from the members list).
-  if (m.google_sub)
-    return c.json<ApproveResponse>({
-      link: null,
-      googleEmail: m.google_email,
-      emailStatus: await sendApprovalEmail(c.env, m.id, also),
-    });
-  const token = await issueMemberToken(c.env, m.id);
-  // Registered with email: the link goes out by email right away (the admin can still copy it).
-  const emailStatus = m.email ? await sendApprovalEmail(c.env, m.id) : undefined;
-  return c.json<ApproveResponse>({
-    link: memberLink(memberLinkBase(c.env, c.req.url), token),
-    googleEmail: null,
-    email: m.email,
-    emailStatus,
-  });
+  return c.json<ApproveResponse>({ emailStatus: await sendApprovalEmail(c.env, m.id, also) });
 });
 
 adminRoutes.post("/:token/members/:id/approval-email", async (c) => {
@@ -274,29 +229,6 @@ adminRoutes.post("/:token/members/:id/note", async (c) => {
       note ? `把 ${m.username} 的备注名改为「${note}」` : `清空 ${m.username} 的备注名`,
     );
   return c.json({ ok: true });
-});
-
-/** Members with Google bound have no 专属链接 (Ke Li 2026-11-04): none to show or make. */
-const noLinkForGoogle = (m: { google_sub: string | null }) => {
-  if (m.google_sub) throw badRequest("这位成员已绑定 Google 账号，不再使用专属链接");
-};
-
-adminRoutes.get("/:token/members/:id/link", async (c) => {
-  const m = await target(c);
-  noLinkForGoogle(m);
-  return c.json<LinkResponse>({
-    link: memberLink(memberLinkBase(c.env, c.req.url), await revealMemberToken(c.env, m)),
-  });
-});
-
-adminRoutes.post("/:token/members/:id/regenerate", async (c) => {
-  const m = await target(c);
-  // Disabled members may need a (new) link to pay what they owe; deleted ones never get one.
-  if (m.status === "pending" || m.deleted_at) throw badRequest("只能给正常或已停用的成员生成链接");
-  noLinkForGoogle(m);
-  const token = await issueMemberToken(c.env, m.id);
-  await groupAudit(c.env, c.get("actor"), "link_regen", m.id, `重新生成 ${m.username} 的专属链接`);
-  return c.json<LinkResponse>({ link: memberLink(memberLinkBase(c.env, c.req.url), token) });
 });
 
 adminRoutes.post("/:token/members/:id/deactivate", async (c) => {
@@ -492,11 +424,7 @@ adminRoutes.post("/:token/members/:id/reactivate", async (c) => {
       m.id,
       `恢复 ${m.username}${isStaff(m.role) ? `（同时撤销${ROLE_TITLE[m.role as "admin"] ?? "组织者"}身份）` : ""}`,
     );
-  const link =
-    m.token_enc || m.google_sub
-      ? null
-      : memberLink(memberLinkBase(c.env, c.req.url), await issueMemberToken(c.env, m.id));
-  return c.json({ ok: true, link });
+  return c.json({ ok: true });
 });
 
 /** 删除: only disabled members with nothing left to pay; their history stays in the records. */
@@ -513,7 +441,7 @@ adminRoutes.post("/:token/members/:id/delete", async (c) => {
   const owing = (await owingByMember(c.env)).get(m.id) ?? 0;
   if (owing > 0) throw badRequest(`${m.username} 还有 $${(owing / 100).toFixed(2)} 没付清，付清或标记已付后才能删除`);
   // Still on a list that can change their bill: Finalize, or a fee or roster change after it, would
-  // bill someone who no longer has a link. Archived events are fixed, so those don't count.
+  // bill someone who can no longer sign in. Archived events are fixed, so those don't count.
   const pending = await c.env.DB.prepare(
     `SELECT e.date, e.status FROM registrations r JOIN events e ON e.id = r.event_id
      WHERE (r.member_id = ?1 OR r.paid_by = ?1) AND e.status IN ('open', 'closed', 'finalized') ORDER BY e.start_at LIMIT 1`,
@@ -545,105 +473,35 @@ async function owingByMember(env: Env, manager: string | null = null): Promise<M
   return new Map(results.map((r) => [r.member_id, r.owing]));
 }
 
-adminRoutes.post("/:token/settings/rotate-admin", async (c) => {
-  const token = await issueAdminToken(c.env);
-  return c.json<LinkResponse>({ link: `${linkBase(c.env, c.req.url)}/admin/${token}` });
-});
-
-/**
- * 用 Google 登录管理页: the Owner's member record holds one Google account, like any member's, so
- * one account is one person: an account already bound to someone else can't be bound here.
- */
-adminRoutes.get("/:token/settings/google", async (c) => {
-  const owner = await c.env.DB.prepare("SELECT * FROM members WHERE is_owner = 1").first<MemberRow>();
-  const session = await googleSession(c);
-  const holder = session ? await memberByGoogle(c.env, session.google_sub) : null;
-  return c.json({
-    bound: owner?.google_sub ? (owner.google_email ?? "") : null,
-    current: session
-      ? {
-          email: session.email,
-          holder: holder && holder.id !== owner?.id ? holder.username : null,
-          isOwner: !!holder && holder.id === owner?.id,
-        }
-      : null,
-  });
-});
-
-adminRoutes.post("/:token/settings/google/bind", async (c) => {
-  requireSameOrigin(c);
-  const session = await googleSession(c);
-  if (!session) throw new HttpError(401, "login_required", "请先在这个浏览器登录 Google");
-  const owner = await c.env.DB.prepare("SELECT * FROM members WHERE is_owner = 1").first<MemberRow>();
-  if (!owner) throw new HttpError(404, "member_not_found", "找不到群主的成员记录");
-  if (owner.google_sub === session.google_sub) return c.json({ ok: true });
-  if (owner.google_sub) throw new HttpError(409, "already_linked", "群主已经绑定了一个 Google 账号，请先解除绑定");
-  const holder = await memberByGoogle(c.env, session.google_sub);
-  if (holder)
-    throw new HttpError(
-      409,
-      "already_linked",
-      `这个 Google 账号已经属于成员「${holder.username}」，一个 Google 账号只能对应一个人`,
-    );
-  // One email is one person here too (as for members applying or linking with Google).
-  if (await emailTaken(c.env, session.email, owner.id))
-    throw new HttpError(
-      409,
-      "email_taken",
-      "这个 Google 账号的邮箱已经登记在另一位成员（或待审核的申请）名下，请先处理那条记录或换一个账号",
-    );
-  // A deleted member keeps their history but lets go of the account.
-  await c.env.DB.prepare("UPDATE members SET google_sub = NULL WHERE google_sub = ? AND deleted_at IS NOT NULL")
-    .bind(session.google_sub)
-    .run();
-  // Bound to Google, the member link (if the Owner had one) goes, as for everyone.
-  await c.env.DB.prepare(
-    "UPDATE members SET google_sub = ?, google_email = ?, token_hash = NULL, token_enc = NULL WHERE id = ? AND google_sub IS NULL",
-  )
-    .bind(session.google_sub, session.email, owner.id)
-    .run();
-  return c.json({ ok: true });
-});
-
-adminRoutes.post("/:token/settings/google/unbind", async (c) => {
-  const owner = await ownerId(c.env.DB);
-  await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE members SET google_sub = NULL WHERE is_owner = 1"),
-    // Whoever has that account may have turned push on with it.
-    ...(owner ? [forgetPush(c.env.DB, owner)] : []),
-  ]);
-  return c.json({ ok: true });
-});
-
 for (const routes of [adminEventRoutes, adminToolRoutes, adminSettingsRoutes, adminMoneyRoutes])
   adminRoutes.route("/:token", routes);
 
 /**
- * 清空所有数据: back to a brand-new site. Only the admin password survives, so the Owner can run
- * first-time setup again at /admin with it (and becomes the Owner member). Needs the password and
- * the typed confirmation; D1 Time Travel can still restore the last 7 days if it was a mistake.
- *
- * A group with a 安全 PIN has no password to set up again with (auth.ts): it keeps its Owner, with the
- * account they sign in with, and what makes it this group (its name, which was reviewed, its colour and
- * the PIN), and is otherwise as empty as on the day it was made.
+ * 清空所有数据: as empty as on the day the group was made. It keeps its Owner, with the account they sign
+ * in with, and what makes it this group: its name, which was reviewed, its colour, and the PIN or password.
+ * Needs that and the typed confirmation; D1 Time Travel can still restore the last 7 days if it was a mistake.
  */
 adminRoutes.post("/:token/settings/reset", async (c) => {
   const body = await readJson(c.req.raw);
   if (str(body.confirm) !== RESET_PHRASE) throw badRequest(`请输入「${RESET_PHRASE}」确认`);
   await ownerConfirms(c.env, str(body.password));
-  const owner = (await pinState(c.env))
-    ? await c.env.DB.prepare("SELECT id FROM members WHERE is_owner = 1").first<{ id: string }>()
-    : null;
-  const kept = ["admin_password_hash", "admin_password_key_enc", "admin_password_env_fp"];
-  if (owner) kept.push(OWNER_PIN, "admin_token_hash", "admin_token_enc", "site_title", "theme");
+  const owner = await ownerId(c.env.DB);
+  const kept = [
+    "admin_password_hash",
+    "admin_password_key_enc",
+    "admin_password_env_fp",
+    OWNER_PIN,
+    "site_title",
+    "theme",
+  ];
   await c.env.DB.batch([
     ...RESET_TABLES.map((t) =>
-      c.env.DB.prepare(owner && t === "members" ? "DELETE FROM members WHERE is_owner = 0" : `DELETE FROM ${t}`),
+      c.env.DB.prepare(t === "members" ? "DELETE FROM members WHERE is_owner = 0" : `DELETE FROM ${t}`),
     ),
     c.env.DB.prepare(`DELETE FROM settings WHERE key NOT IN (${kept.map(() => "?").join(", ")})`).bind(...kept),
     // The Owner who stays keeps their number (M001), and the next member gets the one after.
     c.env.DB.prepare("INSERT INTO settings (key, value) VALUES ('next_member_seq', ?)").bind(
-      String(owner ? Number(owner.id.replace(/\D/g, "")) || 1 : 0),
+      String(Number(owner?.replace(/\D/g, "")) || 0),
     ),
   ]);
   return c.json({ ok: true });

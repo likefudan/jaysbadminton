@@ -12,15 +12,16 @@ import { deadlineNotices, notifyCollected, notifyPayment } from "../src/worker/n
 import { pushBills, drainPushes } from "../src/worker/push";
 import worker from "../src/worker/index";
 import {
-  ORIGIN,
   appoint,
   approveMember,
   billingScenario,
   expire,
   futureDate,
   googleJoin,
+  ORIGIN,
   request,
   setUpAdmin,
+  signedAs,
 } from "./helpers";
 
 // ---- A browser on the other end: its keys, and RFC 8291 decryption of what it is sent ----
@@ -130,12 +131,13 @@ async function received(b: Browser) {
 }
 
 /** A request whose after-the-response work (the pushes) has finished by the time it returns. */
-async function call(path: string, body?: unknown, cookie = "") {
+async function call(asked: string, body?: unknown, signedIn = "") {
+  const { path, cookie } = await signedAs(asked, signedIn);
   const ctx = createExecutionContext();
   const res = await worker.fetch(
     new Request(`${ORIGIN}${path}`, {
       method: body === undefined ? "GET" : "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
+      headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: cookie },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
     env,
@@ -228,27 +230,15 @@ describe("turning push on", () => {
     expect((await subscriptions()).map((s) => s.endpoint)).toEqual([laptop.endpoint]);
   });
 
-  it("forgets a member's browsers when their link is replaced or they are deleted", async () => {
+  it("forgets a member's browsers when they are deleted", async () => {
     const ctx = await setUpAdmin();
     const alice = await approveMember(ctx, "Alice");
     const bob = await approveMember(ctx, "Bob");
     await subscribe(alice.base, await browser("a"));
     await subscribe(bob.base, await browser("b"));
-    const { issueMemberToken } = await import("../src/worker/members");
-    await issueMemberToken(env, alice.id);
-    expect((await subscriptions()).map((s) => s.member_id)).toEqual([bob.id]);
     await env.DB.prepare("UPDATE members SET status = 'inactive' WHERE id = ?").bind(bob.id).run();
     expect((await ctx.admin.call(`${ctx.base}/members/${bob.id}/delete`, {})).status).toBe(200);
-    expect(await subscriptions()).toEqual([]);
-  });
-
-  it("stops the Owner's pushes when their Google account is unbound", async () => {
-    const ctx = await setUpAdmin();
-    await env.DB.prepare(
-      "INSERT INTO push_subscriptions (endpoint, member_id, p256dh, auth, created_at) SELECT 'https://fcm.googleapis.com/fcm/send/o', id, 'k', 'a', '2026-01-01' FROM members WHERE is_owner = 1",
-    ).run();
-    expect((await call(`${ctx.base}/settings/google/unbind`, {}, ctx.admin.cookie)).status).toBe(200);
-    expect(await subscriptions()).toEqual([]);
+    expect((await subscriptions()).map((s) => s.member_id)).toEqual([alice.id]);
   });
 });
 

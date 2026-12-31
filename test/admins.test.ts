@@ -143,12 +143,8 @@ describe("an admin", () => {
 
   it("manages members and organizers, but never the Owner or an admin", async () => {
     const { carol, alice, bob, asAdmin, owner } = await scenario();
-    // A plain member and an organizer: link, note, disable and enable again.
-    expect((await asAdmin(`/members/${bob.id}/link`)).status).toBe(200);
+    // A plain member and an organizer: note, disable and enable again.
     expect((await asAdmin(`/members/${bob.id}/note`, { note: "左手" })).status).toBe(200);
-    // Alice signs in with Google, so she has no 专属链接 to show or make (Ke Li 2026-11-04).
-    expect((await asAdmin(`/members/${alice.id}/link`)).status).toBe(400);
-    expect((await asAdmin(`/members/${alice.id}/regenerate`, {})).status).toBe(400);
     expect((await asAdmin(`/members/${bob.id}/deactivate`, {})).status).toBe(200);
     expect((await asAdmin(`/members/${bob.id}/reactivate`, {})).status).toBe(200);
     // Deleting a member can't be undone: the Owner's alone.
@@ -156,8 +152,6 @@ describe("an admin", () => {
     // The Owner (M001), and any admin, themselves included: only the note.
     for (const id of ["M001", carol.id]) {
       for (const [path, body] of [
-        [`/members/${id}/link`, undefined],
-        [`/members/${id}/regenerate`, {}],
         [`/members/${id}/deactivate`, {}],
         [`/members/${id}/reactivate`, {}],
         [`/members/${id}/appoint`, {}],
@@ -185,8 +179,6 @@ describe("an admin", () => {
     const dave = await approveMember(ctx, "Dave");
     await appoint(dave.id, "dave", "admin");
     for (const [path, body] of [
-      [`/members/${dave.id}/link`, undefined],
-      [`/members/${dave.id}/regenerate`, {}],
       [`/members/${dave.id}/deactivate`, {}],
       [`/members/${dave.id}/revoke`, {}],
     ] as const)
@@ -234,9 +226,7 @@ describe("an admin", () => {
     for (const [path, body] of [
       ["/settings/reset", { confirm: "清空所有数据", password: "initial-password" }],
       ["/settings/password", { current: "initial-password", next: "another-password-1" }],
-      ["/settings/rotate-admin", {}],
       ["/settings/payment", { password: "initial-password" }],
-      ["/settings/google", undefined],
       ["/payment-diagnostics", undefined],
       ["/inbound/trash/clear", {}],
     ] as const)
@@ -375,7 +365,8 @@ describe("appointing admins", () => {
     expect(
       (await request(`${GOOGLE}/members/${bob.id}/appoint-admin`, await appoint(alice.id, "alice"), {})).status,
     ).toBe(403);
-    // Bob has no Google account.
+    // Bob joined before Google and has not signed in with it.
+    await db.prepare("UPDATE members SET google_sub = NULL WHERE id = ?").bind(bob.id).run();
     const refused = await owner(`/members/${bob.id}/appoint-admin`, {});
     expect(refused.status).toBe(400);
     expect(refused.data.error.message).toContain("Google");

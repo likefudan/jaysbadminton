@@ -29,7 +29,7 @@ test("the admin reviews application details, sees email failure and retries with
     owingCents: 0,
   };
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (route) =>
+  await page.route("**/api/admin/google/members", (route) =>
     route.fulfill({
       json: {
         pending: approved ? [older] : [member, older],
@@ -45,16 +45,16 @@ test("the admin reviews application details, sees email failure and retries with
       },
     }),
   );
-  await page.route("**/api/admin/test-token/members/M999/approve", (route) => {
+  await page.route("**/api/admin/google/members/M999/approve", (route) => {
     approved = true;
     return route.fulfill({ json: { link: null, googleEmail: member.googleEmail, emailStatus } });
   });
-  await page.route("**/api/admin/test-token/members/M999/approval-email", (route) => {
+  await page.route("**/api/admin/google/members/M999/approval-email", (route) => {
     emailStatus = "sent";
     return route.fulfill({ json: { emailStatus } });
   });
   // Old links to the 待审核 tab land on 成员, where the applications now are.
-  await page.goto("/admin/test-token?tab=pending");
+  await page.goto("/admin/google?tab=pending");
   await expect(page.locator(".tabs").getByRole("button", { name: "成员" })).toHaveText("成员2");
   const alice = page.locator(".row", { hasText: "Alice" });
   await expect(alice).toContainText("昵称：alice_wx");

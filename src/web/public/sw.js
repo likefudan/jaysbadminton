@@ -178,24 +178,11 @@ self.addEventListener("push", (event) => {
   );
 });
 
-// The member's own page, saved when push was turned on (Push.tsx). A link member's events and
-// bills are only on their link page; someone signed in with Google can open the event itself.
-async function home() {
-  try {
-    const cache = await caches.open("push");
-    const res = await cache.match("/push-home");
-    return res ? await res.text() : null;
-  } catch {
-    return null;
-  }
-}
-
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(
     (async () => {
-      const own = await home();
-      const url = new URL(own?.startsWith("/m/") ? own : event.notification.data?.url || "/", self.location.origin);
+      const url = new URL(event.notification.data?.url || "/", self.location.origin);
       const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of open) {
         if (new URL(client.url).pathname !== url.pathname || !("focus" in client)) continue;

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_SESSION } from "./signIn";
 
 /**
  * 推送通知 on a member's pages. The browser's push service is stubbed (a test browser has none);
@@ -12,31 +13,33 @@ const KEY = "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1Xbj
 
 async function member(page: Page) {
   const sent: { path: string; body: any }[] = [];
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: false, signedIn: false, hasMember: false } }),
-  );
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Dawei", wechatNickname: "dawei", active: true, isOwner: false } }),
   );
-  await page.route("**/api/m/tok/events", (route) =>
+  await page.route("**/api/m/session/events", (route) =>
     route.fulfill({ json: { events: [], history: [], friendCap: 3 } }),
   );
-  await page.route("**/api/m/tok/profile", (route) =>
+  await page.route("**/api/m/session/profile", (route) =>
     route.fulfill({ status: 503, json: { error: { message: "x" } } }),
   );
-  await page.route("**/api/m/tok/stats", (route) => route.fulfill({ status: 503, json: { error: { message: "x" } } }));
-  await page.route("**/api/m/tok/push", (route) =>
+  await page.route("**/api/m/session/stats", (route) =>
+    route.fulfill({ status: 503, json: { error: { message: "x" } } }),
+  );
+  await page.route("**/api/m/session/push", (route) =>
     route.fulfill({
       json: {
         publicKey: KEY,
       },
     }),
   );
-  await page.route("**/api/m/tok/push/*", async (route) => {
+  await page.route("**/api/m/session/push/*", async (route) => {
     sent.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
     await route.fulfill({ json: { ok: true } });
   });
-  await page.route("**/api/m/tok/push/test", (route) => route.fulfill({ json: tested.shift() ?? { result: "sent" } }));
+  await page.route("**/api/m/session/push/test", (route) =>
+    route.fulfill({ json: tested.shift() ?? { result: "sent" } }),
+  );
   await page.addInitScript(() => {
     // Kept across reloads, as a real subscription is.
     const fake = () => ({
@@ -67,19 +70,19 @@ async function member(page: Page) {
 
 test("我的活动 offers push once; 不用了 keeps it away", async ({ page }) => {
   await member(page);
-  await page.goto("/m/tok");
+  await page.goto("/me");
   const offer = page.getByText("开启推送，新活动开始报名、账单出来时第一时间知道。");
   await expect(offer).toBeVisible();
   await page.getByRole("button", { name: "不用了" }).click();
   await expect(offer).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "你好，Dawei" })).toBeVisible();
+  await expect(page.getByText("还没有报名过活动")).toBeVisible();
   await expect(offer).toBeHidden();
 });
 
 test("个人信息 turns push on and off for this browser", async ({ page }) => {
   const sent = await member(page);
-  await page.goto("/m/tok/profile");
+  await page.goto("/me/profile");
   const row = page.getByRole("button", { name: /推送通知/ });
   await expect(row).toContainText("未开启");
   await row.click();
@@ -89,15 +92,12 @@ test("个人信息 turns push on and off for this browser", async ({ page }) => 
   await expect(card.getByRole("button", { name: "关闭推送" })).toBeVisible();
   expect(sent).toEqual([
     {
-      path: "/api/m/tok/push/subscribe",
+      path: "/api/m/session/push/subscribe",
       body: { endpoint: "https://fcm.googleapis.com/fcm/send/test", keys: { p256dh: "p", auth: "a" }, welcome: true },
     },
   ]);
-  // The service worker that shows them is registered, and knows which page a tap opens.
+  // The service worker that shows them is registered.
   expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration("/"))?.active)).toBe(true);
-  expect(await page.evaluate(async () => (await (await caches.open("push")).match("/push-home"))?.text())).toBe(
-    "/m/tok",
-  );
 
   // 发送测试通知 says what became of it; a refusal names the push service's code.
   tested.push({ result: "sent" }, { result: "refused", status: 403 });
@@ -118,7 +118,7 @@ test("个人信息 turns push on and off for this browser", async ({ page }) => 
   await card.getByRole("button", { name: "关闭推送" }).click();
   await expect(card.getByRole("button", { name: "开启推送" })).toBeVisible();
   expect(sent.at(-1)).toEqual({
-    path: "/api/m/tok/push/unsubscribe",
+    path: "/api/m/session/push/unsubscribe",
     body: { endpoint: "https://fcm.googleapis.com/fcm/send/test" },
   });
 });
@@ -128,16 +128,16 @@ test("接收哪些通知: a switch per kind of one's role, saved as it is flippe
   const all = ["event", "start", "bill", "roster", "deadline", "settle", "money", "join"];
   const off = new Set<string>();
   const kinds = () => all.map((id) => ({ id, on: !off.has(id) }));
-  await page.route("**/api/m/tok/push", (route) => route.fulfill({ json: { publicKey: KEY, kinds: kinds() } }));
+  await page.route("**/api/m/session/push", (route) => route.fulfill({ json: { publicKey: KEY, kinds: kinds() } }));
   const asked: unknown[] = [];
-  await page.route("**/api/m/tok/push/kinds", async (route) => {
+  await page.route("**/api/m/session/push/kinds", async (route) => {
     const body = route.request().postDataJSON();
     asked.push(body);
     if (body.on) off.delete(body.kind);
     else off.add(body.kind);
     await route.fulfill({ json: { kinds: kinds() } });
   });
-  await page.goto("/m/tok/profile");
+  await page.goto("/me/profile");
   const row = page.getByRole("button", { name: /推送通知/ });
   await row.click();
   const card = page.locator(".set-item", { has: row });

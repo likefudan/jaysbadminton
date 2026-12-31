@@ -5,18 +5,19 @@ import worker from "../src/worker/index";
 import { aiDaily } from "../src/worker/ai";
 import { toReadMatches, toReadSheet } from "../src/worker/readScores";
 import type { TMatch } from "../src/shared/types";
-import { approveMember, Client, createTestEvent, setUpAdmin } from "./helpers";
+import { approveMember, Client, createTestEvent, setUpAdmin, signedAs } from "./helpers";
 
 const anon = new Client();
 const ORIGIN = "https://test.example";
 const HOUR = 3600_000;
 const image = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 1, 2, 3));
 
-const post = async (path: string, body: unknown) => {
+const post = async (asked: string, body: unknown) => {
+  const { path, cookie } = await signedAs(asked);
   const res = await worker.fetch(
     new Request(`${ORIGIN}${path}`, {
       method: "POST",
-      headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+      headers: { Cookie: cookie, Origin: ORIGIN, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
     { ...env, AZURE_FOUNDRY_API_KEY: "test-key" },

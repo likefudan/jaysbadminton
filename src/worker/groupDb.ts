@@ -317,11 +317,6 @@ export class GroupStore extends BackedUpStore {
     await super.prepare();
     if (env.DB_STORE !== "do" || !env.GROUPS || !ctx.id.equals(env.GROUPS.idFromName(ONLY_GROUP))) return;
     if (env.DB_COPY === "1" && !ctx.storage.kv.get("copied")) await this.copyFrom(env.DB);
-    // CI's "reset the admin link": once for each run that asks for it.
-    if (env.RESET_ADMIN_LINK && ctx.storage.kv.get("reset") !== env.RESET_ADMIN_LINK) {
-      ctx.storage.sql.exec("DELETE FROM settings WHERE key IN ('admin_token_hash', 'admin_token_enc')");
-      ctx.storage.kv.put("reset", env.RESET_ADMIN_LINK);
-    }
   }
 
   /**

@@ -125,12 +125,7 @@ describe("入群不需要审核", () => {
   });
 
   it("tells the Owner someone joined rather than asking for a review", async () => {
-    const m = await createMember(env, {
-      username: "Dan",
-      wechatNickname: "dan_wx",
-      status: "active",
-      email: "dan@example.com",
-    });
+    const m = await createMember(env, { username: "Dan", wechatNickname: "dan_wx", status: "active" });
     await db.prepare("INSERT INTO settings (key,value) VALUES ('telegram_chat_id','owner-chat')").run();
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ ok: true }));
     expect(await sendApplicationNotice({ ...env, TELEGRAM_BOT_TOKEN: "test-bot" }, m, true)).toBe(true);

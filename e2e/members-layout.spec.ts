@@ -18,7 +18,7 @@ test("member rows are one tappable line each, with the actions on the member's p
     { ...base, id: "M006", username: "Eve", wechatNickname: "eve_wx" },
   ];
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (route) =>
+  await page.route("**/api/admin/google/members", (route) =>
     route.fulfill({
       json: {
         pending: [],
@@ -34,7 +34,7 @@ test("member rows are one tappable line each, with the actions on the member's p
       },
     }),
   );
-  await page.goto("/admin/test-token?tab=members");
+  await page.goto("/admin/google?tab=members");
   const row = page.locator(".member-row", { hasText: "carol3" });
   await expect(row.locator(".badge")).toHaveText("管理员");
   await expect(row).toContainText("昵称：carol3");
@@ -63,7 +63,7 @@ test("the search box narrows a long member list as you type", async ({ page }) =
     isOwner: i === 0,
   }));
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (route) =>
+  await page.route("**/api/admin/google/members", (route) =>
     route.fulfill({
       json: {
         pending: [],
@@ -79,7 +79,7 @@ test("the search box narrows a long member list as you type", async ({ page }) =
       },
     }),
   );
-  await page.goto("/admin/test-token?tab=members");
+  await page.goto("/admin/google?tab=members");
   await expect(page.locator(".member-row")).toHaveCount(12);
   await page.getByRole("searchbox", { name: "搜索名字或昵称" }).fill("LIL");
   await expect(page.locator(".member-row")).toHaveCount(2);
@@ -101,7 +101,7 @@ test("on a wide screen the list stays on the left and the member opens on the ri
     isOwner: i === 0,
   }));
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", (route) =>
+  await page.route("**/api/admin/google/members", (route) =>
     route.fulfill({
       json: {
         pending: [],
@@ -117,7 +117,7 @@ test("on a wide screen the list stays on the left and the member opens on the ri
       },
     }),
   );
-  await page.goto("/admin/test-token?tab=members");
+  await page.goto("/admin/google?tab=members");
   // No big 管理页 title; nothing open yet.
   await expect(page.locator(".hero")).toBeHidden();
   await expect(page.getByText("在左边选一位成员")).toBeVisible();
@@ -157,7 +157,7 @@ test("the 管理页 opened sideways is in one column from the start", async ({ b
     release = r;
   });
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
-  await page.route("**/api/admin/test-token/members", async (route) => {
+  await page.route("**/api/admin/google/members", async (route) => {
     await loaded;
     await route.fulfill({
       json: {
@@ -174,7 +174,7 @@ test("the 管理页 opened sideways is in one column from the start", async ({ b
       },
     });
   });
-  await page.goto("/admin/test-token?tab=members");
+  await page.goto("/admin/google?tab=members");
   const body = page.locator(".page-body");
   await expect(body).toHaveClass(/one-col/);
   expect(await body.evaluate((el) => getComputedStyle(el).columnCount)).toBe("auto");

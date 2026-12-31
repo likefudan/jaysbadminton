@@ -71,10 +71,9 @@ export function sportTabOf(path: string): Tab | null {
   return null;
 }
 
-/** The pages a tab opens on, the ones for signing in and an old member link: nothing to go back to. */
-const isTop = (path: string) =>
-  /^\/(me(\/(profile|boards))?|login|join|recover)?$/.test(path) || isAdminPath(path) || path.startsWith("/m/");
-const SIGN_IN = /^\/(me|login|join|recover|m)(\/|$)/;
+/** The pages a tab opens on and the ones for signing in: nothing to go back to. */
+const isTop = (path: string) => /^\/(me(\/(profile|boards))?|login|join|recover)?$/.test(path) || isAdminPath(path);
+const SIGN_IN = /^\/(me|login|join|recover)(\/|$)/;
 
 function useSportTabs(session: Session | null): Tab[] | null {
   const rally = useRally();

@@ -1,8 +1,7 @@
 import type { ApprovalEmailStatus } from "../shared/types";
 import type { Env } from "./env";
 import { now, setSetting } from "./db";
-import { memberLink, requireMember, revealMemberToken, type MemberRow } from "./members";
-import { memberLinkBase } from "./site";
+import { type MemberRow, requireMember } from "./members";
 import { type BotLang, bt } from "./botLang";
 import { escapeHtml, sendToAdmins, sendToOwner } from "./telegram";
 
@@ -127,35 +126,22 @@ async function post(env: Env, mail: Mail): Promise<SendResult> {
 export const site = (env: Env, path: string) => `${env.SITE_ORIGIN}${path}`;
 export const SPAM_HINT = "如果没在收件箱里找到我们的邮件，请看一下垃圾邮件文件夹。";
 
-/** The member's own link, written for someone who registered with email (or asked for it again). */
-function linkEmailText(m: MemberRow, link: string, intro: string): string {
-  return `${m.username}，你好！\n${intro}\n\n你的专属链接：\n${link}\n\n以后报名活动、查看账单都用这个链接，在微信里也能直接打开。请收藏好，不要转发给别人：拿到链接的人可以用你的身份报名。\n链接丢了的话，可以在网站的「登录 / 注册」页点「找回我的专属链接」。\n\n${SPAM_HINT}`;
-}
-
 /**
- * 审核通过的通知: Google applicants are told to sign in with Google; email applicants get their
- * link. Approval stands even if the email can't be sent; the admin can retry from 成员.
+ * 审核通过的通知: they are told to sign in with Google. Approval stands even if the email can't be sent; the admin can retry from 成员.
  */
 /** `also`: lines about the events they asked to be signed up for when they applied (eventShares.ts). */
 export async function sendApprovalEmail(env: Env, id: string, also = ""): Promise<ApprovalEmailStatus> {
   const m = await requireMember(env, id);
   if (m.status !== "active" || m.deleted_at || !m.approved_at) return "not_needed";
   const to = m.google_sub ? m.google_email : m.email;
-  if (!to || (!m.google_sub && !m.token_enc)) return "not_needed";
+  if (!to) return "not_needed";
   if (m.approval_email_sent_at) return "sent";
-  const mail = m.google_sub
-    ? {
-        subject: "你的羽毛球社群申请已通过审核",
-        text: `${m.username}，你好！\n你的入群申请已通过审核。\n${also ? `${also}\n` : ""}请使用申请时的 Google 账号登录，即可报名活动、查看自己的活动和账单。\n${site(env, "/login")}`,
-      }
-    : {
-        subject: "你的羽毛球群专属链接",
-        text: linkEmailText(
-          m,
-          memberLink(memberLinkBase(env), await revealMemberToken(env, m)),
-          "你的入群申请已通过审核。",
-        ),
-      };
+  // Someone who registered by email, before Google was the way in, is known by that very address (claimMember).
+  const account = m.google_sub ? "申请时的 Google 账号" : ` ${to} 这个 Google 账号`;
+  const mail = {
+    subject: "你的羽毛球社群申请已通过审核",
+    text: `${m.username}，你好！\n你的入群申请已通过审核。\n${also ? `${also}\n` : ""}请使用${account}登录，即可报名活动、查看自己的活动和账单。\n${site(env, "/login")}`,
+  };
   const status = await sendEmail(env, { to, ...mail, key: `member-approval/${id}/${m.approved_at}` });
   await env.DB.prepare(
     "UPDATE members SET approval_email_status = ?, approval_email_sent_at = COALESCE(approval_email_sent_at, ?) WHERE id = ?",

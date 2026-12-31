@@ -97,7 +97,6 @@ interface Ctx {
   base: string;
   /** An admin (admin-role.zh.md); otherwise the Owner. */
   admin: boolean;
-  viaGoogle: boolean;
   general: Loaded<GeneralSettings>;
   /** The same once it is here. */
   g: GeneralSettings | null;
@@ -325,7 +324,7 @@ const PAGES: Record<Sub, PageDef> = {
     icon: LockIcon,
     owner: true,
     whole: true,
-    draw: (c) => <SecurityPage base={c.base} viaGoogle={c.viaGoogle} back={() => c.open(null)} />,
+    draw: (c) => <SecurityPage base={c.base} back={() => c.open(null)} />,
   },
   guide: {
     title: (c) => (c.admin ? t("给管理员的说明") : t("使用指南")),
@@ -433,10 +432,10 @@ const ADMIN_MENU: Sub[] = ["figures", "pay", "looks", "join", "tools", "advanced
 
 /**
  * 设置 for the Owner and for an admin (`admin`): the menu, 使用指南 and 退出登录; everything else one level
- * down. An admin's is the Owner's without 账号与安全: the password, admin link, backup key, the Owner's Google
- * sign-in and payment settings, and 清空数据 stay the Owner's. Theirs has 不再当管理员.
+ * down. An admin's is the Owner's without 账号与安全: the password, backup key, the Owner's
+ * payment settings, and 清空数据 stay the Owner's. Theirs has 不再当管理员.
  */
-export function Settings(props: { base: string; sub?: string; admin?: boolean; viaGoogle?: boolean }) {
+export function Settings(props: { base: string; sub?: string; admin?: boolean }) {
   const { base } = props;
   const admin = !!props.admin;
   const [general, reloadGeneral] = useApi<GeneralSettings>(`${base}/settings`);
@@ -448,16 +447,12 @@ export function Settings(props: { base: string; sub?: string; admin?: boolean; v
     reloadTelegram();
   });
   const g = general.state === "ok" ? general.data : null;
-  const viaGoogle = admin || !!props.viaGoogle;
-  const c: Ctx = { base, admin, viaGoogle, general, g, telegram, reloadTelegram, profile, reloadProfile, open };
+  const c: Ctx = { base, admin, general, g, telegram, reloadTelegram, profile, reloadProfile, open };
 
   async function logout() {
-    if (viaGoogle) {
-      await signOutGoogle().catch(() => go("/login"));
-      return;
-    }
-    await api(`${base}/logout`, {}).catch(() => undefined);
-    location.reload();
+    // 开发者登录 on the test site is a sign-in of its own.
+    if (base.endsWith("/developer")) await api("/api/developer/logout", {}).catch(() => undefined);
+    await signOutGoogle().catch(() => go("/login"));
   }
 
   const menu = (

@@ -55,7 +55,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "这些信息用来做什么",
         body: [
-          "只用于运行这个羽毛球群：登录和识别成员、审核入群申请、发送专属链接和审核结果邮件、组织活动、计算和催收费用、自动对账、发送你开启的推送通知，以及维护网站。我们不出售个人信息，也不用于广告。",
+          "只用于运行这个羽毛球群：登录和识别成员、审核入群申请、发送审核结果邮件、组织活动、计算和催收费用、自动对账、发送你开启的推送通知，以及维护网站。我们不出售个人信息，也不用于广告。",
         ],
       },
       {
@@ -65,8 +65,8 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "没加入群的人：看不到群里的活动、成员和排行榜，凭群的网址也打不开群的任何页面。只有两种情况能看到一点，都要有成员给你：拿到邀请码或邀请二维码的人，登录后能看到群名、成员人数和入群要不要审核；拿到某一场活动的分享链接的人，不用登录就能看到群名和这一场的日期、时间、球馆名、详细地址和报名人数，看不到名单、备注和别的活动。分享链接在这场活动结束后失效；群主可以关掉「成员可以把活动分享到群外」，组织这场活动的人也可以让它的链接提前失效。",
             "其他成员：报了名的成员能看到这场活动的完整名单，包括名字、带的朋友和填的到场离开时间；活动是比赛时，还能看到各队是谁、比分和名次；活动开了球场排队时，还能看到大家填的球馆账号和密码（没经过审核就入群的新成员，要来打过一次球之后才看得到别人填的密码）。第一次来这个群打球的人，名单上会标「第一次来」，那场活动结束后就不标了。没报名的成员看不到名单，只在活动卡片上看到常和自己一起打球的人（最近 90 天一起打过 3 次以上）里谁报了名，最多 3 位，有名字和头像。登录的成员能在首页看到群主或管理员公开的排行榜：出勤、在场时长、进步、连续、带朋友、排队帮忙、早报名的次数和名次，群主打开群积分时的积分，以及自愿加入的能量榜。你可以在「个人信息 › 设置 › 隐私」里关掉任何一个榜，关掉后那个榜上就没有你的名字和头像，群主和管理员也看不到。别人看不到你的账单、邮箱或昵称。",
             "群主：能看到全部信息，用于管理活动和成员。",
-            "管理员（如果群主任命了管理员）：能看到所有成员和入群申请的资料、普通成员和组织者的专属链接、所有活动的费用和付款，用于帮群主管理活动和成员。",
-            "组织者（如果群主任命了组织者）：可以查看所有成员和入群申请的资料，包括邮箱、昵称、申请留言、群主写的备注名和出勤记录，但看不到成员的专属链接；还能看到他们自己负责的活动的费用和付款，以及付到他们自己 Venmo 或 Zelle 账户的收款。",
+            "管理员（如果群主任命了管理员）：能看到所有成员和入群申请的资料、所有活动的费用和付款，用于帮群主管理活动和成员。",
+            "组织者（如果群主任命了组织者）：可以查看所有成员和入群申请的资料，包括邮箱、昵称、申请留言、群主写的备注名和出勤记录；还能看到他们自己负责的活动的费用和付款，以及付到他们自己 Venmo 或 Zelle 账户的收款。",
             "Rally约球 的审核员（由超级管理员任命）：能看到建群申请和改名申请，包括申请人的名字，待审核时还有申请人的邮箱；也能看到每个群的概况：群名、群号、群主的名字、成员人数和上面说的那组数字。看不到群里的成员、名单、账单和付款，也看不到群主的邮箱。",
             "Rally约球 的网站管理员和超级管理员：除了审核员能看到的，还能看到群主的邮箱和全站的 AI 花销；他们可以停用或恢复一个群，停用时要写明原因。超级管理员目前就是网站维护者，还能看到审核员和网站管理员在「管理」里做过什么。这几种身份可以给一个群写备注，备注只有他们自己看得到；他们在「管理」里不能删除任何群的数据。",
             "群被停用时（Rally约球）：成员打不开群里的页面，只看到停用的日期和网站维护者的联系方式；停用的原因只给群主和管理员看。",
@@ -76,7 +76,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Cloudflare：网站托管、数据库、接收转发的付款邮件，以及存放数据库备份：每次发布新版本前和每周各备份一次，备份加密后放在私有的存储空间里，保存 90 天。Cloudflare 会记录 IP 地址等访问日志。群在 Rally约球 上时，每个群的数据库和账号记录每周各备份一次，同样加密、保存 90 天；另外 Cloudflare 会保留数据库最近 30 天的改动，用来在出问题时恢复。",
             "Google：Google 登录。",
             "Apple：在 App 里用 Apple 登录。",
-            "Resend：发送审核结果和专属链接邮件；你在「隐私」里举报不当内容时，把你写的话连同你的名字发给群主和网站维护者（举报群或群主时只发给网站维护者），网站不保存举报的内容，只记当天举报了几次；你在「我的」›「问题反馈」里反馈问题时，把你写的话连同你的名字、邮箱和你加入的群的名字发给网站维护者；「附上设备信息」开着时，还有页面上先显示给你看的那段设备信息（系统和浏览器的种类和版本、屏幕大小、语言、时区等），关掉就不发；你加了截图时，截图也随这封邮件发出。网站不保存反馈的内容和截图，只记当天反馈了几次；在 Rally约球 上还有建群申请和改名的通知与结果、群被停用或恢复的通知、停用的群快到删除日期的提醒和删除后的通知、网站发给所有群主的公告，以及群主重设密码或安全 PIN、网站管理员和超级管理员设置管理 PIN 时的验证码。",
+            "Resend：发送审核结果邮件；你在「隐私」里举报不当内容时，把你写的话连同你的名字发给群主和网站维护者（举报群或群主时只发给网站维护者），网站不保存举报的内容，只记当天举报了几次；你在「我的」›「问题反馈」里反馈问题时，把你写的话连同你的名字、邮箱和你加入的群的名字发给网站维护者；「附上设备信息」开着时，还有页面上先显示给你看的那段设备信息（系统和浏览器的种类和版本、屏幕大小、语言、时区等），关掉就不发；你加了截图时，截图也随这封邮件发出。网站不保存反馈的内容和截图，只记当天反馈了几次；在 Rally约球 上还有建群申请和改名的通知与结果、群被停用或恢复的通知、停用的群快到删除日期的提醒和删除后的通知、网站发给所有群主的公告，以及群主重设密码或安全 PIN、网站管理员和超级管理员设置管理 PIN 时的验证码。",
             "Telegram：给群主、管理员和组织者发活动通知，内容包括成员名字和金额。",
             "AI 服务：拍照登记、球场图和 AI 记比分用的 AI 模型，由网站选用，目前是微软 Azure 或 Anthropic；换成别的公司时，会先更新这里。",
             "OpenStreetMap 的公共查询服务（Photon 和 Overpass）：活动填了新的球馆地址时，网站把这个地址发给它们查一次位置和周围的街道，画成活动卡片上的地图。只发地址，不发是哪个群、哪场活动和谁会去；你的手机不会连到它们。半年没有活动用到这个地址，地图就删除。",
@@ -162,7 +162,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "這些資訊用來做什麼",
         body: [
-          "只用於經營這個羽毛球群：登入和識別成員、審核入群申請、寄送專屬連結和審核結果郵件、組織活動、計算和催收費用、自動對帳、傳送你開啟的推播通知，以及維護網站。我們不出售個人資訊，也不用於廣告。",
+          "只用於經營這個羽毛球群：登入和識別成員、審核入群申請、寄送審核結果郵件、組織活動、計算和催收費用、自動對帳、傳送你開啟的推播通知，以及維護網站。我們不出售個人資訊，也不用於廣告。",
         ],
       },
       {
@@ -172,8 +172,8 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "沒加入群的人：看不到群裡的活動、成員和排行榜，憑群的網址也打不開群的任何頁面。只有兩種情況能看到一點，都要有成員給你：拿到邀請碼或邀請二維碼的人，登入後能看到群名、成員人數和入群要不要審核；拿到某一場活動的分享連結的人，不用登入就能看到群名和這一場的日期、時間、球館名、詳細地址和報名人數，看不到名單、備註和別的活動。分享連結在這場活動結束後失效；群主可以關掉「成員可以把活動分享到群外」，組織這場活動的人也可以讓它的連結提前失效。",
             "其他成員：報了名的成員能看到這場活動的完整名單，包括名字、帶的朋友和填的到場離開時間；活動是比賽時，還能看到各隊是誰、比分和名次；活動開了球場排隊時，還能看到大家填的球館帳號和密碼（沒經過審核就入群的新成員，要來打過一次球之後才看得到別人填的密碼）。第一次來這個群打球的人，名單上會標「第一次來」，那場活動結束後就不標了。沒報名的成員看不到名單，只在活動卡片上看到常和自己一起打球的人（最近 90 天一起打過 3 次以上）裡誰報了名，最多 3 位，有名字和頭像。登入的成員能在首頁看到群主或管理員公開的排行榜：出席、在場時長、進步、連續、帶朋友、排隊幫忙、早報名的次數和名次，群主開啟群積分時的積分，以及自願加入的能量榜。你可以在「個人資訊 › 設定 › 隱私」裡關掉任何一個榜，關掉後那個榜上就沒有你的名字和頭像，群主和管理員也看不到。別人看不到你的帳單、電子郵件或暱稱。",
             "群主：能看到全部資訊，用於管理活動和成員。",
-            "管理員（如果群主任命了管理員）：能看到所有成員和入群申請的資料、一般成員和組織者的專屬連結、所有活動的費用和付款，用於幫群主管理活動和成員。",
-            "組織者（如果群主任命了組織者）：可以查看所有成員和入群申請的資料，包括電子郵件、暱稱、申請留言、群主寫的備註名和出席記錄，但看不到成員的專屬連結；還能看到他們自己負責的活動的費用和付款，以及付到他們自己 Venmo 或 Zelle 帳戶的收款。",
+            "管理員（如果群主任命了管理員）：能看到所有成員和入群申請的資料、所有活動的費用和付款，用於幫群主管理活動和成員。",
+            "組織者（如果群主任命了組織者）：可以查看所有成員和入群申請的資料，包括電子郵件、暱稱、申請留言、群主寫的備註名和出席記錄；還能看到他們自己負責的活動的費用和付款，以及付到他們自己 Venmo 或 Zelle 帳戶的收款。",
             "Rally約球 的審核員（由超級管理員任命）：能看到建群申請和改名申請，包括申請人的名字，待審核時還有申請人的電子郵件；也能看到每個群的概況：群名、群號、群主的名字、成員人數和上面說的那組數字。看不到群裡的成員、名單、帳單和付款，也看不到群主的電子郵件。",
             "Rally約球 的網站管理員和超級管理員：除了審核員能看到的，還能看到群主的電子郵件和全站的 AI 花費；他們可以停用或恢復一個群，停用時要寫明原因。超級管理員目前就是網站維護者，還能看到審核員和網站管理員在「管理」裡做過什麼。這幾種身分可以給一個群寫備註，備註只有他們自己看得到；他們在「管理」裡不能刪除任何群的資料。",
             "群被停用時（Rally約球）：成員打不開群裡的頁面，只看到停用的日期和網站維護者的聯絡方式；停用的原因只給群主和管理員看。",
@@ -183,7 +183,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Cloudflare：網站託管、資料庫、接收轉寄的付款郵件，以及存放資料庫備份：每次發布新版本前和每週各備份一次，備份加密後放在私有的儲存空間裡，保存 90 天。Cloudflare 會記錄 IP 位址等存取日誌。群在 Rally約球 上時，每個群的資料庫和帳號記錄每週各備份一次，同樣加密、保存 90 天；另外 Cloudflare 會保留資料庫最近 30 天的改動，用來在出問題時復原。",
             "Google：Google 登入。",
             "Apple：在 App 裡用 Apple 登入。",
-            "Resend：寄送審核結果和專屬連結郵件；你在「隱私」裡檢舉不當內容時，把你寫的話連同你的名字寄給群主和網站維護者（檢舉群或群主時只寄給網站維護者），網站不保存檢舉的內容，只記當天檢舉了幾次；你在「我的」›「問題回報」裡回報問題時，把你寫的話連同你的名字、電子郵件和你加入的群的名字傳給網站維護者；「附上裝置資訊」開著時，還有頁面上先顯示給你看的那段裝置資訊（系統和瀏覽器的種類和版本、螢幕大小、語言、時區等），關掉就不傳；你加了截圖時，截圖也隨這封電子郵件傳出。網站不保存回報的內容和截圖，只記當天回報了幾次；在 Rally約球 上還有建群申請和改名的通知與結果、群被停用或恢復的通知、停用的群快到刪除日期的提醒和刪除後的通知、網站發給所有群主的公告，以及群主重設密碼或安全 PIN、網站管理員和超級管理員設定管理 PIN 時的驗證碼。",
+            "Resend：寄送審核結果郵件；你在「隱私」裡檢舉不當內容時，把你寫的話連同你的名字寄給群主和網站維護者（檢舉群或群主時只寄給網站維護者），網站不保存檢舉的內容，只記當天檢舉了幾次；你在「我的」›「問題回報」裡回報問題時，把你寫的話連同你的名字、電子郵件和你加入的群的名字傳給網站維護者；「附上裝置資訊」開著時，還有頁面上先顯示給你看的那段裝置資訊（系統和瀏覽器的種類和版本、螢幕大小、語言、時區等），關掉就不傳；你加了截圖時，截圖也隨這封電子郵件傳出。網站不保存回報的內容和截圖，只記當天回報了幾次；在 Rally約球 上還有建群申請和改名的通知與結果、群被停用或恢復的通知、停用的群快到刪除日期的提醒和刪除後的通知、網站發給所有群主的公告，以及群主重設密碼或安全 PIN、網站管理員和超級管理員設定管理 PIN 時的驗證碼。",
             "Telegram：給群主、管理員和組織者傳送活動通知，內容包括成員名字和金額。",
             "AI 服務：拍照登記、球場圖和 AI 記比分用的 AI 模型，由網站選用，目前是微軟 Azure 或 Anthropic；換成別的公司時，會先更新這裡。",
             "OpenStreetMap 的公共查詢服務（Photon 和 Overpass）：活動填了新的球館地址時，網站把這個地址傳給它們查一次位置和周圍的街道，畫成活動卡片上的地圖。只傳地址，不傳是哪個群、哪場活動和誰會去；你的手機不會連到它們。半年沒有活動用到這個地址，地圖就刪除。",
@@ -269,7 +269,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "How it is used",
         body: [
-          "Only to run the badminton group: signing in and recognizing members, reviewing applications, emailing personal links and application results, organizing events, working out and collecting costs, matching payments, sending the push notifications you turned on, and keeping the site running. We do not sell personal information or use it for advertising.",
+          "Only to run the badminton group: signing in and recognizing members, reviewing applications, emailing application results, organizing events, working out and collecting costs, matching payments, sending the push notifications you turned on, and keeping the site running. We do not sell personal information or use it for advertising.",
         ],
       },
       {
@@ -279,8 +279,8 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "People who are not in a group: they see none of its events, members or leaderboards, and the group's address opens no page for them. There are two cases in which they see a little, and in both a member has to give them something: with an invite code or invite QR code, once signed in, they see the group's name, how many members it has and whether joining needs approval; with the share link of one event, without signing in, they see the group's name and that event's date, time, venue name, street address and number of sign-ups, but not the roster, the notes or any other event. A share link stops working when its event is over; the Owner can turn off “Members can share events outside the group”, and whoever runs the event can end its link early.",
             "Other members: members signed up for an event see its full roster, with names, the friends each person brings and the arrival and leaving times entered; when the event is a competition, also who is on each side, the scores and the standings; when the event uses the court queue, they also see the gym accounts and passwords everyone entered (a new member who joined without being approved sees the passwords others entered only after playing one event). Someone playing with the group for the first time is marked First time on the roster until that event is over. Members who haven't signed up don't see the roster; an event's card only tells them which of the people they often play with (3 or more times in the last 90 days) are signed up, at most 3, with name and photo. Signed-in members see the leaderboards the group owner or an admin made public on the home page: ranks and counts for attendance, hours played, improvement, streaks, bringing friends, helping with the court queue and signing up early, points when the group owner turns group points on, and the opt-in Energy board. You can turn any board off under Profile › Settings › Privacy; you are then not on that board at all, also for the group owner and admins. Nobody else sees your bills, email address or nickname.",
             "The group owner: everything, to manage events and members.",
-            "Admins, if the group owner appoints any: the details of all members and applicants, the personal links of members and organizers, and every event's costs and payments, to help manage events and members.",
-            "Organizers, if the group owner appoints any: the details of all members and applicants, including email addresses, nicknames, application notes, the owner's notes and attendance, but not members' personal links; and, for the events they run, the costs and payments, plus the payments made to their own Venmo or Zelle account.",
+            "Admins, if the group owner appoints any: the details of all members and applicants, and every event's costs and payments, to help manage events and members.",
+            "Organizers, if the group owner appoints any: the details of all members and applicants, including email addresses, nicknames, application notes, the owner's notes and attendance; and, for the events they run, the costs and payments, plus the payments made to their own Venmo or Zelle account.",
             "Badminton Rally's reviewers (appointed by the super admin): applications to start or rename a group, with the applicant's name and, while the application is waiting, their email address; and each group's overview: its name, Group ID, the owner's name, number of members and the figures above. They do not see a group's members, rosters, bills or payments, nor the owner's email address.",
             "Badminton Rally's site admins and the super admin: what reviewers see, plus the owner's email address and the whole site's AI spending. They can stop a group or open it again, and must give a reason when stopping one. The super admin, currently the site maintainer, also sees what reviewers and site admins did under \"Manage\". All of these roles can write memos on a group, which only they see; none of them can delete a group's data under \"Manage\".",
             "When a group is stopped (Badminton Rally): members cannot open the group's pages and see only the date it was stopped and how to reach the site maintainer; the reason is shown to the group's owner and admins only.",
@@ -290,7 +290,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Cloudflare: hosting, the database, receiving forwarded payment emails, and storing database backups: one before each new version of the site is released and one every week, encrypted, in private storage, kept for 90 days. Cloudflare keeps access logs such as IP addresses. For groups on Badminton Rally, each group's database and the account records are backed up once a week, encrypted and kept for 90 days in the same way; Cloudflare also keeps the last 30 days of changes to the databases, to restore them if something goes wrong.",
             "Google: Google sign-in.",
             "Apple: Sign in with Apple in the app.",
-            'Resend: sending application-result and personal-link emails; when you report a problem under "Privacy", what you wrote goes with your name to the group\'s Owner and the site maintainer (about the group or its Owner, to the site maintainer only), and the site keeps none of it, only how many reports you made that day; when you use "Report a bug" under "Me", what you wrote goes to the site maintainer with your name, your email and the names of the groups you are in; while "Include device info" is on, so does the device info the page shows you first (the kind and version of your system and browser, screen size, language, time zone and the like), and nothing of it when you turn that off; screenshots, if you add any, go with the same email. The site keeps none of the report or the screenshots, only how many you sent that day; on Badminton Rally also notices and results of applications to start or rename a group, notices that a group was stopped or opened again, reminders that a stopped group is about to be deleted and the notice that it was, announcements the website sends to every Owner, and the code sent when an owner resets their password or Security PIN, or when a site admin or the super admin sets their Admin PIN.',
+            'Resend: sending application-result emails; when you report a problem under "Privacy", what you wrote goes with your name to the group\'s Owner and the site maintainer (about the group or its Owner, to the site maintainer only), and the site keeps none of it, only how many reports you made that day; when you use "Report a bug" under "Me", what you wrote goes to the site maintainer with your name, your email and the names of the groups you are in; while "Include device info" is on, so does the device info the page shows you first (the kind and version of your system and browser, screen size, language, time zone and the like), and nothing of it when you turn that off; screenshots, if you add any, go with the same email. The site keeps none of the report or the screenshots, only how many you sent that day; on Badminton Rally also notices and results of applications to start or rename a group, notices that a group was stopped or opened again, reminders that a stopped group is about to be deleted and the notice that it was, announcements the website sends to every Owner, and the code sent when an owner resets their password or Security PIN, or when a site admin or the super admin sets their Admin PIN.',
             "Telegram: event notifications to the group owner, admins and organizers, which include member names and amounts.",
             "AI services: the AI models behind Read from photo, court maps and AI score entry. The site picks them; at present they run on Microsoft Azure or Anthropic, and this list is updated before another company is used.",
             "OpenStreetMap's public lookup services (Photon and Overpass): when an event has a new venue address, the website sends them that address once, to find where it is and the streets around it, and draws the map on the event's card. Only the address is sent, not which group or event it is or who is going; your phone never connects to them. The map is deleted when no event has used the address for half a year.",
@@ -355,7 +355,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         body: [
           [
             "每人一个账号，请用群里能认出你的名字，并提供真实的资料。",
-            "请保管好你用来登录的 Google 账号：能登录它的人就能用你的身份报名和取消。以前发给你的专属链接也一样，请不要转发；如果泄露了，请联系群主。",
+            "请保管好你用来登录的 Google 账号：能登录它的人就能用你的身份报名和取消。如果被别人登录了，请联系群主。",
             "不要冒用他人身份、反复提交申请或干扰网站运行。群主可以停用或删除违反这些条款的账号。",
           ],
         ],
@@ -433,7 +433,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         body: [
           [
             "每人一個帳號，請用群裡能認出你的名字，並提供真實的資料。",
-            "請保管好你用來登入的 Google 帳號：能登入它的人就能用你的身分報名和取消。以前傳給你的專屬連結也一樣，請不要轉傳；如果外洩了，請聯絡群主。",
+            "請保管好你用來登入的 Google 帳號：能登入它的人就能用你的身分報名和取消。如果被別人登入了，請聯絡群主。",
             "不要冒用他人身分、反覆提交申請或干擾網站運作。群主可以停用或刪除違反這些條款的帳號。",
           ],
         ],
@@ -511,7 +511,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         body: [
           [
             "One account per person. Use a name the group recognizes you by, and give accurate details.",
-            "Keep the Google account you sign in with safe: anyone who can sign in to it can sign up and cancel as you. The same goes for any personal link you were sent before: don't share it, and if it gets out, contact the group owner.",
+            "Keep the Google account you sign in with safe: anyone who can sign in to it can sign up and cancel as you. If someone else gets in, contact the group owner.",
             "Don't pretend to be someone else, submit applications over and over, or interfere with the site. The group owner may deactivate or delete accounts that break these terms.",
           ],
         ],

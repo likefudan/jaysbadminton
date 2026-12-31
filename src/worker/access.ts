@@ -1,10 +1,9 @@
 import type { Context } from "hono";
 import { matchedRoutes } from "hono/route";
-import { assertAdminToken, hasSession } from "./auth";
 import { developerMember } from "./developer";
 import type { Env } from "./env";
 import { googleSessionMember, requireSameOrigin } from "./googleAuth";
-import { HttpError, readJson } from "./http";
+import { HttpError, invalidLink, readJson } from "./http";
 import { isStaging } from "./site";
 import { type Capability, type Role, can, eventManager, inboundPayee, memberRole, ownerId } from "./organizers";
 
@@ -14,15 +13,15 @@ import { type Capability, type Role, can, eventManager, inboundPayee, memberRole
  * handlers never decide who someone is. An endpoint missing from the table is refused.
  */
 
-/** /admin/google: the admin page reached through a Google account instead of the link. */
+/** /admin/google: the admin page, for the Google account signed in. */
 export const GOOGLE_ADMIN = "google";
 
 /** /admin/developer: the test site's developer login (developer.ts). */
 const DEVELOPER_ADMIN = "developer";
 
-/** Who is calling: the Owner (link + password, or their Google account), or an admin or organizer (Google only). */
+/** Who is calling: the Owner, an admin or an organizer, by their Google account. */
 export interface Actor {
-  /** Null only for the Owner before their member record exists, which the link never outlives. */
+  /** Null only for 开发者登录 on a site without an Owner. */
   memberId: string | null;
   role: Exclude<Role, "member">;
 }
@@ -34,8 +33,6 @@ type Params = Record<string, string>;
 interface Rule {
   /** What the caller must be able to do; null is anyone signed in to the admin pages (they filter what they return). */
   cap: Capability | null;
-  /** The admin link's password login: no session yet, the handler checks the password. */
-  login?: true;
   /** Narrows `event` / `payee` to the event or payment the request is about. */
   check?: (c: Ctx, actor: Actor, p: Params) => Promise<void>;
 }
@@ -180,8 +177,7 @@ const memberTarget = (): Rule => ({
  * the Owner's; Telegram is each person's own (`self`).
  */
 export const ADMIN_ACCESS: Record<string, Rule> = {
-  // Signing in and out
-  "POST /login": { cap: "owner", login: true },
+  // Signing out
   "POST /logout": cap(null),
 
   // owner: the Owner's own sign-in, secrets and money, wiping the database, deletes that can't be undone
@@ -189,10 +185,6 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   "POST /settings/password/code": cap("owner"),
   "POST /settings/password/reset": cap("owner"),
   "POST /settings/telegram-bot": cap("owner"),
-  "POST /settings/rotate-admin": cap("owner"),
-  "GET /settings/google": cap("owner"),
-  "POST /settings/google/bind": cap("owner"),
-  "POST /settings/google/unbind": cap("owner"),
   "POST /settings/reset": cap("owner"),
   "POST /settings/time-zone": cap("owner"),
   "GET /owner-change": cap("owner"),
@@ -222,8 +214,6 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   "POST /members/:id/approval-email": memberTarget(),
   "POST /members/:id/reject": memberTarget(),
   "POST /members/:id/note": cap("group"),
-  "GET /members/:id/link": memberTarget(),
-  "POST /members/:id/regenerate": memberTarget(),
   "POST /members/:id/deactivate": memberTarget(),
   "POST /members/:id/reactivate": memberTarget(),
   "GET /settings": cap("group"),
@@ -350,8 +340,8 @@ function endpoint(c: Ctx): { key: string; params: Params } | null {
   return { key: `${route.method} ${pattern}`, params };
 }
 
-/** Works out the actor from the link + password session or the Google session; 401 otherwise. */
-async function resolveActor(c: Ctx, rule: Rule | undefined): Promise<Actor> {
+/** Works out the actor from the Google session; 401 otherwise. */
+async function resolveActor(c: Ctx): Promise<Actor> {
   if (c.req.param("token") === DEVELOPER_ADMIN) {
     // The test site's 开发者登录 (developer.ts): it opens the admin pages as the Owner would.
     if (!isStaging(c.env)) throw new HttpError(404, "not_found", "找不到这个地址");
@@ -360,7 +350,7 @@ async function resolveActor(c: Ctx, rule: Rule | undefined): Promise<Actor> {
     return { memberId: await ownerId(c.env.DB), role: "owner" };
   }
   if (c.req.param("token") === GOOGLE_ADMIN) {
-    // The Google cookie is SameSite=Lax (the admin one is Strict), so writes must come from this site.
+    // The Google cookie is SameSite=Lax so writes must come from this site.
     if (c.req.method !== "GET") requireSameOrigin(c);
     const { member: m } = await googleSessionMember(c);
     // memberRole only makes an organizer or admin while the ORGANIZERS flag is on, and reads the database on
@@ -370,16 +360,15 @@ async function resolveActor(c: Ctx, rule: Rule | undefined): Promise<Actor> {
       throw new HttpError(401, "google_admin_required", "请用群主、管理员或组织者的 Google 账号登录");
     return { memberId: m.id, role };
   }
-  await assertAdminToken(c.env, c.req.param("token") ?? "");
-  if (!rule?.login && !(await hasSession(c))) throw new HttpError(401, "login_required", "请输入群主密码");
-  return { memberId: await ownerId(c.env.DB), role: "owner" };
+  // An address of before, with the 管理链接 in it: those are gone (Ke Li 2026-12-30).
+  throw invalidLink();
 }
 
 /** The /api/admin/:token/* middleware. */
 export async function adminAccess(c: Ctx, next: () => Promise<void>): Promise<void> {
   const target = endpoint(c);
   const rule = target ? ADMIN_ACCESS[target.key] : undefined;
-  const actor = await resolveActor(c, rule);
+  const actor = await resolveActor(c);
   if (!target) return next(); // nothing here: the 404 handler answers
   // Fail closed: an endpoint someone forgot to list is refused (and the registry test fails).
   if (!rule) throw forbidden();

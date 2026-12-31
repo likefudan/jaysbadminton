@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_SESSION, openEvent } from "./signIn";
 import { sayYes } from "./ask";
 
 const IPHONE =
@@ -35,44 +36,30 @@ const ev = (id: number, o: object) => ({
   ...o,
 });
 
+/** One event to read, one already read. */
+const toRead = ev(2, { date: "2030-10-20" });
+const read = ev(1, { kcal: 432 });
+
 /** 我的活动 and 个人信息 for Ke, with one event to read and one already read; the Shortcut call is caught. */
-export async function calorieMocks(page: Page, opts: { board?: boolean; update?: boolean; empty?: boolean } = {}) {
+async function calorieMocks(page: Page, opts: { board?: boolean; update?: boolean; empty?: boolean } = {}) {
   let board = opts.board ?? false;
-  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
   );
   for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/tok/${path}`, (route) =>
+    await page.route(`**/api/m/session/${path}`, (route) =>
       route.fulfill({ status: 503, json: { error: { message: "x" } } }),
     );
-  await page.route("**/api/m/tok/events", (route) =>
-    route.fulfill({
-      json: {
-        events: [ev(2, { date: "2030-10-20" }), ev(1, { kcal: 432, kcalUpdate: opts.update ?? false })],
-        history: [
-          {
-            id: 9,
-            code: "E9",
-            date: "2030-10-06",
-            title: "",
-            location: "Synergy",
-            amountCents: 1100,
-            attended: true,
-            friends: 0,
-            kcal: 386,
-          },
-        ],
-        friendCap: 2,
-      },
-    }),
+  await page.route("**/api/m/session/events", (route) =>
+    route.fulfill({ json: { events: [toRead, read], history: [], friendCap: 2 } }),
   );
-  await page.route("**/api/m/tok/events/2/calories", (route) =>
+  await page.route("**/api/m/session/events/2/calories", (route) =>
     route.fulfill({
       json: { start: "2030-10-20 20:20", end: "2030-10-20 22:30", upload: "https://x.test/api/calories/abc" },
     }),
   );
-  await page.route("**/api/m/tok/calories", (route) =>
+  await page.route("**/api/m/session/calories", (route) =>
     route.fulfill({
       json: {
         year: 2030,
@@ -92,8 +79,8 @@ export async function calorieMocks(page: Page, opts: { board?: boolean; update?:
       },
     }),
   );
-  await page.route("**/api/m/tok/calories/delete", (route) => route.fulfill({ json: { ok: true } }));
-  await page.route("**/api/m/tok/calories/board", async (route) => {
+  await page.route("**/api/m/session/calories/delete", (route) => route.fulfill({ json: { ok: true } }));
+  await page.route("**/api/m/session/calories/board", async (route) => {
     board = route.request().postDataJSON().on;
     await route.fulfill({ json: { ok: true } });
   });
@@ -106,9 +93,11 @@ test.describe("on iPhone", () => {
     page,
   }) => {
     await calorieMocks(page, { update: true });
-    await page.goto("/m/tok");
-    const card = page.locator(".ev-card", { hasText: "10月13日" });
-    await expect(page.locator(".ev-card", { hasText: "10月20日" }).getByText("点这里更新")).toHaveCount(0);
+    const card = page.locator(".ev-card");
+    await openEvent(page, () => toRead);
+    await expect(card.getByRole("button", { name: "读取" })).toBeVisible();
+    await expect(card.getByText("点这里更新")).toHaveCount(0);
+    await openEvent(page, () => ({ ...read, kcalUpdate: true }));
     await card.getByRole("button", { name: "快捷指令有新版本，点这里更新" }).click();
     const sheet = page.getByRole("dialog", { name: "读取卡路里" });
     await expect(sheet).toContainText("请重新安装一次");
@@ -118,14 +107,13 @@ test.describe("on iPhone", () => {
 
   test("读取 explains the Shortcut once, then runs it with the event's times and upload link", async ({ page }) => {
     await calorieMocks(page);
-    await page.goto("/m/tok");
-    const toRead = page.locator(".ev-card", { hasText: "10月20日" });
-    const read = page.locator(".ev-card", { hasText: "10月13日" });
-    await expect(read.locator(".kcal-row")).toContainText("432 千卡");
-    await expect(read.locator(".kcal-row")).toContainText("20:30–22:30 · 来自 Apple 健康");
-    await expect(page.locator(".mini-card .mini-kcal")).toHaveText("386");
+    const card = page.locator(".ev-card");
+    await openEvent(page, () => read);
+    await expect(card.locator(".kcal-row")).toContainText("432 千卡");
+    await expect(card.locator(".kcal-row")).toContainText("20:30–22:30 · 来自 Apple 健康");
 
-    await toRead.getByRole("button", { name: "读取" }).click();
+    await openEvent(page, () => toRead);
+    await card.getByRole("button", { name: "读取" }).click();
     const sheet = page.getByRole("dialog", { name: "读取卡路里" });
     await expect(sheet).toContainText("安装快捷指令「ReadBadmintonCalories」");
     await expect(sheet.getByRole("link", { name: "安装快捷指令" })).toHaveAttribute(
@@ -161,7 +149,7 @@ test.describe("on iPhone, 个人信息", () => {
   test("always has 卡路里快捷指令, to install the Shortcut again after deleting it", async ({ page }) => {
     // Nothing read yet and off the board: 我的数据 → 我的卡路里 is still there, for the Shortcut.
     await calorieMocks(page, { empty: true });
-    await page.goto("/m/tok/profile");
+    await page.goto("/me/profile");
     await page.getByRole("button", { name: /我的卡路里/ }).click();
     await expect(page.locator(".kcal-card")).toHaveCount(0);
     const row = page.getByRole("button", { name: "卡路里快捷指令" });
@@ -181,7 +169,7 @@ test.describe("on iPhone, 个人信息", () => {
 
   test("says 有新版本 when theirs is older", async ({ page }) => {
     await calorieMocks(page, { update: true });
-    await page.goto("/m/tok/profile");
+    await page.goto("/me/profile");
     await page.getByRole("button", { name: /我的卡路里/ }).click();
     const row = page.getByRole("button", { name: /卡路里快捷指令/ });
     await expect(row).toContainText("有新版本");
@@ -192,15 +180,18 @@ test.describe("on iPhone, 个人信息", () => {
 
 test("not on iPhone, a number read shows but there's no 读取", async ({ page }) => {
   await calorieMocks(page);
-  await page.goto("/m/tok");
-  await expect(page.locator(".ev-card", { hasText: "10月13日" }).locator(".kcal-row")).toContainText("432 千卡");
-  await expect(page.locator(".ev-card", { hasText: "10月20日" }).locator(".kcal-row")).toHaveCount(0);
+  const card = page.locator(".ev-card");
+  await openEvent(page, () => read);
+  await expect(card.locator(".kcal-row")).toContainText("432 千卡");
+  await openEvent(page, () => toRead);
+  await expect(card.locator(".ev-meta").first()).toBeVisible();
+  await expect(card.locator(".kcal-row")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /读取/ })).toHaveCount(0);
 });
 
 test("个人信息 shows this year's calories and the 卡路里榜 switch", async ({ page }) => {
   await calorieMocks(page);
-  await page.goto("/m/tok/profile");
+  await page.goto("/me/profile");
   // 我的数据 says this year's total before it opens.
   const open = page.getByRole("button", { name: /我的卡路里/ });
   await expect(open).toContainText("8,640 千卡");
@@ -212,7 +203,7 @@ test("个人信息 shows this year's calories and the 卡路里榜 switch", asyn
   await expect(card).toContainText("411千卡");
   const sw = panel.getByRole("switch");
   await expect(sw).not.toBeChecked();
-  const saved = page.waitForRequest("**/api/m/tok/calories/board");
+  const saved = page.waitForRequest("**/api/m/session/calories/board");
   await panel.locator(".switch-card").click();
   expect((await saved).postDataJSON()).toEqual({ on: true });
   await expect(sw).toBeChecked();
@@ -223,14 +214,14 @@ test("个人信息 shows this year's calories and the 卡路里榜 switch", asyn
 test("个人信息 deletes one event's calories or all of them, after asking", async ({ page }) => {
   await calorieMocks(page);
   const asked = await sayYes(page);
-  await page.goto("/m/tok/profile");
+  await page.goto("/me/profile");
   await page.getByRole("button", { name: /我的卡路里/ }).click();
   const card = page.getByRole("dialog", { name: "我的卡路里" });
   await card.getByText("明细（2 场）").click();
-  let sent = page.waitForRequest("**/api/m/tok/calories/delete");
+  let sent = page.waitForRequest("**/api/m/session/calories/delete");
   await card.getByRole("button", { name: "删除这场的卡路里记录" }).first().click();
   expect((await sent).postDataJSON()).toEqual({ id: 1 });
-  sent = page.waitForRequest("**/api/m/tok/calories/delete");
+  sent = page.waitForRequest("**/api/m/session/calories/delete");
   await card.getByRole("button", { name: "删除我的全部卡路里记录" }).click();
   expect((await sent).postDataJSON()).toEqual({ all: true });
   expect(asked[0]).toContain("432 千卡");
@@ -242,33 +233,22 @@ test.describe("on iPhone, after the bill", () => {
 
   test("卡路里 sits last on the card, under its own line below the bill (Ke Li)", async ({ page }) => {
     await calorieMocks(page);
-    await page.route("**/api/m/tok/events", (route) =>
-      route.fulfill({
-        json: {
-          events: [
-            ev(2, {
-              date: "2030-10-20",
-              status: "finalized",
-              payment: {
-                amountCents: 2392,
-                paidCents: 0,
-                refundCents: 0,
-                status: "unpaid",
-                code: "E2",
-                shares: [{ name: "Ke", friendIndex: 0, attended: true, courtCents: 2000, shuttleCents: 392 }],
-                payeeName: "Jay",
-                venmoUsername: "jay",
-                zelleAccount: "",
-              },
-            }),
-          ],
-          history: [],
-          friendCap: 2,
-        },
-      }),
-    );
-    await page.goto("/m/tok");
-    const card = page.locator(".ev-card", { hasText: "10月20日" });
+    await openEvent(page, () => ({
+      ...toRead,
+      status: "finalized",
+      payment: {
+        amountCents: 2392,
+        paidCents: 0,
+        refundCents: 0,
+        status: "unpaid",
+        code: "E2",
+        shares: [{ name: "Ke", friendIndex: 0, attended: true, courtCents: 2000, shuttleCents: 392 }],
+        payeeName: "Jay",
+        venmoUsername: "jay",
+        zelleAccount: "",
+      },
+    }));
+    const card = page.locator(".ev-card");
     await expect(card.locator(".kcal-foot")).toBeVisible();
     // Nothing comes after it in the card body.
     expect(await card.locator(".ev-main > :last-child").getAttribute("class")).toBe("kcal-foot");

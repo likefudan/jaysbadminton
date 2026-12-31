@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetFcmAccess } from "../src/worker/fcm";
 import worker from "../src/worker/index";
-import { ORIGIN, approveMember, futureDate, setUpAdmin } from "./helpers";
+import { approveMember, futureDate, ORIGIN, setUpAdmin, signedAs } from "./helpers";
 
 /** Pushes to the phone apps go through Firebase (src/worker/fcm.ts); browsers are in push.test.ts. */
 
@@ -59,12 +59,13 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-async function call(e: TestEnv, path: string, body?: unknown, cookie = "") {
+async function call(e: TestEnv, asked: string, body?: unknown, signedIn = "") {
+  const { path, cookie } = await signedAs(asked, signedIn);
   const ctx = createExecutionContext();
   const res = await worker.fetch(
     new Request(`${ORIGIN}${path}`, {
       method: body === undefined ? "GET" : "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
+      headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: cookie },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
     e,
@@ -99,7 +100,7 @@ describe("push to a phone app", () => {
     expect(sent[0]!.message.token).toBe(TOKEN);
     expect(sent[0]!.message.notification.title).toBe("推送已开启");
     // The whole address: one app shows every group's site.
-    expect(sent[0]!.message.data).toEqual({ url: new URL("/", env.SITE_ORIGIN).href, tag: "welcome" });
+    expect(sent[0]!.message.data).toEqual({ url: new URL("/me", env.SITE_ORIGIN).href, tag: "welcome" });
   });
 
   it("signs in to Google once for many pushes, and tells of a new event", async () => {

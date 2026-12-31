@@ -2,7 +2,6 @@ import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
 import { HttpError } from "./http";
 import { decryptToken, encryptToken, hmac, randomToken, sha256 } from "./lib/crypto";
-import { currentAdminToken } from "./auth";
 import { directory, type Group, groupBySlug } from "./directory";
 import { groupEnv } from "./groupEnv";
 import { ROLE_TITLE, currentStaffSql, eventManager, isStaff, memberRole, organizersEnabled } from "./organizers";
@@ -151,8 +150,8 @@ async function recipient(db: D1Database, memberId: string): Promise<Recipient | 
 /** Where notify.ts's message() starts the text to paste into WeChat. */
 export const wechatBlock = (l: BotLang) => `\n\n${bt(l, "—— 可复制到微信 ——")}\n`;
 
-/** Where an organizer opens the admin pages: through Google, never the Owner's admin link. */
-export const organizerAdminLink = (env: Env) => `${env.SITE_ORIGIN}/admin/google`;
+/** Where 管理页 opens, for the Google account signed in. */
+export const managePage = (env: Env) => `${env.SITE_ORIGIN}/admin/google`;
 
 /**
  * Puts the organizer's way into the admin pages under a notice that sends them there (`adminPage`),
@@ -160,7 +159,7 @@ export const organizerAdminLink = (env: Env) => `${env.SITE_ORIGIN}/admin/google
  */
 function withAdminLink(env: Env, l: BotLang, html: string, adminPage: boolean): string {
   if (!adminPage) return html;
-  const link = bt(l, "管理页（用 Google 登录）：{link}", { link: escapeHtml(organizerAdminLink(env)) });
+  const link = bt(l, "管理页（用 Google 登录）：{link}", { link: escapeHtml(managePage(env)) });
   const cut = html.indexOf(wechatBlock(l));
   return cut < 0 ? `${html}\n\n${link}` : `${html.slice(0, cut)}\n\n${link}${html.slice(cut)}`;
 }
@@ -615,7 +614,7 @@ export async function handleSharedUpdate(env: Env, update: Update): Promise<void
   await handleUpdate(env, update);
 }
 
-const ADMIN_LINK_WORDS = new Set([
+const ADMIN_PAGE_WORDS = new Set([
   "管理页面",
   "管理页",
   "管理链接",
@@ -631,8 +630,7 @@ const LANG_WORDS = new Set(["语言", "語言", "language", "lang", "/language",
 
 /**
  * Handles a webhook update. Three things do anything: "/start <valid code>" binds a private chat to
- * whoever the code was made for; 「管理页面」 gets the Owner's chat the current admin link (and a
- * current organizer's chat their Google way in); 「语言」 lets a connected chat pick the language
+ * whoever the code was made for; 「管理页面」 gets a connected chat the address of 管理页; 「语言」 lets a connected chat pick the language
  * the bot writes to it in. Everything else is ignored.
  */
 export async function handleUpdate(env: Env, update: Update, via: Via = "own"): Promise<void> {
@@ -640,7 +638,7 @@ export async function handleUpdate(env: Env, update: Update, via: Via = "own"): 
   const text = msg?.text?.trim() ?? "";
   if (msg?.chat?.type !== "private") return;
   const word = text.toLowerCase();
-  if (ADMIN_LINK_WORDS.has(word)) return sendAdminLink(env, String(msg.chat.id), via);
+  if (ADMIN_PAGE_WORDS.has(word)) return sendAdminPage(env, String(msg.chat.id), via);
   if (LANG_WORDS.has(word)) return askLanguage(env, String(msg.chat.id), via);
   const picked = BOT_LANGS.find((x) => x.name.toLowerCase() === word);
   if (picked) return pickLanguage(env, String(msg.chat.id), picked.id, via);
@@ -699,7 +697,7 @@ export async function handleUpdate(env: Env, update: Update, via: Via = "own"): 
     env,
     chatId,
     (l) =>
-      `${bt(l, "✅ 已连接。你负责的活动的提醒、结算和账单提醒（管理员还有入群申请）都会发到这里。\n管理页（用 Google 登录）：{link}", { link: escapeHtml(organizerAdminLink(env)) })}\n${langTip(l)}`,
+      `${bt(l, "✅ 已连接。你负责的活动的提醒、结算和账单提醒（管理员还有入群申请）都会发到这里。\n管理页（用 Google 登录）：{link}", { link: escapeHtml(managePage(env)) })}\n${langTip(l)}`,
     undefined,
     via,
   );
@@ -921,33 +919,14 @@ async function pickLanguage(env: Env, chatId: string, lang: BotLang, via: Via): 
   await sendTo(env, chatId, (l) => bt(l, "✅ 以后的通知都会用{name}。", { name }), { remove_keyboard: true }, via);
 }
 
-/**
- * An organizer asking for the admin page gets their way in (Google), never the admin link. Only a
- * current organizer's connected chat; strangers and revoked organizers hear nothing.
- */
-async function organizerAdminEntry(env: Env, chatId: string, via: Via): Promise<void> {
+/** 「管理页面」: where 管理页 is, for a connected chat; strangers and revoked organizers hear nothing. */
+async function sendAdminPage(env: Env, chatId: string, via: Via): Promise<void> {
   if (await connected(env, chatId))
     await sendTo(
       env,
       chatId,
-      (l) => `🔑 ${bt(l, "管理页（用 Google 登录）：")}\n${escapeHtml(organizerAdminLink(env))}`,
+      (l) => `🔑 ${bt(l, "管理页（用 Google 登录）：")}\n${escapeHtml(managePage(env))}`,
       undefined,
       via,
     );
-}
-
-async function sendAdminLink(env: Env, chatId: string, via: Via): Promise<void> {
-  const { telegram_chat_id: bound } = await getSettings(env.DB, ["telegram_chat_id"]);
-  if (!bound || bound !== chatId) return organizerAdminEntry(env, chatId, via); // the admin link: only the Owner's own chat
-  const { token, renewed } = await currentAdminToken(env);
-  const link = `${env.SITE_ORIGIN}/admin/${token}`;
-  await sendTo(
-    env,
-    chatId,
-    (l) =>
-      `🔑 ${bt(l, "管理页面：")}\n${escapeHtml(link)}\n${bt(l, "打开后还需要输入群主密码。请不要转发这个链接。")}` +
-      (renewed ? `\n${bt(l, "（之前的管理链接无法找回，已为你生成新的，旧链接已失效。）")}` : ""),
-    undefined,
-    via,
-  );
 }

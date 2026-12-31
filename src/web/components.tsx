@@ -1,7 +1,7 @@
 import { useAskPicture } from "./askPicture";
 import { appWidgets } from "./native";
 import type { AccessibleInputHTMLAttributes, ComponentChildren, HTMLInputTypeAttribute } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import type { Loaded } from "./hooks";
 import { fmtInstant, t, tm } from "./i18n";
 import { type PageProps, SportPage } from "./SportShell";
@@ -144,27 +144,6 @@ export function CopyButton(props: { text: string; label?: string }) {
     >
       {done ? t("已复制") : (props.label ?? t("复制"))}
     </button>
-  );
-}
-
-/** A link plus its QR code, for sending to someone over WeChat. */
-export function LinkCard(props: { title: string; link: string; note?: string }) {
-  const [qr, setQr] = useState("");
-  useEffect(() => {
-    // Loaded on demand: only the admin pages show QR codes.
-    import("qrcode")
-      .then((QRCode) => QRCode.toDataURL(props.link, { width: 480, margin: 1 }))
-      .then(setQr, () => setQr(""));
-  }, [props.link]);
-  return (
-    <div class="linkcard">
-      <strong>{props.title}</strong>
-      {props.note && <p class="muted">{props.note}</p>}
-      {qr && <img class="qr" src={qr} alt={t("二维码")} />}
-      <p class="muted small">{t("长按二维码可保存图片")}</p>
-      <code class="link">{props.link}</code>
-      <CopyButton text={props.link} label={t("复制链接")} />
-    </div>
   );
 }
 

@@ -98,7 +98,7 @@ The UI is available in Simplified Chinese, Traditional Chinese and English (each
 Tip: in the WeChat built-in browser some things (Google sign-in, Venmo) don't work; open the page in Safari or Chrome.
 
 ### Owner, admins and organizers
-Sign in with Google and open the admin view from the avatar menu (the Owner's first-time setup is at `/admin` with the setup password).
+Sign in with Google and open the admin view from the avatar menu.
 
 | Task | Where |
 | --- | --- |
@@ -127,6 +127,7 @@ You need Node.js 22.
 ```sh
 npm install
 npm run db:migrate:local      # create the local D1 database
+node scripts/seed-owner.mjs   # the Owner, already signed in: set the cookie jb_member=local-owner in the browser
 printf 'TOKEN_KEY="dev"\nADMIN_PASSWORD="dev-password"\nORGANIZERS="1"\n' > .dev.vars
 npm run dev                   # build the web app and serve http://localhost:8787
 npm test                      # unit and integration tests (Vitest in the Workers runtime)
@@ -166,9 +167,9 @@ GitHub Actions secrets (none are needed for local development):
 | Secret | Purpose |
 | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Deploys (Workers + D1 edit) |
-| `ADMIN_PASSWORD`, `ADMIN_PASSWORD_STAGING` | First-time / recovery Owner password for Jay's production and test site |
+| `ADMIN_PASSWORD`, `ADMIN_PASSWORD_STAGING` | The Owner's password (asked before dangerous actions) for Jay's production and test site, until it is changed in settings; a new value resets it |
 | `LINK_ENCRYPTION_KEY`, `LINK_ENCRYPTION_KEY_STAGING` | Backups of each Jay's site's `TOKEN_KEY` (same value as the Worker secret); checked on every deploy |
-| `SITES_KEY`, `SITES_ADMIN_PASSWORD` | Shared by all sites in `sites.json`: each site's `TOKEN_KEY` is derived from `SITES_KEY` and its id; the password is for first-time setup |
+| `SITES_KEY`, `SITES_ADMIN_PASSWORD` | Shared by all sites in `sites.json`: each site's `TOKEN_KEY` is derived from `SITES_KEY` and its id; the password is the Owner's until they change it |
 | `BACKUP_KEY` | Encrypts the database backups taken before each release |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in ([docs/google-login.zh.md](docs/google-login.zh.md)) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_TOKEN_STAGING` | Telegram bots for Jay's sites (other sites' Owners enter theirs in Settings) |
@@ -211,7 +212,7 @@ One Cloudflare Worker per site serves the single-page app and the JSON API, rece
 | Frontend | Preact + preact-iso, Vite, plain CSS, mobile first, three languages |
 | Backend | Hono on Cloudflare Workers (Workers Paid plan), placed near the database |
 | Database | Cloudflare D1, numbered SQL migrations |
-| Sign-in | Google OAuth (Authorization Code + PKCE), HttpOnly session cookie; Owner's first-time setup with an admin link + password |
+| Sign-in | Google OAuth (Authorization Code + PKCE), HttpOnly session cookie, for members and the Owner alike |
 | Email | Cloudflare Email Routing → Worker; own DKIM check, parsed with `postal-mime` |
 | Notifications | Telegram Bot API; Web Push (VAPID, encrypted with WebCrypto) |
 | AI | Models chosen in Settings, through Azure AI Foundry |

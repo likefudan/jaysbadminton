@@ -99,7 +99,6 @@ describe("making a group", () => {
     const G = "/g/sv-weekend";
     expect((await kevin(`${G}/api/public/site`)).data).toMatchObject({ title: FORM.name, theme: "court-night" });
     expect((await kevin(`${G}/api/auth/session`)).data).toMatchObject({ hasMember: true, role: "owner" });
-    expect((await kevin(`${G}/api/public/admin-setup`)).data).toEqual({ needed: false });
     expect((await kevin(`${G}/api/admin/google/members`)).data.active[0]).toMatchObject({
       username: "Kevin",
       isOwner: true,

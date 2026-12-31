@@ -5,16 +5,34 @@ import { createMember } from "../src/worker/members";
 
 export const ORIGIN = "https://jaysbadminton.test";
 
-/** A tiny client that keeps the admin session cookie between calls, like a browser would. */
+/**
+ * A member's `base` (approveMember) is /api/m/<their id>: a call to it is made as them, signed in with
+ * the Google account they have at that moment. Any other path goes as it is, with the cookie given.
+ */
+export async function signedAs(path: string, cookie = ""): Promise<{ path: string; cookie: string }> {
+  const as = /^\/api\/m\/(M\d+)(\/.*)$/.exec(path);
+  return as ? { path: `/api/m/session${as[2]}`, cookie: await cookieOf("id = ?", as[1]!) } : { path, cookie };
+}
+async function cookieOf(where: string, ...bound: string[]): Promise<string> {
+  const m = await env.DB.prepare(`SELECT google_sub, google_email FROM members WHERE ${where}`)
+    .bind(...bound)
+    .first<{ google_sub: string | null; google_email: string | null }>();
+  return m?.google_sub ? googleCookie(m.google_sub, m.google_email ?? "") : "";
+}
+
+/** A tiny client that keeps its cookie between calls, like a browser would. */
 export class Client {
   cookie = "";
+  /** Signed in as the Owner, whichever Google account that is by now. */
+  owner = false;
 
-  async call<T = any>(path: string, body?: unknown): Promise<{ status: number; data: T }> {
+  async call<T = any>(asked: string, body?: unknown): Promise<{ status: number; data: T }> {
+    const { path, cookie } = await signedAs(asked, this.owner ? await cookieOf("is_owner = 1") : this.cookie);
     const res = await exports.default.fetch(`${ORIGIN}${path}`, {
       method: body === undefined ? "GET" : "POST",
       headers: {
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-        ...(this.cookie ? { Cookie: this.cookie } : {}),
+        ...(body === undefined ? {} : { "Content-Type": "application/json", Origin: ORIGIN }),
+        ...(cookie ? { Cookie: cookie } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -24,19 +42,21 @@ export class Client {
   }
 }
 
-export const tokenOf = (link: string) => link.split("/").pop()!;
-
-/** Runs first-time setup and returns a logged-in admin client plus the links it produced. */
+/** The Owner, Jay, signed in with Google: a client with that sign-in, and where the admin API is for it. */
 export async function setUpAdmin() {
   const admin = new Client();
-  const { status, data } = await admin.call("/api/public/admin-setup", {
-    password: "initial-password",
+  const [googleSub, googleEmail] = ["google-owner", "jay.owner@gmail.com"];
+  await createMember(env, {
     username: "Jay",
     wechatNickname: "Jay微信",
+    status: "active",
+    isOwner: true,
+    googleSub,
+    googleEmail,
   });
-  if (status !== 200) throw new Error(`setup failed: ${JSON.stringify(data)}`);
-  const adminToken = tokenOf(data.adminLink);
-  return { admin, adminToken, ownerLink: data.ownerLink as string, base: `/api/admin/${adminToken}` };
+  admin.cookie = await googleCookie(googleSub, googleEmail);
+  admin.owner = true;
+  return { admin, base: GOOGLE };
 }
 
 /** A Pacific calendar date `days` from today, YYYY-MM-DD. */
@@ -64,23 +84,30 @@ export async function googleJoin(
   return { status: res.status, data: (await res.json()) as any, cookie };
 }
 
-/**
- * A member from before 2026-11-04 who registered by email and so has a /m/ link: new members join
- * with Google only now, but these keep their links (and most tests drive members through them).
- */
-export async function linkMember(username: string, wechatNickname = username, email?: string) {
-  return createMember(env, {
-    username,
-    wechatNickname,
-    status: "pending",
-    email: email ?? `${crypto.randomUUID().slice(0, 8)}@example.com`,
-  });
+/** An application from before 2026-11-04, by email: a member with no Google account (claimMember). */
+export async function emailMember(
+  username: string,
+  email = `${crypto.randomUUID().slice(0, 8)}@example.com`,
+  status: "pending" | "active" = "pending",
+  db = env.DB,
+) {
+  const m = await createMember({ ...env, DB: db }, { username, wechatNickname: username, status });
+  await db.prepare("UPDATE members SET email = ? WHERE id = ?").bind(email, m.id).run();
+  return { ...m, email };
 }
 
+/** Someone approved to join, signed in with Google. */
 export async function approveMember(ctx: { admin: Client; base: string }, username: string) {
-  const joined = await linkMember(username);
-  const { data } = await ctx.admin.call(`${ctx.base}/members/${joined.id}/approve`, {});
-  return { id: joined.id as string, base: `/api/m/${tokenOf(data.link)}` };
+  const [googleSub, googleEmail] = [`google-${username}`, `${username}@gmail.com`];
+  const { id } = await createMember(env, {
+    username,
+    wechatNickname: username,
+    status: "pending",
+    googleSub,
+    googleEmail,
+  });
+  await ctx.admin.call(`${ctx.base}/members/${id}/approve`, {});
+  return { id, base: `/api/m/${id}` };
 }
 
 export async function createTestEvent(ctx: { admin: Client; base: string }, overrides: Record<string, unknown> = {}) {
@@ -134,8 +161,9 @@ export async function billingScenario() {
 export const GOOGLE = "/api/admin/google";
 
 /** A request through the Worker with the organizer feature switched on (or off). */
-export const request = (path: string, cookie = "", body?: unknown, organizers = "1") =>
-  worker.fetch(
+export const request = async (asked: string, signedIn = "", body?: unknown, organizers = "1") => {
+  const { path, cookie } = await signedAs(asked, signedIn);
+  return worker.fetch(
     new Request(`${ORIGIN}${path}`, {
       method: body === undefined ? "GET" : "POST",
       headers: { Cookie: cookie, Origin: ORIGIN, "Content-Type": "application/json" },
@@ -144,6 +172,7 @@ export const request = (path: string, cookie = "", body?: unknown, organizers = 
     { ...env, SITE_ORIGIN: ORIGIN, ORGANIZERS: organizers },
     {} as ExecutionContext,
   );
+};
 
 export async function googleCookie(sub: string, email: string) {
   const token = crypto.randomUUID();

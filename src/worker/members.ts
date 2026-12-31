@@ -1,6 +1,5 @@
 import type { MemberStatus, MemberSummary } from "../shared/types";
-import { checkEmail, checkMessage, checkNickname, checkUsername } from "../shared/rules";
-import { decryptToken, encryptToken, randomToken, sha256 } from "./lib/crypto";
+import { checkMessage, checkNickname, checkUsername } from "../shared/rules";
 import { now } from "./db";
 import type { Env } from "./env";
 import { HttpError, badRequest } from "./http";
@@ -10,8 +9,6 @@ export interface MemberRow {
   username: string;
   wechat_nickname: string;
   status: MemberStatus;
-  token_hash: string | null;
-  token_enc: string | null;
   is_owner: number;
   requested_at: string;
   approved_at: string | null;
@@ -53,7 +50,6 @@ export const toSummary = (m: MemberRow): MemberSummary => ({
   requestedAt: m.requested_at,
   approvedAt: m.approved_at,
   deletedAt: m.deleted_at,
-  hasLink: !!m.token_enc,
   googleEmail: m.google_sub ? m.google_email : null,
   email: m.email,
   adminNote: m.admin_note ?? "",
@@ -63,8 +59,6 @@ export const toSummary = (m: MemberRow): MemberSummary => ({
   leftAt: m.left_at ?? null,
   rejoinAskedAt: m.rejoin_asked_at ?? null,
 });
-
-export const memberLink = (origin: string, token: string) => `${origin}/m/${token}`;
 
 export function validateNames(username: string, wechatNickname: string): void {
   const err = checkUsername(username) ?? checkNickname(wechatNickname);
@@ -117,18 +111,11 @@ export async function createMember(
     googleSub?: string;
     googleEmail?: string;
     message?: string;
-    email?: string;
   },
 ): Promise<MemberRow> {
   validateNames(input.username, input.wechatNickname);
   const messageError = checkMessage(input.message ?? "");
   if (messageError) throw badRequest(messageError);
-  if (input.email !== undefined) {
-    const emailError = checkEmail(input.email);
-    if (emailError) throw badRequest(emailError);
-    if (await emailTaken(env, input.email))
-      throw new HttpError(409, "email_taken", "这个邮箱已经注册过了。已经是成员的话，可以用「找回我的专属链接」");
-  }
   if (await usernameTaken(env, input.username)) throw takenError();
   const seq = await env.DB.prepare(
     "UPDATE settings SET value = CAST(value AS INTEGER) + 1 WHERE key = 'next_member_seq' RETURNING value",
@@ -138,8 +125,8 @@ export async function createMember(
   const ts = now();
   try {
     await env.DB.prepare(
-      `INSERT INTO members (id, username, wechat_nickname, status, is_owner, requested_at, approved_at, google_sub, google_email, application_message, email)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO members (id, username, wechat_nickname, status, is_owner, requested_at, approved_at, google_sub, google_email, application_message)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         id,
@@ -152,7 +139,6 @@ export async function createMember(
         input.googleSub ?? null,
         input.googleEmail ?? null,
         input.message?.trim() || null,
-        input.email?.trim() || null,
       )
       .run();
   } catch (e) {
@@ -175,41 +161,6 @@ export async function requireMember(env: Env, id: string): Promise<MemberRow> {
 /** 推送通知: none of the member's browsers get pushes any more (they can turn it on again). */
 export const forgetPush = (db: D1Database, memberId: string) =>
   db.prepare("DELETE FROM push_subscriptions WHERE member_id = ?").bind(memberId);
-
-/** Issues a fresh link token for a member; any previous link stops working (and so does push). */
-export async function issueMemberToken(env: Env, id: string): Promise<string> {
-  const token = randomToken();
-  await env.DB.batch([
-    env.DB.prepare("UPDATE members SET token_hash = ?, token_enc = ? WHERE id = ?").bind(
-      await sha256(token),
-      await encryptToken(token, env.TOKEN_KEY),
-      id,
-    ),
-    // Whoever had the old link may have turned push on with it.
-    forgetPush(env.DB, id),
-  ]);
-  return token;
-}
-
-export async function revealMemberToken(env: Env, m: MemberRow): Promise<string> {
-  if (m.deleted_at || m.status === "pending" || !m.token_enc)
-    throw new HttpError(409, "no_link", "这个成员目前没有有效链接");
-  try {
-    return await decryptToken(m.token_enc, env.TOKEN_KEY);
-  } catch {
-    // TOKEN_KEY was replaced: the link still works, but only a new one can be shown or sent.
-    throw new HttpError(409, "link_unreadable", "这个链接已无法显示（网站密钥换过），请点「重新生成」给他一个新链接");
-  }
-}
-
-export async function memberByToken(env: Env, token: string): Promise<MemberRow | null> {
-  // Disabled members keep their link so they can still pay what they owe; deleted ones do not.
-  return env.DB.prepare(
-    "SELECT * FROM members WHERE token_hash = ? AND status IN ('active', 'inactive') AND deleted_at IS NULL",
-  )
-    .bind(await sha256(token))
-    .first<MemberRow>();
-}
 
 export async function renameMember(env: Env, m: MemberRow, username: string): Promise<void> {
   // Saving the name as it is: nothing to do, and an old name with an emoji in it may stay.

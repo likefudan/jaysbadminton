@@ -65,19 +65,15 @@ const setTurnedOff = (off: boolean) => {
 };
 
 /**
- * Who turned push on in this browser, and their page: the link page, or /me with Google. sw.js
- * opens the page on a tap. The member id tells one member's page from another's in the same
- * browser (the Owner looking at someone's link, or two people signing in with Google on one
- * computer): only the member who turned it on sees it as on and keeps it in sync.
+ * Who turned push on in this browser. It tells one member's page from another's in the same browser (two
+ * people signing in with Google on one computer): only the member who turned it on sees it as on and
+ * keeps it in sync.
  */
-async function saveOwner(home: string, memberId: string) {
+async function saveOwner(memberId: string) {
   try {
-    const cache = await caches.open("push");
-    // One page to open, but a member in each group: a group's pushes name the group's own pages.
-    if (!BASE) await cache.put("/push-home", new Response(home));
-    await cache.put(MEMBER, new Response(memberId));
+    await (await caches.open("push")).put(MEMBER, new Response(memberId));
   } catch {
-    /* private mode: notifications open the event page instead */
+    /* private mode: it can't be told who turned it on */
   }
 }
 
@@ -264,7 +260,7 @@ let lastGroups: PushGroup[] | null = null;
 export const offerKnown = (who = ""): boolean => (!!who && !!BASE) || lastState.has(who);
 
 /** This browser's state, and turning it on or off for the member whose page this is. */
-export function usePush(base: string, home: string, memberId: string) {
+export function usePush(base: string, memberId: string) {
   const [state, setState] = useState<PushState>(() => lastState.get(memberId) ?? "loading");
   useEffect(() => {
     if (state !== "loading") lastState.set(memberId, state);
@@ -291,7 +287,7 @@ export function usePush(base: string, home: string, memberId: string) {
           }
         }
         if (permission !== "granted" || !saved) return "off";
-        // At most hourly: the token may have changed, or the server dropped it (a link reset).
+        // At most hourly: the token may have changed, or the server dropped it.
         const key = ownKey(`push-synced:${memberId}:app`);
         if (!synced.recently(key)) {
           try {
@@ -318,7 +314,7 @@ export function usePush(base: string, home: string, memberId: string) {
           const { publicKey } = await api<{ publicKey: string }>(`${base}/push`);
           if (sameKey(sub, publicKey)) {
             await api(`${base}/push/subscribe`, sub.toJSON());
-            await saveOwner(home, memberId);
+            await saveOwner(memberId);
             return "on";
           }
         } catch {
@@ -328,9 +324,8 @@ export function usePush(base: string, home: string, memberId: string) {
       // Turned on by another member in this browser (or we can't tell: storage is blocked).
       if ((await savedMember()) !== memberId) return "other";
       // At most hourly: made for the site's current key (a reset makes a new one), the server still
-      // has it (a link reset drops it), and a tap opens this page (their current link).
-      // (Keyed by the page too: a new link means the old one's subscription was dropped.)
-      const key = ownKey(`push-synced:${memberId}:${home}:${sub.endpoint}`);
+      // has it.
+      const key = ownKey(`push-synced:${memberId}:${sub.endpoint}`);
       if (!synced.recently(key)) {
         try {
           const { publicKey } = await api<{ publicKey: string }>(`${base}/push`);
@@ -339,7 +334,7 @@ export function usePush(base: string, home: string, memberId: string) {
             return "off";
           }
           await api(`${base}/push/subscribe`, sub.toJSON());
-          await saveOwner(home, memberId);
+          await saveOwner(memberId);
           synced.mark(key);
         } catch {
           /* offline or a hiccup: try again next visit */
@@ -352,7 +347,7 @@ export function usePush(base: string, home: string, memberId: string) {
     return () => {
       alive = false;
     };
-  }, [base, home, memberId, again]);
+  }, [base, memberId, again]);
 
   const enable = () =>
     action.run(async () => {
@@ -385,7 +380,7 @@ export function usePush(base: string, home: string, memberId: string) {
         await sub.unsubscribe().catch(() => {});
         throw e;
       }
-      await saveOwner(home, memberId);
+      await saveOwner(memberId);
       setTurnedOff(false);
       setState("on");
     });
@@ -442,8 +437,8 @@ export function usePush(base: string, home: string, memberId: string) {
 }
 
 /** 个人信息 → 推送通知: a row saying whether it's on here, opening the switch and what it does. */
-export function PushRow(props: { base: string; home: string; memberId: string; label?: string }) {
-  const push = usePush(props.base, props.home, props.memberId);
+export function PushRow(props: { base: string; memberId: string; label?: string }) {
+  const push = usePush(props.base, props.memberId);
   // The row is there from the start; what it says comes once it is known, so the ones below it stay put.
   const loading = push.state === "loading";
   const value = loading
@@ -611,8 +606,8 @@ const TurnOn = (props: { push: { busy: boolean; error?: string | null }; onYes: 
 );
 
 /** 我的活动: a one-time offer to turn push on, until they do or say no. */
-export function PushPrompt(props: { base: string; home: string; memberId: string; onKnown?: () => void }) {
-  const push = usePush(props.base, props.home, props.memberId);
+export function PushPrompt(props: { base: string; memberId: string; onKnown?: () => void }) {
+  const push = usePush(props.base, props.memberId);
   const [dismissed, dismiss] = useDismissed();
   // The iPhone app's web view has no Notification at all: there the app asks for permission itself.
   const decided = typeof Notification !== "undefined" && Notification.permission !== "default";

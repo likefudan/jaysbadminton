@@ -1,65 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { answer } from "./ask";
-
-test("existing members stay on their page until Google is enabled, then authorize directly", async ({ page }) => {
-  let enabled = false;
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled, signedIn: false, hasMember: false } }),
-  );
-  await page.route("**/api/m/existing-token/me", (route) =>
-    route.fulfill({ json: { id: "M007", username: "Dawei", active: true, isOwner: false } }),
-  );
-  await page.route("**/api/m/existing-token/events", (route) =>
-    route.fulfill({ json: { events: [], history: [], friendCap: 3 } }),
-  );
-  await page.route("**/api/m/existing-token/stats", (route) =>
-    route.fulfill({ status: 503, json: { error: { message: "暂无统计" } } }),
-  );
-  await page.route("**/api/auth/google?*", (route) =>
-    route.fulfill({ contentType: "text/html", body: "<h1>Authorization redirect</h1>" }),
-  );
-  await page.goto("/m/existing-token/profile"); // binding Google lives on 个人信息
-  await expect(page.getByText(/网站尚未启用 Google 绑定/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "个人信息" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "绑定 Google 账号", exact: true })).toHaveCount(0);
-  enabled = true;
-  await page.getByRole("button", { name: "重新检查绑定是否可用" }).click();
-  await page.getByRole("button", { name: "绑定 Google 账号", exact: true }).click();
-  await expect(page).toHaveURL(/\/api\/auth\/google\?next=%2Fm%2Fexisting-token%2Fprofile$/);
-});
-
-test("a signed-in account confirms the original member link before showing its activities", async ({ page }) => {
-  let linked = false;
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({
-      json: { enabled: true, signedIn: true, email: "alice@gmail.com", hasMember: true, pending: false },
-    }),
-  );
-  await page.route("**/api/m/*/me", (route) =>
-    route.fulfill({ json: { id: "M007", username: "Dawei", active: true, isOwner: false } }),
-  );
-  await page.route("**/api/m/*/events", (route) => route.fulfill({ json: { events: [], history: [], friendCap: 3 } }));
-  await page.route("**/api/m/*/stats", (route) =>
-    route.fulfill({ status: 503, json: { error: { message: "暂无统计" } } }),
-  );
-  await page.route("**/api/auth/link", async (route) => {
-    expect(route.request().postDataJSON()).toEqual({ token: "existing-token" });
-    linked = true;
-    await route.fulfill({ json: { ok: true } });
-  });
-  await page.goto("/m/existing-token/profile");
-  // Asked first: a no leaves it as it is.
-  const link = page.getByRole("button", { name: "绑定 Google 账号", exact: true });
-  await link.click();
-  expect(await answer(page, false)).toContain("确认绑定 alice@gmail.com？");
-  expect(linked).toBe(false);
-  await link.click();
-  await answer(page);
-  const nav = page.getByRole("navigation", { name: "主导航" });
-  await expect(nav.getByRole("link", { name: "活动", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("main")).not.toContainText("M007"); // members never see their ID
-  expect(linked).toBe(true);
-});
 
 test("登录 / 注册 has no email sign-up: Google only for new members, even before it is configured", async ({
   page,
@@ -71,7 +10,7 @@ test("登录 / 注册 has no email sign-up: Google only for new members, even be
   await expect(page.getByRole("heading", { name: "登录 / 注册", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "用 Google 登录 / 注册" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "用邮箱注册" })).toHaveCount(0);
-  await expect(page.getByText("网站尚未启用 Google 登录。已有成员可以继续使用原专属链接。")).toBeVisible();
+  await expect(page.getByText("网站尚未启用 Google 登录。")).toBeVisible();
 });
 
 test("there is no 找回我的专属链接 any more; /recover shows 登录 / 注册", async ({ page }) => {
@@ -149,34 +88,36 @@ test("a Google newcomer applies, waits for approval, then gets in and can sign o
   await expect(page.getByRole("button", { name: "用 Google 登录 / 注册" })).toBeVisible();
 });
 
-test("an existing member confirms binding before the account is linked", async ({ page }) => {
-  let linked = false;
+test("a link from before Google leads to where one signs in now", async ({ page }) => {
   await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: true, signedIn: true, email: "alice@gmail.com", hasMember: false } }),
+    route.fulfill({ json: { enabled: true, signedIn: false, email: null, hasMember: false } }),
   );
-  await page.route("**/api/auth/link", async (route) => {
-    expect(route.request().postDataJSON()).toEqual({ token: "existing-member-token" });
-    linked = true;
-    await route.fulfill({
-      status: 409,
-      json: { error: { code: "already_linked", message: "此成员或 Google 账号已绑定，请使用原账号登录" } },
-    });
-  });
-  await page.goto("/login");
-  await page.getByRole("button", { name: "已有成员链接？关联原账号" }).click();
-  await page.getByLabel(/^原成员专属链接/).fill("http://localhost:8788/m/existing-member-token");
-  expect(linked).toBe(false);
-  await page.getByRole("button", { name: "确认绑定，进入我的活动" }).click();
-  await expect(page.getByRole("alert")).toContainText("此成员或 Google 账号已绑定");
-  expect(linked).toBe(true);
+  await page.route("**/api/admin/google/members", (route) =>
+    route.fulfill({ status: 401, json: { error: { code: "google_admin_required", message: "x" } } }),
+  );
+  for (const old of ["/m/some-old-token", "/m/some-old-token/profile"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/me$/);
+    await expect(page.getByRole("button", { name: "用 Google 登录 / 注册" })).toBeVisible();
+  }
+  for (const old of ["/admin", "/admin/some-old-token"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/admin\/google$/);
+    await expect(page.getByRole("button", { name: "使用 Google 登录" })).toBeVisible();
+  }
 });
 
 test("the admin gets in with the bound Google account; another account is told so", async ({ page }) => {
-  let role = "member";
-  await page.route("**/api/public/admin-setup", (route) => route.fulfill({ json: { needed: false } }));
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({
-      json: { enabled: true, signedIn: true, email: "someone@gmail.com", hasMember: false, pending: false, role },
+      json: {
+        enabled: true,
+        signedIn: true,
+        email: "someone@gmail.com",
+        hasMember: false,
+        pending: false,
+        role: "member",
+      },
     }),
   );
   await page.route("**/api/admin/google/members", (route) =>
@@ -193,12 +134,6 @@ test("the admin gets in with the bound Google account; another account is told s
   await expect(page.getByText("当前登录的 Google 账号 someone@gmail.com 不是群主绑定的账号。")).toBeVisible();
   await page.getByRole("button", { name: "换一个 Google 账号登录" }).click();
   await expect(page).toHaveURL(/\/api\/auth\/google\?next=%2Fadmin%2Fgoogle$/);
-
-  await page.goto("/admin");
-  await expect(page.getByRole("button", { name: "用 Google 登录管理页" })).toBeVisible();
-  role = "owner";
-  await page.reload();
-  await expect(page.getByRole("link", { name: "进入管理页" })).toHaveAttribute("href", "/admin/google");
 });
 
 test("a signed-in member sees the roster and can sign up on the shared event page", async ({ page }) => {

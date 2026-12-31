@@ -357,30 +357,17 @@ describe("Venmo payment notifications", () => {
   });
 });
 
-describe("admin link from Telegram", () => {
-  it("answers 管理页面 from the bound chat only, with the working link", async () => {
-    const ctx = await setUpAdmin();
+describe("the 管理页 from Telegram", () => {
+  it("answers 管理页面 with the page's address, in the bound chat only", async () => {
+    await setUpAdmin();
     await connectChat();
     await webhook("管理页面", 99); // someone else
     expect(sent()).toEqual([]);
 
     await webhook("管理页面", 42);
-    expect(sent()).toHaveLength(1);
-    expect(sent()[0]).toContain(`https://jaysbadminton.llmat.dev/admin/${ctx.adminToken}`);
     await webhook("/admin", 42);
-    expect(sent()[1]).toContain(ctx.adminToken);
-  });
-
-  it("issues a new link when the stored one cannot be recovered", async () => {
-    const ctx = await setUpAdmin();
-    await connectChat();
-    await env.DB.prepare("DELETE FROM settings WHERE key = 'admin_token_enc'").run();
-    await webhook("管理页面", 42);
-    const link = /admin\/([A-Za-z0-9_-]+)/.exec(sent()[0]!)![1]!;
-    expect(link).not.toBe(ctx.adminToken);
-    expect(sent()[0]).toContain("旧链接已失效");
-    expect((await ctx.admin.call(`${ctx.base}/members`)).status).toBe(404);
-    expect((await ctx.admin.call(`/api/admin/${link}/members`)).status).toBe(200);
+    expect(sent()).toHaveLength(2);
+    for (const text of sent()) expect(text).toContain("https://jaysbadminton.llmat.dev/admin/google");
   });
 });
 

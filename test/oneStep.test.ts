@@ -97,7 +97,7 @@ describe("a group from one application", () => {
     );
     // A 群号 that reads as the website's own is nobody's.
     for (const slug of ["settings", "rally-fans", "sunnyvale-official"])
-      expect((await lily("/api/groups/address?slug=" + slug)).data.problem, slug).toContain("已经有人用了");
+      expect((await lily(`/api/groups/address?slug=${slug}`)).data.problem, slug).toContain("已经有人用了");
     // While it waits it is theirs to change: the 群号 stays theirs, and one waits, not two.
     expect((await kevin("/api/groups/address?slug=one-step")).data.problem).toBeNull();
     expect((await kevin("/api/groups/apply", { ...FORM, intro: "改过的" })).status).toBe(400);
@@ -187,9 +187,8 @@ describe("a group from one application", () => {
     expect((await clear("135790")).data.error).toMatchObject({ code: "wrong_password", message: "安全 PIN 不对" });
     expect((await clear("246810")).data).toEqual({ ok: true, removed: 0 });
 
-    // It opens no door: not the admin link's sign-in, not the first-time setup.
+    // It opens no door: there is no page to sign in with it.
     expect((await lily(`${G}/api/admin/anything/login`, { password: "246810" })).status).not.toBe(200);
-    expect((await lily(`${G}/api/public/admin-setup`, { password: "246810", username: "Lily" })).status).not.toBe(200);
     expect((await lily(`${A}/members`)).status).toBe(404);
   });
 
@@ -259,7 +258,6 @@ describe("a group from one application", () => {
       title: "南湾周末羽毛球",
       theme: "court-night",
     });
-    expect((await kevin(`${G}/api/public/admin-setup`)).data).toEqual({ needed: false });
     // The next to join is numbered after the Owner, not over them (and waits: the settings are the first ones again).
     expect((await joins({ username: "Lily", wechatNickname: "Lily", agreed: true })).status).toBe(200);
     const { active, pending } = (await kevin(`${A}/members`)).data;

@@ -322,7 +322,6 @@ export function AccountList(props: {
 export function AppSettingsList(props: {
   me: MeResponse;
   base: string;
-  home: string;
   onChange: () => void;
   /** 隐私 opens straight away (from 「我的上榜设置」 under the boards). */
   boards?: boolean;
@@ -342,7 +341,7 @@ export function AppSettingsList(props: {
   if (props.group)
     return (
       <section class="card set-list no-icons">
-        <PushRow base={props.base} home={props.home} memberId={props.me.id} label={t("这个群的推送")} />
+        <PushRow base={props.base} memberId={props.me.id} label={t("这个群的推送")} />
         <PrivacyRow
           apart
           base={props.base}
@@ -354,8 +353,8 @@ export function AppSettingsList(props: {
     );
   return (
     <section class="card set-list no-icons">
-      <InstallRow home={props.home} />
-      <PushRow base={props.base} home={props.home} memberId={props.me.id} />
+      <InstallRow />
+      <PushRow base={props.base} memberId={props.me.id} />
       <PrivacyRow base={props.base} active={props.me.active} startOpen={props.boards} onChange={props.onChange} />
       {many && <Row icon={<UserIcon />} label={t("群组")} href={`${location.origin}/${rally ? "" : "groups"}`} />}
       {props.own && <LooksRow />}

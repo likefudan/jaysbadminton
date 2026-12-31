@@ -4,7 +4,7 @@ import headersFile from "../src/web/public/_headers?raw";
 import { CSP, CSP_HEADER, HSTS, SECURITY_HEADERS } from "../src/shared/security";
 import { checkPassword } from "../src/worker/auth";
 import { hashPassword, passwordHashIsOld, verifyPassword } from "../src/worker/lib/crypto";
-import { ORIGIN, setUpAdmin } from "./helpers";
+import { ORIGIN } from "./helpers";
 
 describe("security headers", () => {
   it("the Worker sends the content policy and HSTS", async () => {
@@ -39,7 +39,7 @@ describe("security headers", () => {
 
 describe("the stored password hash", () => {
   it("is made again with today's iterations at the first right password, and old ones still open", async () => {
-    await setUpAdmin();
+    expect(await checkPassword(env, "initial-password")).toBe(true); // the first use stores it
     const stored = async () =>
       (await env.DB.prepare("SELECT value FROM settings WHERE key = 'admin_password_hash'").first<{ value: string }>())!
         .value;

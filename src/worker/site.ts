@@ -71,9 +71,5 @@ export async function siteGreeting(env: Env): Promise<Greeting> {
 /** What this site's links start with: the address it was opened at, or the group's on the website of all groups. */
 export const linkBase = (env: Env, requestUrl: string) => (env.GROUP ? env.SITE_ORIGIN : new URL(requestUrl).origin);
 
-/** And a member's 专属链接: at the address the group had before, as /g/… opens for no one signed out (gate.ts). */
-export const memberLinkBase = (env: Env, requestUrl?: string) =>
-  env.GROUP?.linksAt ? `https://${env.GROUP.linksAt}` : requestUrl ? linkBase(env, requestUrl) : env.SITE_ORIGIN;
-
 /** The test site (staging.…) shows a banner, is hidden from search engines and expects no real mail. */
 export const isStaging = (env: Env) => env.ENVIRONMENT === "staging";

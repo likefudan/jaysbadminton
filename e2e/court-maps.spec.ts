@@ -8,7 +8,7 @@ import { answer } from "./ask";
  */
 const BINTANG = { venue: "Bintang Fremont", address: "48900 Milmont Dr, Fremont, CA 94538" };
 const SYNERGY = { venue: "Synergy Badminton", address: "" };
-const API = "**/api/admin/test-token";
+const API = "**/api/admin/google";
 /** When the photo was sent: 10/20 20:05 Pacific. */
 const SENT = "2030-10-21T03:05:00Z";
 
@@ -56,7 +56,7 @@ async function setUp(page: Page, bintangMap: object | null, recent = true) {
     if (url.endsWith("/remove")) map = null;
     return route.fulfill({ json: { ok: true } });
   });
-  await page.goto("/admin/test-token?tab=settings&sub=courtMaps");
+  await page.goto("/admin/google?tab=settings&sub=courtMaps");
   return posts;
 }
 
@@ -281,7 +281,7 @@ test("设置 → 小工具 holds 球场图 and 抽奖 (Ke Li 2026-11-17, option 
 }) => {
   await setUp(page, null);
   await page.route(`${API}/lottery`, (r) => r.fulfill({ json: { lottery: null, history: [] } }));
-  await page.goto("/admin/test-token?tab=settings");
+  await page.goto("/admin/google?tab=settings");
   await expect(page.getByRole("button", { name: /^小工具/ })).toContainText("球场图 · 抽奖");
   await expect(page.getByRole("button", { name: /^球场图/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^抽奖/ })).toHaveCount(0);

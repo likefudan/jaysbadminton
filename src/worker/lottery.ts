@@ -239,7 +239,7 @@ export async function memberLottery(env: Env, memberId: string): Promise<Lottery
 /** 打气: `n` more taps (sent a few at a time), up to LOTTERY_CHEERS_MAX each. The new totals. */
 export async function cheer(env: Env, memberId: string, n: unknown): Promise<{ cheers: number; mine: number }> {
   const l = await shownLottery(env);
-  if (!l || l.status !== "open") throw badRequest("现在不能打气");
+  if (l?.status !== "open") throw badRequest("现在不能打气");
   const add = Math.max(0, Math.min(Math.floor(Number(n) || 0), LOTTERY_CHEERS_MAX));
   await env.DB.prepare(
     `INSERT INTO lottery_watchers (lottery_id, member_id, seen_at, cheers) VALUES (?1, ?2, ?3, MIN(?4, ?5))
@@ -279,7 +279,7 @@ const startedError = () => badRequest("抽奖已经开始，不能再改了");
  */
 export async function optLottery(env: Env, memberId: string, out: boolean): Promise<void> {
   const l = await shownLottery(env);
-  if (!l || l.status !== "open") throw badRequest("抽奖已经开奖或取消了");
+  if (l?.status !== "open") throw badRequest("抽奖已经开奖或取消了");
   if (l.locked) throw badRequest("名单已经锁定，不能再改了");
   if (started(l)) throw startedError();
   const who = [l.id, memberId];

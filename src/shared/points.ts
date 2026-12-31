@@ -222,7 +222,7 @@ export interface PointsWeek extends Parts {
   /** One of the best weeks, which are what counts. */
   used: boolean;
 }
-/** GET /api/m/:token/points: 积分 on 排行榜; only `on: false` while the group has it off. */
+/** GET /api/m/session/points: 积分 on 排行榜; only `on: false` while the group has it off. */
 export type PointsPage =
   | { on: false }
   | {

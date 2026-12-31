@@ -1,16 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import {
-  Client,
-  approveMember,
-  billingScenario,
-  createTestEvent,
-  expire,
-  googleJoin,
-  linkMember,
-  setUpAdmin,
-  tokenOf,
-} from "./helpers";
+import { Client, approveMember, billingScenario, createTestEvent, expire, googleJoin, setUpAdmin } from "./helpers";
 
 const anon = new Client();
 
@@ -55,126 +45,89 @@ describe("join requests", () => {
     ]);
   });
 
-  it("no longer takes 用邮箱注册: new members join with Google only (Ke Li 2026-11-04)", async () => {
-    const email = "dan@example.com";
-    const res = await anon.call("/api/public/join", {
-      username: "Dan",
-      wechatNickname: "d",
-      email,
-      emailConfirm: email,
-    });
-    expect(res.status).toBe(410);
-    expect(res.data.error.message).toBe("新成员请用 Google 登录申请入群");
+  it("takes no application without a sign-in, and has no 用邮箱注册", async () => {
+    const dan = { username: "Dan", wechatNickname: "d", email: "dan@example.com" };
+    expect((await anon.call("/api/auth/register", dan)).status).toBe(401);
+    expect((await anon.call("/api/public/join", dan)).status).toBe(404);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM members").first("n")).toBe(0);
   });
 });
 
-describe("admin setup and login", () => {
-  it("is only available once and needs the password", async () => {
-    const wrong = await new Client().call("/api/public/admin-setup", {
-      password: "nope",
-      username: "Jay",
-      wechatNickname: "J",
-    });
-    expect(wrong.status).toBe(401);
-    expect((await anon.call("/api/public/admin-setup")).data.needed).toBe(true);
-
-    const { ownerLink, admin, base } = await setUpAdmin();
-    // Only the admin link: the Owner signs up from the admin page, not through a member link.
-    expect(ownerLink).toBeUndefined();
-    const owner = (await admin.call(`${base}/members`)).data.active.find((m: { isOwner: boolean }) => m.isOwner);
-    expect(owner).toMatchObject({ username: "Jay", status: "active", hasLink: false });
-    expect((await anon.call("/api/public/admin-setup")).data.needed).toBe(false);
-    const again = await new Client().call("/api/public/admin-setup", {
-      password: "initial-password",
-      username: "X",
-      wechatNickname: "X",
-    });
-    expect(again.status).toBe(409);
-  });
-
-  it("requires both the admin link and a password session", async () => {
-    const { base } = await setUpAdmin();
-    const stranger = new Client();
-    expect((await stranger.call("/api/admin/wrong-token/members")).status).toBe(404);
-    expect((await stranger.call(`${base}/members`)).data.error.code).toBe("login_required");
-    expect((await stranger.call(`${base}/login`, { password: "bad" })).status).toBe(401);
-    expect((await stranger.call(`${base}/login`, { password: "initial-password" })).status).toBe(200);
-    expect((await stranger.call(`${base}/members`)).status).toBe(200);
-  });
-
-  it("changing the password signs every device out", async () => {
+describe("the Owner's password", () => {
+  /** What asks for it: changing where the money goes. */
+  const tries = async () => {
     const { admin, base } = await setUpAdmin();
-    const short = await admin.call(`${base}/settings/password`, { current: "initial-password", next: "short" });
-    expect(short.data.error.message).toBe("密码至少 8 位");
-    await admin.call(`${base}/settings/password`, { current: "initial-password", next: "new-password-1" });
-    expect((await admin.call(`${base}/members`)).status).toBe(401);
-    expect((await admin.call(`${base}/login`, { password: "initial-password" })).status).toBe(401);
-    expect((await admin.call(`${base}/login`, { password: "new-password-1" })).status).toBe(200);
+    const change = (current: string, next: string) => admin.call(`${base}/settings/password`, { current, next });
+    return { change, pay: (password: string) => admin.call(`${base}/settings/payment`, { password }) };
+  };
+  const wrong = async (pay: Awaited<ReturnType<typeof tries>>["pay"], times: number) => {
+    for (let i = 0; i < times; i++) expect((await pay("bad")).status).toBe(401);
+  };
+
+  it("opens no page: the old admin link and its sign-in are gone", async () => {
+    await setUpAdmin();
+    for (const path of ["/api/admin/any-token/members", "/api/public/admin-setup"])
+      expect((await anon.call(path)).status, path).toBe(404);
+    expect((await anon.call("/api/admin/any-token/login", { password: "initial-password" })).status).toBe(404);
+    expect((await anon.call("/api/m/any-token/me")).status).toBe(404);
   });
 
-  it("a changed ADMIN_PASSWORD secret resets the password and sessions", async () => {
-    const { admin, base } = await setUpAdmin();
-    await admin.call(`${base}/settings/password`, { current: "initial-password", next: "new-password-1" });
+  it("can be changed, and then only the new one counts", async () => {
+    const { change, pay } = await tries();
+    expect((await change("initial-password", "short")).data.error.message).toBe("密码至少 8 位");
+    expect((await change("initial-password", "new-password-1")).status).toBe(200);
+    expect((await pay("initial-password")).status).toBe(401);
+    expect((await pay("new-password-1")).status).toBe(200);
+  });
+
+  it("is set anew by a changed ADMIN_PASSWORD secret", async () => {
+    const { change, pay } = await tries();
+    await change("initial-password", "new-password-1");
     // Simulate the stored fingerprint belonging to an older secret value.
     await env.DB.prepare("UPDATE settings SET value = 'old' WHERE key = 'admin_password_env_fp'").run();
-    expect((await admin.call(`${base}/login`, { password: "new-password-1" })).status).toBe(401);
-    expect((await admin.call(`${base}/login`, { password: "initial-password" })).status).toBe(200);
+    expect((await pay("new-password-1")).status).toBe(401);
+    expect((await pay("initial-password")).status).toBe(200);
   });
 
-  it("locks password checks for 15 minutes after 5 wrong attempts", async () => {
-    const { base } = await setUpAdmin();
-    const c = new Client();
-    for (let i = 0; i < 5; i++) expect((await c.call(`${base}/login`, { password: "bad" })).status).toBe(401);
-    const locked = await c.call(`${base}/login`, { password: "initial-password" });
+  it("locks for 15 minutes after 5 wrong attempts", async () => {
+    const { pay } = await tries();
+    await wrong(pay, 5);
+    const locked = await pay("initial-password");
     expect(locked.status).toBe(429);
     expect(locked.data.error.message).toBe("密码错误次数过多，请 15 分钟后再试");
   });
 
   it("parallel wrong attempts can't get past the 5-attempt limit", async () => {
-    const { base } = await setUpAdmin();
-    const c = new Client();
-    const statuses = (
-      await Promise.all(Array.from({ length: 12 }, () => c.call(`${base}/login`, { password: "bad" })))
-    ).map((r) => r.status);
+    const { pay } = await tries();
+    const statuses = (await Promise.all(Array.from({ length: 12 }, () => pay("bad")))).map((r) => r.status);
     expect(statuses.filter((s) => s === 401).length).toBeLessThanOrEqual(5);
-    expect((await c.call(`${base}/login`, { password: "initial-password" })).status).toBe(429);
+    expect((await pay("initial-password")).status).toBe(429);
   });
 
   it("starts counting again once the lock runs out", async () => {
-    const { base } = await setUpAdmin();
-    const c = new Client();
-    for (let i = 0; i < 5; i++) await c.call(`${base}/login`, { password: "bad" });
+    const { pay } = await tries();
+    await wrong(pay, 5);
     await env.DB.prepare("UPDATE settings SET value = ? WHERE key = 'admin_login_locked_until'")
       .bind(new Date(Date.now() - 1000).toISOString())
       .run();
-    for (let i = 0; i < 4; i++) expect((await c.call(`${base}/login`, { password: "bad" })).status).toBe(401);
-    expect((await c.call(`${base}/login`, { password: "initial-password" })).status).toBe(200);
-  });
-
-  it("rotating the admin link kills the old one", async () => {
-    const { admin, base } = await setUpAdmin();
-    const { data } = await admin.call(`${base}/settings/rotate-admin`, {});
-    expect((await admin.call(`${base}/members`)).status).toBe(404);
-    expect((await admin.call(`/api/admin/${tokenOf(data.link)}/members`)).status).toBe(200);
+    await wrong(pay, 4);
+    expect((await pay("initial-password")).status).toBe(200);
   });
 });
 
-describe("member links", () => {
+describe("members", () => {
   async function approvedMember() {
     const ctx = await setUpAdmin();
-    const joined = await linkMember("Dan", "阿丹");
-    const { data } = await ctx.admin.call(`${ctx.base}/members/${joined.id}/approve`, {});
-    return { ...ctx, id: joined.id as string, token: tokenOf(data.link) };
+    const dan = await approveMember(ctx, "Dan");
+    return { ...ctx, id: dan.id, me: dan.base };
   }
 
-  it("approval issues a link the member can use; pending members have none", async () => {
-    const { token, id, admin, base } = await approvedMember();
-    const me = await anon.call(`/api/m/${token}/me`);
-    expect(me.data).toEqual({
+  it("lets someone in once approved, not while they wait", async () => {
+    const { me, id } = await approvedMember();
+    expect((await anon.call(`${me}/me`)).data).toEqual({
       id,
       username: "Dan",
-      wechatNickname: "阿丹",
+      wechatNickname: "Dan",
       isOwner: false,
       canAdmin: false,
       active: true,
@@ -183,52 +136,25 @@ describe("member links", () => {
       googlePicture: false,
       greeting: "big",
     });
-    const shown = await admin.call(`${base}/members/${id}/link`);
-    expect(tokenOf(shown.data.link)).toBe(token);
+    const eve = await googleJoin("Eve", "e");
+    expect((await anon.call(`/api/m/${eve.data.id}/me`)).data.error.code).toBe("pending_approval");
   });
 
-  it("stores only a hash and ciphertext, never the raw token", async () => {
-    const { token, id } = await approvedMember();
-    const row = await env.DB.prepare("SELECT token_hash, token_enc FROM members WHERE id = ?")
-      .bind(id)
-      .first<Record<string, string>>();
-    expect(row!.token_hash).not.toContain(token);
-    expect(row!.token_enc).not.toContain(token);
-  });
-
-  it("regenerating invalidates the old link", async () => {
-    const { token, id, admin, base } = await approvedMember();
-    const { data } = await admin.call(`${base}/members/${id}/regenerate`, {});
-    expect((await anon.call(`/api/m/${token}/me`)).status).toBe(404);
-    expect((await anon.call(`/api/m/${tokenOf(data.link)}/me`)).status).toBe(200);
-  });
-
-  it("a disabled member keeps their link to pay but cannot sign up, and can be restored", async () => {
-    const { token, id, admin, base } = await approvedMember();
+  it("a disabled member can still pay but cannot sign up, and can be restored", async () => {
+    const { me, id, admin, base } = await approvedMember();
     const e = await createTestEvent({ admin, base });
     await admin.call(`${base}/members/${id}/deactivate`, {});
-    const me = await anon.call(`/api/m/${token}/me`);
-    expect(me.data.active).toBe(false);
-    expect((await anon.call(`/api/m/${token}/events/${e.id}/signup`, { friends: [] })).data.error.message).toContain(
-      "已停用",
-    );
-    expect((await anon.call(`/api/m/${token}/events`)).data.events).toEqual([]); // only bills are shown
+    expect((await anon.call(`${me}/me`)).data.active).toBe(false);
+    expect((await anon.call(`${me}/events/${e.id}/signup`, { friends: [] })).data.error.message).toContain("已停用");
+    expect((await anon.call(`${me}/events`)).data.events).toEqual([]); // only bills are shown
     expect((await admin.call(`${base}/members`)).data.inactive.map((m: { id: string }) => m.id)).toEqual([id]);
 
-    expect((await admin.call(`${base}/members/${id}/reactivate`, {})).data).toEqual({ ok: true, link: null });
-    expect((await anon.call(`/api/m/${token}/events/${e.id}/signup`, { friends: [] })).status).toBe(200);
-  });
-
-  it("restoring a member disabled under the old rules gives them a new link", async () => {
-    const { id, admin, base } = await approvedMember();
-    await admin.call(`${base}/members/${id}/deactivate`, {});
-    await env.DB.prepare("UPDATE members SET token_hash = NULL, token_enc = NULL WHERE id = ?").bind(id).run();
-    const { link } = (await admin.call(`${base}/members/${id}/reactivate`, {})).data;
-    expect((await anon.call(`/api/m/${tokenOf(link)}/me`)).data.active).toBe(true);
+    expect((await admin.call(`${base}/members/${id}/reactivate`, {})).data).toEqual({ ok: true });
+    expect((await anon.call(`${me}/events/${e.id}/signup`, { friends: [] })).status).toBe(200);
   });
 
   it("deletes only disabled members who owe nothing, keeping them under 已删除", async () => {
-    const { token, id, admin, base } = await approvedMember();
+    const { me, id, admin, base } = await approvedMember();
     expect((await admin.call(`${base}/members/${id}/delete`, {})).status).toBe(400); // still active
     await admin.call(`${base}/members/${id}/deactivate`, {});
     const e = await createTestEvent({ admin, base });
@@ -242,7 +168,8 @@ describe("member links", () => {
 
     await env.DB.prepare("UPDATE payments SET status = 'paid', amount_paid_cents = 1250").run();
     expect((await admin.call(`${base}/members/${id}/delete`, {})).status).toBe(200);
-    expect((await anon.call(`/api/m/${token}/me`)).status).toBe(404);
+    // Their sign-in no longer leads to a member: the account is off the record.
+    expect((await anon.call(`${me}/me`)).status).toBe(401);
     const list = (await admin.call(`${base}/members`)).data;
     expect(list.inactive).toEqual([]);
     expect(list.deleted.map((m: { id: string }) => m.id)).toEqual([id]);
@@ -321,19 +248,19 @@ describe("member links", () => {
   });
 
   it("members can rename themselves, keeping names unique", async () => {
-    const { token } = await approvedMember();
-    expect((await anon.call(`/api/m/${token}/rename`, { username: "jay" })).status).toBe(409);
-    expect((await anon.call(`/api/m/${token}/rename`, { username: "Danny" })).status).toBe(200);
-    expect((await anon.call(`/api/m/${token}/me`)).data.username).toBe("Danny");
+    const { me } = await approvedMember();
+    expect((await anon.call(`${me}/rename`, { username: "jay" })).status).toBe(409);
+    expect((await anon.call(`${me}/rename`, { username: "Danny" })).status).toBe(200);
+    expect((await anon.call(`${me}/me`)).data.username).toBe("Danny");
   });
 
   it("members can change their own 昵称, emoji and all, but not to empty", async () => {
-    const { token } = await approvedMember();
-    expect((await anon.call(`/api/m/${token}/wechat`, { wechatNickname: "  " })).status).toBe(400);
-    expect((await anon.call(`/api/m/${token}/wechat`, { wechatNickname: "x".repeat(200) })).status).toBe(400);
-    expect((await anon.call(`/api/m/${token}/wechat`, { wechatNickname: " 小丹🏸 " })).status).toBe(200);
-    expect((await anon.call(`/api/m/${token}/me`)).data.wechatNickname).toBe("小丹🏸");
-    expect((await anon.call(`/api/m/${token}/profile`)).data.wechatNickname).toBe("小丹🏸");
+    const { me } = await approvedMember();
+    expect((await anon.call(`${me}/wechat`, { wechatNickname: "  " })).status).toBe(400);
+    expect((await anon.call(`${me}/wechat`, { wechatNickname: "x".repeat(200) })).status).toBe(400);
+    expect((await anon.call(`${me}/wechat`, { wechatNickname: " 小丹🏸 " })).status).toBe(200);
+    expect((await anon.call(`${me}/me`)).data.wechatNickname).toBe("小丹🏸");
+    expect((await anon.call(`${me}/profile`)).data.wechatNickname).toBe("小丹🏸");
   });
 });
 
@@ -386,7 +313,7 @@ describe("default appearance", () => {
 });
 
 describe("reset all data", () => {
-  it("needs the phrase and the password, then returns the site to first-time setup", async () => {
+  it("needs the phrase and the password, then keeps only the Owner", async () => {
     const ctx = await setUpAdmin();
     const alice = await approveMember(ctx, "Alice");
     const e = await createTestEvent(ctx, { joinSelf: true });
@@ -411,38 +338,13 @@ describe("reset all data", () => {
         .status,
     ).toBe(200);
 
-    expect((await ctx.admin.call(`${ctx.base}/members`)).status).toBe(404);
-    expect((await new Client().call("/api/public/admin-setup")).data).toEqual({ needed: true });
-    expect((await new Client().call("/api/public/home")).data.currentEvents).toEqual([]);
-
-    // The new Owner sets the site up again with the same password and starts at M001.
-    const again = await new Client().call("/api/public/admin-setup", {
-      password: "initial-password",
-      username: "Ming",
-      wechatNickname: "Ming",
-    });
-    expect(again.status).toBe(200);
-    const members = (await new Client().call("/api/public/home")).status;
-    expect(members).toBe(200);
+    expect((await anon.call("/api/public/home")).data.currentEvents).toEqual([]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM events").first("n")).toBe(0);
+    // The Owner goes on as they were, and whoever joins next is numbered after them.
     const { results } = await env.DB.prepare("SELECT id, username, is_owner FROM members").all();
-    expect(results).toEqual([{ id: "M001", username: "Ming", is_owner: 1 }]);
-  });
-});
-
-describe("links for disabled members", () => {
-  it("lets the admin generate a link for a member disabled under the old rules, but never for a deleted one", async () => {
-    const ctx = await setUpAdmin();
-    const { id } = await approveMember(ctx, "Eve");
-    await ctx.admin.call(`${ctx.base}/members/${id}/deactivate`, {});
-    await env.DB.prepare("UPDATE members SET token_hash = NULL, token_enc = NULL WHERE id = ?").bind(id).run();
-    expect((await ctx.admin.call(`${ctx.base}/members`)).data.inactive[0].hasLink).toBe(false);
-
-    const { link } = (await ctx.admin.call(`${ctx.base}/members/${id}/regenerate`, {})).data;
-    expect((await anon.call(`/api/m/${tokenOf(link)}/me`)).data).toMatchObject({ active: false });
-    expect((await ctx.admin.call(`${ctx.base}/members`)).data.inactive[0].hasLink).toBe(true);
-
-    await ctx.admin.call(`${ctx.base}/members/${id}/delete`, {});
-    expect((await ctx.admin.call(`${ctx.base}/members/${id}/regenerate`, {})).status).toBe(400);
+    expect(results).toEqual([{ id: "M001", username: "Jay", is_owner: 1 }]);
+    expect((await ctx.admin.call(`${ctx.base}/members`)).status).toBe(200);
+    expect((await googleJoin("Ming", "Ming")).data.id).toBe("M002");
   });
 });
 

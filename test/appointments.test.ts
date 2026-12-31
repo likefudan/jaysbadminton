@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { handBackIfRevoked } from "../src/worker/appointments";
 import { finalize } from "../src/worker/billing";
 import { getEvent } from "../src/worker/events";
-import { issueMemberToken } from "../src/worker/members";
 import {
   approveMember,
+  emailMember,
   Client,
   createTestEvent,
   expire,
@@ -96,7 +96,7 @@ describe("appointing organizers", () => {
 
   it("needs an active member who signs in with Google", async () => {
     const { ctx, call } = await owner();
-    const alice = await approveMember(ctx, "Alice");
+    const alice = await emailMember("Alice", "alice@example.com", "active");
     const noGoogle = await call(`/members/${alice.id}/appoint`, {});
     expect(noGoogle.status).toBe(400);
     expect(noGoogle.data.error.message).toContain("Google");
@@ -299,22 +299,6 @@ describe("transferring an event", () => {
     expect((await call(`/events/${finalized}/transfer`, { to: alice.id })).status).toBe(400);
     expect((await call(`/events/${mine.id}/transfer`, { to: bob.id })).status).toBe(400);
     expect((await call(`/events/${mine.id}/transfer`, { to: "M999" })).status).toBe(404);
-  });
-});
-
-describe("an organizer's member link", () => {
-  it("can't swap in another Google account to impersonate them", async () => {
-    const { alice } = await withOrganizer();
-    const token = await issueMemberToken(env, alice.id);
-    const mallory = await googleCookie("google-mallory", "mallory@gmail.com");
-    const res = await request("/api/auth/link", mallory, { token });
-    expect(res.status).toBe(409);
-    expect(await db.prepare("SELECT google_sub FROM members WHERE id = ?").bind(alice.id).first()).toEqual({
-      google_sub: "google-alice",
-    });
-    // And members have no way to unlink Google themselves.
-    expect((await request(`/api/m/${token}/google/unlink`, "", {})).status).toBe(404);
-    expect((await request("/api/auth/unlink", mallory, {})).status).toBe(404);
   });
 });
 

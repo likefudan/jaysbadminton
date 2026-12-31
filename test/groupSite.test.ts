@@ -10,7 +10,7 @@ import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
 import { createMember } from "../src/worker/members";
 import { vapidKeys } from "../src/worker/push";
-import { setPassword } from "../src/worker/auth";
+import { checkPassword, setPassword } from "../src/worker/auth";
 import { setSetting } from "../src/worker/db";
 import { syncDeadline } from "../src/worker/deadlines";
 import { createEvent } from "../src/worker/events";
@@ -238,19 +238,10 @@ describe("groups on one website", () => {
     expect(north.ADMIN_PASSWORD).not.toBe(south.ADMIN_PASSWORD);
     for (const k of ["TELEGRAM_BOT_TOKEN", "GROUPS", "DIRECTORY", "BACKUPS"] as const)
       expect(north[k], k).toBeUndefined();
-    // The website's password opens no group; the group's own does, with a cookie for its admin pages only.
-    const login = (slug: string, password: string) =>
-      get(`/g/${slug}/api/public/admin-setup`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...inside(slug) },
-        body: JSON.stringify({ password, username: "Owner", wechatNickname: "w" }),
-      });
-    expect((await login("south", env.ADMIN_PASSWORD)).status).toBe(401);
+    // The website's password is no group's; the group's own is.
+    expect(await checkPassword(south, env.ADMIN_PASSWORD)).toBe(false);
     await setPassword(south, "south-password");
-    const res = await login("south", "south-password");
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Set-Cookie")).toContain("Path=/g/south/api/admin");
-    expect((await res.json<{ adminLink: string }>()).adminLink).toContain(`${ORIGIN}/g/south/admin/`);
+    expect(await checkPassword(south, "south-password")).toBe(true);
     // One subscription per browser, so one key for all groups.
     expect((await vapidKeys(north)).publicKey).toBe((await vapidKeys(root)).publicKey);
   });
@@ -321,10 +312,8 @@ describe("groups on one website", () => {
     // What a group answers has no group there: asking sets nothing up and finds nothing.
     for (const path of [
       "/api/public/home",
-      "/api/public/admin-setup",
       "/api/public/events/26-0101",
       "/api/auth/register",
-      "/api/auth/link",
       "/api/m/session",
       "/api/admin/google/members",
       "/api/developer/session",

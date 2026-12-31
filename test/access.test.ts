@@ -303,8 +303,6 @@ describe("organizers on the admin pages", () => {
   it("keeps group and system endpoints for the Owner", async () => {
     const { ctx, org, alice, bob } = await scenario();
     for (const [method, path] of [
-      ["GET", `/members/${bob.id}/link`],
-      ["POST", `/members/${bob.id}/regenerate`],
       ["POST", `/members/${bob.id}/note`],
       ["GET", "/settings"],
       ["GET", "/settings/ai-models"],
@@ -313,8 +311,6 @@ describe("organizers on the admin pages", () => {
       ["GET", "/export/members.csv"],
       ["GET", "/sheets"],
       ["POST", "/settings/payment"],
-      ["POST", "/settings/google/unbind"],
-      ["POST", "/login"],
     ] as const) {
       expect((await request(`${GOOGLE}${path}`, org, method === "POST" ? {} : undefined)).status, path).toBe(403);
     }
@@ -394,12 +390,6 @@ describe("organizers on the admin pages", () => {
     expect((await request(`${GOOGLE}/members`, org, undefined, "0")).status).toBe(401);
     await env.DB.prepare("UPDATE members SET role = 'member' WHERE id = ?").bind(alice.id).run();
     expect((await request(`${GOOGLE}/events`, org)).status).toBe(401);
-  });
-
-  it("never lets an organizer use the admin link", async () => {
-    const { ctx, org } = await scenario();
-    // The link path only knows the Owner's password session; a Google cookie adds nothing.
-    expect((await request(`${ctx.base}/events`, org)).status).toBe(401);
   });
 
   it("reports the role in the Google session", async () => {

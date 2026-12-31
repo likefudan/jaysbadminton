@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { MEMBER_SESSION, openEvent } from "./signIn";
 
 const SHOTS = process.env.UI_REVIEW_SCREENSHOTS;
 
@@ -55,41 +56,15 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
     received: 2,
     people: people.map((p) => ({ ...p, liked: liked.has(p.id), title: titles.get(p.id) ?? null })),
   });
-  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
   );
   for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/tok/${path}`, (route) =>
+    await page.route(`**/api/m/session/${path}`, (route) =>
       route.fulfill({ status: 503, json: { error: { message: "x" } } }),
     );
-  await page.route("**/api/m/tok/events", (route) =>
-    route.fulfill({
-      json: {
-        events: [event({ open: true, max: 3, given: liked.size, received: 2, titles: [{ id: "save", n: 2 }] })],
-        history: [
-          {
-            id: 9,
-            code: "E9",
-            date: "2030-11-03",
-            title: "",
-            location: "Synergy",
-            amountCents: 1100,
-            attended: true,
-            friends: 0,
-            kcal: null,
-            likes: 4,
-            likeOpen: false,
-            noFee: false,
-            unsettled: false,
-            paidBy: null,
-          },
-        ],
-        friendCap: 2,
-      },
-    }),
-  );
-  await page.route("**/api/m/tok/events/1/likes", (route) => {
+  await page.route("**/api/m/session/events/1/likes", (route) => {
     const body = route.request().postDataJSON();
     if (body) {
       liked = new Set(liked);
@@ -101,12 +76,13 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
     return route.fulfill({ json: state() });
   });
 
-  await page.goto("/m/tok");
+  await openEvent(page, () =>
+    event({ open: true, max: 3, given: liked.size, received: 2, titles: [{ id: "save", n: 2 }] }),
+  );
   const row = page.locator(".like-row");
   await expect(row).toContainText("收到 2 个赞");
   await expect(row).toContainText("你还能点 3 个，匿名");
   await expect(page.locator(".like-got")).toHaveText("救球王 ×2");
-  await expect(page.locator(".mini-likes")).toContainText("4");
   if (SHOTS) await row.scrollIntoViewIfNeeded().then(() => page.screenshot({ path: `${SHOTS}/1-card.png` }));
 
   await row.getByRole("button", { name: "点个赞" }).click();
@@ -135,40 +111,4 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
   await expect(row).toContainText("你点了 3 个赞");
   await expect(row.getByRole("button", { name: "修改" })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-after.png` });
-});
-
-/** 刚打完 (Ke Li 2026-12-17): paid and over, it stays on top of 我的活动 with 点个赞 at hand. */
-test("a just-played event stays on top of 我的活动 with 点赞", async ({ page }) => {
-  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
-  await page.route("**/api/m/tok/me", (route) =>
-    route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
-  );
-  for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/tok/${path}`, (route) =>
-      route.fulfill({ status: 503, json: { error: { message: "x" } } }),
-    );
-  await page.route("**/api/m/tok/events", (route) =>
-    route.fulfill({
-      json: {
-        events: [
-          {
-            ...event({ open: true, max: 2, given: 0, received: 0 }),
-            status: "settled",
-            title: "下午场",
-            justPlayed: true,
-          },
-        ],
-        history: [],
-        friendCap: 2,
-      },
-    }),
-  );
-  await page.goto("/m/tok");
-  const card = page.locator(".jp-card");
-  await expect(card).toContainText("刚打完");
-  await expect(card).toContainText("下午场");
-  await expect(card.getByRole("button", { name: "点个赞" })).toBeVisible();
-  // Above 报名中.
-  const top = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!.y;
-  expect(await top(card)).toBeLessThan(await top(page.getByRole("heading", { name: "报名中" })));
 });

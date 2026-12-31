@@ -472,8 +472,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "今天 {time}": { tw: "今天 {time}", en: "today {time}" },
   "明天 {time}": { tw: "明天 {time}", en: "tomorrow {time}" },
   "截止 {time}": { tw: "截止 {time}", en: "Closes {time}" },
-  "已付清 {amount}": { tw: "已付清 {amount}", en: "Paid {amount}" },
-  已结清: { tw: "已結清", en: "Settled" },
   我的花费: { tw: "我的花費", en: "My spending" },
   即将参加: { tw: "即將參加", en: "Coming up" },
   已开启: { tw: "已開啟", en: "On" },
@@ -481,7 +479,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   已拒绝: { tw: "已拒絕", en: "Blocked" },
   不支持: { tw: "不支援", en: "Not supported" },
   没有费用: { tw: "沒有費用", en: "No charge" },
-  暂时没有可以报名的活动: { tw: "暫時沒有可以報名的活動", en: "Nothing open for sign-up right now" },
   上一页: { tw: "上一頁", en: "Previous" },
   下一页: { tw: "下一頁", en: "Next" },
   "{n} 人已报名": { tw: "{n} 人已報名", en: "{n} signed up" },
@@ -496,7 +493,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   五: { tw: "五", en: "F" },
   下拉刷新: { tw: "下拉重新整理", en: "Pull to refresh" },
   下次活动: { tw: "下次活動", en: "Next event" },
-  "下次直接用 Google 登录": { tw: "下次直接用 Google 登入", en: "Sign in with Google next time" },
   不用了: { tw: "不用了", en: "No thanks" },
   个人信息: { tw: "個人資訊", en: "Profile" },
   "也可以用 Zelle 转到 {account}，但需要{name}手动确认。": {
@@ -539,7 +535,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你多付了 {amount}，{name}會退給你。",
     en: "You overpaid by {amount}. {name} will refund you.",
   },
-  "你好，{name}": { tw: "你好，{name}", en: "Hi, {name}" },
   "你没有报名这次活动。": { tw: "你沒有報名這次活動。", en: "You didn't sign up for this event." },
   "你的入群申请正在等待审核，通过后就能报名。": {
     tw: "你的入群申請正在等待審核，通過後就能報名。",
@@ -562,7 +557,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   入群时间: { tw: "入群時間", en: "Joined" },
   全部: { tw: "全部", en: "all time" },
-  关联原有成员: { tw: "關聯原有成員", en: "Link existing member" },
   关闭: { tw: "關閉", en: "Close" },
   关闭推送: { tw: "關閉推播", en: "Turn off notifications" },
   发送测试通知: { tw: "傳送測試通知", en: "Send a test notification" },
@@ -624,9 +618,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   刷新审核状态: { tw: "重新整理審核狀態", en: "Check approval status" },
   "加载中…": { tw: "載入中…", en: "Loading…" },
   历史活动: { tw: "歷史活動", en: "Past events" },
-  原成员专属链接: { tw: "原成員專屬連結", en: "Your existing member link" },
   去掉这些朋友: { tw: "去掉這些朋友", en: "Remove these friends" },
-  发送专属链接: { tw: "傳送專屬連結", en: "Send my personal link" },
   取消: { tw: "取消", en: "Cancel" },
   发送: { tw: "發送", en: "Send" },
   好: { tw: "好", en: "OK" },
@@ -687,10 +679,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   场: { tw: "場", en: "" },
   "场地 {amount}": { tw: "場地 {amount}", en: "Court {amount}" },
   填写: { tw: "填寫", en: "Add" },
-  "填写你原来使用的 /m/ 开头的成员页面链接。": {
-    tw: "填寫你原來使用的 /m/ 開頭的成員頁面連結。",
-    en: "The member page link you used before, starting with /m/.",
-  },
   备注: { tw: "備註", en: "Memo" },
   备注名: { tw: "備註名", en: "Alias" },
   "备注名（只有群主、管理员和组织者能看到）": {
@@ -729,7 +717,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "朋友已报名（待付款）": { tw: "朋友已報名（待付款）", en: "Friends in (unpaid)" },
   已报名: { tw: "已報名", en: "Signed up" },
   "已报名，带 {n} 个朋友": { tw: "已報名，帶 {n} 個朋友", en: "Signed up, bringing {n} friend(s)" },
-  "已有成员链接？关联原账号": { tw: "已有成員連結？關聯原帳號", en: "Already have a member link? Link your account" },
   "已登录：{email}": { tw: "已登入：{email}", en: "Signed in: {email}" },
   "已经是成员就登录；新朋友在这里申请入群，审核通过后就能报名。": {
     tw: "已經是成員就登入；新朋友在這裡申請入群，審核通過後就能報名。",
@@ -761,7 +748,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   怎么打开: { tw: "怎麼開啟", en: "How to open" },
   恢复网站默认: { tw: "恢復網站預設", en: "Use site default" },
   我也报名: { tw: "我也報名", en: "Sign me up too" },
-  "我是新成员，创建账号": { tw: "我是新成員，建立帳號", en: "I'm new, create an account" },
   我的活动: { tw: "我的活動", en: "My events" },
   我的页面: { tw: "我的頁面", en: "My pages" },
   所有活动: { tw: "所有活動", en: "All events" },
@@ -798,7 +784,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "The pictures show the latest iOS. If Safari has a Share button right at the bottom, tap it and go to step 3.",
   },
   打球: { tw: "打球", en: "Played" },
-  找回我的专属链接: { tw: "找回我的專屬連結", en: "Get my personal link again" },
   "把名下的 {n} 个朋友从名单上去掉？": {
     tw: "把名下的 {n} 個朋友從名單上去掉？",
     en: "Take the {n} friend(s) under your name off the list?",
@@ -877,7 +862,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   磨砂: { tw: "磨砂", en: "Frosted" },
   次: { tw: "次", en: "" },
   "正在生成…": { tw: "正在生成…", en: "Making…" },
-  "正在连接…": { tw: "正在連線…", en: "Connecting…" },
   比如谁介绍你来的: { tw: "比如誰介紹你來的", en: "For example, who invited you" },
   活动热力图: { tw: "活動熱力圖", en: "Activity map" },
   活动记录: { tw: "活動記錄", en: "Activity" },
@@ -899,10 +883,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   添加到主屏幕: { tw: "加入主畫面", en: "Add to Home Screen" },
   "点微信右上角的「⋯」": { tw: "點微信右上角的「⋯」", en: 'Tap "⋯" at the top right of WeChat' },
   "球 {amount}": { tw: "球 {amount}", en: "shuttles {amount}" },
-  "新成员请用 Google 登录申请入群": {
-    tw: "新成員請用 Google 登入申請入群",
-    en: "New members join by signing in with Google",
-  },
   "用 Google 登录 / 注册": { tw: "用 Google 登入 / 註冊", en: "Sign in / register with Google" },
   "用 Venmo 付 {amount}": { tw: "用 Venmo 付 {amount}", en: "Pay {amount} with Venmo" },
   用户名: { tw: "使用者名稱", en: "Username" },
@@ -915,17 +895,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "The sign-in request expired. Please sign in again.",
   },
   "确定取消报名吗？": { tw: "確定取消報名嗎？", en: "Cancel your sign-up?" },
-  "确认将此 Google 账号绑定到原成员。历史报名和账单会继续保留。": {
-    tw: "確認將此 Google 帳號綁定到原成員。歷史報名和帳單會繼續保留。",
-    en: "Link this Google account to your existing member. Your past sign-ups and bills stay as they are.",
-  },
-  "确认绑定 {email}？历史报名和账单会继续保留。": {
-    tw: "確認綁定 {email}？歷史報名和帳單會繼續保留。",
-    en: "Link {email}? Your past sign-ups and bills stay as they are.",
-  },
   "换一个 Google 账号": { tw: "換一個 Google 帳號", en: "Use another Google account" },
   确认报名: { tw: "確認報名", en: "Confirm sign-up" },
-  "确认绑定，进入我的活动": { tw: "確認綁定，進入我的活動", en: "Link and go to My events" },
   管理页: { tw: "管理頁", en: "Admin" },
   "组织：{name}": { tw: "組織：{name}", en: "Organizer: {name}" },
   每人自付场地费: { tw: "每人自付場地費", en: "Everyone pays the venue themselves" },
@@ -935,21 +906,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   活动后结算费用: { tw: "活動後結算費用", en: "Fees are split after the event" },
   "{time} 截止": { tw: "{time} 截止", en: "Closes {time}" },
   "场地：{courts} 号": { tw: "場地：{courts} 號", en: "Courts: {courts}" },
-  "绑定 Google 账号": { tw: "綁定 Google 帳號", en: "Link Google account" },
-  "绑定后可直接进入我的活动，原有报名和账单都会保留。": {
-    tw: "綁定後可直接進入我的活動，原有報名和帳單都會保留。",
-    en: "Once linked, Google takes you straight to My events. Your sign-ups and bills stay as they are.",
-  },
   "给群主的留言（选填）": { tw: "給群主的留言（選填）", en: "Note to the group owner (optional)" },
   缺席: { tw: "缺席", en: "Absent" },
-  "网站尚未启用 Google 登录。已有成员可以继续使用原专属链接。": {
-    tw: "網站尚未啟用 Google 登入。已有成員可以繼續使用原專屬連結。",
-    en: "Google sign-in isn't turned on for this site yet. Members can keep using their personal link.",
-  },
-  "网站尚未启用 Google 绑定。你可以继续在这里报名和查看账单；开通后可自行绑定，无需群主审批。": {
-    tw: "網站尚未啟用 Google 綁定。你可以繼續在這裡報名和查看帳單；開通後可自行綁定，無需群主審批。",
-    en: "Linking Google isn't turned on for this site yet. You can keep signing up and seeing bills here; once it's on, you can link it yourself without approval.",
-  },
   "网络连接失败，请检查网络后重试": {
     tw: "網路連線失敗，請檢查網路後重試",
     en: "Network error. Check your connection and try again.",
@@ -967,11 +925,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "花费 {amount} · 打球 {n} 次": { tw: "花費 {amount} · 打球 {n} 次", en: "spent {amount} · played {n}" },
   "语言：{name}": { tw: "語言：{name}", en: "Language: {name}" },
   跟随系统: { tw: "跟隨系統", en: "System language" },
-  "请不要把这个链接转发给别人。": {
-    tw: "請不要把這個連結轉發給別人。",
-    en: "Please don't forward this link to anyone.",
-  },
-  请填写原来的成员专属链接: { tw: "請填寫原來的成員專屬連結", en: "Enter your existing member link" },
   "请求失败（{status}）": { tw: "請求失敗（{status}）", en: "Request failed ({status})" },
   "过去一年参加 {done} 次 · 缺席 {absent} 次 · 即将参加 {upcoming} 次": {
     tw: "過去一年參加 {done} 次 · 缺席 {absent} 次 · 即將參加 {upcoming} 次",
@@ -1023,14 +976,12 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "选「在浏览器打开」": { tw: "選「在瀏覽器開啟」", en: 'Choose "Open in Browser"' },
   邮箱: { tw: "電子郵件", en: "Email" },
   部分付款: { tw: "部分付款", en: "Part paid" },
-  重新检查绑定是否可用: { tw: "重新檢查綁定是否可用", en: "Check again" },
   重试: { tw: "重試", en: "Retry" },
   金额: { tw: "金額", en: "Amount" },
   "链接可能有误或已失效，请联系群主。": {
     tw: "連結可能有誤或已失效，請聯絡群主。",
     en: "The link may be wrong or expired. Please contact the group owner.",
   },
-  长按二维码可保存图片: { tw: "長按 QR Code 可儲存圖片", en: "Press and hold the QR code to save it" },
   隐私政策: { tw: "隱私政策", en: "Privacy Policy" },
   页面不存在: { tw: "頁面不存在", en: "Page not found" },
   "（Google）": { tw: "（Google）", en: "(Google)" },
@@ -1171,10 +1122,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Calories can be read by people on this event, within {n} days of its start",
   },
   "链接无效，请联系群主": { tw: "連結無效，請聯絡群主", en: "This link isn't valid. Please contact the group owner." },
-  "原成员链接无效，请联系群主": {
-    tw: "原成員連結無效，請聯絡群主",
-    en: "That member link isn't valid. Please contact the group owner.",
-  },
   找不到这个活动: { tw: "找不到這個活動", en: "Event not found" },
   "请求来源无效，请刷新页面重试": {
     tw: "請求來源無效，請重新整理頁面重試",
@@ -1190,10 +1137,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "你的入群申請已經提交，請等待審核",
     en: "Your request to join has been sent. Please wait for approval.",
   },
-  "此成员或 Google 账号已绑定，请使用原账号登录": {
-    tw: "此成員或 Google 帳號已綁定，請使用原帳號登入",
-    en: "This member or Google account is already linked. Please sign in with the original account.",
-  },
   "此 Google 账号已关联成员，请返回我的页面": {
     tw: "此 Google 帳號已關聯成員，請返回我的頁面",
     en: "This Google account is already linked to a member. Please go back to My events.",
@@ -1201,10 +1144,6 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "这个 Google 账号的邮箱已经登记在另一位成员名下，请联系群主": {
     tw: "這個 Google 帳號的電子郵件已經登記在另一位成員名下，請聯絡群主",
     en: "This Google account's email belongs to another member. Please contact the group owner.",
-  },
-  "这个邮箱已经注册过了。已经是成员的话，可以用「找回我的专属链接」": {
-    tw: "這個電子郵件已經註冊過了。已經是成員的話，可以用「找回我的專屬連結」",
-    en: 'This email is already registered. If you\'re already a member, use "Get my personal link again".',
   },
   这个邮箱已经被其他成员使用了: {
     tw: "這個電子郵件已經被其他成員使用了",
@@ -2251,4 +2190,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Your level is worked out from confirmed scores; going above your own past best is a new best.",
   },
   "规则最近在 {day}改过。": { tw: "規則最近在 {day}改過。", en: "The rules were last changed on {day}." },
+  "网站尚未启用 Google 登录。": {
+    tw: "網站尚未啟用 Google 登入。",
+    en: "Google sign-in isn't set up on this site yet.",
+  },
 };

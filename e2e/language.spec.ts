@@ -1,18 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MEMBER_SESSION } from "./signIn";
 
 /** 简 / 繁 / EN in the top bar: every page switches, the admin pages included. */
 async function member(page: Page) {
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: false, signedIn: false, hasMember: false } }),
-  );
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Dawei", wechatNickname: "dawei", active: true, isOwner: false } }),
   );
-  await page.route("**/api/m/tok/events", (route) =>
+  await page.route("**/api/m/session/events", (route) =>
     route.fulfill({ json: { events: [], history: [], friendCap: 3 } }),
   );
   for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/tok/${path}`, (route) =>
+    await page.route(`**/api/m/session/${path}`, (route) =>
       route.fulfill({ status: 503, json: { error: { message: "x" } } }),
     );
 }
@@ -27,18 +26,17 @@ const pick = async (page: Page, name: string) => {
 
 test("switching language on a member page, remembered on this device", async ({ page }) => {
   await member(page);
-  await page.goto("/m/tok");
-  await expect(page.getByRole("heading", { name: "你好，Dawei" })).toBeVisible();
+  await page.goto("/me");
+  await expect(page.getByText("还没有报名过活动")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 
   await pick(page, "English");
-  await expect(page.getByRole("heading", { name: "Hi, Dawei" })).toBeVisible();
   await expect(page.getByText("No sign-ups yet")).toBeVisible();
   await expect(page.locator(".sp-top").getByRole("button", { name: "Language: English" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Hi, Dawei" })).toBeVisible();
+  await expect(page.getByText("No sign-ups yet")).toBeVisible();
 
   await pick(page, "繁體中文");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
@@ -108,14 +106,13 @@ test("the language menu stays open when the page hears who is signed in only aft
   await expect(page.getByRole("menuitemradio")).toHaveCount(0);
 });
 
-// Fresh site: first-time setup; after the flows tests: the admin sign-in page.
 test("admin pages follow the chosen language too", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("lang", "en"));
   await page.goto("/admin");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { level: 1, name: /^(First-time setup|Manage)$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^(Owner sign-in|Admin sign-in)$/ })).toBeVisible();
 
   await pick(page, "繁體中文");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
-  await expect(page.getByRole("heading", { level: 1, name: /^(首次設定|管理)$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /登入$/ })).toBeVisible();
 });

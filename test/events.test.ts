@@ -3,16 +3,7 @@ import { env } from "cloudflare:workers";
 import worker from "../src/worker/index";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TZ, localToUtc } from "../src/shared/time";
-import {
-  Client,
-  approveMember,
-  billingScenario,
-  createTestEvent,
-  futureDate,
-  googleJoin,
-  setUpAdmin,
-  tokenOf,
-} from "./helpers";
+import { Client, approveMember, billingScenario, createTestEvent, futureDate, googleJoin, setUpAdmin } from "./helpers";
 
 const anon = new Client();
 const expire = (id: number) =>
@@ -817,7 +808,7 @@ describe("我的报名 (the Owner signs up from the admin page)", () => {
     const owner = (await ctx.admin.call(`${ctx.base}/members`)).data.active.find(
       (m: { isOwner: boolean }) => m.isOwner,
     );
-    const base = `/api/m/${tokenOf((await ctx.admin.call(`${ctx.base}/members/${owner.id}/regenerate`, {})).data.link)}`;
+    const base = `/api/m/${owner.id}`;
     const e = await createTestEvent(ctx, { joinSelf: false });
     const c = new Client();
     expect((await c.call(`${base}/events/${e.id}/signup`, { friends: ["a", "b", "c", "d", "e"] })).status).toBe(200); // past the cap of 3

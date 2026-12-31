@@ -8,8 +8,6 @@ export interface Env {
   DB_STORE?: string;
   /** "1": the GroupStore starts with a copy of what D1 holds, taken once. */
   DB_COPY?: string;
-  /** Set by CI for one deploy, a run's number: clears the admin link, where DB_STORE is "do". */
-  RESET_ADMIN_LINK?: string;
   /** One database per group. Only on the test site and badminton.llmat.dev (sites.json "groups"): a new class needs a Durable Object migration,
    *  which no earlier release could be rolled back across. */
   GROUPS?: DurableObjectNamespace<GroupStore>;
@@ -27,8 +25,6 @@ export interface Env {
     suspended?: { at: string; reason: string | null };
     /** Set while a request came to the address it had as a website of its own. */
     oldHost?: string;
-    /** That address, wherever the request came: 专属链接 open there without a sign-in, and never under /g/. */
-    linksAt?: string;
   };
   /**
    * Set while a request came to the address a group had as a website of its own and the whole website is

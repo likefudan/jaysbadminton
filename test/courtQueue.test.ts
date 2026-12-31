@@ -15,7 +15,17 @@ import {
 import { purgeCourtPhotos, toPhotoResult } from "../src/worker/courtPhoto";
 import { purgeEndedQueues } from "../src/worker/courtQueue";
 import worker from "../src/worker/index";
-import { Client, ORIGIN, appoint, approveMember, googleCookie, createTestEvent, request, setUpAdmin } from "./helpers";
+import {
+  appoint,
+  approveMember,
+  Client,
+  createTestEvent,
+  googleCookie,
+  ORIGIN,
+  request,
+  setUpAdmin,
+  signedAs,
+} from "./helpers";
 
 const anon = new Client();
 /** 排队功臣 credits on an event, by kind. */
@@ -706,16 +716,18 @@ describe("拍照登记", () => {
 
   // A tiny JPEG header is all the check looks at; the model's answer is stubbed.
   const image = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 1, 2, 3));
-  const withKey = (path: string, body: unknown) =>
-    worker.fetch(
+  const withKey = async (asked: string, body: unknown) => {
+    const { path, cookie } = await signedAs(asked);
+    return worker.fetch(
       new Request(`${ORIGIN}${path}`, {
         method: "POST",
-        headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+        headers: { Cookie: cookie, Origin: ORIGIN, "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }),
       { ...env, AZURE_FOUNDRY_API_KEY: "test-key" },
       {} as ExecutionContext,
     );
+  };
   /** The Claude API answering with `ours` (and checking what it was sent). */
   function model(answer: object, seen: any[] = []) {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {

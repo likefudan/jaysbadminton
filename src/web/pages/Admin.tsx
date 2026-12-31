@@ -7,7 +7,6 @@ import { go, herePath } from "../base";
 import type {
   ApprovalEmailStatus,
   ApproveResponse,
-  LinkResponse,
   MemberProfile,
   MemberSummary,
   MembersResponse,
@@ -15,7 +14,7 @@ import type {
   RevokeImpact,
 } from "../../shared/types";
 import { api } from "../api";
-import { Card, Empty, Field, LinkCard, Load, Page, useAction } from "../components";
+import { Card, Empty, Load, Page, useAction } from "../components";
 import { useApi, useWide } from "../hooks";
 import { EventsTab } from "./AdminEvents";
 import { InboundTab } from "./AdminInbound";
@@ -50,14 +49,6 @@ export function Admin(props: { token?: string }) {
       </Page>
     );
   if (members.state === "error" && members.code === "google_admin_required") return <GoogleAdminLogin />;
-  if (members.state === "error" && members.code === "login_required") return <Login base={base} onDone={reload} />;
-  if (members.state === "error" && members.code === "invalid_link") {
-    return (
-      <Page title={t("链接无效")}>
-        <p>{t("这个管理链接已失效。")}</p>
-      </Page>
-    );
-  }
 
   return (
     // No big title (Ke Li 2026-11-13): the tabs sit right under the top bar, as on the member pages.
@@ -95,7 +86,7 @@ export function Admin(props: { token?: string }) {
             {tab === "members" && <Members base={base} open={loc.member} data={m} onChange={reload} />}
             {tab === "settings" &&
               (has(m.viewer, "owner") ? (
-                <Settings base={base} sub={loc.sub} viaGoogle={props.token === "google"} />
+                <Settings base={base} sub={loc.sub} />
               ) : has(m.viewer, "group") ? (
                 <Settings admin base={base} sub={loc.sub} />
               ) : (
@@ -135,40 +126,8 @@ function GoogleAdminLogin() {
           {other ? t("换一个 Google 账号登录") : t("使用 Google 登录")}
         </button>
         <p class="muted small">
-          {organizers
-            ? t(
-                "群主在管理页「设置」里绑定过的 Google 账号，以及管理员和组织者自己的 Google 账号能进。群主没绑定的话，请用管理链接和密码登录。",
-              )
-            : t("只有在管理页「设置」里绑定过的那个 Google 账号能进。没绑定的话，请用管理链接和密码登录。")}
+          {organizers ? t("群主、管理员和组织者用自己的 Google 账号能进。") : t("只有群主绑定的那个 Google 账号能进。")}
         </p>
-      </Card>
-    </Page>
-  );
-}
-
-function Login(props: { base: string; onDone: () => void }) {
-  const [password, setPassword] = useState("");
-  const { busy, error, run } = useAction();
-  async function submit(e: Event) {
-    e.preventDefault();
-    if (await run(() => api(`${props.base}/login`, { password }))) props.onDone();
-  }
-  return (
-    <Page title={t("群主登录")}>
-      <Card>
-        <form onSubmit={submit}>
-          <Field
-            label={t("群主密码")}
-            type="password"
-            value={password}
-            onInput={setPassword}
-            autocomplete="current-password"
-          />
-          <Oops error={error} />
-          <button type="submit" class="button block" disabled={busy}>
-            {busy ? t("登录中…") : t("登录")}
-          </button>
-        </form>
       </Card>
     </Page>
   );
@@ -211,7 +170,7 @@ function MemberDetail(props: {
   organizers: boolean;
   /** 出勤 card: the Owner and admins. */
   stats: boolean;
-  /** 管理: roles, links and 停用 for this member (they used to sit on every row of the list). */
+  /** 管理: roles and 停用 for this member (they used to sit on every row of the list). */
   manage?: ComponentChildren;
   onBack: () => void;
   onChange: () => void;
@@ -241,16 +200,11 @@ function MemberDetail(props: {
   );
 }
 
-/** What happened to the email sent on approval: Google applicants get a note, email applicants their link. */
-function approvalEmailMessage(status?: ApprovalEmailStatus, byEmail = false): string {
-  const what = byEmail ? t("专属链接") : t("审核通知");
-  if (status === "sent") return byEmail ? t("专属链接已发到对方的邮箱。") : t("审核通知已发送至对方的 Google 邮箱。");
-  if (status === "not_configured")
-    return t("成员已通过审核，但邮件服务尚未配置，{what}没有发出。配置后可在成员列表重试，或者把链接私发给对方。", {
-      what,
-    });
-  if (status === "failed")
-    return t("成员已通过审核，但{what}邮件发送失败。可以在成员列表重试，或者把链接私发给对方。", { what });
+/** What happened to the email sent on approval. */
+function approvalEmailMessage(status?: ApprovalEmailStatus): string {
+  if (status === "sent") return t("审核通知已发送至对方的 Google 邮箱。");
+  if (status === "not_configured") return t("成员已通过审核，但邮件服务尚未配置，通知没有发出。请你自己告诉对方。");
+  if (status === "failed") return t("成员已通过审核，但通知邮件发送失败。可以在成员列表重试，或者自己告诉对方。");
   return t("成员已通过审核，可以使用 Google 账号登录。");
 }
 
@@ -261,9 +215,7 @@ function approvalEmailMessage(status?: ApprovalEmailStatus, byEmail = false): st
 function Pending(props: { base: string; list: MemberSummary[]; readOnly: boolean; onChange: () => void }) {
   const [issued, setIssued] = useState<{
     name: string;
-    link: string | null;
-    googleEmail: string | null;
-    email?: string | null;
+    email: string;
     emailStatus?: ApprovalEmailStatus;
   } | null>(null);
   const { busy, error, run } = useAction();
@@ -271,7 +223,7 @@ function Pending(props: { base: string; list: MemberSummary[]; readOnly: boolean
   async function approve(m: MemberSummary) {
     const r = await run(() => api<ApproveResponse>(`${props.base}/members/${m.id}/approve`, {}));
     if (r) {
-      setIssued({ name: m.username, ...r });
+      setIssued({ name: m.username, email: m.googleEmail ?? m.email ?? "", ...r });
       props.onChange();
     }
   }
@@ -284,30 +236,9 @@ function Pending(props: { base: string; list: MemberSummary[]; readOnly: boolean
     <>
       {issued && (
         <Card>
-          {issued.link ? (
-            <>
-              <LinkCard
-                title={t("{name} 的专属链接", { name: issued.name })}
-                link={issued.link}
-                note={
-                  issued.email
-                    ? t("已自动发到 {email}；对方没收到时，可以把链接或二维码私发给对方。", { email: issued.email })
-                    : t("通过微信私聊发给对方（链接或二维码都可以）。")
-                }
-              />
-              {issued.email && <p role="status">{approvalEmailMessage(issued.emailStatus, true)}</p>}
-            </>
-          ) : (
-            <>
-              <h2>{t("已通过 {name}", { name: issued.name })}</h2>
-              <p>
-                {t("对方是用 Google（{email}）申请的，不用发链接：用这个 Google 账号登录网站就能报名。", {
-                  email: issued.googleEmail ?? "",
-                })}
-              </p>
-              <p role="status">{approvalEmailMessage(issued.emailStatus)}</p>
-            </>
-          )}
+          <h2>{t("已通过 {name}", { name: issued.name })}</h2>
+          <p>{t("对方用 Google（{email}）登录网站就能报名。", { email: issued.email })}</p>
+          <p role="status">{approvalEmailMessage(issued.emailStatus)}</p>
           <button type="button" class="button secondary block" onClick={() => setIssued(null)}>
             {t("完成")}
           </button>
@@ -344,57 +275,39 @@ function Pending(props: { base: string; list: MemberSummary[]; readOnly: boolean
   );
 }
 
-/**
- * 还没用 Google 登录: 专属链接 are on their way out (Ke Li 2026-11-04), so the Owner and admins see
- * who still has no Google account bound. The Owner gets in with the admin link and is left out.
- */
+/** 还没用 Google 登录: members from before it, while there are any (Ke Li 2026-11-04). Google is the only way in. */
 function GoogleProgress(props: { data: MembersResponse }) {
   const missing = props.data.active.filter((m) => !m.isOwner && !m.googleEmail);
-  const inactive = props.data.inactive.filter((m) => !m.googleEmail).length;
-  const links = [...props.data.active, ...props.data.inactive].filter((m) => m.hasLink).length;
+  if (missing.length === 0) return null;
   // One line until opened (Ke Li 2026-11-13): it sat above the member list and pushed it down.
   return (
     <details class="card fold-card">
       <summary>
-        <h2>{missing.length ? t("还没用 Google 登录（{n}）", { n: missing.length }) : t("Google 登录")}</h2>
-        {missing.length === 0 && <span class="ok">{t("✓ 都已绑定")}</span>}
+        <h2>{t("还没用 Google 登录（{n}）", { n: missing.length })}</h2>
         <span class="chevron" aria-hidden="true">
           ›
         </span>
       </summary>
-      {missing.length === 0 ? (
-        <p>{t("✓ 所有成员都已绑定 Google 账号。")}</p>
-      ) : (
-        <>
-          <p class="google-missing">
-            {missing.map((m) => (m.adminNote ? `${m.username}（${m.adminNote}）` : m.username)).join("、")}
-          </p>
-          <p class="muted small">
-            {t(
-              "用入群时登记的邮箱登录 Google，会自动绑上。没登记邮箱的，打开自己的专属链接，在个人信息里点「绑定 Google 账号」。",
-            )}
-          </p>
-        </>
-      )}
-      {inactive > 0 && <p class="muted small">{t("另有 {n} 个已停用的成员没有绑定 Google。", { n: inactive })}</p>}
+      <p class="google-missing">
+        {missing.map((m) => (m.adminNote ? `${m.username}（${m.adminNote}）` : m.username)).join("、")}
+      </p>
       <p class="muted small">
-        {links ? t("现在还有 {links} 个专属链接有效。", { links }) : t("已经没有有效的专属链接。")}
+        {t("用入群时登记的邮箱登录 Google，会自动认出本人。没登记邮箱的，请他用 Google 登录后重新申请入群。")}
       </p>
     </details>
   );
 }
 
 /**
- * 成员: the Owner and admins manage it; organizers see the same lists read-only (no links, notes,
+ * 成员: the Owner and admins manage it; organizers see the same lists read-only (no notes,
  * appointing or 停用). Admins leave the Owner's and admins' rows alone (access.ts memberTarget).
  */
 function Members(props: { base: string; open?: string; data: MembersResponse; onChange: () => void }) {
   const readOnly = !has(props.data.viewer, "group");
   /** Appointing, demoting and revoking admins, and deleting members: the Owner's alone. */
   const ownerView = has(props.data.viewer, "owner");
-  /** Links, 停用 and the rest on this row: an admin may not act on the Owner or an admin, themselves included. */
+  /** 停用 and the rest on this row: an admin may not act on the Owner or an admin, themselves included. */
   const mayActOn = (m: MemberSummary) => ownerView || (!m.isOwner && !m.isAdmin);
-  const [shown, setShown] = useState<{ name: string; link: string; fresh: boolean } | null>(null);
   const open = props.open ?? null;
   const wide = useWide();
   // Beside an open member (wide screens) another one takes their place.
@@ -406,21 +319,12 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       api<{ emailStatus: ApprovalEmailStatus }>(`${props.base}/members/${m.id}/approval-email`, {}),
     );
     if (r) {
-      setEmailMessage(approvalEmailMessage(r.emailStatus, !m.googleEmail));
+      setEmailMessage(approvalEmailMessage(r.emailStatus));
       props.onChange();
     }
   }
   const openMember = (m: MemberSummary) => setOpen(m.id);
 
-  async function view(m: MemberSummary) {
-    const r = await run(() => api<LinkResponse>(`${props.base}/members/${m.id}/link`));
-    if (r) setShown({ name: m.username, link: r.link, fresh: false });
-  }
-  async function regenerate(m: MemberSummary) {
-    if (!(await ask(t("重新生成后，{name} 的旧链接会立即失效。继续吗？", { name: m.username })))) return;
-    const r = await run(() => api<LinkResponse>(`${props.base}/members/${m.id}/regenerate`, {}));
-    if (r) setShown({ name: m.username, link: r.link, fresh: true });
-  }
   async function deactivate(m: MemberSummary) {
     // No preview (they stopped being an organizer meanwhile): 停用 still works, so ask without it.
     const title = m.isAdmin ? t("管理员") : t("组织者");
@@ -440,7 +344,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       : "";
     if (
       !(await ask(
-        t("停用后 {name} 不能再报名，正在报名中的活动会被取消报名；他的链接还能用来付清欠款。{revoke}\n\n继续吗？", {
+        t("停用后 {name} 不能再报名，正在报名中的活动会被取消报名；他登录后还能付清欠款。{revoke}\n\n继续吗？", {
           name: m.username,
           revoke,
         }),
@@ -544,19 +448,9 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
     );
     props.onChange();
   }
-  /** For members disabled before links were kept: a fresh link so they can pay what they owe. */
-  async function newLink(m: MemberSummary) {
-    const r = await run(() => api<LinkResponse>(`${props.base}/members/${m.id}/regenerate`, {}));
-    if (!r) return;
-    setShown({ name: m.username, link: r.link, fresh: true });
-    props.onChange();
-  }
   async function reactivate(m: MemberSummary) {
     if (!(await ask(t("恢复 {name} 为正常成员？", { name: m.username })))) return;
-    const r = await run(() => api<{ link: string | null }>(`${props.base}/members/${m.id}/reactivate`, {}));
-    if (!r) return;
-    if (r.link) setShown({ name: m.username, link: r.link, fresh: true });
-    props.onChange();
+    if (await run(() => api(`${props.base}/members/${m.id}/reactivate`, {}))) props.onChange();
   }
   async function remove(m: MemberSummary) {
     if (
@@ -590,17 +484,6 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       {(m.googleEmail || m.email) && m.approvalEmailStatus && m.approvalEmailStatus !== "sent" && (
         <button type="button" class="button secondary" disabled={busy} onClick={() => retryEmail(m)}>
           {t("重试审核邮件")}
-        </button>
-      )}
-      {/* Bound to Google: no 专属链接 to show or make (Ke Li 2026-11-04). */}
-      {!m.googleEmail && m.hasLink && (
-        <button type="button" class="button secondary" disabled={busy} onClick={() => view(m)}>
-          {t("链接")}
-        </button>
-      )}
-      {!m.googleEmail && (
-        <button type="button" class="button secondary" disabled={busy} onClick={() => regenerate(m)}>
-          {m.hasLink ? t("重新生成") : t("生成备用链接")}
         </button>
       )}
       {props.data.organizers?.canManage && !m.isOwner && !m.isOrganizer && !m.isAdmin && (
@@ -664,15 +547,6 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       </div>
       {!readOnly && (
         <div class="actions">
-          {m.googleEmail ? null : m.hasLink ? (
-            <button type="button" class="button secondary" disabled={busy} onClick={() => view(m)}>
-              {t("链接")}
-            </button>
-          ) : (
-            <button type="button" class="button secondary" disabled={busy} onClick={() => newLink(m)}>
-              {t("生成链接")}
-            </button>
-          )}
           <button type="button" class="button secondary" disabled={busy} onClick={() => reactivate(m)}>
             {t("恢复")}
           </button>
@@ -685,27 +559,12 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       )}
     </div>
   );
-  const linkCard = shown && (
-    <Card>
-      <LinkCard
-        title={t("{name} 的专属链接", { name: shown.name })}
-        link={shown.link}
-        note={shown.fresh ? t("已生成新链接，旧链接已失效。请重新发给对方。") : undefined}
-      />
-      <button type="button" class="button secondary block" onClick={() => setShown(null)}>
-        {t("关闭")}
-      </button>
-    </Card>
-  );
   const manage = openActive && !readOnly && mayActOn(openActive) && (
-    <>
-      {linkCard}
-      <Card title={t("管理")} class="member-manage">
-        {emailMessage && <p role="status">{emailMessage}</p>}
-        <Oops error={error} />
-        {actions(openActive)}
-      </Card>
-    </>
+    <Card title={t("管理")} class="member-manage">
+      {emailMessage && <p role="status">{emailMessage}</p>}
+      <Oops error={error} />
+      {actions(openActive)}
+    </Card>
   );
 
   const detail = open ? (
@@ -723,7 +582,6 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   ) : null;
   return (
     <MasterDetail detail={detail} empty={t("在左边选一位成员")}>
-      {!open && linkCard}
       <Pending base={props.base} list={props.data.pending} readOnly={readOnly} onChange={props.onChange} />
       {props.data.organizers && (
         <Organizers
@@ -797,7 +655,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
         <Card>
           <details class="fold">
             <summary>{t("已停用（{n}）", { n: stopped.length })}</summary>
-            <p class="muted small">{t("已停用的成员不能报名，但还能打开专属链接付清欠款。")}</p>
+            <p class="muted small">{t("已停用的成员不能报名，但登录后还能付清欠款。")}</p>
             {stopped.map(gone)}
           </details>
         </Card>
@@ -806,7 +664,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
         <Card>
           <details class="fold">
             <summary>{t("已删除（{n}）", { n: props.data.deleted.length })}</summary>
-            <p class="muted small">{t("专属链接已失效；以前的报名和付款记录仍然保留在统计和导出里。")}</p>
+            <p class="muted small">{t("以前的报名和付款记录仍然保留在统计和导出里。")}</p>
             {props.data.deleted.map((m) => (
               <div class="row" key={m.id}>
                 {who(m, openMember)}

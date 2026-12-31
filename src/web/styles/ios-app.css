@@ -61,9 +61,6 @@ html.no-zoom body {
 .jp-card .kcal-foot + .like-foot {
   margin-top: 8px;
 }
-.jp-grid {
-  margin-bottom: 8px;
-}
 
 /* 建群 (pages/Groups.tsx) */
 .group-colours {

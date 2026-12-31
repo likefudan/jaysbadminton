@@ -6,8 +6,8 @@ import { answer } from "./ask";
  * Pages of the Owner's 设置 that had no browser test of their own: 通知 (Telegram), 导出数据 with Google
  * 表格同步, 群概况, and the switches of 排行榜 (its order is in board-order.spec.ts). The API is answered here.
  */
-const A = "**/api/admin/test-token";
-const at = (sub: string) => `/admin/test-token?tab=settings&sub=${sub}`;
+const A = "**/api/admin/google";
+const at = (sub: string) => `/admin/google?tab=settings&sub=${sub}`;
 
 /** What every page of 设置 asks for; a page throwing while it draws fails the test. */
 async function admin(page: Page, telegram: Record<string, unknown> = {}) {
@@ -141,7 +141,7 @@ test("导出数据: every file is a download from the group's own address; Googl
       ["成员", "members"],
       ["待确认收款", "inbound"],
       ["场馆", "locations"],
-    ].map(([label, name]) => [label, `/api/admin/test-token/export/${name}.csv`, true]),
+    ].map(([label, name]) => [label, `/api/admin/google/export/${name}.csv`, true]),
   );
 
   await page.getByRole("button", { name: /Google 表格同步/ }).click();

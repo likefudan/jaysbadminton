@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { MEMBER_SESSION } from "./signIn";
 
 const review = (year: number) => ({
   year,
@@ -26,19 +27,17 @@ const review = (year: number) => ({
 
 /** 年度回顾 on 个人信息 (option P): the year's card, earlier years, badges, 最常一起打球, 分享 as an image. */
 test("the year card switches years, shows the badges, and shares an image", async ({ page }) => {
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: false, signedIn: false, hasMember: false } }),
-  );
-  await page.route("**/api/m/tok/me", (route) =>
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: MEMBER_SESSION }));
+  await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Dawei", wechatNickname: "dawei", active: true, isOwner: false } }),
   );
-  await page.route(/\/api\/m\/tok\/(profile|stats|calories|events)$/, (route) =>
+  await page.route(/\/api\/m\/session\/(profile|stats|calories|events)$/, (route) =>
     route.fulfill({ status: 503, json: { error: { message: "x" } } }),
   );
-  await page.route("**/api/m/tok/year*", (route) =>
+  await page.route("**/api/m/session/year*", (route) =>
     route.fulfill({ json: review(new URL(route.request().url()).searchParams.get("year") === "2025" ? 2025 : 2026) }),
   );
-  await page.goto("/m/tok/profile");
+  await page.goto("/me/profile");
   // Inside the top card, under their name (option C).
   const card = page.locator(".me-card .year-card");
   await expect(page.locator(".me-card")).toContainText("Dawei");

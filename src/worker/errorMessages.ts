@@ -118,10 +118,6 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Something went wrong on the server. Please try again later.",
   },
   "登录失败，请重试": { tw: "登入失敗，請重試", en: "Sign-in failed. Please try again." },
-  "专属链接已停止找回，请用 Google 登录": {
-    tw: "專屬連結已停止找回，請用 Google 登入",
-    en: "Personal links can no longer be recovered. Please sign in with Google.",
-  },
   "这个网站还不支持 App 登录": {
     tw: "這個網站還不支援 App 登入",
     en: "This site doesn't support signing in from the app yet",
@@ -437,19 +433,6 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "只能向已通過審核、留了信箱的成員發送通知",
     en: "Notices can only be sent to approved members who left an email",
   },
-  只能给正常或已停用的成员生成链接: {
-    tw: "只能給正常或已停用的成員產生連結",
-    en: "Links can only be made for active or deactivated members",
-  },
-  "这位成员已绑定 Google 账号，不再使用专属链接": {
-    tw: "這位成員已綁定 Google 帳號，不再使用專屬連結",
-    en: "This member has linked a Google account and no longer uses a personal link",
-  },
-  这个成员目前没有有效链接: { tw: "這個成員目前沒有有效連結", en: "This member has no valid link right now" },
-  "这个链接已无法显示（网站密钥换过），请点「重新生成」给他一个新链接": {
-    tw: "這個連結已無法顯示（網站金鑰換過），請點「重新產生」給他一個新連結",
-    en: "This link can no longer be shown (the site key changed). Tap Regenerate to give them a new one.",
-  },
   "刚才有别的操作改了他的状态，请刷新页面后再试": {
     tw: "剛才有別的操作改了他的狀態，請重新整理頁面後再試",
     en: "Something else just changed this member's status. Please refresh the page and try again.",
@@ -520,7 +503,6 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "請用群主、管理員或組織者的 Google 帳號登入",
     en: "Please sign in with the Google account of the Owner, an admin or an organizer",
   },
-  请输入群主密码: { tw: "請輸入群主密碼", en: "Please enter the Owner password" },
   群主密码不正确: { tw: "群主密碼不正確", en: "The Owner password is incorrect" },
   "你的账号没有邮箱，请联系网站维护者": {
     tw: "你的帳號沒有信箱，請聯絡網站維護者",
@@ -565,24 +547,7 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Too many wrong passwords. Please try again in {n} minutes.",
   },
   系统尚未配置群主密码: { tw: "系統尚未設定群主密碼", en: "The Owner password hasn't been set up" },
-  管理链接已经设置过了: { tw: "管理連結已經設定過了", en: "The admin link has already been set up" },
   请先使用开发者登录: { tw: "請先使用開發者登入", en: "Please use the developer sign-in first" },
-  "请先在这个浏览器登录 Google": {
-    tw: "請先在這個瀏覽器登入 Google",
-    en: "Please sign in to Google in this browser first",
-  },
-  "群主已经绑定了一个 Google 账号，请先解除绑定": {
-    tw: "群主已經綁定了一個 Google 帳號，請先解除綁定",
-    en: "The Owner already has a Google account linked. Unlink it first.",
-  },
-  "这个 Google 账号已经属于成员「{name}」，一个 Google 账号只能对应一个人": {
-    tw: "這個 Google 帳號已經屬於成員「{name}」，一個 Google 帳號只能對應一個人",
-    en: "This Google account already belongs to the member “{name}”; each Google account can belong to one person only",
-  },
-  "这个 Google 账号的邮箱已经登记在另一位成员（或待审核的申请）名下，请先处理那条记录或换一个账号": {
-    tw: "這個 Google 帳號的信箱已經登記在另一位成員（或待審核的申請）名下，請先處理那筆記錄或換一個帳號",
-    en: "This Google account's email is already registered to another member (or a pending application). Deal with that record first or use another account.",
-  },
   "请输入「{phrase}」确认": { tw: "請輸入「{phrase}」確認", en: "Type “{phrase}” to confirm" },
 
   // 设置
