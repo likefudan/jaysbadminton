@@ -15,7 +15,7 @@ import { api, keptAnswer } from "./api";
 import { Avatar } from "./Avatar";
 import { StatusPill, monthDay } from "./events";
 import { Panel } from "./Panel";
-import { fmtInstant, t, weekdayOf } from "./i18n";
+import { fmtInstant, t, tm, weekdayOf } from "./i18n";
 import { clock } from "./Stay";
 import { toLocal } from "../shared/time";
 import { ask } from "./ask";
@@ -120,7 +120,7 @@ export function LotteryCard(props: { base: string }) {
                 {me.optedOut ? t("重新参加") : t("我不想参加这次抽奖")}
               </button>
             )}
-            {error && <span class="error">{error}</span>}
+            {error && <span class="error">{tm(error)}</span>}
           </p>
         )}
       </section>

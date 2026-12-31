@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../api";
-import { Card, Field, Load, useAction } from "../components";
+import { Card, Field, Load, typedNumber, useAction } from "../components";
 import { type Loaded, useApi } from "../hooks";
 import { t, tx } from "../i18n";
 import { ask } from "../ask";
@@ -214,10 +214,11 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
   const [digest, setDigest] = useState(props.initial.weeklyDigest);
   const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
-
-  async function save() {
-    const body = { reminderEnabled: enabled, reminderHours: Number(hours), weeklyDigest: digest };
-    if (await run(() => api(`${props.base}/settings`, body))) setSaved(true);
+  const save = (body: Partial<ReminderSettings>) => run(() => api(`${props.base}/settings`, body));
+  /** A switch is saved as it is turned, like every other one in 设置; refused, it goes back. */
+  async function turn(set: (on: boolean) => void, on: boolean, body: Partial<ReminderSettings>) {
+    set(on);
+    if (!(await save(body))) set(!on);
   }
 
   return (
@@ -228,23 +229,36 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
           role="switch"
           aria-checked={enabled}
           checked={enabled}
+          disabled={busy}
           onChange={(e) => {
-            setEnabled((e.target as HTMLInputElement).checked);
-            setSaved(false);
+            const on = (e.target as HTMLInputElement).checked;
+            void turn(setEnabled, on, { reminderEnabled: on });
           }}
         />
         {t("报名截止前提醒")}
       </label>
       {enabled && (
-        <Field
-          label={t("截止前几小时提醒")}
-          type="number"
-          value={hours}
-          onInput={(v) => {
-            setHours(v);
-            setSaved(false);
-          }}
-        />
+        <>
+          <Field
+            label={t("截止前几小时提醒")}
+            type="number"
+            value={hours}
+            onInput={(v) => {
+              setHours(v);
+              setSaved(false);
+            }}
+          />
+          <button
+            type="button"
+            class="button block"
+            disabled={busy}
+            onClick={async () => {
+              if (await save({ reminderHours: typedNumber(hours) })) setSaved(true);
+            }}
+          >
+            {saved ? t("已保存") : t("保存")}
+          </button>
+        </>
       )}
       <label class="check sw">
         <input
@@ -252,18 +266,16 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
           role="switch"
           aria-checked={digest}
           checked={digest}
+          disabled={busy}
           onChange={(e) => {
-            setDigest((e.target as HTMLInputElement).checked);
-            setSaved(false);
+            const on = (e.target as HTMLInputElement).checked;
+            void turn(setDigest, on, { weeklyDigest: on });
           }}
         />
         {t("每周一发送健康简报")}
       </label>
       {digest && <p class="muted small">{t("在收款设置的账单提醒时间发送")}</p>}
       {error && <p class="error">{error}</p>}
-      <button type="button" class="button block" disabled={busy} onClick={save}>
-        {saved ? t("已保存") : t("保存")}
-      </button>
     </Card>
   );
 }
@@ -319,7 +331,7 @@ function SettleDeadlineForm(props: { base: string; initial: number }) {
   const { busy, error, run } = useAction();
   async function save(next: boolean, h: string) {
     setSaved(false);
-    return run(() => api(`${props.base}/settings`, { settleDeadlineHours: next ? Number(h) : 0 })).then((ok) => {
+    return run(() => api(`${props.base}/settings`, { settleDeadlineHours: next ? typedNumber(h) : 0 })).then((ok) => {
       if (ok) setSaved(true);
       return !!ok;
     });

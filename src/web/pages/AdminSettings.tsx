@@ -349,7 +349,7 @@ function AdvancedPage(props: {
     maps: t("活动地图"),
     export: t("导出数据"),
     ai: t("AI 和快捷指令"),
-    invite: t("邀请码有效期"),
+    invite: t("邀请和分享"),
   }[sub];
   const loaded = (draw: (v: GeneralSettings) => ComponentChildren) => <Load result={s}>{draw}</Load>;
   return (

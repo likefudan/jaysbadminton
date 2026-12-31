@@ -11,7 +11,7 @@ import { CalendarButton, canAddToCalendar } from "./Calendar";
 import { shareSite, siteTagColour, siteThemeId, useJoinPage, useSiteTitle } from "./site";
 import { useMemberSession } from "./hooks";
 import { CopyButton } from "./components";
-import { currentLang, fmtDate, t } from "./i18n";
+import { currentLang, fmtDate, t, tm } from "./i18n";
 
 const W = 1080;
 const H = 1560;
@@ -282,7 +282,7 @@ function InviteSheet(props: { onClose: () => void }) {
     <Panel title={t("邀请朋友加入")} label={t("邀请朋友加入")} onClose={props.onClose}>
       {error ? (
         <p class="error" role="alert">
-          {error}
+          {tm(error)}
         </p>
       ) : invite === undefined ? (
         <p class="muted">{t("正在生成…")}</p>

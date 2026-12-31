@@ -4,7 +4,7 @@ import { dollars } from "../shared/settle";
 import { RANGES, bucketTitle, niceScale, parseDollars, summarize, type RangeId } from "../shared/spending";
 import type { MyStats, SpendEntry } from "../shared/types";
 import { Card } from "./components";
-import { dateText, fmtDate, t, tk } from "./i18n";
+import { dateText, fmtDate, t, tk, tm } from "./i18n";
 
 /** 我的数据 → 我的花费, before it opens: this year's total, visits and average. */
 export const thisYear = (s: MyStats) => summarize(s.history, "YTD", s.today);
@@ -267,7 +267,7 @@ function SpendRow(props: {
               </button>
             </form>
             <p class={error ? "spend-extra-hint error" : "spend-extra-hint"}>
-              {error || t("自己另外付的钱，比如进门交的场地费。只有你看得到。")}
+              {tm(error) || t("自己另外付的钱，比如进门交的场地费。只有你看得到。")}
             </p>
           </td>
         </tr>

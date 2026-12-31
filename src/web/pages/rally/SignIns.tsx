@@ -4,7 +4,7 @@ import { ApiError, api } from "../../api";
 import { ask } from "../../ask";
 import { useAction } from "../../components";
 import { refreshAll, useApi } from "../../hooks";
-import { t } from "../../lang";
+import { t, tm } from "../../lang";
 import { appLinkWay, appSignInWays, capApp } from "../../native";
 import { Panel } from "../../Panel";
 import { Clash, WAY_NAMES as NAMES, type Way } from "../../AccountsClash";
@@ -100,7 +100,7 @@ function SignIns() {
     }
   });
   const off = useAction();
-  if (found.state !== "ok") return found.state === "error" ? <p class="error">{found.message}</p> : null;
+  if (found.state !== "ok") return found.state === "error" ? <p class="error">{tm(found.message)}</p> : null;
   const { ways, can } = found.data;
   const has = (w: Way) => ways.find((x) => x.provider === w);
   async function unlink(w: Way) {

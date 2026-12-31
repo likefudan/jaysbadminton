@@ -48,6 +48,10 @@ export function groupsOnly(env: { GROUP?: unknown }): void {
 }
 
 /** A number as it came, or the number a string spells (NaN where it spells none). */
-export const num = (v: unknown) => (typeof v === "number" ? v : Number(v));
+/** A number from a request. An empty box is not a number: Number("") and Number(null) would make it 0. */
+export const num = (v: unknown) => {
+  if (typeof v === "number") return v;
+  return v === null || (typeof v === "string" && v.trim() === "") ? Number.NaN : Number(v);
+};
 
 export const str = (v: unknown): string => (typeof v === "string" ? v : "");
