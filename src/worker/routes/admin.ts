@@ -1,3 +1,11 @@
+import type {
+  CodeSent,
+  Deactivated,
+  EmailSent,
+  GroupAuditPage,
+  RevokeImpacts,
+  TimeZoneChanged,
+} from "../../shared/types";
 import type { OwnerChangeView } from "../../shared/types";
 import { eraseMember, erasedName } from "../erase";
 import { endDeveloperSession } from "../developer";
@@ -93,7 +101,7 @@ adminRoutes.get("/:token/members/:id/attendance", async (c) => {
 /** 群操作记录, a page at a time (the Owner and admins). */
 adminRoutes.get("/:token/group-audit", async (c) => {
   const before = Number(c.req.query("before"));
-  return c.json(await groupAuditRows(c.env, Number.isInteger(before) && before > 0 ? before : null));
+  return c.json<GroupAuditPage>(await groupAuditRows(c.env, Number.isInteger(before) && before > 0 ? before : null));
 });
 
 /** 设为组织者 (design §8). */
@@ -102,7 +110,7 @@ adminRoutes.post("/:token/members/:id/appoint", async (c) => {
   const res = await appointOrganizer(c.env, c.req.param("id"), c.get("actor").memberId);
   const m = await requireMember(c.env, c.req.param("id"));
   await groupAudit(c.env, c.get("actor"), "appoint", m.id, `任命 ${m.username} 为组织者`);
-  return c.json(res);
+  return c.json<EmailSent>(res);
 });
 
 /** 设为管理员 / 升为管理员 (admin-role.zh.md §8; Owner only). */
@@ -113,7 +121,7 @@ adminRoutes.post("/:token/members/:id/appoint-admin", async (c) => {
   const how =
     before.role === "organizer" ? `把 ${before.username} 从组织者升为管理员` : `任命 ${before.username} 为管理员`;
   await groupAudit(c.env, c.get("actor"), "appoint_admin", before.id, how);
-  return c.json(res);
+  return c.json<EmailSent>(res);
 });
 
 /** 降为组织者 (Owner only): keeps their events. */
@@ -122,7 +130,7 @@ adminRoutes.post("/:token/members/:id/demote-admin", async (c) => {
   const res = await demoteAdmin(c.env, c.req.param("id"));
   const m = await requireMember(c.env, c.req.param("id"));
   await groupAudit(c.env, c.get("actor"), "demote_admin", m.id, `把 ${m.username} 从管理员降为组织者`);
-  return c.json(res);
+  return c.json<EmailSent>(res);
 });
 
 /** What 撤销组织者 / 撤销管理员 would do, for the confirmation. */
@@ -130,7 +138,7 @@ adminRoutes.get("/:token/members/:id/revoke", async (c) => {
   assertOrganizersOn(c.env);
   const m = await target(c);
   if (!isStaff(m.role)) throw badRequest(`${m.username} 不是组织者或管理员`);
-  return c.json({ events: await revokeImpact(c.env, m.id) });
+  return c.json<RevokeImpacts>({ events: await revokeImpact(c.env, m.id) });
 });
 
 adminRoutes.post("/:token/members/:id/revoke", async (c) => {
@@ -146,14 +154,14 @@ adminRoutes.post("/:token/members/:id/revoke", async (c) => {
     m.id,
     `撤销 ${m.username} 的${ROLE_TITLE[m.role as "admin"] ?? "组织者"}身份`,
   );
-  return c.json(res);
+  return c.json<EmailSent | null>(res);
 });
 
 /** 不再当组织者 / 不再当管理员: one steps down; the same rules as being revoked. */
 adminRoutes.get("/:token/organizer/retire", async (c) => {
   const actor = c.get("actor");
   if (!isStaff(actor.role) || !actor.memberId) throw badRequest("只有组织者或管理员可以这样做");
-  return c.json({ events: await revokeImpact(c.env, actor.memberId) });
+  return c.json<RevokeImpacts>({ events: await revokeImpact(c.env, actor.memberId) });
 });
 
 adminRoutes.post("/:token/organizer/retire", async (c) => {
@@ -162,7 +170,7 @@ adminRoutes.post("/:token/organizer/retire", async (c) => {
   const m = await requireMember(c.env, actor.memberId);
   const res = await revokeOrganizer(c.env, m, "self");
   await groupAudit(c.env, actor, "retire", m.id, `${m.username} 不再当${ROLE_TITLE[actor.role]}`);
-  return c.json(res);
+  return c.json<EmailSent | null>(res);
 });
 
 /**
@@ -201,7 +209,7 @@ adminRoutes.post("/:token/members/:id/approval-email", async (c) => {
   const m = await target(c);
   if (!(m.google_sub || m.email) || m.status !== "active" || m.deleted_at || !m.approved_at)
     throw badRequest("只能向已通过审核、留了邮箱的成员发送通知");
-  return c.json({ emailStatus: await sendApprovalEmail(c.env, m.id) });
+  return c.json<ApproveResponse>({ emailStatus: await sendApprovalEmail(c.env, m.id) });
 });
 
 adminRoutes.post("/:token/members/:id/reject", async (c) => {
@@ -283,13 +291,13 @@ adminRoutes.post("/:token/members/:id/deactivate", async (c) => {
       // else means their role changed in between and nothing was done.
       const now_ = await requireMember(c.env, who.id);
       if (now_.status !== "inactive") throw badRequest("刚才有别的操作改了他的身份或状态，请刷新页面后再试");
-      return c.json({ ok: true, revoked });
+      return c.json<Deactivated & { ok: true }>({ ok: true, revoked });
     }
     await recordLeft(removed);
     // Revoked meanwhile by someone else (who recorded that): only the 停用 is this request's.
     const also = revoked ? `（同时撤销${ROLE_TITLE[who.role as "admin"] ?? "组织者"}身份）` : "";
     await groupAudit(c.env, c.get("actor"), "deactivate", who.id, `停用 ${who.username}${also}`);
-    return c.json({ ok: true, revoked });
+    return c.json<Deactivated & { ok: true }>({ ok: true, revoked });
   };
   if (isStaff(m.role)) return revoke(m);
   // Not an organizer or admin when read, and still not one when written (an appointment may land in between).
@@ -297,7 +305,7 @@ adminRoutes.post("/:token/members/:id/deactivate", async (c) => {
   if (plain!.meta.changes) {
     await recordLeft(removed);
     await groupAudit(c.env, c.get("actor"), "deactivate", m.id, `停用 ${m.username}`);
-    return c.json({ ok: true, revoked: null });
+    return c.json<Deactivated & { ok: true }>({ ok: true, revoked: null });
   }
   const fresh = await requireMember(c.env, m.id);
   if (fresh.status === "active" && isStaff(fresh.role)) {
@@ -344,7 +352,7 @@ adminRoutes.post("/:token/settings/time-zone", async (c) => {
       null,
       `时区从 ${from} 改成 ${to}，${events} 场活动的日期和钟点不变`,
     );
-  return c.json({ timeZone: to, events });
+  return c.json<TimeZoneChanged>({ timeZone: to, events });
 });
 
 /**
@@ -382,7 +390,9 @@ adminRoutes.post("/:token/owner-change/decline", async (c) => {
 });
 
 /** The 安全 PIN of a group under /g/, set the first time or anew (passwordReset.ts): a code by email, then the PIN with it. */
-adminRoutes.post("/:token/settings/password/code", async (c) => c.json({ sentTo: await sendResetCode(c.env) }));
+adminRoutes.post("/:token/settings/password/code", async (c) =>
+  c.json<CodeSent>({ sentTo: await sendResetCode(c.env) }),
+);
 adminRoutes.post("/:token/settings/password/reset", async (c) => {
   const body = await readJson(c.req.raw);
   const next = str(body.next);

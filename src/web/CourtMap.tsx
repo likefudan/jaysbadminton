@@ -1,3 +1,4 @@
+import type { CourtMapHistory } from "../shared/types";
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
@@ -525,7 +526,7 @@ export function CourtMapManager(props: {
   }
 
   async function history() {
-    await run(async () => setOld((await api<{ history: CourtMapOld[] }>(`${path}/history`, where)).history));
+    await run(async () => setOld((await api<CourtMapHistory>(`${path}/history`, where)).history));
   }
   const historyButton = (
     <button type="button" class="button secondary" disabled={busy} onClick={history}>

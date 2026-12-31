@@ -1,3 +1,4 @@
+import type { LotteryCheers } from "../shared/types";
 import type { MyLottery } from "../shared/types";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
@@ -591,7 +592,7 @@ function useCheer(v: LotteryView, base?: string) {
       const n = pending.current;
       pending.current = 0;
       timer.current = null;
-      api<{ cheers: number; mine: number }>(`${base}/lottery/cheer`, { n })
+      api<LotteryCheers>(`${base}/lottery/cheer`, { n })
         .then((r) => {
           setTotals(r);
           setExtra((x) => Math.max(0, x - n));

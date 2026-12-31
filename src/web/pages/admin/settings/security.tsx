@@ -1,8 +1,8 @@
+import type { CodeSent, RevokeImpacts } from "../../../../shared/types";
 import { SubPage } from "./common";
 import { useState } from "preact/hooks";
 import { BASE, go } from "../../../base";
 import { checkPassword } from "../../../../shared/rules";
-import type { RevokeImpact } from "../../../../shared/types";
 import { Together } from "../../../Together";
 import { api } from "../../../api";
 import { Card, Field, useAction } from "../../../components";
@@ -126,7 +126,7 @@ export function ForgotPassword(props: { base: string; back: () => void }) {
   const [next, setNext] = useState("");
   const { busy, error, run, setError } = useAction();
   async function send() {
-    const r = await run(() => api<{ sentTo: string }>(`${props.base}/settings/password/code`, {}));
+    const r = await run(() => api<CodeSent>(`${props.base}/settings/password/code`, {}));
     if (r) setSentTo(r.sentTo);
   }
   async function save(e: Event) {
@@ -171,7 +171,7 @@ export function RetireCard(props: { base: string; title?: string }) {
   const title = t(props.title ?? tk("组织者"));
   const { busy, error, run } = useAction();
   async function retire() {
-    const preview = await run(() => api<{ events: RevokeImpact[] }>(`${props.base}/organizer/retire`));
+    const preview = await run(() => api<RevokeImpacts>(`${props.base}/organizer/retire`));
     if (!preview) return;
     if (
       !(await ask(

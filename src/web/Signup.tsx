@@ -1,5 +1,6 @@
+import type { GuestChoices } from "../shared/types";
 import { useEffect, useState } from "preact/hooks";
-import type { GuestChoice, MyEvent } from "../shared/types";
+import type { MyEvent } from "../shared/types";
 import { api } from "./api";
 import { ask } from "./ask";
 import { useAction } from "./components";
@@ -51,7 +52,7 @@ export function SignupForm(props: {
     setError("");
   };
 
-  const choices = () => api<{ members: GuestChoice[] }>(`${props.base}/events/${e.id}/guests`).then((r) => r.members);
+  const choices = () => api<GuestChoices>(`${props.base}/events/${e.id}/guests`).then((r) => r.members);
 
   async function save() {
     let body: Record<string, unknown> = { ...fromSlots(friends), ...stay };

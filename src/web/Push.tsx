@@ -1,3 +1,4 @@
+import type { MemberPush, PushKindsNow, PushRemoved } from "../shared/types";
 import type { PushGroup, PushTest, SitePush } from "../shared/rallyTypes";
 import { Row } from "./ui/Row";
 import { Switch } from "./ui/Switch";
@@ -166,7 +167,7 @@ export async function stopPush() {
   try {
     if (appPush()) {
       for (const [memberId, fcmToken] of appSaved.all()) {
-        const { removed } = await api<{ removed: boolean }>("/api/m/session/push/unsubscribe", { fcmToken });
+        const { removed } = await api<PushRemoved>("/api/m/session/push/unsubscribe", { fcmToken });
         if (removed) appSaved.set(memberId, null);
       }
       return;
@@ -174,7 +175,7 @@ export async function stopPush() {
     if (!supported()) return;
     const sub = await current();
     if (!sub) return;
-    const { removed } = await api<{ removed: boolean }>("/api/m/session/push/unsubscribe", {
+    const { removed } = await api<PushRemoved>("/api/m/session/push/unsubscribe", {
       endpoint: sub.endpoint,
     }).catch((e) => {
       // Not a member of this group: another one may have turned it on.
@@ -310,7 +311,7 @@ export function usePush(base: string, memberId: string) {
       // since, was not turned off there: it gets them too.
       if (BASE && base === "/api/m/session" && (await savedMember()) === null && !turnedOff()) {
         try {
-          const { publicKey } = await api<{ publicKey: string }>(`${base}/push`);
+          const { publicKey } = await api<MemberPush>(`${base}/push`);
           if (sameKey(sub, publicKey)) {
             await api(`${base}/push/subscribe`, sub.toJSON());
             await saveOwner(memberId);
@@ -327,7 +328,7 @@ export function usePush(base: string, memberId: string) {
       const key = ownKey(`push-synced:${memberId}:${sub.endpoint}`);
       if (!synced.recently(key)) {
         try {
-          const { publicKey } = await api<{ publicKey: string }>(`${base}/push`);
+          const { publicKey } = await api<MemberPush>(`${base}/push`);
           if (!sameKey(sub, publicKey)) {
             await sub.unsubscribe();
             return "off";
@@ -369,7 +370,7 @@ export function usePush(base: string, memberId: string) {
       }
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: SW_SCOPE ?? "/" });
       await navigator.serviceWorker.ready;
-      const { publicKey } = await api<{ publicKey: string }>(`${base}/push`);
+      const { publicKey } = await api<MemberPush>(`${base}/push`);
       // One already here (改为推送给我) moves over as it is; one made for another key can't be reused.
       const sub = await subscribed(reg, publicKey);
       try {
@@ -514,7 +515,7 @@ function PushKinds(props: { base: string }) {
   const action = useAction();
   useEffect(() => {
     let alive = true;
-    api<{ kinds?: { id: PushKind; on: boolean }[] }>(`${props.base}/push`)
+    api<MemberPush>(`${props.base}/push`)
       .then((a) => alive && setKinds(a.kinds ?? []))
       .catch(() => {});
     return () => {
@@ -524,7 +525,7 @@ function PushKinds(props: { base: string }) {
   if (!kinds?.length) return null;
   const set = (kind: PushKind, on: boolean) =>
     action.run(async () => {
-      const told = await api<{ kinds?: { id: PushKind; on: boolean }[] }>(`${props.base}/push/kinds`, { kind, on });
+      const told = await api<PushKindsNow>(`${props.base}/push/kinds`, { kind, on });
       if (told.kinds) setKinds(told.kinds);
     });
   return (

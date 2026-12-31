@@ -1,3 +1,4 @@
+import type { AccountsAdded } from "../../shared/types";
 import { SEARCH_FROM, Search, SheetFrame, matches } from "./common";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
@@ -426,7 +427,7 @@ export function BatchAdd(props: { path: string; q: QueueInfo; onDone: () => void
   const fresh = accounts.filter((a) => !have.has(a.username.toLowerCase()));
   const dup = accounts.filter((a) => have.has(a.username.toLowerCase()));
   async function save() {
-    const r = await run(() => api<{ added: number; skipped: string[] }>(props.path, { accounts: fresh }));
+    const r = await run(() => api<AccountsAdded>(props.path, { accounts: fresh }));
     if (r) {
       setResult(r);
       setText("");

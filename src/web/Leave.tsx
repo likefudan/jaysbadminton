@@ -1,3 +1,4 @@
+import type { Rejoined } from "../shared/types";
 import { useState } from "preact/hooks";
 import type { LeavePreview, MeResponse } from "../shared/types";
 import { dollars } from "../shared/settle";
@@ -94,7 +95,7 @@ export function Rejoin(props: { base: string; asked: boolean; onBack?: () => voi
   async function rejoin() {
     let back = false;
     const ok = await run(async () => {
-      back = (await api<{ back: boolean }>(`${props.base}/rejoin`, {})).back;
+      back = (await api<Rejoined>(`${props.base}/rejoin`, {})).back;
     });
     if (!ok) return;
     if (!back) return setAsked(true);

@@ -1,3 +1,15 @@
+import type {
+  AccountsAdded,
+  GuestChoices,
+  LotteryCheers,
+  MemberPush,
+  MyEventShare,
+  MyInvite,
+  PushKindsNow,
+  PushRemoved,
+  Rejoined,
+} from "../../shared/types";
+import type { PushTest } from "../../shared/rallyTypes";
 import type { MyLottery, PartnerChoices } from "../../shared/types";
 import type { PointsPage } from "../../shared/points";
 import { pointsPage } from "../points";
@@ -184,7 +196,7 @@ memberRoutes.get("/session/lottery", async (c) => {
   return c.json<MyLottery>({ lottery });
 });
 memberRoutes.post("/session/lottery/cheer", async (c) =>
-  c.json(await cheer(c.env, c.get("member").id, (await readJson(c.req.raw)).n)),
+  c.json<LotteryCheers>(await cheer(c.env, c.get("member").id, (await readJson(c.req.raw)).n)),
 );
 
 memberRoutes.post("/session/lottery/opt", async (c) => {
@@ -250,7 +262,9 @@ memberRoutes.post("/session/leave", async (c) => {
   if (body.confirm !== true) throw badRequest("请先确认要退群");
   return c.json({ ok: true, ...(await leaveGroup(c.env, c.get("member"))) });
 });
-memberRoutes.post("/session/rejoin", async (c) => c.json({ ok: true, ...(await rejoin(c.env, c.get("member"))) }));
+memberRoutes.post("/session/rejoin", async (c) =>
+  c.json<Rejoined & { ok: true }>({ ok: true, ...(await rejoin(c.env, c.get("member"))) }),
+);
 
 // 举报 under 设置 › 隐私: by email to the Owner and the site maintainer (report.ts).
 memberRoutes.post("/session/report", async (c) => {
@@ -607,7 +621,7 @@ async function openEventFor(c: { env: Env; get: (k: "member") => MemberRow }, id
 memberRoutes.get("/session/events/:id/share", async (c) => {
   const m = c.get("member");
   if (m.status !== "active") throw badRequest("你的账号已停用，不能分享活动");
-  return c.json({ share: await shareOf(c.env, await getEvent(c.env, Number(c.req.param("id")))) });
+  return c.json<MyEventShare>({ share: await shareOf(c.env, await getEvent(c.env, Number(c.req.param("id")))) });
 });
 
 /**
@@ -618,11 +632,11 @@ memberRoutes.get("/session/events/:id/share", async (c) => {
  */
 memberRoutes.get("/session/invite", async (c) => {
   const m = c.get("member");
-  if (!c.env.INVITES) return c.json({ invite: null });
+  if (!c.env.INVITES) return c.json<MyInvite>({ invite: null });
   if (m.status !== "active") throw badRequest("你的账号已停用，不能邀请别人");
   if (c.env.GROUP?.suspended) throw badRequest("这个群已经停用，不能邀请别人");
   const invite = await c.env.INVITES.today(await inviteDays(c.env));
-  return c.json({ invite: { ...invite, link: inviteLink(new URL(c.env.SITE_ORIGIN).origin, invite.code) } });
+  return c.json<MyInvite>({ invite: { ...invite, link: inviteLink(new URL(c.env.SITE_ORIGIN).origin, invite.code) } });
 });
 
 memberRoutes.post("/session/events/:id/signup", async (c) => {
@@ -694,7 +708,7 @@ memberRoutes.post("/session/events/:id/cancel", async (c) => {
  */
 memberRoutes.get("/session/events/:id/guests", async (c) => {
   const { e } = await openEventFor(c, c.req.param("id"));
-  return c.json({ members: await guestChoices(c.env, e.id, c.get("member").id) });
+  return c.json<GuestChoices>({ members: await guestChoices(c.env, e.id, c.get("member").id) });
 });
 
 /** 点赞: who else played and whom they liked; then a tap gives or takes back one. */
@@ -831,7 +845,7 @@ memberRoutes.post("/session/events/:id/queue/accounts", async (c) => {
 
 memberRoutes.post("/session/events/:id/queue/accounts/batch", async (c) => {
   const { e, m } = await queueEventFor(c, c.req.param("id"));
-  return c.json(await addAccounts(c.env, e, m.id, await readJson(c.req.raw)));
+  return c.json<AccountsAdded>(await addAccounts(c.env, e, m.id, await readJson(c.req.raw)));
 });
 
 // 清空: the Owner and admins take off every account on the event at once (Ke Li).
@@ -918,7 +932,7 @@ memberRoutes.post("/session/calories/board", async (c) => {
 // 推送通知: the browser asks for the site's public key, then hands over its subscription.
 // (A phone app hands over `{ fcmToken }` instead, where `app` says the site can push to apps.)
 memberRoutes.get("/session/push", async (c) =>
-  c.json({
+  c.json<MemberPush>({
     publicKey: (await pageKeys(c.env)).publicKey,
     app: fcmConfigured(c.env),
     kinds: await pushKinds(c.env, c.get("member")),
@@ -929,7 +943,7 @@ memberRoutes.get("/session/push", async (c) =>
 memberRoutes.post("/session/push/kinds", async (c) => {
   const body = await readJson(c.req.raw);
   await setPushKind(c.env, c.get("member"), body.kind, body.on === true);
-  return c.json({ kinds: await pushKinds(c.env, c.get("member")) });
+  return c.json<PushKindsNow>({ kinds: await pushKinds(c.env, c.get("member")) });
 });
 
 memberRoutes.post("/session/push/subscribe", async (c) => {
@@ -946,10 +960,10 @@ memberRoutes.post("/session/push/subscribe", async (c) => {
 // 发送测试通知: to this browser or app only, and the answer says whether the push service took it.
 memberRoutes.post("/session/push/test", async (c) => {
   const endpoint = endpointOf(await readJson(c.req.raw));
-  return c.json(await pushTest(c.env, c.get("member").id, endpoint, "/me"));
+  return c.json<PushTest>(await pushTest(c.env, c.get("member").id, endpoint, "/me"));
 });
 
 memberRoutes.post("/session/push/unsubscribe", async (c) => {
   const removed = await unsubscribe(c.env, c.get("member").id, endpointOf(await readJson(c.req.raw)));
-  return c.json({ ok: true, removed });
+  return c.json<PushRemoved & { ok: true }>({ ok: true, removed });
 });

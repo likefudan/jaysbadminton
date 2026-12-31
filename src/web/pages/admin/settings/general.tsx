@@ -1,3 +1,4 @@
+import type { SettingsSaved, TimeZoneChanged } from "../../../../shared/types";
 import { Row } from "../../../ui/Row";
 import { ChoiceCard, NumbersCard, SwitchCard } from "./cards";
 import { SaveButton } from "../../../ui/SaveButton";
@@ -80,9 +81,7 @@ export function NamesPage(props: { base: string; initial: GroupSettings }) {
     const body: Record<string, unknown> = {};
     if (tt !== stored.title) body.siteTitle = tt;
     if (Object.keys(changed).length) body.appNames = changed;
-    const done = Object.keys(body).length
-      ? await run(() => api<{ titleWaiting?: string }>(`${props.base}/settings`, body))
-      : {};
+    const done = Object.keys(body).length ? await run(() => api<SettingsSaved>(`${props.base}/settings`, body)) : {};
     if (!done) return;
     // A new name that went to review: the group keeps the one it has until someone says yes.
     const kept = props.initial.titleReviewed && tt !== stored.title;
@@ -182,7 +181,7 @@ export function ZoneCard(props: { base: string; initial: string; mine: boolean }
   async function save(e: Event) {
     e.preventDefault();
     const done = await run(() =>
-      api<{ timeZone: string }>(`${props.base}/settings/time-zone`, { timeZone: next, password }),
+      api<TimeZoneChanged>(`${props.base}/settings/time-zone`, { timeZone: next, password }),
     );
     if (!done) return;
     // This device shows the new zone at once; the others learn it when they next open the group.

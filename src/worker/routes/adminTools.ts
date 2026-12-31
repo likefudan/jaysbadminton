@@ -1,3 +1,4 @@
+import type { CourtMapHistory, RehearsalAnnounced } from "../../shared/types";
 import type { CourtMapListing, LotteryHistory } from "../../shared/types";
 import { aiEnabled } from "../ai";
 import {
@@ -96,7 +97,7 @@ adminToolRoutes.post("/lottery/rehearse", async (c) => {
 adminToolRoutes.post("/lottery/rehearse/announce", async (c) => {
   const r = await announceRehearsal(c.env, c.get("actor"), await readJson(c.req.raw));
   sendSoon(c);
-  return c.json(r);
+  return c.json<RehearsalAnnounced>(r);
 });
 
 adminToolRoutes.post("/lottery/:id/edit", async (c) => {
@@ -131,5 +132,5 @@ adminToolRoutes.post("/lottery/:id/hide", async (c) => {
 });
 
 adminToolRoutes.post("/court-maps/history", async (c) =>
-  c.json({ history: await courtMapHistory(c.env, venueOf(await readJson(c.req.raw))) }),
+  c.json<CourtMapHistory>({ history: await courtMapHistory(c.env, venueOf(await readJson(c.req.raw))) }),
 );
