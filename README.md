@@ -9,9 +9,9 @@ Sign-ups, rosters, fees and payments for badminton groups, in one mobile-first w
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/events.jpg" width="240" alt="My events"><br><sub>My events: sign-up status and the live court queue</sub></td>
+    <td align="center"><img src="docs/screenshots/events.jpg" width="240" alt="Events"><br><sub>Events: the next one, your numbers, what you owe</sub></td>
     <td align="center"><img src="docs/screenshots/bill.jpg" width="240" alt="Bill"><br><sub>The bill: one tap to pay with Venmo</sub></td>
-    <td align="center"><img src="docs/screenshots/leaderboard.jpg" width="240" alt="Leaderboard"><br><sub>Leaderboards and past events</sub></td>
+    <td align="center"><img src="docs/screenshots/leaderboard.jpg" width="240" alt="Leaderboard"><br><sub>Leaderboards by month and year</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/profile.jpg" width="240" alt="Profile"><br><sub>Profile: yearly review and milestones</sub></td>
