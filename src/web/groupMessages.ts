@@ -821,7 +821,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "{p} 暫時查不到模型，請稍後再試",
     en: "Couldn't load the models on {p}. Please try again later.",
   },
-  已保存: { tw: "已儲存", en: "Saved" },
   拍照登记和球场图: { tw: "拍照登記和球場圖", en: "Photo entry and court maps" },
   "首选出错时自动改用备选。改了以后，{n} 个群都用新的模型，一分钟内生效。": {
     tw: "首選出錯時自動改用備選。改了以後，{n} 個群都用新的模型，一分鐘內生效。",

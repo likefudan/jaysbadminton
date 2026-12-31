@@ -1,3 +1,4 @@
+import { Switch } from "../../ui/Switch";
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../../api";
 import { useAction } from "../../components";
@@ -101,13 +102,7 @@ export function FeedbackForm(props: { email: string; close: () => void }) {
         <div class="board-opts">
           <label class="board-opt">
             <strong>{t("附上设备信息")}</strong>
-            <input
-              type="checkbox"
-              role="switch"
-              aria-checked={withDevice}
-              checked={withDevice}
-              onChange={(e) => setWithDevice(e.currentTarget.checked)}
-            />
+            <Switch on={withDevice} onTurn={setWithDevice} />
           </label>
         </div>
         {withDevice && <pre class="fb-device">{device}</pre>}

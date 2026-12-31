@@ -1,3 +1,4 @@
+import { Oops } from "../../ui/Oops";
 import { type At, SITE, dayTime, tabsOf } from "./common";
 import { useState } from "preact/hooks";
 import { api } from "../../api";
@@ -5,7 +6,7 @@ import { ask } from "../../ask";
 import { useAction } from "../../components";
 import { useApi } from "../../hooks";
 import { t, tk } from "../../lang";
-import { Head, Oops, Screen, Wait } from "../RallyLook";
+import { Head, Screen, Wait } from "../RallyLook";
 
 /** A long detail (an announcement's words) as its beginning: the whole is on the page it came from. */
 export const brief = (words: string) => (words.length > 120 ? `${words.slice(0, 120)}…` : words);

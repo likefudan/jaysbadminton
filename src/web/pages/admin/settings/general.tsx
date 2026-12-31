@@ -1,3 +1,5 @@
+import { SaveButton } from "../../../ui/SaveButton";
+import { Switch } from "../../../ui/Switch";
 import { INVITE_DAYS } from "../../../../shared/invite";
 import type { GeneralSettings } from "./common";
 import { useState } from "preact/hooks";
@@ -169,9 +171,7 @@ export function NamesPage(props: { base: string; initial: GeneralSettings }) {
         </>
       )}
       {error && <p class="error">{error}</p>}
-      <button type="button" class="button block" disabled={busy} onClick={save}>
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      <SaveButton busy={busy} saved={saved} onSave={save} />
     </>
   );
 }
@@ -265,14 +265,7 @@ export function JoinCard(props: { base: string; initial: GeneralSettings }) {
             </small>
           )}
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={!on}
-          checked={!on}
-          disabled={busy}
-          onChange={(e) => toggle(!(e.target as HTMLInputElement).checked)}
-        />
+        <Switch on={!on} disabled={busy} onTurn={(next) => toggle(!next)} />
       </label>
       {on && (
         <>
@@ -286,9 +279,7 @@ export function JoinCard(props: { base: string; initial: GeneralSettings }) {
             }}
             hint={t("1–{n}，超过的申请要在「成员」里审核", { n: MAX_AUTO_JOINS_PER_DAY })}
           />
-          <button type="button" class="button block" disabled={busy} onClick={saveCap}>
-            {saved ? t("已保存") : t("保存")}
-          </button>
+          <SaveButton busy={busy} saved={saved} onSave={saveCap} />
         </>
       )}
       {error && <p class="error">{error}</p>}
@@ -322,9 +313,7 @@ export function LeaveCard(props: { base: string; initial: GeneralSettings }) {
           { n: MAX_LEAVE_DAYS },
         )}
       />
-      <button type="button" class="button block" disabled={busy} onClick={save}>
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      <SaveButton busy={busy} saved={saved} onSave={save} />
       {error && <p class="error">{error}</p>}
     </Card>
   );
@@ -346,16 +335,14 @@ export function SignupCard(props: { base: string; initial: GeneralSettings }) {
         }}
       />
       {error && <p class="error">{error}</p>}
-      <button
-        type="button"
-        class="button secondary block"
-        disabled={busy}
-        onClick={async () => {
+      <SaveButton
+        busy={busy}
+        saved={saved}
+        quiet
+        onSave={async () => {
           if (await run(() => api(`${props.base}/settings`, { friendCap: typedNumber(cap) }))) setSaved(true);
         }}
-      >
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      />
     </Card>
   );
 }
@@ -381,16 +368,14 @@ export function IdleAlertCard(props: { base: string; initial: GeneralSettings })
         {t("活动进行中，登记的球馆账号里没在打、也没在排队的达到这个比例，球场页面上就会显示黄色提示。填 0 关闭。")}
       </p>
       {error && <p class="error">{error}</p>}
-      <button
-        type="button"
-        class="button secondary block"
-        disabled={busy}
-        onClick={async () => {
+      <SaveButton
+        busy={busy}
+        saved={saved}
+        quiet
+        onSave={async () => {
           if (await run(() => api(`${props.base}/settings`, { idleAlertPct: typedNumber(pct) }))) setSaved(true);
         }}
-      >
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      />
     </Card>
   );
 }
@@ -506,14 +491,7 @@ export function ShareOutCard(props: { base: string; initial: GeneralSettings }) 
               : t("活动只有群里的人能看到；已经发出去的活动链接都打不开。")}
           </small>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={on}
-          checked={on}
-          disabled={busy}
-          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
-        />
+        <Switch on={on} disabled={busy} onTurn={toggle} />
       </label>
       {error && <p class="error">{error}</p>}
     </Card>
@@ -548,11 +526,11 @@ export function DaysCard(props: { base: string; initial: GeneralSettings }) {
         }}
       />
       {error && <p class="error">{error}</p>}
-      <button
-        type="button"
-        class="button secondary block"
-        disabled={busy}
-        onClick={async () => {
+      <SaveButton
+        busy={busy}
+        saved={saved}
+        quiet
+        onSave={async () => {
           // Only what changed, so 群操作记录 names just that.
           const body = {
             ...(past !== String(init.past) && { pastEventDays: typedNumber(past) }),
@@ -563,9 +541,7 @@ export function DaysCard(props: { base: string; initial: GeneralSettings }) {
             setSaved(true);
           }
         }}
-      >
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      />
     </Card>
   );
 }
@@ -590,11 +566,11 @@ export function LikesCard(props: { base: string; initial: GeneralSettings }) {
         {t("按到场人数算，向上取整。比如 10 人、15% 就是每人 2 个，20 人是 3 个。自己不能给自己点赞。")}
       </p>
       {error && <p class="error">{error}</p>}
-      <button
-        type="button"
-        class="button secondary block"
-        disabled={busy}
-        onClick={async () => {
+      <SaveButton
+        busy={busy}
+        saved={saved}
+        quiet
+        onSave={async () => {
           const body = {
             ...(hours !== String(init.hours) && { likeHours: typedNumber(hours) }),
             ...(pct !== String(init.pct) && { likePct: typedNumber(pct) }),
@@ -604,9 +580,7 @@ export function LikesCard(props: { base: string; initial: GeneralSettings }) {
             setSaved(true);
           }
         }}
-      >
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      />
     </Card>
   );
 }
@@ -630,14 +604,7 @@ export function ScoresCard(props: { base: string; initial: GeneralSettings }) {
             )}
           </small>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={on}
-          checked={on}
-          disabled={busy}
-          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
-        />
+        <Switch on={on} disabled={busy} onTurn={toggle} />
       </label>
       {error && <p class="error">{error}</p>}
     </Card>
@@ -659,14 +626,7 @@ export function VenueMapsCard(props: { base: string; initial: boolean }) {
           <strong>{t("活动卡片显示球馆附近地图")}</strong>
           <small>{t("新地址的地图要过一会儿才画好。")}</small>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={on}
-          checked={on}
-          disabled={busy}
-          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
-        />
+        <Switch on={on} disabled={busy} onTurn={toggle} />
       </label>
       {error && <p class="error">{error}</p>}
     </Card>
@@ -697,17 +657,16 @@ export function ShortcutCard(props: { base: string; initial: GeneralSettings }) 
       <Field label={t("iCloud 链接")} type="url" verbatim value={url} onInput={edit(setUrl)} />
       <Field label={t("版本号（快捷指令发送的 v）")} type="number" value={version} onInput={edit(setVersion)} />
       {error && <p class="error">{error}</p>}
-      <button
-        type="button"
-        class="button secondary block"
-        disabled={busy || !SHORTCUT_URL_RE.test(url.trim())}
-        onClick={async () => {
+      <SaveButton
+        busy={busy}
+        saved={saved}
+        quiet
+        disabled={!SHORTCUT_URL_RE.test(url.trim())}
+        onSave={async () => {
           const body = { calorieShortcut: { url: url.trim(), version: Number(version) } };
           if (await run(() => api(`${props.base}/settings`, body))) setSaved(true);
         }}
-      >
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      />
     </Card>
   );
 }

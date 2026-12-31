@@ -1,3 +1,5 @@
+import { Oops } from "../ui/Oops";
+import { Switch } from "../ui/Switch";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { api } from "../api";
@@ -26,7 +28,7 @@ import { AppAccountSignIn } from "../AppShell";
 import { useAppearance, useRally } from "../site";
 import { sportUi } from "../sport";
 import { signInError } from "./Account";
-import { Head, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
+import { Head, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 import { RallyHome } from "./RallyHome";
 import { AllSpend, PastEvents } from "./rally/past";
 import { ScanGroup } from "./ScanGroup";
@@ -498,13 +500,7 @@ function Apply(props: { me: Home; onDone: () => void }) {
         <Head title={t("入群方式")} />
         <div class="card">
           <label class="check sw">
-            <input
-              type="checkbox"
-              role="switch"
-              aria-checked={approval}
-              checked={approval}
-              onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
-            />
+            <Switch on={approval} onTurn={setApproval} />
             <span>{t("入群要审核")}</span>
           </label>
         </div>
@@ -723,13 +719,7 @@ function Create(props: { me: Home }) {
           <>
             <div class="card">
               <label class="check sw">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  aria-checked={approval}
-                  checked={approval}
-                  onChange={(e) => setApproval((e.target as HTMLInputElement).checked)}
-                />
+                <Switch on={approval} onTurn={setApproval} />
                 <span>{t("入群要审核")}</span>
               </label>
             </div>
@@ -824,14 +814,7 @@ function PushGroupCard(props: {
         <span>
           <strong>{g.name}</strong>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={g.on}
-          checked={g.on}
-          disabled={props.busy}
-          onChange={() => props.onSet(!g.on)}
-        />
+        <Switch on={g.on} disabled={props.busy} onTurn={() => props.onSet(!g.on)} />
       </label>
       {g.on && kinds.length > 0 && (
         <>
@@ -877,13 +860,10 @@ function PushPage(props: { me: Home }) {
               <span>
                 <strong>{t("打开推送通知")}</strong>
               </span>
-              <input
-                type="checkbox"
-                role="switch"
-                aria-checked={on}
-                checked={on}
+              <Switch
+                on={on}
                 disabled={push.busy || (push.state !== "on" && (push.state !== "off" || none))}
-                onChange={() => push.setAll(!on)}
+                onTurn={() => push.setAll(!on)}
               />
             </label>
             {push.state === "ios-install" && (

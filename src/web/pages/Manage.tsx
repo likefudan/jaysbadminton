@@ -1,3 +1,4 @@
+import { Oops } from "../ui/Oops";
 import { Log, Reviewers } from "./manage/people";
 import { Delete, NewOwner, OneGroup, Stop } from "./manage/group";
 import { type At, type Home, ROOT, SITE, day, tabsOf, waited, waitingIn } from "./manage/common";
@@ -21,7 +22,7 @@ import {
   SiteSettings,
   SiteShortcut,
 } from "./ManageSettings";
-import { Head, Nothing, Oops, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
+import { Head, Nothing, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 import { ManageDevices } from "./manage/devices";
 import { ManageTelegram } from "./manage/telegram";
 import { ManageHealth } from "./ManageHealth";

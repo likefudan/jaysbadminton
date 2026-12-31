@@ -1,0 +1,52 @@
+/// <reference types="vite/client" />
+import { describe, expect, it } from "vitest";
+
+/**
+ * One way of writing each thing (CLAUDE.md): what is still written by hand beside the common parts is
+ * counted here, and a count only goes down. More than its number: use the part CLAUDE.md names.
+ * Well below it: lower the number, so that it cannot come back. (A few below pass, so that two pull
+ * requests that each take one away do not break main together.)
+ */
+const SLACK = 5;
+const load = (files: Record<string, unknown>) => files as Record<string, string>;
+const pages = load(
+  import.meta.glob(["../src/web/**/*.tsx", "!../src/web/ui/**"], { query: "?raw", import: "default", eager: true }),
+);
+const styles = load(import.meta.glob("../src/web/**/*.css", { query: "?raw", import: "default", eager: true }));
+
+/** A class name in class="…", or in the texts of class={…}. */
+const cls = (name: string) => new RegExp(`class=(?:"|\\{[^}]*?["\`])[^"\`]*(?<![\\w-])${name}(?![\\w-])`, "g");
+
+const BY_HAND: [what: string, where: Record<string, string>, found: RegExp, count: number][] = [
+  ["switches (ui/Switch.tsx)", pages, /role="switch"/g, 0],
+  ["保存 buttons (ui/SaveButton.tsx)", pages, /t\("已保存"\)\s*:\s*t\("保存"\)/g, 0],
+  ["checkboxes", pages, /type="checkbox"/g, 4],
+  ["error lines (ui/Oops.tsx)", pages, /class="error"/g, 166],
+  // Two are the parts' own: SportSheet.tsx and Panel.tsx.
+  ["dialogs (SportSheet.tsx, Panel.tsx)", pages, /role="(?:alert)?dialog"/g, 7],
+  // Two are the parts' own: SettingRow and Row.
+  ["set-row lines (SettingRow, Row)", pages, cls("set-row"), 9],
+  ["menu-row lines (SettingRow, Row)", pages, cls("menu-row"), 18],
+  ["rs-row lines (SettingRow, Row)", pages, cls("rs-row"), 18],
+  ["sp-row lines", pages, cls("sp-row"), 2],
+  ["rl-row lines", pages, cls("rl-row"), 2],
+  ["pt-row lines", pages, cls("pt-row"), 1],
+  ["text sizes in px (--fs-…)", styles, /font-size:\s*[\d.]+px/g, 421],
+];
+
+describe("one way of writing each thing", () => {
+  it.each(BY_HAND)("%s written by hand: no more than before", (what, where, found, count) => {
+    const all = Object.entries(where).flatMap(([file, text]) => {
+      const n = text.match(found)?.length ?? 0;
+      return n ? [`${file.replace("../", "")}: ${n}`] : [];
+    });
+    const now = all.reduce((sum, line) => sum + Number(line.split(": ")[1]), 0);
+    expect(Object.keys(where).length).toBeGreaterThan(10);
+    const list = `\n${all.join("\n")}`;
+    expect(
+      now,
+      `${what}: more by hand than before. Use the common part that CLAUDE.md names.${list}`,
+    ).toBeLessThanOrEqual(count);
+    expect(now, `${what}: ${now} left. Lower the number in this test to that.`).toBeGreaterThanOrEqual(count - SLACK);
+  });
+});

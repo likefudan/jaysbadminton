@@ -1,3 +1,4 @@
+import { SaveButton } from "../../../ui/SaveButton";
 import { useState } from "preact/hooks";
 import {
   AI_DAILY_CAP_MAX,
@@ -145,11 +146,11 @@ export function AiCard(props: { base: string; initial: Record<AiUse, AiPicks> })
       ))}
       <p class="muted small">{t("首选出错时自动改用备选。Kimi、DeepSeek 等模型没有思考强度，选了也不起作用。")}</p>
       {error && <p class="error">{error}</p>}
-      <button
-        type="button"
-        class="button secondary block"
-        disabled={busy}
-        onClick={async () => {
+      <SaveButton
+        busy={busy}
+        saved={saved}
+        quiet
+        onSave={async () => {
           const ai = Object.fromEntries(
             AI_USES.flatMap((u) => {
               const changed = AI_SLOTS.filter((slot) => !sameChoice(pick[u][slot], stored[u][slot]));
@@ -161,9 +162,7 @@ export function AiCard(props: { base: string; initial: Record<AiUse, AiPicks> })
             setSaved(true);
           }
         }}
-      >
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      />
     </Card>
   );
 }
@@ -192,9 +191,7 @@ export function AiCapCard(props: { base: string; initial: AiDaily }) {
         hint={t("拍照登记和球场图一起算，到了上限当天改为手动填写。今天已用 {n} 张", { n: props.initial.used })}
       />
       {error && <p class="error">{error}</p>}
-      <button type="button" class="button block" disabled={busy} onClick={save}>
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      <SaveButton busy={busy} saved={saved} onSave={save} />
     </Card>
   );
 }

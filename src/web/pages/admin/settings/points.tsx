@@ -1,3 +1,5 @@
+import { SaveButton } from "../../../ui/SaveButton";
+import { Switch } from "../../../ui/Switch";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import {
@@ -94,14 +96,7 @@ function Form(props: { base: string; initial: PointsSettings; readOnly?: boolean
             <strong>{t("打开群积分")}</strong>
             <small>{t("排行榜上多一个「积分」，群友能看到排名和怎么得分。")}</small>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-checked={on}
-            checked={on}
-            disabled={busy || props.readOnly}
-            onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
-          />
+          <Switch on={on} disabled={busy || props.readOnly} onTurn={toggle} />
         </label>
         {!on && !props.readOnly && skillOn(kept) && (
           <p class="muted small">{t("打开时会一起打开「比分记录」，不然记分的球没法得分。")}</p>
@@ -136,9 +131,12 @@ function Form(props: { base: string; initial: PointsSettings; readOnly?: boolean
         <>
           {ok && <Preview path={`${path}/preview`} rules={ok} changed={!same(ok, kept)} />}
           {error && <p class="error">{error}</p>}
-          <button type="button" class="button block" disabled={busy || !ok || same(ok, kept)} onClick={save}>
-            {saved && ok && same(ok, kept) ? t("已保存") : t("保存")}
-          </button>
+          <SaveButton
+            busy={busy}
+            saved={saved && !!ok && same(ok, kept)}
+            disabled={!ok || same(ok, kept)}
+            onSave={save}
+          />
           <button
             type="button"
             class="button secondary block"

@@ -1,3 +1,6 @@
+import { Oops } from "../ui/Oops";
+import { SaveButton } from "../ui/SaveButton";
+import { Switch } from "../ui/Switch";
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import {
@@ -22,7 +25,7 @@ import { useAction } from "../components";
 import { useApi } from "../hooks";
 import { t, tk } from "../lang";
 import { many, usd } from "./Figures";
-import { Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
+import { Row, Screen, type TabsAt, Wait } from "./RallyLook";
 
 /**
  * 管理 › 全站设置 (Ke Li 2026-12-24), the 超级管理员's: what is set once for every group. AI 模型 and the AI limit
@@ -229,9 +232,7 @@ function AiForm({ site }: { site: Site }) {
         </div>
       ))}
       <Oops error={error} />
-      <button type="button" class="button block" disabled={busy} onClick={save}>
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      <SaveButton busy={busy} saved={saved} onSave={save} />
       <p class="muted small rl-note">
         {t("首选出错时自动改用备选。改了以后，{n} 个群都用新的模型，一分钟内生效。", { n: many(site.groups) })}
       </p>
@@ -304,9 +305,7 @@ function LimitsForm({ site, reload }: { site: Site; reload: () => void }) {
         />
       </div>
       <Oops error={error} />
-      <button type="submit" class="button block" disabled={busy}>
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      <SaveButton busy={busy} saved={saved} />
       <p class="muted small rl-note">
         {site.own > 0
           ? t("{n} 个群有单独设的上限，不跟着这里变。在那个群的页面里改。", { n: site.own })
@@ -357,9 +356,7 @@ function ShortcutForm({ site }: { site: Site }) {
         <Number_ label={t("版本号")} value={version} onInput={typed(setVersion)} />
       </div>
       <Oops error={error} />
-      <button type="submit" class="button block" disabled={busy}>
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      <SaveButton busy={busy} saved={saved} />
       <p class="muted small rl-note">
         {t("快捷指令更新后，把新的 iCloud 链接和版本号一起填在这里。所有群的成员下次读取卡路里时，会提示安装新版。")}
       </p>
@@ -527,9 +524,7 @@ function PricesForm({ site, reload }: { site: Site; reload: () => void }) {
         {t("添加一个模型的单价")}
       </button>
       <Oops error={error} />
-      <button type="submit" class="button block" disabled={busy}>
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      <SaveButton busy={busy} saved={saved} />
       {listed.length > 0 && (
         <>
           <h2 class="section-title">{t("按公开价算的模型")}</h2>
@@ -603,12 +598,9 @@ function NewGroupsForm({ site, reload }: { site: Site; reload: () => void }) {
           <span>
             <strong>{t("比分记录")}</strong>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-checked={scores}
-            checked={scores}
-            onChange={() => {
+          <Switch
+            on={scores}
+            onTurn={() => {
               setScores(!scores);
               setSaved(false);
             }}
@@ -616,9 +608,7 @@ function NewGroupsForm({ site, reload }: { site: Site; reload: () => void }) {
         </label>
       </div>
       <Oops error={error} />
-      <button type="submit" class="button block" disabled={busy}>
-        {saved ? t("已保存") : t("保存")}
-      </button>
+      <SaveButton busy={busy} saved={saved} />
       <p class="muted small rl-note">
         {t(
           "只对以后新建的群有效，已经有的群不变。每个群的群主照样可以在自己群的设置里改。入群要不要审核，由申请建群的人在申请时选。",

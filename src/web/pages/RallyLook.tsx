@@ -1,3 +1,4 @@
+import { Oops } from "../ui/Oops";
 import { useAskPicture } from "../askPicture";
 import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
@@ -231,13 +232,6 @@ export function Row(props: {
 export const Tag = (props: { tone?: "red" | "amber"; children: ComponentChildren }) => (
   <span class={`rl-tag ${props.tone ?? ""}`}>{props.children}</span>
 );
-/** What went wrong, in the reader's language: the message may come as the server or api.ts words it. */
-export const Oops = ({ error }: { error?: string }) =>
-  error ? (
-    <p class="error" role="alert">
-      {tm(error)}
-    </p>
-  ) : null;
 export function Wait<T>(props: { result: Loaded<T>; children: (data: T) => ComponentChildren }) {
   const r = props.result;
   if (r.state === "loading") return <p class="muted">{t("加载中…")}</p>;

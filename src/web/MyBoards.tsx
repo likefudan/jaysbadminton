@@ -1,3 +1,4 @@
+import { Switch } from "./ui/Switch";
 import { useEffect, useState } from "preact/hooks";
 import { BOARD_KEYS, type BoardKey, type MyBoards } from "../shared/types";
 import { api } from "./api";
@@ -47,14 +48,7 @@ function BoardSwitches(props: { base: string; mine: MyBoards; onChange: () => vo
       {([...(mine.points === undefined ? [] : ["points" as const]), ...BOARD_KEYS] as const).map((k) => (
         <label class="board-opt" key={k}>
           <strong>{k === "points" ? t("积分") : t(BOARDS[k].label)}</strong>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-checked={mine[k]}
-            checked={mine[k]}
-            disabled={busy}
-            onChange={(e) => toggle(k, (e.target as HTMLInputElement).checked)}
-          />
+          <Switch on={!!mine[k]} disabled={busy} onTurn={(next) => toggle(k, next)} />
         </label>
       ))}
       {error && <p class="error">{error}</p>}

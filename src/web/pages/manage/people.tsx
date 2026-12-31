@@ -1,3 +1,4 @@
+import { Oops } from "../../ui/Oops";
 import { brief } from "./announce";
 import { type At, SITE, dayTime, tabsOf } from "./common";
 import { useEffect, useState } from "preact/hooks";
@@ -6,7 +7,7 @@ import { ask } from "../../ask";
 import { useAction } from "../../components";
 import { useApi } from "../../hooks";
 import { t, tk } from "../../lang";
-import { Nothing, Oops, Row, Screen, Wait } from "../RallyLook";
+import { Nothing, Row, Screen, Wait } from "../RallyLook";
 
 export interface Reviewer {
   email: string;

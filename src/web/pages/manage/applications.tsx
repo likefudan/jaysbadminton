@@ -1,3 +1,4 @@
+import { Oops } from "../../ui/Oops";
 import { GroupRow, type OneOfAll } from "./groups";
 import { type At, type Home, ROOT, SITE, type Waiting, Words, day, dayTime, people, tabsOf, waited } from "./common";
 import { useState } from "preact/hooks";
@@ -10,7 +11,7 @@ import { useApi } from "../../hooks";
 import { t, tk } from "../../lang";
 import type { Application } from "../Groups";
 import { zoneLabel } from "../../zones";
-import { Head, Nothing, Oops, Row, Screen, Tag, Wait } from "../RallyLook";
+import { Head, Nothing, Row, Screen, Tag, Wait } from "../RallyLook";
 
 export const MINE = tk("这是你自己的申请，要由别人审核。");
 

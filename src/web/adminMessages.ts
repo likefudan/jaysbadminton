@@ -1637,7 +1637,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   公共页面: { tw: "公共頁面", en: "Public pages" },
   网站标题: { tw: "網站標題", en: "Site title" },
   请填写网站标题: { tw: "請填寫網站標題", en: "Please enter a site title" },
-  已保存: { tw: "已儲存", en: "Saved" },
   名称: { tw: "名稱", en: "Names" },
   "最多 {n} 个字。已添加的图标要删掉重新添加才会变。": {
     tw: "最多 {n} 個字。已加好的圖示要刪掉重新加入才會變。",
