@@ -41,6 +41,11 @@ try {
  */
 const kept = new Map<string, unknown>();
 let saves = 0;
+
+// Asked for before the page that shows it is there (ahead): that page's first question is answered by
+// this request, on its way or back already, and only the first, so 再试一次 a moment later asks afresh.
+const early = new Map<string, Promise<unknown>>();
+const EARLY_FOR_MS = 10_000;
 export const keptAnswer = <T>(path: string) => kept.get(path) as T | undefined;
 /** Keeps an answer, unless something was saved since it was asked for (`since`: savesSoFar() then). */
 export function keepAnswer(path: string, data: unknown, since: number) {
@@ -85,6 +90,7 @@ export function api<T>(path: string, body?: unknown): Promise<T> {
     for (const had of kept.keys()) again.add(had);
     primed.clear();
     loading.clear();
+    early.clear();
     kept.clear();
     saves++;
     return request<T>(path, body)
@@ -99,6 +105,12 @@ export function api<T>(path: string, body?: unknown): Promise<T> {
       });
   }
   if (primed.has(path)) return Promise.resolve(primed.get(path) as T);
+  const asked = early.get(path) as Promise<T> | undefined;
+  if (asked) {
+    // Every part of the page that asks as it opens, in this same turn; the next turn asks afresh.
+    setTimeout(() => early.get(path) === asked && early.delete(path), 0);
+    return asked;
+  }
   let p = loading.get(path) as Promise<T> | undefined;
   if (!p) {
     const mine: Promise<T> = request<T>(path).finally(() => loading.get(path) === mine && loading.delete(path));
@@ -106,6 +118,19 @@ export function api<T>(path: string, body?: unknown): Promise<T> {
     loading.set(path, p);
   }
   return p;
+}
+
+/**
+ * Asks now for what a page not yet drawn will ask first, so its answer is on its way while the page
+ * before it waits for its own (Rally: who is signed in, and their groups' events, side by side).
+ * Quietly: a failure is the page's to show.
+ */
+export function ahead(path: string) {
+  if (early.has(path) || primed.has(path)) return;
+  const p = api(path);
+  p.catch(() => {});
+  early.set(path, p);
+  setTimeout(() => early.get(path) === p && early.delete(path), EARLY_FOR_MS);
 }
 
 async function request<T>(path: string, body?: unknown): Promise<T> {

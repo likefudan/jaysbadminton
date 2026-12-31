@@ -12,7 +12,8 @@ import { Oops } from "../ui/Oops";
 import { Switch } from "../ui/Switch";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import { api } from "../api";
+import { ahead, api } from "../api";
+import type { Session } from "../../shared/types";
 import { AppearanceChoices } from "../Appearance";
 import { groupNo } from "../../shared/groupNumber";
 import { checkPassword } from "../../shared/rules";
@@ -86,6 +87,15 @@ const ENTERED = "rally-entered";
 
 export function Groups(props: { page?: string }) {
   const [home, reload] = useApi<RallyMe>("/api/groups");
+  // What the tabs show is asked for alongside, not after: one wait instead of two. Only for a browser
+  // that is signed in (the page itself says so, boot.ts); the app asks Rally with its own pass (useGroups).
+  useEffect(() => {
+    if (capApp()) return;
+    void api<Session>("/api/auth/session").then(
+      (s) => s.signedIn && ahead("/api/groups/home"),
+      () => {},
+    );
+  }, []);
   const { today } = useAppearance();
   const { route } = useLocation();
   // Where the emails and people's bookmarks from before 管理 lead.
