@@ -76,7 +76,7 @@ function useSaved(key: string, start?: (s: Saved) => Saved) {
 const called = (s: Saved, side: 0 | 1) => s.names[side].trim() || teamOf(s.colours[side]);
 const stateOf = (s: Saved) => boardState(s.rallies, s.scoring, s.first);
 
-/** 小工具 › 计分板: who plays and to how many, then the board. */
+/** 我的 › 计分板: who plays and to how many, then the board. */
 export function ScoreTool(props: { onClose: () => void }) {
   const [s, put] = useSaved("scoreboard");
   const [on, setOn] = useState(false);

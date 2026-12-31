@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-/** 计分板 (Ke Li 2026-12-30): 小工具 on 我的, and a match of a 比赛 (tournament.spec.ts). */
+/** 计分板 (Ke Li 2026-12-30): a row on 我的, and a match of a 比赛 (tournament.spec.ts). */
 const SHOTS = process.env.UI_REVIEW_SCREENSHOTS;
 const shot = async (page: Page, name: string) => {
   if (!SHOTS) return;

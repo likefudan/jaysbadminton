@@ -10,7 +10,7 @@ export const CourtQueue = page(
   (m) => m.CourtQueue,
 );
 
-/** 计分板: opened from 小工具 on 我的, and from a match of a 比赛. */
+/** 计分板: opened from its row on 我的, and from a match of a 比赛. */
 export const ScoreTool = page(
   later(() => import("./Scoreboard")),
   (m) => m.ScoreTool,
