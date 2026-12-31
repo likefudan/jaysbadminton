@@ -132,7 +132,7 @@ app.post("/api/csp-report", async (c) => {
 
 // Telegram delivers bot messages here; only the binding code in "/start <code>" is acted on.
 app.post("/api/telegram/webhook", async (c) => {
-  if (c.req.header("X-Telegram-Bot-Api-Secret-Token") !== (await webhookSecret(c.env)))
+  if (!timingSafeEqual(c.req.header("X-Telegram-Bot-Api-Secret-Token") ?? "", await webhookSecret(c.env)))
     return c.json({ ok: false }, 403);
   try {
     await (c.env.DIRECTORY ? handleSharedUpdate : handleUpdate)(c.env, await c.req.json());

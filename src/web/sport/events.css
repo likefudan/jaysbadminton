@@ -71,13 +71,19 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
   padding: 0 7px;
   border-radius: calc(var(--r-s) / 2);
   background: var(--g, var(--surface-2));
-  color: color-mix(in srgb, var(--g, var(--text)) 33%, #000000);
+  /* For a browser without color-mix: dark on the group's colour, never the page's light text. */
+  color: #1c1c1e;
   font-size: var(--fs-label);
   font-weight: 700;
   line-height: 1.45;
   text-overflow: ellipsis;
   vertical-align: bottom;
   white-space: nowrap;
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  .g-tag {
+    color: color-mix(in srgb, var(--g, var(--text)) 33%, #000000);
+  }
 }
 .sp-poster-when {
   margin-top: 14px;

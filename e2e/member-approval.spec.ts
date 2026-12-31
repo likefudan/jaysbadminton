@@ -70,6 +70,7 @@ test("the admin reviews application details, sees email failure and retries with
   await expect(row).toContainText("审核邮件没发出");
   await row.click();
   await page.getByRole("button", { name: "重试审核邮件" }).click();
-  await expect(page.getByRole("status")).toContainText("审核通知已发送");
+  // The line that says so: the list beside it is a status too for the moment it reloads.
+  await expect(page.getByRole("status").filter({ hasText: "审核通知已发送" })).toBeVisible();
   await expect(page.getByRole("button", { name: "重试审核邮件" })).toHaveCount(0);
 });

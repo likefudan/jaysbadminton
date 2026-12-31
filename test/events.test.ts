@@ -1,6 +1,6 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { setSignup } from "../src/worker/events";
+import { setSignup, signUpIfOpen } from "../src/worker/events";
 import worker from "../src/worker/index";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TZ, localToUtc } from "../src/shared/time";
@@ -463,6 +463,11 @@ describe("emergency controls", () => {
     await expect(setSignup(env, e.id, id, ["Friend"], false, [], ["open"])).rejects.toThrow("报名已截止，不能再修改");
     const on = await env.DB.prepare("SELECT COUNT(*) AS n FROM registrations WHERE event_id = ?").bind(e.id).first();
     expect(on?.n).toBe(0);
+    // Signed up by the website (joined by the event's link, let in after asking): no error, just not on it.
+    expect(await signUpIfOpen(env, e.id, id)).toBe(false);
+    expect(
+      (await env.DB.prepare("SELECT COUNT(*) AS n FROM registrations WHERE event_id = ?").bind(e.id).first())?.n,
+    ).toBe(0);
     // Whoever runs the event may still change their own while it is closed.
     await setSignup(env, e.id, id, [], false, [], ["open", "closed"]);
     const now = await env.DB.prepare("SELECT COUNT(*) AS n FROM registrations WHERE event_id = ?").bind(e.id).first();

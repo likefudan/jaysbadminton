@@ -6,6 +6,7 @@ import { monthDay } from "./events";
 import { isIos } from "./Install";
 import { t, weekdayOf } from "./i18n";
 import { LikeRow } from "./Likes";
+import { appReadsHealth } from "./native";
 import { clock } from "./Stay";
 import { Oops } from "./ui/Oops";
 
@@ -13,7 +14,8 @@ import { Oops } from "./ui/Oops";
 const hasRows = (e: MyEvent) =>
   (e.likes != null && (e.likes.open || e.likes.received > 0 || e.likes.given > 0)) ||
   e.kcal != null ||
-  (e.kcalOpen && isIos());
+  // An iPhone reads with the Shortcut, the app (either phone) with its own reader, as Calories.tsx.
+  (e.kcalOpen && (isIos() || appReadsHealth()));
 
 /** 刚打完 ones, newest first. */
 export const justPlayedOf = (events: MyEvent[]) =>

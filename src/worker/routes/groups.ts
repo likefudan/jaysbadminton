@@ -105,7 +105,7 @@ import {
 import { applyForGroup, approveGroup, makeGroup, noteGroup } from "../newGroup";
 import { groupByInvite, inviteOf, revokeInvites } from "../invites";
 import { sharedEvent, wishSignup } from "../eventShares";
-import { setSignup, summaries } from "../events";
+import { signUpIfOpen, summaries } from "../events";
 import { autoJoinEnabled, inviteDays } from "../joining";
 import { typedInvite, typedShare } from "../../shared/invite";
 import { decideRename, tellAsker, waitingRenames } from "../renames";
@@ -489,9 +489,10 @@ groupRoutes.post("/shared/:token/join", async (c) => {
   if (known) return c.json({ state: "member", name: group.name, page });
   const { id, pending } = await registerMember(env, session, await readJson(c.req.raw));
   if (pending) await wishSignup(env, id, e.id);
-  else await setSignup(env, e.id, id, [], false);
+  // Closed in the moment between: they have joined, and its page says that sign-up is over.
+  const signed = !pending && (await signUpIfOpen(env, e.id, id));
   await noteGroup(c.env, env);
-  return c.json({ state: pending ? "pending" : "signed", name: group.name, page });
+  return c.json({ state: pending ? "pending" : signed ? "signed" : "member", name: group.name, page });
 });
 
 /**

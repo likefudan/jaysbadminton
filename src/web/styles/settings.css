@@ -396,8 +396,13 @@ pre.gmail-confirm {
   padding: 1px 9px;
   border-radius: 6px;
   background: var(--g);
-  color: color-mix(in srgb, var(--g) 33%, #000000);
+  color: #1c1c1e;
   font-weight: 700;
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  .tag-card .g-tag {
+    color: color-mix(in srgb, var(--g) 33%, #000000);
+  }
 }
 .swatch.on {
   outline: 2px solid var(--accent);
