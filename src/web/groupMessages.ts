@@ -673,6 +673,15 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "{n} not copied yet; the next comparison goes on",
   },
   最近一次核对: { tw: "最近一次核對", en: "Last compared" },
+  各群数据库里的旧副本: { tw: "各群資料庫裡的舊副本", en: "Old copies in the groups' databases" },
+  "其中 {waiting} 张账号还没接手，{alone} 张的成员没有绑定账号，这些还不能删": {
+    tw: "其中 {waiting} 張帳號還沒接手，{alone} 張的成員沒有綁定帳號，這些還不能刪",
+    en: "{waiting} of them not yet taken by the account, {alone} of members with no account: these cannot be deleted yet",
+  },
+  "账号都已接手，这些副本已经没有人会看到": {
+    tw: "帳號都已接手，這些副本已經沒有人會看到",
+    en: "Every account has taken its own; nobody is shown these copies any more",
+  },
   "定时任务有问题：催款、截止、提醒可能没发": {
     tw: "定時任務有問題：催款、截止、提醒可能沒發",
     en: "Scheduled jobs have trouble: reminders and deadlines may not have gone out",

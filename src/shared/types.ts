@@ -242,6 +242,10 @@ export interface LeavePreview {
 
 /** 头像: their own photo, their Google account's picture (the default), or none. */
 export type AvatarMode = "own" | "google" | "none";
+/** What a group answers when a photo was set as one's 头像: where it is loaded from. */
+export interface AvatarSet {
+  avatar: string | null;
+}
 
 export type EventStatus = "open" | "closed" | "finalized" | "settled" | "cancelled";
 
@@ -1071,6 +1075,12 @@ export interface SiteHealth {
     kept?: number;
     lost?: number;
   } | null;
+  /**
+   * 头像 photos that groups still keep beside their members, from before the account kept the photo
+   * (accountAvatar.ts gatherCopies): `waiting` whose account has none of its own yet, `alone` with no
+   * account behind the member. Null before the first look.
+   */
+  copies: { at: string; groups: number; copies: number; waiting: number; alone: number; taken: number } | null;
   drills: {
     last: string | null;
     done: number;
