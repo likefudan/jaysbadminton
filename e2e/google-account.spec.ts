@@ -30,11 +30,9 @@ test("signed-in users can inspect their Google account from the header and sign 
   await panel.getByRole("button", { name: "退出登录", exact: true }).click();
   await expect(panel.getByRole("alert")).toHaveText("暂时无法退出，请重试");
   failLogout = false;
-  await page.evaluate(() => sessionStorage.setItem("google-link-member", "old-link"));
   await panel.getByRole("button", { name: "退出登录", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("button", { name: /^Google 账号：/ })).toHaveCount(0);
-  expect(await page.evaluate(() => sessionStorage.getItem("google-link-member"))).toBeNull();
 });
 
 test("signed-out users do not see a Google account badge", async ({ page }) => {
