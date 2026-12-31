@@ -1053,6 +1053,8 @@ export interface SiteHealth {
       name: string | null;
     }[];
   } | null;
+  /** 头像 photos: the directory's rows and their files, as the jobs last matched them (pictures.ts); null without files. */
+  photos: { at: string; rows: number; files: number; added: number; removed: number; missing: number } | null;
   drills: {
     last: string | null;
     done: number;

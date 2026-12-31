@@ -8,6 +8,7 @@ import { sha256 } from "../src/worker/lib/crypto";
 import { GROUP_TAGS, groupTagOf, tagInTurn, tagShareColours } from "../src/shared/groupTags";
 import { setSetting } from "../src/worker/db";
 import { noteGroup } from "../src/worker/newGroup";
+import { matchPhotos, photoFile, photosMatched } from "../src/worker/pictures";
 import { newGroupSettings } from "../src/worker/siteSettings";
 import { pinGiven } from "./helpers";
 
@@ -268,10 +269,19 @@ describe("making a group", () => {
       db
         .prepare("SELECT avatar, avatar_at IS NOT NULL AS settled FROM accounts WHERE sub = 'sub-lily'")
         .first<{ avatar: string | null; settled: number }>();
-    const id = (await kept())!.avatar;
+    let id = (await kept())!.avatar;
     expect(set.avatar).toBe(`/g/sv-weekend/api/public/avatars/${id}`);
     expect(await hers()).toMatch(/^[\w-]{20,}$/);
     expect(await hers()).not.toBe(id);
+    // The photo is a file as well (pictures.ts), the same bytes; a second one takes the first one's place.
+    const files = async () => (await site.PICTURES!.list({ prefix: "avatars/" })).objects.map((o) => o.key);
+    expect(await files()).toEqual([`avatars/${id}`]);
+    expect(Buffer.from((await photoFile(site, id!))!).toString("base64")).toBe(image);
+    await lily("/api/groups/avatar", { image });
+    const second = (await kept())!.avatar!;
+    expect(await files()).toEqual([`avatars/${second}`]);
+    id = (await kept())!.avatar;
+    set.avatar = `/g/sv-weekend/api/public/avatars/${id}`;
     // Her group's address serves the account's photo like its own copy, and shows hers by the account's.
     expect((await lily(set.avatar)).status).toBe(200);
     expect((await lily(`/g/sv-weekend/api/public/avatars/${await hers()}`)).status).toBe(200);
@@ -287,11 +297,37 @@ describe("making a group", () => {
     expect(await hers()).toBe("none");
     expect(await kept()).toEqual({ avatar: "none", settled: 1 });
     expect(await db.prepare("SELECT COUNT(*) AS n FROM account_avatars").first<number>("n")).toBe(0);
+    expect(await files()).toEqual([]);
     expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBeNull();
     expect((await lily("/api/groups/avatar", { image: "bm90IGEgcGhvdG8=" })).status).toBe(400);
     expect(await kept()).toEqual({ avatar: "none", settled: 1 });
     // Someone in no group has nowhere to keep one.
     expect((await boss("/api/groups/avatar", { image })).status).toBe(409);
+  });
+
+  it("头像 photos' files are made the same as the directory's rows by the website's jobs", async () => {
+    const bucket = site.PICTURES!;
+    const files = async () => (await bucket.list({ prefix: "avatars/" })).objects.map((o) => o.key).sort();
+    const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
+    await lily("/api/groups/avatar", { image });
+    const id = (await db.prepare("SELECT avatar FROM accounts WHERE sub = 'sub-lily'").first<string>("avatar"))!;
+    // A photo from before files were kept, or one whose file failed: it gets its file.
+    await bucket.delete(`avatars/${id}`);
+    // A file whose row went another way (a deleted account): it goes, but not one written just now.
+    await bucket.put("avatars/gone", new Uint8Array([1]));
+    await bucket.put("backups-are-not-here", new Uint8Array([1]));
+    const now = Date.now();
+    expect(await matchPhotos(site, now)).toMatchObject({ rows: 1, files: 2, added: 1, removed: 0, missing: 0 });
+    expect(await files()).toEqual(["avatars/gone", `avatars/${id}`].sort());
+    expect(Buffer.from((await photoFile(site, id))!).toString("base64")).toBe(image);
+    expect(await matchPhotos(site, now + 2 * 3600_000)).toMatchObject({ rows: 1, files: 1, added: 0, removed: 1 });
+    expect(await files()).toEqual([`avatars/${id}`]);
+    // What it found is kept for 管理 › 健康; nothing else in the bucket is touched.
+    expect(await photosMatched(site)).toMatchObject({ rows: 1, files: 1, missing: 0 });
+    expect(await bucket.head("backups-are-not-here")).toBeTruthy();
+    await bucket.delete("backups-are-not-here");
+    await lily("/api/groups/avatar/mode", { mode: "google" });
+    expect(await files()).toEqual([]);
   });
 
   it("gives a group's mark the tag colour its Owner picked, else the one in turn, the same for everyone (Ke Li 2026-12-28)", async () => {

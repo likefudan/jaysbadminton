@@ -128,7 +128,11 @@
         ]
       },
       // The groups' weekly backups, encrypted (src/worker/groupBackup.ts). CI makes the bucket.
-      "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "jaysbadminton-staging-groups" }],
+      "r2_buckets": [
+        { "binding": "BACKUPS", "bucket_name": "jaysbadminton-staging-groups" },
+        // 头像 photos as files (src/worker/pictures.ts).
+        { "binding": "PICTURES", "bucket_name": "jaysbadminton-staging-groups-pictures" }
+      ],
       // v3 here only: a release of production from before it could not be rolled back to.
       "migrations": [
         { "tag": "v1", "new_sqlite_classes": ["DeadlineAlarm"] },

@@ -56,7 +56,11 @@ if (site.groups === true) {
   config.assets = { ...config.assets, run_worker_first: [...config.assets.run_worker_first, ...icons] };
   config.durable_objects = staging.durable_objects;
   config.migrations = staging.migrations;
-  config.r2_buckets = [{ binding: "BACKUPS", bucket_name: name }];
+  // The backups, and the 头像 photos as files (src/worker/pictures.ts). CI makes both.
+  config.r2_buckets = [
+    { binding: "BACKUPS", bucket_name: name },
+    { binding: "PICTURES", bucket_name: `${name}-pictures` },
+  ];
 }
 // 总入口 (src/worker/hub.ts): only for the sites whose group was let in, "hub": true.
 if (site.hub !== true) delete config.vars.HUB_ORIGIN;

@@ -111,6 +111,30 @@ export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; grou
                   </div>
                 </>
               )}
+              {h.photos && (
+                <>
+                  <Head title={t("头像照片")} />
+                  <p class="muted small rl-note">
+                    {t(
+                      "成员上传的头像照片在数据库里存一份，在文件存储里也存一份，每 15 分钟自动核对一次。两边一样多才算正常。",
+                    )}
+                  </p>
+                  <div class="card set-list bare">
+                    <Row label={t("数据库里")} value={t("{n} 张", { n: h.photos.rows })} />
+                    <Row
+                      label={t("文件存储里")}
+                      bad={h.photos.files !== h.photos.rows}
+                      sub={
+                        h.photos.missing > 0
+                          ? t("还有 {n} 张没存过去，下次核对时继续", { n: h.photos.missing })
+                          : undefined
+                      }
+                      value={t("{n} 张", { n: h.photos.files })}
+                    />
+                    <Row label={t("最近一次核对")} value={when(h.photos.at)} />
+                  </div>
+                </>
+              )}
               <Head title={t("恢复演练")} />
               <p class="muted small rl-note">
                 {t(

@@ -17,6 +17,7 @@ import { groupEnv } from "./groupEnv";
 import { badRequest, jpegBytes } from "./http";
 import { accountMember } from "./hub";
 import { randomToken } from "./lib/crypto";
+import { dropPhotos, keepPhoto } from "./pictures";
 import type { MemberRow } from "./members";
 
 /**
@@ -78,23 +79,40 @@ const keptOf = (site: Env, accountId: string) =>
 async function setAccountPhoto(site: Env, accountId: string, bytes: Uint8Array): Promise<void> {
   const db = directory(site);
   const id = randomToken();
-  await db.batch([
-    db.prepare("DELETE FROM account_avatars WHERE account_id = ?").bind(accountId),
+  const [before] = await db.batch<{ id: string }>([
+    db.prepare("DELETE FROM account_avatars WHERE account_id = ? RETURNING id").bind(accountId),
     db
       .prepare("INSERT INTO account_avatars (id, account_id, image, created_at) VALUES (?, ?, ?, ?)")
       .bind(id, accountId, bytes, now()),
     db.prepare("UPDATE accounts SET avatar = ?, avatar_at = ? WHERE id = ?").bind(id, now(), accountId),
   ]);
+  await filed(site, before!.results, { id, bytes });
+}
+/**
+ * The same as a file (pictures.ts): the new photo's is written, the one before's goes. The row is what
+ * is shown for now, so a file that fails changes nothing; the website's jobs put it right (matchPhotos).
+ */
+async function filed(site: Env, before: { id: string }[], photo?: { id: string; bytes: Uint8Array }): Promise<void> {
+  try {
+    if (photo) await keepPhoto(site, photo.id, photo.bytes);
+    await dropPhotos(
+      site,
+      before.map((r) => r.id),
+    );
+  } catch (err) {
+    console.error("a photo's file was not written or deleted:", err);
+  }
 }
 /** 用 Google 头像 or 不用头像 for the account: its photo, if any, is deleted. */
 async function setAccountMode(site: Env, accountId: string, mode: "google" | "none"): Promise<void> {
   const db = directory(site);
-  await db.batch([
-    db.prepare("DELETE FROM account_avatars WHERE account_id = ?").bind(accountId),
+  const [before] = await db.batch<{ id: string }>([
+    db.prepare("DELETE FROM account_avatars WHERE account_id = ? RETURNING id").bind(accountId),
     db
       .prepare("UPDATE accounts SET avatar = ?, avatar_at = ? WHERE id = ?")
       .bind(mode === "none" ? "none" : null, now(), accountId),
   ]);
+  await filed(site, before!.results);
 }
 /** The change someone made to their 头像, kept on the account. What isn't a photo or a choice is refused. */
 export async function keepOnAccount(

@@ -342,6 +342,10 @@ jobs:
             npx wrangler r2 bucket create "$bucket"
             npx wrangler r2 bucket lifecycle add "$bucket" expire-after-90-days --expire-days 90 --force
           fi
+          # 头像 photos as files (src/worker/pictures.ts): kept until the Worker deletes them, so no lifecycle rule.
+          if ! npx wrangler r2 bucket info "$bucket-pictures" > /dev/null 2>&1; then
+            npx wrangler r2 bucket create "$bucket-pictures"
+          fi
       # Its database (who is signed in) was made in US East, far from the members and from the groups' own
       # data: copied once to US West and checked row by row (scripts/move-d1.mjs), seconds before the Worker
       # that uses the copy goes out. Does nothing once moved. As a release of the website of all groups does.
@@ -559,6 +563,10 @@ jobs:
           if ! npx wrangler r2 bucket info "$bucket" > /dev/null 2>&1; then
             npx wrangler r2 bucket create "$bucket"
             npx wrangler r2 bucket lifecycle add "$bucket" expire-after-90-days --expire-days 90 --force
+          fi
+          # 头像 photos as files (src/worker/pictures.ts): kept until the Worker deletes them, so no lifecycle rule.
+          if ! npx wrangler r2 bucket info "$bucket-pictures" > /dev/null 2>&1; then
+            npx wrangler r2 bucket create "$bucket-pictures"
           fi
       # The website of all groups: its database (who is signed in) was made in US East, far from the members
       # and from the groups' own data. Copied once to US West and checked row by row (scripts/move-d1.mjs),
