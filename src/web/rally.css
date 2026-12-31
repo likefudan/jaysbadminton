@@ -631,25 +631,6 @@
   color: var(--muted);
   font-size: var(--fs-sub);
 }
-.hub-pick summary {
-  list-style: none;
-  cursor: pointer;
-}
-.hub-pick summary::-webkit-details-marker {
-  display: none;
-}
-.hub-pick[open] .chevron {
-  transform: rotate(90deg);
-}
-.hub-choice {
-  margin-top: 12px;
-  padding-left: 4px;
-  color: var(--text-2);
-}
-.hub-choice[aria-current] {
-  color: var(--text);
-  font-weight: 700;
-}
 .hub-tick {
   color: var(--acc-ink);
 }
@@ -718,19 +699,6 @@
   min-height: 36px;
   padding: 0 18px;
   font-size: var(--fs-sub);
-}
-.hub-pick > button,
-button.hub-choice {
-  width: 100%;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.hub-pick.open > button .chevron {
-  transform: rotate(90deg);
 }
 
 /* 模型单价 (pages/ManageSettings.tsx): a model, its two prices side by side, and the way to drop it. */
