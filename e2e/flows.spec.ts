@@ -581,6 +581,17 @@ test("the Owner closes sign-up and settles; the member sees the bill and a Venmo
   const code = await bill.locator(".memo code").innerText();
   expect(code).toMatch(/^xiaoming-jbm\d{8}-m002$/);
   const venmo = new URL((await bill.getByRole("link", { name: "用 Venmo 付 $48.00" }).getAttribute("href"))!);
+  // Tapping it also puts the 备注 on the clipboard: Venmo now and then opens without it.
+  await page.evaluate(() => {
+    Object.assign(window, { copied: [] as string[] });
+    navigator.clipboard.writeText = async (text) => void (window as unknown as { copied: string[] }).copied.push(text);
+    // Stay on the page: only the tap is tested here.
+    document.addEventListener("click", (e) => (e.target as Element).closest("a.venmo") && e.preventDefault());
+  });
+  await bill.getByRole("link", { name: "用 Venmo 付 $48.00" }).click();
+  expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([
+    venmo.searchParams.get("note"),
+  ]);
   expect(venmo.hostname).toBe("venmo.com");
   expect(Object.fromEntries(venmo.searchParams)).toMatchObject({
     txn: "pay",
