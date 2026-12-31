@@ -19,7 +19,7 @@ import {
 import { api } from "../../../api";
 import { Card, Field, useAction } from "../../../components";
 import { useApi } from "../../../hooks";
-import { t, tk } from "../../../i18n";
+import { t, tk, tm } from "../../../i18n";
 
 export const AI_USE_HINT: Record<AiUse, string> = {
   photo: tk("读球馆排队屏幕的照片，要能看图"),
@@ -83,7 +83,7 @@ export function AiCard(props: { base: string; initial: Record<AiUse, AiPicks> })
           {t("{p} 暂时查不到模型，请稍后再试", { p })}
         </p>
       ))}
-      {list.state === "error" && <p class="error">{list.message}</p>}
+      {list.state === "error" && <p class="error">{tm(list.message)}</p>}
       {AI_USES.map((use) => (
         <div key={use} class="ai-model">
           <strong>{t(AI_USE_NAME[use])}</strong>

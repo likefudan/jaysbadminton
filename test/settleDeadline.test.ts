@@ -127,3 +127,16 @@ describe("结算期限", () => {
     expect(telegram.filter((t) => t.includes("还剩不到 2 小时"))).toHaveLength(1);
   });
 });
+
+describe("设置's numbers", () => {
+  it("refuses an empty box instead of saving 0, which would switch the thing off", async () => {
+    const { admin, base } = await setUpAdmin();
+    const before = (await admin.call(`${base}/settings`)).data;
+    for (const name of ["friendCap", "idleAlertPct", "settleDeadlineHours", "dunningHour"])
+      for (const empty of [null, "", " "])
+        expect((await admin.call(`${base}/settings`, { [name]: empty })).status, name).toBe(400);
+    expect((await admin.call(`${base}/settings`)).data).toEqual(before);
+    expect((await admin.call(`${base}/settings`, { friendCap: 0 })).status).toBe(200);
+    expect((await admin.call(`${base}/settings`)).data.friendCap).toBe(0);
+  });
+});

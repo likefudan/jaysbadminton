@@ -250,6 +250,69 @@ test("比分记录 under 高级设置: the switch reads as the setting is, off a
   await expect(on).toBeChecked();
 });
 
+/** A group's 设置 as its Owner has it open: what the page saves is what the next look at it reads. */
+async function openSetting(page: Page, sub: string, settings: Record<string, unknown>) {
+  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
+  await serve(page, true, { role: "owner", pin: "set" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  const kept = { siteTitle: "Sunnyvale 周末羽毛球", tagInTurn: "mint", ...settings };
+  const sent: unknown[] = [];
+  await page.route(`**${G}/api/admin/google/settings`, (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: kept });
+    const body = r.request().postDataJSON();
+    sent.push(body);
+    // As the server does with an empty box (num in worker/http.ts).
+    if (Object.values(body).includes(null))
+      return r.fulfill({ status: 400, json: { error: { code: "bad_request", message: "请填数字" } } });
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto(`${G}/admin/google?tab=settings&sub=${sub}`);
+  return sent;
+}
+
+test("设置: a number put back after a save is saved again, and an empty box is not taken for 0", async ({ page }) => {
+  const likes = { hours: 24, pct: 15 };
+  const sent = await openSetting(page, "play", { pastEventDays: 183, calorieReadDays: 30, likes });
+  const card = page.locator(".card", { hasText: "补建活动和卡路里" });
+  const past = card.getByLabel("可以补建多少天前开始的活动");
+  for (const n of ["30", "183"]) {
+    await past.fill(n);
+    await card.getByRole("button", { name: "保存", exact: true }).click();
+    await expect(card.getByRole("button", { name: "已保存" })).toBeVisible();
+  }
+  expect(sent).toEqual([{ pastEventDays: 30 }, { pastEventDays: 183 }]);
+  await past.fill("");
+  await card.getByRole("button", { name: "保存", exact: true }).click();
+  await expect(card.getByText("请填数字")).toBeVisible();
+  expect(sent[2]).toEqual({ pastEventDays: null });
+});
+
+test("提醒设置: a switch is saved as it is turned, the hours by their own 保存", async ({ page }) => {
+  const sent = await openSetting(page, "remind", {
+    reminderEnabled: false,
+    reminderHours: 24,
+    dunningHour: 9,
+    weeklyDigest: true,
+  });
+  await expect(page.getByRole("button", { name: "保存", exact: true })).toHaveCount(0);
+  await page.getByRole("switch", { name: "报名截止前提醒" }).click();
+  await expect.poll(() => sent).toEqual([{ reminderEnabled: true }]);
+  await page.getByRole("switch", { name: "每周一发送健康简报" }).click();
+  await expect.poll(() => sent).toEqual([{ reminderEnabled: true }, { weeklyDigest: false }]);
+  await page.getByLabel("截止前几小时提醒").fill("12");
+  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
+  expect(sent[2]).toEqual({ reminderHours: 12 });
+});
+
+test("邀请和分享: the page is called what its row in 高级设置 is", async ({ page }) => {
+  await openSetting(page, "advanced", { inviteDays: 3, shareOut: true });
+  await page.getByRole("button", { name: /^邀请和分享/ }).click();
+  await expect(page.locator(".sub-bar")).toContainText("邀请和分享");
+});
+
 const RULES = {
   weeks: 26,
   best: 20,

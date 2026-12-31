@@ -295,6 +295,9 @@ export function Load<T>(props: { result: Loaded<T>; children: (data: T) => Compo
   return <>{props.children(r.data)}</>;
 }
 
+/** The number typed in a box. An empty box is none (NaN, which the server refuses), not the 0 Number("") gives. */
+export const typedNumber = (v: string) => (v.trim() === "" ? Number.NaN : Number(v));
+
 export function Field(props: {
   label: string;
   value: string;

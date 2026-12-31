@@ -18,7 +18,7 @@ import { GROUP_TAGS, type GroupTagId } from "../../../../shared/groupTags";
 import type { ThemeId } from "../../../../shared/themes";
 import { GlassSample, SchemePicker } from "../../../Appearance";
 import { api } from "../../../api";
-import { Card, Field, SettingRow, useAction } from "../../../components";
+import { Card, Field, SettingRow, typedNumber, useAction } from "../../../components";
 import { OwnerSecret } from "../../AdminPin";
 import { zoneLabel } from "../../../zones";
 import { ZoneSelect } from "../../../ZoneSelect";
@@ -245,8 +245,8 @@ export function JoinCard(props: { base: string; initial: GeneralSettings }) {
   const [saved, setSaved] = useState(false);
   const { busy, error, run, setError } = useAction();
   async function saveCap() {
-    const n = Number(cap);
-    const err = cap.trim() === "" ? checkAutoJoinCap(Number.NaN) : checkAutoJoinCap(n);
+    const n = typedNumber(cap);
+    const err = checkAutoJoinCap(n);
     if (err) return setError(err);
     if (await run(() => api(`${props.base}/settings`, { autoJoinCap: n }))) setSaved(true);
   }
@@ -302,8 +302,8 @@ export function LeaveCard(props: { base: string; initial: GeneralSettings }) {
   const [saved, setSaved] = useState(false);
   const { busy, error, run, setError } = useAction();
   async function save() {
-    const n = Number(days);
-    const err = days.trim() === "" ? checkLeaveDays(Number.NaN) : checkLeaveDays(n);
+    const n = typedNumber(days);
+    const err = checkLeaveDays(n);
     if (err) return setError(err);
     if (await run(() => api(`${props.base}/settings`, { leaveDays: n }))) setSaved(true);
   }
@@ -351,7 +351,7 @@ export function SignupCard(props: { base: string; initial: GeneralSettings }) {
         class="button secondary block"
         disabled={busy}
         onClick={async () => {
-          if (await run(() => api(`${props.base}/settings`, { friendCap: Number(cap) }))) setSaved(true);
+          if (await run(() => api(`${props.base}/settings`, { friendCap: typedNumber(cap) }))) setSaved(true);
         }}
       >
         {saved ? t("已保存") : t("保存")}
@@ -386,7 +386,7 @@ export function IdleAlertCard(props: { base: string; initial: GeneralSettings })
         class="button secondary block"
         disabled={busy}
         onClick={async () => {
-          if (await run(() => api(`${props.base}/settings`, { idleAlertPct: Number(pct) }))) setSaved(true);
+          if (await run(() => api(`${props.base}/settings`, { idleAlertPct: typedNumber(pct) }))) setSaved(true);
         }}
       >
         {saved ? t("已保存") : t("保存")}
@@ -521,8 +521,10 @@ export function ShareOutCard(props: { base: string; initial: GeneralSettings }) 
 }
 
 export function DaysCard(props: { base: string; initial: GeneralSettings }) {
-  const [past, setPast] = useState(String(props.initial.pastEventDays));
-  const [kcal, setKcal] = useState(String(props.initial.calorieReadDays));
+  // What is saved now, so putting a value back after a save still sends it.
+  const [init, setInit] = useState({ past: props.initial.pastEventDays, kcal: props.initial.calorieReadDays });
+  const [past, setPast] = useState(String(init.past));
+  const [kcal, setKcal] = useState(String(init.kcal));
   const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
   return (
@@ -553,10 +555,13 @@ export function DaysCard(props: { base: string; initial: GeneralSettings }) {
         onClick={async () => {
           // Only what changed, so 群操作记录 names just that.
           const body = {
-            ...(past !== String(props.initial.pastEventDays) && { pastEventDays: Number(past) }),
-            ...(kcal !== String(props.initial.calorieReadDays) && { calorieReadDays: Number(kcal) }),
+            ...(past !== String(init.past) && { pastEventDays: typedNumber(past) }),
+            ...(kcal !== String(init.kcal) && { calorieReadDays: typedNumber(kcal) }),
           };
-          if (await run(() => api(`${props.base}/settings`, body))) setSaved(true);
+          if (await run(() => api(`${props.base}/settings`, body))) {
+            setInit({ past: Number(past), kcal: Number(kcal) });
+            setSaved(true);
+          }
         }}
       >
         {saved ? t("已保存") : t("保存")}
@@ -591,8 +596,8 @@ export function LikesCard(props: { base: string; initial: GeneralSettings }) {
         disabled={busy}
         onClick={async () => {
           const body = {
-            ...(hours !== String(init.hours) && { likeHours: Number(hours) }),
-            ...(pct !== String(init.pct) && { likePct: Number(pct) }),
+            ...(hours !== String(init.hours) && { likeHours: typedNumber(hours) }),
+            ...(pct !== String(init.pct) && { likePct: typedNumber(pct) }),
           };
           if (await run(() => api(`${props.base}/settings`, body))) {
             setInit({ hours: Number(hours), pct: Number(pct) });

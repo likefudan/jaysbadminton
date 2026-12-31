@@ -1373,6 +1373,16 @@ test("我的 › 退出所有设备 asks first, then ends Rally's sign-in and th
   await expect.poll(() => asked).toEqual(["POST /logout?own=1&all=1", 'POST /api/auth/logout {"everywhere":true}']);
 });
 
+test("我的 › 退出登录 that failed says why in the page's language", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("lang", "en"));
+  await serve(page, null, true);
+  await page.route("**/logout?**", (r) => r.abort());
+  await page.route("**/api/auth/logout", (r) => r.abort());
+  await page.goto("/groups/me");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Network error");
+});
+
 test("我的 › 删除账号 says what goes, asks once more, then deletes the whole account and signs out everywhere", async ({
   page,
 }) => {
