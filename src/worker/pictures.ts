@@ -6,11 +6,11 @@ import type { Env } from "./env";
  * directory, and a backup of the directory holds every row in memory several times over while it is
  * made (groupBackup.ts BACKUP_BIG): with some hundred photos it could no longer be made.
  *
- * First step, this one: a photo is kept in both places. The directory's row is still the one that is
- * shown; the file is written beside it, and the website's regular jobs make the files the same as the
+ * For now a photo is kept in both places. The file is the one that is shown, the directory's row where
+ * there is no file (accountAvatar.ts photo); the website's regular jobs make the files the same as the
  * rows (matchPhotos), so the photos from before get their files and no file outlives its row, however
  * the row went (a new photo, 不用头像, a deleted account). 管理 › 健康 shows whether the two agree.
- * Later steps: show the file, then keep no photo in the directory.
+ * The step to come: keep no photo in the directory.
  */
 
 const PREFIX = "avatars/";
