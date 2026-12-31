@@ -1,3 +1,4 @@
+import { Row } from "./ui/Row";
 import { BASE, SITE } from "./base";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -6,7 +7,6 @@ import { toLocal } from "../shared/time";
 import { LangSwitch } from "./LangSwitch";
 import { LanguageRow, LooksRow } from "./OwnSettings";
 import { DeveloperSwitch } from "./DeveloperTools";
-import { SettingRow } from "./components";
 import { inWeChat, WeChatBanner, WeChatSheet } from "./WeChat";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { fmtDate, isAdminPath, t, tk, tx } from "./i18n";
@@ -366,8 +366,8 @@ function About(props: { signedIn: boolean; own?: boolean; email?: string | null 
         <section class="card set-list sp-about">
           {!props.own && <LooksRow />}
           {!props.own && <LanguageRow />}
-          {!inRally && <SettingRow label={t("隐私政策")} href="/privacy" />}
-          {!inRally && <SettingRow label={t("使用条款")} href="/terms" />}
+          {!inRally && <Row label={t("隐私政策")} href="/privacy" />}
+          {!inRally && <Row label={t("使用条款")} href="/terms" />}
         </section>
       )}
       {props.signedIn && !props.own && (

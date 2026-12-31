@@ -700,13 +700,6 @@ button.sp-row.on {
   width: 64px;
   height: 64px;
 }
-.set-row.set-out {
-  color: #c8372d;
-  font-weight: 600;
-}
-[data-mode="dark"] .set-row.set-out {
-  color: #ff8a7d;
-}
 .set-list.no-icons .set-icon {
   display: none;
 }

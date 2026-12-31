@@ -8,8 +8,7 @@ import { Account, AccountBoards, AccountProfile } from "./pages/Account";
 import { NotFound } from "./pages/NotFound";
 import { NoGroup } from "./pages/NoGroup";
 import { Stopped } from "./pages/Stopped";
-import { Card, Page } from "./components";
-import { syncLook, useNoGroup, useSiteTitle, useStopped } from "./site";
+import { syncLook, useNoGroup, useStopped } from "./site";
 import { PullToRefresh } from "./PullToRefresh";
 import { startOffline } from "./offline";
 import { noZoomInApp } from "./noZoom";
@@ -17,7 +16,7 @@ import { BASE, full, GROUPS_PAGES, inner, SCOPE, startBase, WHOLE } from "./base
 import { typedShare } from "../shared/invite";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
-import { addMessages, chosenLang, listeners, t, useActiveLang } from "./i18n";
+import { addMessages, chosenLang, listeners, useActiveLang } from "./i18n";
 import { later, page } from "./later";
 import { ranToday } from "./seen";
 import "@fontsource-variable/geist";

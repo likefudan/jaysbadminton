@@ -1,10 +1,11 @@
+import { Row } from "../../ui/Row";
 import { api } from "../../api";
 import { ask } from "../../ask";
 import { useAction } from "../../components";
 import { useApi } from "../../hooks";
 import { t } from "../../lang";
 import { dayTime } from "./common";
-import { Head, Nothing, Row, Screen, type TabsAt, Wait } from "../RallyLook";
+import { Head, Nothing, Screen, type TabsAt, Wait } from "../RallyLook";
 
 /**
  * 管理 › Telegram 机器人, for the 超级管理员 (Ke Li 2026-12-29, 「都换成同一个 bot」): the groups that still
@@ -69,18 +70,18 @@ export function ManageTelegram(props: { tabs: TabsAt; back: [string, string] }) 
                   <div key={g.slug}>
                     <Head title={g.stopped ? t("{name}（已停用）", { name: g.name }) : g.name} />
                     <div class="card set-list bare">
-                      {g.ownBot && g.botUsername && <Row label={t("老机器人")} end={`@${g.botUsername}`} />}
-                      {!g.ownBot && <Row label={t("老机器人")} end={t("已停用@bot")} />}
-                      <Row label={t("连着 Telegram 的人")} end={t("{n} 位", { n: g.chats })} />
-                      <Row label={t("已换到共用机器人")} end={t("{n} 位", { n: g.moved })} />
+                      {g.ownBot && g.botUsername && <Row label={t("老机器人")} value={`@${g.botUsername}`} />}
+                      {!g.ownBot && <Row label={t("老机器人")} value={t("已停用@bot")} />}
+                      <Row label={t("连着 Telegram 的人")} value={t("{n} 位", { n: g.chats })} />
+                      <Row label={t("已换到共用机器人")} value={t("{n} 位", { n: g.moved })} />
                       {g.askedAt && (
                         <Row
                           label={t("没换的人里，已发消息")}
                           sub={t("最近一次 {time}", { time: dayTime(g.askedAt) })}
-                          end={t("{n} 位", { n: g.asked })}
+                          value={t("{n} 位", { n: g.asked })}
                         />
                       )}
-                      {g.failed > 0 && <Row bad label={t("消息没发到")} end={t("{n} 位", { n: g.failed })} />}
+                      {g.failed > 0 && <Row bad label={t("消息没发到")} value={t("{n} 位", { n: g.failed })} />}
                     </div>
                     {g.ownBot && !g.stopped && left > 0 && (
                       <button

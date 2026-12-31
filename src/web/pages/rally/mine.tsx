@@ -241,9 +241,7 @@ export function MyGroups(props: {
                 <path d="M12 5v14M5 12h14" stroke-linecap="round" />
               </svg>
             </span>
-            <span class="rs-x">
-              <strong>{t("加群")}</strong>
-            </span>
+            <span class="rs-x">{t("加群")}</span>
             <Arrow />
           </a>
           {/* Most come to play: starting a group is the last row, and gone while an application is open. */}
@@ -262,9 +260,7 @@ export function MyGroups(props: {
                   <path d="M4 20h4L19 9l-4-4L4 16v4z" stroke-linejoin="round" />
                 </svg>
               </span>
-              <span class="rs-x">
-                <strong>{t("申请建群")}</strong>
-              </span>
+              <span class="rs-x">{t("申请建群")}</span>
               <Arrow />
             </a>
           )}

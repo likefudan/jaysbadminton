@@ -1,6 +1,6 @@
+import { Row } from "../ui/Row";
 import { useEffect, useState } from "preact/hooks";
 import { BASE } from "../base";
-import { Card } from "../components";
 import { t } from "../lang";
 
 interface Mine {
@@ -34,29 +34,24 @@ export function Beyond() {
       {others.length > 0 && (
         <>
           <p class="beyond-title">{t("我管理的其他群")}</p>
-          {others.map((g) => (
-            <Card key={g.slug}>
-              <a class="menu-row" href={at(`/g/${g.slug}/admin/google`)} rel="external">
-                <span>
-                  <strong>{g.name}</strong>
-                </span>
-                <span class="chevron">›</span>
-              </a>
-            </Card>
-          ))}
+          <section class="card set-list bare">
+            {others.map((g) => (
+              <Row key={g.slug} label={g.name} href={at(`/g/${g.slug}/admin/google`)} external />
+            ))}
+          </section>
         </>
       )}
       {mine.role && (
         <>
           <p class="beyond-title">Rally</p>
-          <Card>
-            <a class="menu-row" href={at("/groups/manage/site")} rel="external">
-              <span>
-                <strong>{t("全站管理")}</strong>
-              </span>
-              <span class="chevron">{mine.waiting > 0 && <i class="tab-count">{Math.min(mine.waiting, 99)}</i>}›</span>
-            </a>
-          </Card>
+          <section class="card set-list bare">
+            <Row
+              label={t("全站管理")}
+              value={mine.waiting > 0 && <i class="tab-count">{Math.min(mine.waiting, 99)}</i>}
+              href={at("/groups/manage/site")}
+              external
+            />
+          </section>
         </>
       )}
     </>

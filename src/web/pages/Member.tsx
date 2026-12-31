@@ -1,3 +1,4 @@
+import { Row } from "../ui/Row";
 import { Stage, TournamentPart, contestFacts, partnerAsks } from "../Tournament";
 import { herePath } from "../base";
 import { ScoreRow } from "../Scores";
@@ -18,7 +19,7 @@ import type {
   YearReview,
 } from "../../shared/types";
 import { statusZh } from "../../shared/types";
-import { Card, Empty, Load, Page, SectionTitle, SettingRow } from "../components";
+import { Card, Empty, Load, Page, SectionTitle } from "../components";
 import {
   CourtsLine,
   EventHero,
@@ -266,17 +267,17 @@ export function MemberProfilePage(props: { token?: string }) {
                 {/* No 我的 or 设置 over these lists (Ke Li 2026-12-29), as on Rally's 我的: the rows say what they are. */}
                 {whole && <SectionTitle>{t("我在这个群")}</SectionTitle>}
                 <section class="card set-list bare">
-                  <SettingRow label={t("我的资料")} value={m.username} onClick={() => setOpen("details")} />
-                  <SettingRow label={t("历史活动")} onClick={() => setOpen("past")} />
+                  <Row label={t("我的资料")} value={m.username} onClick={() => setOpen("details")} />
+                  <Row label={t("历史活动")} onClick={() => setOpen("past")} />
                   {spent && (
-                    <SettingRow
+                    <Row
                       label={t("我的花费")}
                       value={t("今年 {amount}", { amount: wholeDollars(spent.cents) })}
                       onClick={() => setOpen("spend")}
                     />
                   )}
                   {c && (
-                    <SettingRow
+                    <Row
                       label={t("我的卡路里")}
                       value={c.yearCount > 0 ? t("{n} 千卡", { n: kcalText(c.yearKcal) }) : undefined}
                       onClick={() => setOpen("calories")}
@@ -326,7 +327,7 @@ export function MemberProfilePage(props: { token?: string }) {
                     <SectionTitle>{t("我的数据")}</SectionTitle>
                     <section class="card set-list">
                       {spent && !sportUi() && (
-                        <SettingRow
+                        <Row
                           icon={<ChartIcon />}
                           label={t("我的花费")}
                           sub={
@@ -339,7 +340,7 @@ export function MemberProfilePage(props: { token?: string }) {
                         />
                       )}
                       {days && !sportUi() && (
-                        <SettingRow
+                        <Row
                           icon={<CalendarIcon />}
                           label={t("活动记录")}
                           sub={days.absent ? t("今年 · 缺席 {n} 次", { n: days.absent }) : t("今年")}
@@ -348,7 +349,7 @@ export function MemberProfilePage(props: { token?: string }) {
                         />
                       )}
                       {c && (
-                        <SettingRow
+                        <Row
                           icon={<FlameOutline />}
                           label={t("我的卡路里")}
                           sub={

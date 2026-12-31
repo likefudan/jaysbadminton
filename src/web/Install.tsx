@@ -1,7 +1,8 @@
+import { Row } from "./ui/Row";
 import { appShell } from "./native";
 import { Panel } from "./Panel";
 import { useEffect, useState } from "preact/hooks";
-import { Card, SettingRow } from "./components";
+import { Card } from "./components";
 import { t } from "./i18n";
 import { rallyHome, useRally } from "./site";
 import { ArtAddSheet, ArtMenu, ArtShareSheet, ArtToolbar } from "./InstallArt";
@@ -210,7 +211,7 @@ export function InstallRow(props: { home: string; rally?: boolean }) {
       : undefined;
   return (
     <>
-      <SettingRow
+      <Row
         icon={<AddIcon />}
         label={install.kind === "prompt" ? t("安装 App") : t("添加到主屏幕")}
         sub={app.rally || app.elsewhere ? t("Rally约球：一个 App 里有你所有的群") : undefined}
@@ -228,12 +229,11 @@ export function RallyInstallRow() {
   if (install.kind === "none") return null;
   return (
     <>
-      <button type="button" class="menu-row" onClick={install.add}>
-        <span>
-          <strong>{install.kind === "prompt" ? t("安装 App") : t("添加到主屏幕")}</strong>
-          <small>{t("Rally约球：一个 App 里有你所有的群")}</small>
-        </span>
-      </button>
+      <Row
+        label={install.kind === "prompt" ? t("安装 App") : t("添加到主屏幕")}
+        sub={t("Rally约球：一个 App 里有你所有的群")}
+        onClick={install.add}
+      />
       {install.guide && <InstallGuide kind={install.kind} name={t("Rally约球")} onClose={install.closeGuide} />}
     </>
   );

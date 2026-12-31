@@ -75,9 +75,6 @@
 .set-list.bare .set-item + .set-item::before {
   left: 18px;
 }
-.set-label.grow {
-  flex: 1;
-}
 label.set-row,
 .set-row.static {
   cursor: default;

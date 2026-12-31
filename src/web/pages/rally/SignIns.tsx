@@ -1,3 +1,4 @@
+import { Row } from "../../ui/Row";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { ApiError, api } from "../../api";
@@ -8,7 +9,7 @@ import { t, tm } from "../../lang";
 import { appLinkWay, appSignInWays, capApp } from "../../native";
 import { Panel } from "../../Panel";
 import { Clash, WAY_NAMES as NAMES, type Way } from "../../AccountsClash";
-import { Chevron, type HomeMe } from "./common";
+import type { HomeMe } from "./common";
 
 /*
  * One account, several ways in (Ke Li 2026-12-25: Apple 和 Google 登录共用一个账号; src/worker/logins.ts).
@@ -64,16 +65,12 @@ export function SignInsRow(props: { me: HomeMe }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div class="hub-rows ways-entry">
-        <button type="button" class="menu-row" onClick={() => setOpen(true)}>
-          <span>
-            <strong>{t("登录方式")}</strong>
-          </span>
-          <span class="hub-now">
-            {(props.me.ways ?? []).map((w) => NAMES[w]).join(t("、"))}
-            <Chevron />
-          </span>
-        </button>
+      <div class="ways-entry">
+        <Row
+          label={t("登录方式")}
+          value={(props.me.ways ?? []).map((w) => NAMES[w]).join(t("、"))}
+          onClick={() => setOpen(true)}
+        />
       </div>
       {open && (
         <Panel title={t("登录方式")} label={t("登录方式")} onClose={() => setOpen(false)}>

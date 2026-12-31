@@ -1,6 +1,7 @@
+import { Row } from "../ui/Row";
 import type { ReleaseEntry, ReleasesResponse } from "../../shared/types";
 import { toLocal } from "../../shared/time";
-import { Load, SettingRow } from "../components";
+import { Load } from "../components";
 import { useApi } from "../hooks";
 import { currentLang, fmtDay, t } from "../i18n";
 import { siteZone } from "../zone";
@@ -34,7 +35,7 @@ export function VersionRow(props: { base: string; current?: boolean; onClick: ()
   const [r] = useApi<{ version?: string }>("/api/health");
   return (
     <section class="card set-list">
-      <SettingRow
+      <Row
         icon={<VersionIcon />}
         label={t("版本和更新记录")}
         value={r.state === "ok" ? r.data.version : undefined}

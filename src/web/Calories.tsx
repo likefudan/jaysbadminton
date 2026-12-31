@@ -1,10 +1,11 @@
+import { Row } from "./ui/Row";
 import { Switch } from "./ui/Switch";
 import { Panel } from "./Panel";
 import { useEffect, useState } from "preact/hooks";
 import { SHORTCUT_NAME, SHORTCUT_VERSION } from "../shared/calories";
 import type { CalorieStart, MyCalories, MyEvent } from "../shared/types";
 import { api } from "./api";
-import { Card, SettingRow, useAction } from "./components";
+import { Card, useAction } from "./components";
 import { isIos } from "./Install";
 import { fmtDate, t, tx } from "./i18n";
 import { appReadCalories, appReadsHealth } from "./native";
@@ -220,7 +221,7 @@ function ShortcutRow(props: { shortcut: MyCalories["shortcut"] | null }) {
   if (!s?.url || !isIos() || appReadsHealth()) return null;
   return (
     <>
-      <SettingRow
+      <Row
         icon={<FlameOutline />}
         label={t("卡路里快捷指令")}
         value={s.outdated ? <span class="set-new">{t("有新版本")}</span> : undefined}

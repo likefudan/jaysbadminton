@@ -1,3 +1,4 @@
+import { Row } from "../ui/Row";
 import { CreateEvent, EditEvent, startFrom } from "./admin/events/form";
 import {
   ActIcon,
@@ -26,7 +27,7 @@ import type {
 } from "../../shared/types";
 import { statusZh } from "../../shared/types";
 import { api } from "../api";
-import { Card, CopyButton, Empty, Load, SettingRow, useAction } from "../components";
+import { Card, CopyButton, Empty, Load, useAction } from "../components";
 import { EventInfo, mapLink, monthDay } from "../events";
 import { faceHue, sportUi } from "../sport";
 import { useApi, useWide } from "../hooks";
@@ -56,7 +57,7 @@ function ShareLink(props: { eb: string }) {
   }
   return (
     <section class="card set-list bare quick-list">
-      <SettingRow
+      <Row
         label={ended ? t("重新允许分享到群外") : t("让分享链接失效")}
         value={ended ? t("分享链接已失效") : t("成员可以分享到群外")}
         onClick={() => !busy && set(!ended)}
@@ -436,8 +437,8 @@ function EventAdminBody(props: {
       )}
       {e.kind && (
         <section class="card set-list bare quick-list">
-          <SettingRow label={t("抽签和比分")} value={t("在活动页")} onClick={() => go(`/e/${e.code}`)} />
-          <SettingRow
+          <Row label={t("抽签和比分")} value={t("在活动页")} onClick={() => go(`/e/${e.code}`)} />
+          <Row
             label={t("再开一个项目")}
             value={t("时间、场馆照抄")}
             onClick={() => {
@@ -451,14 +452,14 @@ function EventAdminBody(props: {
       {(me || (canBook && !sport)) && (
         <section class="card set-list bare quick-list">
           {me && (
-            <SettingRow
+            <Row
               label={t("我的报名")}
               value={<span class={meOn ? "ok" : undefined}>{mySummary}</span>}
               onClick={() => setMore("mine")}
             />
           )}
           {canBook && !sport && (
-            <SettingRow
+            <Row
               label={t("预定场地")}
               value={e.courts.length ? e.courts.map((n) => t("{n} 号", { n })).join(t("、")) : t("还没填")}
               onClick={() => setMore("courts")}
@@ -584,25 +585,21 @@ function EventAdminBody(props: {
   const tail = (
     <>
       {/* The rare ones in one list at the bottom (Ke Li 2026-11-12). */}
-      <section class="card set-list bare more-list">
+      <section class="card set-list bare">
         <h2>{t("更多")}</h2>
-        {e.status === "open" && <SettingRow label={t("立即截止报名")} onClick={closeNow} />}
-        {e.status === "closed" && <SettingRow label={t("重新开放报名")} onClick={() => setMore("reopen")} />}
-        {e.restorable && <SettingRow label={t("恢复活动")} onClick={restoreEvent} />}
+        {e.status === "open" && <Row label={t("立即截止报名")} onClick={closeNow} />}
+        {e.status === "closed" && <Row label={t("重新开放报名")} onClick={() => setMore("reopen")} />}
+        {e.restorable && <Row label={t("恢复活动")} onClick={restoreEvent} />}
         {editable && props.organizers?.canManage && (
-          <SettingRow
+          <Row
             label={e.noFee ? t("负责人") : t("负责人和收款人")}
             value={e.manager.name}
             onClick={() => setMore("transfer")}
           />
         )}
-        <SettingRow label={t("操作记录")} onClick={() => setMore("audit")} />
+        <Row label={t("操作记录")} onClick={() => setMore("audit")} />
         {(e.status === "open" || e.status === "closed") && (
-          <div class="set-item">
-            <button type="button" class="set-row danger" disabled={busy} onClick={cancelEvent}>
-              {t("取消这次活动")}
-            </button>
-          </div>
+          <Row bad here label={t("取消这次活动")} disabled={busy} onClick={cancelEvent} />
         )}
       </section>
       {more === "transfer" && props.organizers && (

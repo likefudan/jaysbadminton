@@ -52,10 +52,6 @@
 .rl-head small {
   font: inherit;
 }
-.set-row.bad .set-label {
-  color: var(--danger);
-  font-weight: 600;
-}
 .rl-nothing {
   text-align: center;
 }
@@ -1281,11 +1277,9 @@ div.rs-row {
 .rm-account .link-button {
   margin: 4px 0 -10px;
 }
+/* The row fills the card's width, as in a list of rows. */
 .rm-account .ways-entry {
-  margin-bottom: 14px;
-}
-.rm-delete .menu-row strong {
-  color: var(--danger);
+  margin: -8px -18px 10px;
 }
 /* A group asked for and not there yet: its letter in an outline. */
 .rm-dot.rm-asked {
@@ -1352,16 +1346,6 @@ div.rs-row {
 }
 .ph-entry {
   margin-top: 14px;
-}
-/* The card holds that one row and no title: the row fills it, its words in the middle. */
-.card.ph-entry {
-  padding: 0;
-}
-.ph-entry .sp-rows {
-  margin: 0;
-}
-.ph-entry .rs-row {
-  padding-inline: 18px;
 }
 button.ph-card {
   width: 100%;

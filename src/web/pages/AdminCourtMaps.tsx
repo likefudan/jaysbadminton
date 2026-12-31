@@ -1,8 +1,9 @@
+import { Row } from "../ui/Row";
 import { useEffect, useState } from "preact/hooks";
 import { type CourtMapPastVenue, type CourtMapVenue, courtMapPlace } from "../../shared/courtMap";
 import { toLocal } from "../../shared/time";
 import { AddressInput, VenueInput } from "../AddressInput";
-import { Load, SettingRow } from "../components";
+import { Load } from "../components";
 import { CourtMapManager } from "../CourtMap";
 import { Panel } from "../Panel";
 import { useApi } from "../hooks";
@@ -44,7 +45,7 @@ const placeOf = (v: CourtMapVenue) => courtMapPlace(v.venue, v.address);
 export function CourtMapsRow(props: { current?: boolean; onClick: () => void }) {
   return (
     <section class="card set-list">
-      <SettingRow icon={<MapIcon />} label={t("球场图")} current={props.current} onClick={props.onClick} />
+      <Row icon={<MapIcon />} label={t("球场图")} current={props.current} onClick={props.onClick} />
     </section>
   );
 }
@@ -86,7 +87,7 @@ export function CourtMapsPage(props: { base: string }) {
             ) : (
               <section class="card set-list">
                 {d.venues.map((v) => (
-                  <SettingRow
+                  <Row
                     key={placeOf(v)}
                     label={v.venue}
                     sub={v.address || undefined}
@@ -167,7 +168,7 @@ function AddVenue(props: {
           <h3 class="cm-add-title">{t("历史活动的球馆")}</h3>
           <section class="card set-list">
             {props.past.map((v) => (
-              <SettingRow
+              <Row
                 key={courtMapPlace(v.venue, v.address)}
                 label={v.venue}
                 sub={v.address || undefined}

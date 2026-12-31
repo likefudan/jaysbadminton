@@ -1,3 +1,4 @@
+import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
 import { Switch } from "../ui/Switch";
 import { useEffect, useState } from "preact/hooks";
@@ -28,7 +29,7 @@ import { AppAccountSignIn } from "../AppShell";
 import { useAppearance, useRally } from "../site";
 import { sportUi } from "../sport";
 import { signInError } from "./Account";
-import { Head, Row, Screen, type TabsAt, Wait } from "./RallyLook";
+import { Head, Screen, type TabsAt, Wait } from "./RallyLook";
 import { RallyHome } from "./RallyHome";
 import { AllSpend, PastEvents } from "./rally/past";
 import { ScanGroup } from "./ScanGroup";

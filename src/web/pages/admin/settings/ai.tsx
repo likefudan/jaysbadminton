@@ -149,7 +149,6 @@ export function AiCard(props: { base: string; initial: Record<AiUse, AiPicks> })
       <SaveButton
         busy={busy}
         saved={saved}
-        quiet
         onSave={async () => {
           const ai = Object.fromEntries(
             AI_USES.flatMap((u) => {

@@ -1,3 +1,4 @@
+import { Row } from "../../../ui/Row";
 import { ChoiceCard, NumbersCard, SwitchCard } from "./cards";
 import { SaveButton } from "../../../ui/SaveButton";
 import { Switch } from "../../../ui/Switch";
@@ -21,7 +22,7 @@ import { GROUP_TAGS, type GroupTagId } from "../../../../shared/groupTags";
 import type { ThemeId } from "../../../../shared/themes";
 import { GlassSample, SchemePicker } from "../../../Appearance";
 import { api } from "../../../api";
-import { Card, Field, SettingRow, typedNumber, useAction } from "../../../components";
+import { Card, Field, typedNumber, useAction } from "../../../components";
 import { OwnerSecret } from "../../AdminPin";
 import { zoneLabel } from "../../../zones";
 import { ZoneSelect } from "../../../ZoneSelect";
@@ -48,8 +49,8 @@ export function PublicPageCard(props: { initial: GeneralSettings; openNames: () 
     <>
       <h3 class="set-head">{t("公共页面")}</h3>
       <section class="card set-list bare">
-        <SettingRow label={t("名称")} value={props.initial.siteTitle} onClick={props.openNames} />
-        <SettingRow label={t("排行榜")} value={n ? t("公开 {n} 个", { n }) : t("不公开")} onClick={props.openBoards} />
+        <Row label={t("名称")} value={props.initial.siteTitle} onClick={props.openNames} />
+        <Row label={t("排行榜")} value={n ? t("公开 {n} 个", { n }) : t("不公开")} onClick={props.openBoards} />
       </section>
     </>
   );
@@ -316,7 +317,6 @@ export function SignupCard(props: { base: string; initial: GeneralSettings }) {
       base={props.base}
       title={t("报名设置")}
       numbers={[{ name: "friendCap", initial: props.initial.friendCap, label: t("每人最多带几个朋友") }]}
-      quiet
     />
   );
 }
@@ -330,7 +330,6 @@ export function IdleAlertCard(props: { base: string; initial: GeneralSettings })
       title={t("空闲账号提醒")}
       numbers={[{ name: "idleAlertPct", initial: props.initial.idleAlertPct, label: t("空闲账号达到多少 % 时提醒") }]}
       note={t("活动进行中，登记的球馆账号里没在打、也没在排队的达到这个比例，球场页面上就会显示黄色提示。填 0 关闭。")}
-      quiet
     />
   );
 }
@@ -432,7 +431,6 @@ export function DaysCard(props: { base: string; initial: GeneralSettings }) {
           label: t("活动开始后多少天内可以读取卡路里"),
         },
       ]}
-      quiet
     />
   );
 }
@@ -449,7 +447,6 @@ export function LikesCard(props: { base: string; initial: GeneralSettings }) {
         { name: "likePct", initial: pct, label: t("每人最多给百分之几的人点赞（%）") },
       ]}
       note={t("按到场人数算，向上取整。比如 10 人、15% 就是每人 2 个，20 人是 3 个。自己不能给自己点赞。")}
-      quiet
     />
   );
 }
@@ -511,7 +508,6 @@ export function ShortcutCard(props: { base: string; initial: GeneralSettings }) 
       <SaveButton
         busy={busy}
         saved={saved}
-        quiet
         disabled={!SHORTCUT_URL_RE.test(url.trim())}
         onSave={async () => {
           const body = { calorieShortcut: { url: url.trim(), version: Number(version) } };

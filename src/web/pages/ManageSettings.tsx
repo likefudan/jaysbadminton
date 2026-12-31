@@ -1,3 +1,4 @@
+import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
 import { SaveButton } from "../ui/SaveButton";
 import { Switch } from "../ui/Switch";
@@ -25,7 +26,7 @@ import { useAction } from "../components";
 import { useApi } from "../hooks";
 import { t, tk } from "../lang";
 import { many, usd } from "./Figures";
-import { Row, Screen, type TabsAt, Wait } from "./RallyLook";
+import { Screen, type TabsAt, Wait } from "./RallyLook";
 
 /**
  * 管理 › 全站设置 (Ke Li 2026-12-24), the 超级管理员's: what is set once for every group. AI 模型 and the AI limit
@@ -99,7 +100,7 @@ export function SiteSettings({ tabs }: Page) {
             <div class="card set-list bare">
               <Row
                 label={t("卡路里快捷指令")}
-                end={t("版本 {n}", { n: s.shortcut.version })}
+                value={t("版本 {n}", { n: s.shortcut.version })}
                 href={`${HERE}/shortcut`}
               />
               <Row
@@ -534,7 +535,7 @@ function PricesForm({ site, reload }: { site: Site; reload: () => void }) {
                 key={p.model}
                 label={p.model}
                 sub={t("输入 {input} · 输出 {output}", { input: `$${p.input}`, output: `$${p.output}` })}
-                end={t("改")}
+                value={t("改")}
                 onClick={() => change([...rows, { model: p.model, input: String(p.input), output: String(p.output) }])}
               />
             ))}

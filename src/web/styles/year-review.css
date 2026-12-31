@@ -204,7 +204,8 @@
   display: block;
   margin-top: 1px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 400;
 }
 .switch-card.kcal-board {
   margin: 12px 0 0;

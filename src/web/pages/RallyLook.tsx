@@ -7,7 +7,7 @@ import { ICONS, TabBar, type TabItem, tabLabel, keepManages } from "../AppTabs";
 import { TopBar } from "../components";
 import { CourtMark } from "../CourtMark";
 import type { Loaded } from "../hooks";
-import { chosenLang, isLang, setLang, t, tk, tm } from "../lang";
+import { chosenLang, isLang, setLang, t, tk } from "../lang";
 import { LangSwitch } from "../LangSwitch";
 import { showsToday, useAppearance, useStaging } from "../site";
 import { SportBar } from "../SportBar";
@@ -186,49 +186,6 @@ export const Head = (props: { title: string; end?: ComponentChildren }) => (
     {props.end && <small>{props.end}</small>}
   </h2>
 );
-/** One line of a list: what it is, more about it below, its value at the end; ‹href› makes it a link. */
-export function Row(props: {
-  label: string;
-  sub?: ComponentChildren;
-  end?: ComponentChildren;
-  href?: string;
-  onClick?: () => void;
-  bad?: boolean;
-  disabled?: boolean;
-}) {
-  const opens = !!(props.href || props.onClick);
-  const inside = (
-    <>
-      <span class="set-label grow">
-        {props.label}
-        {props.sub && <span class="set-sub">{props.sub}</span>}
-      </span>
-      {props.end != null && props.end !== false && <span class="set-value">{props.end}</span>}
-      {opens && (
-        <svg class="set-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      )}
-    </>
-  );
-  // The groups' own row (components.tsx SettingRow), which a row that opens nothing is too.
-  const cls = `set-row${opens ? "" : " static"}${props.bad ? " bad" : ""}`;
-  return (
-    <div class="set-item">
-      {props.href ? (
-        <a class={cls} href={props.href}>
-          {inside}
-        </a>
-      ) : props.onClick ? (
-        <button type="button" class={cls} disabled={props.disabled} onClick={props.onClick}>
-          {inside}
-        </button>
-      ) : (
-        <div class={cls}>{inside}</div>
-      )}
-    </div>
-  );
-}
 export const Tag = (props: { tone?: "red" | "amber"; children: ComponentChildren }) => (
   <span class={`rl-tag ${props.tone ?? ""}`}>{props.children}</span>
 );

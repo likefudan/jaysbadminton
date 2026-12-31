@@ -1,6 +1,7 @@
+import { Row } from "../../ui/Row";
 import { useApi } from "../../hooks";
 import { t, tk } from "../../lang";
-import { Head, Nothing, Row, Screen, type TabsAt, Wait } from "../RallyLook";
+import { Head, Nothing, Screen, type TabsAt, Wait } from "../RallyLook";
 
 /**
  * 管理 › 系统和浏览器, for who runs the website (Ke Li 2026-12-29, 「只记总数」): how many browsers of each
@@ -47,7 +48,7 @@ export function ManageDevices(props: { tabs: TabsAt; back: [string, string] }) {
                 {[...systems]
                   .sort((a, b) => b[1] - a[1])
                   .map(([os, n]) => (
-                    <Row key={os} label={name(os)} end={share(n, c.total)} />
+                    <Row key={os} label={name(os)} value={share(n, c.total)} />
                   ))}
               </div>
               <Head title={t("浏览器和版本")} />
@@ -65,7 +66,7 @@ export function ManageDevices(props: { tabs: TabsAt; back: [string, string] }) {
                     }
                     bad={troubled(k)}
                     sub={k.lost > 0 ? t("其中 {n} 次没跑起来", { n: k.lost }) : undefined}
-                    end={share(k.n, c.total)}
+                    value={share(k.n, c.total)}
                   />
                 ))}
               </div>

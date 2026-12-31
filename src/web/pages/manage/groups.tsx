@@ -1,3 +1,4 @@
+import { Row } from "../../ui/Row";
 import { type At, ROOT, SITE, day, tabsOf, useWide } from "./common";
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
@@ -15,7 +16,7 @@ import { toLocal } from "../../../shared/time";
 import { useApi } from "../../hooks";
 import { t, tk } from "../../lang";
 import { ACTIVITY, Estimate, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "../Figures";
-import { Head, Nothing, Row, Screen, Wait } from "../RallyLook";
+import { Head, Nothing, Screen, Wait } from "../RallyLook";
 import { WEBSITE_TZ } from "../../zone";
 
 export interface OneOfAll {
@@ -296,7 +297,7 @@ export function AiUse({ home }: At) {
                   <Head title={t("哪些群用得多")} />
                   <div class="card set-list bare">
                     {groups.slice(0, 10).map((g) => (
-                      <Row key={g.slug} label={g.name} end={worth(g)} href={`${ROOT}/groups/${g.slug}`} />
+                      <Row key={g.slug} label={g.name} value={worth(g)} href={`${ROOT}/groups/${g.slug}`} />
                     ))}
                   </div>
                 </>
