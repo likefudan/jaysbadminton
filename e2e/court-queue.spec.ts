@@ -3,7 +3,7 @@ import { MEMBER_SESSION, openEvent } from "./signIn";
 import { plan } from "./fixtures/courtPlan";
 import { answer, sayYes } from "./ask";
 
-/** 球场排队 on a member's card: the courts drawn four to a row, the sheets to enter and change them. */
+/** 球场排队 on a member's card: the courts drawn three to a row, the sheets to enter and change them. */
 const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 const ago = (min: number) => at(-min);
 const names = (...n: string[]) => n;

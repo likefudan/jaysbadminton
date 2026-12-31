@@ -69,10 +69,11 @@
 .cq-bar .cq-map-button {
   flex: 0 1 auto;
 }
+/* Three to a row on a phone (Ke Li 2026-12-31): four cut the accounts' names to 「Xia…」. */
 .cq-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 7px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 9px;
   margin-bottom: 12px;
 }
 .cq-court {

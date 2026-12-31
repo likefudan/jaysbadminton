@@ -36,7 +36,8 @@ try {
 /**
  * The last answer to each question since the page loaded, for a page opened again to show at once
  * while it asks afresh (hooks.ts). Everything is forgotten when anything is
- * saved: what was kept may no longer be true, and a form must never open on it.
+ * saved: what was kept may no longer be true, and a form must never open on it. It is then asked for
+ * again (askAgainSoon).
  */
 const kept = new Map<string, unknown>();
 let saves = 0;
@@ -46,6 +47,29 @@ export function keepAnswer(path: string, data: unknown, since: number) {
   if (since === saves) kept.set(path, data);
 }
 export const savesSoFar = () => saves;
+
+/**
+ * What was kept when something was saved is asked for again right after, quietly: the other tabs then
+ * open at once on what is true now, instead of loading afresh after every 报名 or 点赞. A moment later
+ * and once for a run of saves (several 点赞 in a row); a page that asks in the meantime is answered first.
+ */
+const again = new Set<string>();
+let askingAgain: ReturnType<typeof setTimeout> | undefined;
+function askAgainSoon() {
+  clearTimeout(askingAgain);
+  askingAgain = setTimeout(() => {
+    const paths = [...again];
+    again.clear();
+    for (const path of paths) {
+      if (kept.has(path)) continue;
+      const since = saves;
+      api(path).then(
+        (data) => keepAnswer(path, data, since),
+        () => {},
+      );
+    }
+  }, 600);
+}
 
 /**
  * What a page does when the server wants more before it does what was asked (管理's PIN,
@@ -58,6 +82,7 @@ export const setConfirmer = (f: typeof confirmer) => {
 
 export function api<T>(path: string, body?: unknown): Promise<T> {
   if (body !== undefined) {
+    for (const had of kept.keys()) again.add(had);
     primed.clear();
     loading.clear();
     kept.clear();
@@ -68,7 +93,10 @@ export function api<T>(path: string, body?: unknown): Promise<T> {
         if (!confirmer || !(e instanceof ApiError) || !(await confirmer(e.code))) throw e;
         return request<T>(path, body);
       })
-      .finally(() => loading.clear());
+      .finally(() => {
+        loading.clear();
+        askAgainSoon();
+      });
   }
   if (primed.has(path)) return Promise.resolve(primed.get(path) as T);
   let p = loading.get(path) as Promise<T> | undefined;
