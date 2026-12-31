@@ -297,15 +297,15 @@ test("谁会来 is the whole list, folded with a few small faces until it is ope
   await expect(few.locator("img")).toHaveAttribute("src", FACE);
   await expect(who.locator("li").first()).toBeHidden();
   await expect(who.locator(".stay-chart")).toBeVisible();
-  // Opened: whoever gave a time comes first, a friend says who brings them; six stand in a row.
+  // Opened: whoever gave a time comes first, a friend says who brings them; five stand in a row.
   await who.locator("summary").click();
   await expect(who.locator("li span")).toHaveText(["小明", "阿强", "Jay", "A", "B", "C", "D", "E", "F"]);
   await expect(who.locator("li").nth(0).locator("small")).toHaveText(["20:30–21:30"]);
   await expect(who.locator("li").nth(1).locator("small")).toHaveText(["小明带", "20:30–21:30"]);
   await expect(who.locator("li").nth(2).locator("small")).toHaveCount(0);
   const y = async (i: number) => (await who.locator("li").nth(i).boundingBox())!.y;
-  expect(await y(5)).toBe(await y(0));
-  expect(await y(6)).toBeGreaterThan(await y(0));
+  expect(await y(4)).toBe(await y(0));
+  expect(await y(5)).toBeGreaterThan(await y(0));
   // Remembered for this event on this device, like the old 名单.
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("roster-open-events") ?? "[]")))
