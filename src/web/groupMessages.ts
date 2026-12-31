@@ -662,7 +662,7 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   数据库里: { tw: "資料庫裡", en: "In the database" },
   文件存储里: { tw: "檔案儲存裡", en: "In file storage" },
-  "{n} 张": { tw: "{n} 張", en: "{n}" },
+  "{n} 张": { tw: "{n} 張", en: "{n} photos" },
   "还有 {n} 张没存过去，下次核对时继续": {
     tw: "還有 {n} 張沒存過去，下次核對時繼續",
     en: "{n} not copied yet; the next comparison goes on",
