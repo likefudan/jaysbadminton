@@ -2,8 +2,7 @@ import { Switch } from "./ui/Switch";
 import { Panel } from "./Panel";
 import { THEMES, type ThemeId } from "../shared/themes";
 import { CourtMark } from "./CourtMark";
-import { DEFAULT_GLASS, GLASS_NAME, GLASSES, type Glass } from "../shared/rules";
-import { resetMyLook, setMyGlass, setMyMode, setMyTheme, setMyToday, useAppearance, type Mode } from "./site";
+import { resetMyLook, setMyMode, setMyTheme, setMyToday, useAppearance, type Mode } from "./site";
 import { t, tk } from "./i18n";
 
 const MODES: { id: Mode; label: string }[] = [
@@ -59,26 +58,6 @@ export function SchemePicker(props: { value: ThemeId; onPick: (id: ThemeId) => v
   );
 }
 
-/**
- * The tab bar's glass over the colours of an event card. Safari keeps what a backdrop-filter last
- * saw when only the colours behind it change, so the bar showed the old scheme until the page was
- * touched (Ke Li 2026-12-28): a new scheme or mode makes a new sample.
- */
-export function GlassSample(props: { glass: Glass }) {
-  const a = useAppearance();
-  const dark = typeof document !== "undefined" && document.documentElement.dataset.mode === "dark";
-  return (
-    <div class="glass-sample" aria-hidden="true" key={`${a.mine ?? a.site}/${dark}`}>
-      <span class="glass-sample-text">11/21 20:00</span>
-      <span class="glass-sample-bar" data-glass={props.glass}>
-        <span class="on">{t("活动")}</span>
-        <span>{t("排行榜")}</span>
-        <span>{t("我的")}</span>
-      </span>
-    </div>
-  );
-}
-
 /** The choices themselves: also Rally's 我的 › 外观 (pages/Groups.tsx), one look for Rally and every group. */
 export function AppearanceChoices() {
   const a = useAppearance();
@@ -94,20 +73,6 @@ export function AppearanceChoices() {
           </button>
         ))}
       </div>
-      <p class="sheet-label">{t("导航栏透明度")}</p>
-      <GlassSample glass={a.glass ?? DEFAULT_GLASS} />
-      <div class="seg" role="group" aria-label={t("导航栏透明度")}>
-        {GLASSES.map((g) => (
-          <button
-            type="button"
-            key={g}
-            class={g === (a.glass ?? DEFAULT_GLASS) ? "on" : ""}
-            onClick={() => setMyGlass(g)}
-          >
-            {t(GLASS_NAME[g])}
-          </button>
-        ))}
-      </div>
       {/* A trial each person turns on for themselves (Ke Li 2026-12-29); off, the bar is as it was. */}
       <p class="sheet-label">{t("导航栏")}</p>
       <div class="board-opts look-today">
@@ -119,7 +84,7 @@ export function AppearanceChoices() {
       <p class="muted small sheet-note">{t("给导航栏加一个单独的「今天」，今天的活动都在那一页。")}</p>
       <p class="muted small sheet-note">
         {t("只对这台手机生效。")}
-        {(a.mine || a.glass) && (
+        {a.mine && (
           <button type="button" class="text-button" onClick={resetMyLook}>
             {t("恢复网站默认")}
           </button>

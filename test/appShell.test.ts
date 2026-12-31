@@ -21,6 +21,22 @@ const code = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace
 /** A run of Chinese, with what stands inside it. */
 const chinese = (source: string) => source.match(/[\u4e00-\u9fff][\u4e00-\u9fff，。、：！？ ]*/g) ?? [];
 
+import capacitor from "../ios-app/capacitor.config.json";
+
+describe("the app's own bridge", () => {
+  it("opens only the website and the groups' earlier addresses inside the app, by name", () => {
+    // A page shown inside the app can reach what the app keeps (its pass among it), so no "*": a new
+    // address under llmat.dev is not let in by itself. Anything else opens in the phone's browser.
+    const hosts = capacitor.server.allowNavigation;
+    expect(hosts.filter((h) => h.includes("*"))).toEqual([]);
+    expect(hosts).toContain("badminton.llmat.dev");
+    for (const from of Object.keys(
+      JSON.parse(/moved: (\{[\s\S]*?\n {2}\})/.exec(code(file("config.js")))![1]!.replace(/,(\s*\})/, "$1")),
+    ))
+      expect(hosts).toContain(new URL(from).hostname);
+  });
+});
+
 describe("the app's package has no pages of its own", () => {
   it("holds only its first page", () => {
     expect(Object.keys(files).sort()).toEqual(

@@ -1,13 +1,4 @@
-import {
-  DEFAULT_GLASS,
-  SITE_LANGS,
-  normalizeGlass,
-  normalizeGreeting,
-  type AppNames,
-  type Glass,
-  type Greeting,
-  type SiteLang,
-} from "../shared/rules";
+import { SITE_LANGS, normalizeGreeting, type AppNames, type Greeting, type SiteLang } from "../shared/rules";
 import { getSettings } from "./db";
 import type { Env } from "./env";
 import { DEFAULT_THEME, normalizeSiteTheme, type ThemeId } from "../shared/themes";
@@ -51,16 +42,6 @@ export async function siteTheme(env: Env): Promise<ThemeId> {
   if (env.GROUP) return DEFAULT_THEME;
   const s = await getSettings(env.DB, ["theme"]);
   return normalizeSiteTheme(s.theme); // an older look maps to its nearest scheme, the old default to today's
-}
-
-/**
- * How see-through the app's floating tab bar is, for whoever never picked: each person's own choice
- * under 我的 › 外观 in a group of the website of all groups (Ke Li 2026-12-28: 「导航栏透明度，这个都应该是
- * app 层面的」), the Owner's (设置 › 外观和公共页面) on a website that is one group alone.
- */
-export async function siteGlass(env: Env): Promise<Glass> {
-  if (env.GROUP) return DEFAULT_GLASS;
-  return normalizeGlass((await getSettings(env.DB, ["tab_glass"])).tab_glass);
 }
 
 /** 我的活动's 「你好，名字」: big unless set (设置 › 外观和公共页面). */

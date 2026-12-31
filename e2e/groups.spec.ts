@@ -1123,31 +1123,8 @@ test("外观 goes with the account: the newer pick holds, here or on another pho
   await page.reload();
   await expect.poll(() => kept).toMatchObject({ theme: "court-teal", mode: "light", at: mine });
   await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
-  // 导航栏透明度 is one's own too (Ke Li 2026-12-28): the clearest until picked, then kept with the look.
-  await expect(page.locator("html")).toHaveAttribute("data-glass", "1");
-  const glass = page.getByRole("group", { name: "导航栏透明度" });
-  await expect(glass.getByRole("button", { name: "最透明" })).toHaveClass("on");
-  await glass.getByRole("button", { name: "磨砂" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-glass", "4");
-  await expect.poll(() => kept).toMatchObject({ theme: "court-teal", mode: "light", glass: 4 });
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-glass", "4");
-  await expect(page.getByRole("group", { name: "导航栏透明度" }).getByRole("button", { name: "磨砂" })).toHaveClass(
-    "on",
-  );
-  // Safari keeps the old colours under the sample's glass until the page is touched (Ke Li 2026-12-28):
-  // another scheme or mode draws the sample anew, another glass does not.
-  const sample = page.locator(".glass-sample");
-  await sample.evaluate((el) => el.setAttribute("data-was", "1"));
-  await page.getByRole("group", { name: "导航栏透明度" }).getByRole("button", { name: "透明", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-glass", "2");
-  await expect(sample).toHaveAttribute("data-was", "1");
-  await page.getByRole("radio", { checked: false }).first().click();
-  await expect(sample).not.toHaveAttribute("data-was");
-  await sample.evaluate((el) => el.setAttribute("data-was", "1"));
-  await page.getByRole("button", { name: "深色" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
-  await expect(sample).not.toHaveAttribute("data-was");
+  // 导航栏透明度 is gone (2026-12-31): the bar has been one frosted glass since 2026-12-17 and the choice changed nothing.
+  await expect(page.getByText("导航栏透明度")).toHaveCount(0);
 });
 
 /**
@@ -2455,6 +2432,14 @@ test("报名 on Rally's cards: only the 报名 button signs up in a sheet; the c
   await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
   await sheet.getByRole("button", { name: "返回" }).click();
   await expect(sheet).toBeHidden();
+  expect(sent).toHaveLength(1);
+  // The system's back (Android's button, the iPhone's edge swipe) closes the sheet too, and stays on the page.
+  await poster.getByText("报名", { exact: true }).click();
+  await expect(sheet.getByRole("button", { name: "确认报名" })).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  expect(page.url()).toMatch(/\/groups$/);
+  await expect(poster).toBeVisible();
   expect(sent).toHaveLength(1);
   // What the group's server refuses is said in the sheet, and the sheet stays.
   await page.route("**/g/jay/api/m/session/events/41/signup", (r) =>

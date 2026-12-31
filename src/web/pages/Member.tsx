@@ -1,7 +1,6 @@
 import { Row } from "../ui/Row";
-import { Stage, TournamentPart, contestFacts, partnerAsks } from "../Tournament";
+import { contestFacts, partnerAsks } from "../contest";
 import { herePath } from "../base";
-import { ScoreRow } from "../Scores";
 import { useEffect, useState } from "preact/hooks";
 import type {
   MeResponse,
@@ -39,7 +38,7 @@ import { SportHeat } from "../SportMe";
 import { GroupActs, LeaveRow } from "../GroupOwn";
 import { besideRally } from "../AppTabs";
 import { toLocal } from "../../shared/time";
-import { CourtQueue } from "../heavy";
+import { CourtQueue, ScoreRow, Stage, TournamentPart } from "../heavy";
 import { t, tk } from "../i18n";
 import { SignupForm } from "../Signup";
 import { SheetClose } from "../SportSheet";
@@ -420,7 +419,6 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
             <SheetClose disabled={busy} onClick={() => setEditing(false)} />
           </div>
         )}
-        {!tn && <TournamentPart base={props.base} e={e} onChange={props.onChange} />}
 
         {/* 谁会来 is the list, faces with times, folded. */}
         {e.roster && e.roster.length > 0 && (
@@ -451,7 +449,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
         {/* 点赞 after the game, under 卡路里 (Ke Li 2026-11-11). */}
         <LikeRow base={props.base} e={e} onChange={props.onChange} />
         {/* 比分 (Ke Li 2026-11-21): from the start, matches recorded and confirmed by those on court. */}
-        <ScoreRow base={props.base} e={e} onChange={props.onChange} />
+        {e.scores && <ScoreRow base={props.base} e={e} onChange={props.onChange} />}
         {/* 收起 (Ke Li 2026-12-29): a 刚打完 one leaves the top for 历史活动 when they say so. */}
         <PutAwayRow base={props.base} e={e} onChange={props.onChange} />
       </div>

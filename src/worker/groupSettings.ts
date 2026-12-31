@@ -3,14 +3,11 @@ import { QUEUE_ACCOUNTS_VIEWS } from "../shared/courtQueue";
 import { isGroupTag } from "../shared/groupTags";
 import { isInviteDays } from "../shared/invite";
 import {
-  GLASSES,
-  GLASS_NAME,
   GREETINGS,
   GREETING_NAME,
   LIKE_HOURS_MAX,
   checkAutoJoinCap,
   checkLeaveDays,
-  type Glass,
   type Greeting,
 } from "../shared/rules";
 import { isTheme } from "../shared/themes";
@@ -25,7 +22,7 @@ import { badRequest, num } from "./http";
 import { autoJoinCap, autoJoinEnabled, inviteDays } from "./joining";
 import { leaveDays } from "./leaving";
 import { scoresEnabled } from "./scores";
-import { siteGlass, siteGreeting, siteTheme } from "./site";
+import { siteGreeting, siteTheme } from "./site";
 import { SETTLE_DEADLINE_MAX_HOURS } from "./settleDeadline";
 
 /**
@@ -205,14 +202,6 @@ export const SETTINGS = {
     (v) => v === null || isGroupTag(v),
     ek("没有这个颜色"),
     (v) => `群的标签颜色 ${v || "按编号"}`,
-  ),
-  glass: oneOf(
-    "tab_glass",
-    among(GLASSES),
-    ek("没有这个透明度"),
-    // Kept as text, whatever a level is (rules.ts).
-    (v) => `导航栏透明度 ${GLASS_NAME[GLASSES.find((g) => String(g) === v) as Glass]}`,
-    siteGlass,
   ),
   reminderEnabled: toggle("reminder_enabled", "截止前提醒 开", "截止前提醒 关"),
   reminderHours: whole("reminder_hours", [1, 72], ek("截止前提醒请填 1–72 小时"), (n) => `截止前 ${n} 小时提醒`),

@@ -313,14 +313,12 @@ describe("making a group", () => {
     await setSetting(g.DB, "group_tag", other.id).run();
     await noteGroup(site, g);
     expect(await seen(lily)).toEqual([other.hex, other.hex, other.hex]);
-    // The group's pages are told it too, for the share pictures. The look and the tab bar's glass are
-    // not the group's any more: whoever never picked has the app's, whatever its 设置 once held.
+    // The group's pages are told it too, for the share pictures. The look is not the group's any
+    // more: whoever never picked has the app's, whatever its 设置 once held.
     await setSetting(g.DB, "theme", "court-green").run();
-    await setSetting(g.DB, "tab_glass", "3").run();
     expect((await lily("/g/sv-weekend/api/public/site")).data).toMatchObject({
       tag: other.hex,
       theme: "court-night",
-      glass: 1,
     });
     expect(await seen(kevin)).toEqual([other.hex, other.hex, other.hex]);
     expect((await lily("/api/groups/color?group=sv-weekend")).data.name).toBeTruthy();
@@ -348,10 +346,8 @@ describe("making a group", () => {
     expect(later.at).toBeLessThanOrEqual(Date.now());
     expect((await lily("/api/groups/look")).data.look).toEqual(later);
     expect((await lily("/api/groups/look", { theme: "pink", mode: "dark" })).status).toBe(400);
-    // 导航栏透明度 is part of it; what is no such choice is none picked.
-    const glass = (await lily("/api/groups/look", { theme: null, mode: "auto", glass: 3 })).data.look;
-    expect(glass).toMatchObject({ glass: 3 });
-    expect((await lily("/api/groups/look", { theme: null, mode: "auto", glass: 9 })).data.look.glass).toBeUndefined();
+    // 导航栏透明度 was part of it until the setting went (2026-12-31): one sent by an older page is not kept.
+    expect((await lily("/api/groups/look", { theme: null, mode: "auto", glass: 3 })).data.look.glass).toBeUndefined();
     // 显示今天 too (Ke Li 2026-12-29): kept only when it is on, and only as true.
     expect((await lily("/api/groups/look", { theme: null, mode: "auto", today: true })).data.look.today).toBe(true);
     expect((await lily("/api/groups/look", { theme: null, mode: "auto", today: "1" })).data.look.today).toBeUndefined();

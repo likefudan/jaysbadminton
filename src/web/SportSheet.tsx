@@ -1,3 +1,4 @@
+import { useBackCloses } from "./backCloses";
 import { t } from "./i18n";
 import type { ComponentChildren } from "preact";
 import { createPortal } from "preact/compat";
@@ -22,9 +23,10 @@ export function SportSheet(props: { title: string; busy?: boolean; onClose: () =
   );
 }
 
-/** A tap on the dimmed page, the ✕ or Esc, unless what is on the sheet is being saved. */
+/** A tap on the dimmed page, the ✕, Esc or the system's back, unless what is on the sheet is being saved. */
 function useClose(props: { busy?: boolean; onClose: () => void }) {
   const close = () => !props.busy && props.onClose();
+  useBackCloses(close);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     addEventListener("keydown", onKey);
