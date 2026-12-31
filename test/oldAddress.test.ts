@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { accountFor, apply, createGroup, decide, directory } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
@@ -7,9 +8,10 @@ import { withStore } from "../src/worker/groupDb";
 import { groupEnv } from "../src/worker/groupEnv";
 import worker from "../src/worker/index";
 import { sha256 } from "../src/worker/lib/crypto";
-import { createMember, type MemberRow } from "../src/worker/members";
+import { createMember, issueMemberToken, type MemberRow } from "../src/worker/members";
 import { MEMBER_COOKIE } from "../src/worker/googleAuth";
 import { oldAddressMode, setOldAddressMode } from "../src/worker/oldAddress";
+import { memberLinkBase } from "../src/worker/site";
 import { drainPushes, keysAt, pageKeys, subscribe, vapidKeys } from "../src/worker/push";
 import { futureDate } from "./helpers";
 
@@ -75,7 +77,7 @@ beforeAll(async () => {
     );
     const g = await createGroup(db, a.id, { name: `群 ${slug}`, slug, theme: "court-coral" });
     if (oldHost) await db.prepare("UPDATE groups SET old_host = ? WHERE id = ?").bind(oldHost, g.id).run();
-    const own = await groupEnv(root, g);
+    const own = await groupEnv(root, { ...g, old_host: oldHost });
     const m = await createMember(own, { username: "阿成", wechatNickname: "x", status: "active", googleSub: "g-in" });
     if (oldHost) {
       [old, inOld] = [own, m];
@@ -197,6 +199,70 @@ describe("the address a group had before", () => {
     });
     // Anything else that is not a page is nobody's.
     expect((await ask("/logout?own=1", "in", { method: "POST" })).status).toBe(404);
+  });
+
+  it("binds Google on a member's own link, which opens there and never under /g/", async () => {
+    await setOldAddressMode(root, OLD, "on");
+    const input = { username: "老成员", wechatNickname: "x", status: "active" } as const;
+    const m = await createMember(old, input);
+    const token = await issueMemberToken(old, m.id);
+    expect(old.GROUP?.linksAt).toBe(OLD);
+    expect(memberLinkBase(old)).toBe(at(""));
+    expect(memberLinkBase(other)).toBe(`${ORIGIN}/g/other-club`);
+
+    const page = `/m/${token}/profile`;
+    expect(await to(page)).toBe("(200)");
+    expect(await json("/api/auth/session", "stranger", { headers: { Referer: at(page) } })).toMatchObject({
+      signedIn: true,
+      hasMember: false,
+    });
+    // Google leads back to that page.
+    const start = await ask(`/api/auth/google?next=${encodeURIComponent(page)}`);
+    expect(start.headers.get("Set-Cookie")).toContain(encodeURIComponent(page));
+    const bind = { method: "POST", headers: { Origin: at("") }, body: JSON.stringify({ token }) };
+    expect(await json("/api/auth/link", "stranger", bind)).toEqual({ ok: true });
+    expect(await json("/g/old-club/api/m/session/profile", "stranger")).toMatchObject({ username: "老成员" });
+    await old.DB.prepare("DELETE FROM members WHERE id = ?").bind(m.id).run();
+  });
+
+  it("finds the member from before Google when they sign in with the address on their record", async () => {
+    await setOldAddressMode(root, OLD, "on");
+    const input = { username: "早先", wechatNickname: "x", status: "active", email: "Early@x.co" } as const;
+    const m = await createMember(old, input);
+    const page = `/m/${await issueMemberToken(old, m.id)}/profile`;
+    const start = await ask(`/api/auth/google?next=${encodeURIComponent(page)}`);
+    const cookies = start.headers.getSetCookie().map((c) => c.split(";")[0]!);
+    const google = new URL(start.headers.get("Location")!);
+    const { privateKey, publicKey } = await generateKeyPair("RS256", { extractable: true });
+    const token = await new SignJWT({
+      email: "early@x.co",
+      email_verified: true,
+      nonce: google.searchParams.get("nonce"),
+    })
+      .setProtectedHeader({ alg: "RS256", kid: "k" })
+      .setSubject("g-early")
+      .setIssuer("https://accounts.google.com")
+      .setAudience("id")
+      .setIssuedAt()
+      .setExpirationTime("5m")
+      .sign(privateKey);
+    const jwk = { ...(await exportJWK(publicKey)), kid: "k", alg: "RS256" };
+    const net = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (url) =>
+        Response.json(String(url).includes("certs") ? { keys: [jwk] } : { id_token: token }),
+      );
+    const back = await ask(`/api/auth/google/callback?state=${google.searchParams.get("state")}&code=c`, "", {
+      headers: { Cookie: cookies.join("; ") },
+    });
+    net.mockRestore();
+    // Their link is gone with the binding, so not back to it.
+    expect(back.headers.get("Location")).toBe("/me");
+    const signedIn = /jb_member=([^;,]+)/.exec(back.headers.get("Set-Cookie")!)![1]!;
+    expect(await json("/g/old-club/api/m/session/profile", signedIn)).toMatchObject({ username: "早先" });
+    // 群组 has the group at once.
+    expect(JSON.stringify(await json("/api/groups", signedIn))).toContain("old-club");
+    await old.DB.prepare("DELETE FROM members WHERE id = ?").bind(m.id).run();
   });
 
   it("can be shown to the 超级管理员 alone first", async () => {

@@ -1,6 +1,7 @@
 import { Oops } from "../ui/Oops";
 import { Row } from "../ui/Row";
-import { go, ownKey } from "../base";
+import { ask } from "../ask";
+import { go } from "../base";
 import { joinPage, useAutoJoin, useSiteTitle, useStaging } from "../site";
 import { DeveloperLogin } from "../DeveloperTools";
 import { useEffect, useState } from "preact/hooks";
@@ -16,7 +17,7 @@ import { inWeChat, WeChatSheet } from "../WeChat";
 import { Member, MemberBoardsPage, MemberProfilePage } from "./Member";
 import { SportBoards } from "./SportBoards";
 import { Today } from "./Today";
-import { t, tk, tm } from "../i18n";
+import { t, tk } from "../i18n";
 import { AppleNoMatchCard, AppSignInCard, OtherGoogleCard } from "../AppShell";
 import { appAccount, appProfile, appSignOut, capApp, rememberAppProfile } from "../native";
 import { endSignIn } from "../GoogleAccount";
@@ -53,7 +54,6 @@ export function Logout(props: { row?: boolean }) {
   }, []);
   async function logout() {
     if (await run(() => endSignIn())) {
-      sessionStorage.removeItem(ownKey("google-link-member"));
       await forgetOfflineData();
       if (everywhere) await appSignOut();
       else go("/login");
@@ -77,23 +77,24 @@ export function Logout(props: { row?: boolean }) {
   );
 }
 
+/** On a member's own link: binds their Google account, here, as this page opens without a sign-in. */
 export function GoogleLink(props: { token: string }) {
   const [session, reload] = useApi<Session>("/api/auth/session");
   const { busy, error, run } = useAction();
-  async function link() {
-    const current = await run(() => api<Session>("/api/auth/session"));
-    if (!current) return;
-    if (!current.enabled) {
-      reload();
-      return;
-    }
-    sessionStorage.setItem(ownKey("google-link-member"), props.token);
-    go(current.signedIn ? "/me" : "/api/auth/google");
+  // WeChat can't do Google sign-in: how to get to Safari / the browser instead.
+  const [steps, setSteps] = useState(false);
+  const signIn = () =>
+    inWeChat() ? setSteps(true) : go(`/api/auth/google?next=${encodeURIComponent(`/m/${props.token}/profile`)}`);
+  async function link(email: string) {
+    if (!(await ask(t("确认绑定 {email}？历史报名和账单会继续保留。", { email })))) return;
+    if (await run(() => api("/api/auth/link", { token: props.token }))) go("/me");
   }
+  const s = session.state === "ok" ? session.data : null;
+  const email = s?.signedIn ? s.email : null;
   return (
     <Card title={t("下次直接用 Google 登录")}>
       <p>{t("绑定后可直接进入我的活动，原有报名和账单都会保留。")}</p>
-      {session.state === "ok" && !session.data.enabled ? (
+      {s && !s.enabled ? (
         <>
           <p class="hint">
             {t("网站尚未启用 Google 绑定。你可以继续在这里报名和查看账单；开通后可自行绑定，无需群主审批。")}
@@ -103,25 +104,33 @@ export function GoogleLink(props: { token: string }) {
           </button>
         </>
       ) : (
-        <button type="button" class="button secondary block" disabled={busy || session.state !== "ok"} onClick={link}>
-          {busy ? t("正在连接…") : t("绑定 Google 账号")}
-        </button>
+        <>
+          {email && <p class="muted small">{t("已登录：{email}", { email })}</p>}
+          <button
+            type="button"
+            class="button secondary block"
+            disabled={busy || !s}
+            onClick={() => (email ? link(email) : signIn())}
+          >
+            {busy ? t("正在连接…") : t("绑定 Google 账号")}
+          </button>
+          {email && (
+            <button type="button" class="button secondary block" disabled={busy} onClick={signIn}>
+              {t("换一个 Google 账号")}
+            </button>
+          )}
+        </>
       )}
       {session.state === "error" && (
         <>
-          <p class="error" role="alert">
-            {tm(session.message)}
-          </p>
+          <Oops error={session.message} />
           <button type="button" class="button secondary block" onClick={reload}>
             {t("重试")}
           </button>
         </>
       )}
-      {error && (
-        <p class="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Oops error={error || signInError()} />
+      {steps && <WeChatSheet onClose={() => setSteps(false)} />}
     </Card>
   );
 }
@@ -190,7 +199,7 @@ export function Account(props: { page?: "profile" | "boards" }) {
               <Logout />
             </Page>
           );
-        if (s.hasMember && !sessionStorage.getItem(ownKey("google-link-member"))) {
+        if (s.hasMember) {
           // The app and signing in open a group here; in the new look (运动风) the visit begins on 今天.
           if (!props.page && sportUi() && arriving() && path === "/me") {
             route("/", true);
@@ -220,8 +229,8 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
   const [username, setUsername] = useState("");
   const [nickname, setNickname] = useState("");
   const [message, setMessage] = useState("");
-  const [oldLink, setOldLink] = useState(sessionStorage.getItem(ownKey("google-link-member")) ?? "");
-  const [linkExisting, setLinkExisting] = useState(!!oldLink);
+  const [oldLink, setOldLink] = useState("");
+  const [linkExisting, setLinkExisting] = useState(false);
   const autoJoin = useAutoJoin();
   const { busy, error, run } = useAction();
   const site = useSiteTitle();
@@ -254,7 +263,6 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
       return joined;
     });
     if (result) {
-      sessionStorage.removeItem(ownKey("google-link-member"));
       props.onDone();
     }
   }

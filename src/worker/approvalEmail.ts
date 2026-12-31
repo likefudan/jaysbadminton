@@ -2,6 +2,7 @@ import type { ApprovalEmailStatus } from "../shared/types";
 import type { Env } from "./env";
 import { now, setSetting } from "./db";
 import { memberLink, requireMember, revealMemberToken, type MemberRow } from "./members";
+import { memberLinkBase } from "./site";
 import { type BotLang, bt } from "./botLang";
 import { escapeHtml, sendToAdmins, sendToOwner } from "./telegram";
 
@@ -151,7 +152,7 @@ export async function sendApprovalEmail(env: Env, id: string, also = ""): Promis
         subject: "你的羽毛球群专属链接",
         text: linkEmailText(
           m,
-          memberLink(env.SITE_ORIGIN, await revealMemberToken(env, m)),
+          memberLink(memberLinkBase(env), await revealMemberToken(env, m)),
           "你的入群申请已通过审核。",
         ),
       };

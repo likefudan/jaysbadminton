@@ -357,13 +357,46 @@ describe("Google member access", () => {
       403,
     );
   });
+  it("knows a member from before Google by the address on their record, at the sign-in and when applying", async () => {
+    const early = { username: "Alice", wechatNickname: "Alice", status: "active", email: "Alice@Gmail.com" } as const;
+    const m = await createMember(env, early);
+    const token = await issueMemberToken(env, m.id);
+    const { cookie } = await login();
+    expect(((await (await request("/api/m/session/me", cookie)).json()) as any).id).toBe(m.id);
+    expect((await request(`/api/m/${token}/me`)).status).toBe(404); // bound: the 专属链接 is gone
+
+    // Signed in since before this, applying finds them too: no second member.
+    await env.DB.prepare("UPDATE members SET google_sub = NULL, google_email = NULL WHERE id = ?").bind(m.id).run();
+    const reg = await request("/api/auth/register", await session(), { username: "Alice2", wechatNickname: "A" });
+    expect(await reg.json()).toMatchObject({ id: m.id, pending: false });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE username LIKE 'Alice%'").first("n")).toBe(1);
+  });
+  it("binds nobody by an address that is the Owner's, a bound member's or on a deleted record", async () => {
+    const input = { username: "Alice", wechatNickname: "A", status: "active", email: "alice@gmail.com" } as const;
+    const m = await createMember(env, input);
+    const sub = () => env.DB.prepare("SELECT google_sub FROM members WHERE id = ?").bind(m.id).first("google_sub");
+    await env.DB.prepare("UPDATE members SET is_owner = 1 WHERE id = ?").bind(m.id).run();
+    await login();
+    expect(await sub()).toBeNull();
+    await env.DB.prepare("UPDATE members SET is_owner = 0, google_sub = 'g-else' WHERE id = ?").bind(m.id).run();
+    await login();
+    expect(await sub()).toBe("g-else");
+    await env.DB.prepare("UPDATE members SET google_sub = NULL, deleted_at = '2026-01-01' WHERE id = ?")
+      .bind(m.id)
+      .run();
+    await login();
+    expect(await sub()).toBeNull();
+  });
   it("refuses a Google account whose email another member already holds", async () => {
-    await createMember(env, {
+    const holder = await createMember(env, {
       username: "Ally",
       wechatNickname: "Ally",
       status: "active",
       email: "Alice@Gmail.com",
     });
+    const holds = (sub: string | null) =>
+      env.DB.prepare("UPDATE members SET google_sub = ? WHERE id = ?").bind(sub, holder.id).run();
+    await holds("google-ally");
     const cookie = await session();
     const reg = await request("/api/auth/register", cookie, { username: "Alice", wechatNickname: "Alice" });
     expect(reg.status).toBe(409);
@@ -375,8 +408,10 @@ describe("Google member access", () => {
     expect((await request("/api/auth/link", cookie, { token: await issueMemberToken(env, other.id) })).status).toBe(
       409,
     );
-    const ally = (await env.DB.prepare("SELECT id FROM members WHERE username = 'Ally'").first<{ id: string }>())!;
-    expect((await request("/api/auth/link", cookie, { token: await issueMemberToken(env, ally.id) })).status).toBe(200);
+    await holds(null);
+    expect((await request("/api/auth/link", cookie, { token: await issueMemberToken(env, holder.id) })).status).toBe(
+      200,
+    );
     // Once linked, trying another link says it is already linked rather than blaming the email.
     const again = await request("/api/auth/link", cookie, { token: await issueMemberToken(env, other.id) });
     expect(((await again.json()) as any).error.code).toBe("already_linked");

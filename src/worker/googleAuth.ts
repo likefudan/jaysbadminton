@@ -3,7 +3,8 @@ import { developerMember, endDeveloperSession } from "./developer";
 import { APPLE_PREFIX, keepAppleToken } from "./appleTokens";
 import { applyToJoin } from "./joining";
 import { pinState } from "./auth";
-import { basePath, besideHub, servedAt } from "./groupEnv";
+import { directory, type Group } from "./directory";
+import { basePath, besideHub, groupEnv, servedAt } from "./groupEnv";
 import { hubSigned } from "./hub";
 import { logins, sessionSub } from "./logins";
 import { Hono, type Context } from "hono";
@@ -25,7 +26,12 @@ const NEXT_COOKIE = "jb_google_next";
 const QUIET_COOKIE = "jb_google_quiet";
 /** Where to land after Google: only this site's own pages, never another host. */
 const safeNext = (v: string | undefined) =>
-  v && /^(\/g\/[a-z0-9-]+)?\/(me|groups(\/[\w-]+){0,3}|admin\/[\w-]+|e\/[\w-]+)(\?[\w=&-]*)?$/.test(v) ? v : null;
+  v &&
+  /^(\/g\/[a-z0-9-]+)?\/(me|m\/[\w-]+\/profile|groups(\/[\w-]+){0,3}|admin\/[\w-]+|e\/[\w-]+)(\?[\w=&-]*)?$/.test(v)
+    ? v
+    : null;
+/** The page of a member's own 专属链接. */
+const isMemberLink = (next: string | null) => !!next && /^\/m\//.test(next);
 const keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 export const googleEnabled = (env: Env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 const cookieOptions = (c: Ctx) => ({
@@ -131,6 +137,61 @@ export function googleSession<E extends { Bindings: Env }>(c: Context<E>): Promi
 /** The live member a Google account belongs to; deleted members no longer hold their account. */
 export const memberByGoogle = (env: Env, sub: string) =>
   env.DB.prepare("SELECT * FROM members WHERE google_sub = ? AND deleted_at IS NULL").bind(sub).first<MemberRow>();
+
+/**
+ * A member from before Google who signs in with the very address on their own record is that member
+ * (Ke Li 2026-12-30: 自动认出本人): Google has proved the address is theirs, so the account is bound as with
+ * their 专属链接, which goes. Not the Owner, who binds in 设置, nor an address on more than one record.
+ * Returns them, or null when nobody was waiting for this account.
+ */
+async function claimMember(env: Env, session: SessionRow): Promise<MemberRow | null> {
+  const { google_sub: sub, email, picture } = session;
+  if (sub.startsWith(APPLE_PREFIX) || (await memberByGoogle(env, sub))) return null;
+  const { results } = await env.DB.prepare(
+    `SELECT id, google_sub, is_owner FROM members WHERE deleted_at IS NULL
+       AND (lower(email) = lower(?1) OR (google_sub IS NOT NULL AND lower(google_email) = lower(?1))) LIMIT 2`,
+  )
+    .bind(email)
+    .all<Pick<MemberRow, "id" | "google_sub" | "is_owner">>();
+  const [m] = results;
+  if (!m || results.length > 1 || m.google_sub || m.is_owner) return null;
+  await env.DB.batch([
+    // A deleted member keeps their history but lets go of the Google account.
+    env.DB.prepare("UPDATE members SET google_sub = NULL WHERE google_sub = ? AND deleted_at IS NOT NULL").bind(sub),
+    env.DB.prepare(
+      "UPDATE members SET google_sub = ?, google_email = ?, google_picture = ?, token_hash = NULL, token_enc = NULL WHERE id = ? AND google_sub IS NULL AND deleted_at IS NULL",
+    ).bind(sub, email, picture, m.id),
+  ]);
+  return memberByGoogle(env, sub);
+}
+
+/**
+ * claimMember where the sign-in is: this website's one group, or on the website of all groups those that
+ * had a website of their own before, the only ones with members from before Google. Signing in never fails by it.
+ */
+async function claimMembers(env: Env, session: SessionRow): Promise<boolean> {
+  if (session.google_sub.startsWith(APPLE_PREFIX)) return false;
+  try {
+    const own = env.DIRECTORY && env.GROUPS && besideHub(env) ? null : await claimMember(env, session);
+    if (!env.DIRECTORY || !env.GROUPS) return !!own;
+    const { results } = await directory(env)
+      .prepare("SELECT * FROM groups WHERE old_host IS NOT NULL AND suspended_at IS NULL")
+      .all<Group>();
+    const claimed = await Promise.all(
+      results.map(async (g) => {
+        const group = await groupEnv(env, g);
+        if (!(await claimMember(group, session))) return false;
+        // 群组 shows the group at once. Not imported above: newGroup.ts imports this file.
+        await (await import("./newGroup")).noteGroup(env, group);
+        return true;
+      }),
+    );
+    return !!own || claimed.includes(true);
+  } catch (err) {
+    console.error("looking for the member of a new sign-in failed:", err);
+    return false;
+  }
+}
 
 /**
  * The Google session on this browser and the live member it belongs to, in one trip to the database:
@@ -241,13 +302,15 @@ async function startSession(c: Ctx, sub: string, email: string, picture: string 
 
 /**
  * Signs in as a Google account, or as the account it was linked to as a second way in (logins.ts):
- * an account made with Apple, to which its Google picture means nothing. Returns who that is.
+ * an account made with Apple, to which its Google picture means nothing. Returns who that is, and
+ * whether a member from before was found to be them (claimMembers).
  */
 async function startGoogleSession(c: Ctx, sub: string, email: string, picture: string | null | undefined) {
   const to = await logins(c.env)?.signsInAs({ provider: "google", sub }, email);
   if (to) await startSession(c, to.sub, to.email, undefined);
   else await startSession(c, sub, email, picture);
-  return to?.sub ?? sub;
+  const claimed = !to && (await claimMembers(c.env, { google_sub: sub, email, picture: picture ?? null }));
+  return { sub: to?.sub ?? sub, claimed };
 }
 /** Signs this page in as someone else, after 登录方式 made two accounts one (routes/groups.ts). */
 export const switchSession = (c: Ctx, sub: string, email: string) => startSession(c, sub, email, undefined);
@@ -328,6 +391,8 @@ googleRoutes.get("/session", async (c) => c.json(await sessionInfo(c)));
  * all groups has no /login of its own (that address is the 总入口's).
  */
 const failedAt = (next: string | null, error: string) => {
+  // 绑定 Google 账号 on a member's own link: they are still there, and told there.
+  if (isMemberLink(next)) return `${next}?error=${error}`;
   if (next === "/groups/join" || (next?.startsWith("/e/") && typedShare(next.slice(3))))
     return `${next}?error=${error}`;
   const at = /^\/g\/[a-z0-9-]+(?=\/|$)/.exec(next ?? "")?.[0];
@@ -448,8 +513,9 @@ googleRoutes.get("/google/callback", async (c) => {
           .run();
       return c.redirect(next);
     }
-    await startGoogleSession(c, payload.sub, payload.email, profilePicture(payload.picture));
-    return c.redirect(next);
+    const { claimed } = await startGoogleSession(c, payload.sub, payload.email, profilePicture(payload.picture));
+    // Their 专属链接 is gone now that they are bound, and with it the page they came from.
+    return c.redirect(claimed && isMemberLink(next) ? "/me" : next);
   } catch {
     // Never log codes, tokens, or provider responses.
     return c.redirect(signInPage(next, "failed"));
@@ -707,9 +773,10 @@ googleRoutes.get("/hub", async (c) => {
   const { session, member } = await googleSessionMember(c);
   // The account's own Google picture, which the 总入口 passes on from its sign-in; not a linked one's.
   const picture = linked ? null : profilePicture(who.picture);
-  if (session?.google_sub !== as.sub && !(member && !(await memberByGoogle(c.env, as.sub))))
+  if (session?.google_sub !== as.sub && !(member && !(await memberByGoogle(c.env, as.sub)))) {
     await startSession(c, as.sub, as.email, picture ?? undefined);
-  else if (picture && session?.google_sub === as.sub && session.picture !== picture) {
+    if (!linked) await claimMembers(c.env, { google_sub: as.sub, email: as.email, picture });
+  } else if (picture && session?.google_sub === as.sub && session.picture !== picture) {
     // Signed in here already, by a sign-in that knew of no picture or an older one: it has it now.
     const raw = getCookie(c, MEMBER_COOKIE);
     if (raw)
@@ -746,6 +813,8 @@ export async function registerMember(env: Env, session: SessionRow, body: Record
   const existing = await memberByGoogle(env, session.google_sub);
   if (existing?.status === "pending") throw new HttpError(409, "already_applied", "你的入群申请已经提交，请等待审核");
   if (existing) throw new HttpError(409, "already_registered", "此 Google 账号已关联成员，请返回我的页面");
+  const claimed = await claimMember(env, session);
+  if (claimed) return { id: claimed.id, pending: claimed.status === "pending" };
   if (await emailTaken(env, session.email)) throw googleEmailTaken();
   // A deleted member keeps their history but lets go of the Google account, so it can apply anew.
   await env.DB.prepare("UPDATE members SET google_sub = NULL WHERE google_sub = ? AND deleted_at IS NOT NULL")

@@ -14,7 +14,7 @@ test("existing members stay on their page until Google is enabled, then authoriz
   await page.route("**/api/m/existing-token/stats", (route) =>
     route.fulfill({ status: 503, json: { error: { message: "暂无统计" } } }),
   );
-  await page.route("**/api/auth/google", (route) =>
+  await page.route("**/api/auth/google?*", (route) =>
     route.fulfill({ contentType: "text/html", body: "<h1>Authorization redirect</h1>" }),
   );
   await page.goto("/m/existing-token/profile"); // binding Google lives on 个人信息
@@ -24,8 +24,7 @@ test("existing members stay on their page until Google is enabled, then authoriz
   enabled = true;
   await page.getByRole("button", { name: "重新检查绑定是否可用" }).click();
   await page.getByRole("button", { name: "绑定 Google 账号", exact: true }).click();
-  await expect(page).toHaveURL(/\/api\/auth\/google$/);
-  expect(await page.evaluate(() => sessionStorage.getItem("google-link-member"))).toBe("existing-token");
+  await expect(page).toHaveURL(/\/api\/auth\/google\?next=%2Fm%2Fexisting-token%2Fprofile$/);
 });
 
 test("a signed-in account confirms the original member link before showing its activities", async ({ page }) => {
@@ -48,14 +47,20 @@ test("a signed-in account confirms the original member link before showing its a
     await route.fulfill({ json: { ok: true } });
   });
   await page.goto("/m/existing-token/profile");
+  // Asked first: a no leaves it as it is.
+  let asked = "";
+  page.once("dialog", (d) => {
+    asked = d.message();
+    void d.dismiss();
+  });
   await page.getByRole("button", { name: "绑定 Google 账号", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "关联原有成员" })).toBeVisible();
+  expect(asked).toContain("确认绑定 alice@gmail.com？");
   expect(linked).toBe(false);
-  await page.getByRole("button", { name: "确认绑定，进入我的活动" }).click();
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "绑定 Google 账号", exact: true }).click();
   await expect(page.getByRole("heading", { name: "你好，Dawei" })).toBeVisible();
   await expect(page.locator("main")).not.toContainText("M007"); // members never see their ID
   expect(linked).toBe(true);
-  expect(await page.evaluate(() => sessionStorage.getItem("google-link-member"))).toBeNull();
 });
 
 test("登录 / 注册 has no email sign-up: Google only for new members, even before it is configured", async ({

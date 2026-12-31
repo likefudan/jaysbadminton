@@ -1,6 +1,6 @@
 import { useLocation } from "preact-iso";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { go, ownKey } from "./base";
+import { go } from "./base";
 import { api } from "./api";
 import { useApi } from "./hooks";
 import { useAppTabs } from "./AppTabs";
@@ -19,7 +19,7 @@ export async function endSignIn(everywhere = false, rally = besideRally()): Prom
 }
 
 /**
- * Ends the Google session (and a half-done link to a member page, and push), then goes to 登录.
+ * Ends the Google session (and push), then goes to 登录.
  * `everywhere`: on every device (退出所有设备).
  */
 export async function signOutGoogle(everywhere = false, rally = besideRally()): Promise<void> {
@@ -28,7 +28,6 @@ export async function signOutGoogle(everywhere = false, rally = besideRally()): 
   try {
     await endSignIn(everywhere, rally);
   } finally {
-    sessionStorage.removeItem(ownKey("google-link-member"));
     await forgetOfflineData();
   }
   go("/login");

@@ -368,7 +368,11 @@ function GoogleProgress(props: { data: MembersResponse }) {
           <p class="google-missing">
             {missing.map((m) => (m.adminNote ? `${m.username}（${m.adminNote}）` : m.username)).join("、")}
           </p>
-          <p class="muted small">{t("他们打开自己的专属链接，在个人信息里点「绑定 Google 账号」就行。")}</p>
+          <p class="muted small">
+            {t(
+              "用入群时登记的邮箱登录 Google，会自动绑上。没登记邮箱的，打开自己的专属链接，在个人信息里点「绑定 Google 账号」。",
+            )}
+          </p>
         </>
       )}
       {inactive > 0 && <p class="muted small">{t("另有 {n} 个已停用的成员没有绑定 Google。", { n: inactive })}</p>}

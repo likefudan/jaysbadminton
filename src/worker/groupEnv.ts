@@ -64,6 +64,7 @@ export async function groupEnv(
     GROUP: {
       id: group.id,
       slug: group.slug,
+      ...(group.old_host && { linksAt: group.old_host }),
       ...(group.number != null && { number: group.number }),
       ...(group.time_zone && isZone(group.time_zone) && { timeZone: group.time_zone }),
       ...(group.suspended_at && { suspended: { at: group.suspended_at, reason: group.suspended_reason ?? null } }),
