@@ -27,3 +27,13 @@ test("on a phone a panel still covers the whole screen", async ({ page }) => {
   const box = (await page.locator(".panel").boundingBox())!;
   expect(Math.round(box.width)).toBe(390);
 });
+
+test("a panel says it is a dialog over the page, and gives the focus back to what opened it", async ({ page }) => {
+  await page.goto("/login");
+  const opener = page.getByRole("button", { name: "外观" });
+  await opener.click();
+  await expect(page.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".panel")).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});

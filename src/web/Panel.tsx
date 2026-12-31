@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { createPortal } from "preact/compat";
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useBackCloses } from "./backCloses";
 import { followScroll } from "./barsAway";
 import { t } from "./i18n";
@@ -62,6 +62,18 @@ export function Panel(props: {
     };
   }, [props.barAway]);
 
+  // What had the focus (the row or button that opened it) has it again once the panel is gone: a
+  // keyboard or a screen reader goes on from there, not from the top of the page.
+  const [opener] = useState(() => document.activeElement);
+  useEffect(
+    () => () => {
+      // Not a box to type in: on a phone that would bring the keyboard up.
+      if (opener instanceof HTMLElement && opener.isConnected && !opener.matches("input, textarea, select"))
+        opener.focus({ preventScroll: true });
+    },
+    [opener],
+  );
+
   // An entry of our own, so the browser's back closes the panel instead of leaving the page.
   useBackCloses(() => close.current());
 
@@ -97,6 +109,7 @@ export function Panel(props: {
         ref={panel}
         class={["panel", props.barAway && "bar-slides", props.class].filter(Boolean).join(" ")}
         role="dialog"
+        aria-modal="true"
         aria-label={props.label}
       >
         <div class="panel-bar" ref={bar}>

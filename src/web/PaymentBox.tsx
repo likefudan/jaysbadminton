@@ -1,6 +1,6 @@
 import { dollars, venmoLink } from "../shared/settle";
 import type { MyPayment } from "../shared/types";
-import { CopyButton } from "./components";
+import { CopyButton, copyText } from "./components";
 import { t, tx } from "./i18n";
 
 const inWeChat = () => /MicroMessenger/i.test(navigator.userAgent);
@@ -48,7 +48,13 @@ export function PaymentBox(props: { p: MyPayment; contest?: boolean }) {
       {p.status !== "paid" && (
         <>
           {p.venmoUsername ? (
-            <a class="button block venmo" href={venmoLink(p.venmoUsername, owed, p.code)}>
+            <a
+              class="button block venmo"
+              href={venmoLink(p.venmoUsername, owed, p.code)}
+              // The link carries the 备注, but Venmo now and then opens without it: it is then on the
+              // clipboard to paste. Quietly; where copying isn't allowed the link works as before.
+              onClick={() => void copyText(p.code)}
+            >
               {t("用 Venmo 付 {amount}", { amount: `$${dollars(owed)}` })}
             </a>
           ) : (
