@@ -242,6 +242,10 @@ export interface LeavePreview {
 
 /** 头像: their own photo, their Google account's picture (the default), or none. */
 export type AvatarMode = "own" | "google" | "none";
+/** What a group answers when a photo was set as one's 头像: where it is loaded from. */
+export interface AvatarSet {
+  avatar: string | null;
+}
 
 export type EventStatus = "open" | "closed" | "finalized" | "settled" | "cancelled";
 

@@ -10,7 +10,7 @@ import type {
   Rejoined,
 } from "../../shared/types";
 import type { PushTest } from "../../shared/rallyTypes";
-import type { MyLottery, PartnerChoices } from "../../shared/types";
+import type { AvatarSet, MyLottery, PartnerChoices } from "../../shared/types";
 import type { PointsPage } from "../../shared/points";
 import { pointsPage } from "../points";
 import { buddiesAt } from "../buddies";
@@ -171,9 +171,9 @@ memberRoutes.post("/session/avatar", async (c) => {
   // account stands behind the member, as on a website of one group.
   if (await c.env.ACCOUNT_AVATAR?.set(m, { image: body.image })) {
     await setAvatarMode(c.env, m, "google");
-    return c.json({ avatar: await avatarOf(c.env, m) });
+    return c.json<AvatarSet>({ avatar: await avatarOf(c.env, m) });
   }
-  return c.json({ avatar: await uploadAvatar(c.env, m, body.image) });
+  return c.json<AvatarSet>({ avatar: await uploadAvatar(c.env, m, body.image) });
 });
 memberRoutes.post("/session/avatar/mode", async (c) => {
   const body = await readJson(c.req.raw);
