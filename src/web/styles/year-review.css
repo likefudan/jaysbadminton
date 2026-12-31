@@ -114,7 +114,6 @@
 .medal-name {
   font-size: var(--fs-label);
   line-height: 1.25;
-  color: var(--text-2);
   word-break: keep-all;
 }
 .medal small {
@@ -122,9 +121,6 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.medal.locked .medal-name {
-  color: var(--faint);
 }
 .card.buddies {
   display: flex;
@@ -400,8 +396,6 @@
 .sub-bar-title {
   margin: 0;
   overflow: hidden;
-  font-size: 16px;
-  font-weight: 700;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;

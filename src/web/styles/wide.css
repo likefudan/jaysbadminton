@@ -257,9 +257,6 @@
 .hero-date small {
   white-space: nowrap;
 }
-.ev-head:has(.ev-cta) .hero-what {
-  padding-right: 100px;
-}
 @media (max-width: 359px) {
   .hero-date {
     font-size: 34px;
@@ -423,7 +420,6 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 10px 0;
   border: 0;
   border-top: 1px solid var(--line);
   background: none;

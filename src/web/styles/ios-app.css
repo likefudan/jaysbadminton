@@ -105,25 +105,16 @@ html.no-zoom body {
 }
 .group-menu {
   position: absolute;
-  top: calc(100% + 12px);
-  left: -4px;
   z-index: 20;
-  width: min(300px, calc(100vw - 24px));
   max-height: min(70vh, 480px);
-  padding: 8px;
   overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--r-l);
   background: var(--account-menu-bg);
   color: var(--text);
-  box-shadow: 0 12px 32px #0003;
 }
 .group-menu-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 10px;
-  border-radius: var(--r-m);
   color: var(--text);
   text-decoration: none;
 }
@@ -154,7 +145,6 @@ html.no-zoom body {
 }
 .group-menu-what strong {
   font-size: 15px;
-  font-weight: 600;
 }
 .group-menu-what small {
   color: var(--muted);
