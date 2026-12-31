@@ -1,3 +1,4 @@
+import type { SheetsState } from "../../shared/types";
 import { useState } from "preact/hooks";
 import { api } from "../api";
 import { Card, CopyButton, Load, useAction } from "../components";
@@ -23,14 +24,6 @@ export function ExportCard(props: { base: string }) {
       </div>
     </Card>
   );
-}
-
-interface SheetsState {
-  enabled: boolean;
-  lastSyncAt: string | null;
-  script: string | null;
-  /** On, but the key can't be shown any more (the site's key was replaced): make a new one. */
-  keyLost: boolean;
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { LotteryHistory } from "../../shared/types";
 import { useEffect, useState } from "preact/hooks";
 import {
   LOTTERY_PRIZE_ROWS,
@@ -111,7 +112,7 @@ export function LotteryPage(props: { base: string }) {
  */
 function History(props: { base: string; current: number }) {
   // Asked again when the one under way changes (drawn, cancelled, taken off).
-  const [res] = useApi<{ history: LotteryRecord[] }>(`${props.base}/lottery/history?at=${props.current}`);
+  const [res] = useApi<LotteryHistory>(`${props.base}/lottery/history?at=${props.current}`);
   const [open, setOpen] = useState<LotteryRecord | null>(null);
   if (res.state !== "ok" || res.data.history.length === 0) return null;
   return (

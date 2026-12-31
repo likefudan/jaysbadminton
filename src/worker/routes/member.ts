@@ -1,3 +1,4 @@
+import type { MyLottery, PartnerChoices } from "../../shared/types";
 import type { PointsPage } from "../../shared/points";
 import { pointsPage } from "../points";
 import { buddiesAt } from "../buddies";
@@ -180,7 +181,7 @@ memberRoutes.get("/session/lottery", async (c) => {
       // No execution context (a direct call in tests): the promise still runs.
     }
   }
-  return c.json({ lottery });
+  return c.json<MyLottery>({ lottery });
 });
 memberRoutes.post("/session/lottery/cheer", async (c) =>
   c.json(await cheer(c.env, c.get("member").id, (await readJson(c.req.raw)).n)),
@@ -188,7 +189,7 @@ memberRoutes.post("/session/lottery/cheer", async (c) =>
 
 memberRoutes.post("/session/lottery/opt", async (c) => {
   await optLottery(c.env, c.get("member").id, (await readJson(c.req.raw)).out === true);
-  return c.json({ lottery: await memberLottery(c.env, c.get("member").id) });
+  return c.json<MyLottery>({ lottery: await memberLottery(c.env, c.get("member").id) });
 });
 
 memberRoutes.get("/session/stats", async (c) => c.json(await myStats(c.env, c.get("member").id)));
@@ -759,7 +760,7 @@ const myTournament = async (env: Env, m: MemberRow, e: EventRow, onIt: boolean) 
 /** The members one could name as a partner. */
 memberRoutes.get("/session/events/:id/partners", async (c) => {
   const { e } = await openEventFor(c, c.req.param("id"));
-  return c.json({ members: await partnerChoices(c.env, e, c.get("member")) });
+  return c.json<PartnerChoices>({ members: await partnerChoices(c.env, e, c.get("member")) });
 });
 memberRoutes.post("/session/events/:id/draw", async (c) => {
   await closeExpired(c.env);

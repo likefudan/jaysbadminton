@@ -2,7 +2,8 @@ import { Together } from "../Together";
 import { RetireCard, SecurityPage } from "./admin/settings/security";
 import type { GroupSettings } from "../../shared/types";
 import { SubPage, done } from "./admin/settings/common";
-import { ForwardingCard, MyPaymentCard, PaymentCard, type PaymentProfile } from "./admin/settings/payment";
+import { ForwardingCard, MyPaymentCard, PaymentCard } from "./admin/settings/payment";
+import type { PaymentProfile, TelegramStatus } from "../../shared/types";
 import { FiguresIcon, GearIcon, JoinIcon, LockIcon, LooksIcon, PayIcon, ToolsIcon } from "./admin/settings/icons";
 import {
   DaysCard,
@@ -39,7 +40,7 @@ import type { ComponentChildren, ComponentType } from "preact";
 import { BoardsPage } from "./AdminBoards";
 import { ExportCard, SheetsCard } from "./AdminExport";
 import { AdminGuide, OrganizerGuide } from "./AdminGuide";
-import { DunningCard, SettleDeadlineCard, RemindersCard, TelegramCard, type TelegramStatus } from "./AdminTelegram";
+import { DunningCard, SettleDeadlineCard, RemindersCard, TelegramCard } from "./AdminTelegram";
 import { t, tk } from "../i18n";
 import { goDown, goSide, goUp, useOnReturn } from "../adminNav";
 import { MasterDetail } from "../MasterDetail";

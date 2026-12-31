@@ -30,7 +30,7 @@ const BY_HAND: [what: string, where: Record<string, string>, found: RegExp, coun
   ["sp-row lines", pages, cls("sp-row"), 2],
   ["rl-row lines", pages, cls("rl-row"), 2],
   ["pt-row lines", pages, cls("pt-row"), 1],
-  ["answers typed on the page alone (a type in shared/types.ts)", pages, /useApi<\{/g, 9],
+  ["answers typed on the page alone (a type in shared/types.ts)", pages, /useApi<\{/g, 0],
   ["text sizes in px (--fs-…)", styles, /font-size:\s*[\d.]+px/g, 380],
 ];
 
@@ -42,18 +42,9 @@ const shared = Object.values(
 /**
  * What a route answers is one type in src/shared, given to the route and to the page that asks. A type
  * written in a page for an answer is a second copy, which goes on saying what the route said before it
- * changed. These are the ones from before the rule, to be moved as their pages are next worked on.
+ * changed. None is left; the list is for one that has to wait.
  */
-const STILL_ON_THE_PAGE = [
-  "Lottery.tsx: Res",
-  "pages/AdminCourtMaps.tsx: Listing",
-  "pages/AdminExport.tsx: SheetsState",
-  "pages/AdminGuide.tsx: Status",
-  "pages/AdminOwner.tsx: View",
-  "pages/AdminSettings.tsx: PaymentProfile",
-  "pages/AdminSettings.tsx: TelegramStatus",
-  "pages/AdminTelegram.tsx: TelegramStatus",
-];
+const STILL_ON_THE_PAGE: string[] = [];
 
 describe("what a route answers", () => {
   it("is a type of src/shared where a page asks for it", () => {

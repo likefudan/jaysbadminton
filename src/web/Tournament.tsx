@@ -1,3 +1,4 @@
+import type { PartnerChoices } from "../shared/types";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import {
@@ -21,7 +22,7 @@ import { BracketWide } from "./BracketWide";
 import { places, PosterPanel } from "./ChampionPoster";
 import { Bracket, isBye, roundName } from "./Bracket";
 import type { Standing } from "../shared/tournament";
-import type { GuestChoice, MyEvent, TMatch, Tournament, TSide } from "../shared/types";
+import type { MyEvent, TMatch, Tournament, TSide } from "../shared/types";
 import { api } from "./api";
 import { ask } from "./ask";
 import { kindLine, type PartnerPick } from "./contest";
@@ -760,7 +761,7 @@ export function PartnerPicker(props: {
   onChange: (p: PartnerPick) => void;
 }) {
   const { value } = props;
-  const [res] = useApi<{ members: Pick<GuestChoice, "id" | "name">[] }>(`${props.base}/events/${props.e.id}/partners`);
+  const [res] = useApi<PartnerChoices>(`${props.base}/events/${props.e.id}/partners`);
   const [find, setFind] = useState("");
   const tab = (mode: PartnerPick["mode"], label: string, to: PartnerPick) => (
     <button type="button" aria-pressed={value.mode === mode} onClick={() => value.mode !== mode && props.onChange(to)}>

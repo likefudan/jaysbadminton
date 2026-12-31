@@ -1,3 +1,4 @@
+import type { Health } from "../../shared/types";
 import { Row } from "../ui/Row";
 import type { ReleaseEntry, ReleasesResponse } from "../../shared/types";
 import { toLocal } from "../../shared/time";
@@ -32,7 +33,7 @@ const VersionIcon = () => (
 /** The menu row under 设置's groups, with the version on the right. */
 export function VersionRow(props: { base: string; current?: boolean; onClick: () => void }) {
   // Just the version: the health check carries it, without the list.
-  const [r] = useApi<{ version?: string }>("/api/health");
+  const [r] = useApi<Health>("/api/health");
   return (
     <section class="card set-list">
       <Row

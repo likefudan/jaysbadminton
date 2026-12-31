@@ -1,3 +1,4 @@
+import type { DeveloperSession } from "../shared/types";
 import { useState } from "preact/hooks";
 import { go, herePath } from "./base";
 import { api } from "./api";
@@ -37,7 +38,7 @@ export function DeveloperLogin() {
 }
 
 export function DeveloperSwitch() {
-  const [session] = useApi<{ signedIn: boolean }>("/api/developer/session");
+  const [session] = useApi<DeveloperSession>("/api/developer/session");
   const [open, setOpen] = useState(false);
   const { busy, error, run } = useAction();
   if (session.state !== "ok" || !session.data.signedIn) return null;

@@ -1,3 +1,4 @@
+import type { Health } from "../shared/types";
 import { hubRoutes } from "./hub";
 import { countDevice, deviceRan, isRanCall } from "./devices";
 import { appleAppSiteAssociation, assetLinks } from "../shared/apps";
@@ -104,7 +105,7 @@ for (const file of SITE_ICON_FILES)
 // which release is running, so each site's version can be checked from outside.
 app.get("/api/health", async (c) => {
   await c.env.DB.prepare("SELECT 1 FROM members LIMIT 1").first();
-  return c.json(c.env.APP_VERSION ? { ok: true, version: c.env.APP_VERSION } : { ok: true });
+  return c.json<Health>(c.env.APP_VERSION ? { ok: true, version: c.env.APP_VERSION } : { ok: true });
 });
 
 // Browsers report what the content policy would have blocked; read them in the Worker logs.

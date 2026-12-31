@@ -1,3 +1,4 @@
+import type { OwnFigures } from "../shared/types";
 import { type AiMonth, cityOf, FIGURE_MONTHS, FIGURE_WEEKS, type Figures, type FigureUse } from "../shared/figures";
 import { weekOf } from "../shared/streak";
 import { localToUtc, toLocal } from "../shared/time";
@@ -91,7 +92,7 @@ export async function groupFigures(env: Env, at = new Date()): Promise<Figures> 
 }
 
 /** For its own 设置: also since when it has had members, as a new group has not had time for events. */
-export async function ownFigures(env: Env) {
+export async function ownFigures(env: Env): Promise<OwnFigures> {
   const [figures, since] = await Promise.all([
     groupFigures(env),
     env.DB.prepare("SELECT MIN(COALESCE(approved_at, requested_at)) AS at FROM members").first<string>("at"),

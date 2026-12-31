@@ -1,3 +1,4 @@
+import type { OwnFigures } from "../../shared/types";
 import type { ComponentChildren } from "preact";
 import type { AiPrices } from "../../shared/ai";
 import {
@@ -208,7 +209,7 @@ export function GroupFigures({ f }: { f: Figures }) {
 
 /** 设置 › 群概况. */
 export function GroupFiguresPage(props: { base: string }) {
-  const [r] = useApi<{ figures: Figures; since: string }>(`${props.base}/figures`);
+  const [r] = useApi<OwnFigures>(`${props.base}/figures`);
   const rally = useRally();
   return (
     <Load result={r}>

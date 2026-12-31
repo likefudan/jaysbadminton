@@ -1,3 +1,4 @@
+import type { AdminEventList } from "../../../shared/types";
 import type { HomeGroup, RallyMe } from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import { useShown } from "../../Together";
@@ -67,7 +68,7 @@ function usePast(groups: HomeGroup[]): { got: Record<string, Answer>; done: bool
         api<MyStats>(`${home}/api/m/session/stats`),
         // Only where they run events; a refusal there leaves the strip out, not the list.
         runs === "1"
-          ? api<{ current: AdminEventSummary[] }>(`${home}${ADMIN_API}/events`).then(
+          ? api<AdminEventList>(`${home}${ADMIN_API}/events`).then(
               (r) => r.current,
               () => undefined,
             )

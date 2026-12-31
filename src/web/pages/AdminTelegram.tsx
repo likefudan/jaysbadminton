@@ -1,3 +1,4 @@
+import type { TelegramStatus } from "../../shared/types";
 import type { GroupSettings } from "../../shared/types";
 import { SaveButton } from "../ui/SaveButton";
 import { Switch } from "../ui/Switch";
@@ -10,17 +11,6 @@ import { ask } from "../ask";
 import { siteZone } from "../zone";
 import { zoneName } from "../zones";
 import { Oops } from "../ui/Oops";
-
-export interface TelegramStatus {
-  botReady: boolean;
-  botInSettings: boolean;
-  botUsername: string;
-  connected: boolean;
-  chatName: string;
-  /** Still with the group's old bot: the link to the website's, and whether the old one has stopped. */
-  move?: { link: string; stopped: boolean };
-  organizers: boolean;
-}
 
 /**
  * Connects the signed-in person's own Telegram (the Owner's, or an organizer's with `organizer`)

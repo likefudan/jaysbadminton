@@ -1,3 +1,4 @@
+import type { DeveloperSession } from "../shared/types";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { Env } from "./env";
@@ -48,7 +49,7 @@ developerRoutes.use("*", async (c, next) => {
     throw new HttpError(403, "csrf", "请求来源无效，请刷新页面重试");
   await next();
 });
-developerRoutes.get("/session", async (c) => c.json({ signedIn: !!(await developerMember(c)) }));
+developerRoutes.get("/session", async (c) => c.json<DeveloperSession>({ signedIn: !!(await developerMember(c)) }));
 developerRoutes.post("/login", async (c) => {
   await noPasswordSignIn(c.env);
   const body = await readJson(c.req.raw);

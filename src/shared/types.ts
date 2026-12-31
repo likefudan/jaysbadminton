@@ -4,6 +4,9 @@ import type { QueueAccountsView, QueueInfo } from "./courtQueue";
 import type { GroupTagId } from "./groupTags";
 import type { MilestoneKey } from "./milestones";
 import type { Ended, Format, Game, Kind, Scoring, Standing } from "./tournament";
+import type { CourtMapPastVenue, CourtMapVenue } from "./courtMap";
+import type { Figures } from "./figures";
+import type { LotteryRecord, LotteryView } from "./lottery";
 export type MemberStatus = "pending" | "active" | "inactive";
 
 /**
@@ -1061,4 +1064,113 @@ export interface SiteHealth {
     groups: number;
     failed: { at: string; where: "group" | "directory"; slug: string | null; name: string | null }[];
   };
+}
+
+/** GET …/payment-profile: where one's events' money goes, and whether the forwarding of Venmo's emails works. */
+export interface PaymentProfile {
+  venmoUsername: string;
+  venmoEmail: string;
+  zelleAccount: string;
+  /** Bills of their events not paid up yet: a changed Venmo account stays recognized for 60 days. */
+  outstandingBills: number;
+  /** When the last Venmo email for their account arrived (转发已生效). */
+  lastVenmoEmailAt: string | null;
+  /** Bills paying into their account out for days with no Venmo email: forwarding may be broken. */
+  quietBills: number;
+  /** Gmail's forwarding confirmation for their address, kept 24 hours. */
+  gmailConfirm: string | null;
+  gmailConfirmAt: string | null;
+}
+
+/** GET …/telegram: the bot, and the chat of whoever asks. */
+export interface TelegramStatus {
+  botReady: boolean;
+  /** The bot comes from 设置 rather than a GitHub secret, so the Owner may set or replace it there. */
+  botInSettings: boolean;
+  botUsername: string;
+  connected: boolean;
+  chatName: string;
+  /**
+   * This chat is still with the group's old bot: the link that takes it to the website's, where Start
+   * is all it takes. `stopped`: the old bot no longer runs, so until then nothing arrives.
+   */
+  move?: { link: string; stopped: boolean };
+  /** The 组织者 feature is on: event notices go to whoever runs the event. */
+  organizers: boolean;
+}
+
+/** GET …/sheets: Google 表格同步. Only the Owner gets the script: it carries the export key. */
+export interface SheetsState {
+  enabled: boolean;
+  lastSyncAt: string | null;
+  script: string | null;
+  /** On, but the key can't be shown any more (the site's key was replaced): make a new one. */
+  keyLost: boolean;
+}
+
+/** GET …/email-status: when the last email came in, and what became of it. */
+export interface EmailStatus {
+  lastAt: string | null;
+  outcome: string | null;
+}
+
+/** GET …/owner-change: who the group can go to, and whom its Owner has asked. */
+export interface OwnerChangeView {
+  admins: { id: string; name: string }[];
+  offer: { to: { id: string; name: string }; at: string; until: string } | null;
+}
+
+/** GET …/court-maps: 设置 › 球场图. */
+export interface CourtMapListing {
+  venues: CourtMapVenue[];
+  /** 添加球馆 offers the venues of earlier events that are not on the list. */
+  past: CourtMapPastVenue[];
+  /** 拍照 is for the Owner and admins. */
+  photo: boolean;
+}
+
+/** GET …/session/lottery, POST …/session/lottery/opt: the 抽奖 under way, if any. */
+export interface MyLottery {
+  lottery: LotteryView | null;
+}
+/** GET …/lottery/history. */
+export interface LotteryHistory {
+  history: LotteryRecord[];
+}
+
+/** GET …/events of 管理: the events one runs, or the whole group's. */
+export interface AdminEventList {
+  current: AdminEventSummary[];
+  past: AdminEventSummary[];
+  morePast: boolean;
+  /** With `group`: everyone who has run an event. */
+  managers: { id: string; name: string }[];
+}
+/** GET …/events/:id/share: whether the event's share link can be had, and whether it was ended. */
+export interface EventShareState {
+  available: boolean;
+  off: boolean;
+  ended: boolean;
+}
+/** GET …/events/:id/audit: 操作记录 of one event. */
+export interface EventAudit {
+  entries: AuditEntry[];
+}
+/** GET …/session/events/:id/partners: the members one could name as a partner. */
+export interface PartnerChoices {
+  members: Pick<GuestChoice, "id" | "name">[];
+}
+/** GET …/figures: 群概况; `since`: the day the group's first member came. */
+export interface OwnFigures {
+  figures: Figures;
+  since: string;
+}
+/** GET /api/health. */
+export interface Health {
+  ok: true;
+  version?: string;
+}
+/** GET /api/developer/session. */
+export interface DeveloperSession {
+  signedIn: boolean;
 }

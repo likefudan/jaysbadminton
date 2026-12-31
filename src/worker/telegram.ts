@@ -1,3 +1,5 @@
+import type { TelegramStatus } from "../shared/types";
+export type { TelegramStatus };
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
 import { HttpError } from "./http";
@@ -369,22 +371,6 @@ export async function upgradeWebhookSecret(env: Env): Promise<void> {
   if (!s.telegram_chat_id || s.telegram_webhook_secret) return;
   const hook = await setWebhook(env);
   if (!hook.ok) console.error("telegram setWebhook failed:", hook.description);
-}
-
-export interface TelegramStatus {
-  botReady: boolean;
-  /** The bot comes from 设置 rather than a GitHub secret, so the Owner may set or replace it there. */
-  botInSettings: boolean;
-  botUsername: string;
-  connected: boolean;
-  chatName: string;
-  /**
-   * This chat is still with the group's old bot: the link that takes it to the website's, where Start
-   * is all it takes. `stopped`: the old bot no longer runs, so until then nothing arrives.
-   */
-  move?: { link: string; stopped: boolean };
-  /** The 组织者 feature is on: event notices go to whoever runs the event. */
-  organizers: boolean;
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { CourtMapListing, LotteryHistory } from "../../shared/types";
 import { aiEnabled } from "../ai";
 import {
   courtMapHistory,
@@ -35,7 +36,7 @@ export const adminToolRoutes = new Hono<AdminEnv>();
 // by hand, replaced or removed; what was replaced is kept 30 days. Event cards only show it.
 adminToolRoutes.get("/court-maps", async (c) => {
   const venues = await courtMapVenues(c.env);
-  return c.json({
+  return c.json<CourtMapListing>({
     venues,
     // 添加球馆 offers the venues of earlier events that are not on the list.
     past: await courtMapPastVenues(c.env, venues),
@@ -76,7 +77,7 @@ adminToolRoutes.get("/lottery", async (c) =>
   c.json(await adminLottery(c.env, Number(c.req.query("size") ?? 100), can(c.get("actor").role, "owner"))),
 );
 
-adminToolRoutes.get("/lottery/history", async (c) => c.json({ history: await lotteryHistory(c.env) }));
+adminToolRoutes.get("/lottery/history", async (c) => c.json<LotteryHistory>({ history: await lotteryHistory(c.env) }));
 
 adminToolRoutes.post("/lottery", async (c) => {
   const l = await createLottery(c.env, c.get("actor"), await readJson(c.req.raw));

@@ -1,3 +1,4 @@
+import type { EmailStatus } from "../../shared/types";
 import { Hono } from "hono";
 import { dollars, parseDollars, settle, type SettleInput } from "../../shared/settle";
 import type { InboundResponse, SettlementView } from "../../shared/types";
@@ -537,7 +538,7 @@ adminMoneyRoutes.post("/events/:id/dunning", async (c) => {
 });
 
 /** 转发状态: when the last Venmo/Gmail email arrived and what happened to it. */
-adminMoneyRoutes.get("/email-status", async (c) => c.json(await emailStatus(c.env)));
+adminMoneyRoutes.get("/email-status", async (c) => c.json<EmailStatus>(await emailStatus(c.env)));
 
 adminMoneyRoutes.get("/payment-diagnostics", async (c) => {
   const raw = c.req.query("before");

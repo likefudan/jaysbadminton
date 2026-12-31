@@ -1,3 +1,4 @@
+import type { PaymentProfile, SheetsState, TelegramStatus } from "../../shared/types";
 import type { AiMenu } from "../../shared/ai";
 import type { GroupSettings } from "../../shared/types";
 import { readSettings, settingsNow } from "../groupSettings";
@@ -238,7 +239,7 @@ adminSettingsRoutes.get("/payment-profile", async (c) => {
   const me = actor.memberId;
   if (actor.role === "owner") {
     const p = await payeeProfile(c.env.DB, me);
-    return c.json({
+    return c.json<PaymentProfile>({
       venmoUsername: p?.venmoUsername ?? "",
       venmoEmail: p?.venmoEmail ?? "",
       zelleAccount: p?.zelleAccount ?? "",
@@ -258,7 +259,7 @@ adminSettingsRoutes.get("/payment-profile", async (c) => {
   )
     .bind(me, new Date(Date.now() - GMAIL_CONFIRM_HOURS * 3600_000).toISOString())
     .first<Record<string, string | null>>();
-  return c.json({
+  return c.json<PaymentProfile>({
     venmoUsername: p?.venmo_username ?? "",
     venmoEmail: p?.venmo_email ?? "",
     zelleAccount: p?.zelle_account ?? "",
@@ -315,7 +316,9 @@ function chatOwner(actor: Actor): ChatOwner {
 /** 设置 → 版本和更新记录: this site's version and releases, for everyone in the 管理页. */
 adminSettingsRoutes.get("/releases", async (c) => c.json(await listReleases(c.env)));
 
-adminSettingsRoutes.get("/telegram", async (c) => c.json(await telegramStatus(c.env, chatOwner(c.get("actor")))));
+adminSettingsRoutes.get("/telegram", async (c) =>
+  c.json<TelegramStatus>(await telegramStatus(c.env, chatOwner(c.get("actor")))),
+);
 
 /** Returns the t.me link that binds the caller's chat; tapping Start there completes it. */
 adminSettingsRoutes.post("/telegram/connect", async (c) =>
@@ -357,7 +360,7 @@ adminSettingsRoutes.get("/export/:file", async (c) => {
 
 /** Only the Owner gets the script: it carries the export key, which reads out the whole group. */
 adminSettingsRoutes.get("/sheets", async (c) =>
-  c.json({
+  c.json<SheetsState>({
     ...(await sheetsStatus(c.env)),
     ...(can(c.get("actor").role, "owner")
       ? await currentScript(c.env)
