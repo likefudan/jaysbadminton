@@ -7,7 +7,6 @@ import {
   DaysCard,
   InviteDaysCard,
   ShareOutCard,
-  GlassCard,
   IdleAlertCard,
   JoinCard,
   LeaveCard,
@@ -148,16 +147,13 @@ const PAGES: Record<Sub, PageDef> = {
     value: (c) => c.g?.siteTitle,
     draw: fresh((v, c) => (
       <>
-        {/* A group of the website of all groups has one colour, its tag's: the look and the tab
-            bar's glass are each person's own, under 我的 › 外观 (Ke Li 2026-12-28). A website that
+        {/* A group of the website of all groups has one colour, its tag's: the look is
+            each person's own, under 我的 › 外观 (Ke Li 2026-12-28). A website that
             is one group alone keeps its Owner's. */}
         {v.tagInTurn ? (
           <TagCard base={c.base} name={v.siteTitle} initial={v.tag ?? null} inTurn={v.tagInTurn} />
         ) : (
-          <>
-            <ThemeCard base={c.base} />
-            <GlassCard base={c.base} initial={v.glass} />
-          </>
+          <ThemeCard base={c.base} />
         )}
         <PublicPageCard initial={v} openNames={() => c.open("appNames")} openBoards={() => c.open("boards")} />
         {v.timeZoneChanges && v.timeZone && <ZoneCard base={c.base} initial={v.timeZone} mine={!!v.timeZoneMine} />}

@@ -9,8 +9,6 @@ import { SHORTCUT_NAME, SHORTCUT_URL_RE } from "../../../../shared/calories";
 import type { QueueAccountsView } from "../../../../shared/courtQueue";
 import {
   APP_NAME_MAX,
-  GLASSES,
-  type Glass,
   SITE_LANGS,
   type AppNames,
   MAX_AUTO_JOINS_PER_DAY,
@@ -20,22 +18,14 @@ import {
 } from "../../../../shared/rules";
 import { GROUP_TAGS, type GroupTagId } from "../../../../shared/groupTags";
 import type { ThemeId } from "../../../../shared/themes";
-import { GlassSample, SchemePicker } from "../../../Appearance";
+import { SchemePicker } from "../../../Appearance";
 import { api } from "../../../api";
 import { Card, Field, typedNumber, useAction } from "../../../components";
 import { OwnerSecret } from "../../AdminPin";
 import { zoneLabel } from "../../../zones";
 import { ZoneSelect } from "../../../ZoneSelect";
 import { refreshAll } from "../../../hooks";
-import {
-  rememberZone,
-  setAppNames,
-  setSiteGlass,
-  setSiteTheme,
-  setSiteTitle,
-  useAppearance,
-  useRally,
-} from "../../../site";
+import { rememberZone, setAppNames, setSiteTheme, setSiteTitle, useAppearance, useRally } from "../../../site";
 import { LANGS, t, tx } from "../../../i18n";
 import { groupNo } from "../../../../shared/groupNumber";
 import { Oops } from "../../../ui/Oops";
@@ -578,41 +568,6 @@ export function TagCard(props: { base: string; name: string; initial: GroupTagId
       </section>
       <p class="set-foot">{t("活动卡片、分享图片和群的图标都用这个颜色，所有人看到的都一样。")}</p>
       <Oops error={error} />
-    </>
-  );
-}
-
-/**
- * 导航栏透明度 (Ke Li 2026-11-19): how see-through the app's floating tab bar is, one choice for the
- * whole group. Saved at once; the sample shows it over the colours of an event card.
- */
-export function GlassCard(props: { base: string; initial: Glass }) {
-  const [glass, setGlass] = useState<Glass>(props.initial);
-  const { busy, error, run } = useAction();
-  const names: Record<Glass, string> = { 1: t("最透明"), 2: t("透明"), 3: t("半透明"), 4: t("磨砂") };
-  async function pick(g: Glass) {
-    const was = glass;
-    setGlass(g);
-    setSiteGlass(g);
-    if (!(await run(() => api(`${props.base}/settings`, { glass: g })))) {
-      setGlass(was);
-      setSiteGlass(was);
-    }
-  }
-  return (
-    <>
-      <h3 class="set-head">{t("导航栏透明度")}</h3>
-      <section class="card">
-        <GlassSample glass={glass} />
-        <div class="seg" role="group" aria-label={t("导航栏透明度")}>
-          {GLASSES.map((g) => (
-            <button key={g} type="button" class={g === glass ? "on" : ""} disabled={busy} onClick={() => pick(g)}>
-              {names[g]}
-            </button>
-          ))}
-        </div>
-        <Oops error={error} />
-      </section>
     </>
   );
 }

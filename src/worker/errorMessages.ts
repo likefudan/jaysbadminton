@@ -575,7 +575,6 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   桌面图标名称格式不对: { tw: "桌面圖示名稱格式不對", en: "Invalid home-screen icon name" },
   排行榜格式不对: { tw: "排行榜格式不對", en: "Invalid leaderboard settings" },
   没有这个配色: { tw: "沒有這個配色", en: "No such color scheme" },
-  没有这个透明度: { tw: "沒有這個透明度", en: "No such transparency level" },
   "截止前提醒请填 1–72 小时": {
     tw: "截止前提醒請填 1–72 小時",
     en: "Please enter 1–72 hours for the deadline reminder",
