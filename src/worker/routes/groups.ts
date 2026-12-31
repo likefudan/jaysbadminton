@@ -510,32 +510,38 @@ groupRoutes.post("/push", async (c) => {
   const set = body.set && typeof body.set === "object" ? (body.set as Record<string, unknown>) : null;
   const endpoint = endpointOf(body);
   const mine = (await groupsOf(db, account.id)).filter(within).slice(0, 30);
-  let welcome = body.welcome === true;
   const kind = body.kind && typeof body.kind === "object" ? (body.kind as Record<string, unknown>) : null;
-  const groups = [];
-  for (const g of mine) {
-    const env = await groupEnv(c.env, g);
-    const m = await accountMember(env, known.email, known.sub, known.apple);
-    if (!m || m.status === "pending") continue;
-    if (set && (set.slug === undefined || set.slug === g.slug)) {
-      if (set.on === true) {
-        await subscribe(env, m.id, body);
-        // Turned on just now: one push, from the first group, so they see it works.
-        if (welcome) {
-          await pushWelcome(env, m.id, endpoint, "/me");
-          c.executionCtx.waitUntil(drainPushes(env, endpoint).catch((err) => console.error("push failed:", err)));
-          welcome = false;
-        }
-      } else if (endpoint) await unsubscribe(env, m.id, endpoint);
-    }
-    if (kind && kind.slug === g.slug) await setPushKind(env, m, kind.kind, kind.on === true);
-    const on =
-      !!endpoint &&
-      !!(await env.DB.prepare("SELECT 1 FROM push_subscriptions WHERE endpoint = ? AND member_id = ?")
-        .bind(endpoint, m.id)
-        .first());
-    groups.push({ slug: g.slug, name: g.name, memberId: m.id, on, kinds: await pushKinds(env, m) });
+  // Every group at the same time: each is a database of its own, and one after another an account in
+  // thirty groups waited for thirty answers.
+  const read = await Promise.all(
+    mine.map(async (g) => {
+      const env = await groupEnv(c.env, g);
+      const m = await accountMember(env, known.email, known.sub, known.apple);
+      if (!m || m.status === "pending") return null;
+      let taken = false;
+      if (set && (set.slug === undefined || set.slug === g.slug)) {
+        if (set.on === true) {
+          await subscribe(env, m.id, body);
+          taken = true;
+        } else if (endpoint) await unsubscribe(env, m.id, endpoint);
+      }
+      if (kind && kind.slug === g.slug) await setPushKind(env, m, kind.kind, kind.on === true);
+      const on =
+        !!endpoint &&
+        !!(await env.DB.prepare("SELECT 1 FROM push_subscriptions WHERE endpoint = ? AND member_id = ?")
+          .bind(endpoint, m.id)
+          .first());
+      return { env, taken, group: { slug: g.slug, name: g.name, memberId: m.id, on, kinds: await pushKinds(env, m) } };
+    }),
+  );
+  const there = read.filter((r) => !!r);
+  // Turned on just now: one push, from the first group, so they see it works.
+  const first = body.welcome === true ? there.find((r) => r.taken) : undefined;
+  if (first) {
+    await pushWelcome(first.env, first.group.memberId, endpoint, "/me");
+    c.executionCtx.waitUntil(drainPushes(first.env, endpoint).catch((err) => console.error("push failed:", err)));
   }
+  const groups = there.map((r) => r.group);
   return c.json({ publicKey: (await pageKeys(c.env)).publicKey, groups });
 });
 
