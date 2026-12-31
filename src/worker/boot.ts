@@ -28,7 +28,19 @@ const OWN_CODE: [page: RegExp, source: string][] = [
   [/^\/admin(\/|$)/, "pages/adminPages.ts"],
   [/^\/(privacy|terms|owner-terms)$/, "pages/Legal.tsx"],
 ];
-type Chunks = Record<string, { file?: string; css?: string[]; imports?: string[]; isEntry?: boolean }>;
+type Chunk = { file?: string; name?: string; src?: string; css?: string[]; imports?: string[]; isEntry?: boolean };
+type Chunks = Record<string, Chunk>;
+/**
+ * A page's code in the build's list: under its source's name while no other file of the build imports
+ * it. Once one does (管理 imports parts of Rally's pages) the build lists it as a shared file, under the
+ * file's own name, which changes with every release: then it is the one with no source that is named
+ * after the page.
+ */
+function codeOf(all: Chunks, source: string): string | undefined {
+  if (all[source]) return source;
+  const name = /([^/]+)\.tsx?$/.exec(source)?.[1];
+  return Object.entries(all).find(([, c]) => !c.src && c.name === name && /\.js$/.test(c.file ?? ""))?.[0];
+}
 // For the isolate's life: a release starts new ones. Not kept when it could not be read.
 let chunks: Promise<Chunks | null> | null = null;
 const FILE = /^assets\/[\w.-]+\.(js|css)$/;
@@ -54,7 +66,8 @@ async function ownCode(env: Env, url: string, path: string): Promise<string> {
     for (const css of chunk.css ?? []) if (FILE.test(css)) styles.add(css);
     for (const next of chunk.imports ?? []) take(next, depth + 1);
   };
-  take(source);
+  const own = codeOf(all, source);
+  if (own) take(own);
   return [
     ...[...scripts].map((file) => `<link rel="modulepreload" href="/${file}">`),
     ...[...styles].map((file) => `<link rel="preload" as="style" href="/${file}">`),

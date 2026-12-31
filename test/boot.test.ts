@@ -57,6 +57,10 @@ describe("pages of the app", () => {
               },
               "_Zone-c.js": { file: "assets/Zone-c.js", imports: ["index.html"] },
               "pages/Legal.tsx": { file: 'assets/"><script>.js' },
+              // Imported by another file of the build as well: listed under its file's name, with no source.
+              "pages/adminPages.ts": { file: "assets/adminPages-d.js", src: "pages/adminPages.ts" },
+              "_Manage-e.js": { file: "assets/Manage-e.js", name: "Manage", css: ["assets/Manage-e.css"] },
+              "_Manage-e.css": { file: "assets/Manage-e.css", src: "_Manage-e.css" },
             })
           : page.clone(),
     } as unknown as Fetcher;
@@ -76,6 +80,10 @@ describe("pages of the app", () => {
     // A name that is no file of the build is left out.
     expect(await html("/privacy")).not.toContain("modulepreload");
     expect(boot(groups)).toBeTruthy();
+    const manage = await html("/groups/manage");
+    expect(manage).toContain('<link rel="modulepreload" href="/assets/Manage-e.js">');
+    expect(manage).toContain('<link rel="preload" as="style" href="/assets/Manage-e.css">');
+    expect(manage).not.toContain("Groups-b");
   });
 
   it("come plain when asked", async () => {

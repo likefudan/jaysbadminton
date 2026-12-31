@@ -517,6 +517,17 @@ test("before signing in the page says what Rally is, on one screen, with 隐私�
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+test("Rally's page names its own code and styles, so the browser fetches them beside the main script", async ({
+  baseURL,
+}) => {
+  // Asked as a browser outside these tests asks (they send X-Plain-Page), from the real build's list of files.
+  const html = await (await fetch(`${baseURL}/groups`)).text();
+  expect(html).toMatch(/<link rel="modulepreload" href="\/assets\/Groups-[\w-]+\.js">/);
+  expect(html).toMatch(/<link rel="preload" as="style" href="\/assets\/Groups-[\w-]+\.css">/);
+  const manage = await (await fetch(`${baseURL}/groups/manage`)).text();
+  expect(manage).toMatch(/<link rel="modulepreload" href="\/assets\/Manage-[\w-]+\.js">/);
+});
+
 test("signing in that failed comes back to 我的群 and says why", async ({ page }) => {
   await page.route("**/api/groups", (r) =>
     r.fulfill({ status: 401, json: { error: { code: "login_required", message: "请先用 Google 登录" } } }),
