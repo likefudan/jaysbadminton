@@ -80,6 +80,7 @@ export async function groupEnv(
     GROUPS: undefined,
     DIRECTORY: undefined,
     BACKUPS: undefined,
+    PICTURES: undefined,
   };
 }
 

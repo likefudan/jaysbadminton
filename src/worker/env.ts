@@ -76,6 +76,8 @@ export interface Env {
   /** The groups' backup files, and the key they are encrypted with, derived by CI from the GitHub secret
    *  BACKUP_KEY (groupBackup.ts). No backups while either is missing. */
   BACKUPS?: R2Bucket;
+  /** 头像 photos as files (pictures.ts), on the website of all groups. Without it they are rows alone. */
+  PICTURES?: R2Bucket;
   GROUP_BACKUP_KEY?: string;
   /** The 超级管理员's Google email: approves groups and names the 审核员 (routes/groups.ts). CI takes it
    *  from the GitHub secret OPS_EMAIL, as for the release site. */

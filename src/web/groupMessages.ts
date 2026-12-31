@@ -655,6 +655,19 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "{raw}（压缩后 {packed}）": { tw: "{raw}（壓縮後 {packed}）", en: "{raw} ({packed} packed)" },
   下次备份后显示: { tw: "下次備份後顯示", en: "Shown after the next backup" },
   最大的群: { tw: "最大的群", en: "The biggest group" },
+  头像照片: { tw: "頭像照片", en: "Avatar photos" },
+  "成员上传的头像照片在数据库里存一份，在文件存储里也存一份，每 15 分钟自动核对一次。两边一样多才算正常。": {
+    tw: "成員上傳的頭像照片在資料庫裡存一份，在檔案儲存裡也存一份，每 15 分鐘自動核對一次。兩邊一樣多才算正常。",
+    en: "A photo a member uploads as their avatar is kept in the database and in file storage as well, compared by itself every 15 minutes. All is well when both hold as many.",
+  },
+  数据库里: { tw: "資料庫裡", en: "In the database" },
+  文件存储里: { tw: "檔案儲存裡", en: "In file storage" },
+  "{n} 张": { tw: "{n} 張", en: "{n} photos" },
+  "还有 {n} 张没存过去，下次核对时继续": {
+    tw: "還有 {n} 張沒存過去，下次核對時繼續",
+    en: "{n} not copied yet; the next comparison goes on",
+  },
+  最近一次核对: { tw: "最近一次核對", en: "Last compared" },
   "定时任务有问题：催款、截止、提醒可能没发": {
     tw: "定時任務有問題：催款、截止、提醒可能沒發",
     en: "Scheduled jobs have trouble: reminders and deadlines may not have gone out",
