@@ -3,7 +3,6 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin: 8px 0 4px;
   padding: 11px 12px 11px 14px;
   border: 1px solid var(--acc-line);
   border-radius: var(--radius-sm);

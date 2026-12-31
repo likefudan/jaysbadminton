@@ -17,8 +17,6 @@
   z-index: 5;
   display: flex;
   gap: 10px;
-  margin: 0 -16px 12px;
-  padding: 8px 16px;
   background: var(--surface-raised);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
@@ -53,13 +51,6 @@
 .cq-bar .button {
   flex: 1;
   margin: 0;
-  min-height: 42px;
-}
-.cq-sub {
-  margin: 4px 0 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
 }
 /* Three buttons on a phone: the two beside 登记球场 take only the room their words need. */
 .cq-bar .button {
@@ -194,7 +185,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  margin: 0 -16px;
   padding: 9px 16px calc(9px + env(safe-area-inset-bottom));
   font-size: 12px;
   color: var(--text-2);
