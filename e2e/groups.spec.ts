@@ -1440,6 +1440,11 @@ test("管理 › 健康 says what the check of all groups found, names the group
       checked: 5,
       more: false,
       total: 1,
+      sizes: {
+        directory: { raw: 9_400_000, bytes: 2_100_000 },
+        biggest: { group: "sv-weekend", name: application.groupName, raw: 620_000, bytes: 90_000 },
+        big: 8_000_000,
+      },
       problems: [
         {
           what: "backup",
@@ -1470,6 +1475,10 @@ test("管理 › 健康 says what the check of all groups found, names the group
   const row = page.getByRole("link", { name: new RegExp(application.groupName) });
   await expect(row).toContainText("每周备份没有按时做");
   await expect(row).toHaveAttribute("href", "/groups/manage/groups/sv-weekend");
+  // 备份大小: the directory's and the biggest group's, the rows as text and the packed file.
+  await expect(page.getByText("一份备份超过 8.0 MB 时上面的检查会提醒；到 16.0 MB 左右")).toBeVisible();
+  await expect(page.locator(".set-row", { hasText: "9.4 MB（压缩后 2.1 MB）" })).toContainText("群目录");
+  await expect(page.locator(".set-row", { hasText: "最大的群" })).toContainText("0.6 MB（压缩后 0.09 MB）");
   await expect(page.getByText("4 / 5")).toBeVisible();
   await expect(page.locator(".set-label", { hasText: "的演练没有成功" })).toContainText("群目录");
   await page.getByRole("button", { name: "现在检查" }).click();
