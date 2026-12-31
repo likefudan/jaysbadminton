@@ -155,12 +155,23 @@ abstract class BackedUpStore extends SqlStore {
 
   // Backups (groupBackup.ts)
 
+  /**
+   * Columns a backup leaves empty, by table: what the website makes again by itself when it is missing.
+   * A backup holds all its rows in memory several times over while it is made (groupBackup.ts
+   * BACKUP_BIG), so what need not be in it is not.
+   */
+  protected remade(): Record<string, string[]> {
+    return {};
+  }
+
   /** Everything in the tables, as of one moment: nothing else runs in between. */
   private dump(): Dump {
     const { sql } = this.ctx.storage;
+    const remade = this.remade();
     const tables = this.tableNames().map((table): Table => {
       const columns = this.columnsOf(table);
-      const rows = sql.exec(`SELECT ${columns.map(quoted).join(", ")} FROM ${quoted(table)} ORDER BY rowid`).raw();
+      const read = columns.map((c) => (remade[table]?.includes(c) ? `NULL AS ${quoted(c)}` : quoted(c)));
+      const rows = sql.exec(`SELECT ${read.join(", ")} FROM ${quoted(table)} ORDER BY rowid`).raw();
       return { table, columns, rows: [...rows].map((row) => row.map(toValue)) };
     });
     return {
@@ -363,6 +374,15 @@ export class GroupStore extends BackedUpStore {
 export class DirectoryStore extends BackedUpStore {
   protected migrations() {
     return DIRECTORY_MIGRATIONS;
+  }
+
+  /**
+   * The street maps on the events' cards are drawn from the public map (venueMap.ts): a map that is
+   * missing is drawn again at the next turn of the website's jobs, and until then its card shows the
+   * court's lines. Some tens of KB each, they were most of what a backup of the directory would hold.
+   */
+  protected remade() {
+    return { venue_maps: ["svg"] };
   }
 }
 
