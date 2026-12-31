@@ -52,3 +52,33 @@ export const ScoreRow = page(
   later(() => import("./Scores")),
   (m) => m.ScoreRow,
 );
+
+/** 推送通知: the prompt on 活动 and the row under 个人信息. */
+const push = later(() => import("./Push"));
+export const PushPrompt = page(push, (m) => m.PushPrompt);
+export const PushRow = page(push, (m) => m.PushRow);
+
+/** 分享名片 / 邀请海报: downloads only once someone taps a share button. */
+const share = later(() => import("./ShareCard"));
+export const ShareCardSheet = page(share, (m) => m.ShareCardSheet);
+export const InviteSheet = page(share, (m) => m.InviteSheet);
+export const EventShareSheet = page(share, (m) => m.EventShareSheet);
+
+/** 年度回顾 and badges at the top of 个人信息: downloads with that page's data, not on the first screen. */
+const yearReview = later(() => import("./YearReview"));
+export const YearReviewTop = page(yearReview, (m) => m.YearReviewTop);
+/**
+ * True once the 年度回顾's code is here, or at once where it isn't needed (`needed` false): 个人信息
+ * waits for it alongside its data so the page appears whole rather than flickering in.
+ */
+export function useYearReviewCode(needed = true): boolean {
+  const [here, setHere] = useState(false);
+  useEffect(() => {
+    if (needed)
+      void yearReview().then(
+        () => setHere(true),
+        () => {},
+      );
+  }, [needed]);
+  return here || !needed;
+}

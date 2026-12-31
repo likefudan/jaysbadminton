@@ -8,7 +8,7 @@ import { useApi, useMemberSession } from "../hooks";
 import { useJoinPage } from "../site";
 import { eventSeen } from "../seen";
 import { inWeChat, WeChatSheet } from "../WeChat";
-import { CardCornerIcons } from "../ShareCard";
+import { CardCornerIcons } from "../shareTrigger";
 import { useOwnMark } from "../groupMark";
 import { siteZone } from "../zone";
 import { EventBlock, dayAt } from "./EventBlock";

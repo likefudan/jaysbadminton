@@ -1,4 +1,4 @@
-import type { GroupInvite, MyEventShare, MyInvite } from "../shared/types";
+import type { EventSummary, GroupInvite, MyEventShare, MyInvite } from "../shared/types";
 import { api } from "./api";
 import { Panel } from "./Panel";
 import type { ComponentChildren } from "preact";
@@ -7,13 +7,11 @@ import { shownInvite } from "../shared/invite";
 import { eventCardText, inviteCardText, siteCardText, type CardText } from "../shared/shareCard";
 import { tagShareColours } from "../shared/groupTags";
 import { shareColours } from "../shared/themes";
-import type { EventSummary } from "../shared/types";
-import { CalendarButton, canAddToCalendar } from "./Calendar";
-import { shareSite, siteTagColour, siteThemeId, useJoinPage, useSiteTitle } from "./site";
-import { useMemberSession } from "./hooks";
+import { shareSite, siteTagColour, siteThemeId, useSiteTitle } from "./site";
 import { CopyButton } from "./components";
 import { currentLang, fmtDate, t } from "./i18n";
 import { Oops } from "./ui/Oops";
+export { ShareGlyph } from "./shareTrigger";
 
 const W = 1080;
 const H = 1560;
@@ -219,55 +217,7 @@ export function drawQr(
   ctx.restore();
 }
 
-/** The iOS share icon: a box with an arrow up. */
-export function ShareGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-      <path d="M8.5 9.5H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1.5" />
-      <path d="M12 15V3" />
-      <path d="M8.5 6.5 12 3l3.5 3.5" />
-    </svg>
-  );
-}
-
-/** 分享 (the share icon and the word) that opens the 分享名片: an image to long-press and save or forward. */
-export function ShareCardButton(props: { text: CardText }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button class="share-site" type="button" onClick={() => setOpen(true)}>
-        <ShareGlyph />
-        {t("分享")}
-      </button>
-      {open && <ShareCardSheet {...props} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-/**
- * 分享 of the group itself, at the bottom of its pages. One of a website's groups is joined only with
- * an invite code (Ke Li 2026-12-26), so there the picture is the invitation: today's code, and a QR code
- * of the join address with the code in it, the same as Rally's 邀请 gives. For its members only, as
- * nobody else has a code to give. On a website of one group, as before: the group's own address.
- */
-export function GroupShareButton() {
-  const [open, setOpen] = useState(false);
-  const invited = !!useJoinPage();
-  const member = useMemberSession();
-  if (!invited) return <ShareCardButton text={siteCardText(shareSite(), t)} />;
-  if (member !== "member") return null;
-  return (
-    <>
-      <button class="share-site" type="button" onClick={() => setOpen(true)}>
-        <ShareGlyph />
-        {t("邀请朋友加入")}
-      </button>
-      {open && <InviteSheet onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function InviteSheet(props: { onClose: () => void }) {
+export function InviteSheet(props: { onClose: () => void }) {
   const site = useSiteTitle();
   const [invite, setInvite] = useState<GroupInvite | null>();
   const [error, setError] = useState("");
@@ -312,35 +262,6 @@ function InviteSheet(props: { onClose: () => void }) {
   );
 }
 
-/**
- * The top right corner of an event card with a coloured top: 加入日历 as a calendar icon (when
- * `calendar` allows and the event is still ahead), then 分享名片 as the share icon.
- */
-export function CardCornerIcons(props: { e: EventSummary; calendar: boolean }) {
-  const calendar = props.calendar && canAddToCalendar(props.e);
-  if (!calendar && props.e.status !== "open") return null;
-  return (
-    <span class="corner-icons">
-      {calendar && <CalendarButton e={props.e} icon />}
-      <ShareIconButton e={props.e} />
-    </span>
-  );
-}
-
-/** 分享 as the iOS share icon (a box with an arrow up), in the top corner of an open event's card. */
-export function ShareIconButton(props: { e: EventSummary }) {
-  const [open, setOpen] = useState(false);
-  if (props.e.status !== "open") return null;
-  return (
-    <>
-      <button class="share-icon" type="button" aria-label={t("分享")} title={t("分享")} onClick={() => setOpen(true)}>
-        <ShareGlyph />
-      </button>
-      {open && <EventShareSheet e={props.e} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
 /** What the group says about passing this event on outside (src/worker/eventShares.ts). */
 type EventShare = MyEventShare["share"];
 
@@ -350,7 +271,7 @@ type EventShare = MyEventShare["share"];
  * group and names neither the group nor the event. Where sharing outside is off, or this event's
  * link was ended, the sheet says so. On a website of one group, as before: the event's page.
  */
-function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
+export function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
   const e = props.e;
   const [share, setShare] = useState<EventShare | undefined>();
   useEffect(() => {
@@ -377,7 +298,7 @@ function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
   );
 }
 
-function ShareCardSheet(props: { text: CardText; onClose: () => void }) {
+export function ShareCardSheet(props: { text: CardText; onClose: () => void }) {
   const site = useSiteTitle();
   return (
     <Panel title={t("分享")} label={t("分享")} onClose={props.onClose}>

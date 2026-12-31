@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import { go, herePath } from "./base";
 import { api } from "./api";
 import { Card, Field, useAction } from "./components";
-import { stopPush } from "./Push";
+import { stopPush } from "./pushCore";
 import { useApi } from "./hooks";
 import { t } from "./i18n";
 import { Oops } from "./ui/Oops";

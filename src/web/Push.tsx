@@ -1,4 +1,4 @@
-import type { MemberPush, PushKindsNow, PushRemoved } from "../shared/types";
+import type { MemberPush, PushKindsNow } from "../shared/types";
 import type { PushGroup, PushTest, SitePush } from "../shared/rallyTypes";
 import { Row } from "./ui/Row";
 import { Switch } from "./ui/Switch";
@@ -10,15 +10,29 @@ import { isIos, standalone } from "./Install";
 import { t } from "./i18n";
 import { appPush, appPushPermission, appPushToken, capApp } from "./native";
 import { PUSH_KINDS, type PushKind } from "../shared/pushKinds";
+import {
+  appSaved,
+  current,
+  dropOwner,
+  lastState,
+  offerKnown,
+  type PushState,
+  savedMember,
+  saveOwner,
+  setTurnedOff,
+  siteAppPush,
+  stopPush,
+  supported,
+  turnedOff,
+} from "./pushCore";
 import { Oops } from "./ui/Oops";
+
+export { offerKnown, stopPush };
 
 /**
  * 推送通知: a new event opening for sign-up and their own bill, sent to this browser (sw.js shows
  * them). Each browser is turned on separately; nothing is registered until the member asks.
  */
-type PushState = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "other" | "on";
-
-const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 function keyBytes(b64url: string): Uint8Array<ArrayBuffer> {
   const s = atob(b64url.replace(/-/g, "+").replace(/_/g, "/"));
@@ -43,63 +57,6 @@ async function subscribed(reg: ServiceWorkerRegistration, publicKey: string): Pr
   });
 }
 
-async function current(): Promise<PushSubscription | null> {
-  const reg = await navigator.serviceWorker.getRegistration(SW_SCOPE ?? "/");
-  return (await reg?.pushManager.getSubscription()) ?? null;
-}
-
-const MEMBER = `${BASE}/push-member`;
-/** Turned off by hand for this group (also under Rally's 我的 › 推送通知): not joined again quietly. */
-const OFF_KEY = `${BASE}:push-off`;
-const turnedOff = () => {
-  try {
-    return localStorage.getItem(OFF_KEY) === "1";
-  } catch {
-    return true;
-  }
-};
-const setTurnedOff = (off: boolean) => {
-  if (!BASE) return;
-  try {
-    if (off) localStorage.setItem(OFF_KEY, "1");
-    else localStorage.removeItem(OFF_KEY);
-  } catch {}
-};
-
-/**
- * Who turned push on in this browser. It tells one member's page from another's in the same browser (two
- * people signing in with Google on one computer): only the member who turned it on sees it as on and
- * keeps it in sync.
- */
-async function saveOwner(memberId: string) {
-  try {
-    await (await caches.open("push")).put(MEMBER, new Response(memberId));
-  } catch {
-    /* private mode: it can't be told who turned it on */
-  }
-}
-
-async function savedMember(): Promise<string | null> {
-  try {
-    return (await (await caches.open("push")).match(MEMBER))?.text() ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** This group's member here is done with push. True when another group of this website still uses it. */
-async function dropOwner(all = false): Promise<boolean> {
-  try {
-    const cache = await caches.open("push");
-    await cache.delete(MEMBER);
-    const others = (await cache.keys()).filter((r) => r.url.endsWith("/push-member"));
-    if (all) for (const r of others) await cache.delete(r);
-    return others.length > 0;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * When this browser last checked in, at most hourly (localStorage, as an app on the home screen
  * keeps one session for days); quietly nothing where storage is blocked.
@@ -119,78 +76,6 @@ const synced = {
     } catch {}
   },
 };
-
-/**
- * In the iPhone app push goes through the app (an FCM token, the same for every group's site):
- * which member of this site turned it on here, with the token they handed over. Per site, as
- * localStorage is.
- */
-const APP_KEY = ownKey("app-push:");
-/** In the app: another group of this website has push on here (kept by Rally's 我的 › 推送通知). */
-const siteAppPush = () => {
-  try {
-    return Object.keys(localStorage).some((k) => /^\/g\/[^:]+:app-push:/.test(k) && !k.startsWith(APP_KEY));
-  } catch {
-    return false;
-  }
-};
-const appSaved = {
-  get(memberId: string): string | null {
-    try {
-      return localStorage.getItem(APP_KEY + memberId);
-    } catch {
-      return null;
-    }
-  },
-  set(memberId: string, token: string | null) {
-    try {
-      if (token) localStorage.setItem(APP_KEY + memberId, token);
-      else localStorage.removeItem(APP_KEY + memberId);
-    } catch {}
-  },
-  all(): [string, string][] {
-    try {
-      return Object.keys(localStorage)
-        .filter((k) => k.startsWith(APP_KEY))
-        .map((k) => [k.slice(APP_KEY.length), localStorage.getItem(k) ?? ""]);
-    } catch {
-      return [];
-    }
-  },
-};
-
-/**
- * 退出 Google 登录: this browser stops getting the signed-in member's pushes. The browser's own
- * subscription is only dropped when it was theirs (not someone else's link page in this browser).
- */
-export async function stopPush() {
-  try {
-    if (appPush()) {
-      for (const [memberId, fcmToken] of appSaved.all()) {
-        const { removed } = await api<PushRemoved>("/api/m/session/push/unsubscribe", { fcmToken });
-        if (removed) appSaved.set(memberId, null);
-      }
-      return;
-    }
-    if (!supported()) return;
-    const sub = await current();
-    if (!sub) return;
-    const { removed } = await api<PushRemoved>("/api/m/session/push/unsubscribe", {
-      endpoint: sub.endpoint,
-    }).catch((e) => {
-      // Not a member of this group: another one may have turned it on.
-      if (BASE) return { removed: false };
-      throw e;
-    });
-    // Signing out is for every group of the website, whichever of them it is done in.
-    const elsewhere = (await savedMember()) === null && (await dropOwner());
-    if (!removed && !elsewhere) return;
-    await dropOwner(true);
-    await sub.unsubscribe();
-  } catch {
-    /* signing out still goes ahead */
-  }
-}
 
 /** What the page says of it. */
 export type TestNote = { ok: boolean; text: string };
@@ -247,17 +132,7 @@ export function PushDenied() {
   return <p class="hint">{text}</p>;
 }
 
-/**
- * What was found last time in this visit, by whose page it is ("" for the whole website): a tab gone back to
- * begins with it, and with the offer in its place, while it is looked up again.
- */
-const lastState = new Map<string, PushState>();
 let lastGroups: PushGroup[] | null = null;
-/**
- * Whether the offer to turn push on is known to show or not, for a page that waits for that (Together.tsx):
- * a member's own, which a group of the website never makes, or the whole website's.
- */
-export const offerKnown = (who = ""): boolean => (!!who && !!BASE) || lastState.has(who);
 
 /** This browser's state, and turning it on or off for the member whose page this is. */
 export function usePush(base: string, memberId: string) {
