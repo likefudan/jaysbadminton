@@ -4,6 +4,7 @@ import { api } from "../api";
 import { Card, Empty, Load, useAction } from "../components";
 import { useApi } from "../hooks";
 import { t, tk, tx, fmtInstant } from "../i18n";
+import { Oops } from "../ui/Oops";
 
 const OUTCOMES: Record<string, string> = {
   processing: tk("处理中（若一直未完成，处理可能中断）"),
@@ -57,7 +58,7 @@ export function PaymentDiagnostics(props: { base: string }) {
         />
         {t("开启付款记录诊断")}
       </label>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <Load result={data}>
         {(d) => (
           <>

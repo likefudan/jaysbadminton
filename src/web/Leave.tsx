@@ -6,6 +6,7 @@ import { ask } from "./ask";
 import { Load, useAction } from "./components";
 import { refreshAll, useApi } from "./hooks";
 import { t } from "./i18n";
+import { Oops } from "./ui/Oops";
 
 /*
  * 退群 (Ke Li 2026-12-26), as the member sees it: the page that says what leaving does before it is
@@ -34,7 +35,7 @@ export function LeaveForm(props: { base: string; group: string; close: () => voi
       {(p) =>
         p.refused ? (
           <div>
-            <p class="error">{p.refused}</p>
+            <Oops error={p.refused} />
             <button class="button secondary block" type="button" onClick={props.close}>
               {t("关闭")}
             </button>
@@ -70,7 +71,7 @@ export function LeaveForm(props: { base: string; group: string; close: () => voi
                 </li>
               )}
             </ul>
-            {error && <p class="error">{error}</p>}
+            <Oops error={error} />
             <div class="inline">
               <button type="button" class="button danger" disabled={busy} onClick={leave}>
                 {t("确认退群")}
@@ -111,7 +112,7 @@ export function Rejoin(props: { base: string; asked: boolean; onBack?: () => voi
           {t("重新加入")}
         </button>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </>
   );
 }

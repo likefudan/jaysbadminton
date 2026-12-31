@@ -7,6 +7,7 @@ import { Load, useAction } from "../components";
 import { useApi } from "../hooks";
 import { t } from "../i18n";
 import { joinPage } from "../site";
+import { Oops } from "../ui/Oops";
 
 /**
  * 管理页「排行榜」 (Ke Li 2026-11-10, option Y): every board whether public or not, one row each
@@ -285,11 +286,7 @@ function Boards(props: { base: string; data: LeaderboardAdmin }) {
             ? t("所有人打开首页都能看到公开的排行榜，包括没登录的访客。")
             : t("只有登录的成员能在首页看到公开的排行榜。")}
       </p>
-      {error && (
-        <p class="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Oops error={error} />
     </>
   );
 }

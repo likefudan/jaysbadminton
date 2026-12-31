@@ -72,7 +72,7 @@ export function Logout(props: { row?: boolean }) {
       <button type="button" class="button secondary block" disabled={busy} onClick={logout}>
         {everywhere ? t("退出登录（所有群）") : t("退出登录")}
       </button>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </>
   );
 }
@@ -147,11 +147,7 @@ function SignIn(props: { googleEnabled: boolean }) {
   const [steps, setSteps] = useState(false);
   return (
     <Page title={t("登录 / 注册")} subtitle={t("已经是成员就登录；新朋友在这里申请入群，审核通过后就能报名。")}>
-      {error && (
-        <p class="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Oops error={error} />
       {/* New members join with Google only; 用邮箱注册 (a /m/ link by email) is gone (Ke Li 2026-11-04). */}
       {capApp() ? (
         // In the iPhone app: Apple's and Google's own sheets (Google's page can't open in an app).
@@ -302,11 +298,7 @@ function Profile(props: { email: string; apple?: boolean; onDone: () => void }) 
               </p>
             </>
           )}
-          {error && (
-            <p class="error" role="alert">
-              {error}
-            </p>
-          )}
+          <Oops error={error} />
           {(linkExisting || !invited) && (
             <button type="submit" class="button block" disabled={busy}>
               {busy ? t("保存中…") : linkExisting ? t("确认绑定，进入我的活动") : t("提交入群申请")}

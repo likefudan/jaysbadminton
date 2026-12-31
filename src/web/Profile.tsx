@@ -16,6 +16,7 @@ import { PrivacyRow } from "./Privacy";
 import { useManyGroups, useRally } from "./site";
 import { fmtDate, fmtDay, month, t, tk, tm, tx } from "./i18n";
 import { siteZone } from "./zone";
+import { Oops } from "./ui/Oops";
 
 const STATUS_LABEL: Record<ActivityDay["status"], string> = {
   done: tk("已参加"),
@@ -309,14 +310,10 @@ export function AccountList(props: {
         />
       )}
       {p && (
-        <InfoRow
-          icon={<CalendarDayIcon />}
-          label={t("入群时间")}
-          value={fmtDay(toLocal(p.joinedAt, siteZone()).date)}
-        />
+        <Row icon={<CalendarDayIcon />} label={t("入群时间")} value={fmtDay(toLocal(p.joinedAt, siteZone()).date)} />
       )}
       {/* The member number: given once and never reused (Ke Li 2026-11-17). Never the raw M037. */}
-      {p && <InfoRow icon={<IdIcon />} label={t("入群编号")} value={t("第 {n} 号", { n: memberNumber(p.id) })} />}
+      {p && <Row icon={<IdIcon />} label={t("入群编号")} value={t("第 {n} 号", { n: memberNumber(p.id) })} />}
     </section>
   );
 }
@@ -368,20 +365,16 @@ export function AppSettingsList(props: {
   );
 }
 
-/** A line that is only shown, not changed: no chevron, no tap. */
-function InfoRow(props: { icon: ComponentChildren; label: string; value: ComponentChildren }) {
-  return (
-    <div class="set-item">
-      <div class="set-row static">
-        <span class="set-icon" aria-hidden="true">
-          {props.icon}
-        </span>
-        <span class="set-label">{props.label}</span>
-        <span class="set-value">{props.value}</span>
-      </div>
-    </div>
-  );
-}
+const SaveOrNot = (props: { busy: boolean; close: () => void }) => (
+  <div class="inline">
+    <button type="submit" class="button" disabled={props.busy}>
+      {t("保存")}
+    </button>
+    <button class="button secondary" type="button" onClick={props.close}>
+      {t("取消")}
+    </button>
+  </div>
+);
 
 function RenameForm(props: { base: string; current: string; onDone: () => void; close: () => void }) {
   const [name, setName] = useState(props.current);
@@ -405,15 +398,8 @@ function RenameForm(props: { base: string; current: string; onDone: () => void; 
         onInput={setName}
         error={name.trim() && name.trim() !== props.current ? tm(checkUsername(name) ?? "") : null}
       />
-      {error && <p class="error">{error}</p>}
-      <div class="inline">
-        <button type="submit" class="button" disabled={busy}>
-          {t("保存")}
-        </button>
-        <button class="button secondary" type="button" onClick={props.close}>
-          {t("取消")}
-        </button>
-      </div>
+      <Oops error={error} />
+      <SaveOrNot busy={busy} close={props.close} />
     </form>
   );
 }
@@ -436,15 +422,8 @@ function WechatForm(props: { base: string; current: string; onDone: () => void; 
     <form onSubmit={save}>
       <Field label={t("昵称")} value={name} onInput={setName} />
       <p class="muted small">{t("可以填你在微信、WhatsApp 等聊天软件上的名字，方便大家认识你。每个群可以不一样。")}</p>
-      {error && <p class="error">{error}</p>}
-      <div class="inline">
-        <button type="submit" class="button" disabled={busy}>
-          {t("保存")}
-        </button>
-        <button class="button secondary" type="button" onClick={props.close}>
-          {t("取消")}
-        </button>
-      </div>
+      <Oops error={error} />
+      <SaveOrNot busy={busy} close={props.close} />
     </form>
   );
 }
@@ -463,15 +442,8 @@ function EmailForm(props: { base: string; initial: string; onDone: () => void; c
     <form onSubmit={save}>
       <Field label={t("邮箱")} type="email" value={value} onInput={setValue} autocomplete="email" />
       <p class="muted small">{t("留空则用 Google 邮箱")}</p>
-      {error && <p class="error">{error}</p>}
-      <div class="inline">
-        <button type="submit" class="button" disabled={busy}>
-          {t("保存")}
-        </button>
-        <button class="button secondary" type="button" onClick={props.close}>
-          {t("取消")}
-        </button>
-      </div>
+      <Oops error={error} />
+      <SaveOrNot busy={busy} close={props.close} />
     </form>
   );
 }
@@ -532,7 +504,7 @@ function NoteRow(props: { base: string; note: string; readOnly: boolean; label: 
     return (
       <form class="profile-edit" onSubmit={save}>
         <Field label={props.label} value={value} onInput={setValue} />
-        {error && <p class="error">{error}</p>}
+        <Oops error={error} />
         <div class="inline">
           <button type="submit" class="button" disabled={busy}>
             {t("保存")}

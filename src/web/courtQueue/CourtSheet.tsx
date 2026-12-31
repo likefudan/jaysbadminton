@@ -24,6 +24,7 @@ import { PhotoInputs, PhotoView, readable } from "../ui/PhotoInputs";
 import { t } from "../i18n";
 import { ask } from "../ask";
 import { siteZone } from "../zone";
+import { Oops } from "../ui/Oops";
 
 /**
  * 登记球场 / 修改: court, playing or which group in the queue, the minutes, and which shared
@@ -296,7 +297,7 @@ export function CourtSheet(props: {
             }}
           />
         </div>
-        {missing && minutes === "" && <p class="error">{t("请填写正在打的还剩几分钟")}</p>}
+        {missing && minutes === "" && <Oops error={t("请填写正在打的还剩几分钟")} />}
         {noMinutes && minutes === "" && <p class="cq-unsure-note small">{t("照片上没读出剩余时间，请看屏幕填写。")}</p>}
         <p class="muted small">
           {wait !== null
@@ -328,7 +329,7 @@ export function CourtSheet(props: {
             props.onSaved();
           }}
         />
-        {error && <p class="error">{error}</p>}
+        <Oops error={error} />
         <button type="button" class="button block" disabled={busy} onClick={save}>
           {t("保存")}
         </button>
@@ -370,7 +371,7 @@ export function PhotoButton(props: { path: string; disabled: boolean; onRead: (u
         label={busy ? t("识别中…") : t("📷 拍照登记")}
         onPick={(file) => void pick(file)}
       />
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </div>
   );
 }

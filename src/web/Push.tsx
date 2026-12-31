@@ -8,6 +8,7 @@ import { isIos, standalone } from "./Install";
 import { t } from "./i18n";
 import { appPush, appPushPermission, appPushToken, capApp } from "./native";
 import { PUSH_KINDS, type PushKind } from "../shared/pushKinds";
+import { Oops } from "./ui/Oops";
 
 /**
  * 推送通知: a new event opening for sign-up and their own bill, sent to this browser (sw.js shows
@@ -28,6 +29,16 @@ function sameKey(sub: PushSubscription, publicKey: string): boolean {
   const a = new Uint8Array(key);
   const b = keyBytes(publicKey);
   return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+/** The browser's subscription, made if there is none yet; one made for another key can't be reused. */
+async function subscribed(reg: ServiceWorkerRegistration, publicKey: string): Promise<PushSubscription> {
+  const sub = await reg.pushManager.getSubscription();
+  if (sub && sameKey(sub, publicKey)) return sub;
+  await sub?.unsubscribe();
+  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }).catch(() => {
+    throw new Error(t("这个浏览器没能开启推送，请换个浏览器再试"));
+  });
 }
 
 async function current(): Promise<PushSubscription | null> {
@@ -366,16 +377,7 @@ export function usePush(base: string, home: string, memberId: string) {
       await navigator.serviceWorker.ready;
       const { publicKey } = await api<{ publicKey: string }>(`${base}/push`);
       // One already here (改为推送给我) moves over as it is; one made for another key can't be reused.
-      let sub = await reg.pushManager.getSubscription();
-      if (sub && !sameKey(sub, publicKey)) {
-        await sub.unsubscribe();
-        sub = null;
-      }
-      sub ??= await reg.pushManager
-        .subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) })
-        .catch(() => {
-          throw new Error(t("这个浏览器没能开启推送，请换个浏览器再试"));
-        });
+      const sub = await subscribed(reg, publicKey);
       try {
         await api(`${base}/push/subscribe`, { ...sub.toJSON(), welcome: true });
       } catch (e) {
@@ -501,7 +503,7 @@ export function PushRow(props: { base: string; home: string; memberId: string; l
               {push.note.text}
             </p>
           )}
-          {push.error && <p class="error">{push.error}</p>}
+          <Oops error={push.error} />
         </>
       )}
     />
@@ -535,7 +537,7 @@ function PushKinds(props: { base: string }) {
     <div class="push-kinds">
       <h3>{t("接收哪些通知")}</h3>
       <PushKindList kinds={kinds} busy={action.busy} onSet={set} />
-      {action.error && <p class="error">{action.error}</p>}
+      <Oops error={action.error} />
     </div>
   );
 }
@@ -574,10 +576,8 @@ const BellIcon = () => (
 );
 
 const DISMISSED = "push-prompt-dismissed";
-
-/** 我的活动: a one-time offer to turn push on, until they do or say no. */
-export function PushPrompt(props: { base: string; home: string; memberId: string; onKnown?: () => void }) {
-  const push = usePush(props.base, props.home, props.memberId);
+/** Whether 不用了 was tapped on this device, and tapping it. */
+function useDismissed() {
   const [dismissed, setDismissed] = useState(() => {
     try {
       return localStorage.getItem(DISMISSED) === "1";
@@ -585,6 +585,35 @@ export function PushPrompt(props: { base: string; home: string; memberId: string
       return false;
     }
   });
+  const dismiss = () => {
+    try {
+      localStorage.setItem(DISMISSED, "1");
+    } catch {
+      /* private mode: just hidden for now */
+    }
+    setDismissed(true);
+  };
+  return [dismissed, dismiss] as const;
+}
+/** The offer's two buttons. */
+const TurnOn = (props: { push: { busy: boolean; error?: string | null }; onYes: () => void; onNo: () => void }) => (
+  <>
+    <div class="push-actions">
+      <button type="button" class="button" disabled={props.push.busy} onClick={props.onYes}>
+        {props.push.busy ? t("开启中…") : t("开启推送")}
+      </button>
+      <button type="button" class="button secondary" onClick={props.onNo}>
+        {t("不用了")}
+      </button>
+    </div>
+    <Oops error={props.push.error} />
+  </>
+);
+
+/** 我的活动: a one-time offer to turn push on, until they do or say no. */
+export function PushPrompt(props: { base: string; home: string; memberId: string; onKnown?: () => void }) {
+  const push = usePush(props.base, props.home, props.memberId);
+  const [dismissed, dismiss] = useDismissed();
   // The iPhone app's web view has no Notification at all: there the app asks for permission itself.
   const decided = typeof Notification !== "undefined" && Notification.permission !== "default";
   const known = !!BASE || dismissed || decided || push.state !== "loading";
@@ -594,26 +623,10 @@ export function PushPrompt(props: { base: string; home: string; memberId: string
   // A group of the website: asked once on Rally's 群组 page for every group (SitePushPrompt), not
   // again in each group (Ke Li 2026-12-25). The hook above still joins this group to push that is on.
   if (BASE || dismissed || push.state !== "off" || decided) return null;
-  function dismiss() {
-    try {
-      localStorage.setItem(DISMISSED, "1");
-    } catch {
-      /* private mode: just hidden for now */
-    }
-    setDismissed(true);
-  }
   return (
     <Card>
       <p>{t("开启推送，新活动开始报名、账单出来时第一时间知道。")}</p>
-      <div class="push-actions">
-        <button type="button" class="button" disabled={push.busy} onClick={push.enable}>
-          {push.busy ? t("开启中…") : t("开启推送")}
-        </button>
-        <button type="button" class="button secondary" onClick={dismiss}>
-          {t("不用了")}
-        </button>
-      </div>
-      {push.error && <p class="error">{push.error}</p>}
+      <TurnOn push={push} onYes={push.enable} onNo={dismiss} />
     </Card>
   );
 }
@@ -751,16 +764,7 @@ export function useSitePush(skip = false) {
       worker.addEventListener("statechange", () => worker.state === "activated" && done());
     });
     const { publicKey } = await api<SiteAnswer>("/api/groups/push", {});
-    let sub = await reg.pushManager.getSubscription();
-    if (sub && !sameKey(sub, publicKey)) {
-      await sub.unsubscribe();
-      sub = null;
-    }
-    sub ??= await reg.pushManager
-      .subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) })
-      .catch(() => {
-        throw new Error(t("这个浏览器没能开启推送，请换个浏览器再试"));
-      });
+    const sub = await subscribed(reg, publicKey);
     return sub.toJSON() as Record<string, unknown>;
   };
 
@@ -825,13 +829,7 @@ export function useSitePush(skip = false) {
  * it is offered is known now, so that the page under it can wait for that rather than be pushed down.
  */
 export function SitePushPrompt(props: { onKnown: () => void }) {
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(DISMISSED) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [dismissed, dismiss] = useDismissed();
   const decided = typeof Notification !== "undefined" && Notification.permission !== "default";
   // Nothing to offer: the server is not asked either.
   const over = dismissed || decided;
@@ -841,27 +839,11 @@ export function SitePushPrompt(props: { onKnown: () => void }) {
     if (known) props.onKnown();
   }, [known]);
   if (over || push.state !== "off" || !push.groups?.length) return null;
-  function dismiss() {
-    try {
-      localStorage.setItem(DISMISSED, "1");
-    } catch {
-      /* private mode: just hidden for now */
-    }
-    setDismissed(true);
-  }
   return (
     <Card>
       <p>{t("开启推送，新活动开始报名、账单出来时第一时间知道。")}</p>
       <p class="muted small">{t("打开一次，所有群通用；想关掉某个群的，在「我的 › 推送通知」里。")}</p>
-      <div class="push-actions">
-        <button type="button" class="button" disabled={push.busy} onClick={() => push.setAll(true)}>
-          {push.busy ? t("开启中…") : t("开启推送")}
-        </button>
-        <button type="button" class="button secondary" onClick={dismiss}>
-          {t("不用了")}
-        </button>
-      </div>
-      {push.error && <p class="error">{push.error}</p>}
+      <TurnOn push={push} onYes={() => push.setAll(true)} onNo={dismiss} />
     </Card>
   );
 }

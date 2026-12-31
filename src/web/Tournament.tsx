@@ -39,6 +39,7 @@ import { SheetPanel } from "./ReadScores";
 import { ShareGlyph } from "./ShareCard";
 import { WhoFace } from "./pages/Member";
 import { faceHue } from "./sport";
+import { Oops } from "./ui/Oops";
 
 /** 混双 · 一男一女，或两位女生: the one line that says who may enter. */
 export const kindLine = (kind: Tournament["kind"]) => `${t(KIND_ZH[kind])} · ${t(KIND_RULE[kind])}`;
@@ -378,7 +379,7 @@ function ConfirmList(props: { url: string; tn: Tournament; onChange: () => void 
   }
   return (
     <>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button type="button" class="button block" disabled={busy} onClick={confirm}>
         {t("确认名单")}
       </button>
@@ -407,7 +408,7 @@ function DrawButton(props: { url: string; tn: Tournament; again?: boolean; onCha
   }
   return (
     <>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button
         type="button"
         class={props.again ? "button secondary block" : "button block"}
@@ -463,7 +464,7 @@ function DrawPanel(props: {
           ))}
         </div>
         <p class="muted small">{props.again ? t("现在的对阵会全部换掉。") : t("记下第一个比分之前都可以重抽。")}</p>
-        {props.error && <p class="error">{props.error}</p>}
+        <Oops error={props.error} />
         <button type="button" class="button block" disabled={props.busy} onClick={() => props.onDraw(format)}>
           {t("开始抽签")}
         </button>
@@ -733,7 +734,7 @@ function MatchPanel(props: {
             )}
           </div>
         )}
-        {error && <p class="error">{error}</p>}
+        <Oops error={error} />
         {editing ? (
           <>
             <button type="button" class="button block" disabled={busy} onClick={save}>

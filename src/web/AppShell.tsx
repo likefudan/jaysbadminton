@@ -14,6 +14,7 @@ import {
   capApp,
   keepOwnSignIn,
 } from "./native";
+import { Oops } from "./ui/Oops";
 
 /**
  * What the pages show only inside the iPhone app (ios-app/, Ke Li 2026-12-08: one app for all
@@ -59,11 +60,7 @@ function AppSignInButtons(props: { signIn: (provider: "apple" | "google") => Pro
           {t("使用 Google 登录")}
         </button>
       )}
-      {error && (
-        <p class="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Oops error={error} />
     </div>
   );
 }
@@ -128,11 +125,7 @@ export function AppleNoMatchCard() {
       ) : (
         <p class="muted small">{t("这个 App 版本还不能用 Google 登录，请先在网页上登录。")}</p>
       )}
-      {error && (
-        <p class="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Oops error={error} />
       {clash !== null && <Clash way="google" groups={clash} bare />}
       <p class="muted small">{t("我是新来的：在下面填写资料，申请入群。")}</p>
     </div>
@@ -171,11 +164,7 @@ export function OtherGoogleCard(props: { siteName: string }) {
       >
         {t("用群里登记的 Google 账号登录")}
       </button>
-      {error && (
-        <p class="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Oops error={error} />
       <p class="muted small">{t("我是新来的：在下面填写资料，申请入群。")}</p>
     </div>
   );

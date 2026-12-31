@@ -12,6 +12,7 @@ import { revokeSummary } from "../../../organizers";
 import { refreshAll, useApi } from "../../../hooks";
 import { t, tk, tx } from "../../../i18n";
 import { ask } from "../../../ask";
+import { Oops } from "../../../ui/Oops";
 
 /**
  * 账号与安全 (Owner only). After 重新生成管理链接 the old link is dead, so the way back opens 设置 on
@@ -115,7 +116,7 @@ export function PasswordCard(props: { base: string }) {
           onInput={setAgain}
           autocomplete="new-password"
         />
-        {pw.error && <p class="error">{pw.error}</p>}
+        <Oops error={pw.error} />
         <button type="submit" class="button block" disabled={pw.busy}>
           {t("保存新密码")}
         </button>
@@ -157,7 +158,7 @@ export function ForgotPassword(props: { base: string; back: () => void }) {
           <p class="muted">{t("验证码已发到 {email}，15 分钟内有效。没收到的话看一下垃圾邮件。", { email: sentTo })}</p>
           <Field label={t("验证码")} value={code} onInput={setCode} verbatim autocomplete="one-time-code" />
           <Field label={t("新密码")} type="password" value={next} onInput={setNext} autocomplete="new-password" />
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <button type="submit" class="button block" disabled={busy || !code.trim()}>
             {t("保存新密码")}
           </button>
@@ -168,7 +169,7 @@ export function ForgotPassword(props: { base: string; back: () => void }) {
       ) : (
         <>
           <p class="muted">{t("我们会把验证码发到你登录用的邮箱，用它设一个新密码。")}</p>
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <button type="button" class="button block" disabled={busy} onClick={send}>
             {t("发送验证码")}
           </button>
@@ -203,7 +204,7 @@ export function AdminLinkCard(props: { base: string; onRotated: (path: string) =
         </>
       ) : (
         <>
-          {link.error && <p class="error">{link.error}</p>}
+          <Oops error={link.error} />
           <button type="button" class="button secondary block" disabled={link.busy} onClick={rotate}>
             {t("重新生成管理链接")}
           </button>
@@ -234,7 +235,7 @@ export function RetireCard(props: { base: string; title?: string }) {
   return (
     <Card title={t("不再当{title}", { title })}>
       <p class="muted small">{t("你负责的活动会交给群主。已经结算的活动，成员的钱仍然付到你的账户，直到收齐。")}</p>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button type="button" class="button danger block" disabled={busy} onClick={retire}>
         {t("不再当{title}", { title })}
       </button>
@@ -281,7 +282,7 @@ export function ResetAll(props: { base: string }) {
           <p class="error">{t("所有成员、活动、报名、付款记录、设置都会被删除，管理链接和所有成员链接都会失效。")}</p>
           <Field label={t("请输入「{phrase}」", { phrase: RESET_PHRASE })} value={phrase} onInput={setPhrase} />
           <OwnerSecret base={props.base} value={password} onInput={setPassword} />
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <button type="submit" class="button danger block" disabled={busy || phrase !== RESET_PHRASE || !password}>
             {t("确认清空")}
           </button>
@@ -323,7 +324,7 @@ export function GoogleAdminCard(props: { base: string; viaGoogle: boolean }) {
                   strong: <strong>{g.bound || t("Google 账号")}</strong>,
                 })}
               </p>
-              {error && <p class="error">{error}</p>}
+              <Oops error={error} />
               <button type="button" class="button secondary block" disabled={busy} onClick={unbind}>
                 {t("解除绑定")}
               </button>
@@ -343,7 +344,7 @@ export function GoogleAdminCard(props: { base: string; viaGoogle: boolean }) {
               ) : g.current ? (
                 <p>{t("当前浏览器登录的 Google 账号：{email}", { email: g.current.email })}</p>
               ) : null}
-              {error && <p class="error">{error}</p>}
+              <Oops error={error} />
               {g.current && !g.current.holder ? (
                 <button type="button" class="button block" disabled={busy} onClick={bind}>
                   {tx("绑定 {x}", { x: g.current.email })}

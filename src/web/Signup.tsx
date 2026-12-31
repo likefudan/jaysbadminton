@@ -10,6 +10,7 @@ import { buzz } from "./native";
 import { StayPicker } from "./Stay";
 import { kindLine, type PartnerPick, PartnerPicker, partnerNow } from "./Tournament";
 import { playersPerSide } from "../shared/tournament";
+import { Oops } from "./ui/Oops";
 
 /**
  * 报名 / 修改 / 取消报名: the one form for it, on an event's card in its group (pages/Member.tsx) and
@@ -99,7 +100,7 @@ export function SignupForm(props: {
           />
         </>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {!brought && (
         <button type="button" class="button block" disabled={busy} onClick={save}>
           {signedUp ? t("保存修改") : t("确认报名")}

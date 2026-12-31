@@ -5,6 +5,7 @@ import { BASE } from "../base";
 import { Field, useAction } from "../components";
 import { refreshAll, useApi } from "../hooks";
 import { t } from "../i18n";
+import { Oops } from "../ui/Oops";
 
 /*
  * What confirms a dangerous action (收款账户, deleting for good). On a website of its own that is the
@@ -119,7 +120,7 @@ export function SetPin(props: { base: string; first: boolean; onDone: (pin: stri
           <PinField label={t("新的安全 PIN")} value={next} onInput={setNext} hint={t("6 位数字，只用来确认危险操作")} />
         </>
       )}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {sentTo ? (
         <>
           <button type="button" class="button block" disabled={busy || !code.trim() || !next} onClick={save}>

@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "preact/hooks";
 import { useWide } from "./hooks";
 import { slideBack } from "./transitions";
+import { BackArrow } from "./ui/Arrow";
 
 /**
  * The top bar of a page one level down on the 管理页 (event, 新建活动, member, the 设置 sub-pages):
@@ -19,16 +20,7 @@ export function SubBar(props: { back: () => void; label: string; title?: string 
   return (
     <div class="sub-bar">
       <button type="button" class="panel-back" onClick={() => slideBack(props.back)}>
-        <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden="true">
-          <path
-            d="M10 2L2 10l8 8"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
+        <BackArrow />
         {props.label}
       </button>
       {props.title ? <h2 class="sub-bar-title">{props.title}</h2> : <span />}

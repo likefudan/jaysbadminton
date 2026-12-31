@@ -818,6 +818,25 @@ export async function pushGuestLeft(env: Env, e: EventRow, bringer: string, gues
   }
 }
 
+/** Queues a message for everyone on an event's list but `actor`; whether anything was queued. */
+async function queueForRoster(
+  env: Env,
+  kind: "cancel" | "restore",
+  eventId: number,
+  msg: PushMessage,
+  actor: string | null,
+) {
+  const res = await env.DB.prepare(
+    `INSERT INTO push_outbox (endpoint, member_id, kind, event_id, payload, created_at)
+     SELECT s.endpoint, s.member_id, ?5, ?1, ?2, ?3 FROM push_subscriptions s JOIN members m ON m.id = s.member_id
+     WHERE m.deleted_at IS NULL AND m.id IS NOT ?4
+       AND m.id IN (SELECT member_id FROM registrations WHERE event_id = ?1)`,
+  )
+    .bind(eventId, JSON.stringify(msg), now(), actor, kind)
+    .run();
+  return res.meta.changes > 0;
+}
+
 /** 活动取消: everyone on the list (themselves or friends), except whoever cancelled it. */
 export async function pushCancelled(env: Env, e: EventRow, actor: string | null): Promise<boolean> {
   try {
@@ -828,15 +847,7 @@ export async function pushCancelled(env: Env, e: EventRow, actor: string | null)
       // Replaces the 新活动 one if it is still showing.
       tag: `event-${e.id}`,
     };
-    const res = await env.DB.prepare(
-      `INSERT INTO push_outbox (endpoint, member_id, kind, event_id, payload, created_at)
-       SELECT s.endpoint, s.member_id, 'cancel', ?1, ?2, ?3 FROM push_subscriptions s JOIN members m ON m.id = s.member_id
-       WHERE m.deleted_at IS NULL AND m.id IS NOT ?4
-         AND m.id IN (SELECT member_id FROM registrations WHERE event_id = ?1)`,
-    )
-      .bind(e.id, JSON.stringify(msg), now(), actor)
-      .run();
-    return res.meta.changes > 0;
+    return await queueForRoster(env, "cancel", e.id, msg, actor);
   } catch (err) {
     console.error("push failed:", err);
     return false;
@@ -856,15 +867,7 @@ export async function pushRestored(env: Env, e: EventRow, actor: string | null):
       // Replaces the 取消了活动 one if it is still showing.
       tag: `event-${e.id}`,
     };
-    const res = await env.DB.prepare(
-      `INSERT INTO push_outbox (endpoint, member_id, kind, event_id, payload, created_at)
-       SELECT s.endpoint, s.member_id, 'restore', ?1, ?2, ?3 FROM push_subscriptions s JOIN members m ON m.id = s.member_id
-       WHERE m.deleted_at IS NULL AND m.id IS NOT ?4
-         AND m.id IN (SELECT member_id FROM registrations WHERE event_id = ?1)`,
-    )
-      .bind(e.id, JSON.stringify(msg), now(), actor)
-      .run();
-    return res.meta.changes > 0;
+    return await queueForRoster(env, "restore", e.id, msg, actor);
   } catch (err) {
     console.error("push failed:", err);
     return false;

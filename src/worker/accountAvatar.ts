@@ -3,7 +3,6 @@ import { APPLE_PREFIX } from "./appleTokens";
 import {
   AVATAR_MAX_BYTES,
   type AccountFace,
-  type AccountKey,
   avatarMode,
   avatarUrl,
   keepAvatar,

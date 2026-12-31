@@ -22,6 +22,7 @@ import { Panel } from "./Panel";
 import { PhotoInputs, readable } from "./ui/PhotoInputs";
 import { ask } from "./ask";
 import { siteZone } from "./zone";
+import { Oops } from "./ui/Oops";
 
 type Tone = "play" | "soon" | "queue";
 
@@ -365,7 +366,7 @@ function Editor(props: { layout: CourtMapLayout; onChange: (l: CourtMapLayout) =
         />
         <div class="cm-tools">
           <p class="muted small">{t("在图上拖出要保留的范围。范围外的场地和文字会去掉，剩下的放大到整张图。")}</p>
-          {cropProblem && <p class="error">{cropProblem}</p>}
+          <Oops error={cropProblem} />
           <button type="button" class="button" disabled={!crop || crop.w < 0.02 || crop.h < 0.02} onClick={applyCrop}>
             {t("确定裁剪")}
           </button>
@@ -612,7 +613,7 @@ export function CourtMapManager(props: {
             setProblem("");
           }}
         />
-        {problem && <p class="error">{problem}</p>}
+        <Oops error={problem} />
         <div class="cm-actions row">
           <button type="button" class="button" disabled={busy} onClick={save}>
             {t("保存")}
@@ -675,7 +676,7 @@ export function CourtMapManager(props: {
     <Panel title={draft ? t("编辑球场图") : venue} label={t("球场图")} class="cm-panel" onClose={props.onClose}>
       {address && !draft && !map && <p class="muted small cm-where">{address}</p>}
       {body}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </Panel>
   );
 }

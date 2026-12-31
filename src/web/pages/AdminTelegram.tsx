@@ -8,6 +8,7 @@ import { t, tx } from "../i18n";
 import { ask } from "../ask";
 import { siteZone } from "../zone";
 import { zoneName } from "../zones";
+import { Oops } from "../ui/Oops";
 
 export interface TelegramStatus {
   botReady: boolean;
@@ -141,7 +142,7 @@ export function TelegramCard(props: {
                   {s.move ? t("等待你在 Telegram 里点 Start…") : t("等待你在 Telegram 里点 Start…（10 分钟内有效）")}
                 </p>
               )}
-              {error && <p class="error">{error}</p>}
+              <Oops error={error} />
               {sent && <p class="muted small">{t("已发送，请在 Telegram 里查看。")}</p>}
               <button
                 type="button"
@@ -190,7 +191,7 @@ function BotTokenForm(props: { base: string; replacing: boolean; onSaved: () => 
         )}
       </p>
       <Field label={t("机器人 token")} value={token} onInput={setToken} verbatim autocomplete="off" />
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       <button type="button" class="button block" disabled={busy || !token.trim()} onClick={save}>
         {t("保存机器人")}
       </button>
@@ -254,7 +255,7 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
         {t("每周一发送健康简报")}
       </label>
       {digest && <p class="muted small">{t("在收款设置的账单提醒时间发送")}</p>}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </Card>
   );
 }
@@ -289,7 +290,7 @@ function DunningForm(props: { base: string; initial: number }) {
         </select>
         <small class="muted">{saved ? t("已保存") : t("结算 24 小时后每天这时发，直到收齐。")}</small>
       </label>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </Card>
   );
 }
@@ -344,7 +345,7 @@ function SettleDeadlineForm(props: { base: string; initial: number }) {
         </>
       )}
       {!on && saved && <p class="muted small">{t("已保存")}</p>}
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </Card>
   );
 }

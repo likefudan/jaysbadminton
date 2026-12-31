@@ -97,6 +97,16 @@ export const audit = (
     return text === null ? null : { eventId, detail: text };
   });
 
+interface AuditRow {
+  id: number;
+  actor_id: string;
+  action: string;
+  detail: string | null;
+  at: string;
+  username: string | null;
+  is_owner: number | null;
+}
+
 /** The event's log, newest first, with each actor named (by name, the Owner's included, or 系统). */
 export async function auditRows(env: Env, eventId: number): Promise<AuditEntry[]> {
   const { results } = await env.DB.prepare(
@@ -105,15 +115,7 @@ export async function auditRows(env: Env, eventId: number): Promise<AuditEntry[]
      WHERE a.event_id = ? ORDER BY a.at DESC, a.id DESC`,
   )
     .bind(eventId)
-    .all<{
-      id: number;
-      actor_id: string;
-      action: string;
-      detail: string | null;
-      at: string;
-      username: string | null;
-      is_owner: number | null;
-    }>();
+    .all<AuditRow>();
   const owner = await ownerName(env.DB);
   return results.map((r) => ({
     id: r.id,
@@ -218,15 +220,7 @@ export async function groupAuditRows(
      WHERE ?1 IS NULL OR a.id < ?1 ORDER BY a.id DESC LIMIT ?2`,
   )
     .bind(before, limit + 1)
-    .all<{
-      id: number;
-      actor_id: string;
-      action: string;
-      detail: string | null;
-      at: string;
-      username: string | null;
-      is_owner: number | null;
-    }>();
+    .all<AuditRow>();
   const owner = await ownerName(env.DB);
   const entries = results.slice(0, limit).map((r) => ({
     id: r.id,

@@ -190,7 +190,7 @@ export function Log({ home }: At) {
                   />
                 ))}
               </div>
-              {error && <p class="error">{error}</p>}
+              <Oops error={error} />
               {(more.rows.length ? !more.whole : first.length >= LOG_PAGE) && (
                 <button type="button" class="button secondary block" disabled={busy} onClick={next}>
                   {t("更早的记录")}

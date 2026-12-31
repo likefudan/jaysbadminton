@@ -40,6 +40,7 @@ import { SubBar } from "../SubBar";
 import { Panel } from "../Panel";
 import { ask } from "../ask";
 import { go } from "../base";
+import { Oops } from "../ui/Oops";
 
 /**
  * 分享链接 of an open event (Ke Li 2026-12-26): people in the group can pass the event on outside by
@@ -62,7 +63,7 @@ function ShareLink(props: { eb: string }) {
         value={ended ? t("分享链接已失效") : t("成员可以分享到群外")}
         onClick={() => !busy && set(!ended)}
       />
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
     </section>
   );
 }
@@ -476,7 +477,7 @@ function EventAdminBody(props: {
             </span>
           )}
         </h2>
-        {error && <p class="error">{error}</p>}
+        <Oops error={error} />
         {e.roster.length === 0 && <Empty>{t("还没有人报名")}</Empty>}
         {e.roster.some((r) => r.arrive) && (
           <StayChart start={e.startTime} end={e.endTime} stays={e.roster} mine={null} />

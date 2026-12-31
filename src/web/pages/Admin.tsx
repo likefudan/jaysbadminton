@@ -31,6 +31,7 @@ import { AttendanceCard, useAttendance } from "./AdminAttendance";
 import { usd } from "../../shared/settle";
 import { faceHue } from "../sport";
 import { ask } from "../ask";
+import { Oops } from "../ui/Oops";
 
 export function Admin(props: { token?: string }) {
   const base = `/api/admin/${props.token}`;
@@ -163,7 +164,7 @@ function Login(props: { base: string; onDone: () => void }) {
             onInput={setPassword}
             autocomplete="current-password"
           />
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <button type="submit" class="button block" disabled={busy}>
             {busy ? t("登录中…") : t("登录")}
           </button>
@@ -315,7 +316,7 @@ function Pending(props: { base: string; list: MemberSummary[]; readOnly: boolean
       {props.list.length > 0 && (
         <Card title={t("待审核申请（{n}）", { n: props.list.length })} class="pending-card">
           {props.readOnly && <p class="muted small">{t("只有群主和管理员可以通过或拒绝申请。")}</p>}
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           {props.list.map((m) => (
             <div class="row" key={m.id}>
               <Face name={m.username} />
@@ -701,7 +702,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       {linkCard}
       <Card title={t("管理")} class="member-manage">
         {emailMessage && <p role="status">{emailMessage}</p>}
-        {error && <p class="error">{error}</p>}
+        <Oops error={error} />
         {actions(openActive)}
       </Card>
     </>
@@ -735,7 +736,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       <GoogleProgress data={props.data} />
       <Card title={t("成员（{n}）", { n: props.data.active.length })}>
         {!open && emailMessage && <p role="status">{emailMessage}</p>}
-        {!open && error && <p class="error">{error}</p>}
+        {!open && <Oops error={error} />}
         {props.data.active.length === 0 && <Empty>{t("还没有成员")}</Empty>}
         {props.data.active.length > 8 && (
           <div class="field member-search">

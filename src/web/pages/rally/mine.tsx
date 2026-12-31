@@ -6,8 +6,9 @@ import { onRefresh } from "../../hooks";
 import { Rejoin } from "../../Leave";
 import { t } from "../../lang";
 import { Panel } from "../../Panel";
-import { Arrow } from "../Today";
+import { Arrow } from "../../ui/Arrow";
 import { type HomeGroup, type HomeMe, ROLES, at, colourOf, enter, money, named } from "./common";
+import { GroupRow, RowText } from "../../ui/GroupRow";
 
 /** A group's own 我的: its member's year, badges, 资料, and the ways to invite, run and leave it. */
 const OWN = "/me/profile";
@@ -132,16 +133,14 @@ function Asked({ a }: { a: Application }) {
             ],
           ];
   return (
-    <a class="rs-row" href={href}>
-      <i class="rm-dot rm-asked" aria-hidden="true" />
-      <span class="rs-x">
-        <strong>{a.groupName}</strong>
-        {subs.map((s) => (
-          <small key={s}>{s}</small>
-        ))}
-      </span>
-      <span class={`rs-chip rm-tag ${tone}`}>{tag}</span>
-    </a>
+    <GroupRow
+      icon={<i class="rm-dot rm-asked" aria-hidden="true" />}
+      label={a.groupName}
+      sub={subs}
+      end={<span class={`rs-chip rm-tag ${tone}`}>{tag}</span>}
+      href={href}
+      still
+    />
   );
 }
 
@@ -178,29 +177,22 @@ export function MyGroups(props: {
         <div class="sp-rows">
           {props.groups.map((g) => {
             const role = ROLES[g.member.role];
-            const inside = (
-              <>
-                {/* A dot of the group's colour, as in 排行榜's menu of groups: no square with the name's
-                    first letter in it (Ke Li 2026-12-29). */}
-                <i class="rm-dot" aria-hidden="true" style={`--g:${colourOf(g)}`} />
-                <span class="rs-x">
-                  <strong>{named(g.name)}</strong>
-                  <small>{[role ? t(role) : "", g.member.name, owed(g)].filter(Boolean).join(" · ")}</small>
-                </span>
-              </>
-            );
+            // A dot of the group's colour, as in 排行榜's menu of groups: no square with the name's
+            // first letter in it (Ke Li 2026-12-29).
+            const it = {
+              dot: colourOf(g),
+              label: named(g.name),
+              sub: [role ? t(role) : "", g.member.name, owed(g)].filter(Boolean).join(" · "),
+            };
             return g.member.pending ? (
-              <div key={g.home} class="rs-row">
-                {inside}
-                <span class="rs-chip">{t("待审核")}</span>
-              </div>
+              <GroupRow key={g.home} {...it} end={<span class="rs-chip">{t("待审核")}</span>} />
             ) : (
               // Straight to the group's own 我的, which is all of that group for its member (Ke Li
               // 2026-12-28: the page in between led there by two of its rows).
               // The invitation is one tap from here (Ke Li 2026-12-28); the rest of the row is the link.
               <div key={g.home} class="rs-row rs-with">
                 <a class="rs-in" href={at(g, OWN)} rel="external" onClick={enter(g, OWN)}>
-                  {inside}
+                  <RowText {...it} />
                 </a>
                 <button
                   type="button"
@@ -227,26 +219,11 @@ export function MyGroups(props: {
             );
           })}
           {props.application && <Asked a={props.application} />}
-          <a class="rs-row" href="/groups/join">
-            <span class="rm-ico" aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                aria-hidden="true"
-              >
-                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
-              </svg>
-            </span>
-            <span class="rs-x">{t("加群")}</span>
-            <Arrow />
-          </a>
-          {/* Most come to play: starting a group is the last row, and gone while an application is open. */}
-          {!props.application && (
-            <a class="rs-row" href="/groups/apply">
+          <GroupRow
+            plain
+            label={t("加群")}
+            href="/groups/join"
+            icon={
               <span class="rm-ico" aria-hidden="true">
                 <svg
                   viewBox="0 0 24 24"
@@ -254,15 +231,36 @@ export function MyGroups(props: {
                   height="18"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="2"
+                  stroke-width="2.2"
                   aria-hidden="true"
                 >
-                  <path d="M4 20h4L19 9l-4-4L4 16v4z" stroke-linejoin="round" />
+                  <path d="M12 5v14M5 12h14" stroke-linecap="round" />
                 </svg>
               </span>
-              <span class="rs-x">{t("申请建群")}</span>
-              <Arrow />
-            </a>
+            }
+          />
+          {/* Most come to play: starting a group is the last row, and gone while an application is open. */}
+          {!props.application && (
+            <GroupRow
+              plain
+              label={t("申请建群")}
+              href="/groups/apply"
+              icon={
+                <span class="rm-ico" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 20h4L19 9l-4-4L4 16v4z" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              }
+            />
           )}
         </div>
       </section>
@@ -277,14 +275,13 @@ export function MyGroups(props: {
           <h2>{t("已退出的群")}</h2>
           <div class="sp-rows">
             {left.map((g) => (
-              <button key={g.home} type="button" class="rs-row" onClick={() => setGone(g)}>
-                <i class="rm-dot" aria-hidden="true" />
-                <span class="rs-x">
-                  <strong>{named(g.name)}</strong>
-                  <small>{owed(g) || t("还有活动没结算")}</small>
-                </span>
-                <Arrow />
-              </button>
+              <GroupRow
+                key={g.home}
+                dot={null}
+                label={named(g.name)}
+                sub={owed(g) || t("还有活动没结算")}
+                onClick={() => setGone(g)}
+              />
             ))}
           </div>
           {gone && (
@@ -311,13 +308,13 @@ function LeftGroup({ g, onBack }: { g: HomeGroup; onBack: () => void }) {
       </p>
       <section class="card rs-own rm-one">
         <div class="sp-rows">
-          <a class="rs-row" href={at(g, "/me")} rel="external" onClick={enter(g, "/me")}>
-            <span class="rs-x">
-              <strong>{g.member.unpaidCents > 0 ? t("去付款") : t("查看账单")}</strong>
-              {owed(g) && <small>{owed(g)}</small>}
-            </span>
-            <Arrow />
-          </a>
+          <GroupRow
+            label={g.member.unpaidCents > 0 ? t("去付款") : t("查看账单")}
+            sub={owed(g)}
+            href={at(g, "/me")}
+            external
+            onClick={enter(g, "/me")}
+          />
         </div>
       </section>
       {g.home.startsWith("/") && (

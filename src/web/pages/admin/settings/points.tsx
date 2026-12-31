@@ -19,6 +19,7 @@ import { Card, Load, useAction } from "../../../components";
 import { useApi } from "../../../hooks";
 import { t, tk } from "../../../i18n";
 import { HELP_ROWS, HIGH_ROW, PLAY_ROWS, SKILL_ROWS } from "../../../pointsText";
+import { Oops } from "../../../ui/Oops";
 
 /** 高级设置 › 群积分 (Ke Li 2026-12-30): off until turned on, every number the Owner's to set; admins read it. */
 export function PointsCard(props: { base: string; readOnly?: boolean }) {
@@ -122,15 +123,11 @@ function Form(props: { base: string; initial: PointsSettings; readOnly?: boolean
         [...SKILL_ROWS, ["matchCap", CAP], HIGH_ROW],
         t("对方确认过的比分才算。水平新高是跟自己以前比，不算在每周最多里。"),
       )}
-      {bad && (
-        <p class="error" role="alert">
-          {problem(bad, v)}
-        </p>
-      )}
+      {bad && <Oops error={problem(bad, v)} />}
       {!props.readOnly && (
         <>
           {ok && <Preview path={`${path}/preview`} rules={ok} changed={!same(ok, kept)} />}
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <SaveButton
             busy={busy}
             saved={saved && !!ok && same(ok, kept)}

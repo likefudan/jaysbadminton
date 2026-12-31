@@ -7,6 +7,7 @@ import { Load, useAction } from "./components";
 import { useApi } from "./hooks";
 import { t, tx } from "./i18n";
 import { Panel } from "./Panel";
+import { Oops } from "./ui/Oops";
 
 export const HeartIcon = (props: { size?: number; filled?: boolean }) => (
   <svg class="heart" viewBox="0 0 24 24" width={props.size ?? 18} height={props.size ?? 18} aria-hidden="true">
@@ -119,7 +120,7 @@ function LikePicker(props: { url: string; initial: EventLikes }) {
             : t("{n} 个赞都点完了，点已赞的人可以撤回", { n: d.given })
           : t("点赞已截止，活动结束后 {n} 小时内可以点赞", { n: d.hours })}
       </p>
-      {error && <p class="error">{error}</p>}
+      <Oops error={error} />
       {d.people.length === 0 ? (
         <p class="muted">{t("这场没有其他人可以点赞")}</p>
       ) : (

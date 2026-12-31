@@ -4,13 +4,14 @@ import { Together } from "../../Together";
 import type { VNode } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { MyEventResponse, PublicEvent } from "../../../shared/types";
-import { tm } from "../../i18n";
 import { FeeLine, mapLink } from "../../events";
 import { GroupTag } from "../../groupMark";
 import { refreshAll, useApi } from "../../hooks";
 import { fmtDeadline, t } from "../../lang";
 import { SignupForm } from "../../Signup";
 import { Chevron, type HomeEvent, type HomeGroup, at, colourOf, md, weekday } from "./common";
+import { Oops } from "../../ui/Oops";
+import { GroupRow } from "../../ui/GroupRow";
 
 type Coming = { g: HomeGroup; e: HomeEvent };
 
@@ -88,7 +89,7 @@ function SignupSheet({ g, e, onClose }: Coming & { onClose: () => void }) {
         {mine?.notes?.trim() && <div class="ev-meta event-notes">{mine.notes}</div>}
       </div>
       {!failed && res.state !== "ok" && <p class="muted">{t("加载中…")}</p>}
-      {failed && <p class="error">{tm(failed.message)}</p>}
+      {failed && <Oops error={failed.message} />}
       {res.state === "ok" && !mine && <p class="muted">{t("这个活动已取消")}</p>}
       {mine &&
         (mine.canEdit ? (
@@ -106,12 +107,14 @@ function SignupSheet({ g, e, onClose }: Coming & { onClose: () => void }) {
         ) : (
           <p class="muted">{t("现在不能在这里改报名，可以打开活动页面看。")}</p>
         ))}
-      <a class="rs-row rs-signup-more" href={at(g, `/e/${e.code}`)} rel="external">
-        <span class="rs-x">
-          <strong>{t("打开活动页面")}</strong>
-        </span>
-        <Chevron />
-      </a>
+      <GroupRow
+        class="rs-signup-more"
+        label={t("打开活动页面")}
+        href={at(g, `/e/${e.code}`)}
+        external
+        end={<Chevron />}
+        still
+      />
     </FormSheet>
   );
 }

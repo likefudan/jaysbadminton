@@ -4,6 +4,7 @@ import { api } from "../api";
 import { Card, Field, Load, LinkCard, Page, useAction } from "../components";
 import { useApi } from "../hooks";
 import { t } from "../i18n";
+import { Oops } from "../ui/Oops";
 
 interface SetupResult {
   adminLink: string;
@@ -105,7 +106,7 @@ function SetupForm() {
             hint={t("你作为成员报名时显示的名字")}
           />
           <Field label={t("你的微信昵称")} value={nickname} onInput={setNickname} />
-          {error && <p class="error">{error}</p>}
+          <Oops error={error} />
           <button type="submit" class="button block" disabled={busy}>
             {busy ? t("设置中…") : t("生成管理链接")}
           </button>
