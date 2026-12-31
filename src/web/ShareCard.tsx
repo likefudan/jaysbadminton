@@ -314,31 +314,6 @@ function InviteSheet(props: { onClose: () => void }) {
 }
 
 /**
- * The action row inside a public event card: 加入日历 (a menu of Apple 日历 / Outlook and Google 日历)
- * and 分享名片, side by side with no row title. 加入日历 only while the event is still ahead; 分享名片
- * only while sign-up is open (报名中): a closed, cancelled or billed event has nobody left to invite.
- * Cards with a coloured top put both in the corner instead: {@link CardCornerIcons}.
- */
-export function EventActions(props: { e: EventSummary }) {
-  const e = props.e;
-  const [open, setOpen] = useState(false);
-  const calendar = canAddToCalendar(e);
-  const share = e.status === "open";
-  if (!calendar && !share) return null;
-  return (
-    <div class="calendar">
-      {calendar && <CalendarButton e={e} />}
-      {share && (
-        <button class="calendar-link" type="button" onClick={() => setOpen(true)}>
-          {t("分享")}
-        </button>
-      )}
-      {open && <EventShareSheet e={e} onClose={() => setOpen(false)} />}
-    </div>
-  );
-}
-
-/**
  * The top right corner of an event card with a coloured top: 加入日历 as a calendar icon (when
  * `calendar` allows and the event is still ahead), then 分享名片 as the share icon.
  */

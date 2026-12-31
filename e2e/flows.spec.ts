@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { answer, sayYes } from "./ask";
 
 /**
  * The main path through the site in a phone-sized browser, one step per test and in order:
@@ -20,7 +21,6 @@ let eventCode = "";
 const pathOf = (link: string) => new URL(link).pathname;
 const field = (page: Page, label: string) =>
   page.locator("label.field", { has: page.getByText(label, { exact: true }) }).locator("input, select");
-const acceptDialogs = (page: Page) => page.on("dialog", (d) => d.accept());
 
 /** Opens the admin page, logging in with the password when this browser has no session yet. */
 async function openAdmin(page: Page) {
@@ -177,7 +177,7 @@ test("the Owner creates an event and is signed up for it", async ({ page }) => {
   expect(await page.evaluate(() => document.querySelector("form")!.getBoundingClientRect().bottom)).toBeLessThan(844);
   await page.getByRole("button", { name: "创建活动" }).click();
   // It opens the new event: open for sign-up, with the Owner on the roster.
-  const info = page.locator(".card", { hasText: VENUE }).first();
+  const info = page.locator(".sp-adm-hero", { hasText: VENUE });
   await expect(info).toContainText("1 人已报名");
   await expect(info).toContainText("报名中");
   await expect(info.locator(".event-notes")).toHaveText("请自带球拍\n提前十分钟到场");
@@ -186,7 +186,7 @@ test("the Owner creates an event and is signed up for it", async ({ page }) => {
   // 我的报名 is one row saying where they stand; the Owner manages their own sign-up on its panel.
   const myRow = page.getByRole("button", { name: /^我的报名/ });
   await expect(myRow).toContainText("✓ 已报名");
-  await expect(page.getByRole("button", { name: /^预定场地/ })).toContainText("还没填");
+  await expect(page.locator(".sp-adm-acts").getByRole("button", { name: "预定场地" })).toBeVisible();
   await myRow.click();
   const mySignup = page.locator(".panel .card");
   await expect(mySignup).toContainText("✓ 你已报名");
@@ -195,8 +195,8 @@ test("the Owner creates an event and is signed up for it", async ({ page }) => {
   await mySignup.getByRole("button", { name: "保存修改" }).click();
   await expect(mySignup).toContainText("✓ 你已报名，带 1 个朋友（Jay的朋友1）");
   await expect(page.getByRole("heading", { name: "名单（2）" })).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await mySignup.getByRole("button", { name: "取消报名" }).click();
+  await answer(page);
   await expect(mySignup).toContainText("你还没有报名");
   await mySignup.getByRole("button", { name: "报名" }).click();
   await mySignup.getByRole("button", { name: "确认报名" }).click();
@@ -209,7 +209,6 @@ test("the Owner creates an event and is signed up for it", async ({ page }) => {
 test("运动风: the Owner's event page shows the event as a coloured block with the everyday jobs under it", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await openAdmin(page);
   // The list is the member list's rows: date tile, name, one line, status tag.
   const first = page.locator("button.sp-row").first();
@@ -271,7 +270,6 @@ test("新建活动 in English: every switch stays whole inside its box", async (
   await openAdmin(page);
   await page.evaluate(() => {
     localStorage.setItem("lang", "en");
-    localStorage.setItem("ui-sport", "1");
   });
   await page.reload();
   await page.getByRole("button", { name: "＋ New event" }).click();
@@ -286,24 +284,24 @@ test("新建活动 in English: every switch stays whole inside its box", async (
 
 test("the member signs up with a friend and can add it to a calendar", async ({ page }) => {
   await page.goto(memberPath);
-  await expect(page.getByRole("heading", { name: "你好，小明" })).toBeVisible();
-  const card = page.locator(".card", { hasText: VENUE });
+  const card = page.locator(".ev-card", { hasText: VENUE });
   await expect(card.locator(".event-notes")).toHaveText("请自带球拍\n提前十分钟到场");
   expect(await card.locator(".event-notes").evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("pre-wrap");
-  await expect(card.locator(".hero-top")).toContainText("截止");
+  await expect(card.locator(".sp-poster-foot")).toContainText("截止");
   await card.getByRole("button", { name: "报名" }).click();
   await expect(card.locator(".friends-row")).toContainText(/带朋友最多 \d+ 个朋友/);
   await card.locator(".stepper button").last().click();
   await field(page, "朋友 1").fill("阿强");
   await card.getByRole("button", { name: "确认报名" }).click();
-  // Signed up: the corner reads 已报名 with a tick, and there's no 已报名 line underneath.
-  await expect(card.locator(".hero-top .status-mine")).toHaveText("已报名");
+  // Signed up: the chip reads 已报名 with a tick, and there's no 已报名 line underneath.
+  await expect(card.locator(".sp-chip")).toHaveText("已报名");
   await expect(card.locator(".ok")).toHaveCount(0);
 
   // Signed up, so they see who else is coming, friends included.
-  const names = card.locator(".roster-fold");
-  await expect(names.locator("summary")).toHaveText("名单（3 人）");
-  await expect(names.locator(".names li")).toHaveText(["Jay", "小明（我）", "阿强（小明带）"]);
+  const names = card.locator(".sp-who details");
+  await expect(names.locator("summary")).toHaveText("谁会来3 人");
+  await expect(names.locator("li > span:not(.sp-rface)")).toHaveText(["Jay", "小明", "阿强"]);
+  await expect(names.locator("li", { hasText: "阿强" })).toContainText("小明带");
   // Folded by default; opening it is remembered on this device for this event alone, so a refresh
   // keeps it open while other events' lists stay folded.
   await expect(names).not.toHaveAttribute("open");
@@ -314,17 +312,18 @@ test("the member signs up with a friend and can add it to a calendar", async ({ 
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("roster-open-events") ?? "[]")))
     .toHaveLength(1);
   await page.reload();
-  await expect(card.locator(".roster-fold")).toHaveAttribute("open");
-  await card.locator(".roster-fold summary").click();
+  await expect(names).toHaveAttribute("open");
+  await names.locator("summary").click();
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("roster-open-events") ?? "[]")))
     .toHaveLength(0);
   await page.reload();
-  await expect(card.locator(".roster-fold")).not.toHaveAttribute("open");
+  await expect(names).not.toHaveAttribute("open");
 
   // 加入日历 is a calendar icon in the card's top right corner, next to 分享名片's share icon;
   // it opens a short menu of Apple 日历 / Outlook (the .ics) and Google 日历.
-  await expect(card.locator(".ev-head .hero-top .share-icon")).toHaveCount(2);
+  const corner = card.locator(".sp-poster-top .share-icon");
+  await expect(corner).toHaveCount(2);
   // 分享 the whole group sits at the bottom of 我的活动, not under the boards (Ke Li 2026-11-19).
   await expect(page.locator(".page-body > .share-site")).toHaveCount(1);
   await expect(page.locator(".board-block .share-site")).toHaveCount(0);
@@ -341,9 +340,9 @@ test("the member signs up with a friend and can add it to a calendar", async ({ 
   const ics = await (await import("node:fs/promises")).readFile((await file.path())!, "utf8");
   expect(ics).toContain("BEGIN:VCALENDAR");
   expect(ics).toContain(`LOCATION:${VENUE}`);
-  await expect(page.getByRole("heading", { name: "你好，小明" })).toBeVisible(); // still on the member page
+  expect(new URL(page.url()).pathname).toBe(memberPath); // still on the member page
   await expect(card.getByRole("menu")).toHaveCount(0); // the menu closes once a calendar is picked
-  await expect(card.locator(".ev-head .hero-top .share-icon").last()).toHaveAccessibleName("分享");
+  await expect(corner.last()).toHaveAccessibleName("分享");
   // The same 活动名片 as on the public page, from inside their own event card.
   await card.getByRole("button", { name: "分享", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "分享" }).locator("img.sharecard")).toHaveAttribute(
@@ -355,31 +354,30 @@ test("the member signs up with a friend and can add it to a calendar", async ({ 
 
 test("the member sees their 个人信息 and the Owner adds a 备注名", async ({ page }) => {
   await page.goto(memberPath);
-  const nav = page.getByRole("navigation", { name: "我的页面" });
-  await expect(nav.getByRole("link", { name: "我的活动" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".ev-card").first()).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/M\d{3}/); // members never see their ID
-  await nav.getByRole("link", { name: "个人信息" }).click(); // same tab row on both pages
-  await expect(page.getByRole("heading", { name: "个人信息", level: 1 })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "个人信息" })).toHaveAttribute("aria-current", "page");
+  await page.goto(`${memberPath}/profile`);
+  await expect(page.locator(".me-card")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/M\d{3}/);
   await expect(page.getByRole("button", { name: /退出/ })).toHaveCount(0);
   const hero = page.locator(".me-card");
-  // 昵称, 入群时间 and 入群编号 aren't on the top card: 账户信息 at the bottom (Ke Li 2026-11-17, 2026-11-22).
+  // 昵称, 入群时间 and 入群编号 aren't on the top card: 我的资料 has them (Ke Li 2026-11-17, 2026-11-22).
   await expect(hero).not.toContainText("xiaoming");
   await expect(hero).not.toContainText("入群");
-  await expect(hero.getByRole("button", { name: "设置" })).toHaveCount(0); // no gear: 账户信息 holds it all
-  await expect(page.getByRole("button", { name: /我的资料/ })).toHaveCount(0);
-  const settings = page.locator("section.set-list", { hasText: "入群编号" });
-  await expect(settings).toContainText(/入群时间\s*\d{4}年\d{1,2}月\d{1,2}日/);
-  await expect(settings).toContainText(/入群编号\s*第 \d+ 号/);
-  await expect(page.locator("main")).not.toContainText(/M\d{3}/);
-  // 我的数据 → 活动记录: the map, on a page of its own.
-  await page.getByRole("button", { name: /活动记录/ }).click();
+  await expect(hero.getByRole("button", { name: "设置" })).toHaveCount(0);
+  // 活动记录: the map, on a page of its own.
+  await page.locator(".sp-heat").click();
   await page.locator(".heatmap-grid .upcoming").click();
   await expect(page.locator(".heatmap-detail")).toContainText(VENUE);
-  await page.getByRole("button", { name: "返回" }).click();
+  await page.getByRole("dialog", { name: "活动记录" }).getByRole("button", { name: "返回" }).click();
 
-  // 账户信息: each row opens underneath to change it.
+  await page.getByRole("button", { name: /^我的资料/ }).click();
+  const settings = page.getByRole("dialog", { name: "我的资料" });
+  await expect(settings).toContainText(/入群时间\s*\d{4}年\d{1,2}月\d{1,2}日/);
+  await expect(settings).toContainText(/入群编号\s*第 \d+ 号/);
+  await expect(settings).not.toContainText(/M\d{3}/);
+
+  // Each row opens underneath to change it.
   await expect(settings.getByRole("button", { name: /名字/ })).toBeVisible();
   const email = settings.getByRole("button", { name: /邮箱/ });
   await expect(email).toContainText("ming.reg@example.com");
@@ -394,6 +392,7 @@ test("the member sees their 个人信息 and the Owner adds a 备注名", async 
   await field(page, "昵称").fill("小明🏸");
   await settings.getByRole("button", { name: "保存" }).click();
   await expect(wechat).toContainText("小明🏸");
+  await settings.getByRole("button", { name: "返回" }).click();
 
   // 隐私 › 举报不当内容: said in a few words. This test website sends no email, and the form says so
   // rather than look sent.
@@ -420,6 +419,7 @@ test("the member sees their 个人信息 and the Owner adds a 备注名", async 
   await expect(detail.locator(".profile-info")).toContainText("周六队长");
   await page.locator(".sub-bar").getByRole("button", { name: "成员" }).click();
   await expect(page.locator(".who", { hasText: "小明" })).toContainText("备注：周六队长");
+  await expect(page).not.toHaveURL(/member=/); // the way back has arrived
 
   await page.goto(`${memberPath}/profile`);
   await expect(page.locator(".me-card")).toBeVisible();
@@ -428,8 +428,8 @@ test("the member sees their 个人信息 and the Owner adds a 备注名", async 
 
 test("public pages show the headcount and a link preview, never names", async ({ page }) => {
   await page.goto("/");
-  const row = page.locator(".next-event, .event-link", { hasText: VENUE });
-  await expect(row).toContainText("3 人已报名");
+  const row = page.locator("main a[href^='/e/']", { hasText: VENUE });
+  await expect(row).toContainText("3 人");
   await expect(page.locator("main")).not.toContainText("小明");
   await expect(page.locator("main")).not.toContainText("阿强");
   eventCode = (await row.getAttribute("href"))!.split("/").pop()!;
@@ -499,10 +499,11 @@ test("the event's 系统 card tells which kind of phone opened it and saw it", a
   });
   const android = await phone.newPage();
   for (const _ of [1, 2]) {
-    const told = [1, 2].map(() => android.waitForResponse((r) => r.url().endsWith("/seen")).catch(() => null));
     await android.goto(`/e/${eventCode}`);
     await expect(android.locator(".card", { hasText: VENUE }).first()).toBeVisible();
-    if (_ === 1) await Promise.all(told);
+    // Both told, and the browser remembers that it told them.
+    const kept = () => android.evaluate(() => localStorage.getItem("seen-events") ?? "");
+    await expect.poll(kept).toMatch(/opened.*shown|shown.*opened/);
   }
   await phone.close();
   // An iPhone whose page opened and showed nothing, three times over (as its server would have it).
@@ -514,7 +515,7 @@ test("the event's 系统 card tells which kind of phone opened it and saw it", a
     await page.request.post(`/api/public/events/${eventCode}/seen`, { data: { stage }, headers: iphone });
 
   await openAdmin(page);
-  await page.locator(".card", { hasText: VENUE }).first().click();
+  await page.locator("button.sp-row", { hasText: VENUE }).click();
   const card = page.locator(".card", { has: page.getByRole("heading", { name: "系统" }) });
   await expect(card.locator("tbody tr")).toHaveText(["iPhone / iPad311", "安卓110"].map((t) => new RegExp(t[0]!)));
   await expect(card.locator("tr", { hasText: "iPhone / iPad" }).locator("td")).toHaveText([
@@ -537,7 +538,7 @@ test("signed in with Google: the member sees the roster on shared pages; the Own
   context,
   baseURL,
 }) => {
-  acceptDialogs(page);
+  await sayYes(page);
   const ming = googleSession(
     "google-ming",
     "ming@example.com",
@@ -545,12 +546,11 @@ test("signed in with Google: the member sees the roster on shared pages; the Own
   );
   await context.addCookies([{ name: "jb_member", value: ming, url: baseURL! }]);
   await page.goto(`/e/${eventCode}`);
-  await expect(page.locator(".hero-top .status-mine")).toHaveText("已报名");
-  await expect(page.locator(".roster-fold summary")).toHaveText("名单（3 人）");
+  await expect(page.locator(".sp-poster .sp-chip")).toHaveText("已报名");
+  await expect(page.locator(".sp-who summary")).toHaveText("谁会来3 人");
   await page.goto("/");
-  // Signed in, the home page is 我的活动: the same card, with 分享 at the bottom.
-  await expect(page.locator(".hero-top .status-mine")).toHaveText("已报名");
-  await expect(page.locator(".share-site")).toBeVisible();
+  // Signed in, the home page is 活动: the same card.
+  await expect(page.locator(".sp-poster .sp-chip")).toHaveText("已报名");
   await expect(page.getByRole("link", { name: "登录 / 注册" })).toHaveCount(0);
 
   // The Owner binds their Google account in 设置, then gets in with it alone.
@@ -567,19 +567,19 @@ test("signed in with Google: the member sees the roster on shared pages; the Own
   await page.goto("/admin/google");
   await expect(page.locator(".tabs")).toBeVisible();
   await page.goto("/me");
-  await page.getByRole("button", { name: /^Google 账号/ }).click();
-  await expect(page.getByRole("link", { name: "切换为管理员", exact: true })).toHaveAttribute("href", "/admin/google");
+  const bar = page.getByRole("navigation", { name: "主导航" });
+  await expect(bar.getByRole("link", { name: "管理" })).toHaveAttribute("href", "/admin/google");
 });
 
 test("the Owner cancels the event and restores it, roster and all", async ({ page }) => {
-  acceptDialogs(page);
+  await sayYes(page);
   await openAdmin(page);
-  await page.locator(".event-link", { hasText: VENUE }).click();
+  await page.locator("button.sp-row", { hasText: VENUE }).click();
   const heading = page.getByRole("heading", { name: /^名单（/ });
   const roster = (await heading.innerText()).match(/名单（\d+）/)![0];
   await page.getByRole("button", { name: "取消这次活动" }).click();
   // Back in the list, it is under 已结束 as 已取消; opened again, 恢复活动 is in 更多.
-  await page.locator(".card", { hasText: "已结束" }).locator(".event-link", { hasText: VENUE }).click();
+  await page.locator("button.sp-row", { hasText: VENUE }).filter({ hasText: "已取消" }).click();
   await expect(page.getByRole("button", { name: "取消这次活动" })).toHaveCount(0);
   await page.getByRole("button", { name: /^恢复活动/ }).click();
   await expect(page.getByRole("button", { name: "取消这次活动" })).toBeVisible();
@@ -589,9 +589,9 @@ test("the Owner cancels the event and restores it, roster and all", async ({ pag
 });
 
 test("the Owner closes sign-up and settles; the member sees the bill and a Venmo link", async ({ page }) => {
-  acceptDialogs(page);
+  await sayYes(page);
   await openAdmin(page);
-  await page.locator(".event-link", { hasText: VENUE }).click();
+  await page.locator("button.sp-row", { hasText: VENUE }).click();
   await page.getByRole("button", { name: /^立即截止报名/ }).click(); // in 更多
   await expect(field(page, "场地总费用（美元）")).toBeVisible();
   // Sign-up closed: 结算 comes before the roster, and 重新开放报名 took its place in 更多.
@@ -611,14 +611,14 @@ test("the Owner closes sign-up and settles; the member sees the bill and a Venmo
   await field(page, "用球个数").fill("4");
   await field(page, "球单价（美元）").fill("3");
   await page.getByRole("button", { name: "预览每人金额" }).click();
-  await expect(page.getByText("合计应收 $72.00")).toBeVisible(); // 3 players: $20 court + $4 shuttles each
+  await expect(page.locator(".sp-settle-sum")).toContainText("合计应收$72.00"); // 3 players: $20 court + $4 shuttles each
   await page.getByRole("button", { name: "结算费用" }).click();
   await expect(page.getByText("费用（已结算，可修改）")).toBeVisible();
 
   await page.goto(memberPath);
   const bill = page.locator(".card", { hasText: "本次应付" });
   await expect(bill.locator(".amount")).toHaveText("$48.00"); // 小明 + 阿强
-  await expect(bill.locator(".status")).toHaveText("已报名（待付款）");
+  await expect(bill.locator(".sp-poster .sp-chip")).toHaveText("已报名（待付款）");
   await expect(bill.getByRole("button", { name: "分享", exact: true })).toHaveCount(0); // only 报名中 events are shared
   const code = await bill.locator(".memo code").innerText();
   expect(code).toMatch(/^xiaoming-jbm\d{8}-m002$/);
@@ -640,11 +640,7 @@ async function memberAction(page: Page, name: string, button: string) {
 const backToMembers = (page: Page) => page.locator(".sub-bar").getByRole("button", { name: "成员" }).click();
 
 test("the Owner appoints an organizer, hands them an event and revokes them", async ({ page }) => {
-  const dialogs: string[] = [];
-  page.on("dialog", (d) => {
-    dialogs.push(d.message());
-    void d.accept();
-  });
+  const dialogs = await sayYes(page);
   await openAdmin(page);
   await page.locator(".tabs").getByRole("button", { name: "成员" }).click();
   const block = page.locator(".card", { has: page.getByRole("heading", { name: /^组织者（/ }) });
@@ -660,7 +656,7 @@ test("the Owner appoints an organizer, hands them an event and revokes them", as
 
   // The finalized event: only who runs it changes, the money still goes to the Owner.
   await page.locator(".tabs").getByRole("button", { name: "活动" }).click();
-  await page.locator(".event-link", { hasText: VENUE }).click();
+  await page.locator("button.sp-row", { hasText: VENUE }).click();
   await page.getByRole("button", { name: /^负责人和收款人/ }).click();
   const owner = page.getByRole("dialog", { name: "负责人" });
   await expect(owner).toContainText("负责人：Jay · 收款人：Jay");
@@ -681,11 +677,7 @@ test("the Owner appoints an organizer, hands them an event and revokes them", as
 });
 
 test("the Owner appoints an admin, demotes them to organizer and revokes them", async ({ page }) => {
-  const dialogs: string[] = [];
-  page.on("dialog", (d) => {
-    dialogs.push(d.message());
-    void d.accept();
-  });
+  const dialogs = await sayYes(page);
   await openAdmin(page);
   await page.locator(".tabs").getByRole("button", { name: "成员" }).click();
   const members = page.locator(".card", { has: page.getByRole("heading", { name: /^成员（/ }) });
@@ -713,22 +705,17 @@ test("the Owner appoints an admin, demotes them to organizer and revokes them", 
 });
 
 test("an organizer signs in with Google and runs their own event", async ({ page, context, baseURL }) => {
-  const dialogs: string[] = [];
-  page.on("dialog", (d) => {
-    dialogs.push(d.message());
-    void d.accept();
-  });
+  const dialogs = await sayYes(page);
   await openAdmin(page);
   await page.locator(".tabs").getByRole("button", { name: "成员" }).click();
   await memberAction(page, "小明", "设为组织者");
   await expect(page.getByText(/小明 已成为组织者/)).toBeVisible();
 
-  // 小明 signs in with Google; his avatar's menu offers 切换为管理员.
+  // 小明 signs in with Google; his bar has 管理.
   const ming = googleSession("google-ming", "ming@example.com");
   await context.addCookies([{ name: "jb_member", value: ming, url: baseURL! }]);
   await page.goto("/me");
-  await page.getByRole("button", { name: /^Google 账号/ }).click();
-  await page.getByRole("link", { name: "切换为管理员", exact: true }).click();
+  await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "管理" }).click();
   await expect(page).toHaveURL(/\/admin\/google$/);
   const tabs = page.locator(".tabs");
   await expect(tabs.getByRole("button")).toHaveText(["活动", "收款", "成员", "设置"]);
@@ -745,7 +732,7 @@ test("an organizer signs in with Google and runs their own event", async ({ page
   // Only his own events: the Owner's are not listed.
   await tabs.getByRole("button", { name: "活动" }).click();
   await expect(page.getByText("没有进行中的活动")).toBeVisible();
-  await expect(page.locator(".event-link", { hasText: VENUE })).toHaveCount(0);
+  await expect(page.locator("button.sp-row", { hasText: VENUE })).toHaveCount(0);
   await page.getByRole("button", { name: "＋ 新建活动" }).click();
   await page.getByLabel("日期", { exact: true }).fill(inAWeek());
   await page.getByRole("button", { name: /^场馆/ }).click();
@@ -773,7 +760,9 @@ test("an organizer signs in with Google and runs their own event", async ({ page
     await page.getByRole("button", { name: "结算费用" }).click();
   };
   await settle();
-  await expect(page.getByText("请先在收款设置里填好 Venmo 和通知邮箱")).toBeVisible();
+  const sheet = page.getByRole("dialog", { name: "每人金额" });
+  await expect(sheet.getByText("请先在收款设置里填好 Venmo 和通知邮箱")).toBeVisible();
+  await sheet.getByRole("button", { name: "返回" }).click();
 
   // The system's back (the iPhone's edge swipe) goes up to the list too, not off the 管理页.
   await page.goBack();
@@ -799,7 +788,7 @@ test("an organizer signs in with Google and runs their own event", async ({ page
   await expect(guide).toContainText("开始使用 · 还差 1 步");
 
   await tabs.getByRole("button", { name: "活动" }).click();
-  await page.locator(".event-link", { hasText: "Ming Gym" }).click();
+  await page.locator("button.sp-row", { hasText: "Ming Gym" }).click();
   await settle();
   await expect(page.getByText("费用（已结算，可修改）")).toBeVisible();
 
@@ -807,6 +796,7 @@ test("an organizer signs in with Google and runs their own event", async ({ page
   const jay = googleSession("google-jay", "jay@example.com");
   await context.addCookies([{ name: "jb_member", value: jay, url: baseURL! }]);
   await page.goto("/me");
+  await page.locator("main a[href*='/e/']", { hasText: "Ming Gym" }).click();
   const card = page.locator(".card", { hasText: "Ming Gym" });
   await expect(card).toContainText("组织：小明");
   await expect(card).toContainText("本次应付 · 付给小明");
@@ -820,7 +810,7 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
   baseURL,
   browser,
 }) => {
-  page.on("dialog", (d) => void d.accept());
+  await sayYes(page);
   // A newcomer applies with Google (the only way in); what they read no longer says only the Owner reviews it.
   const hongCookie = googleSession("google-hong", "hong@gmail.com");
   const visitorContext = await browser.newContext({ baseURL });
@@ -921,7 +911,7 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
 
   // 活动: the Owner's event too, and he can hand it to someone.
   await tabs.getByRole("button", { name: "活动" }).click();
-  await page.locator(".event-link", { hasText: VENUE }).click();
+  await page.locator("button.sp-row", { hasText: VENUE }).click();
   await page.getByRole("button", { name: /^负责人和收款人/ }).click();
   const owner = page.getByRole("dialog", { name: "负责人" });
   await expect(owner).toContainText("负责人：Jay · 收款人：Jay");
@@ -933,9 +923,7 @@ test("an admin signs in with Google and runs the group, but not the Owner's own 
 test("a visitor's appearance choice survives a reload", async ({ page }) => {
   await page.goto(memberPath);
   await expect(page.locator("html")).toHaveAttribute("data-accent", "night");
-  // 外观 left the top bar for the footer (and the avatar's menu), Ke Li 2026-11-13.
-  await expect(page.locator(".topbar").getByRole("button", { name: "外观" })).toHaveCount(0);
-  await page.locator("footer").getByRole("button", { name: "外观" }).click();
+  await page.getByRole("main").getByRole("button", { name: "外观" }).click();
   const sheet = page.getByRole("dialog", { name: "外观" });
   // Seven schemes, each drawn as the app's icon (Ke Li 2026-12-25; 荧光 went into 夜场 2026-12-28).
   await expect(sheet.getByRole("radio")).toHaveCount(7);

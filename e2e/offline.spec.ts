@@ -11,7 +11,7 @@ test("the site opens without network, showing what it had, and says so", async (
     (window as { offlineTest?: boolean }).offlineTest = true;
   });
   // Whatever the home page shows (other tests may have made events): the same again without network.
-  const shown = page.locator(".page-body .section-title, .page-body .empty").first();
+  const shown = page.locator("main h1, main h2, main .empty").first();
   await page.goto("/");
   await expect(shown).toBeVisible();
   const text = await shown.innerText();

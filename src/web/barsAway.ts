@@ -1,5 +1,3 @@
-import { useEffect } from "preact/hooks";
-
 /** How far the page must move one way before the bars follow, so a shaky finger doesn't flicker them. */
 const STEP = 10;
 
@@ -37,20 +35,4 @@ export function followScroll(el: HTMLElement | Window, set: (away: boolean) => v
   };
   el.addEventListener("scroll", onScroll, { passive: true });
   return () => el.removeEventListener("scroll", onScroll);
-}
-
-/**
- * Slides the top bar up and the app's bottom tabs down while the finger pushes the page up (reading
- * on), and both back in when it pulls the page down (Ke Li 2026-11-18). Sets `bars-away` on <html>;
- * the CSS does the sliding. Always shown near the top of the page and on a new page.
- */
-export function useBarsAway(path: string) {
-  useEffect(() => {
-    const root = document.documentElement;
-    const off = followScroll(window, (v) => root.classList.toggle("bars-away", v));
-    return () => {
-      off();
-      root.classList.remove("bars-away");
-    };
-  }, [path]);
 }

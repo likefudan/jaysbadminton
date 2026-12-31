@@ -6,13 +6,6 @@ import { expect, test, type Page } from "@playwright/test";
  * 排行榜 · 我的 with 管理 as a round button beside it, 今天 has the day's events and what goes on at them,
  * and 活动 is the plain list. Off, everything is as it was. The API is answered here.
  */
-test.use({
-  storageState: {
-    cookies: [],
-    origins: [{ origin: "http://localhost:8788", localStorage: [{ name: "ui-sport", value: "1" }] }],
-  },
-});
-
 // Tuesday 2026-12-29, 18:00 in the test browser's zone (America/Los_Angeles).
 const NOW = new Date("2026-12-30T02:00:00Z");
 const TODAY = "2026-12-29";

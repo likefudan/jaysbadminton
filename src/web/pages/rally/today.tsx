@@ -12,7 +12,7 @@ import { LikeRow } from "../../Likes";
 import { SitePushPrompt, offerKnown } from "../../Push";
 import { SportFaces } from "../Member";
 import { RALLY, Screen, type TabsAt, Wait } from "../RallyLook";
-import { type HomeEvent, type HomeGroup, type HomeMe, at, md, useGroups, weekday } from "./common";
+import { type HomeEvent, type HomeGroup, type HomeMe, More, Partial, at, md, useGroups, weekday } from "./common";
 import { yearAsks } from "./mine";
 import { Progress } from "./progress";
 import {
@@ -165,12 +165,12 @@ export function TodayPage(props: { me: HomeMe; tabs: TabsAt }) {
   const now = useNow();
   const [offered, setOffered] = useState(() => offerKnown());
   return (
-    <Screen title={`${t("今天")} · ${md(today)} ${weekday(today)}`} tabs={props.tabs} bare>
+    <Screen title={`${t("今天")} · ${md(today)} ${weekday(today)}`} tabs={props.tabs}>
       <InstallPrompt rally />
       <SitePushPrompt onKnown={() => setOffered(true)} />
       <Wait result={found}>
-        {({ groups, left = [] }) => {
-          if (groups.length === 0) return <NoGroup me={props.me} />;
+        {({ groups, left = [], partial, more }) => {
+          if (groups.length === 0 && !partial) return <NoGroup me={props.me} />;
           const coming = comingOf(groups);
           const todays = coming.filter((c) => c.e.date <= today);
           const live = todays.filter((c) => c.e.signedUp && begun(c.e, now));
@@ -186,6 +186,7 @@ export function TodayPage(props: { me: HomeMe; tabs: TabsAt }) {
           return (
             // The faces on the large card, what goes on at an event and one's numbers are each asked for.
             <Together paths={[...large.flatMap(heroAsks), ...yearAsks(groups, false)]} known={offered}>
+              {partial && <Partial />}
               <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />
               {cards.length > 0 ? (
                 <>
@@ -207,12 +208,15 @@ export function TodayPage(props: { me: HomeMe; tabs: TabsAt }) {
                 <Quiet groups={groups} coming={coming} today={today} />
               ) : (
                 <>
-                  <section class="card">
-                    <p class="muted">{t("最近没有活动。")}</p>
-                  </section>
+                  {!partial && (
+                    <section class="card">
+                      <p class="muted">{t("最近没有活动。")}</p>
+                    </section>
+                  )}
                   <Progress groups={groups} today={today} />
                 </>
               )}
+              {!!more && <More n={more} />}
             </Together>
           );
         }}

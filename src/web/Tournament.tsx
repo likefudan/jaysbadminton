@@ -38,7 +38,7 @@ import { Panel } from "./Panel";
 import { SheetPanel } from "./ReadScores";
 import { ShareGlyph } from "./ShareCard";
 import { WhoFace } from "./pages/Member";
-import { faceHue, sportUi } from "./sport";
+import { faceHue } from "./sport";
 
 /** 混双 · 一男一女，或两位女生: the one line that says who may enter. */
 export const kindLine = (kind: Tournament["kind"]) => `${t(KIND_ZH[kind])} · ${t(KIND_RULE[kind])}`;
@@ -95,13 +95,6 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
   return (
     <div class="tn">
       {tn.podium && <Places tn={tn} sides={sides} onPoster={() => setShow("poster")} />}
-      {/* The old look's card has no room for it. */}
-      {!sportUi() && (
-        <div class="tn-head">
-          <p>{[t(KIND_ZH[tn.kind]), ...contestFacts(props.e, tn)].join(" · ")}</p>
-          <Stage e={props.e} tn={tn} />
-        </div>
-      )}
       {!tn.drawn && <Timeline e={props.e} tn={tn} />}
       {!tn.drawn && <Entries url={url} tn={tn} onChange={props.onChange} />}
       {tn.drawn && (

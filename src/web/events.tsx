@@ -173,15 +173,6 @@ export function EventInfo(props: {
   );
 }
 
-export function EventLink(props: { e: EventSummary; href: string; publicView?: boolean }) {
-  return (
-    <a class="event-link" href={props.href}>
-      <EventInfo e={props.e} inLink publicView={props.publicView} />
-      <span class="chevron">›</span>
-    </a>
-  );
-}
-
 /** "10/27" from the group's YYYY-MM-DD. */
 export function monthDay(date: string): string {
   const [, m, d] = date.split("-").map(Number) as [number, number, number];

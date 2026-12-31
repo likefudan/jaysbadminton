@@ -6,7 +6,7 @@ import { joinPage, useAutoJoin, useSiteTitle, useStaging } from "../site";
 import { DeveloperLogin } from "../DeveloperTools";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import { arriving, sportUi } from "../sport";
+import { arriving } from "../sport";
 import { checkMessage, checkNickname, checkUsername } from "../../shared/rules";
 import { api } from "../api";
 import { forgetOfflineData } from "../offline";
@@ -14,7 +14,7 @@ import { ApplicationFields } from "../ApplicationFields";
 import { Card, Field, Load, Page, useAction } from "../components";
 import { useApi } from "../hooks";
 import { inWeChat, WeChatSheet } from "../WeChat";
-import { Member, MemberBoardsPage, MemberProfilePage } from "./Member";
+import { MemberProfilePage } from "./Member";
 import { SportBoards } from "./SportBoards";
 import { Today } from "./Today";
 import { t, tk } from "../i18n";
@@ -53,13 +53,13 @@ export function Logout(props: { row?: boolean }) {
     void appAccount().then((a) => setEverywhere(!!a));
   }, []);
   async function logout() {
-    if (await run(() => endSignIn())) {
+    if (await run(() => endSignIn().then(() => true))) {
       await forgetOfflineData();
       if (everywhere) await appSignOut();
       else go("/login");
     }
   }
-  // As the last row of a list (the new look's 我的): red words, no button.
+  // As the last row of a list (我的): red words, no button.
   if (props.row)
     return (
       <>
@@ -200,23 +200,17 @@ export function Account(props: { page?: "profile" | "boards" }) {
             </Page>
           );
         if (s.hasMember) {
-          // The app and signing in open a group here; in the new look (运动风) the visit begins on 今天.
-          if (!props.page && sportUi() && arriving() && path === "/me") {
+          // The app and signing in open a group here; the visit begins on 今天.
+          if (!props.page && arriving() && path === "/me") {
             route("/", true);
             return null;
           }
           return props.page === "profile" ? (
             <MemberProfilePage />
           ) : props.page === "boards" ? (
-            sportUi() ? (
-              <SportBoards />
-            ) : (
-              <MemberBoardsPage />
-            )
-          ) : sportUi() ? (
-            <Today />
+            <SportBoards />
           ) : (
-            <Member />
+            <Today />
           );
         }
         return <Profile email={s.email!} apple={!!s.apple} onDone={reload} />;

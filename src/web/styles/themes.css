@@ -30,7 +30,6 @@
   --radius-sm: 8px;
   --btn-radius: 7px;
   --blur: none;
-  --topbar: rgba(238, 240, 241, 0.86);
   --seg-on: #ffffff;
   --ok: #3f8f5c;
   --ok-dot: #4f9a69;
@@ -75,7 +74,6 @@
   --muted: #969ca2;
   --faint: #737a80;
   --shadow: none;
-  --topbar: rgba(12, 13, 15, 0.86);
   --seg-on: #30353a;
   --ok: #7cc495;
   --ok-dot: #6dbb88;

@@ -721,10 +721,6 @@
   font-size: 12px;
   word-break: break-all;
 }
-.lot-ok {
-  color: var(--ok);
-  font-weight: 600;
-}
 .lot-checks li {
   padding: 5px 0;
 }

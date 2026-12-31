@@ -55,8 +55,7 @@ if (typeof document !== "undefined") {
 /**
  * A page opened again, above all a tab gone back to, shows what it showed last time at once, as an
  * app does, and puts the fresh answer in its place when it differs (Ke Li 2026-12-15: the tabs
- * felt like a web page loading; first in the new look only, then in both looks, website and app,
- * since the old one is what the groups' own sites still show). Only a member's own pages and the
+ * felt like a web page loading). Only a member's own pages and the
  * public ones: the 管理页's forms open on what is true now, never on what was kept.
  */
 const keeps = (path: string) => !!path && !path.startsWith("/api/admin");
@@ -74,7 +73,7 @@ export function warm(paths: string[]) {
   }
 }
 
-/** What the member's tabs show (活动, 排行榜, 我的; 今天 in the new look). */
+/** What the member's tabs show (活动, 排行榜, 我的). */
 export const TAB_DATA = ["me", "events", "profile", "stats", "calories", "year"]
   .map((p) => `/api/m/session/${p}`)
   .concat("/api/public/home");
@@ -151,16 +150,6 @@ export const WIDE_QUERY = "(min-width: 800px)";
 
 export function useWide(): boolean {
   return useMedia(WIDE_QUERY);
-}
-
-/**
- * A screen too low for a big heading: a phone on its side (430 high on a 16 Pro Max, less with
- * Safari's bars). Keep in step with the same query in styles.css.
- */
-export const SHORT_QUERY = "(max-height: 500px) and (orientation: landscape)";
-
-export function useShort(): boolean {
-  return useMedia(SHORT_QUERY);
 }
 
 function useMedia(q: string): boolean {

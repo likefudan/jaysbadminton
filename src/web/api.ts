@@ -35,7 +35,7 @@ try {
 
 /**
  * The last answer to each question since the page loaded, for a page opened again to show at once
- * while it asks afresh (hooks.ts, in the new look). Everything is forgotten when anything is
+ * while it asks afresh (hooks.ts). Everything is forgotten when anything is
  * saved: what was kept may no longer be true, and a form must never open on it.
  */
 const kept = new Map<string, unknown>();

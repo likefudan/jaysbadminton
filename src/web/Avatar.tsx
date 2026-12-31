@@ -4,7 +4,7 @@ import type { MeResponse } from "../shared/types";
 import { api } from "./api";
 import { useAction } from "./components";
 import { t } from "./i18n";
-import { faceHue, sportUi } from "./sport";
+import { faceHue } from "./sport";
 
 /**
  * 头像 (Ke Li 2026-11-10): a member's own photo, else their Google account's picture, else an empty
@@ -13,9 +13,9 @@ import { faceHue, sportUi } from "./sport";
 export function Avatar(props: { src?: string | null; size: number; class?: string; name?: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   const src = props.src && failed !== props.src ? props.src : null;
-  // The new look (12/25): no photo, and the caller knows whose it is: the first letter on that
+  // No photo (12/25), and the caller knows whose it is: the first letter on that
   // person's own colour, the same one on every page.
-  if (!src && props.name && sportUi())
+  if (!src && props.name)
     return (
       <span
         class={`avatar letter${props.class ? ` ${props.class}` : ""}`}

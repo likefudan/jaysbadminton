@@ -35,12 +35,8 @@
   border-radius: 13px;
   background: linear-gradient(160deg, rgba(var(--a1), 0.22), rgba(var(--a2), 0.16));
 }
-.past .date-tile .dt-day,
 .status-settled ~ * .dt-day {
   color: var(--text);
-}
-[data-style="aurora"] .past .date-tile {
-  background: var(--surface-2);
 }
 .ev-body {
   flex: 1;
@@ -116,9 +112,6 @@ a.ev-meta {
   color: var(--faint);
   font-size: 20px;
 }
-.card.list.past .event-link {
-  opacity: 0.72;
-}
 [data-style="aurora"] .card.list {
   background: transparent;
   border: 0;
@@ -185,7 +178,7 @@ a.ev-meta {
 [data-mode="dark"] .board .p1 .step {
   background: linear-gradient(145deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5)), var(--acc-block);
 }
-/* 紫青 is two colours: its blocks run from one to the other, as the new look's cards do. */
+/* 紫青 is two colours: its blocks run from one to the other, as the event cards do. */
 [data-accent="violet"] .tone-hero .ev-head,
 [data-accent="violet"] .next-card.tone-hero,
 [data-accent="violet"] .board .p1 .step {
@@ -502,9 +495,6 @@ a.ev-meta {
   scroll-snap-type: none;
   user-select: none;
 }
-.swipe-note {
-  margin: 0 2px;
-}
 /* 排行榜: tabs that scroll sideways, a podium for the top three, rows for the rest. */
 .board-tabs {
   display: flex;
@@ -761,9 +751,6 @@ a.ev-meta {
 }
 [data-mode="dark"] .board-more {
   color: var(--acc);
-}
-.board + .swipe-note {
-  margin-top: 8px;
 }
 .mini-card {
   width: 136px;

@@ -14,7 +14,7 @@ const BASE = "/api/m/session";
 export type Past = MyHistoryEvent & { startTime?: string };
 
 /**
- * 历史活动, a page under 我的 in the new look (Ke Li 2026-12-25; it was the second half of the
+ * 历史活动, a page under 我的 (Ke Li 2026-12-25; it was the second half of the
  * 活动 tab): the events they took part in that are over and settled, by year, each with what it
  * cost, the calories and the likes.
  */

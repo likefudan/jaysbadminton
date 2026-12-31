@@ -493,80 +493,6 @@ html:not([data-mode="dark"]):is([data-accent="night"], :not([data-accent])) .sp-
   font-size: var(--fs-sub);
   font-weight: 800;
 }
-.sp-h2 {
-  display: flex;
-  align-items: baseline;
-  margin: 18px 4px 10px;
-  font-size: var(--fs-head);
-  font-weight: 800;
-}
-.sp-h2 a {
-  margin-left: auto;
-  color: var(--acc-ink);
-  font-size: var(--fs-sub);
-  font-weight: 600;
-  text-decoration: none;
-}
-.sp-minis {
-  display: flex;
-  gap: 10px;
-  margin: 0 -16px;
-  padding: 1px 16px 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.sp-minis::-webkit-scrollbar {
-  display: none;
-}
-.sp-mini {
-  flex: none;
-  width: 158px;
-  overflow: hidden;
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  color: var(--text);
-  text-decoration: none;
-}
-.sp-mini-date {
-  display: block;
-  padding: 11px 14px 10px;
-  background: var(--acc-soft);
-  color: var(--acc-ink);
-}
-.sp-mini-date b {
-  font-family: var(--num);
-  font-size: var(--fs-num);
-  font-weight: 800;
-  line-height: 1;
-}
-.sp-mini-date small {
-  margin-left: 6px;
-  font-size: var(--fs-label);
-  font-weight: 700;
-}
-.sp-mini-what {
-  display: block;
-  padding: 9px 14px 12px;
-}
-.sp-mini-what b,
-.sp-mini-what small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sp-mini-what b {
-  font-size: var(--fs-sub);
-  font-weight: 700;
-}
-.sp-mini-what small {
-  margin-top: 1px;
-  color: var(--muted);
-  font-size: var(--fs-label);
-  font-weight: 500;
-}
 
 /* ---- 活动: two halves to choose between, then rows ---- */
 .sp-seg {
@@ -756,12 +682,6 @@ html.sport .sp-row:active {
   }
   .sp-today .sp-half > :first-child {
     margin-top: 0;
-  }
-  .sp-minis {
-    flex-wrap: wrap;
-    margin: 0;
-    padding: 1px;
-    overflow: visible;
   }
   .sp-seg {
     max-width: 360px;
@@ -1204,7 +1124,7 @@ html.sport .sp-row:active {
     font-size: var(--fs-title);
     font-weight: 700;
   }
-  .sp-sub:has(.ev-cta:not(.ev-cta-in)) {
+  .page.sp-sub:has(.ev-cta) {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 }

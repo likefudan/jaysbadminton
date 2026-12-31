@@ -9,6 +9,8 @@ import {
   type HomeEvent,
   type HomeGroup,
   type HomeMe,
+  More,
+  Partial,
   at,
   byTime,
   colourOf,
@@ -290,7 +292,7 @@ function keepOnly(home: string | null) {
 }
 
 /**
- * 活动 in the new look: every group's events by day, a low card each (Ke Li 2026-12-26: 「不要用纯文本」).
+ * 活动: every group's events by day, a low card each (Ke Li 2026-12-26: 「不要用纯文本」).
  * It is the first page of the one bar (Ke Li 2026-12-26: 活动 / 排行榜 / 我的 / 管理), so what 群组 led with is
  * here too: what is owed and today's events as large cards to swipe. One's numbers are under 我的.
  */
@@ -305,12 +307,12 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
   const soon = weekEnd(today);
   const card = (c: Coming) => <EventCard key={c.g.home + c.e.code} {...c} today={today} />;
   return (
-    <Screen title={t("活动")} tabs={props.tabs} bare>
+    <Screen title={t("活动")} tabs={props.tabs}>
       {/* Rally is the app to add to a home screen, with every group in it (Ke Li 2026-12-24). */}
       {!list && <InstallPrompt rally />}
       {!list && <SitePushPrompt onKnown={() => setOffered(true)} />}
       <Wait result={found}>
-        {({ groups, left = [] }) => {
+        {({ groups, left = [], partial, more }) => {
           const coming = comingOf(groups);
           // Today's are the large cards and nowhere else; a day without any has no large card.
           const now = list ? [] : [...eventsOf(groups, true), ...coming.filter((c) => c.e.date <= today)];
@@ -322,9 +324,10 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
           const shown = on ? later.filter((c) => c.g === on) : later;
           const week = shown.filter((c) => c.e.date < soon);
           const after = shown.filter((c) => c.e.date >= soon);
-          if (groups.length === 0) return <NoGroup me={props.me} />;
+          if (groups.length === 0 && !partial) return <NoGroup me={props.me} />;
           return (
             <Together paths={now.flatMap(heroAsks)} known={list || offered}>
+              {partial && <Partial />}
               {!list && <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />}
               {now.length > 0 && <Heroes coming={now} today={today} />}
               <div class="ev-bar">
@@ -354,13 +357,14 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
                   <div class="ec-list">{after.map(card)}</div>
                 </>
               )}
-              {(coming.length === 0 || (on && shown.length === 0)) && (
+              {((coming.length === 0 && !partial) || (on && shown.length === 0)) && (
                 <section class="card">
                   <p class="muted">
                     {on && now.some((c) => c.g === on) ? t("这个群最近没有别的活动。") : t("最近没有活动。")}
                   </p>
                 </section>
               )}
+              {!!more && <More n={more} />}
               {/* What is over is one row further down (Ke Li 2026-12-28). */}
               <section class="card set-list bare ph-entry">
                 <PastRow />

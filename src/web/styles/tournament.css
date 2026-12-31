@@ -15,16 +15,6 @@ html:is([data-accent="night"], :not([data-accent])) :is(.tn, .tn-wide) {
   --tn-lit: #c9f227;
   --tn-lit-text: #17181d;
 }
-/* Only the old look still has a header here; the event's own card says it in the new one. */
-.tn-head {
-  padding: 14px 16px;
-  border-radius: var(--r-xl);
-  background: #17181d;
-  color: #fff;
-}
-.tn-head p {
-  margin: 0 0 8px;
-}
 /* On the event's card, in its white: how far it is, and the steps. */
 .sp-chip.sp-kind {
   flex: none;

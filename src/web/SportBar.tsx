@@ -40,7 +40,7 @@ function Link({ item: i, cls = "" }: { item: TabItem; cls?: string }) {
 }
 
 /**
- * The new look's capsule of tabs, Rally's and a group's alike (pages/RallyLook.tsx, SportShell.tsx).
+ * The capsule of tabs, Rally's and a group's alike (pages/RallyLook.tsx, SportShell.tsx).
  * With 显示今天 on (Ke Li 2026-12-29, 方案 B) the capsule is the same four for everyone and 管理 is a
  * round button of its own beside it, with what waits there; on a computer, where the tabs stand down
  * the side, it is the last of them as before.

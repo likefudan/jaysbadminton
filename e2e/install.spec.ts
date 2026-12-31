@@ -63,7 +63,8 @@ test("不用了 keeps the offer off 我的活动, 个人信息 still has it", as
   await page.locator(".install-offer").getByRole("button", { name: "不用了" }).click();
   await expect(appOffer(page)).toBeHidden();
 
-  await page.getByRole("link", { name: "个人信息" }).click();
+  await page.goto("/m/tok/profile");
+  await offerInstall(page, "dismissed");
   await page.getByRole("button", { name: "安装 App" }).click();
   expect(await page.evaluate(() => (window as any).prompted)).toBe(true);
 });
@@ -129,9 +130,8 @@ test("a group at its old address adds Rally from the same group beside it", asyn
   await page.route("**/api/public/site", (route) =>
     route.fulfill({ json: { title: "SBBC", theme: "court-green", rallyAt: "https://rally.example.com/g/sbbc" } }),
   );
-  await page.goto("/m/tok");
+  await page.goto("/m/tok/profile");
   await offerInstall(page, "dismissed");
-  await page.getByRole("link", { name: "个人信息" }).click();
   await expect(page.getByRole("link", { name: /安装 App.*Rally约球/ })).toHaveAttribute(
     "href",
     "https://rally.example.com/g/sbbc/me?add=1",

@@ -667,54 +667,6 @@ p.center a {
   color: #c5afff;
   background: #34264c;
 }
-/* An extra site with blue icons (sites.json "icon": "blue"): the top-bar logo matches them. */
-.logo.logo-blue {
-  --mark-ball: currentColor;
-  color: #3f74b8;
-  background: #e3edfa;
-}
-[data-mode="dark"] .logo.logo-blue {
-  color: #9cc4f2;
-  background: #1f3047;
-}
-[data-style="aurora"] .logo.logo-blue {
-  color: #ffffff;
-  background: linear-gradient(135deg, #8db8ec, #4a7fc4);
-  box-shadow: 0 4px 14px rgba(74, 127, 196, 0.4);
-}
-
-/* An extra site with green icons (sites.json "icon": "green"). */
-.logo.logo-green {
-  --mark-ball: currentColor;
-  color: #2f8a52;
-  background: #e2f4e8;
-}
-[data-mode="dark"] .logo.logo-green {
-  color: #95dbaa;
-  background: #1c3a27;
-}
-[data-style="aurora"] .logo.logo-green {
-  color: #ffffff;
-  background: linear-gradient(135deg, #8fd0a2, #46a066);
-  box-shadow: 0 4px 14px rgba(70, 160, 102, 0.4);
-}
-
-/* An extra site with muted purple icons (sites.json "icon": "purple"); deliberately greyer and redder than
-   staging's blue-violet so the two never look alike. */
-.logo.logo-purple {
-  --mark-ball: currentColor;
-  color: #84598a;
-  background: #f2eaf3;
-}
-[data-mode="dark"] .logo.logo-purple {
-  color: #d3b6d6;
-  background: #35283a;
-}
-[data-style="aurora"] .logo.logo-purple {
-  color: #ffffff;
-  background: linear-gradient(135deg, #c4a5c8, #916a96);
-  box-shadow: 0 4px 14px rgba(145, 106, 150, 0.4);
-}
 .developer-tools {
   position: fixed;
   left: max(16px, env(safe-area-inset-left));

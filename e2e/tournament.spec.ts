@@ -129,7 +129,6 @@ async function open(page: Page, e: () => object) {
     posts.push([new URL(r.request().url()).pathname.split("/events/9/")[1]!, r.request().postDataJSON()]);
     return r.fulfill({ json: { ok: true, left: [] } });
   });
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await page.goto("/e/30-1118");
   return posts;
 }
@@ -482,7 +481,6 @@ test("rounds played to the end fold away; 没来 is a choice in the score panel"
 
 test("新建活动 makes a 比赛: a kind has to be picked", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
   await page.route("**/api/admin/test-token/members", (r) =>
     r.fulfill({ json: { pending: [], active: [], inactive: [], deleted: [], viewer: { caps: ["owner"] } } }),

@@ -86,7 +86,7 @@ test("我的活动 groups events into 报名中, 待付款 and 已结清, each i
   const titles = page.locator("main .section-title");
   await expect(titles).toHaveText(["报名中", "待付款", "已结清"]);
   // 报名中 and 待付款 soonest first; 已结清 newest first, the future event settled early included.
-  await expect(page.locator(".ev-card .hero-what")).toHaveText([
+  await expect(page.locator(".ev-card .sp-poster-what")).toHaveText([
     "已报名 · Synergy",
     "还能报名 · Synergy",
     "待付款 · Synergy",
@@ -100,11 +100,6 @@ test("我的活动 groups events into 报名中, 待付款 and 已结清, each i
   await expect(page.locator(".ev-card", { hasText: "已截止 ·" })).toHaveClass(/tone-hero/); // closed, but they're on it
   await expect(page.locator(".ev-card", { hasText: "待付款 ·" })).toHaveClass(/tone-plain/);
   // Their own ones say so with a tick: 已报名, then （已截止） once closed, （请付款） while the bill is open.
-  await expect(page.locator(".ev-card .hero-top .status")).toHaveText([
-    "已报名",
-    "报名中",
-    "已报名（待付款）",
-    "已报名（已截止）",
-  ]);
-  await expect(page.locator(".ev-card .status-mine")).toHaveCount(3);
+  await expect(page.locator(".ev-card .sp-chip")).toHaveText(["已报名", "已报名（待付款）", "已报名（已截止）"]);
+  await expect(page.locator(".ev-card .sp-chip svg")).toHaveCount(3);
 });

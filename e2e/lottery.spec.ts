@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { drawWinners, sha256Hex } from "../src/shared/lottery";
+import { answer, sayYes } from "./ask";
 
 /**
  * 抽奖 (Ke Li 2026-11-16, option C 百人头像墙): members see it on 我的活动 and watch the draw on a
@@ -137,7 +138,7 @@ test("a member sits the 抽奖 out from the card, and comes back", async ({ page
     posts.push(out);
     return r.fulfill({ json: { lottery: mine() } });
   });
-  page.on("dialog", (d) => void d.accept());
+  await sayYes(page);
   await page.goto("/m/tok");
   const card = page.locator(".lot-ev");
   await expect(card).toContainText("你的抽奖号 037");
@@ -430,8 +431,8 @@ test("设置 → 抽奖: set one up, rehearse it (only for whoever pressed), the
   await expect(panel).toContainText("第 1 / 5 次", { timeout: 10_000 });
   await shot(page, "lottery-6-rehearsal");
   await panel.getByRole("button", { name: /返回/ }).click();
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "公布抽奖" }).click();
+  await answer(page);
   await expect.poll(() => posts.map((p) => p.url)).toContain("/lottery");
 });
 

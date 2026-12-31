@@ -317,12 +317,6 @@ select:focus {
 .event-info {
   min-width: 0;
 }
-.event-title {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  flex-wrap: wrap;
-}
 .status {
   margin-left: auto;
   font-size: 12px;
@@ -608,11 +602,6 @@ button.event-link {
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
-.pay-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
 .amount {
   font-size: 28px;
 }
@@ -670,22 +659,6 @@ button.event-link {
   text-align: center;
   margin-bottom: 12px;
 }
-.totals {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  text-align: center;
-  margin-bottom: 8px;
-}
-.totals div {
-  background: var(--bg);
-  border-radius: var(--r-s);
-  padding: 8px 4px;
-}
-.totals strong {
-  display: block;
-  font-size: 18px;
-}
 .toggle {
   min-height: 36px;
   padding: 0 10px;
@@ -731,9 +704,6 @@ table.bills td:last-child {
   font-size: 14px;
   text-decoration: underline;
   min-height: 44px;
-}
-.spaced {
-  margin-bottom: 12px;
 }
 .inbound {
   padding: 12px 0;

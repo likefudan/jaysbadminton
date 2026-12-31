@@ -81,7 +81,7 @@ html.panel-open body {
   -webkit-overflow-scrolling: touch;
   padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
 }
-/* 抽奖's bar slides away while reading down, back in going up, like the site's top bar
+/* 抽奖's bar slides away while reading down, back in going up
    (Panel barAway, Ke Li 2026-11-19). It lies over the body, which starts below it. */
 .panel.bar-slides .panel-bar {
   position: absolute;
@@ -207,16 +207,6 @@ html.panel-open body {
 }
 
 /* ---- Settings: default appearance ---- */
-.theme-row {
-  margin-bottom: 10px;
-}
-.theme-label {
-  flex: none;
-  width: 3em;
-  margin-right: 4px;
-  font-size: 14px;
-  font-weight: 500;
-}
 .swatch.on {
   outline-color: var(--text);
 }
@@ -253,15 +243,6 @@ html.panel-open body {
 }
 
 /* ---- 加入日历 · 分享名片: one row of pills on each event card ---- */
-.calendar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
 .calendar-link {
   display: inline-flex;
   align-items: center;
@@ -278,14 +259,6 @@ html.panel-open body {
 .calendar-note {
   flex-basis: 100%;
   margin: 0;
-}
-.ok + .calendar {
-  margin-top: 4px;
-}
-.roster-fold + .inline,
-.calendar + .inline,
-.calendar + .button {
-  margin-top: 14px;
 }
 button.calendar-link {
   font-family: inherit;
@@ -355,34 +328,6 @@ button.calendar-link {
 }
 
 /* ---- 名单 on the member's event card ---- */
-.roster-fold {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-.roster-fold summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-2);
-}
-.roster-fold summary::-webkit-details-marker {
-  display: none;
-}
-.roster-fold summary::after {
-  content: "›";
-  color: var(--faint);
-  transition: transform 0.2s;
-}
-.roster-fold[open] summary::after {
-  transform: rotate(90deg);
-}
-.roster-fold .names {
-  margin-top: 10px;
-}
 .names li {
   font-size: 13.5px;
   color: var(--text);
@@ -412,39 +357,6 @@ button.calendar-link {
   color: #3a2a00;
   font-size: 12.5px;
   font-weight: 600;
-  text-align: center;
-}
-.env-banner + .topbar {
-  padding-top: 10px;
-}
-
-.legal-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 1.5rem 1rem 2rem;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.legal-links a {
-  color: inherit;
-}
-
-.legal-looks {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.legal-links .sponsor {
-  flex-basis: 100%;
-  margin: 0;
   text-align: center;
 }
 

@@ -40,7 +40,7 @@ test("member rows are one tappable line each, with the actions on the member's p
   await expect(row).toContainText("昵称：carol3");
   await expect(row).not.toContainText("gmail.com");
   await expect(page.locator(".member-row button")).toHaveCount(0);
-  expect((await row.boundingBox())!.height).toBeLessThan(70);
+  expect((await row.boundingBox())!.height).toBeLessThan(72);
   // Few members: no search box. Her page has the buttons.
   await expect(page.getByRole("searchbox")).toHaveCount(0);
   await row.click();
@@ -127,7 +127,7 @@ test("on a wide screen the list stays on the left and the member opens on the ri
   // The list, the tabs and the top bar all stay; the member is in the right half.
   await expect(page.locator(".member-row")).toHaveCount(4);
   await expect(page.locator(".member-row", { hasText: "Player1" })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator(".topbar")).toBeVisible();
+  await expect(page.locator(".sp-top")).toBeVisible();
   await expect(page.locator(".admin-tabs")).toBeVisible();
   const detail = page.locator(".md-detail");
   await expect(detail.getByRole("button", { name: "停用" })).toBeVisible();

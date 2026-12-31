@@ -26,8 +26,8 @@ const board = (lists: Record<string, Rank[]>, boards = ["calories", "attendance"
   monthly: Object.fromEntries(KEYS.map((k) => [k, lists[k] ?? []])),
 });
 
-/** 首页: the next event as one big card, 排行榜 and 历史活动 as rows that scroll sideways, not the page. */
-test("the home page leads with the next event and scrolls the small cards sideways", async ({ page }) => {
+/** 首页: the next event as one big card and 排行榜 under it. */
+test("the home page leads with the next event, then 排行榜", async ({ page }) => {
   const names = ["arturo", "Dawei", "Jayz", "Johnzhao", "josefa", "Lina", "Tom", "Kevin"];
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({ json: { signedIn: true, hasMember: false, pending: true } }),
@@ -36,9 +36,7 @@ test("the home page leads with the next event and scrolls the small cards sidewa
     route.fulfill({
       json: {
         currentEvents: [event({})],
-        pastEvents: [1, 2, 3, 4].map((i) =>
-          event({ id: 10 + i, code: `P${i}`, date: `2026-09-0${i}`, status: "settled" }),
-        ),
+        pastEvents: [event({ id: 11, code: "P1", date: "2026-09-01", status: "settled" })],
         leaderboard: board(
           {
             attendance: names.map((name, i) => ({ rank: i + 1, name, value: 9 - i })),
@@ -55,8 +53,6 @@ test("the home page leads with the next event and scrolls the small cards sidewa
   await expect(card).toContainText("12 人已报名");
   // Applied but not approved yet: 报名 leads to their own page. (Members get 我的活动 here instead.)
   await expect(card.getByRole("link", { name: "报名", exact: true })).toHaveAttribute("href", "/me");
-  // The site name is only in the top bar now, not repeated as a big title.
-  await expect(page.locator(".hero")).toHaveCount(0);
 
   // 能量 is the first board and the one shown first (Ke Li).
   const tabs = page.locator(".board-tabs button");
@@ -82,7 +78,8 @@ test("the home page leads with the next event and scrolls the small cards sidewa
   await page.getByRole("button", { name: "收起" }).click();
   await expect(rows).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await expect(page.locator(".mini-card")).toHaveCount(4);
+  // What is over is not a visitor's business (12/25).
+  await expect(page.locator('a[href="/e/P1"]')).toHaveCount(0);
 
   await page.getByRole("tab", { name: "连续" }).click();
   await expect(page.locator("main")).toContainText("这段时间还没有人上榜");
@@ -96,47 +93,7 @@ test("the home page leads with the next event and scrolls the small cards sidewa
   await expect(page.locator("main")).toContainText("这段时间还没有人上榜");
 });
 
-/** Signed in: the home page is 我的活动 with 排行榜 under the event cards and 分享 at the bottom (Ke Li 2026-11-12). */
-test("signed in, the home page is 我的活动 with 排行榜 and 分享 on it", async ({ page }) => {
-  await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { enabled: true, signedIn: true, hasMember: true, pending: false } }),
-  );
-  await page.route("**/api/m/session/me", (route) =>
-    route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
-  );
-  for (const path of ["profile", "stats", "push"])
-    await page.route(`**/api/m/session/${path}`, (route) =>
-      route.fulfill({ status: 503, json: { error: { message: "x" } } }),
-    );
-  await page.route("**/api/m/session/events", (route) =>
-    route.fulfill({ json: { events: [], history: [], friendCap: 3 } }),
-  );
-  await page.route("**/api/public/home", (route) =>
-    route.fulfill({
-      json: {
-        currentEvents: [event({})],
-        pastEvents: [event({ id: 11, code: "P1", date: "2026-09-01", status: "settled" })],
-        leaderboard: board({ attendance: [{ rank: 1, name: "Lina", value: 9 }] }),
-      },
-    }),
-  );
-  await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "我的页面" });
-  await expect(nav.getByRole("link")).toHaveText(["我的活动", "个人信息"]);
-  await expect(nav.getByRole("link", { name: "我的活动" })).toHaveAttribute("aria-current", "page");
-  // No second copy of the events or the past events here; 排行榜 sits under the event cards,
-  // where everyone sees it (Ke Li 2026-11-12).
-  await expect(page.locator(".next-card")).toHaveCount(0);
-  await expect(page.locator(".board-tabs")).toBeVisible();
-  await page.getByRole("tab", { name: "出勤" }).click();
-  await expect(page.locator(".podium .who")).toHaveText(["Lina"]);
-  await expect(page.locator(".mini-card")).toHaveCount(0);
-
-  await expect(page.locator(".share-site")).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-});
-
-/** Signed out: no button on the event card, one 登录 / 注册 for the page, in the top bar (Ke Li). */
+/** Signed out: no button on the event card, one 登录 / 注册 for the page, at the end of the bar (Ke Li). */
 test("signed out, the card has no button and the page has one 登录 / 注册", async ({ page }) => {
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
   await page.route("**/api/public/home", (route) =>
@@ -147,23 +104,22 @@ test("signed out, the card has no button and the page has one 登录 / 注册", 
   await expect(card).toContainText("12 人已报名");
   await expect(card.locator(".next-cta")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "登录 / 注册" })).toHaveCount(1);
-  await expect(page.locator(".topbar").getByRole("link", { name: "登录 / 注册" })).toHaveAttribute("href", "/me");
+  await expect(page.getByRole("banner").getByRole("link", { name: "登录 / 注册" })).toHaveAttribute("href", "/login");
 });
 
-/** The AI sponsor thanked under 隐私政策 · 使用条款 on every page, linked to their site (Ke Li, option A). */
-test("the footer thanks the AI sponsor", async ({ page }) => {
+/** The AI sponsor thanked under 隐私政策 and 使用条款, linked to their site (Ke Li, option A). */
+test("the AI sponsor is thanked at the bottom of the page", async ({ page }) => {
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
   await page.route("**/api/public/home", (route) =>
     route.fulfill({ json: { currentEvents: [event({})], pastEvents: [], leaderboard: null } }),
   );
   await page.goto("/");
-  const line = page.locator(".legal-links .sponsor");
+  const line = page.locator(".sp-sponsor");
   await expect(line).toHaveText("♥ AI 服务由 Z3 Enterprise 赞助");
   await expect(line.getByRole("link", { name: "Z3 Enterprise" })).toHaveAttribute(
     "href",
     "https://www.z3enterprise.com/",
   );
-  await page.locator(".legal-links").screenshot({ path: test.info().outputPath("sponsor-footer.png") });
 });
 
 /** 并列: people with the same count share a rank and its colour; the next rank skips. */
@@ -331,59 +287,4 @@ test("the energy and attendance boards have quiet steps in their own colours", a
     expect(steps.map((s) => s.height)).toEqual([44, 62, 32]);
   }
   expect(energy[1]!.colour).not.toBe(attendance[1]!.colour);
-});
-
-test.describe("with a mouse", () => {
-  test.use({ viewport: { width: 1200, height: 900 }, isMobile: false, hasTouch: false });
-
-  /** 电脑: ‹ › beside the heading turn a page, and the row can be dragged without opening a card. */
-  test("the sideways rows get arrows and can be dragged", async ({ page }) => {
-    await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false } }));
-    await page.route("**/api/public/home", (route) =>
-      route.fulfill({
-        json: {
-          currentEvents: [event({})],
-          pastEvents: Array.from({ length: 8 }, (_, i) =>
-            event({ id: 10 + i, code: `P${i}`, date: `2026-09-0${i + 1}`, status: "settled" }),
-          ),
-          leaderboard: board({ calories: [{ name: "arturo", value: 1522, rank: 1 }] }),
-        },
-      }),
-    );
-    await page.goto("/");
-    const head = page.locator(".section-title", { hasText: "历史活动" });
-    const row = page.locator(".swipe:has(.mini-card)");
-    const left = () => row.evaluate((el) => el.scrollLeft);
-    await expect(head.getByRole("button", { name: "上一页" })).toBeDisabled();
-    await head.getByRole("button", { name: "下一页" }).click();
-    await expect.poll(left).toBeGreaterThan(100);
-    await expect(head.getByRole("button", { name: "上一页" })).toBeEnabled();
-    // The leaderboard is a podium now, not a sideways row: no arrows.
-    await expect(page.locator(".section-title", { hasText: "排行榜" }).locator(".swipe-arrows")).toHaveCount(0);
-
-    // Drag back to the start; letting go on a card doesn't open it.
-    const box = (await row.boundingBox())!;
-    const before = await left();
-    await page.mouse.move(box.x + 60, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 360, box.y + box.height / 2, { steps: 8 });
-    await page.mouse.up();
-    expect(await left()).toBeLessThan(before);
-    await expect(page).toHaveURL(/\/$/);
-  });
-});
-
-test("phones get no arrows, just the swipe", async ({ page }) => {
-  await page.route("**/api/public/home", (route) =>
-    route.fulfill({
-      json: {
-        currentEvents: [],
-        pastEvents: Array.from({ length: 8 }, (_, i) => event({ id: 10 + i, code: `P${i}`, status: "settled" })),
-        leaderboard: null,
-      },
-    }),
-  );
-  await page.goto("/");
-  await expect(page.locator(".mini-card")).toHaveCount(8);
-  await expect(page.locator(".swipe-arrows")).toBeHidden();
 });

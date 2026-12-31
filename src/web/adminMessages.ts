@@ -1826,7 +1826,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "{x} signed up · {x2} attended · court fee {x3} each · shuttlecocks {x4} each",
   },
   "（含 {n} 个朋友）": { tw: "（含 {n} 個朋友）", en: " (incl. {n} friend(s))" },
-  "合计应收 {amount}": { tw: "合計應收 {amount}", en: "Total due {amount}" },
   "所有人都标成了未出席，球费不会算进任何人的账单。": {
     tw: "所有人都標成了未出席，球費不會算進任何人的帳單。",
     en: "Everyone is marked absent, so the shuttlecock cost won't go on anyone's bill.",

@@ -4,7 +4,6 @@ import { Leaders } from "../../Boards";
 import type { PointsOn } from "../../Points";
 import { useApi } from "../../hooks";
 import { t } from "../../lang";
-import { sportUi } from "../../sport";
 import { Nothing, Screen, type TabsAt, Wait } from "../RallyLook";
 import { Race, usePoints } from "../SportBoards";
 import { type HomeGroup, type HomeMe, More, Partial, at, colourOf, named, useGroups } from "./common";
@@ -54,7 +53,7 @@ function under<T extends Leaderboard | PointsOn | null>(g: HomeGroup, board: T):
 export function RallyBoards(props: { me: HomeMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   return (
-    <Screen title={t("排行榜")} tabs={props.tabs} bare>
+    <Screen title={t("排行榜")} tabs={props.tabs}>
       <Wait result={found}>
         {({ groups, partial, more }) => {
           const mine = groups.filter((g) => !g.member.pending);
@@ -97,7 +96,7 @@ function Boards({ groups }: { groups: HomeGroup[] }) {
       />
       <Wait result={home}>
         {(d) =>
-          points === undefined ? null : sportUi() && (d.leaderboard || points) ? (
+          points === undefined ? null : d.leaderboard || points ? (
             <Race
               key={g.home}
               board={under(g, d.leaderboard)}

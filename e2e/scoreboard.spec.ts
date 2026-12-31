@@ -9,7 +9,6 @@ const shot = async (page: Page, name: string) => {
 };
 
 async function open(page: Page) {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await page.route("**/api/public/site", (r) =>
     r.fulfill({ json: { title: "Rally约球", theme: "court-coral", groups: true, rally: true } }),
   );

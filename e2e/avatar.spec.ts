@@ -121,26 +121,25 @@ test("the boards show avatars to members and names alone to visitors", async ({ 
       },
     }),
   );
-  // A member's home page is 我的活动, with the boards under the event cards.
   await page.route("**/api/m/session/me", (route) =>
     route.fulfill({ json: { id: "M007", username: "Ke", wechatNickname: "ke", active: true, isOwner: false } }),
   );
   await page.route("**/api/m/session/events", (route) =>
     route.fulfill({ json: { events: [], history: [], friendCap: 3 } }),
   );
+  await page.goto("/me/boards");
+  const race = page.locator(".sp-race");
+  await expect(race.locator(".sp-first img")).toHaveAttribute("src", "/api/public/avatars/p0");
+  await expect(race.locator(".sp-bars li")).toHaveCount(6);
+  await expect(race.locator(".sp-bars img")).toHaveCount(5);
+  // Jayz has none: the first letter.
+  await expect(race.locator(".sp-bars li", { hasText: "Jayz" }).locator("img")).toHaveCount(0);
+  if (SHOTS) await race.screenshot({ path: `${SHOTS}/4-board.png` });
+
+  // A visitor's page has the podium, with names alone.
+  signedIn = false;
   await page.goto("/");
   const card = page.locator(".card.board");
-  await expect(card.locator(".podium .avatar")).toHaveCount(3);
-  await expect(card.locator(".podium .p1 .avatar img")).toHaveAttribute("src", "/api/public/avatars/p0");
-  // Jayz has none: the empty face.
-  await expect(card.locator(".board-rows li").first().locator(".avatar svg")).toBeVisible();
-  if (SHOTS) {
-    await card.scrollIntoViewIfNeeded();
-    await card.screenshot({ path: `${SHOTS}/4-board.png` });
-  }
-
-  signedIn = false;
-  await page.reload();
   await expect(card.locator(".podium .who")).toHaveCount(3);
   await expect(card.locator(".avatar")).toHaveCount(0);
 });
@@ -182,6 +181,6 @@ test("最常一起打球 shows the buddies' avatars", async ({ page }) => {
   const buddies = page.locator(".buddy");
   await expect(buddies).toHaveCount(3);
   await expect(buddies.nth(0).locator("img")).toHaveAttribute("src", "/api/public/avatars/b0");
-  await expect(buddies.nth(1).locator(".avatar svg")).toBeVisible();
+  await expect(buddies.nth(1).locator("img")).toHaveCount(0); // no picture: the first letter
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/5-year.png`, fullPage: true, animations: "disabled" });
 });

@@ -20,21 +20,11 @@ import type {
 } from "../../shared/types";
 import { statusZh } from "../../shared/types";
 import { Card, Empty, Load, Page, SectionTitle } from "../components";
-import {
-  CourtsLine,
-  EventHero,
-  FeeLine,
-  MiniEventCard,
-  friendCount,
-  mapLink,
-  mineStatus,
-  monthDay,
-  onCard,
-} from "../events";
+import { CourtsLine, FeeLine, MiniEventCard, friendCount, mineStatus, monthDay, onCard } from "../events";
 import { PaymentBox } from "../PaymentBox";
-import { AccountList, AppSettingsList, Heatmap, MeCard, activityCounts } from "../Profile";
+import { AccountList, AppSettingsList, Heatmap, MeCard } from "../Profile";
 import { AvatarForm } from "../Avatar";
-import { byArrival, RosterList, stays, useRosterFold } from "../Roster";
+import { byArrival, stays, useRosterFold } from "../Roster";
 import { clock, StayChart, stayText } from "../Stay";
 import { useOwnMark } from "../groupMark";
 import { useApi, warm } from "../hooks";
@@ -44,22 +34,20 @@ import { SpendingCard, thisYear } from "../Stats";
 import { YearReviewTop } from "../YearReview";
 import { JustPlayedCard, PutAwayRow, justPlayedOf } from "../JustPlayed";
 import { HeartIcon, LikeRow } from "../Likes";
-import { CalorieRow, CaloriesPage, FlameIcon, FlameOutline, caloriesShown, kcalText } from "../Calories";
+import { CalorieRow, CaloriesPage, FlameIcon, caloriesShown, kcalText } from "../Calories";
 import { Panel } from "../Panel";
 import { EventBlock, dayAt } from "./EventBlock";
 import { SportHistory } from "./SportEvents";
 import { AppBadge } from "../badge";
 import { SIGNUP_HASH } from "../native";
-import { faceHue, sportUi } from "../sport";
-import { SportHeat, SportSpend } from "../SportMe";
+import { faceHue } from "../sport";
+import { SportHeat } from "../SportMe";
 import { GroupActs, LeaveRow } from "../GroupOwn";
 import { besideRally } from "../AppTabs";
 import { toLocal } from "../../shared/time";
 import { InstallPrompt } from "../Install";
 import { PushPrompt } from "../Push";
-import { GoogleLink, Logout } from "./Account";
-import { useAppTabs } from "../AppTabs";
-import { LanguageRow, LooksRow } from "../OwnSettings";
+import { GoogleLink } from "./Account";
 import { CourtQueue, LotteryCard } from "../heavy";
 import { t, tk, tx } from "../i18n";
 import { SignupForm } from "../Signup";
@@ -88,8 +76,7 @@ export function Member(props: { token?: string }) {
       {(m) => {
         return (
           // No big title (Ke Li 2026-11-13): the tabs say which page this is, as on the admin pages.
-          <Page title={t("你好，{name}", { name: m.username })} bare>
-            <MemberNav token={props.token} current="events" />
+          <Page title={t("你好，{name}", { name: m.username })}>
             {props.token && <p class="hint">{t("请不要把这个链接转发给别人。")}</p>}
             {!m.active &&
               (m.left ? (
@@ -128,53 +115,6 @@ export function Member(props: { token?: string }) {
 }
 
 /**
- * 我的活动 · 个人信息: the same tab bar as the admin pages' (Ke Li 2026-11-13), right under the top
- * bar on both pages, the current one highlighted. (管理页 is 「切换为管理员」 in the avatar's menu.)
- */
-function MemberNav(props: { token?: string; current?: "events" | "profile" }) {
-  const home = props.token ? `/m/${props.token}` : "/me";
-  const link = (key: "events" | "profile", href: string, label: string) => (
-    <a
-      class={props.current === key ? "active" : ""}
-      href={href}
-      aria-current={props.current === key ? "page" : undefined}
-    >
-      {label}
-    </a>
-  );
-  return (
-    <nav class="tabs page-tabs" aria-label={t("我的页面")}>
-      {link("events", home, t("我的活动"))}
-      {link("profile", `${home}/profile`, t("个人信息"))}
-    </nav>
-  );
-}
-
-/**
- * 排行榜 on a page of its own, for the bottom tab bar of the app added to the home screen (AppTabs.tsx),
- * where 我的活动 leaves it out. The same boards as under the event cards in a browser.
- */
-export function MemberBoardsPage() {
-  const [home] = useApi<HomeResponse>("/api/public/home");
-  return (
-    <Page title={t("排行榜")} bare>
-      <MemberNav />
-      <Load result={home}>
-        {(d) =>
-          d.leaderboard ? (
-            <div class="boards-page">
-              <Leaders board={d.leaderboard} mine="/me/profile?boards" />
-            </div>
-          ) : (
-            <Empty>{t("这段时间还没有人上榜")}</Empty>
-          )
-        }
-      </Load>
-    </Page>
-  );
-}
-
-/**
  * 个人信息 (Ke Li 2026-11-10, option C): what members come for first (who they are and their
  * year, the badges, who they play with), then 我的数据, one line each that opens a page of its
  * own, and at the bottom 账户信息 and 设置 (Ke Li 2026-11-22: one place for it all, instead of a
@@ -193,7 +133,6 @@ export function MemberProfilePage(props: { token?: string }) {
   useEffect(() => {
     if (boardsLink) history.replaceState(history.state, "", location.pathname);
   }, [boardsLink]);
-  const tabs = useAppTabs();
   const [session] = useApi<{
     email: string | null;
     hasMember?: boolean;
@@ -203,8 +142,7 @@ export function MemberProfilePage(props: { token?: string }) {
   }>("/api/auth/session");
   // Beside Rally this is the group's one page for its member, reached from Rally's 我的群 (Ke Li
   // 2026-12-28): inviting, running the group, what is owed and leaving are here too.
-  const beside = besideRally(useRally()) && !props.token;
-  const whole = beside && sportUi();
+  const whole = besideRally(useRally()) && !props.token;
   const [mine] = useApi<MyEventsResponse>(whole ? `${base}/events` : "");
   // The page shows once everything on it is in (Ke Li 2026-12-09: parts coming in one by one flicker).
   const ready = [profile, stats, calories, year, session, ...(whole ? [mine] : [])].every((r) => r.state !== "loading");
@@ -227,171 +165,78 @@ export function MemberProfilePage(props: { token?: string }) {
           reloadCalories();
         };
         const spent = s && thisYear(s);
-        const days = p && activityCounts(p.activity);
         return (
-          <Page title={t("个人信息")} bare>
-            <MemberNav token={props.token} current="profile" />
-            {sportUi() ? (
-              <>
-                {/* The new look (12/28): the year's numbers, the badges and 最常一起打球 as the old page had
-                    them, 出勤 to look at, then two short lists. */}
-                {m.active ? (
-                  <YearReviewTop
-                    base={base}
-                    me={card}
-                    thisYear={year}
-                    compact
-                    after={
-                      whole && (
-                        <GroupActs
-                          role={session.state === "ok" ? session.data.role : undefined}
-                          waiting={session.state === "ok" ? session.data.waiting : undefined}
-                          events={mine.state === "ok" ? mine.data.events : []}
-                        />
-                      )
-                    }
-                  />
-                ) : (
-                  <MeCard {...card} />
-                )}
-                {p && (
-                  <div class="sp-me-cards">
-                    <SportHeat
-                      activity={p.activity}
-                      today={toLocal(new Date(), siteZone()).date}
-                      onOpen={() => setOpen("activity")}
-                      title={whole ? t("这个群的出勤") : undefined}
+          <Page title={t("个人信息")}>
+            {/* The year's numbers, the badges and 最常一起打球, 出勤 to look at, then two short lists (12/28). */}
+            {m.active ? (
+              <YearReviewTop
+                base={base}
+                me={card}
+                thisYear={year}
+                compact
+                after={
+                  whole && (
+                    <GroupActs
+                      role={session.state === "ok" ? session.data.role : undefined}
+                      waiting={session.state === "ok" ? session.data.waiting : undefined}
+                      events={mine.state === "ok" ? mine.data.events : []}
                     />
-                  </div>
-                )}
-                {/* No 我的 or 设置 over these lists (Ke Li 2026-12-29), as on Rally's 我的: the rows say what they are. */}
-                {whole && <SectionTitle>{t("我在这个群")}</SectionTitle>}
-                <section class="card set-list bare">
-                  <Row label={t("我的资料")} value={m.username} onClick={() => setOpen("details")} />
-                  <Row label={t("历史活动")} onClick={() => setOpen("past")} />
-                  {spent && (
-                    <Row
-                      label={t("我的花费")}
-                      value={t("今年 {amount}", { amount: wholeDollars(spent.cents) })}
-                      onClick={() => setOpen("spend")}
-                    />
-                  )}
-                  {c && (
-                    <Row
-                      label={t("我的卡路里")}
-                      value={c.yearCount > 0 ? t("{n} 千卡", { n: kcalText(c.yearKcal) }) : undefined}
-                      onClick={() => setOpen("calories")}
-                    />
-                  )}
-                </section>
-                {whole && <SectionTitle>{t("这个群的设置")}</SectionTitle>}
-                <AppSettingsList
-                  me={m}
-                  base={base}
-                  home={home}
-                  boards={boardsLink}
-                  onChange={reload}
-                  group={whole}
-                  own={!props.token && session.state === "ok" && !!session.data.hasMember && !session.data.pending}
-                />
-                {whole && m.active && <LeaveRow base={base} />}
-                {open === "past" && (
-                  <Panel title={t("历史活动")} label={t("历史活动")} onClose={close}>
-                    <SportHistory />
-                  </Panel>
-                )}
-                {open === "details" && (
-                  <Panel title={t("我的资料")} label={t("我的资料")} onClose={close}>
-                    <AccountList me={m} profile={p} base={base} onChange={reload} />
-                  </Panel>
-                )}
-              </>
+                  )
+                }
+              />
             ) : (
-              <>
-                {m.active ? <YearReviewTop base={base} me={card} thisYear={year} /> : <MeCard {...card} />}
-                {/* The new look: 出勤 and 花费 as cards to look at, each opening the page its row opened. */}
-                {sportUi() && (p || s) && (
-                  <div class="sp-me-cards">
-                    {p && (
-                      <SportHeat
-                        activity={p.activity}
-                        today={toLocal(new Date(), siteZone()).date}
-                        onOpen={() => setOpen("activity")}
-                      />
-                    )}
-                    {s && <SportSpend stats={s} onOpen={() => setOpen("spend")} />}
-                  </div>
-                )}
-                {(sportUi() ? c : s || p || c) && (
-                  <>
-                    <SectionTitle>{t("我的数据")}</SectionTitle>
-                    <section class="card set-list">
-                      {spent && !sportUi() && (
-                        <Row
-                          icon={<ChartIcon />}
-                          label={t("我的花费")}
-                          sub={
-                            spent.avgCents === null
-                              ? t("今年 {n} 次", { n: spent.count })
-                              : t("今年 {n} 次 · 平均 {avg}", { n: spent.count, avg: `$${dollars(spent.avgCents)}` })
-                          }
-                          value={wholeDollars(spent.cents)}
-                          onClick={() => setOpen("spend")}
-                        />
-                      )}
-                      {days && !sportUi() && (
-                        <Row
-                          icon={<CalendarIcon />}
-                          label={t("活动记录")}
-                          sub={days.absent ? t("今年 · 缺席 {n} 次", { n: days.absent }) : t("今年")}
-                          value={t("{n} 次", { n: days.done })}
-                          onClick={() => setOpen("activity")}
-                        />
-                      )}
-                      {c && (
-                        <Row
-                          icon={<FlameOutline />}
-                          label={t("我的卡路里")}
-                          sub={
-                            c.yearCount > 0
-                              ? `${t("{year} 年 {n} 场", { year: c.year, n: c.yearCount })}${c.board ? ` · ${t("已加入能量榜")}` : ""}`
-                              : c.board
-                                ? t("已加入能量榜")
-                                : undefined
-                          }
-                          value={c.yearCount > 0 ? t("{n} 千卡", { n: kcalText(c.yearKcal) }) : undefined}
-                          onClick={() => setOpen("calories")}
-                        />
-                      )}
-                    </section>
-                  </>
-                )}
-                {/* Everything about the account in one place, at the bottom (Ke Li 2026-11-22, option A). */}
-                <SectionTitle>{t("我的资料")}</SectionTitle>
-                <AccountList me={m} profile={p} base={base} onChange={reload} />
-                <SectionTitle>{t("设置")}</SectionTitle>
-                <AppSettingsList me={m} base={base} home={home} boards={boardsLink} onChange={reload} />
-              </>
+              <MeCard {...card} />
             )}
-            {/* What the top bar's picture and 文A held (Ke Li 2026-12-24): one's own look and language,
-                the account and the way out, for whoever has the tabs at the bottom. */}
-            {/* In the new look the shell ends 我的 with the same rows (SportShell About): not twice. */}
-            {tabs?.includes("me") && !props.token && !sportUi() && (
-              <>
-                <section class="card set-list bare">
-                  <LooksRow />
-                  <LanguageRow />
-                </section>
-                <SectionTitle>{t("账号")}</SectionTitle>
-                <section class="card own-account">
-                  {session.state === "ok" && session.data.email && (
-                    <p class="muted small">{t("用 Google 账号登录：{email}", { email: session.data.email })}</p>
-                  )}
-                  <Logout />
-                </section>
-                {/* The old look keeps its own way to the invitation and to 管理; leaving had none but Rally's page. */}
-                {beside && m.active && <LeaveRow base={base} />}
-              </>
+            {p && (
+              <div class="sp-me-cards">
+                <SportHeat
+                  activity={p.activity}
+                  today={toLocal(new Date(), siteZone()).date}
+                  onOpen={() => setOpen("activity")}
+                  title={whole ? t("这个群的出勤") : undefined}
+                />
+              </div>
+            )}
+            {/* No 我的 or 设置 over these lists (Ke Li 2026-12-29), as on Rally's 我的: the rows say what they are. */}
+            {whole && <SectionTitle>{t("我在这个群")}</SectionTitle>}
+            <section class="card set-list bare">
+              <Row label={t("我的资料")} value={m.username} onClick={() => setOpen("details")} />
+              <Row label={t("历史活动")} onClick={() => setOpen("past")} />
+              {spent && (
+                <Row
+                  label={t("我的花费")}
+                  value={t("今年 {amount}", { amount: wholeDollars(spent.cents) })}
+                  onClick={() => setOpen("spend")}
+                />
+              )}
+              {c && (
+                <Row
+                  label={t("我的卡路里")}
+                  value={c.yearCount > 0 ? t("{n} 千卡", { n: kcalText(c.yearKcal) }) : undefined}
+                  onClick={() => setOpen("calories")}
+                />
+              )}
+            </section>
+            {whole && <SectionTitle>{t("这个群的设置")}</SectionTitle>}
+            <AppSettingsList
+              me={m}
+              base={base}
+              home={home}
+              boards={boardsLink}
+              onChange={reload}
+              group={whole}
+              own={!props.token && session.state === "ok" && !!session.data.hasMember && !session.data.pending}
+            />
+            {whole && m.active && <LeaveRow base={base} />}
+            {open === "past" && (
+              <Panel title={t("历史活动")} label={t("历史活动")} onClose={close}>
+                <SportHistory />
+              </Panel>
+            )}
+            {open === "details" && (
+              <Panel title={t("我的资料")} label={t("我的资料")} onClose={close}>
+                <AccountList me={m} profile={p} base={base} onChange={reload} />
+              </Panel>
             )}
             {props.token && <GoogleLink token={props.token} />}
             {open === "spend" && s && (
@@ -427,18 +272,6 @@ export function MemberProfilePage(props: { token?: string }) {
 
 /** "$1,563": the year's total at a glance; the page behind it has the cents. */
 const wholeDollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString("en-US")}`;
-
-const ChartIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-    <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
-  </svg>
-);
-const CalendarIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-    <rect x="3.5" y="5" width="17" height="15" rx="3" />
-    <path d="M3.5 10h17M8 3v4M16 3v4" />
-  </svg>
-);
 
 export const byTime = (a: { date: string; startTime?: string }, b: { date: string; startTime?: string }) =>
   `${a.date} ${a.startTime ?? ""}`.localeCompare(`${b.date} ${b.startTime ?? ""}`);
@@ -556,9 +389,6 @@ function MyEvents(props: { base: string; board?: ComponentChildren }) {
     </Load>
   );
 }
-
-/** How many small faces an event's card shows (EventBlock.tsx). */
-export const WHO_PEEK = 5;
 
 /**
  * One face of 谁会来: the member's 头像 (their own photo, else their Google picture; Ke Li 2026-12-28),
@@ -704,61 +534,45 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
   );
   // A 比赛 in the app's look: how it is played and how far it is are on the card itself, and its table,
   // its matches and the rest are cards of their own under it (Ke Li 2026-12-30).
-  const tn = sportUi() && e.status !== "cancelled" ? e.tournament : null;
+  const tn = e.status !== "cancelled" ? e.tournament : null;
   return (
     <section class={`card ev-card tone-${tone}`}>
-      {sportUi() ? (
-        <div class="ev-block">
-          <EventBlock
-            e={{
-              ...e,
-              deadlineAt: e.status === "open" && !e.noDeadline ? e.deadlineAt : undefined,
-            }}
-            today={dayAt(siteZone())}
-            chip={startAt === "page" ? undefined : { label: badge.label, tick: badge === mine }}
-            group={mark}
-            roster={e.roster}
-            facts={tn ? contestFacts(e, tn) : undefined}
-            stage={tn && <Stage e={e} tn={tn} />}
-            corner={corner}
-            end={startAt === "card" && cta("sp-go")}
-          />
-          {startAt === "page" && cta("next-cta ev-cta")}
-        </div>
-      ) : (
-        <div class="ev-head">
-          <EventHero e={e} status={badge} action={corner} />
-          {/* 报名 / 修改 in the top's corner, like 查看 / 报名 on the home card (Ke Li 2026-11-07). */}
-          {startAt &&
-            cta(`next-cta ev-cta${brought || signedUp ? " ev-cta-in" : friendsOnly ? " ev-cta-in ev-cta-long" : ""}`)}
-        </div>
-      )}
+      <div class="ev-block">
+        <EventBlock
+          e={{
+            ...e,
+            deadlineAt: e.status === "open" && !e.noDeadline ? e.deadlineAt : undefined,
+          }}
+          today={dayAt(siteZone())}
+          chip={startAt === "page" ? undefined : { label: badge.label, tick: badge === mine }}
+          group={mark}
+          roster={e.roster}
+          facts={tn ? contestFacts(e, tn) : undefined}
+          stage={tn && <Stage e={e} tn={tn} />}
+          corner={corner}
+          end={startAt === "card" && cta("sp-go")}
+        />
+        {startAt === "page" && cta("next-cta ev-cta")}
+      </div>
       {tn && <TournamentPart base={props.base} e={e} onChange={props.onChange} />}
       <div class="ev-main">
-        {e.address && !sportUi() && (
-          <a class="ev-meta address" href={mapLink(e.address)} target="_blank" rel="noreferrer">
-            {e.address} ↗
-          </a>
-        )}
         {e.courts?.length > 0 && <CourtsLine courts={e.courts} />}
         {!(tn && e.entryFeeCents) && <FeeLine e={e} />}
         {e.organizer && <div class="ev-meta">{t("组织：{name}", { name: e.organizer })}</div>}
         {e.notes?.trim() && <div class="ev-meta event-notes">{e.notes}</div>}
         {/* Right under the top, near the 报名 / 修改 button that opens it. */}
-        {e.canEdit && editing && sportUi() && (
+        {e.canEdit && editing && (
           <div class="sp-sheet-scrim" aria-hidden="true" onClick={() => !busy && setEditing(false)} />
         )}
         {e.canEdit && editing && (
           <div class="ev-edit">
-            {/* In the new look this is a sheet over the page: it says what it is for. */}
-            {sportUi() && (
-              <h3 class="sp-sheet-title">
-                {brought || signedUp || friendsOnly ? t("修改") : t("报名")}
-                <small>
-                  {monthDay(e.date)} {e.title || e.location}
-                </small>
-              </h3>
-            )}
+            {/* This is a sheet over the page: it says what it is for. */}
+            <h3 class="sp-sheet-title">
+              {brought || signedUp || friendsOnly ? t("修改") : t("报名")}
+              <small>
+                {monthDay(e.date)} {e.title || e.location}
+              </small>
+            </h3>
             <SignupForm
               base={props.base}
               e={e}
@@ -768,22 +582,14 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
                 props.onChange();
               }}
             />
-            {/* A sheet closes by its ✕ or a tap outside (12/24 component standard); the old page keeps 返回. */}
-            {sportUi() ? (
-              <SheetClose disabled={busy} onClick={() => setEditing(false)} />
-            ) : (
-              <button type="button" class="button secondary block" disabled={busy} onClick={() => setEditing(false)}>
-                {t("返回")}
-              </button>
-            )}
+            {/* A sheet closes by its ✕ or a tap outside (12/24 component standard). */}
+            <SheetClose disabled={busy} onClick={() => setEditing(false)} />
           </div>
         )}
         {!tn && <TournamentPart base={props.base} e={e} onChange={props.onChange} />}
-        {!e.roster?.length && !sportUi() && (
-          <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>
-        )}
-        {/* The new look: 谁会来 is the list, faces with times, folded. The old one: the folded 名单. */}
-        {e.roster && e.roster.length > 0 && sportUi() && (
+
+        {/* 谁会来 is the list, faces with times, folded. */}
+        {e.roster && e.roster.length > 0 && (
           <SportFaces
             eventId={String(e.id)}
             roster={e.roster}
@@ -793,16 +599,7 @@ export function SignupCard(props: { base: string; e: MyEvent; onChange: () => vo
             mine={signedUp ? myStay : null}
           />
         )}
-        {e.roster && e.roster.length > 0 && !sportUi() && (
-          <RosterList
-            eventId={String(e.id)}
-            roster={e.roster}
-            open={e.status === "open" || e.status === "closed"}
-            start={e.startTime}
-            end={e.endTime}
-            mine={signedUp ? myStay : null}
-          />
-        )}
+
         {e.queue && <CourtQueue base={props.base} e={e} onChange={props.onChange} />}
         {friendsOnly && !editing && e.runByMe && (
           <p class="muted">{t("{n} 个朋友的费用算在你账上", { n: nFriends })}</p>

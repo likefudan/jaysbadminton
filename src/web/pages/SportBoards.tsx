@@ -10,7 +10,7 @@ import { t } from "../i18n";
 import { buzz } from "../native";
 
 /**
- * 排行榜 in the new look (方案 C, Ke Li 2026-12-15): the same boards as the podium ones
+ * 排行榜 (方案 C, Ke Li 2026-12-15): the same boards as the podium ones
  * (Boards.tsx), drawn as a race. First place on a dark card with a big 1, everyone after as a
  * bar as long as their share of first place's count, the member's own row in the group's colour.
  */
@@ -19,7 +19,7 @@ export function SportBoards() {
   const [me] = useApi<MeResponse>("/api/m/session/me");
   const points = usePoints("");
   return (
-    <Page title={t("排行榜")} bare oneColumn>
+    <Page title={t("排行榜")} oneColumn>
       <Load result={home}>
         {(d) =>
           points === undefined ? null : d.leaderboard || points ? (

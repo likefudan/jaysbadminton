@@ -1,15 +1,11 @@
 import { t } from "./lang";
-import { sportUi } from "./sport";
 
 /**
- * 「确定吗？」 before something that can't be taken back. In the new look it is the app's own
- * card over the dimmed page (Ke Li 2026-12-16: no web-style boxes), in the old look the
- * browser's box as before. Resolves true on 确定; 取消, Esc and a tap outside are all a no.
+ * 「确定吗？」 before something that can't be taken back. It is the app's own card over
+ * the dimmed page (Ke Li 2026-12-16: no web-style boxes). Resolves true on 确定; 取消, Esc and a tap outside are all a no.
  */
 export function ask(question: string): Promise<boolean> {
-  // 管理 is in Rally's look, whichever the browser has (rally.css).
   const rally = document.querySelector(".rl");
-  if (!sportUi() && !rally) return Promise.resolve(confirm(question));
   return new Promise((resolve) => {
     const before = document.activeElement as HTMLElement | null;
     const scrim = document.createElement("div");

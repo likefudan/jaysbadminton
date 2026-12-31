@@ -27,9 +27,9 @@ import type {
 } from "../../shared/types";
 import { statusZh } from "../../shared/types";
 import { api } from "../api";
-import { Card, CopyButton, Empty, Load, useAction } from "../components";
+import { Card, Empty, Load, useAction } from "../components";
 import { EventInfo, mapLink, monthDay } from "../events";
-import { faceHue, sportUi } from "../sport";
+import { faceHue } from "../sport";
 import { useApi, useWide } from "../hooks";
 import { has } from "../organizers";
 import { Billing } from "./AdminSettle";
@@ -157,39 +157,12 @@ export function EventsTab(props: {
       <Load result={shown}>
         {(l) => (
           <>
-            {sportUi() ? (
-              <SportList
-                l={l}
-                on={mode}
-                onOpen={openEvent}
-                more={l.morePast ? () => setPastShown((n) => n + PAST_PAGE) : undefined}
-              />
-            ) : (
-              <>
-                <Card title={t("进行中")}>
-                  {l.current.length === 0 && <Empty>{t("没有进行中的活动")}</Empty>}
-                  {l.current.map((e) => (
-                    <EventRow key={e.id} e={e} on={mode === e.id} onOpen={() => openEvent(e.id)} />
-                  ))}
-                </Card>
-                {l.past.length > 0 && (
-                  <Card title={t("已结束")}>
-                    {l.past.map((e) => (
-                      <EventRow key={e.id} e={e} on={mode === e.id} onOpen={() => openEvent(e.id)} />
-                    ))}
-                    {l.morePast && (
-                      <button
-                        type="button"
-                        class="button secondary block"
-                        onClick={() => setPastShown((n) => n + PAST_PAGE)}
-                      >
-                        {t("显示更早的活动")}
-                      </button>
-                    )}
-                  </Card>
-                )}
-              </>
-            )}
+            <SportList
+              l={l}
+              on={mode}
+              onOpen={openEvent}
+              more={l.morePast ? () => setPastShown((n) => n + PAST_PAGE) : undefined}
+            />
           </>
         )}
       </Load>
@@ -198,7 +171,7 @@ export function EventsTab(props: {
 }
 
 /**
- * The new look's list (12/25, batch 3): the member list's row (date tile, name, one line, status tag),
+ * The list (12/25, batch 3): the member list's row (date tile, name, one line, status tag),
  * in 进行中, 待收款 and 已结束.
  */
 function SportList(props: {
@@ -376,65 +349,55 @@ function EventAdminBody(props: {
 
   // One column, on a wide screen too (there the event sits in the right half, beside the list of
   // events), in the workflow order: add walk-ins, check the roster, then fill in the costs.
-  const sport = sportUi();
   const head = (
     <>
-      {sport ? (
-        <>
-          {/* 运动风: the event as a block of the group's colour, the everyday jobs in one row under it. */}
-          <section class="sp-adm-hero">
-            <span class="sp-adm-status">
-              {t(statusZh(e))}
-              {e.status === "open" && !e.noDeadline && ` · ${t("截止 {time}", { time: fmtDeadline(e.deadlineAt) })}`}
-            </span>
-            <p class="sp-adm-when">
-              <b>{monthDay(e.date)}</b>
-              <span>
-                {weekdayOf(e.date)} {e.startTime}–{e.endTime}
-              </span>
-            </p>
-            <p class="sp-adm-where">
-              {e.title ? `${e.title} · ` : ""}
-              {e.location}
-            </p>
-            {e.address && (
-              <a class="sp-adm-addr" href={mapLink(e.address)} target="_blank" rel="noreferrer">
-                {e.address} ↗
-              </a>
-            )}
-            {e.notes?.trim() && <p class="sp-adm-notes event-notes">{e.notes}</p>}
-            <p class="sp-adm-count">{t("{n} 人已报名", { n: e.headcount })}</p>
-            {editable && <EditEvent eb={eb} e={e} onDone={props.onChange} />}
-          </section>
-          <div class="sp-adm-acts">
-            {editable && (
-              <button type="button" onClick={() => setMore("add")}>
-                <ActIcon d="M12 5v14M5 12h14" />
-                {t("添加人员")}
-              </button>
-            )}
-            {canBook && (
-              <button type="button" onClick={() => setMore("courts")}>
-                <ActIcon d="M4 5h16v14H4zM4 12h16M12 5v14" />
-                {e.courts.length ? t("场地 {courts}", { courts: e.courts.join(t("、")) }) : t("预定场地")}
-              </button>
-            )}
-            <CopyAct text={publicLink} />
-            {e.status === "open" && (
-              <button type="button" disabled={busy} onClick={closeNow}>
-                <ActIcon d="M7 11V8a5 5 0 0110 0v3M5 11h14v9H5z" />
-                {t("截止报名")}
-              </button>
-            )}
-          </div>
-        </>
-      ) : (
-        <Card class={editable ? "ev-admin-info can-edit" : "ev-admin-info"}>
-          <EventInfo e={e} />
-          {editable && <EditEvent eb={eb} e={e} onDone={props.onChange} />}
-          <CopyButton text={publicLink} label={t("复制活动链接")} />
-        </Card>
-      )}
+      {/* 运动风: the event as a block of the group's colour, the everyday jobs in one row under it. */}
+      <section class="sp-adm-hero">
+        <span class="sp-adm-status">
+          {t(statusZh(e))}
+          {e.status === "open" && !e.noDeadline && ` · ${t("截止 {time}", { time: fmtDeadline(e.deadlineAt) })}`}
+        </span>
+        <p class="sp-adm-when">
+          <b>{monthDay(e.date)}</b>
+          <span>
+            {weekdayOf(e.date)} {e.startTime}–{e.endTime}
+          </span>
+        </p>
+        <p class="sp-adm-where">
+          {e.title ? `${e.title} · ` : ""}
+          {e.location}
+        </p>
+        {e.address && (
+          <a class="sp-adm-addr" href={mapLink(e.address)} target="_blank" rel="noreferrer">
+            {e.address} ↗
+          </a>
+        )}
+        {e.notes?.trim() && <p class="sp-adm-notes event-notes">{e.notes}</p>}
+        <p class="sp-adm-count">{t("{n} 人已报名", { n: e.headcount })}</p>
+        {editable && <EditEvent eb={eb} e={e} onDone={props.onChange} />}
+      </section>
+      <div class="sp-adm-acts">
+        {editable && (
+          <button type="button" onClick={() => setMore("add")}>
+            <ActIcon d="M12 5v14M5 12h14" />
+            {t("添加人员")}
+          </button>
+        )}
+        {canBook && (
+          <button type="button" onClick={() => setMore("courts")}>
+            <ActIcon d="M4 5h16v14H4zM4 12h16M12 5v14" />
+            {e.courts.length ? t("场地 {courts}", { courts: e.courts.join(t("、")) }) : t("预定场地")}
+          </button>
+        )}
+        <CopyAct text={publicLink} />
+        {e.status === "open" && (
+          <button type="button" disabled={busy} onClick={closeNow}>
+            <ActIcon d="M7 11V8a5 5 0 0110 0v3M5 11h14v9H5z" />
+            {t("截止报名")}
+          </button>
+        )}
+      </div>
+
       {e.kind && (
         <section class="card set-list bare quick-list">
           <Row label={t("抽签和比分")} value={t("在活动页")} onClick={() => go(`/e/${e.code}`)} />
@@ -449,20 +412,13 @@ function EventAdminBody(props: {
         </section>
       )}
       {e.status === "open" && <ShareLink eb={eb} />}
-      {(me || (canBook && !sport)) && (
+      {me && (
         <section class="card set-list bare quick-list">
           {me && (
             <Row
               label={t("我的报名")}
               value={<span class={meOn ? "ok" : undefined}>{mySummary}</span>}
               onClick={() => setMore("mine")}
-            />
-          )}
-          {canBook && !sport && (
-            <Row
-              label={t("预定场地")}
-              value={e.courts.length ? e.courts.map((n) => t("{n} 号", { n })).join(t("、")) : t("还没填")}
-              onClick={() => setMore("courts")}
             />
           )}
         </section>
@@ -528,17 +484,13 @@ function EventAdminBody(props: {
         {e.roster.map((r) => (
           <div class="row" key={r.id}>
             <div class="who">
-              {sport ? (
-                <i
-                  class={r.friendIndex > 0 || r.paidBy ? "sp-rface friend" : "sp-rface"}
-                  style={{ "--h": faceHue(r.friendIndex > 0 ? r.memberName : r.name) }}
-                  aria-hidden="true"
-                >
-                  {[...r.name][0]?.toUpperCase()}
-                </i>
-              ) : (
-                (r.friendIndex > 0 || r.paidBy) && "　↳ "
-              )}
+              <i
+                class={r.friendIndex > 0 || r.paidBy ? "sp-rface friend" : "sp-rface"}
+                style={{ "--h": faceHue(r.friendIndex > 0 ? r.memberName : r.name) }}
+                aria-hidden="true"
+              >
+                {[...r.name][0]?.toUpperCase()}
+              </i>
               {r.name}
               {r.friendIndex === 0 && r.arrive && <span class="stay-tag">{stayText(r)}</span>}
               {r.friendIndex > 0 && <small>　{t("{name} 带的朋友", { name: r.memberName })}</small>}

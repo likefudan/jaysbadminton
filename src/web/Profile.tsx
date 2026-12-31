@@ -6,7 +6,6 @@ import type { ActivityDay, MeResponse, MemberProfile } from "../shared/types";
 import { checkNickname, checkUsername } from "../shared/rules";
 import { api } from "./api";
 import { Avatar, AvatarForm } from "./Avatar";
-import { sportUi } from "./sport";
 import { LanguageRow, LooksRow } from "./OwnSettings";
 import { Logout } from "./pages/Account";
 import { Card, Field, useAction } from "./components";
@@ -220,7 +219,7 @@ export function MeCard(props: MeCardProps & { children?: ComponentChildren }) {
   return (
     <section class="card ev-card tone-hero me-card">
       <div class="ev-head">
-        {sportUi() && <CourtLines />}
+        <CourtLines />
         <div class="me-top">
           {props.onAvatar ? (
             <button type="button" class="me-avatar-btn" aria-label={t("头像")} onClick={props.onAvatar}>
@@ -245,16 +244,6 @@ export function MeCard(props: MeCardProps & { children?: ComponentChildren }) {
  * is deleted (Ke Li 2026-11-17: 每个人的编号是永远不变的). Members see only the number, not the ID.
  */
 export const memberNumber = (id: string) => Number.parseInt(id.slice(1), 10);
-
-/**
- * 我的数据 → 活动记录 before it opens: this year's counts, the same stretch as 我的花费 and 年度回顾
- * next to it (the map itself goes a year back).
- */
-export function activityCounts(activity: ActivityDay[]) {
-  const year = toLocal(new Date(), siteZone()).date.slice(0, 4);
-  const mine = activity.filter((a) => a.date.startsWith(year));
-  return { done: countOf(mine, "done"), absent: countOf(mine, "absent") };
-}
 
 /**
  * 账户信息 at the bottom of 个人信息 (Ke Li 2026-11-22): who they are here, in one place: 头像, 名字,
@@ -341,7 +330,7 @@ export function AppSettingsList(props: {
   /** 隐私 opens straight away (from 「我的上榜设置」 under the boards). */
   boards?: boolean;
   /**
-   * The new look, for whoever has the tabs: 外观, 语言 and 退出登录 in the same card, instead of a
+   * For whoever has the tabs: 外观, 语言 and 退出登录 in the same card, instead of a
    * second list and an 账号 card under the page (SportShell About leaves them out then).
    */
   own?: boolean;
@@ -367,7 +356,7 @@ export function AppSettingsList(props: {
       </section>
     );
   return (
-    <section class={sportUi() ? "card set-list no-icons" : "card set-list"}>
+    <section class="card set-list no-icons">
       <InstallRow home={props.home} />
       <PushRow base={props.base} home={props.home} memberId={props.me.id} />
       <PrivacyRow base={props.base} active={props.me.active} startOpen={props.boards} onChange={props.onChange} />

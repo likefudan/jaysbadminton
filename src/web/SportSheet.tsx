@@ -4,7 +4,7 @@ import { createPortal } from "preact/compat";
 import { useEffect } from "preact/hooks";
 
 /**
- * The new look's sheet: comes up from the bottom over the dimmed page (in the middle on a wide
+ * A sheet: comes up from the bottom over the dimmed page (in the middle on a wide
  * screen). A tap on the dimmed page or Esc closes it, unless `busy`. Drawn on the body itself:
  * inside a bar that blurs what is behind it, "fixed" would mean fixed to the bar.
  */
@@ -35,7 +35,7 @@ function useClose(props: { busy?: boolean; onClose: () => void }) {
 
 /**
  * The sheet with something to fill in (报名, a past event's 自付费用): a second line under its title and
- * a ✕. Within the page, where the new look's form styles reach it; over the page and its tabs.
+ * a ✕. Within the page, where the pages' form styles reach it; over the page and its tabs.
  */
 export function FormSheet(props: {
   title: string;

@@ -121,11 +121,6 @@
   color: var(--muted);
   font-size: 13px;
 }
-.att-weeks-head {
-  margin: 14px 0 6px;
-  color: var(--muted);
-  font-size: 13px;
-}
 .att-weeks {
   display: flex;
   gap: 5px;
@@ -147,24 +142,6 @@
   width: 8px;
   height: 8px;
   border-radius: 2px;
-}
-.att-legend {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 0 0 6px;
-  color: var(--muted);
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-.att-scale {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.att-scale .att-weeks.mini {
-  margin: 0;
 }
 .att-weeks span.none {
   background: transparent;

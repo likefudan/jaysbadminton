@@ -54,17 +54,6 @@ export function CourtQueue(props: { base: string; e: MyEvent; onChange: () => vo
   const [picked, setPicked] = useState<Set<number> | null>(null);
   const { busy, error, run } = useAction();
 
-  // The buttons stick just under the top bar, whose height depends on the phone (notch, font size).
-  useEffect(() => {
-    const bar = document.querySelector<HTMLElement>(".topbar");
-    if (!bar) return;
-    const set = () => document.documentElement.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
-    set();
-    const ro = new ResizeObserver(set);
-    ro.observe(bar);
-    return () => ro.disconnect();
-  }, []);
-
   // What others entered shows up without anyone pulling to refresh.
   useEffect(() => {
     const id = setInterval(() => document.visibilityState === "visible" && props.onChange(), REFRESH_MS);

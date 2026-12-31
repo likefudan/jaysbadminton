@@ -522,16 +522,15 @@ test("beside Rally a sign-in that ran out goes through Rally once, and asks only
 });
 
 test("Rally's tabs are pages of this web app: a tap switches without loading a page", async ({ page }) => {
+  // A week before the event: it is a row of the list (on its day it is a large card).
+  await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
   await serve(page, null, true);
   const loads: string[] = [];
   page.on("request", (r) => r.isNavigationRequest() && loads.push(new URL(r.url()).pathname));
   await page.goto("/groups");
   // /groups is 活动, the first of Rally's tabs: there is no page of one's groups (Ke Li 2026-12-26).
-  // The top bar is the groups' own, and as tall as theirs (group-site.spec.ts) with nothing at its end.
-  await expect(page.getByRole("banner")).toBeVisible();
-  // Asked until it holds: measured once, right as the page appears, it was now and then not laid out yet.
-  await expect.poll(async () => (await page.getByRole("banner").boundingBox())?.height).toBe(56);
-  const first = page.getByRole("link", { name: /SBBC 羽毛球.*12\/28.*19:00–21:00.*Bay Badminton.*报名/ });
+  await expect(page.getByRole("banner")).toContainText("Rally约球");
+  const first = page.getByRole("link", { name: /12\/28.*Bay Badminton.*19:00.*SBBC 羽毛球.*报名/ });
   await expect(first).toHaveAttribute("href", "/g/jay/e/26-1228");
   // The bar is the one a group's pages have, as tall as there.
   const bar = page.locator("nav.app-tabs");
@@ -549,14 +548,16 @@ test("Rally's tabs are pages of this web app: a tap switches without loading a p
   await page.getByRole("menuitemradio", { name: "English" }).click();
   await bar.getByRole("link", { name: "Events" }).click();
   await expect(bar.getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("a.hub-ev")).toHaveAttribute("href", "/g/jay/e/26-1228");
+  await expect(page.locator("a.ec")).toHaveAttribute("href", "/g/jay/e/26-1228");
   expect(loads).toEqual(["/groups"]);
 });
 
 test("away from Rally the same tabs are answered by this website alone", async ({ page }) => {
+  // A week before the event: it is a row of the list (on its day it is a large card).
+  await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
   await serve(page, null);
   await page.goto("/groups/events");
-  await expect(page.getByRole("link", { name: /SBBC 羽毛球.*12\/28/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /12\/28.*SBBC 羽毛球/ })).toBeVisible();
 });
 
 test("the super admin sets the AI's models and limit for every group, and one group's own", async ({ page }) => {
@@ -703,7 +704,7 @@ test("加群: only the invite code leads to a group, which is applied to on the 
   const state = await invites(page);
   await page.goto("/groups/join");
   // 加群 is under 我的, and goes back there.
-  await expect(page.getByRole("link", { name: /我的/ }).first()).toHaveAttribute("href", "/groups/me");
+  await expect(page.getByRole("banner").getByRole("button", { name: "我的" })).toBeVisible();
   // No 群号 any more: a group is not found by its name.
   await expect(page.getByLabel("群号")).toHaveCount(0);
   await page.getByLabel("邀请码").fill("abc");
@@ -892,9 +893,8 @@ test("外观 chosen on Rally's page is the look of 管理 and of every group", a
     "court-blue",
     "dark",
   ]);
-  // The groups' own top bar and tab bar, on every page that is Rally's.
+  // The groups' own tab bar, on every page that is Rally's.
   await page.goto("/groups/join");
-  await expect(page.locator("header.topbar .brand-name")).toHaveText("Rally约球");
   await expect(page.locator("nav.app-tabs a")).toHaveText(["活动", "排行榜", "我的", "管理"]);
   await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
 });
@@ -1222,7 +1222,7 @@ test("in the app Rally's pages ask with the app's pass, and a group opens throug
     return r.fulfill({ contentType: "text/html", body: "the app's first page" });
   });
   await page.goto("/groups");
-  await expect(page.getByRole("heading", { name: "近期活动" })).toBeVisible();
+  await expect(page.getByText("最近没有活动。")).toBeVisible();
   expect(asked).toEqual(["Bearer p"]);
   expect(rally).toBe(0);
   // The pass is renewed with the answer.
@@ -1331,6 +1331,8 @@ test("in the app, signing in is this website's page with the phone's Apple and G
 test("a site that didn't answer is said so, not shown as having no groups; trying again brings them", async ({
   page,
 }) => {
+  // A week before the event: it is a row of the list (on its day it is a large card).
+  await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
   await serve(page, null, true);
   let down = true;
   await page.route("**/api/groups/home", async (r) => {
@@ -1348,7 +1350,7 @@ test("a site that didn't answer is said so, not shown as having no groups; tryin
   await page.waitForLoadState("networkidle");
   down = false;
   await page.getByRole("button", { name: "再试一次" }).click();
-  await expect(page.getByRole("link", { name: /SBBC 羽毛球.*12\/28/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /12\/28.*SBBC 羽毛球/ })).toBeVisible();
   await expect(page.getByText("有的群暂时读不到，下面可能不全。")).toHaveCount(0);
 });
 
@@ -1584,7 +1586,6 @@ test("管理 › 系统和浏览器 adds up the kinds of browser, and 设备信�
 test("in the new look Rally opens on 活动 with the next event large, and 我的 holds the account and the groups", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
@@ -1641,7 +1642,6 @@ test("夜场 on a dark page: charcoal blocks, and the chosen tab and 去付款 i
   page,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("ui-sport", "1");
     localStorage.setItem("my-theme", "court-night");
     localStorage.setItem("my-mode", "dark");
   });
@@ -1661,7 +1661,6 @@ test("a status colour steps aside in the looks whose own colour is nearly it, an
   page,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("ui-sport", "1");
     if (!localStorage.getItem("my-theme")) localStorage.setItem("my-theme", "court-night");
     localStorage.setItem("my-mode", "light");
   });
@@ -1696,7 +1695,6 @@ test("a status colour steps aside in the looks whose own colour is nearly it, an
 test("whoever runs a group has 新建活动 on 活动; a group's row under 我的 leads to the group's own 我的", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
   );
@@ -1750,7 +1748,6 @@ test("whoever runs a group has 新建活动 on 活动; a group's row under 我�
 test("in the new look, several groups: 活动 has today's events as large cards to swipe, over the later ones as low cards in the picked style", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   // The days as the page's own clock has them (Pacific), not the runner's.
   const ymd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(d);
@@ -1822,7 +1819,6 @@ test("a group's mark is its tag colour with the name in dark letters, the same o
   page,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("ui-sport", "1");
     // 珊瑚 at first; the pick made further down stays over the reload.
     if (!localStorage.getItem("my-theme")) localStorage.setItem("my-theme", "court-coral");
     if (!localStorage.getItem("my-mode")) localStorage.setItem("my-mode", "light");
@@ -1880,7 +1876,6 @@ test("a group's mark is its tag colour with the name in dark letters, the same o
 test.describe("on a computer", () => {
   test.use({ viewport: { width: 1200, height: 900 }, isMobile: false, hasTouch: false });
   test("活动's large cards turn with ‹ › over their sides, and with ← →", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
     await serve(page, null, true);
     const event = (code: string, startTime: string) => ({
       code,
@@ -1925,7 +1920,6 @@ test.describe("on a computer", () => {
 test("groups in other time zones: each event keeps its group's clock, says whose, and comes in true order", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   // A week before the events: they are in the list (today's would be large cards on top).
   await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
@@ -2023,7 +2017,7 @@ test("a group stopped for 90 days waits for the super admin, who deletes it with
   await page.getByRole("link", { name: /停用满 90 天，可以删除/ }).click();
   await expect(page.getByText("停用已满 90 天，群主已收到提醒，可以删除了")).toBeVisible();
   await page.getByRole("link", { name: "永久删除这个群" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: `永久删除「${application.groupName}」？` })).toBeVisible();
+  await expect(page.getByRole("banner")).toContainText(`永久删除「${application.groupName}」？`);
   await expect(page.getByText("它的备份也一起删除")).toBeVisible();
   // Nothing happens until the 群号 is typed, exactly.
   const button = page.getByRole("button", { name: "永久删除这个群" });
@@ -2075,7 +2069,7 @@ test("the super admin names a new Owner for a group by an admin's email; a 网�
   });
   await page.goto("/groups/manage/groups/sv-weekend");
   await page.getByRole("link", { name: "指定新群主" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "指定新群主" })).toBeVisible();
+  await expect(page.getByRole("banner")).toContainText("指定新群主");
   await expect(page.getByText("现在的群主：Kevin")).toBeVisible();
   await expect(page.getByText("新群主得是这个群现在的管理员")).toBeVisible();
   const button = page.getByRole("button", { name: "指定为群主" });
@@ -2242,7 +2236,6 @@ test("the super admin writes an announcement to every Owner, after being asked o
 test("排行榜 is a tab of Rally's own: one's groups in a menu over the board, opening on the one chosen last", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   const group = (name: string, slug: string, color: string) => ({
     name,
@@ -2311,7 +2304,6 @@ test("排行榜 is a tab of Rally's own: one's groups in a menu over the board, 
 });
 
 test("排行榜 without a group says so, with the way to join one", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups: [] } }));
   await page.route("**/home.json", (r) => r.fulfill({ json: { groups: [] } }));
@@ -2326,7 +2318,6 @@ test("排行榜 without a group says so, with the way to join one", async ({ pag
 test("报名 on Rally's cards: only the 报名 button signs up in a sheet; the card itself, signed up or not, opens the event's page", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   // A week before the event: it is a low card in the list (on its day it is the large card, below).
   await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
@@ -2487,7 +2478,6 @@ test("报名 on Rally's cards: only the 报名 button signs up in a sheet; the c
 test("我的 is one page for every group: the year added up on the card, 我的群 with who waits and 加群, a group's own a tap away", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
@@ -2623,7 +2613,6 @@ test("我的 is one page for every group: the year added up on the card, 我的�
 });
 
 test("我的 of someone in one group has that group's badges under the card", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
@@ -2669,7 +2658,6 @@ test("我的 of someone in one group has that group's badges under the card", as
 });
 
 test("活动 leads with what is owed and the soonest events as large cards", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   // The days as the page's own clock has them (Pacific), not the runner's.
   const ymd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(d);
@@ -2723,7 +2711,6 @@ test("活动 leads with what is owed and the soonest events as large cards", asy
 });
 
 test("活动 for someone in no group yet is the way to join one", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   await page.route("**/api/groups/home", (r) => r.fulfill({ json: { groups: [] } }));
   await page.route("**/home.json", (r) => r.fulfill({ json: { groups: [] } }));
@@ -2804,7 +2791,6 @@ for (const width of [390, 320])
   test(`a signed-out page's name stays clear of Sign in / Register at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await page.addInitScript(() => {
-      localStorage.setItem("ui-sport", "1");
       localStorage.setItem("lang", "en");
     });
     await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
@@ -2831,7 +2817,6 @@ test("a group one left is listed apart, with what is still owed there and the wa
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
   };
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, null, true);
   await page.route("**/api/groups/avatar", (r) =>
     r.fulfill({ json: { avatar: null, avatarMode: "google", googlePicture: false } }),
@@ -2911,7 +2896,6 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
   };
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await page.clock.setFixedTime(new Date("2026-12-28T20:00:00Z"));
   await serve(page, null, true);
   await page.route("**/api/groups/avatar", (r) =>
