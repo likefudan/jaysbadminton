@@ -216,7 +216,6 @@
   }
   /* Rows that scroll sideways reach into the page margin on a phone; in a column they would run
    * into the next one. */
-  .page-body .swipe,
   .page-body .board-tabs {
     margin-left: 0;
     margin-right: 0;
