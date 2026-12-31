@@ -1024,3 +1024,39 @@ export interface SiteSettingsAnswer {
   groups: number;
   own: number;
 }
+
+/** A backup's size: its rows as text, and the packed file that is kept (src/worker/groupBackup.ts). */
+export interface BackupSize {
+  raw: number;
+  bytes: number;
+}
+/** 管理 › 健康: GET /api/groups/health (src/worker/siteHealth.ts). */
+export interface SiteHealth {
+  /** False on a website with no backups: nothing is checked there. */
+  on: boolean;
+  check: {
+    at: string;
+    checked: number;
+    more: boolean;
+    total: number;
+    /** The directory's last backup and the biggest group's; `big`: from how much on the check says so. */
+    sizes: {
+      directory: BackupSize | null;
+      biggest: (BackupSize & { group: string; name: string | null }) | null;
+      big: number;
+    };
+    problems: {
+      what: string;
+      detail: string;
+      where: "group" | "directory" | "website";
+      slug: string | null;
+      name: string | null;
+    }[];
+  } | null;
+  drills: {
+    last: string | null;
+    done: number;
+    groups: number;
+    failed: { at: string; where: "group" | "directory"; slug: string | null; name: string | null }[];
+  };
+}

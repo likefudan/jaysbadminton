@@ -1,7 +1,8 @@
 import { directory } from "./directory";
+import type { SiteHealth } from "../shared/types";
 import type { Env } from "./env";
-import { backupsOn } from "./groupBackup";
-import { checkGroups, type Problem, WEBSITE } from "./groupCheck";
+import { BACKUP_BIG, backupsOn } from "./groupBackup";
+import { checkGroups, type Problem, type Sizes, WEBSITE } from "./groupCheck";
 import { DIRECTORY_NAME } from "./groupDb";
 import { HttpError } from "./http";
 
@@ -18,6 +19,8 @@ export interface Checked {
   checked: number;
   more: boolean;
   problems: Problem[];
+  /** None in what was kept before sizes were. */
+  sizes?: Sizes;
 }
 export interface Drilled {
   at: string;
@@ -49,7 +52,7 @@ const write = (db: D1Database, key: string, value: unknown) =>
 /** Keeps what a check of all groups found. */
 export async function keepCheck(
   env: Env,
-  found: { checked: number; more: boolean; problems: Problem[] },
+  found: { checked: number; more: boolean; problems: Problem[]; sizes?: Sizes },
   at = Date.now(),
 ): Promise<void> {
   await write(directory(env), CHECK, {
@@ -58,6 +61,7 @@ export async function keepCheck(
     more: found.more,
     problems: found.problems.slice(0, PROBLEMS_KEPT),
     total: found.problems.length,
+    sizes: found.sizes,
   });
 }
 
@@ -80,7 +84,7 @@ export async function keepDrill(env: Env, group: string, ok: boolean, at = Date.
 }
 
 /** What the page shows: the last check with each group's name, and the rehearsals. */
-export async function healthOf(env: Env) {
+export async function healthOf(env: Env): Promise<SiteHealth> {
   const db = directory(env);
   const [check, drills, groups] = await Promise.all([
     read<Checked & { total?: number }>(db, CHECK),
@@ -98,6 +102,14 @@ export async function healthOf(env: Env) {
       checked: check.checked,
       more: check.more,
       total: check.total ?? check.problems.length,
+      // How big the backups are, and from how much on the check says so. A group is named by its name.
+      sizes: {
+        directory: check.sizes?.directory ?? null,
+        biggest: check.sizes?.biggest
+          ? { ...check.sizes.biggest, name: bySlug.get(check.sizes.biggest.group)?.name ?? null }
+          : null,
+        big: BACKUP_BIG,
+      },
       problems: check.problems.map((p) => ({
         what: p.what,
         detail: p.detail,

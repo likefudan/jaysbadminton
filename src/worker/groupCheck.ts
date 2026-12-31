@@ -1,6 +1,6 @@
 import { GROUP_MAIL_A_DAY, MAIL_KEYS } from "./approvalEmail";
 import { directory } from "./directory";
-import type { BackupEnv } from "./groupBackup";
+import { BACKUP_BIG, type BackupEnv, type Size } from "./groupBackup";
 import { DIRECTORY_NAME, groupDb } from "./groupDb";
 
 /*
@@ -13,7 +13,7 @@ import { DIRECTORY_NAME, groupDb } from "./groupDb";
  * to the release then, not at its next visitor.
  */
 
-export type Trouble = "upgrade" | "backup" | "jobs" | "email";
+export type Trouble = "upgrade" | "backup" | "big" | "jobs" | "email";
 export interface Problem {
   /** The group's address under /g/, or "directory". */
   group: string;
@@ -37,7 +37,21 @@ const AT_MOST = 3000;
 interface Health {
   backupAt: string | null;
   alarm: number | null;
+  /** Of the last backup; none before the first one made since sizes are kept. */
+  size?: Size | null;
 }
+/** How big the backups are (管理 › 健康): the directory's, and the group's whose backup is the biggest. */
+export interface Sizes {
+  directory: Size | null;
+  biggest: (Size & { group: string }) | null;
+}
+
+const MB = 1_000_000;
+/** A backup that is getting too big to be made (groupBackup.ts BACKUP_BIG), long before it fails. */
+export const bigTrouble = (health: Health): string | null =>
+  health.size && health.size.raw > BACKUP_BIG
+    ? `its backup is ${(health.size.raw / MB).toFixed(1)} MB of rows; near ${(2 * BACKUP_BIG) / MB} MB one can no longer be made`
+    : null;
 interface Row {
   id: string;
   slug: string;
@@ -68,7 +82,7 @@ export function backupTrouble(health: Health, born: number, at: number): string 
   return at - born > FIRST_BACKUP_MS ? "no backup yet" : null;
 }
 
-async function checkGroup(env: BackupEnv, g: Row, at: number): Promise<Problem[]> {
+async function checkGroup(env: BackupEnv, g: Row, at: number, sizes: Sizes): Promise<Problem[]> {
   const problem = (what: Trouble, detail: string): Problem => ({ group: g.slug, what, detail });
   let health: Health;
   try {
@@ -80,6 +94,9 @@ async function checkGroup(env: BackupEnv, g: Row, at: number): Promise<Problem[]
   const found: Problem[] = [];
   const backup = backupTrouble(health, Date.parse(g.created_at), at);
   if (backup) found.push(problem("backup", backup));
+  const big = bigTrouble(health);
+  if (big) found.push(problem("big", big));
+  if (health.size && health.size.raw > (sizes.biggest?.raw ?? -1)) sizes.biggest = { ...health.size, group: g.slug };
   if (g.suspended_at) return found; // a stopped group's jobs don't run
   const due = Date.parse(g.jobs_at || g.created_at);
   if (at - due > JOBS_LATE_MS) found.push(problem("jobs", `its jobs were due at ${g.jobs_at || g.created_at}`));
@@ -122,8 +139,9 @@ export const WEBSITE = "website";
 export async function checkGroups(
   env: BackupEnv,
   at = Date.now(),
-): Promise<{ checked: number; problems: Problem[]; more: boolean }> {
-  if (!env.DIRECTORY) return { checked: 0, problems: [], more: false };
+): Promise<{ checked: number; problems: Problem[]; more: boolean; sizes: Sizes }> {
+  const sizes: Sizes = { directory: null, biggest: null };
+  if (!env.DIRECTORY) return { checked: 0, problems: [], more: false, sizes };
   let rows: Row[];
   try {
     rows = (
@@ -133,7 +151,12 @@ export async function checkGroups(
     ).results;
   } catch (err) {
     // Without the directory no group can be reached at all.
-    return { checked: 1, problems: [{ group: DIRECTORY_NAME, what: "upgrade", detail: said(err) }], more: false };
+    return {
+      checked: 1,
+      problems: [{ group: DIRECTORY_NAME, what: "upgrade", detail: said(err) }],
+      more: false,
+      sizes,
+    };
   }
   const more = rows.length > AT_MOST;
   if (more) rows.length = AT_MOST;
@@ -142,8 +165,12 @@ export async function checkGroups(
   const born = Math.min(...rows.map((g) => Date.parse(g.created_at)).filter((t) => !Number.isNaN(t)), at);
   try {
     const stub = env.DIRECTORY.get(env.DIRECTORY.idFromName(DIRECTORY_NAME), { locationHint: "wnam" });
-    const backup = backupTrouble(await stub.health(), born, at);
+    const health = await stub.health();
+    sizes.directory = health.size ?? null;
+    const backup = backupTrouble(health, born, at);
     if (backup) problems.push({ group: DIRECTORY_NAME, what: "backup", detail: backup });
+    const big = bigTrouble(health);
+    if (big) problems.push({ group: DIRECTORY_NAME, what: "big", detail: big });
   } catch (err) {
     problems.push({ group: DIRECTORY_NAME, what: "upgrade", detail: said(err) });
   }
@@ -158,8 +185,8 @@ export async function checkGroups(
     problems.push({ group: WEBSITE, what: "email", detail: said(err) });
   }
   for (let i = 0; i < rows.length; i += AT_ONCE)
-    problems.push(...(await Promise.all(rows.slice(i, i + AT_ONCE).map((g) => checkGroup(env, g, at)))).flat());
-  return { checked: rows.length + 1, problems, more };
+    problems.push(...(await Promise.all(rows.slice(i, i + AT_ONCE).map((g) => checkGroup(env, g, at, sizes)))).flat());
+  return { checked: rows.length + 1, problems, more, sizes };
 }
 
 /** How many groups a week's rehearsal of getting data back takes on, besides the directory. */

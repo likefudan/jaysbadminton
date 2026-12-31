@@ -683,6 +683,19 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "The upgrade failed: this group can't be opened now",
   },
   每周备份没有按时做: { tw: "每週備份沒有按時做", en: "The weekly backup is late" },
+  "备份太大，再大下去会做不了": {
+    tw: "備份太大，再大下去會做不了",
+    en: "The backup is getting too big to be made",
+  },
+  备份大小: { tw: "備份大小", en: "Backup sizes" },
+  "头像等图片越多，备份越大。一份备份超过 {big} 时上面的检查会提醒；到 {most} 左右备份会做不出来（按程序估算）。": {
+    tw: "頭像等圖片越多，備份越大。一份備份超過 {big} 時上面的檢查會提醒；到 {most} 左右備份會做不出來（按程式估算）。",
+    en: "The more pictures such as avatars, the bigger a backup. The check above says so when one is over {big}; near {most} a backup can no longer be made (reckoned from the code).",
+  },
+  "{n} MB": { tw: "{n} MB", en: "{n} MB" },
+  "{raw}（压缩后 {packed}）": { tw: "{raw}（壓縮後 {packed}）", en: "{raw} ({packed} packed)" },
+  下次备份后显示: { tw: "下次備份後顯示", en: "Shown after the next backup" },
+  最大的群: { tw: "最大的群", en: "The biggest group" },
   "定时任务有问题：催款、截止、提醒可能没发": {
     tw: "定時任務有問題：催款、截止、提醒可能沒發",
     en: "Scheduled jobs have trouble: reminders and deadlines may not have gone out",

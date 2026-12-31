@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { WRITES } from "./db";
 import type { Env } from "./env";
-import { backupsOn, digest, type Dump, openDump, saveDump, type Table, type Value } from "./groupBackup";
+import { backupsOn, digest, type Dump, openDump, saveSized, type Size, type Table, type Value } from "./groupBackup";
 import { DIRECTORY_MIGRATIONS, type Migration, MIGRATIONS } from "./groupMigrations";
 
 /*
@@ -178,7 +178,10 @@ abstract class BackedUpStore extends SqlStore {
   async backup(group: string): Promise<string> {
     if (!backupsOn(this.env)) throw new Error("backups are off");
     this.ctx.storage.kv.put("group", group);
-    return saveDump(this.env, group, this.dump());
+    const { name, raw, bytes } = await saveSized(this.env, group, this.dump());
+    // How big the last one was, whoever asked for it (管理 › 健康).
+    this.ctx.storage.kv.put("backup_size", { raw, bytes });
+    return name;
   }
 
   /** Which group this is: the name its backups are kept under. */
@@ -223,8 +226,9 @@ abstract class BackedUpStore extends SqlStore {
    * For the check of all groups (groupCheck.ts). That it answers at all says its tables are at this
    * release: an object whose migrations fail doesn't start.
    */
-  async health(): Promise<{ backupAt: string | null; alarm: number | null }> {
-    return { backupAt: this.backupStatus().at, alarm: await this.ctx.storage.getAlarm() };
+  async health(): Promise<{ backupAt: string | null; alarm: number | null; size: Size | null }> {
+    const size = this.ctx.storage.kv.get<Size>("backup_size") ?? null;
+    return { backupAt: this.backupStatus().at, alarm: await this.ctx.storage.getAlarm(), size };
   }
 
   digest(): Promise<string> {
