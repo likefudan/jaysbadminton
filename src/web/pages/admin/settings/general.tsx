@@ -1,3 +1,4 @@
+import { ChoiceCard, NumbersCard, SwitchCard } from "./cards";
 import { SaveButton } from "../../../ui/SaveButton";
 import { Switch } from "../../../ui/Switch";
 import { INVITE_DAYS } from "../../../../shared/invite";
@@ -289,94 +290,48 @@ export function JoinCard(props: { base: string; initial: GeneralSettings }) {
 
 /** 退群 (Ke Li 2026-12-26): after how many days someone who left owing nothing is deleted by itself. */
 export function LeaveCard(props: { base: string; initial: GeneralSettings }) {
-  const [days, setDays] = useState(String(props.initial.leaveDays));
-  const [saved, setSaved] = useState(false);
-  const { busy, error, run, setError } = useAction();
-  async function save() {
-    const n = typedNumber(days);
-    const err = checkLeaveDays(n);
-    if (err) return setError(err);
-    if (await run(() => api(`${props.base}/settings`, { leaveDays: n }))) setSaved(true);
-  }
   return (
-    <Card title={t("退群设置")}>
-      <Field
-        label={t("退群后几天自动归档")}
-        type="number"
-        value={days}
-        onInput={(v) => {
-          setDays(v);
-          setSaved(false);
-        }}
-        hint={t(
-          "1–{n}。成员可以自己退群：没有欠款的，到期自动归档（删除资料，名单和账单保留），这之前可以回来；有欠款的不会自动归档，在「成员 › 已退群」等你处理。",
-          { n: MAX_LEAVE_DAYS },
-        )}
-      />
-      <SaveButton busy={busy} saved={saved} onSave={save} />
-      {error && <p class="error">{error}</p>}
-    </Card>
+    <NumbersCard
+      base={props.base}
+      title={t("退群设置")}
+      numbers={[
+        {
+          name: "leaveDays",
+          initial: props.initial.leaveDays,
+          label: t("退群后几天自动归档"),
+          hint: t(
+            "1–{n}。成员可以自己退群：没有欠款的，到期自动归档（删除资料，名单和账单保留），这之前可以回来；有欠款的不会自动归档，在「成员 › 已退群」等你处理。",
+            { n: MAX_LEAVE_DAYS },
+          ),
+          check: checkLeaveDays,
+        },
+      ]}
+    />
   );
 }
 
 export function SignupCard(props: { base: string; initial: GeneralSettings }) {
-  const [cap, setCap] = useState(String(props.initial.friendCap));
-  const [saved, setSaved] = useState(false);
-  const { busy, error, run } = useAction();
   return (
-    <Card title={t("报名设置")}>
-      <Field
-        label={t("每人最多带几个朋友")}
-        type="number"
-        value={cap}
-        onInput={(v) => {
-          setCap(v);
-          setSaved(false);
-        }}
-      />
-      {error && <p class="error">{error}</p>}
-      <SaveButton
-        busy={busy}
-        saved={saved}
-        quiet
-        onSave={async () => {
-          if (await run(() => api(`${props.base}/settings`, { friendCap: typedNumber(cap) }))) setSaved(true);
-        }}
-      />
-    </Card>
+    <NumbersCard
+      base={props.base}
+      title={t("报名设置")}
+      numbers={[{ name: "friendCap", initial: props.initial.friendCap, label: t("每人最多带几个朋友") }]}
+      quiet
+    />
   );
 }
 
 /** 天数: how far back an already-started event may be created, and how long 读取卡路里 stays open (Ke Li). */
 /** 空闲账号提醒 (Ke Li): the share of an event's hall accounts sitting idle that sets it off; 0 = off. */
 export function IdleAlertCard(props: { base: string; initial: GeneralSettings }) {
-  const [pct, setPct] = useState(String(props.initial.idleAlertPct));
-  const [saved, setSaved] = useState(false);
-  const { busy, error, run } = useAction();
   return (
-    <Card title={t("空闲账号提醒")}>
-      <Field
-        label={t("空闲账号达到多少 % 时提醒")}
-        type="number"
-        value={pct}
-        onInput={(v) => {
-          setPct(v);
-          setSaved(false);
-        }}
-      />
-      <p class="muted small">
-        {t("活动进行中，登记的球馆账号里没在打、也没在排队的达到这个比例，球场页面上就会显示黄色提示。填 0 关闭。")}
-      </p>
-      {error && <p class="error">{error}</p>}
-      <SaveButton
-        busy={busy}
-        saved={saved}
-        quiet
-        onSave={async () => {
-          if (await run(() => api(`${props.base}/settings`, { idleAlertPct: typedNumber(pct) }))) setSaved(true);
-        }}
-      />
-    </Card>
+    <NumbersCard
+      base={props.base}
+      title={t("空闲账号提醒")}
+      numbers={[{ name: "idleAlertPct", initial: props.initial.idleAlertPct, label: t("空闲账号达到多少 % 时提醒") }]}
+      note={t("活动进行中，登记的球馆账号里没在打、也没在排队的达到这个比例，球场页面上就会显示黄色提示。填 0 关闭。")}
+      quiet
+    />
   );
 }
 
@@ -385,32 +340,24 @@ export function IdleAlertCard(props: { base: string; initial: GeneralSettings })
  * with its password and 「＋ 新账号」 in the list, or two tabs, 登记球场 and 球馆账号.
  */
 export function QueueViewCard(props: { base: string; initial: GeneralSettings }) {
-  const [view, setView] = useState(props.initial.queueAccountsView);
-  const { busy, error, run } = useAction();
-  async function pick(v: QueueAccountsView) {
-    const was = view;
-    setView(v);
-    if (!(await run(() => api(`${props.base}/settings`, { queueAccountsView: v })))) setView(was);
-  }
   return (
-    <Card title={t("球馆账号显示方式")}>
-      <div class="seg" role="group" aria-label={t("球馆账号显示方式")}>
-        <button type="button" class={view === "list" ? "on" : ""} disabled={busy} onClick={() => pick("list")}>
-          {t("列在登记球场里")}
-        </button>
-        <button type="button" class={view === "tabs" ? "on" : ""} disabled={busy} onClick={() => pick("tabs")}>
-          {t("分成两个标签")}
-        </button>
-      </div>
-      <p class="muted small">
-        {view === "list"
+    <ChoiceCard<QueueAccountsView>
+      base={props.base}
+      name="queueAccountsView"
+      initial={props.initial.queueAccountsView}
+      title={t("球馆账号显示方式")}
+      choices={[
+        ["list", t("列在登记球场里")],
+        ["tabs", t("分成两个标签")],
+      ]}
+      note={(view) =>
+        view === "list"
           ? t(
               "登记球场时，每个账号下面直接显示密码，没有的账号点「＋ 新账号」添加；删除和批量添加在右上角「账号管理」。",
             )
-          : t("登记球场的页面顶部分成「登记球场」和「球馆账号」两个标签，账号和密码在第二个标签里。")}
-      </p>
-      {error && <p class="error">{error}</p>}
-    </Card>
+          : t("登记球场的页面顶部分成「登记球场」和「球馆账号」两个标签，账号和密码在第二个标签里。")
+      }
+    />
   );
 }
 
@@ -419,25 +366,17 @@ export function QueueViewCard(props: { base: string; initial: GeneralSettings })
  * the other cards stay short; 一直显示 is for trying the queue out on any day.
  */
 export function QueueDayCard(props: { base: string; initial: GeneralSettings }) {
-  const [always, setAlways] = useState(props.initial.queueAlways);
-  const { busy, error, run } = useAction();
-  async function pick(v: boolean) {
-    const was = always;
-    setAlways(v);
-    if (!(await run(() => api(`${props.base}/settings`, { queueAlways: v })))) setAlways(was);
-  }
   return (
-    <Card title={t("活动卡片上的球场按钮")}>
-      <div class="seg" role="group" aria-label={t("活动卡片上的球场按钮")}>
-        <button type="button" class={always ? "" : "on"} disabled={busy} onClick={() => pick(false)}>
-          {t("只在活动当天")}
-        </button>
-        <button type="button" class={always ? "on" : ""} disabled={busy} onClick={() => pick(true)}>
-          {t("一直显示")}
-        </button>
-      </div>
-      {error && <p class="error">{error}</p>}
-    </Card>
+    <ChoiceCard
+      base={props.base}
+      name="queueAlways"
+      initial={props.initial.queueAlways}
+      title={t("活动卡片上的球场按钮")}
+      choices={[
+        [false, t("只在活动当天")],
+        [true, t("一直显示")],
+      ]}
+    />
   );
 }
 
@@ -446,26 +385,16 @@ export function QueueDayCard(props: { base: string; initial: GeneralSettings }) 
  * invite code and QR code go on working. For the codes made from now on.
  */
 export function InviteDaysCard(props: { base: string; initial: GeneralSettings }) {
-  const [days, setDays] = useState(props.initial.inviteDays);
-  const { busy, error, run } = useAction();
-  async function pick(n: number) {
-    const was = days;
-    setDays(n);
-    if (!(await run(() => api(`${props.base}/settings`, { inviteDays: n })))) setDays(was);
-  }
   return (
-    <Card title={t("邀请码有效期")}>
-      <p class="muted small">{t("邀请码和二维码每天换一个新的。每个码出来以后还能用几天：")}</p>
-      <div class="seg" role="group" aria-label={t("邀请码有效期")}>
-        {INVITE_DAYS.map((n) => (
-          <button key={n} type="button" class={days === n ? "on" : ""} disabled={busy} onClick={() => pick(n)}>
-            {t("{n} 天", { n })}
-          </button>
-        ))}
-      </div>
-      <p class="muted small">{t("改了以后只影响新出的码，已经发出去的按原来的日期到期。")}</p>
-      {error && <p class="error">{error}</p>}
-    </Card>
+    <ChoiceCard<number>
+      base={props.base}
+      name="inviteDays"
+      initial={props.initial.inviteDays}
+      title={t("邀请码有效期")}
+      before={t("邀请码和二维码每天换一个新的。每个码出来以后还能用几天：")}
+      choices={INVITE_DAYS.map((n) => [n, t("{n} 天", { n })])}
+      note={() => t("改了以后只影响新出的码，已经发出去的按原来的日期到期。")}
+    />
   );
 }
 
@@ -474,162 +403,84 @@ export function InviteDaysCard(props: { base: string; initial: GeneralSettings }
  * people outside by its own link; off, events are for the group only.
  */
 export function ShareOutCard(props: { base: string; initial: GeneralSettings }) {
-  const [on, setOn] = useState(props.initial.shareOut);
-  const { busy, error, run } = useAction();
-  async function toggle(v: boolean) {
-    setOn(v);
-    if (!(await run(() => api(`${props.base}/settings`, { shareOut: v })))) setOn(!v);
-  }
   return (
-    <Card title={t("分享活动")}>
-      <label class="switch-card plain">
-        <span>
-          <strong>{t("成员可以把活动分享到群外")}</strong>
-          <small>
-            {on
-              ? t("拿到链接的人只能看到那一场的时间、球馆和人数，并可以由此申请入群。活动结束后链接失效。")
-              : t("活动只有群里的人能看到；已经发出去的活动链接都打不开。")}
-          </small>
-        </span>
-        <Switch on={on} disabled={busy} onTurn={toggle} />
-      </label>
-      {error && <p class="error">{error}</p>}
-    </Card>
+    <SwitchCard
+      base={props.base}
+      name="shareOut"
+      initial={props.initial.shareOut}
+      title={t("分享活动")}
+      label={t("成员可以把活动分享到群外")}
+      note={(on) =>
+        on
+          ? t("拿到链接的人只能看到那一场的时间、球馆和人数，并可以由此申请入群。活动结束后链接失效。")
+          : t("活动只有群里的人能看到；已经发出去的活动链接都打不开。")
+      }
+    />
   );
 }
 
 export function DaysCard(props: { base: string; initial: GeneralSettings }) {
-  // What is saved now, so putting a value back after a save still sends it.
-  const [init, setInit] = useState({ past: props.initial.pastEventDays, kcal: props.initial.calorieReadDays });
-  const [past, setPast] = useState(String(init.past));
-  const [kcal, setKcal] = useState(String(init.kcal));
-  const [saved, setSaved] = useState(false);
-  const { busy, error, run } = useAction();
   return (
-    <Card title={t("补建活动和卡路里")}>
-      <Field
-        label={t("可以补建多少天前开始的活动")}
-        type="number"
-        value={past}
-        onInput={(v) => {
-          setPast(v);
-          setSaved(false);
-        }}
-      />
-      <Field
-        label={t("活动开始后多少天内可以读取卡路里")}
-        type="number"
-        value={kcal}
-        onInput={(v) => {
-          setKcal(v);
-          setSaved(false);
-        }}
-      />
-      {error && <p class="error">{error}</p>}
-      <SaveButton
-        busy={busy}
-        saved={saved}
-        quiet
-        onSave={async () => {
-          // Only what changed, so 群操作记录 names just that.
-          const body = {
-            ...(past !== String(init.past) && { pastEventDays: typedNumber(past) }),
-            ...(kcal !== String(init.kcal) && { calorieReadDays: typedNumber(kcal) }),
-          };
-          if (await run(() => api(`${props.base}/settings`, body))) {
-            setInit({ past: Number(past), kcal: Number(kcal) });
-            setSaved(true);
-          }
-        }}
-      />
-    </Card>
+    <NumbersCard
+      base={props.base}
+      title={t("补建活动和卡路里")}
+      numbers={[
+        { name: "pastEventDays", initial: props.initial.pastEventDays, label: t("可以补建多少天前开始的活动") },
+        {
+          name: "calorieReadDays",
+          initial: props.initial.calorieReadDays,
+          label: t("活动开始后多少天内可以读取卡路里"),
+        },
+      ]}
+      quiet
+    />
   );
 }
 
 /** 点赞 (Ke Li 2026-11-11): how long after an event, and what share of the players each may like. */
 export function LikesCard(props: { base: string; initial: GeneralSettings }) {
-  // What is saved now, so putting a value back after a save still sends it.
-  const [init, setInit] = useState(props.initial.likes);
-  const [hours, setHours] = useState(String(init.hours));
-  const [pct, setPct] = useState(String(init.pct));
-  const [saved, setSaved] = useState(false);
-  const { busy, error, run } = useAction();
-  const edit = (set: (v: string) => void) => (v: string) => {
-    set(v);
-    setSaved(false);
-  };
+  const { hours, pct } = props.initial.likes;
   return (
-    <Card title={t("点赞")}>
-      <Field label={t("活动结束后多少小时内可以点赞")} type="number" value={hours} onInput={edit(setHours)} />
-      <Field label={t("每人最多给百分之几的人点赞（%）")} type="number" value={pct} onInput={edit(setPct)} />
-      <p class="muted small">
-        {t("按到场人数算，向上取整。比如 10 人、15% 就是每人 2 个，20 人是 3 个。自己不能给自己点赞。")}
-      </p>
-      {error && <p class="error">{error}</p>}
-      <SaveButton
-        busy={busy}
-        saved={saved}
-        quiet
-        onSave={async () => {
-          const body = {
-            ...(hours !== String(init.hours) && { likeHours: typedNumber(hours) }),
-            ...(pct !== String(init.pct) && { likePct: typedNumber(pct) }),
-          };
-          if (await run(() => api(`${props.base}/settings`, body))) {
-            setInit({ hours: Number(hours), pct: Number(pct) });
-            setSaved(true);
-          }
-        }}
-      />
-    </Card>
+    <NumbersCard
+      base={props.base}
+      title={t("点赞")}
+      numbers={[
+        { name: "likeHours", initial: hours, label: t("活动结束后多少小时内可以点赞") },
+        { name: "likePct", initial: pct, label: t("每人最多给百分之几的人点赞（%）") },
+      ]}
+      note={t("按到场人数算，向上取整。比如 10 人、15% 就是每人 2 个，20 人是 3 个。自己不能给自己点赞。")}
+      quiet
+    />
   );
 }
 
 /** 比分 (Ke Li 2026-11-21): off until turned on here; off hides it from every card. */
 export function ScoresCard(props: { base: string; initial: GeneralSettings }) {
-  const [on, setOn] = useState(props.initial.scoresOn);
-  const { busy, error, run } = useAction();
-  async function toggle(v: boolean) {
-    setOn(v);
-    if (!(await run(() => api(`${props.base}/settings`, { scoresOn: v })))) setOn(!v);
-  }
   return (
-    <Card title={t("比分")}>
-      <label class="switch-card plain">
-        <span>
-          <strong>{t("记录比分")}</strong>
-          <small>
-            {t(
-              "打开后，来打球的人可以在活动卡片下记录单打、双打比分；对方有一人确认就算数。关闭后卡片上不再显示比分。",
-            )}
-          </small>
-        </span>
-        <Switch on={on} disabled={busy} onTurn={toggle} />
-      </label>
-      {error && <p class="error">{error}</p>}
-    </Card>
+    <SwitchCard
+      base={props.base}
+      name="scoresOn"
+      initial={props.initial.scoresOn}
+      title={t("比分")}
+      label={t("记录比分")}
+      note={() =>
+        t("打开后，来打球的人可以在活动卡片下记录单打、双打比分；对方有一人确认就算数。关闭后卡片上不再显示比分。")
+      }
+    />
   );
 }
 
 /** 活动地图 (Ke Li 2026-12-30): off until turned on here; off, the cards keep their court lines. */
 export function VenueMapsCard(props: { base: string; initial: boolean }) {
-  const [on, setOn] = useState(props.initial);
-  const { busy, error, run } = useAction();
-  async function toggle(v: boolean) {
-    setOn(v);
-    if (!(await run(() => api(`${props.base}/settings`, { venueMaps: v })))) setOn(!v);
-  }
   return (
-    <Card title={t("活动地图")}>
-      <label class="switch-card plain">
-        <span>
-          <strong>{t("活动卡片显示球馆附近地图")}</strong>
-          <small>{t("新地址的地图要过一会儿才画好。")}</small>
-        </span>
-        <Switch on={on} disabled={busy} onTurn={toggle} />
-      </label>
-      {error && <p class="error">{error}</p>}
-    </Card>
+    <SwitchCard
+      base={props.base}
+      name="venueMaps"
+      initial={props.initial}
+      title={t("活动地图")}
+      label={t("活动卡片显示球馆附近地图")}
+      note={() => t("新地址的地图要过一会儿才画好。")}
+    />
   );
 }
 
