@@ -39,11 +39,15 @@ function track<T>(load: () => Promise<T>) {
     use(needed = true): boolean {
       const [here, setHere] = useState(done);
       useEffect(() => {
-        if (needed && !done)
-          void run().then(
-            () => setHere(true),
-            () => {},
-          );
+        if (!needed || done) return;
+        let alive = true;
+        // Settle on error too (e.g. offline with an uncached chunk) so the page shows what it has
+        // instead of waiting on 加载中 forever.
+        const settled = () => alive && setHere(true);
+        void run().then(settled, settled);
+        return () => {
+          alive = false;
+        };
       }, [needed]);
       return here || !needed;
     },
@@ -85,8 +89,7 @@ let shareWarmed = false;
 export const shareCardNow = () => shareLoaded;
 export async function loadShareCard() {
   if (shareLoaded) return shareLoaded;
-  // Offline: don't trigger later()'s reload; the open sheet shows the error text instead.
-  const m = await (navigator.onLine === false ? loadShareRaw() : reloadShare());
+  const m = await reloadShare();
   shareLoaded = m;
   return m;
 }
