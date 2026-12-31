@@ -52,13 +52,10 @@ select,
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  min-height: 48px;
-  padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--field);
   color: var(--text);
-  font: inherit;
   outline: none;
   transition:
     border-color 0.15s,
@@ -78,44 +75,19 @@ select:focus {
 .error {
   color: var(--danger);
 }
-a {
-  color: var(--accent);
-}
 .button {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 50px;
-  padding: 0 22px;
   border: 0;
-  border-radius: var(--r-pill);
-  background: linear-gradient(135deg, var(--fill-1), var(--fill-2));
-  color: var(--accent-text);
   font: inherit;
-  font-weight: 650;
   text-decoration: none;
   cursor: pointer;
-  box-shadow:
-    0 6px 16px rgba(20, 40, 60, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  transition:
-    transform 0.12s ease,
-    filter 0.12s ease;
-}
-.button:active {
-  transform: scale(0.97);
-  filter: brightness(0.95);
 }
 .button.secondary {
-  background: var(--glass-strong);
-  color: var(--accent);
-  border: 1px solid var(--glass-edge);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
-  box-shadow:
-    0 2px 10px rgba(20, 40, 60, 0.06),
-    inset 0 1px 0 var(--glass-shine);
 }
 .button.block {
   display: flex;
@@ -123,7 +95,6 @@ a {
   margin-top: 10px;
 }
 .button:disabled {
-  opacity: 0.45;
   box-shadow: none;
 }
 .field {
@@ -133,10 +104,7 @@ a {
 }
 .field span {
   display: block;
-  font-size: 14px;
-  font-weight: 600;
   color: var(--muted);
-  margin: 0 4px 6px;
 }
 .field input,
 select,
@@ -145,23 +113,13 @@ select,
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  min-height: 50px;
   padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--field);
   color: var(--text);
   font: inherit;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
   outline: none;
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
-}
-.field input:focus,
-select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(20, 40, 60, 0.1);
 }
 /* iOS gives date/time inputs an intrinsic width that overflows narrow columns; reset it. */
 .field input[type="date"],
@@ -177,9 +135,6 @@ select:focus {
 .small {
   font-size: 13px;
 }
-.ok {
-  color: var(--ok);
-}
 .link {
   display: block;
   word-break: break-all;
@@ -190,18 +145,8 @@ select:focus {
 /* Segmented control */
 .tabs {
   display: flex;
-  gap: 2px;
-  padding: 4px;
   margin-bottom: 14px;
   overflow-x: auto;
-  border-radius: var(--r-pill);
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-  border: 1px solid var(--glass-edge);
-  box-shadow:
-    var(--shadow),
-    inset 0 1px 0 var(--glass-shine);
   scrollbar-width: none;
 }
 .tabs::-webkit-scrollbar {
@@ -209,26 +154,13 @@ select:focus {
 }
 .tabs :is(button, a) {
   flex: 1;
-  min-height: 40px;
-  padding: 0 12px;
   border: 0;
-  border-radius: var(--r-pill);
   background: transparent;
-  color: var(--muted);
   font: inherit;
-  font-size: 15px;
-  font-weight: 600;
   white-space: nowrap;
   transition:
     background 0.2s,
     color 0.2s;
-}
-.tabs :is(button, a).active {
-  background: var(--glass-strong);
-  color: var(--accent);
-  box-shadow:
-    0 2px 8px rgba(20, 40, 60, 0.12),
-    inset 0 1px 0 var(--glass-shine);
 }
 .row {
   display: flex;
@@ -259,56 +191,24 @@ select:focus {
   margin-left: auto;
 }
 .actions .button {
-  min-height: 40px;
-  padding: 0 12px;
   white-space: nowrap;
-}
-.button.danger {
-  background: transparent;
-  color: var(--danger);
-  border: 1px solid var(--danger);
 }
 .badge {
   display: inline-block;
   white-space: nowrap;
   font-size: 12px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--bg);
-  border: 1px solid var(--border);
   margin-left: 4px;
-}
-.event-info {
-  min-width: 0;
 }
 .status {
   margin-left: auto;
-  font-size: 12px;
-  padding: 1px 8px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  color: var(--muted);
 }
 .status-open {
   border-color: var(--accent);
   color: var(--accent);
 }
-.status-finalized {
-  border-color: #b45309;
-  color: #b45309;
-}
 .status-settled {
   border-color: var(--ok);
   color: var(--ok);
-}
-.event-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: inherit;
-  text-decoration: none;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
 }
 .card h2 + .event-link,
 .event-link:first-child {
@@ -323,13 +223,6 @@ button.event-link {
   text-align: left;
   cursor: pointer;
 }
-.event-link .event-info {
-  flex: 1;
-}
-.chevron {
-  color: var(--muted);
-  font-size: 22px;
-}
 .names {
   display: flex;
   flex-wrap: wrap;
@@ -341,12 +234,6 @@ button.event-link {
 .names li {
   padding: 2px 10px;
   border-radius: var(--r-pill);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  font-size: 14px;
-}
-.names li.friend {
-  color: var(--muted);
 }
 .names li.absent {
   text-decoration: line-through;
@@ -506,9 +393,6 @@ button.event-link {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid var(--accent);
-  background: transparent;
-  color: var(--accent);
   font-size: 22px;
 }
 .stepper button:disabled {
@@ -557,37 +441,21 @@ button.event-link {
   margin-bottom: 8px;
   background: none;
   border: 0;
-  color: var(--accent);
   font: inherit;
   padding: 4px 0;
 }
-.paybox {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-.amount {
-  font-size: 28px;
-}
 .breakdown {
   list-style: none;
-  padding: 0;
-  margin: 6px 0 12px;
-  font-size: 14px;
 }
 .breakdown li {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 0;
 }
 .button.venmo {
-  background: #008cff;
   color: #fff;
 }
 .hint {
-  background: var(--bg);
-  border-radius: var(--r-s);
   padding: 8px 10px;
   font-size: 14px;
 }
@@ -610,13 +478,9 @@ button.event-link {
   font-size: 13px;
 }
 .paid-banner {
-  color: var(--ok);
   font-weight: 600;
 }
 .collected {
-  background: var(--ok);
-  color: #fff;
-  border-radius: var(--radius);
   padding: 14px 16px;
   font-size: 18px;
   font-weight: 700;
@@ -651,8 +515,6 @@ table.bills td:last-child {
   font-weight: 600;
 }
 .warn {
-  background: #fef3c7;
-  color: #92400e;
   border-radius: var(--r-s);
   padding: 8px 10px;
   font-size: 14px;

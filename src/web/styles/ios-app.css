@@ -20,9 +20,6 @@ html.no-zoom body {
 }
 
 /* 刚打完 (Ke Li 2026-12-17): 卡路里 and 点赞 of an event that just ended, on top of the list. */
-.jp-card {
-  padding: 14px 16px 12px;
-}
 .jp-head {
   display: flex;
   align-items: center;
@@ -42,8 +39,6 @@ html.no-zoom body {
   flex: none;
   padding: 2px 9px;
   border-radius: var(--r-pill);
-  background: var(--acc-tag, var(--acc));
-  color: var(--on-acc);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -138,7 +133,6 @@ html.no-zoom body {
 .group-menu-tick {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
