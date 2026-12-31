@@ -3,7 +3,14 @@
   "appName": "Badminton Rally",
   "webDir": "www",
   "server": {
-    "allowNavigation": ["jaysbadminton.llmat.dev", "*.jaysbadminton.llmat.dev", "*.llmat.dev"]
+    "allowNavigation": [
+      "badminton.llmat.dev",
+      "badminton-staging.llmat.dev",
+      "sbbc.llmat.dev",
+      "jaysbadminton.llmat.dev",
+      "coco.llmat.dev",
+      "bewithyou.llmat.dev"
+    ]
   },
   "ios": {
     "contentInset": "never",
