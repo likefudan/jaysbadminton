@@ -4,6 +4,7 @@ import { AVATAR_MAX_BYTES, type AccountFace, avatarMode, avatarUrl, readAvatar, 
 import { now } from "./db";
 import { directory, groupsOf } from "./directory";
 import type { Env } from "./env";
+import { groupDb } from "./groupDb";
 import { groupEnv } from "./groupEnv";
 import { badRequest, jpegBytes } from "./http";
 import { accountMember } from "./hub";
@@ -252,3 +253,96 @@ export const everywhere = {
       );
   },
 };
+
+/** What the last look at the groups' own copies found (管理 › 健康). */
+export interface CopiesFound {
+  at: string;
+  groups: number;
+  /** Photos kept in groups' databases, beside their members. */
+  copies: number;
+  /** Of those: the member's account has settled no 头像 of its own yet, so the copy is what is shown. */
+  waiting: number;
+  /** Of those: no account stands behind the member (never signed in with Google or Apple here). */
+  alone: number;
+  /** Accounts that took their groups' photo this turn. */
+  taken: number;
+}
+const COPIES = "photo_copies";
+/** Accounts settled in one turn: each is looked up in every group of its own. */
+const SETTLE_A_TURN = 20;
+const LOOK_EVERY_MS = 6 * 3600_000;
+/** Groups looked at in one turn, a question each. */
+const GROUPS_A_TURN = 500;
+
+/**
+ * The copies of photos that groups still keep from before the account kept the photo (above): an
+ * account that has settled no 头像 yet takes its groups' now, by the rule Rally's 我的 does it with, so
+ * that it no longer hangs on someone opening a page. Nothing is deleted here. From the website's cron;
+ * what it finds says which copies nobody is shown any more.
+ */
+export async function gatherCopies(site: Env, at = Date.now(), always = false): Promise<CopiesFound | null> {
+  if (!site.DIRECTORY || !site.GROUPS) return null;
+  const db = directory(site);
+  // Looking wakes every group: a few times a day, and again at once only while accounts are left to settle.
+  const last = always ? null : await copiesFound(site);
+  if (last && last.taken < SETTLE_A_TURN && at - Date.parse(last.at) < LOOK_EVERY_MS) return last;
+  const { results: groups } = await db
+    .prepare(`SELECT id, slug, suspended_at FROM groups ORDER BY id LIMIT ${GROUPS_A_TURN}`)
+    .all<{ id: string; slug: string; suspended_at: string | null }>();
+  const found: CopiesFound = { at: new Date(at).toISOString(), groups: 0, copies: 0, waiting: 0, alone: 0, taken: 0 };
+  /** Each account once, however many of its groups hold a copy: true once it has its own. */
+  const settled = new Map<string, boolean>();
+  for (const g of groups) {
+    let holders: MemberRow[];
+    try {
+      holders = (
+        await groupDb(site.GROUPS, g.id)
+          .prepare("SELECT m.* FROM member_avatars a JOIN members m ON m.id = a.member_id")
+          .all<MemberRow>()
+      ).results;
+    } catch (err) {
+      console.error(`the photo copies of ${g.slug} were not read:`, err);
+      continue;
+    }
+    found.groups++;
+    for (const m of holders) {
+      found.copies++;
+      const known = knownAs(m);
+      const account = known && (await accountOf(site, known));
+      if (!known || !account) {
+        found.alone++;
+        continue;
+      }
+      if (!settled.has(account)) {
+        let has = !!(await keptOf(site, account))?.avatar_at;
+        if (!has && found.taken < SETTLE_A_TURN)
+          try {
+            has = !!(await settle(site, account, await membersOf(site, account, known)))?.avatar_at;
+            if (has) found.taken++;
+          } catch (err) {
+            console.error("an account did not take its groups' photo:", err);
+          }
+        settled.set(account, has);
+      }
+      if (!settled.get(account)) found.waiting++;
+    }
+  }
+  await db
+    .prepare("INSERT INTO site_settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2")
+    .bind(COPIES, JSON.stringify(found))
+    .run();
+  return found;
+}
+
+export async function copiesFound(site: Env): Promise<CopiesFound | null> {
+  if (!site.DIRECTORY) return null;
+  const value = await directory(site)
+    .prepare("SELECT value FROM site_settings WHERE key = ?")
+    .bind(COPIES)
+    .first<string>("value");
+  try {
+    return value ? (JSON.parse(value) as CopiesFound) : null;
+  } catch {
+    return null;
+  }
+}

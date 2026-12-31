@@ -142,6 +142,22 @@ export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; grou
                       value={t("{n} 张", { n: h.photos.files })}
                     />
                     <Row label={t("最近一次核对")} value={when(h.photos.at)} />
+                    {h.copies && (
+                      <Row
+                        label={t("各群数据库里的旧副本")}
+                        sub={
+                          h.copies.waiting + h.copies.alone > 0
+                            ? t("其中 {waiting} 张账号还没接手，{alone} 张的成员没有绑定账号，这些还不能删", {
+                                waiting: h.copies.waiting,
+                                alone: h.copies.alone,
+                              })
+                            : h.copies.copies > 0
+                              ? t("账号都已接手，这些副本已经没有人会看到")
+                              : undefined
+                        }
+                        value={t("{n} 张", { n: h.copies.copies })}
+                      />
+                    )}
                   </div>
                 </>
               )}

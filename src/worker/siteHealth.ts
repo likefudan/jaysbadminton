@@ -5,6 +5,7 @@ import { BACKUP_BIG, backupsOn } from "./groupBackup";
 import { checkGroups, type Problem, type Sizes, WEBSITE } from "./groupCheck";
 import { DIRECTORY_NAME } from "./groupDb";
 import { HttpError } from "./http";
+import { copiesFound } from "./accountAvatar";
 import { photosMatched } from "./pictures";
 
 /*
@@ -87,8 +88,9 @@ export async function keepDrill(env: Env, group: string, ok: boolean, at = Date.
 /** What the page shows: the last check with each group's name, and the rehearsals. */
 export async function healthOf(env: Env): Promise<SiteHealth> {
   const db = directory(env);
-  const [photos, check, drills, groups] = await Promise.all([
+  const [photos, copies, check, drills, groups] = await Promise.all([
     photosMatched(env),
+    copiesFound(env),
     read<Checked & { total?: number }>(db, CHECK),
     read<Record<string, Drilled>>(db, DRILLS),
     db.prepare("SELECT id, slug, name FROM groups").all<{ id: string; slug: string; name: string }>(),
@@ -122,6 +124,7 @@ export async function healthOf(env: Env): Promise<SiteHealth> {
       })),
     },
     photos,
+    copies,
     drills: {
       // When the latest one ran, how many were rehearsed in the last five weeks, and those that failed.
       last:

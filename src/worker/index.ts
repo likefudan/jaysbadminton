@@ -37,6 +37,7 @@ import { runJobs, startGroupJobs } from "./jobs";
 import { remindOwners } from "./groupEnd";
 import { directory, forgetIdleAccounts } from "./directory";
 import { tellRunners } from "./siteAlerts";
+import { gatherCopies } from "./accountAvatar";
 import { matchPhotos } from "./pictures";
 import { tidyDirectory } from "./tidy";
 import { drawVenueMaps, MAP_PATH } from "./venueMap";
@@ -385,6 +386,11 @@ export default {
         await tellRunners(env); // a group's AI cost shot up, or the month's budget is nearly spent
       } catch (err) {
         console.error("telling those who run the website failed:", err);
+      }
+      try {
+        await gatherCopies(env); // 头像 photos groups still keep: the account takes them (accountAvatar.ts)
+      } catch (err) {
+        console.error("looking at the groups' copies of photos failed:", err);
       }
       try {
         await matchPhotos(env); // 头像 photos as files: the same as the directory's rows (pictures.ts)

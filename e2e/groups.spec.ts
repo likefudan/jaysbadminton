@@ -1456,6 +1456,7 @@ test("管理 › 健康 says what the check of all groups found, names the group
       ],
     },
     photos: { at: "2026-12-24T13:15:00Z", rows: 12, files: 9, added: 0, removed: 0, missing: 3, kept: 5, lost: 0 },
+    copies: { at: "2026-12-24T13:00:00Z", groups: 5, copies: 31, waiting: 4, alone: 2, taken: 0 },
     drills: {
       last: "2026-12-21T11:41:00Z",
       done: 4,
@@ -1483,6 +1484,11 @@ test("管理 › 健康 says what the check of all groups found, names the group
   // 头像照片: as many files as rows, or the row says how many are still to be copied.
   await expect(page.locator(".set-row", { hasText: "12 张" })).toContainText("其中 5 张的照片还存在数据库里");
   await expect(page.locator(".set-row", { hasText: "文件存储里" })).toContainText("还有 3 张没存过去");
+  // The copies groups still keep, and how many of them still stand for someone's 头像.
+  await expect(page.locator(".set-row", { hasText: "各群数据库里的旧副本" })).toContainText("31 张");
+  await expect(page.locator(".set-row", { hasText: "各群数据库里的旧副本" })).toContainText(
+    "其中 4 张账号还没接手，2 张的成员没有绑定账号",
+  );
   await expect(page.getByText("4 / 5")).toBeVisible();
   await expect(page.locator(".set-label", { hasText: "的演练没有成功" })).toContainText("群目录");
   await page.getByRole("button", { name: "现在检查" }).click();

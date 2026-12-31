@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { accountAvatarOf } from "../src/worker/accountAvatar";
+import { accountAvatarOf, copiesFound, gatherCopies } from "../src/worker/accountAvatar";
 import { faceOf } from "../src/worker/avatars";
 import type { MemberRow } from "../src/worker/members";
 import { accountFor, apply, decide, directory, groupBySlug } from "../src/worker/directory";
@@ -732,6 +732,36 @@ describe("making a group", () => {
     expect(await there.DB.prepare("SELECT avatar FROM members WHERE id = ?").bind(her).first("avatar")).toBe(
       "old-photo",
     );
+  });
+
+  it("the website's jobs have an account take the photo its groups keep, and count the copies left", async () => {
+    const there = (await objectEnv(site, (await groupBySlug(db, "wed-night"))!.id))!;
+    const account = () =>
+      db
+        .prepare("SELECT avatar, avatar_at FROM accounts WHERE sub = 'sub-nora'")
+        .first<{ avatar: string | null; avatar_at: string | null }>();
+    // As before anyone looked: Nora's photo is her group's copy alone.
+    await db.batch([
+      db.prepare("DELETE FROM account_avatars WHERE account_id IN (SELECT id FROM accounts WHERE sub = 'sub-nora')"),
+      db.prepare("UPDATE accounts SET avatar = NULL, avatar_at = NULL WHERE sub = 'sub-nora'"),
+    ]);
+    const now = Date.now();
+    expect(await gatherCopies(site, now, true)).toMatchObject({ copies: 1, waiting: 0, alone: 0, taken: 1 });
+    const kept = (await account())!;
+    expect(kept.avatar_at).not.toBeNull();
+    expect([...new Uint8Array((await photoFile(site, kept.avatar!))!)]).toEqual([0xff, 0xd8, 0xff, 0xe0, 5, 5, 5]);
+    // The group's copy is still there, and now stands for nothing: the account's is what is shown.
+    expect(await there.DB.prepare("SELECT COUNT(*) AS n FROM member_avatars").first("n")).toBe(1);
+    expect(await gatherCopies(site, now, true)).toMatchObject({ copies: 1, waiting: 0, alone: 0, taken: 0 });
+    expect((await account())!.avatar).toBe(kept.avatar);
+    // Not looked at again so soon: it wakes every group.
+    expect((await gatherCopies(site, now + 60_000))!.at).toBe(new Date(now).toISOString());
+    expect((await gatherCopies(site, now + 7 * 3600_000))!.at).toBe(new Date(now + 7 * 3600_000).toISOString());
+    // A member no account stands behind: the copy is all there is of that 头像.
+    await there.DB.prepare("UPDATE members SET google_sub = 'sub-of-no-account' WHERE google_sub = 'sub-nora'").run();
+    expect(await gatherCopies(site, now, true)).toMatchObject({ copies: 1, waiting: 0, alone: 1, taken: 0 });
+    await there.DB.prepare("UPDATE members SET google_sub = 'sub-nora' WHERE google_sub = 'sub-of-no-account'").run();
+    expect(await copiesFound(site)).toMatchObject({ copies: 1, alone: 1 });
   });
 
   it("the Google picture of a sign-in reaches her groups, where signing in is the website's (Ke Li 2026-12-28)", async () => {
