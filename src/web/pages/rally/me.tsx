@@ -93,17 +93,13 @@ export function Me(props: { me: RallyMe; tabs: TabsAt }) {
             />
           </div>
         )}
-        {/* What was spent, of every group at once (Ke Li 2026-12-28): no group to go into first. 历史活动 is
-          the last row of 活动, its main way in, and the map above leads there too, so it has no row here. */}
-        {mine.length > 0 && (
-          <section class="card set-list bare ph-entry">
-            <Row label={t("我的花费")} href="/groups/spend" />
-          </section>
-        )}
-        {/* 小工具 (Ke Li 2026-12-30): what is handy at the court, whether one is in a group or not. */}
-        <section class="card set-list bare">
-          <h2>{t("小工具")}</h2>
-          <Row label={t("计分板")} sub={t("点左边或右边加一分，正着倒着都能看")} onClick={() => setScoring(true)} />
+        {/* 我的花费 and 计分板 in one card, with no title and no line under a row's name (Ke Li 2026-12-31): a
+          card of one row each stood out. 我的花费 is of every group at once (Ke Li 2026-12-28) and only for
+          someone in a group; 计分板 (Ke Li 2026-12-30) is handy at the court whether one is in a group or not.
+          历史活动 is the last row of 活动, its main way in, and the map above leads there too, so it has no row. */}
+        <section class="card set-list bare ph-entry">
+          {mine.length > 0 && <Row label={t("我的花费")} href="/groups/spend" />}
+          <Row label={t("计分板")} onClick={() => setScoring(true)} />
         </section>
         {/* No 设置 or 账号 over these two cards (Ke Li 2026-12-29): the rows say what they are. */}
         <section class="card set-list bare">

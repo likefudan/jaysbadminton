@@ -1653,6 +1653,10 @@ test("in the new look Rally opens on 活动 with the next event large, and 我�
   const past = page.locator("section.ph-entry");
   await expect(past).toBeVisible();
   expect((await mine.boundingBox())!.y).toBeLessThan((await past.boundingBox())!.y);
+  // 我的花费 and 计分板 are two rows of one card, with no 小工具 over them and no line under 计分板 (Ke Li 2026-12-31).
+  await expect(past.getByRole("link", { name: "我的花费" })).toHaveAttribute("href", "/groups/spend");
+  await expect(past.getByRole("button", { name: "计分板", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "小工具" })).toHaveCount(0);
   // 关于 is one row, opened to the terms and the policy (Ke Li 2026-12-28).
   await expect(page.getByRole("link", { name: "使用条款" })).toHaveCount(0);
   await page.getByRole("button", { name: /关于/ }).click();

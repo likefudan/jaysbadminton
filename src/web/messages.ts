@@ -1993,12 +1993,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   退赛: { tw: "退賽", en: "Retired" },
   中途退赛: { tw: "中途退賽", en: "Retired" },
   // 计分板 (Scoreboard.tsx)
-  小工具: { tw: "小工具", en: "Tools" },
   计分板: { tw: "計分板", en: "Scoreboard" },
-  "点左边或右边加一分，正着倒着都能看": {
-    tw: "點左邊或右邊加一分，正著倒著都能看",
-    en: "Tap a side to add a point; reads from both sides",
-  },
   "打开计分板，边打边记": { tw: "打開計分板，邊打邊記", en: "Open the scoreboard to count live" },
   红队: { tw: "紅隊", en: "Red" },
   绿队: { tw: "綠隊", en: "Green" },
