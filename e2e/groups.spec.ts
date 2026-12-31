@@ -3229,6 +3229,8 @@ test("Rally asks for the groups' events alongside who is signed in, and for the 
   await expect.poll(() => asked.includes("/api/groups/home")).toBe(true);
   answer();
   await expect(page.getByRole("link", { name: /12\/28.*SBBC 羽毛球/ })).toBeVisible();
+  // Once: the tab's own question is answered by the one asked ahead. (Later the page asks again what it
+  // keeps, after it has told the server of this browser's push: api.ts askAgainSoon.)
   expect(asked.filter((p) => p === "/api/groups/home")).toHaveLength(1);
   // 排行榜 of the group it opens on, 我的's picture and year, and 管理's code: there before a tap.
   for (const path of [

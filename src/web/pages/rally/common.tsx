@@ -46,14 +46,13 @@ export const at = (g: HomeGroup, page: string) =>
  * ones moved here (2026-12-24), so Rally, which asks this website in turn, is only asked when this
  * browser is signed in to Rally alone.
  */
-// Two parts of a page ask as it opens (the tab, and what asks ahead for the other tabs): one request
-// answers both, while it is on its way.
-let asking: Promise<HomeGroups> | null = null;
-const appGroups = () => {
-  asking ??= appHome<HomeGroups>().finally(() => {
-    asking = null;
-  });
-  return asking;
+/**
+ * Told one's groups once they are first known, a moment after the page that asked has drawn
+ * (RallyHome.tsx asks for what the other tabs show). Once a visit.
+ */
+let heard: ((groups: HomeGroup[]) => void) | null = null;
+export const onFirstGroups = (f: (groups: HomeGroup[]) => void) => {
+  heard = f;
 };
 
 export function useGroups(rally: boolean) {
@@ -67,7 +66,7 @@ export function useGroups(rally: boolean) {
   useEffect(() => {
     if (!app) return;
     let alive = true;
-    appGroups().then(
+    appHome<HomeGroups>().then(
       (data) => alive && setMine({ state: "ok", data, path: "app" }),
       (e: Error) => alive && setMine({ state: "error", message: e.message, code: "", path: "app" }),
     );
@@ -82,6 +81,15 @@ export function useGroups(rally: boolean) {
   const found = byApp ? mine : byRally ? there : here;
   useEffect(() => {
     if (found.state === "ok") rememberMarks(found.data.groups);
+  }, [found]);
+  useEffect(() => {
+    if (found.state !== "ok" || !heard) return;
+    const groups = found.data.groups.filter((g) => !g.member.left);
+    const id = setTimeout(() => {
+      heard?.(groups);
+      heard = null;
+    }, 400);
+    return () => clearTimeout(id);
   }, [found]);
   // A group they left (退群) is no group of theirs on any page: it is listed apart, for what is owed there.
   return useMemo(
