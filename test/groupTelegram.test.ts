@@ -7,20 +7,16 @@ import { groupEnv } from "../src/worker/groupEnv";
 import { setSetting } from "../src/worker/db";
 import { encryptToken } from "../src/worker/lib/crypto";
 import {
-  askToMove,
   handleSharedUpdate,
-  moveStatus,
+  retireOwnBot,
   saveBotToken,
   sendToMember,
   sendToOwner,
   startBinding,
-  stopOwnBot,
   telegramStatus,
   webhookSecret,
 } from "../src/worker/telegram";
-import worker from "../src/worker/index";
-import { sha256 } from "../src/worker/lib/crypto";
-import { ORIGIN, pinGiven } from "./helpers";
+import { ORIGIN } from "./helpers";
 
 /** The website's bot, shared by the groups under /g/ (src/worker/telegram.ts). */
 const site = withStore(env as unknown as Env);
@@ -135,7 +131,6 @@ describe("leaving a group's own bot for the website's", () => {
   let g: Env;
   const say = (text: string, chat: number) =>
     handleSharedUpdate(on, { message: { text, chat: { id: chat, type: "private", first_name: "Ming" } } });
-  const status = () => moveStatus(g);
   const via = () => calls.filter((c) => c.method === "sendMessage").map((c) => (c.bot === OWN ? "own" : "shared"));
 
   beforeAll(async () => {
@@ -163,28 +158,9 @@ describe("leaving a group's own bot for the website's", () => {
     await sendToOwner(g, () => "hello");
     expect(via()).toEqual(["own"]);
     expect(sent()).toEqual(["hello"]);
-    expect(await status()).toMatchObject({ ownBot: true, botUsername: "own_bot", chats: 2, moved: 0, asked: 0 });
     const s = await telegramStatus(g, null);
     expect(s.move).toEqual({ link: "https://t.me/shared_bot?start=first_move", stopped: false });
     expect(s.botInSettings).toBe(false);
-  });
-
-  it("asks everyone through the old bot, each in their language, and shows who it did not reach", async () => {
-    refused.add(HELPER);
-    expect(await askToMove(g)).toMatchObject({ chats: 2, moved: 0, asked: 2, failed: 1 });
-    const asked = calls.filter((c) => c.method === "sendMessage");
-    expect(asked.map((c) => c.bot)).toEqual([OWN, OWN]);
-    expect(asked[0]!.body.text).toContain("@shared_bot");
-    expect(asked[0]!.body.reply_markup.inline_keyboard[0][0]).toEqual({
-      text: "换到新的机器人",
-      url: "https://t.me/shared_bot?start=first_move",
-    });
-    expect(asked[1]!.body.reply_markup.inline_keyboard[0][0].text).toBe("Move to the new bot");
-    // The website's bot listens, or Start there would be lost.
-    expect(calls.some((c) => c.method === "setWebhook" && c.bot !== OWN)).toBe(true);
-    refused.clear();
-    calls = [];
-    expect(await askToMove(g)).toMatchObject({ asked: 2, failed: 0 });
   });
 
   it("moves a chat that presses Start at the website's bot, and nobody else's", async () => {
@@ -193,17 +169,12 @@ describe("leaving a group's own bot for the website's", () => {
     await say("/start first_move", OWNER);
     expect(via()).toEqual(["shared"]);
     expect(sent()[0]).toContain("换好了");
-    expect(await status()).toMatchObject({ chats: 2, moved: 1, asked: 1 });
     expect((await telegramStatus(g, null)).move).toBeUndefined();
     calls = [];
     await sendToOwner(g, () => "hello");
     await sendToMember(g, "M900", () => "hello");
     expect(via()).toEqual(["shared", "own"]);
     expect(sent()[0]).toBe("<b>&lt;first&gt;</b>\nhello");
-    // Asked again: only whoever is still with the old bot.
-    calls = [];
-    await askToMove(g);
-    expect(calls.filter((c) => c.method === "sendMessage").map((c) => c.body.chat_id)).toEqual([String(HELPER)]);
     // The website's bot answers the moved chat, not the other.
     calls = [];
     await say("管理页面", OWNER);
@@ -217,73 +188,48 @@ describe("leaving a group's own bot for the website's", () => {
     const link = new URL(await startBinding(g, "M900"));
     expect(link.pathname).toBe("/shared_bot");
     await say(`/start ${link.searchParams.get("start")}`, 23);
-    expect(await status()).toMatchObject({ chats: 2, moved: 2 });
-    await g.DB.prepare("UPDATE telegram_bindings SET chat_id = ? WHERE member_id = 'M900'").bind(String(HELPER)).run();
-    expect(await status()).toMatchObject({ chats: 2, moved: 1 });
-  });
-
-  it("shows 管理 › Telegram 机器人 the groups still with a bot of their own, to the 超级管理员 alone", async () => {
-    const boss = { ...on, SUPER_ADMIN_EMAIL: "boss@example.com" };
-    const ask = async (email: string, path: string, method = "GET") => {
-      const raw = `session-${email}`;
-      await env.DB.prepare(
-        "INSERT OR REPLACE INTO member_sessions (id_hash, google_sub, email, expires_at) VALUES (?, ?, ?, '2099-01-01')",
-      )
-        .bind(await sha256(raw), `sub-${email}`, email)
-        .run();
-      await pinGiven(db, raw, email);
-      return worker.fetch(
-        new Request(`${ORIGIN}${path}`, {
-          method,
-          headers: { Cookie: `jb_member=${raw}`, Origin: ORIGIN, "Content-Type": "application/json" },
-          ...(method === "POST" && { body: "{}" }),
-        }),
-        boss as unknown as typeof env,
-        { waitUntil: () => {} } as unknown as ExecutionContext,
-      );
-    };
-    expect((await ask("ivy@example.com", "/api/groups/telegram")).status).toBe(403);
-    const page = await ask("boss@example.com", "/api/groups/telegram");
-    expect(page.status).toBe(200);
-    const body = await page.json<{ bot: string; groups: { slug: string; chats: number }[]; ask: { text: string }[] }>();
-    expect(body.bot).toBe("shared_bot");
-    expect(body.groups).toMatchObject([{ slug: "first", ownBot: true, chats: 2, moved: 1 }]);
-    expect(body.ask.map((a) => a.text.split("\n")[0])).toEqual([
-      "📢 Telegram 通知要换机器人了",
-      "📢 Telegram 通知要換機器人了",
-      "📢 Telegram notices are moving to a new bot",
-    ]);
+    // The new chat hears from the website's bot at once.
     calls = [];
-    const sentNow = await ask("boss@example.com", "/api/groups/all/first/telegram/ask", "POST");
-    expect(sentNow.status).toBe(200);
-    expect(await sentNow.json()).toMatchObject({ ok: true, asked: 1, failed: 0 });
+    await sendToMember(g, "M900", () => "hello");
+    expect(via()).toEqual(["shared"]);
+    await g.DB.prepare("UPDATE telegram_bindings SET chat_id = ? WHERE member_id = 'M900'").bind(String(HELPER)).run();
+    calls = [];
+    await sendToMember(g, "M900", () => "hello");
     expect(via()).toEqual(["own"]);
   });
 
-  it("switches the old bot off: the rest hear so, then nothing until they press Start", async () => {
+  it("lets the old bot go by itself once no chat hears from it, and not before", async () => {
+    const token = () => g.DB.prepare("SELECT 1 FROM settings WHERE key = 'telegram_bot_token_enc'").first();
     calls = [];
-    expect(await stopOwnBot(g)).toMatchObject({ ownBot: false, chats: 2, moved: 1 });
-    expect(calls.filter((c) => c.bot === OWN).map((c) => c.method)).toEqual(["sendMessage", "deleteWebhook"]);
-    expect(sent()[0]).toContain("switched off");
-    calls = [];
-    expect(await sendToMember(g, "M900", () => "hello")).toBe(false);
-    expect(sent()).toEqual([]);
+    // One chat is still with the old bot: it stays, and goes on writing there.
+    expect(await retireOwnBot(g)).toBe(false);
+    expect(calls).toEqual([]);
+    expect(await token()).toBeTruthy();
     expect((await telegramStatus(g, "M900")).move).toEqual({
       link: "https://t.me/shared_bot?start=first_move",
-      stopped: true,
+      stopped: false,
     });
     await say("/start first_move", HELPER);
+    calls = [];
+    expect(await retireOwnBot(g)).toBe(true);
+    expect(calls.map((c) => [c.bot === OWN, c.method])).toEqual([[true, "deleteWebhook"]]);
+    expect(await token()).toBeNull();
+    expect((await telegramStatus(g, null)).botUsername).toBe("shared_bot");
+    // Everyone hears from the website's bot, and there is nothing left to let go.
+    calls = [];
+    expect(await sendToOwner(g, () => "hello")).toBe(true);
     expect(await sendToMember(g, "M900", () => "hello")).toBe(true);
-    expect(await status()).toMatchObject({ ownBot: false, chats: 2, moved: 2 });
-    await expect(stopOwnBot(g)).rejects.toThrow();
+    expect(via()).toEqual(["shared", "shared"]);
+    expect(await retireOwnBot(g)).toBe(false);
+    // A group that never had one of its own is left alone.
+    expect(await retireOwnBot(groups.other!)).toBe(false);
   });
 });
 
 describe("a group whose database a release has not reached yet", () => {
-  it("still sends its notices and shows its numbers without the table of moved chats", async () => {
+  it("still sends its notices without the table of moved chats", async () => {
     const g = groups.other!;
     await g.DB.prepare("DROP TABLE telegram_moves").run();
     expect(await sendToOwner(g, () => "hello")).toBe(true);
-    expect(await moveStatus(g)).toMatchObject({ ownBot: false, chats: 1, moved: 1 });
   });
 });

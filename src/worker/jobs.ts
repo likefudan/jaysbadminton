@@ -18,7 +18,7 @@ import { purgePaymentDiagnostics } from "./paymentDiagnostics";
 import { sendReleaseNotices } from "./releaseNotice";
 import { archiveUnsettled } from "./settleDeadline";
 import { tidyGroup } from "./tidy";
-import { upgradeCommands, upgradeWebhookSecret } from "./telegram";
+import { retireOwnBot, upgradeCommands, upgradeWebhookSecret } from "./telegram";
 
 /**
  * What the cron does every 15 minutes for one group: a website of its own, or one of those under /g/.
@@ -87,6 +87,7 @@ export async function runJobs(env: Env): Promise<void> {
     await pruneEmailLog(env);
     await upgradeWebhookSecret(env);
     await upgradeCommands(env); // /language in the bot menu of a bot set up before it
+    await retireOwnBot(env); // a bot of its own that no chat hears from any more
   } catch (err) {
     console.error("scheduled run failed:", err);
     await recordCronError(env, err);

@@ -751,133 +751,27 @@ async function boundChats(env: Env, owner?: string): Promise<string[]> {
   return [...new Set([...(owner ? [owner] : []), ...results.map((r) => r.chat_id)])];
 }
 
-/** Where a group is on its way from a bot of its own to the website's. Numbers only, of chats. */
-export interface MoveStatus {
-  /** The old bot still runs. */
-  ownBot: boolean;
-  /** The old bot, by its name at Telegram. */
-  botUsername: string;
-  /** Chats the group writes to. */
-  chats: number;
-  /** Of those: at the website's bot already. */
-  moved: number;
-  /** Of the rest: asked to move, and how many of the last such messages did not arrive. */
-  asked: number;
-  failed: number;
-  askedAt: string | null;
-}
-
-export async function moveStatus(env: Env): Promise<MoveStatus> {
-  // Few questions to the group's database: the page asks every group in one request.
-  const set = await getSettings(env.DB, ["telegram_bot_token_enc", "telegram_bot_username", "telegram_chat_id"]);
-  const own = !!env.TELEGRAM_BOT_TOKEN || !!set.telegram_bot_token_enc;
-  const botUsername = set.telegram_bot_username;
-  const chats = await boundChats(env, set.telegram_chat_id ?? "");
-  type Move = { chat_id: string; asked_at: string | null; failed: number; moved_at: string | null };
-  const { results } = await env.DB.prepare("SELECT chat_id, asked_at, failed, moved_at FROM telegram_moves")
-    .all<Move>()
-    .catch((err) => {
-      console.error("telegram_moves read failed:", err);
-      return { results: [] as Move[] };
-    });
-  const rows = new Map(results.map((r) => [r.chat_id, r]));
-  // With no bot of its own left, a chat with no row always was the website's.
-  const isMoved = (c: string) => (own ? !!rows.get(c)?.moved_at : !rows.has(c) || !!rows.get(c)!.moved_at);
-  const left = chats.filter((c) => !isMoved(c));
-  const asked = left.filter((c) => rows.get(c)?.asked_at);
-  return {
-    ownBot: own,
-    botUsername: (own && botUsername) || "",
-    chats: chats.length,
-    moved: chats.length - left.length,
-    asked: asked.length,
-    failed: asked.filter((c) => rows.get(c)!.failed).length,
-    askedAt:
-      asked
-        .map((c) => rows.get(c)!.asked_at!)
-        .sort()
-        .pop() ?? null,
-  };
-}
-
-/** What the old bot writes to a chat that has not moved; `stopped`: as its last words. */
-export const moveText =
-  (bot: string, stopped: boolean): BotText =>
-  (l) =>
-    stopped
-      ? bt(
-          l,
-          "⚠️ 这个机器人现在停用了，通知不再发到这里。\n请点下面的按钮，在新机器人 @{bot} 里点「Start / 开始」，就能继续收到通知，语言设置不变。",
-          { bot },
-        )
-      : bt(
-          l,
-          "📢 Telegram 通知要换机器人了\n所有的群以后共用一个机器人 @{bot}，现在这个机器人过些天会停用。\n请点下面的按钮，在新机器人里点「Start / 开始」，一步就换好，语言设置不变。\n换好之前，通知照常发到这里，不会漏。",
-          { bot },
-        );
-
-/** The old bot writes to every chat still with it, with a button that opens the website's bot. */
-async function tellToMove(env: Env, stopped: boolean): Promise<void> {
-  const bot = await sharedUsername(env);
-  const link = await moveLink(env);
-  const at = now();
-  for (const chatId of await boundChats(env)) {
-    if ((await botFor(env, chatId))?.via !== "own") continue;
-    const ok = await sendTo(
-      env,
-      chatId,
-      moveText(bot, stopped),
-      { inline_keyboard: [[{ text: bt(await chatLang(env, chatId), "换到新的机器人"), url: link }]] },
-      "own",
-    );
-    await env.DB.prepare(
-      `INSERT INTO telegram_moves (chat_id, asked_at, failed) VALUES (?1, ?2, ?3)
-       ON CONFLICT (chat_id) DO UPDATE SET asked_at = ?2, failed = ?3`,
-    )
-      .bind(chatId, at, ok ? 0 : 1)
-      .run();
-  }
-}
-
 /**
- * 管理 › Telegram 机器人: the group's old bot asks everyone it writes to, each in their own language, to
- * press Start at the website's. Again later: only those who have not yet. Whoever fails to get it shows
- * in the numbers, and can still move from the group's 设置.
+ * A group that came with a bot of its own (from a website of its own) left it for the website's, chat by
+ * chat (botFor). Once no chat it writes to hears from the old bot any more, the old bot goes: its webhook
+ * at Telegram and its token here. From the group's regular jobs, so nobody has to remember to; a group
+ * with a chat still at the old bot keeps it, and that chat goes on hearing from it. True when it went.
  */
-export async function askToMove(env: Env): Promise<MoveStatus> {
-  if (!env.SHARED_BOT_TOKEN || !(await ownBotToken(env)))
-    throw new HttpError(400, "no_own_bot", "这个群没有自己的机器人");
-  await sharedBotReady(env);
-  await tellToMove(env, false);
-  return moveStatus(env);
-}
-
-/**
- * The end of a group's own bot: whoever has not moved hears so from it, with the same button, then its
- * webhook and its token go. They stay connected in name, so Start at the website's bot is still all it
- * takes; until then nothing reaches them (botFor).
- */
-export async function stopOwnBot(env: Env, quietly = false): Promise<MoveStatus> {
-  const own = env.SHARED_BOT_TOKEN && !env.TELEGRAM_BOT_TOKEN ? await ownBotToken(env) : null;
-  if (!own) throw new HttpError(400, "no_own_bot", "这个群没有自己的机器人");
-  await sharedBotReady(env);
-  if (quietly) {
-    // A stopped group writes to nobody: its chats are only marked as not moved yet.
-    for (const chatId of await boundChats(env))
-      if ((await botFor(env, chatId))?.via === "own")
-        await env.DB.prepare("INSERT INTO telegram_moves (chat_id) VALUES (?) ON CONFLICT DO NOTHING")
-          .bind(chatId)
-          .run();
-  } else await tellToMove(env, true);
+export async function retireOwnBot(env: Env): Promise<boolean> {
+  if (!env.SHARED_BOT_TOKEN || env.TELEGRAM_BOT_TOKEN) return false;
+  const own = await ownBotToken(env);
+  if (!own) return false;
+  for (const chatId of await boundChats(env)) if ((await botFor(env, chatId))?.via === "own") return false;
+  const shared = await sharedUsername(env);
   const gone = await call(env, "deleteWebhook", {}, own);
   if (!gone.ok) console.error("telegram deleteWebhook failed:", gone.description);
   await env.DB.batch([
     env.DB.prepare(
       "DELETE FROM settings WHERE key IN ('telegram_bot_token_enc', 'telegram_commands', 'telegram_webhook_secret', 'telegram_webhook_secret_next')",
     ),
-    setSetting(env.DB, "telegram_bot_username", await sharedUsername(env)),
+    setSetting(env.DB, "telegram_bot_username", shared),
   ]);
-  return moveStatus(env);
+  return true;
 }
 
 /** Under 已连接: how to change the language, readable whichever one it is in. */
