@@ -22,8 +22,8 @@ const BY_HAND: [what: string, where: Record<string, string>, found: RegExp, coun
   ["保存 buttons (ui/SaveButton.tsx)", pages, /t\("已保存"\)\s*:\s*t\("保存"\)/g, 0],
   ["checkboxes", pages, /type="checkbox"/g, 4],
   ["error lines (ui/Oops.tsx)", pages, /class="error"/g, 155],
-  // Two are the parts' own: SportSheet.tsx and Panel.tsx.
-  ["dialogs (SportSheet.tsx, Panel.tsx)", pages, /role="(?:alert)?dialog"/g, 7],
+  // Three are the parts' own: SportSheet.tsx (two) and Panel.tsx.
+  ["dialogs (SportSheet.tsx, Panel.tsx)", pages, /role="(?:alert)?dialog"/g, 6],
   // Two are the parts' own: SettingRow and Row.
   ["set-row lines (SettingRow, Row)", pages, cls("set-row"), 9],
   ["menu-row lines (SettingRow, Row)", pages, cls("menu-row"), 18],
