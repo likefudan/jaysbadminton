@@ -41,17 +41,6 @@ export const BOT_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "✅ 換好了。以後的通知都發到這裡，語言設定不變。原來那個機器人的聊天可以刪掉了。",
     en: "✅ All set. Notices will come here from now on, in the same language. You can delete the chat with the old bot.",
   },
-  "📢 Telegram 通知要换机器人了\n所有的群以后共用一个机器人 @{bot}，现在这个机器人过些天会停用。\n请点下面的按钮，在新机器人里点「Start / 开始」，一步就换好，语言设置不变。\n换好之前，通知照常发到这里，不会漏。":
-    {
-      tw: "📢 Telegram 通知要換機器人了\n所有的群以後共用一個機器人 @{bot}，現在這個機器人過些天會停用。\n請點下面的按鈕，在新機器人裡點「Start / 開始」，一步就換好，語言設定不變。\n換好之前，通知照常發到這裡，不會漏。",
-      en: "📢 Telegram notices are moving to a new bot\nAll groups will share one bot, @{bot}, and this bot will be switched off in a few days.\nTap the button below, then tap Start in the new bot. That is all it takes, and your language stays the same.\nUntil you do, notices keep coming here, so you won't miss any.",
-    },
-  "⚠️ 这个机器人现在停用了，通知不再发到这里。\n请点下面的按钮，在新机器人 @{bot} 里点「Start / 开始」，就能继续收到通知，语言设置不变。":
-    {
-      tw: "⚠️ 這個機器人現在停用了，通知不再發到這裡。\n請點下面的按鈕，在新機器人 @{bot} 裡點「Start / 開始」，就能繼續收到通知，語言設定不變。",
-      en: "⚠️ This bot is now switched off, and notices no longer come here.\nTap the button below, then tap Start in the new bot @{bot} to keep getting notices, in the same language.",
-    },
-  换到新的机器人: { tw: "換到新的機器人", en: "Move to the new bot" },
   "请选择 Telegram 通知的语言（只影响这个聊天，不影响网页）：": {
     tw: "請選擇 Telegram 通知的語言（只影響這個聊天，不影響網頁）：",
     en: "Choose the language for Telegram notifications (only this chat, not the website):",

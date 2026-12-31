@@ -25,7 +25,6 @@ import {
 } from "./ManageSettings";
 import { Head, Nothing, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 import { ManageDevices } from "./manage/devices";
-import { ManageTelegram } from "./manage/telegram";
 import { ManageHealth } from "./ManageHealth";
 import { managePinOn } from "./ManagePin";
 import { useGroups } from "./rally/common";
@@ -180,7 +179,6 @@ function SiteManage(props: { section?: string; id?: string }) {
       />
     );
   if (section === "devices" && boss) return <ManageDevices tabs={tabsOf(home.data)} back={[SITE, t("全站管理")]} />;
-  if (section === "telegram" && top) return <ManageTelegram tabs={tabsOf(home.data)} back={[SITE, t("全站管理")]} />;
   if (section === "settings" && boss) {
     const page = { tabs: tabsOf(home.data), reload };
     return id === "ai" ? (
@@ -292,7 +290,6 @@ function BossHome({ home }: At) {
             />
             <Row label={t("操作记录")} href={`${ROOT}/log`} />
             <Row label={t("给群主发公告")} href={`${ROOT}/announce`} />
-            <Row label={t("Telegram 机器人")} href={`${ROOT}/telegram`} />
           </>
         )}
         <Row label={t("全站设置")} href={`${ROOT}/settings`} />
