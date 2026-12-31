@@ -734,7 +734,8 @@ describe("making a group", () => {
     );
   });
 
-  it("the website's jobs have an account take the photo its groups keep, and count the copies left", async () => {
+  it("the website's jobs have an account take the photo its groups keep, and delete the copy nobody is shown", async () => {
+    const nora = await signIn("nora");
     const there = (await objectEnv(site, (await groupBySlug(db, "wed-night"))!.id))!;
     const account = () =>
       db
@@ -746,22 +747,60 @@ describe("making a group", () => {
       db.prepare("UPDATE accounts SET avatar = NULL, avatar_at = NULL WHERE sub = 'sub-nora'"),
     ]);
     const now = Date.now();
-    expect(await gatherCopies(site, now, true)).toMatchObject({ copies: 1, waiting: 0, alone: 0, taken: 1 });
+    // A member no account stands behind: the copy is all there is of that 头像, and stays.
+    const copies = () => there.DB.prepare("SELECT COUNT(*) AS n FROM member_avatars").first("n");
+    const hers = () =>
+      there.DB.prepare("SELECT avatar FROM members WHERE google_sub LIKE 'sub-%nora%'").first("avatar");
+    await there.DB.prepare(
+      "UPDATE members SET google_sub = 'sub-of-no-account-nora' WHERE google_sub = 'sub-nora'",
+    ).run();
+    expect(await gatherCopies(site, now, true)).toMatchObject({
+      copies: 1,
+      waiting: 0,
+      alone: 1,
+      taken: 0,
+      removed: 0,
+    });
+    expect([await copies(), await hers()]).toEqual([1, "old-photo"]);
+    await there.DB.prepare(
+      "UPDATE members SET google_sub = 'sub-nora' WHERE google_sub LIKE 'sub-of-no-account%'",
+    ).run();
+    // An account whose own photo cannot be found: its group's copy stays too.
+    await db.batch([
+      db.prepare(
+        "INSERT INTO account_avatars (id, account_id, image, created_at) SELECT 'lost-photo', id, x'', '2026-12-30T00:00:00.000Z' FROM accounts WHERE sub = 'sub-nora'",
+      ),
+      db.prepare(
+        "UPDATE accounts SET avatar = 'lost-photo', avatar_at = '2026-12-30T00:00:00.000Z' WHERE sub = 'sub-nora'",
+      ),
+    ]);
+    expect(await gatherCopies(site, now, true)).toMatchObject({ copies: 1, waiting: 1, removed: 0 });
+    expect(await copies()).toBe(1);
+    await db.batch([
+      db.prepare("DELETE FROM account_avatars WHERE id = 'lost-photo'"),
+      db.prepare("UPDATE accounts SET avatar = NULL, avatar_at = NULL WHERE sub = 'sub-nora'"),
+    ]);
+    // The account takes the photo, and the copy, which nobody is shown any more, goes in the same turn.
+    expect(await gatherCopies(site, now, true)).toMatchObject({
+      copies: 0,
+      waiting: 0,
+      alone: 0,
+      taken: 1,
+      removed: 1,
+    });
     const kept = (await account())!;
     expect(kept.avatar_at).not.toBeNull();
     expect([...new Uint8Array((await photoFile(site, kept.avatar!))!)]).toEqual([0xff, 0xd8, 0xff, 0xe0, 5, 5, 5]);
-    // The group's copy is still there, and now stands for nothing: the account's is what is shown.
-    expect(await there.DB.prepare("SELECT COUNT(*) AS n FROM member_avatars").first("n")).toBe(1);
-    expect(await gatherCopies(site, now, true)).toMatchObject({ copies: 1, waiting: 0, alone: 0, taken: 0 });
-    expect((await account())!.avatar).toBe(kept.avatar);
+    expect([await copies(), await hers()]).toEqual([0, null]);
+    expect((await nora("/g/wed-night/api/m/session/me")).data).toMatchObject({
+      avatar: `/api/public/avatars/${kept.avatar}`,
+      avatarMode: "own",
+    });
+    expect(await gatherCopies(site, now, true)).toMatchObject({ copies: 0, taken: 0, removed: 0 });
     // Not looked at again so soon: it wakes every group.
     expect((await gatherCopies(site, now + 60_000))!.at).toBe(new Date(now).toISOString());
     expect((await gatherCopies(site, now + 7 * 3600_000))!.at).toBe(new Date(now + 7 * 3600_000).toISOString());
-    // A member no account stands behind: the copy is all there is of that 头像.
-    await there.DB.prepare("UPDATE members SET google_sub = 'sub-of-no-account' WHERE google_sub = 'sub-nora'").run();
-    expect(await gatherCopies(site, now, true)).toMatchObject({ copies: 1, waiting: 0, alone: 1, taken: 0 });
-    await there.DB.prepare("UPDATE members SET google_sub = 'sub-nora' WHERE google_sub = 'sub-of-no-account'").run();
-    expect(await copiesFound(site)).toMatchObject({ copies: 1, alone: 1 });
+    expect(await copiesFound(site)).toMatchObject({ copies: 0, alone: 0 });
   });
 
   it("the Google picture of a sign-in reaches her groups, where signing in is the website's (Ke Li 2026-12-28)", async () => {

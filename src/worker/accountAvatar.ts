@@ -9,7 +9,7 @@ import { groupEnv } from "./groupEnv";
 import { badRequest, jpegBytes } from "./http";
 import { accountMember } from "./hub";
 import { randomToken } from "./lib/crypto";
-import { dropPhotos, keepPhoto, photoFile } from "./pictures";
+import { dropPhotos, hasPhoto, keepPhoto, photoFile } from "./pictures";
 import type { MemberRow } from "./members";
 
 /**
@@ -266,6 +266,8 @@ export interface CopiesFound {
   alone: number;
   /** Accounts that took their groups' photo this turn. */
   taken: number;
+  /** Copies deleted this turn: their account has its own 头像, so nobody was shown them. Not among `copies`. */
+  removed?: number;
 }
 const COPIES = "photo_copies";
 /** Accounts settled in one turn: each is looked up in every group of its own. */
@@ -277,8 +279,10 @@ const GROUPS_A_TURN = 500;
 /**
  * The copies of photos that groups still keep from before the account kept the photo (above): an
  * account that has settled no 头像 yet takes its groups' now, by the rule Rally's 我的 does it with, so
- * that it no longer hangs on someone opening a page. Nothing is deleted here. From the website's cron;
- * what it finds says which copies nobody is shown any more.
+ * that it no longer hangs on someone opening a page. A copy whose account has its own 头像 is shown to
+ * nobody and is deleted (Ke Li 2026-12-31); the others stay: those of an account that could not take
+ * its own, and those of a member no account stands behind, where the copy is all there is. From the
+ * website's cron.
  */
 export async function gatherCopies(site: Env, at = Date.now(), always = false): Promise<CopiesFound | null> {
   if (!site.DIRECTORY || !site.GROUPS) return null;
@@ -289,16 +293,23 @@ export async function gatherCopies(site: Env, at = Date.now(), always = false): 
   const { results: groups } = await db
     .prepare(`SELECT id, slug, suspended_at FROM groups ORDER BY id LIMIT ${GROUPS_A_TURN}`)
     .all<{ id: string; slug: string; suspended_at: string | null }>();
-  const found: CopiesFound = { at: new Date(at).toISOString(), groups: 0, copies: 0, waiting: 0, alone: 0, taken: 0 };
+  const found: CopiesFound = {
+    at: new Date(at).toISOString(),
+    groups: 0,
+    copies: 0,
+    waiting: 0,
+    alone: 0,
+    taken: 0,
+    removed: 0,
+  };
   /** Each account once, however many of its groups hold a copy: true once it has its own. */
   const settled = new Map<string, boolean>();
   for (const g of groups) {
     let holders: MemberRow[];
+    const there = groupDb(site.GROUPS, g.id);
     try {
       holders = (
-        await groupDb(site.GROUPS, g.id)
-          .prepare("SELECT m.* FROM member_avatars a JOIN members m ON m.id = a.member_id")
-          .all<MemberRow>()
+        await there.prepare("SELECT m.* FROM member_avatars a JOIN members m ON m.id = a.member_id").all<MemberRow>()
       ).results;
     } catch (err) {
       console.error(`the photo copies of ${g.slug} were not read:`, err);
@@ -314,17 +325,39 @@ export async function gatherCopies(site: Env, at = Date.now(), always = false): 
         continue;
       }
       if (!settled.has(account)) {
-        let has = !!(await keptOf(site, account))?.avatar_at;
+        let kept = await keptOf(site, account);
+        let has = !!kept?.avatar_at;
         if (!has && found.taken < SETTLE_A_TURN)
           try {
-            has = !!(await settle(site, account, await membersOf(site, account, known)))?.avatar_at;
+            kept = await settle(site, account, await membersOf(site, account, known));
+            has = !!kept?.avatar_at;
             if (has) found.taken++;
           } catch (err) {
             console.error("an account did not take its groups' photo:", err);
           }
+        // An account whose own photo cannot be found has not got it: its groups' copies are kept.
+        if (has && kept?.avatar && kept.avatar !== "none") has = await hasPhoto(site, kept.avatar).catch(() => false);
         settled.set(account, has);
       }
-      if (!settled.get(account)) found.waiting++;
+      if (!settled.get(account)) {
+        found.waiting++;
+        continue;
+      }
+      // The account has its own: this copy stands for nothing. What the member says of 不用头像 stays.
+      try {
+        await there.batch([
+          there
+            .prepare(
+              "UPDATE members SET avatar = NULL WHERE id = ?1 AND avatar IN (SELECT id FROM member_avatars WHERE member_id = ?1)",
+            )
+            .bind(m.id),
+          there.prepare("DELETE FROM member_avatars WHERE member_id = ?").bind(m.id),
+        ]);
+        found.copies--;
+        found.removed = (found.removed ?? 0) + 1;
+      } catch (err) {
+        console.error(`a copy of a photo in ${g.slug} was not deleted:`, err);
+      }
     }
   }
   await db
