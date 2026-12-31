@@ -9,6 +9,8 @@ import { useEffect, useState } from "preact/hooks";
 export function later<T>(load: () => Promise<T>): () => Promise<T> {
   return () =>
     load().catch((err) => {
+      // Offline: a reload cannot fetch a new release; let callers show the page without this chunk.
+      if (navigator.onLine === false) throw err;
       const KEY = "reloaded-for-code";
       let last = 0;
       try {

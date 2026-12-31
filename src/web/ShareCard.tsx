@@ -1,19 +1,16 @@
-import type { GroupInvite, MyEventShare, MyInvite } from "../shared/types";
+import type { EventSummary, GroupInvite, MyEventShare, MyInvite } from "../shared/types";
 import { api } from "./api";
-import { Panel } from "./Panel";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { shownInvite } from "../shared/invite";
 import { eventCardText, inviteCardText, siteCardText, type CardText } from "../shared/shareCard";
 import { tagShareColours } from "../shared/groupTags";
 import { shareColours } from "../shared/themes";
-import type { EventSummary } from "../shared/types";
-import { CalendarButton, canAddToCalendar } from "./Calendar";
-import { shareSite, siteTagColour, siteThemeId, useJoinPage, useSiteTitle } from "./site";
-import { useMemberSession } from "./hooks";
+import { shareSite, siteTagColour, siteThemeId, useSiteTitle } from "./site";
 import { CopyButton } from "./components";
 import { currentLang, fmtDate, t } from "./i18n";
 import { Oops } from "./ui/Oops";
+export { ShareGlyph } from "./shareTrigger";
 
 const W = 1080;
 const H = 1560;
@@ -219,55 +216,7 @@ export function drawQr(
   ctx.restore();
 }
 
-/** The iOS share icon: a box with an arrow up. */
-export function ShareGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-      <path d="M8.5 9.5H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1.5" />
-      <path d="M12 15V3" />
-      <path d="M8.5 6.5 12 3l3.5 3.5" />
-    </svg>
-  );
-}
-
-/** 分享 (the share icon and the word) that opens the 分享名片: an image to long-press and save or forward. */
-export function ShareCardButton(props: { text: CardText }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button class="share-site" type="button" onClick={() => setOpen(true)}>
-        <ShareGlyph />
-        {t("分享")}
-      </button>
-      {open && <ShareCardSheet {...props} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-/**
- * 分享 of the group itself, at the bottom of its pages. One of a website's groups is joined only with
- * an invite code (Ke Li 2026-12-26), so there the picture is the invitation: today's code, and a QR code
- * of the join address with the code in it, the same as Rally's 邀请 gives. For its members only, as
- * nobody else has a code to give. On a website of one group, as before: the group's own address.
- */
-export function GroupShareButton() {
-  const [open, setOpen] = useState(false);
-  const invited = !!useJoinPage();
-  const member = useMemberSession();
-  if (!invited) return <ShareCardButton text={siteCardText(shareSite(), t)} />;
-  if (member !== "member") return null;
-  return (
-    <>
-      <button class="share-site" type="button" onClick={() => setOpen(true)}>
-        <ShareGlyph />
-        {t("邀请朋友加入")}
-      </button>
-      {open && <InviteSheet onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function InviteSheet(props: { onClose: () => void }) {
+export function InviteBody() {
   const site = useSiteTitle();
   const [invite, setInvite] = useState<GroupInvite | null>();
   const [error, setError] = useState("");
@@ -279,64 +228,28 @@ function InviteSheet(props: { onClose: () => void }) {
   }, []);
   const [, m, d] = (invite?.endsOn ?? "").split("-").map(Number);
   const until = t("有效期至 {date}", { date: `${m}/${d}` });
-  return (
-    <Panel title={t("邀请朋友加入")} label={t("邀请朋友加入")} onClose={props.onClose}>
-      {error ? (
-        <Oops error={error} />
-      ) : invite === undefined ? (
-        <p class="muted">{t("正在生成…")}</p>
-      ) : invite === null ? (
-        <ShareCardView site={site} text={siteCardText(shareSite(), t)} />
-      ) : (
-        <>
-          <ShareCardView site={site} text={inviteCardText(invite.link, shownInvite(invite.code), until, t)} />
-          <p class="invite-code">
-            <strong>{shownInvite(invite.code)}</strong>
-            <small>
-              {until} · {t("每天自动换新码")}
-            </small>
-          </p>
-          <div class="share-actions">
-            <CopyButton
-              text={[
-                t("邀请你加入「{name}」", { name: site }),
-                `${t("邀请码")} ${shownInvite(invite.code)}，${until}`,
-                invite.link,
-              ].join("\n")}
-              label={t("复制邀请")}
-            />
-          </div>
-        </>
-      )}
-    </Panel>
-  );
-}
-
-/**
- * The top right corner of an event card with a coloured top: 加入日历 as a calendar icon (when
- * `calendar` allows and the event is still ahead), then 分享名片 as the share icon.
- */
-export function CardCornerIcons(props: { e: EventSummary; calendar: boolean }) {
-  const calendar = props.calendar && canAddToCalendar(props.e);
-  if (!calendar && props.e.status !== "open") return null;
-  return (
-    <span class="corner-icons">
-      {calendar && <CalendarButton e={props.e} icon />}
-      <ShareIconButton e={props.e} />
-    </span>
-  );
-}
-
-/** 分享 as the iOS share icon (a box with an arrow up), in the top corner of an open event's card. */
-export function ShareIconButton(props: { e: EventSummary }) {
-  const [open, setOpen] = useState(false);
-  if (props.e.status !== "open") return null;
+  if (error) return <Oops error={error} />;
+  if (invite === undefined) return <p class="muted">{t("正在生成…")}</p>;
+  if (invite === null) return <ShareCardView site={site} text={siteCardText(shareSite(), t)} />;
   return (
     <>
-      <button class="share-icon" type="button" aria-label={t("分享")} title={t("分享")} onClick={() => setOpen(true)}>
-        <ShareGlyph />
-      </button>
-      {open && <EventShareSheet e={props.e} onClose={() => setOpen(false)} />}
+      <ShareCardView site={site} text={inviteCardText(invite.link, shownInvite(invite.code), until, t)} />
+      <p class="invite-code">
+        <strong>{shownInvite(invite.code)}</strong>
+        <small>
+          {until} · {t("每天自动换新码")}
+        </small>
+      </p>
+      <div class="share-actions">
+        <CopyButton
+          text={[
+            t("邀请你加入「{name}」", { name: site }),
+            `${t("邀请码")} ${shownInvite(invite.code)}，${until}`,
+            invite.link,
+          ].join("\n")}
+          label={t("复制邀请")}
+        />
+      </div>
     </>
   );
 }
@@ -350,7 +263,7 @@ type EventShare = MyEventShare["share"];
  * group and names neither the group nor the event. Where sharing outside is off, or this event's
  * link was ended, the sheet says so. On a website of one group, as before: the event's page.
  */
-function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
+export function EventShareBody(props: { e: EventSummary }) {
   const e = props.e;
   const [share, setShare] = useState<EventShare | undefined>();
   useEffect(() => {
@@ -361,29 +274,15 @@ function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
   }, [e.id]);
   const site = useSiteTitle();
   const text = eventCardText(shareSite(), e, t, (d) => fmtDate(d, false));
-  // One panel throughout: a second one opened in its place would be closed by the first one leaving.
-  return (
-    <Panel title={t("分享")} label={t("分享")} onClose={props.onClose}>
-      {share === undefined ? (
-        <p class="muted">{t("正在生成…")}</p>
-      ) : share?.state === "off" ? (
-        <p class="muted">{t("这个群的活动只在群内可见，不能分享到群外。")}</p>
-      ) : share?.state === "ended" ? (
-        <p class="muted">{t("这场活动的分享链接已被负责人关闭。")}</p>
-      ) : (
-        <ShareCardView site={site} text={share ? { ...text, url: share.url } : text} />
-      )}
-    </Panel>
-  );
+  if (share === undefined) return <p class="muted">{t("正在生成…")}</p>;
+  if (share?.state === "off") return <p class="muted">{t("这个群的活动只在群内可见，不能分享到群外。")}</p>;
+  if (share?.state === "ended") return <p class="muted">{t("这场活动的分享链接已被负责人关闭。")}</p>;
+  return <ShareCardView site={site} text={share ? { ...text, url: share.url } : text} />;
 }
 
-function ShareCardSheet(props: { text: CardText; onClose: () => void }) {
+export function ShareCardBody(props: { text: CardText }) {
   const site = useSiteTitle();
-  return (
-    <Panel title={t("分享")} label={t("分享")} onClose={props.onClose}>
-      <ShareCardView site={site} text={props.text} />
-    </Panel>
-  );
+  return <ShareCardView site={site} text={props.text} />;
 }
 
 /**

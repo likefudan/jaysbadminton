@@ -3,7 +3,7 @@ import { Empty, Load, Page } from "../components";
 import { CourtsLine, EventHero } from "../events";
 import { useApi, useMemberSession } from "../hooks";
 import { useSiteTitle, joinPage } from "../site";
-import { GroupShareButton } from "../ShareCard";
+import { GroupShareButton } from "../shareTrigger";
 import { Leaders } from "../Boards";
 import { t, tx } from "../i18n";
 import { Today } from "./Today";

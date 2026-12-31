@@ -1,7 +1,7 @@
 import { go } from "./base";
 import { api } from "./api";
 import { forgetOfflineData } from "./offline";
-import { stopPush } from "./Push";
+import { stopPush } from "./pushCore";
 import { besideRally } from "./site";
 
 /**

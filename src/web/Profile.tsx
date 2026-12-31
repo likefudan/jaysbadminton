@@ -11,7 +11,7 @@ import { Logout } from "./pages/Account";
 import { Card, Field, useAction } from "./components";
 import { CourtLines } from "./CourtLines";
 import { InstallRow } from "./Install";
-import { PushRow } from "./Push";
+import { PushRow } from "./heavy";
 import { PrivacyRow } from "./Privacy";
 import { useManyGroups, useRally } from "./site";
 import { fmtDate, fmtDay, month, t, tk, tm, tx } from "./i18n";

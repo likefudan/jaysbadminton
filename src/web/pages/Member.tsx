@@ -23,9 +23,9 @@ import { byArrival, stays, useRosterFold } from "../Roster";
 import { clock, StayChart, stayText } from "../Stay";
 import { useOwnMark } from "../groupMark";
 import { useApi, warm } from "../hooks";
-import { CardCornerIcons } from "../ShareCard";
+import { CardCornerIcons } from "../shareTrigger";
 import { SpendingCard, thisYear } from "../Stats";
-import { YearReviewTop } from "../YearReview";
+import { usePushCode, useYearReviewCode, YearReviewTop } from "../heavy";
 import { PutAwayRow } from "../JustPlayed";
 import { LikeRow } from "../Likes";
 import { CalorieRow, CaloriesPage, caloriesShown, kcalText } from "../Calories";
@@ -76,7 +76,12 @@ export function MemberProfilePage() {
   const whole = besideRally(useRally());
   const [mine] = useApi<MyEventsResponse>(whole ? `${base}/events` : "");
   // The page shows once everything on it is in (Ke Li 2026-12-09: parts coming in one by one flicker).
-  const ready = [profile, stats, calories, year, session, ...(whole ? [mine] : [])].every((r) => r.state !== "loading");
+  const yearCode = useYearReviewCode(me.state !== "ok" || me.data.active);
+  const pushCode = usePushCode();
+  const ready =
+    yearCode &&
+    pushCode &&
+    [profile, stats, calories, year, session, ...(whole ? [mine] : [])].every((r) => r.state !== "loading");
   const [open, setOpen] = useState<"spend" | "activity" | "calories" | "avatar" | "details" | "past" | null>(null);
   const close = () => setOpen(null);
   const p = profile.state === "ok" ? profile.data : null;
