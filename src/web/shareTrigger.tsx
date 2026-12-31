@@ -1,11 +1,47 @@
-import { useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import { useEffect, useState } from "preact/hooks";
 import { siteCardText, type CardText } from "../shared/shareCard";
 import type { EventSummary } from "../shared/types";
 import { CalendarButton, canAddToCalendar } from "./Calendar";
-import { EventShareSheet, InviteSheet, ShareCardSheet } from "./heavy";
+import { loadShareCard, shareCardNow, warmShareCard } from "./heavy";
 import { useMemberSession } from "./hooks";
 import { t } from "./i18n";
+import { Panel } from "./Panel";
 import { shareSite, useJoinPage } from "./site";
+
+type ShareMod = NonNullable<ReturnType<typeof shareCardNow>>;
+
+/**
+ * One Panel from the first tap: opens immediately with 「正在生成…」 while ShareCard's chunk downloads
+ * (or shows the body at once once idle warming has brought it in), and shows the error inside the sheet
+ * if offline instead of reloading the page.
+ */
+function SharePanel(props: { title: string; onClose: () => void; body: (m: ShareMod) => ComponentChildren }) {
+  const [mod, setMod] = useState<ShareMod | null>(shareCardNow);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (mod) return;
+    let alive = true;
+    loadShareCard().then(
+      (m) => alive && setMod(m),
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [mod]);
+  return (
+    <Panel title={props.title} label={props.title} onClose={props.onClose}>
+      {mod ? (
+        props.body(mod)
+      ) : failed ? (
+        <p class="muted">{t("名片生成失败，请刷新后再试。")}</p>
+      ) : (
+        <p class="muted">{t("正在生成…")}</p>
+      )}
+    </Panel>
+  );
+}
 
 /** The iOS share icon: a box with an arrow up. */
 export function ShareGlyph() {
@@ -21,13 +57,20 @@ export function ShareGlyph() {
 /** 分享 (the share icon and the word) that opens the 分享名片: an image to long-press and save or forward. */
 export function ShareCardButton(props: { text: CardText }) {
   const [open, setOpen] = useState(false);
+  useEffect(warmShareCard, []);
   return (
     <>
       <button class="share-site" type="button" onClick={() => setOpen(true)}>
         <ShareGlyph />
         {t("分享")}
       </button>
-      {open && <ShareCardSheet {...props} onClose={() => setOpen(false)} />}
+      {open && (
+        <SharePanel
+          title={t("分享")}
+          onClose={() => setOpen(false)}
+          body={(m) => <m.ShareCardBody text={props.text} />}
+        />
+      )}
     </>
   );
 }
@@ -42,6 +85,9 @@ export function GroupShareButton() {
   const [open, setOpen] = useState(false);
   const invited = !!useJoinPage();
   const member = useMemberSession();
+  useEffect(() => {
+    if (!invited || member === "member") warmShareCard();
+  }, [invited, member]);
   if (!invited) return <ShareCardButton text={siteCardText(shareSite(), t)} />;
   if (member !== "member") return null;
   return (
@@ -50,7 +96,7 @@ export function GroupShareButton() {
         <ShareGlyph />
         {t("邀请朋友加入")}
       </button>
-      {open && <InviteSheet onClose={() => setOpen(false)} />}
+      {open && <SharePanel title={t("邀请朋友加入")} onClose={() => setOpen(false)} body={(m) => <m.InviteBody />} />}
     </>
   );
 }
@@ -73,13 +119,19 @@ export function CardCornerIcons(props: { e: EventSummary; calendar: boolean }) {
 /** 分享 as the iOS share icon (a box with an arrow up), in the top corner of an open event's card. */
 export function ShareIconButton(props: { e: EventSummary }) {
   const [open, setOpen] = useState(false);
-  if (props.e.status !== "open") return null;
+  const shown = props.e.status === "open";
+  useEffect(() => {
+    if (shown) warmShareCard();
+  }, [shown]);
+  if (!shown) return null;
   return (
     <>
       <button class="share-icon" type="button" aria-label={t("分享")} title={t("分享")} onClick={() => setOpen(true)}>
         <ShareGlyph />
       </button>
-      {open && <EventShareSheet e={props.e} onClose={() => setOpen(false)} />}
+      {open && (
+        <SharePanel title={t("分享")} onClose={() => setOpen(false)} body={(m) => <m.EventShareBody e={props.e} />} />
+      )}
     </>
   );
 }

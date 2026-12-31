@@ -1,6 +1,5 @@
 import type { EventSummary, GroupInvite, MyEventShare, MyInvite } from "../shared/types";
 import { api } from "./api";
-import { Panel } from "./Panel";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { shownInvite } from "../shared/invite";
@@ -217,7 +216,7 @@ export function drawQr(
   ctx.restore();
 }
 
-export function InviteSheet(props: { onClose: () => void }) {
+export function InviteBody() {
   const site = useSiteTitle();
   const [invite, setInvite] = useState<GroupInvite | null>();
   const [error, setError] = useState("");
@@ -229,36 +228,29 @@ export function InviteSheet(props: { onClose: () => void }) {
   }, []);
   const [, m, d] = (invite?.endsOn ?? "").split("-").map(Number);
   const until = t("有效期至 {date}", { date: `${m}/${d}` });
+  if (error) return <Oops error={error} />;
+  if (invite === undefined) return <p class="muted">{t("正在生成…")}</p>;
+  if (invite === null) return <ShareCardView site={site} text={siteCardText(shareSite(), t)} />;
   return (
-    <Panel title={t("邀请朋友加入")} label={t("邀请朋友加入")} onClose={props.onClose}>
-      {error ? (
-        <Oops error={error} />
-      ) : invite === undefined ? (
-        <p class="muted">{t("正在生成…")}</p>
-      ) : invite === null ? (
-        <ShareCardView site={site} text={siteCardText(shareSite(), t)} />
-      ) : (
-        <>
-          <ShareCardView site={site} text={inviteCardText(invite.link, shownInvite(invite.code), until, t)} />
-          <p class="invite-code">
-            <strong>{shownInvite(invite.code)}</strong>
-            <small>
-              {until} · {t("每天自动换新码")}
-            </small>
-          </p>
-          <div class="share-actions">
-            <CopyButton
-              text={[
-                t("邀请你加入「{name}」", { name: site }),
-                `${t("邀请码")} ${shownInvite(invite.code)}，${until}`,
-                invite.link,
-              ].join("\n")}
-              label={t("复制邀请")}
-            />
-          </div>
-        </>
-      )}
-    </Panel>
+    <>
+      <ShareCardView site={site} text={inviteCardText(invite.link, shownInvite(invite.code), until, t)} />
+      <p class="invite-code">
+        <strong>{shownInvite(invite.code)}</strong>
+        <small>
+          {until} · {t("每天自动换新码")}
+        </small>
+      </p>
+      <div class="share-actions">
+        <CopyButton
+          text={[
+            t("邀请你加入「{name}」", { name: site }),
+            `${t("邀请码")} ${shownInvite(invite.code)}，${until}`,
+            invite.link,
+          ].join("\n")}
+          label={t("复制邀请")}
+        />
+      </div>
+    </>
   );
 }
 
@@ -271,7 +263,7 @@ type EventShare = MyEventShare["share"];
  * group and names neither the group nor the event. Where sharing outside is off, or this event's
  * link was ended, the sheet says so. On a website of one group, as before: the event's page.
  */
-export function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
+export function EventShareBody(props: { e: EventSummary }) {
   const e = props.e;
   const [share, setShare] = useState<EventShare | undefined>();
   useEffect(() => {
@@ -282,29 +274,15 @@ export function EventShareSheet(props: { e: EventSummary; onClose: () => void })
   }, [e.id]);
   const site = useSiteTitle();
   const text = eventCardText(shareSite(), e, t, (d) => fmtDate(d, false));
-  // One panel throughout: a second one opened in its place would be closed by the first one leaving.
-  return (
-    <Panel title={t("分享")} label={t("分享")} onClose={props.onClose}>
-      {share === undefined ? (
-        <p class="muted">{t("正在生成…")}</p>
-      ) : share?.state === "off" ? (
-        <p class="muted">{t("这个群的活动只在群内可见，不能分享到群外。")}</p>
-      ) : share?.state === "ended" ? (
-        <p class="muted">{t("这场活动的分享链接已被负责人关闭。")}</p>
-      ) : (
-        <ShareCardView site={site} text={share ? { ...text, url: share.url } : text} />
-      )}
-    </Panel>
-  );
+  if (share === undefined) return <p class="muted">{t("正在生成…")}</p>;
+  if (share?.state === "off") return <p class="muted">{t("这个群的活动只在群内可见，不能分享到群外。")}</p>;
+  if (share?.state === "ended") return <p class="muted">{t("这场活动的分享链接已被负责人关闭。")}</p>;
+  return <ShareCardView site={site} text={share ? { ...text, url: share.url } : text} />;
 }
 
-export function ShareCardSheet(props: { text: CardText; onClose: () => void }) {
+export function ShareCardBody(props: { text: CardText }) {
   const site = useSiteTitle();
-  return (
-    <Panel title={t("分享")} label={t("分享")} onClose={props.onClose}>
-      <ShareCardView site={site} text={props.text} />
-    </Panel>
-  );
+  return <ShareCardView site={site} text={props.text} />;
 }
 
 /**
