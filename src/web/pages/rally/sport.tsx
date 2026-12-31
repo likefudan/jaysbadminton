@@ -22,7 +22,6 @@ import {
 } from "./common";
 import { useState } from "preact/hooks";
 import type { MyEventResponse } from "../../../shared/types";
-import { mapLink } from "../../events";
 import { useApi } from "../../hooks";
 import { t } from "../../lang";
 import { InstallPrompt } from "../../Install";
@@ -92,14 +91,7 @@ export const heroAsks = ({ g, e }: Coming): string[] =>
  * coming is from the event's own answer, so the list is shown to whom that page shows it: not before one
  * has signed up. `below`: 点赞 and 卡路里 are right under the card, so its button need not name them.
  */
-export function Hero({
-  g,
-  e,
-  today,
-  running,
-  below,
-  tall,
-}: Coming & { today: string; running?: boolean; below?: boolean; tall?: boolean }) {
+export function Hero({ g, e, today, running, below }: Coming & { today: string; running?: boolean; below?: boolean }) {
   const signup = useSignup({ g, e });
   const [asks] = heroAsks({ g, e });
   const listed = !!asks;
@@ -107,12 +99,6 @@ export function Hero({
   const roster = (listed && mine.state === "ok" && mine.data.event?.roster) || [];
   const coming = !running && !e.played;
   const canSign = e.status === "open" && !e.signedUp && !e.played;
-  const onClick = (ev: MouseEvent) => {
-    const onMap = ev.target instanceof Element && ev.target.closest("[data-map]");
-    if (!onMap || !e.address) return signup.onClick(ev);
-    ev.preventDefault();
-    window.open(mapLink(e.address), "_blank", "noreferrer");
-  };
   const label = () => {
     if (running) return t("正在进行");
     if (e.played) return t("刚打完");
@@ -130,7 +116,7 @@ export function Hero({
         group={{ name: g.name, color: colourOf(g) }}
         roster={e.played && !below ? [] : roster.map((r) => faceOf(g, r))}
         href={at(g, `/e/${e.code}`)}
-        onClick={onClick}
+        onClick={signup.onClick}
         // 报名 is the one part of the card that signs up here; the rest of it opens the event's page.
         signUp={
           canSign && (
@@ -147,7 +133,6 @@ export function Hero({
             </span>
           )
         }
-        tall={tall}
       />
       {signup.sheet}
     </>

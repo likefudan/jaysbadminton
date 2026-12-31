@@ -475,7 +475,7 @@ export function VenueMapsCard(props: { base: string; initial: boolean }) {
       name="venueMaps"
       initial={props.initial}
       title={t("活动地图")}
-      label={t("活动卡片显示球馆附近地图")}
+      label={t("活动详情页显示球馆附近地图")}
       note={() => t("新地址的地图要过一会儿才画好。")}
     />
   );

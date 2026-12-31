@@ -475,16 +475,10 @@ const year = (page: Page, slug: string, came: string[]) =>
     page.route(`**/g/${slug}/api/m/session/year`, (r) => r.fulfill({ json: { hours: 1, venues: [], milestones: [] } })),
   ]);
 
-test("今天: the streets around the venue, a few faces, the address in one line, and one's own 出勤", async ({
+test("今天: a court behind the words and no map, a few faces, the address in one line, and one's own 出勤", async ({
   page,
 }) => {
   const address = "48900 Milmont Drive, Building 12, Suite 340, Fremont, CA 94538";
-  await page.route(`**${MAP}`, (r) =>
-    r.fulfill({
-      contentType: "image/svg+xml",
-      body: process.env.TODAY_MAP ? readFileSync(process.env.TODAY_MAP, "utf8") : SVG,
-    }),
-  );
   await page.route("**/g/jay/api/m/session/events/1", (r) =>
     r.fulfill({ json: { event: mine({ status: "open", headcount: 3 }) } }),
   );
@@ -499,8 +493,8 @@ test("今天: the streets around the venue, a few faces, the address in one line
   await page.goto("/groups/today");
   const card = page.locator(".rs-hero");
   await expect(card).toHaveCount(1);
-  await expect(card.locator("img.sp-map")).toBeVisible();
-  await expect(card.locator(".rs-court")).toHaveCount(0);
+  await expect(card.locator(".rs-court")).toBeVisible();
+  await expect(card.locator(".rs-map")).toHaveCount(0); // it is on the event's page
   await expect(card.locator(".sp-faces i")).toHaveText(["K", "A", "B"]);
   const where = card.locator(".sp-poster-where");
   await expect(where).toHaveText(address);
@@ -509,28 +503,10 @@ test("今天: the streets around the venue, a few faces, the address in one line
   const prog = page.getByRole("region", { name: "我的进度" });
   await expect(prog.locator(".td-prog-nums b")).toHaveText(["3次", "4周", "4次"]);
   await expect(prog).not.toContainText("里程碑"); // Ke Li 2026-12-30: no badge to reach here
-  // Over the words, which none of it is behind (Ke Li 2026-12-30), a map whose licence is said on it.
-  const pic = (await card.locator(".rs-pic").boundingBox())!;
-  expect(pic.height).toBe(148);
-  await expect(card.locator(".rs-pic")).toContainText("© OpenStreetMap");
-  expect((await card.locator(".sp-poster-when").boundingBox())!.y).toBeGreaterThan(pic.y + pic.height);
   await shot(page, "7-map");
-  // Around the pin: the way there, and the page stays.
-  await page.evaluate(() => {
-    window.open = (url) => {
-      document.title = String(url);
-      return null;
-    };
-  });
-  await card.locator("[data-map]").click();
-  await expect(page).toHaveTitle(/maps.*48900/);
-  await expect(page).toHaveURL(/\/groups\/today$/);
 });
 
-test("今天: on no list yet, the soonest event to sign up for is the large card; a map that fails leaves the court lines", async ({
-  page,
-}) => {
-  await page.route(`**${MAP}`, (r) => r.fulfill({ status: 404, body: "" }));
+test("今天: on no list yet, the soonest event to sign up for is the large card", async ({ page }) => {
   let asked = 0;
   await page.route("**/api/m/session/events/*", (r) => {
     asked++;
@@ -546,8 +522,6 @@ test("今天: on no list yet, the soonest event to sign up for is the large card
   const card = page.locator(".rs-hero");
   await expect(card).toHaveCount(1);
   await expect(card.locator("[data-signup]")).toHaveText("报名");
-  await expect(card.locator(".rs-court")).toBeVisible();
-  await expect(card.locator("[data-map]")).toHaveCount(0);
   await expect(page.locator(".ec")).toHaveCount(1);
   // A row is no wider than its list, whatever is in it: its button stays whole.
   const row = (await page.locator(".ec").boundingBox())!;
@@ -574,8 +548,6 @@ test("球友也来: before signing up, the card says who of those one often play
   const foot = page.locator(".rs-hero .sp-poster-foot");
   await expect(foot.locator("b")).toHaveText("小王、Amy 等 12 人");
   await expect(foot.locator("i")).toHaveText(["小", "A", "B"]);
-  // With more events under it the map, here a court, stays low.
-  expect((await page.locator(".rs-pic").boundingBox())!.height).toBe(112);
   // 报名 is the whole row, bright; over orange, which that green clashes with, white. On a small phone all fits.
   const go = page.locator("[data-signup]").first();
   await expect(go).toHaveCSS("background-color", "rgb(201, 242, 39)");
@@ -644,20 +616,16 @@ for (const signed of [true, false])
       ]),
     ]);
     const card = page.locator(".sp-poster");
-    const seen = async () => ({
-      text: (await card.innerText()).replace(/\n(查看|修改|报名)$/, ""),
-      map: await card.locator("img.sp-map").getAttribute("src"),
-    });
+    const seen = async () =>
+      (await card.innerText()).replace(/\n(查看|修改|报名)$/, "").replace(/\s*© OpenStreetMap\s*/, "\n");
     await page.goto("/groups/today");
     await expect(card).toBeVisible();
     await expect(card.locator(".sp-faces i")).toHaveText(signed ? ["K", "A", "B"] : ["A"]);
     await shot(page, `10-today-${signed}`);
     const list = await seen();
     for (const part of ["明天 19:00 截止", "12月31日", "周四 19:00–21:00", address, "Jay's"])
-      expect(list.text).toContain(part);
+      expect(list).toContain(part);
     await expect(card.locator(".sp-poster-foot b")).toHaveText("Amy 等 3 人");
-    // The only event there is: its map has the room.
-    expect((await card.locator(".rs-pic").boundingBox())!.height).toBe(236);
 
     await page.route("**/api/auth/session", (r) =>
       r.fulfill({
@@ -673,23 +641,26 @@ for (const signed of [true, false])
       r.fulfill({ json: { title: "Jay's", theme: "court-night", rally: true, groups: true } }),
     );
     await page.goto("/g/jay/e/26-1231");
-    await expect(card.locator("img.sp-map")).toBeVisible();
+    // Here the map is beside the address (Ke Li 2026-12-30).
+    const map = card.getByRole("link", { name: "地图" });
+    await expect(map.locator("img")).toBeVisible();
+    await expect(map).toContainText("© OpenStreetMap");
+    await expect(map).toHaveAttribute("href", /maps.*46049/);
     await expect(card.locator(".g-tag")).toBeVisible();
     await shot(page, `10-page-${signed}`);
     expect(await seen()).toEqual(list);
-    // The address is said once, and leads to the maps, as a tap around the pin does.
+    // The address is said once, and leads to the maps, as the map does.
     await expect(page.getByText(address)).toHaveCount(1);
     const to = card.getByRole("link", { name: address });
     await expect(to).toHaveAttribute("href", /maps/);
-    const box = (await card.boundingBox())!;
-    const hit = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x!, y!)?.className,
-      [box.x + box.width * 0.68, box.y + 70],
-    );
-    expect(hit).toContain("sp-poster-where");
     const button = page.getByRole("button", { name: signed ? "修改" : "报名", exact: true });
     await button.click();
     await expect(page.locator(".ev-edit")).toBeVisible();
+    // A map that can't be had leaves the address alone.
+    await page.route(`**${MAP}`, (r) => r.fulfill({ status: 404, body: "" }));
+    await page.reload();
+    await expect(to).toBeVisible();
+    await expect(map).toHaveCount(0);
   });
 
 test("in English, a card just played keeps its button inside and the group's name whole", async ({ page }) => {

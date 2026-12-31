@@ -11,7 +11,7 @@ import { faceHue } from "../sport";
 import { clock } from "../Stay";
 import { WhoFace } from "./Member";
 import { md, weekday } from "./rally/common";
-import { FlatCourt } from "../CourtLines";
+import { BoldCourt } from "../CourtLines";
 import { Tick } from "./Today";
 
 const DAY_MS = 86_400_000;
@@ -43,21 +43,18 @@ interface BlockEvent {
   buddies?: Buddy[];
 }
 
-/** The top of the block: the town around the venue, or a court from above where there is no map. */
-function Picture({ map, link }: { map?: string; link: boolean }) {
+/** The town around the venue, small beside the address: a tap is the way there, as on the address itself. */
+function VenueMap({ map, address }: { map: string; address: string }) {
   const [failed, setFailed] = useState(false);
-  if (!map || failed) return <FlatCourt />;
+  if (failed) return null;
   // Whole: the picture is the website's, and a path would be taken for the group's own (base.ts startBase).
   const src = new URL(map, location.origin).href;
   return (
-    <>
-      <img class="sp-map" src={src} alt="" width="300" height="200" onError={() => setFailed(true)} />
+    <a class="rs-map" href={mapLink(address)} target="_blank" rel="noreferrer" aria-label={t("地图")}>
+      <img src={src} alt="" width="210" height="140" onError={() => setFailed(true)} />
       {/* The map is OpenStreetMap's, whose licence asks that it says so. */}
-      <small class="rs-credit">© OpenStreetMap</small>
-      {/* A tap around the pin is the way there: where the block is a link its onClick sees to it; else the
-          address, a link itself, reaches up to here (events.css). */}
-      {link && <span class="sp-map-go" data-map="" />}
-    </>
+      <small>© OpenStreetMap</small>
+    </a>
   );
 }
 
@@ -76,9 +73,9 @@ const Faces = ({ of }: { of: Face[] }) => (
 
 /**
  * An event as a large block: the one card of 今天, of 活动, of the event's own page and of a shared link (Ke Li 2026-12-30:
- * 「卡片本身应该和点进去的详情页的卡片是一样的」), in one's own look, the group as a tag of its colour. The map
- * stands over the words and never behind them (Ke Li 2026-12-30: 「地图在上，字在下」). The event's page has its
- * rows of more under it. With `href` the whole block is a link.
+ * 「卡片本身应该和点进去的详情页的卡片是一样的」), in one's own look over the lines of a court, the group as a tag
+ * of its colour. The event's page has the map beside the address, small, as it says how to get there and not what
+ * is on (Ke Li 2026-12-30), and its rows of more under it. With `href` the whole block is a link.
  */
 export function EventBlock(props: {
   e: BlockEvent;
@@ -103,8 +100,6 @@ export function EventBlock(props: {
   end?: ComponentChildren;
   /** 报名, the one bright button, a row of its own; it says that sign-up is open, so the chip needn't. */
   signUp?: ComponentChildren;
-  /** The only event on the page: its map has the room. */
-  tall?: boolean;
   href?: string;
   onClick?: (ev: MouseEvent) => void;
 }) {
@@ -130,72 +125,72 @@ export function EventBlock(props: {
   const faces = props.roster?.length ? props.roster : buddies;
   const inside = (
     <>
-      <span class="rs-pic">
-        <Picture key={e.map} map={e.map} link={!!href} />
-        <span class="sp-poster-top">
-          {group && <GroupTag name={group.name} />}
-          {chip && (chip.running || !props.signUp) && (
-            <span class={chip.running ? "sp-chip td-running" : "sp-chip"}>
-              {chip.tick && <Tick />}
-              <span>{chip.label}</span>
-            </span>
-          )}
-          {e.kind && <KindTag kind={e.kind} chip />}
-          {props.corner}
-        </span>
-      </span>
-      <span class="rs-body">
-        <span class="sp-poster-when">
-          {day}
-          <small>
-            {/* The date beside 今天 or 明天, the weekday beside a date. */}
-            {near ? md(e.date) : weekday(e.date)} {clock(e.startTime)}–{clock(e.endTime)}
-            {props.zone}
-          </small>
-        </span>
-        <span class="sp-poster-what">
-          {e.title || e.location}
-          {e.title && e.location && ` · ${e.location}`}
-        </span>
-        {/* One small line in a list, cut where it ends; whole on the event's page (Ke Li 2026-12-30). */}
-        {address &&
-          (href ? (
-            <span class="sp-poster-where">{address}</span>
-          ) : (
-            <a class="sp-poster-where whole" href={mapLink(address)} target="_blank" rel="noreferrer">
-              {address}
-            </a>
-          ))}
-        {facts.length > 0 && <span class="sp-facts">{facts.join(" · ")}</span>}
-        {props.stage}
-        {hasFoot && (
-          <span class={props.signUp ? "sp-poster-foot wide" : "sp-poster-foot"}>
-            {faces.length > 0 && <Faces of={faces} />}
-            <span class="sp-count">
-              <b>
-                {names && <span class="rs-names">{names}</span>}
-                <span class="rs-n">
-                  {count}
-                  {props.more}
-                </span>
-              </b>
-              {till && <span class="sp-kicker">{till}</span>}
-            </span>
-            {props.end}
+      <BoldCourt />
+      <span class="sp-poster-top">
+        {group && <GroupTag name={group.name} />}
+        {chip && (chip.running || !props.signUp) && (
+          <span class={chip.running ? "sp-chip td-running" : "sp-chip"}>
+            {chip.tick && <Tick />}
+            <span>{chip.label}</span>
           </span>
         )}
-        {props.signUp && <span class="rs-signup-row">{props.signUp}</span>}
+        {e.kind && <KindTag kind={e.kind} chip />}
+        {props.corner}
       </span>
+      <span class="sp-poster-when">
+        {day}
+        <small>
+          {/* The date beside 今天 or 明天, the weekday beside a date. */}
+          {near ? md(e.date) : weekday(e.date)} {clock(e.startTime)}–{clock(e.endTime)}
+          {props.zone}
+        </small>
+      </span>
+      <span class="rs-venue">
+        <span class="rs-place">
+          <span class="sp-poster-what">
+            {e.title || e.location}
+            {e.title && e.location && ` · ${e.location}`}
+          </span>
+          {/* One small line in a list, cut where it ends; whole on the event's page (Ke Li 2026-12-30). */}
+          {address &&
+            (href ? (
+              <span class="sp-poster-where">{address}</span>
+            ) : (
+              <a class="sp-poster-where whole" href={mapLink(address)} target="_blank" rel="noreferrer">
+                {address}
+              </a>
+            ))}
+        </span>
+        {!href && e.map && address && <VenueMap key={e.map} map={e.map} address={address} />}
+      </span>
+      {facts.length > 0 && <span class="sp-facts">{facts.join(" · ")}</span>}
+      {props.stage}
+      {hasFoot && (
+        <span class={props.signUp ? "sp-poster-foot wide" : "sp-poster-foot"}>
+          {faces.length > 0 && <Faces of={faces} />}
+          <span class="sp-count">
+            <b>
+              {names && <span class="rs-names">{names}</span>}
+              <span class="rs-n">
+                {count}
+                {props.more}
+              </span>
+            </b>
+            {till && <span class="sp-kicker">{till}</span>}
+          </span>
+          {props.end}
+        </span>
+      )}
+      {props.signUp && <span class="rs-signup-row">{props.signUp}</span>}
     </>
   );
   const look = groupLook(group?.color);
-  const cls = props.tall && e.map ? "sp-poster rs-hero tall" : "sp-poster rs-hero";
   return href ? (
-    <a class={cls} style={look} href={href} rel="external" onClick={props.onClick}>
+    <a class="sp-poster rs-hero" style={look} href={href} rel="external" onClick={props.onClick}>
       {inside}
     </a>
   ) : (
-    <div class={cls} style={look}>
+    <div class="sp-poster rs-hero" style={look}>
       {inside}
     </div>
   );

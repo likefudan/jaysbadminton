@@ -3,7 +3,7 @@ import type { Env } from "./env";
 import { randomToken } from "./lib/crypto";
 
 /**
- * The town around a venue, drawn for the top of the event's large card (Ke Li 2026-12-30: 「街道线」).
+ * The town around a venue, drawn for the event's page, beside the address (Ke Li 2026-12-30: 「街道线」).
  * One picture an address, from OpenStreetMap, whose licence (ODbL) lets it be drawn from and kept as long as
  * it says where it is from: the card does (EventBlock.tsx). A house it doesn't have is looked up at the US
  * Census Bureau (Ke Li 2026-12-30: 「补上」), whose answers are free of rights; Google's may not go with another's map. The
@@ -221,9 +221,8 @@ export async function spotOf(address: string): Promise<Spot | null> {
   return spot;
 }
 
-// The picture stands over the card's words, as wide as the card (Ke Li 2026-12-30: 「地图在上，字在下」), some eleven
-// kilometres across, so that the freeways and the bay tell where it is. A lower or a wider card cuts it above and
-// below (src/web/sport/events.css .sp-map), always with the pin at the same place.
+// Some eleven kilometres across, so that the freeways and the bay tell where it is. The event's page shows the middle
+// of it, around the pin, beside the address (src/web/sport/events.css .rs-map).
 const W = 300;
 const H = 200;
 const PIN = { x: 0.68 * W, y: 0.52 * H };
@@ -232,7 +231,7 @@ const M_PER_LAT = 110_574;
 const mPerLon = (lat: number) => 111_320 * Math.cos((lat * Math.PI) / 180);
 /** What shows: all of it. */
 const SHOWN = { left: 0, top: 0, right: W, bottom: H };
-/** What a low or a wide card shows too, below its chips and above the credit: the names and numbers keep to it. */
+/** The names and numbers keep to this, clear of the credit. */
 const NAMED = { left: 12, top: 78, right: W - 12, bottom: 127 };
 
 type Xy = [x: number, y: number];
@@ -431,7 +430,7 @@ const areas = (all: Xy[][]) =>
     .map((ring) => pathOf(ring, "z"))
     .join("");
 
-/** The freeways' numbers and the towns' names, where none covers another, the pin or what the card has over it. */
+/** The freeways' numbers and the towns' names, where none covers another, or the pin. */
 function labels({ freeways, towns }: Sheet): string {
   const taken: [x: number, y: number, r: number][] = [[PIN.x, PIN.y - 12, 26]];
   const free = (x: number, y: number, r: number) =>
