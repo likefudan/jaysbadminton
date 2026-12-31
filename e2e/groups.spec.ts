@@ -487,6 +487,36 @@ test("the super admin finds a group, stops it with a reason, and opens it again"
   expect(reason).toBe("三个月没有活动");
 });
 
+// Ke Li 2026-12-31: the page before signing in was a line and a button across the whole screen.
+test("before signing in the page says what Rally is, on one screen, with 隐私政策 and 使用条款", async ({ page }) => {
+  await page.route("**/api/groups", (r) =>
+    r.fulfill({ status: 401, json: { error: { code: "login_required", message: "请先用 Google 登录" } } }),
+  );
+  await page.goto("/groups");
+  await expect(page.getByRole("heading", { name: "约球、报名、算账 一个地方搞定" })).toBeVisible();
+  await expect(page.locator(".wl-points li b")).toHaveText([
+    "点一下就报名",
+    "打完自动算账",
+    "付了就自动记上",
+    "现场排场地",
+  ]);
+  // The button is as wide as its words, not the screen, and everything down to the links is on the first screen.
+  const button = (await page.getByRole("link", { name: "用 Google 登录" }).boundingBox())!;
+  expect(button.width).toBeLessThan(280);
+  await expect(page.getByRole("link", { name: "隐私政策" })).toHaveAttribute("href", "/privacy");
+  const terms = page.getByRole("link", { name: "使用条款" });
+  await expect(terms).toHaveAttribute("href", "/terms");
+  const end = (await terms.boundingBox())!;
+  expect(end.y + end.height).toBeLessThan(844);
+  // In English too, where the words are longer.
+  await page.evaluate(() => localStorage.setItem("lang", "en"));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Play, sign up, settle up all in one place" })).toBeVisible();
+  const last = (await page.getByRole("link", { name: "Terms of Use" }).boundingBox())!;
+  expect(last.y + last.height).toBeLessThan(844);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("signing in that failed comes back to 我的群 and says why", async ({ page }) => {
   await page.route("**/api/groups", (r) =>
     r.fulfill({ status: 401, json: { error: { code: "login_required", message: "请先用 Google 登录" } } }),

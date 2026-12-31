@@ -6,3 +6,4 @@
 @import "./sport/events.css"; /* 今天, 活动, wide screens, the 报名 sheet, an event's page */
 @import "./sport/boards-me.css"; /* 排行榜, 我的, 报名 times, 付款, 球场排队 */
 @import "./sport/admin.css"; /* 管理页 and SportSheet */
+@import "./sport/welcome.css"; /* Rally before signing in */

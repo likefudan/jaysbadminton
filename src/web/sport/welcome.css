@@ -1,0 +1,155 @@
+/* Rally before signing in (pages/rally/Welcome.tsx, and ops/src/home.ts as text; Ke Li 2026-12-31). Here and not
+   in rally.css, which Rally's first page does not load: it is drawn with the stylesheet every page has. */
+/* Rally's mark and name, which open its pages (Screen in pages/RallyLook.tsx). */
+.rl-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+.rl-brand .logo {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-s);
+}
+.wl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* The block of an event's large card, with what Rally is in place of an event. */
+.wl-hero {
+  display: block;
+  margin: 0;
+  padding: 24px 20px 22px;
+}
+.wl-hero :is(h1, h3) {
+  margin: 0;
+  color: #ffffff;
+  font-size: var(--fs-date);
+  font-weight: 800;
+  line-height: 1.25;
+}
+.wl-hero > p {
+  max-width: 30em;
+  margin: 10px 0 18px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: var(--fs-sub);
+  line-height: 1.55;
+}
+/* Signing in: a white button with Google's mark, as wide as its words need and no wider. */
+.wl a.wl-in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 220px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: var(--r-xl);
+  background: #ffffff;
+  color: #1f1f1f;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  text-decoration: none;
+}
+.wl-in span {
+  display: inline-flex;
+}
+html.sport .wl-in:active {
+  opacity: 0.8;
+}
+.wl-hero .wl-note {
+  font-weight: 600;
+}
+/* The app's own Apple and Google buttons, on a card of the page's colour. */
+.wl-app {
+  padding: 12px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--text);
+}
+.wl-points {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wl-points li {
+  padding: 13px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+.wl-points svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--acc-tag, var(--acc-ink));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wl-points b {
+  display: block;
+  margin: 8px 0 2px;
+  font-size: var(--fs-body);
+  font-weight: 800;
+}
+.wl-points span {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  line-height: 1.45;
+}
+.wl-own,
+.wl-legal {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  text-align: center;
+}
+.wl-legal {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.wl .wl-legal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 900px) {
+  .wl {
+    gap: 16px;
+  }
+  .wl-hero {
+    padding: 48px 44px 44px;
+  }
+  .wl-hero :is(h1, h3) {
+    font-size: var(--fs-num);
+  }
+  .wl-hero > p {
+    margin: 14px 0 26px;
+    font-size: var(--fs-title);
+  }
+  .wl-hero .rs-court {
+    max-width: none;
+    width: 60%;
+  }
+  .wl-points {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .wl-points li {
+    padding: 18px;
+  }
+}

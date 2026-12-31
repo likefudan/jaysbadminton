@@ -552,22 +552,6 @@
 }
 
 /* ---- Rally's pages (运动风, RallyLook.tsx Screen): 方案 A, Ke Li 2026-12-24 ---- */
-.rl-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  color: var(--text);
-  font-size: var(--fs-body);
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-}
-.rl-brand .logo {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-s);
-}
 .rl-sp .sp-top a.sp-cir {
   color: var(--acc-ink);
   text-decoration: none;
