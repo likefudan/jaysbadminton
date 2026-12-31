@@ -96,8 +96,6 @@
   margin: 8px 0 0;
   padding: 4px 14px;
   border-radius: 999px;
-  background: #fff;
-  color: var(--acc-ink);
   font-size: 15px;
   font-weight: 800;
   opacity: 1;
@@ -138,7 +136,6 @@
   justify-content: center;
   padding: 5px 8px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.22);
   font-size: 12px;
 }
 .lot-count b {
@@ -288,9 +285,6 @@
   padding: 11px;
   border: none;
   border-radius: 14px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.12)), var(--acc-block);
-  box-shadow: 0 4px 0 var(--acc-ink);
-  color: #fff;
   font: inherit;
   font-size: 18px;
   font-weight: 800;
@@ -306,7 +300,6 @@
 }
 .lot-cheer:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--acc-ink);
 }
 .lot-cheer:disabled {
   opacity: 0.55;

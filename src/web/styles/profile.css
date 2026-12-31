@@ -87,7 +87,6 @@
   position: absolute;
   top: 0;
   left: 48px;
-  right: 0;
   border-top: 1px solid var(--line);
 }
 .set-row {
@@ -154,8 +153,6 @@
 .set-chev {
   flex: none;
   fill: none;
-  stroke: var(--muted);
-  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.7;
@@ -409,7 +406,6 @@ button.heatmap-cell:not(:disabled) {
   cursor: pointer;
 }
 .spend-bar {
-  display: block;
   width: 100%;
   max-width: 24px;
   min-height: 3px;

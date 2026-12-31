@@ -7,15 +7,9 @@
   padding: 14px 16px;
   margin: 0 0 16px;
   border-radius: var(--radius-sm);
-  background: var(--field);
-  border: 1px solid var(--border);
   transition:
     background 0.2s,
     border-color 0.2s;
-}
-.switch-card.on {
-  background: var(--field);
-  border-color: var(--accent);
 }
 .switch-card strong {
   display: block;
@@ -53,9 +47,6 @@ input[role="switch"]::after {
     0 1px 1px rgba(0, 0, 0, 0.16);
   transition: transform 0.2s;
 }
-input[role="switch"]:checked {
-  background: linear-gradient(135deg, var(--fill-1), var(--fill-2));
-}
 input[role="switch"]:checked::after {
   transform: translateX(20px);
 }
@@ -76,17 +67,12 @@ input[role="switch"]:checked::after {
   min-height: 36px;
   padding: 0 14px;
   border-radius: var(--r-pill);
-  border: 1px solid var(--glass-edge);
-  background: var(--glass-strong);
   color: var(--text);
   font: inherit;
   font-size: 14px;
   white-space: nowrap;
-  box-shadow: 0 1px 4px rgba(20, 40, 60, 0.06);
 }
 .chip.on {
-  background: linear-gradient(135deg, var(--fill-1), var(--fill-2));
-  color: var(--accent-text);
   border-color: transparent;
 }
 .chips:has(.chip-remove) {
@@ -154,11 +140,8 @@ input[role="switch"]:checked::after {
   padding: 6px;
   list-style: none;
   border-radius: var(--radius-sm);
-  background: var(--glass-strong);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
-  border: 1px solid var(--glass-edge);
-  box-shadow: 0 16px 40px rgba(20, 40, 60, 0.18);
 }
 .suggestions button {
   display: block;
@@ -171,9 +154,6 @@ input[role="switch"]:checked::after {
   font: inherit;
   font-size: 15px;
   text-align: left;
-}
-.suggestions button:active {
-  background: var(--field);
 }
 .suggestions strong {
   display: block;
@@ -217,9 +197,6 @@ pre.script {
   padding: 10px;
   font-size: 11px;
   white-space: pre;
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  border: 1px solid var(--border);
 }
 .downloads {
   display: grid;
@@ -251,7 +228,6 @@ ol.steps li {
   font-style: normal;
   font-weight: 400;
   margin-left: 8px;
-  color: var(--accent);
 }
 
 /* ---- Admin guide ---- */
@@ -312,7 +288,6 @@ ol.steps li {
 .checklist li.done .tick {
   color: #fff;
   border-color: transparent;
-  background: linear-gradient(135deg, var(--fill-1), var(--fill-2));
 }
 .checklist li.done b {
   color: var(--muted);
@@ -385,15 +360,11 @@ ol.steps li {
   font-size: 13px;
   padding: 1px 6px;
   border-radius: 6px;
-  background: var(--field);
   border: 1px solid var(--border);
 }
 .status-line {
   margin: 10px 0;
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  border: 1px solid var(--border);
   font-size: 14px;
 }
 /* Gmail's forwarding confirmation, shown to the organizer who asked for it. */
@@ -502,7 +473,6 @@ details.fold summary::-webkit-details-marker {
   display: none;
 }
 details.fold summary::after {
-  content: "›";
   color: var(--muted);
   transition: transform 0.2s;
 }
@@ -514,16 +484,6 @@ details.fold[open] summary {
 }
 .switch-card.plain {
   margin: 14px 0 6px;
-}
-.event-name {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--accent);
-  margin-bottom: 2px;
-}
-.status-closed,
-.status-cancelled {
-  color: var(--muted);
 }
 
 /* ---- 推送通知 › 接收哪些通知: one switch per kind (Push.tsx PushKinds) ---- */

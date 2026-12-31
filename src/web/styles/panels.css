@@ -33,8 +33,6 @@ html.panel-open body {
   gap: 6px;
   min-height: 50px;
   padding: env(safe-area-inset-top) 8px 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-raised);
 }
 .panel-title {
   overflow: hidden;
@@ -54,7 +52,6 @@ html.panel-open body {
   background: none;
   color: var(--acc-ink);
   font: inherit;
-  font-size: 16px;
   cursor: pointer;
 }
 .panel-back {
@@ -108,14 +105,8 @@ html.panel-open body {
   .panel {
     position: relative;
     inset: auto;
-    width: min(560px, calc(100vw - 32px));
-    max-height: min(760px, calc(100vh - 64px));
-    border: 1px solid var(--line);
-    border-radius: var(--r-xl);
     overflow: hidden;
     background: var(--surface-raised);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
-    animation: rise 0.22s ease;
   }
   .panel-body {
     padding-bottom: 22px;

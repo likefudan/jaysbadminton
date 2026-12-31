@@ -226,7 +226,6 @@
   /* Every page's cards flow down the left half, then the right. */
   .page-body {
     column-count: 2;
-    column-gap: 14px;
   }
   .page-body > *,
   .page-body > .flow > *,

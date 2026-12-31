@@ -73,8 +73,6 @@
   font-weight: 600;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
-  user-select: none;
   /* A faint halo keeps the labels readable over whatever passes underneath the clear glass. */
   text-shadow: 0 0 6px var(--tabs-halo);
   transition: background 0.2s ease;
@@ -437,9 +435,6 @@
   font-size: 12.5px;
   font-weight: 600;
   text-align: center;
-}
-.env-banner + .offline-banner {
-  padding-top: 10px;
 }
 .env-banner + .offline-banner {
   padding-top: 6px;
