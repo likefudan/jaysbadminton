@@ -33,6 +33,16 @@ export async function photoFile(site: Env, id: string): Promise<ArrayBuffer | nu
 
 const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
 
+/** Whether a photo is there to be shown: its file, or the bytes its row still holds. */
+export async function hasPhoto(site: Env, id: string): Promise<boolean> {
+  if (await site.PICTURES?.head(key(id))) return true;
+  const bytes = await directory(site)
+    .prepare("SELECT length(image) AS n FROM account_avatars WHERE id = ?")
+    .bind(id)
+    .first<number>("n");
+  return !!bytes;
+}
+
 /** What the last matching found (管理 › 健康). */
 export interface PhotosMatched {
   at: string;
