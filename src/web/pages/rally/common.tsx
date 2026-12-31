@@ -46,6 +46,16 @@ export const at = (g: HomeGroup, page: string) =>
  * ones moved here (2026-12-24), so Rally, which asks this website in turn, is only asked when this
  * browser is signed in to Rally alone.
  */
+// Two parts of a page ask as it opens (the tab, and what asks ahead for the other tabs): one request
+// answers both, while it is on its way.
+let asking: Promise<HomeGroups> | null = null;
+const appGroups = () => {
+  asking ??= appHome<HomeGroups>().finally(() => {
+    asking = null;
+  });
+  return asking;
+};
+
 export function useGroups(rally: boolean) {
   // In the app Rally is asked with the app's pass (native.ts appHome): no browser is signed in to it there.
   const app = capApp();
@@ -57,7 +67,7 @@ export function useGroups(rally: boolean) {
   useEffect(() => {
     if (!app) return;
     let alive = true;
-    appHome<HomeGroups>().then(
+    appGroups().then(
       (data) => alive && setMine({ state: "ok", data, path: "app" }),
       (e: Error) => alive && setMine({ state: "error", message: e.message, code: "", path: "app" }),
     );

@@ -3208,3 +3208,45 @@ test("a sign-in that knows no picture asks Google for it once, unseen, and comes
   await page.waitForLoadState("networkidle");
   expect(asked).toHaveLength(1);
 });
+
+test("Rally asks for the groups' events alongside who is signed in, and for the other tabs before they are tapped", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
+  await serve(page, null);
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(new URL(r.url()).pathname));
+  // Who is signed in is slow to answer: the events must not wait for it.
+  let answer = () => {};
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/groups", async (r) => {
+    await held;
+    return r.fallback();
+  });
+  await page.goto("/groups");
+  await expect.poll(() => asked.includes("/api/groups/home")).toBe(true);
+  answer();
+  await expect(page.getByRole("link", { name: /12\/28.*SBBC 羽毛球/ })).toBeVisible();
+  expect(asked.filter((p) => p === "/api/groups/home")).toHaveLength(1);
+  // 排行榜 of the group it opens on, 我的's picture and year, and 管理's code: there before a tap.
+  for (const path of [
+    "/g/jay/api/public/home",
+    "/g/jay/api/m/session/points",
+    "/api/groups/avatar",
+    "/g/jay/api/m/session/year",
+  ])
+    await expect.poll(() => asked.includes(path)).toBe(true);
+  await expect.poll(() => asked.some((p) => /\/assets\/Manage-.*\.js$/.test(p))).toBe(true);
+});
+
+test("signed out, Rally asks nothing about groups' events", async ({ page }) => {
+  await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
+  await page.route("**/api/groups", (r) => r.fulfill({ status: 401, json: { error: { code: "login_required" } } }));
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(new URL(r.url()).pathname));
+  await page.goto("/groups");
+  await expect(page.getByRole("link", { name: "用 Google 登录", exact: true })).toBeVisible();
+  expect(asked).not.toContain("/api/groups/home");
+});
