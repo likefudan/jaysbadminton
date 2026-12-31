@@ -116,18 +116,28 @@ export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; grou
                   <Head title={t("头像照片")} />
                   <p class="muted small rl-note">
                     {t(
-                      "成员上传的头像照片在数据库里存一份，在文件存储里也存一份，每 15 分钟自动核对一次。两边一样多才算正常。",
+                      "成员上传的头像照片存在文件存储里，数据库只记着照片是谁的，每 15 分钟自动核对一次。两边一样多才算正常。",
                     )}
                   </p>
                   <div class="card set-list bare">
-                    <Row label={t("数据库里")} value={t("{n} 张", { n: h.photos.rows })} />
+                    <Row
+                      label={t("数据库里")}
+                      sub={
+                        h.photos.kept
+                          ? t("其中 {n} 张的照片还存在数据库里，核对无误后清掉", { n: h.photos.kept })
+                          : undefined
+                      }
+                      value={t("{n} 张", { n: h.photos.rows })}
+                    />
                     <Row
                       label={t("文件存储里")}
                       bad={h.photos.files !== h.photos.rows}
                       sub={
-                        h.photos.missing > 0
-                          ? t("还有 {n} 张没存过去，下次核对时继续", { n: h.photos.missing })
-                          : undefined
+                        h.photos.lost
+                          ? t("有 {n} 张的文件找不到了", { n: h.photos.lost })
+                          : h.photos.missing > 0
+                            ? t("还有 {n} 张没存过去，下次核对时继续", { n: h.photos.missing })
+                            : undefined
                       }
                       value={t("{n} 张", { n: h.photos.files })}
                     />

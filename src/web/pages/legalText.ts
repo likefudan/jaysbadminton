@@ -14,7 +14,7 @@ export interface LegalDoc {
 
 export const PRIVACY: Record<Lang, LegalDoc> = {
   "zh-CN": {
-    updated: "最后更新：2026 年 12 月 30 日",
+    updated: "最后更新：2026 年 12 月 31 日",
     sections: [
       {
         h: "这个网站是谁的",
@@ -73,7 +73,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           ],
           "网站靠以下服务运行，它们只在提供服务所需的范围内处理数据：",
           [
-            "Cloudflare：网站托管、数据库、接收转发的付款邮件，以及存放数据库备份：每次发布新版本前和每周各备份一次，备份加密后放在私有的存储空间里，保存 90 天。Cloudflare 会记录 IP 地址等访问日志。群在 Rally约球 上时，每个群的数据库和账号记录每周各备份一次，同样加密、保存 90 天；另外 Cloudflare 会保留数据库最近 30 天的改动，用来在出问题时恢复。",
+            "Cloudflare：网站托管、数据库、接收转发的付款邮件，以及存放数据库备份：每次发布新版本前和每周各备份一次，备份加密后放在私有的存储空间里，保存 90 天。Cloudflare 会记录 IP 地址等访问日志。群在 Rally约球 上时，每个群的数据库和账号记录每周各备份一次，同样加密、保存 90 天；另外 Cloudflare 会保留数据库最近 30 天的改动，用来在出问题时恢复。在 Rally约球 上，你上传的头像照片存放在 Cloudflare 的私有文件存储里；你换头像、选不用头像或删除账号后，这份照片在一小时左右删除。",
             "Google：Google 登录。",
             "Apple：在 App 里用 Apple 登录。",
             "Resend：发送审核结果邮件；你在「隐私」里举报不当内容时，把你写的话连同你的名字发给群主和网站维护者（举报群或群主时只发给网站维护者），网站不保存举报的内容，只记当天举报了几次；你在「我的」›「问题反馈」里反馈问题时，把你写的话连同你的名字、邮箱和你加入的群的名字发给网站维护者；「附上设备信息」开着时，还有页面上先显示给你看的那段设备信息（系统和浏览器的种类和版本、屏幕大小、语言、时区等），关掉就不发；你加了截图时，截图也随这封邮件发出。网站不保存反馈的内容和截图，只记当天反馈了几次；在 Rally约球 上还有建群申请和改名的通知与结果、群被停用或恢复的通知、停用的群快到删除日期的提醒和删除后的通知、网站发给所有群主的公告，以及群主重设密码或安全 PIN、网站管理员和超级管理员设置管理 PIN 时的验证码。",
@@ -121,7 +121,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   "zh-TW": {
-    updated: "最後更新：2026 年 12 月 30 日",
+    updated: "最後更新：2026 年 12 月 31 日",
     sections: [
       {
         h: "這個網站是誰的",
@@ -180,7 +180,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           ],
           "網站靠以下服務運作，它們只在提供服務所需的範圍內處理資料：",
           [
-            "Cloudflare：網站託管、資料庫、接收轉寄的付款郵件，以及存放資料庫備份：每次發布新版本前和每週各備份一次，備份加密後放在私有的儲存空間裡，保存 90 天。Cloudflare 會記錄 IP 位址等存取日誌。群在 Rally約球 上時，每個群的資料庫和帳號記錄每週各備份一次，同樣加密、保存 90 天；另外 Cloudflare 會保留資料庫最近 30 天的改動，用來在出問題時復原。",
+            "Cloudflare：網站託管、資料庫、接收轉寄的付款郵件，以及存放資料庫備份：每次發布新版本前和每週各備份一次，備份加密後放在私有的儲存空間裡，保存 90 天。Cloudflare 會記錄 IP 位址等存取日誌。群在 Rally約球 上時，每個群的資料庫和帳號記錄每週各備份一次，同樣加密、保存 90 天；另外 Cloudflare 會保留資料庫最近 30 天的改動，用來在出問題時復原。在 Rally約球 上，你上傳的頭像照片存放在 Cloudflare 的私有檔案儲存裡；你換頭像、選不用頭像或刪除帳號後，這份照片在一小時左右刪除。",
             "Google：Google 登入。",
             "Apple：在 App 裡用 Apple 登入。",
             "Resend：寄送審核結果郵件；你在「隱私」裡檢舉不當內容時，把你寫的話連同你的名字寄給群主和網站維護者（檢舉群或群主時只寄給網站維護者），網站不保存檢舉的內容，只記當天檢舉了幾次；你在「我的」›「問題回報」裡回報問題時，把你寫的話連同你的名字、電子郵件和你加入的群的名字傳給網站維護者；「附上裝置資訊」開著時，還有頁面上先顯示給你看的那段裝置資訊（系統和瀏覽器的種類和版本、螢幕大小、語言、時區等），關掉就不傳；你加了截圖時，截圖也隨這封電子郵件傳出。網站不保存回報的內容和截圖，只記當天回報了幾次；在 Rally約球 上還有建群申請和改名的通知與結果、群被停用或恢復的通知、停用的群快到刪除日期的提醒和刪除後的通知、網站發給所有群主的公告，以及群主重設密碼或安全 PIN、網站管理員和超級管理員設定管理 PIN 時的驗證碼。",
@@ -228,7 +228,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   en: {
-    updated: "Last updated: December 30, 2026",
+    updated: "Last updated: December 31, 2026",
     sections: [
       {
         h: "Who runs this site",
@@ -287,7 +287,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           ],
           "The site runs on these services, which handle data only as needed to provide their service:",
           [
-            "Cloudflare: hosting, the database, receiving forwarded payment emails, and storing database backups: one before each new version of the site is released and one every week, encrypted, in private storage, kept for 90 days. Cloudflare keeps access logs such as IP addresses. For groups on Badminton Rally, each group's database and the account records are backed up once a week, encrypted and kept for 90 days in the same way; Cloudflare also keeps the last 30 days of changes to the databases, to restore them if something goes wrong.",
+            "Cloudflare: hosting, the database, receiving forwarded payment emails, and storing database backups: one before each new version of the site is released and one every week, encrypted, in private storage, kept for 90 days. Cloudflare keeps access logs such as IP addresses. For groups on Badminton Rally, each group's database and the account records are backed up once a week, encrypted and kept for 90 days in the same way; Cloudflare also keeps the last 30 days of changes to the databases, to restore them if something goes wrong. On Badminton Rally, a photo you upload as your avatar is kept in private file storage at Cloudflare; when you change your avatar, choose none or delete your account, that photo is deleted within about an hour.",
             "Google: Google sign-in.",
             "Apple: Sign in with Apple in the app.",
             'Resend: sending application-result emails; when you report a problem under "Privacy", what you wrote goes with your name to the group\'s Owner and the site maintainer (about the group or its Owner, to the site maintainer only), and the site keeps none of it, only how many reports you made that day; when you use "Report a bug" under "Me", what you wrote goes to the site maintainer with your name, your email and the names of the groups you are in; while "Include device info" is on, so does the device info the page shows you first (the kind and version of your system and browser, screen size, language, time zone and the like), and nothing of it when you turn that off; screenshots, if you add any, go with the same email. The site keeps none of the report or the screenshots, only how many you sent that day; on Badminton Rally also notices and results of applications to start or rename a group, notices that a group was stopped or opened again, reminders that a stopped group is about to be deleted and the notice that it was, announcements the website sends to every Owner, and the code sent when an owner resets their password or Security PIN, or when a site admin or the super admin sets their Admin PIN.',

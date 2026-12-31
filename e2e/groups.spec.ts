@@ -1455,7 +1455,7 @@ test("管理 › 健康 says what the check of all groups found, names the group
         },
       ],
     },
-    photos: { at: "2026-12-24T13:15:00Z", rows: 12, files: 9, added: 0, removed: 0, missing: 3 },
+    photos: { at: "2026-12-24T13:15:00Z", rows: 12, files: 9, added: 0, removed: 0, missing: 3, kept: 5, lost: 0 },
     drills: {
       last: "2026-12-21T11:41:00Z",
       done: 4,
@@ -1481,7 +1481,7 @@ test("管理 › 健康 says what the check of all groups found, names the group
   await expect(page.locator(".set-row", { hasText: "9.4 MB（压缩后 2.1 MB）" })).toContainText("群目录");
   await expect(page.locator(".set-row", { hasText: "最大的群" })).toContainText("0.6 MB（压缩后 0.09 MB）");
   // 头像照片: as many files as rows, or the row says how many are still to be copied.
-  await expect(page.locator(".set-row", { hasText: "数据库里" })).toContainText("12 张");
+  await expect(page.locator(".set-row", { hasText: "12 张" })).toContainText("其中 5 张的照片还存在数据库里");
   await expect(page.locator(".set-row", { hasText: "文件存储里" })).toContainText("还有 3 张没存过去");
   await expect(page.getByText("4 / 5")).toBeVisible();
   await expect(page.locator(".set-label", { hasText: "的演练没有成功" })).toContainText("群目录");
