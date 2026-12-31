@@ -17,7 +17,7 @@ import { groupEnv } from "./groupEnv";
 import { badRequest, jpegBytes } from "./http";
 import { accountMember } from "./hub";
 import { randomToken } from "./lib/crypto";
-import { dropPhotos, keepPhoto } from "./pictures";
+import { dropPhotos, keepPhoto, photoFile } from "./pictures";
 import type { MemberRow } from "./members";
 
 /**
@@ -89,8 +89,9 @@ async function setAccountPhoto(site: Env, accountId: string, bytes: Uint8Array):
   await filed(site, before!.results, { id, bytes });
 }
 /**
- * The same as a file (pictures.ts): the new photo's is written, the one before's goes. The row is what
- * is shown for now, so a file that fails changes nothing; the website's jobs put it right (matchPhotos).
+ * The same as a file (pictures.ts): the new photo's is written, the one before's goes. The row is
+ * shown where there is no file, so a file that fails changes nothing; the website's jobs put it right
+ * (matchPhotos).
  */
 async function filed(site: Env, before: { id: string }[], photo?: { id: string; bytes: Uint8Array }): Promise<void> {
   try {
@@ -215,7 +216,13 @@ export const accountAvatarOf = (site: Env, groupId: string): NonNullable<Env["AC
       for (const r of results) out[r.i] = { avatar: r.avatar, settled: !!r.avatar_at, googlePicture: r.google_picture };
       return out;
     },
+    // The file (pictures.ts); the directory's row where the file is not there, or not to be had now.
     photo: async (id) => {
+      const file = await photoFile(site, id).catch((err) => {
+        console.error("a photo's file could not be read:", err);
+        return null;
+      });
+      if (file) return file;
       const row = await directory(site)
         .prepare("SELECT image FROM account_avatars WHERE id = ?")
         .bind(id)

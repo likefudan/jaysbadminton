@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { accountAvatarOf } from "../src/worker/accountAvatar";
 import { accountFor, apply, decide, directory, groupBySlug } from "../src/worker/directory";
 import type { Env } from "../src/worker/env";
 import { objectEnv } from "../src/worker/groupEnv";
@@ -286,6 +287,16 @@ describe("making a group", () => {
     expect((await lily(set.avatar)).status).toBe(200);
     expect((await lily(`/g/sv-weekend/api/public/avatars/${await hers()}`)).status).toBe(200);
     expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${id}`);
+    // What is served of the account's photo is the file; the directory's row where the file is gone.
+    const served = async () => Buffer.from((await accountAvatarOf(site, "any").photo(id!))!).toString("base64");
+    const other = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 4, 5, 6]);
+    await site.PICTURES!.put(`avatars/${id}`, other);
+    expect(await served()).toBe(other.toString("base64"));
+    await site.PICTURES!.delete(`avatars/${id}`);
+    expect(await served()).toBe(image);
+    await matchPhotos(site);
+    expect(await files()).toEqual([`avatars/${id}`]);
+    expect(await accountAvatarOf(site, "any").photo("no-such-photo")).toBeNull();
     // The group's copy lost or stale: what the group shows is still the account's.
     await g.DB.prepare("UPDATE members SET avatar = NULL WHERE google_sub = 'sub-lily'").run();
     expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${id}`);
