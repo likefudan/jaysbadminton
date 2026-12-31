@@ -779,7 +779,11 @@ describe("总入口: the groups and events of whoever signs in", () => {
     const asked = sites();
     const page = await (await call("/")).text();
     expect(page).toContain('href="/login"');
-    expect(page).toContain("查看你加入的羽毛球群");
+    // What Rally is, the four things it does, and the two links Google's review looks for (Ke Li 2026-12-31).
+    expect(page).toContain("约球、报名、算账");
+    for (const point of ["点一下就报名", "打完自动算账", "付了就自动记上", "现场排场地"]) expect(page).toContain(point);
+    expect(page).toMatch(/href="https:\/\/[^"]+\/privacy"/);
+    expect(page).toMatch(/href="https:\/\/[^"]+\/terms"/);
     expect(page).not.toContain("/dev");
     expect(asked).toEqual([]);
   });

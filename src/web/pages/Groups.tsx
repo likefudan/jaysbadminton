@@ -30,6 +30,7 @@ import { useAppearance, useRally } from "../site";
 import { signInError } from "./Account";
 import { Head, Screen, type TabsAt, Wait } from "./RallyLook";
 import { RallyHome } from "./RallyHome";
+import { GoogleSignIn, Welcome } from "./rally/Welcome";
 import { AllSpend, PastEvents } from "./rally/past";
 import { ScanGroup } from "./ScanGroup";
 import { Panel } from "../Panel";
@@ -151,32 +152,21 @@ export function Groups(props: { page?: string }) {
   if (out)
     return (
       <Screen title={t("群组")}>
-        <div class="card">
-          {props.page === "join" && keptInvite() ? (
-            // Came with an invitation (InviteLink): which group shows once they are signed in.
-            <>
-              <h3>{t("有人邀请你加入一个群")}</h3>
-              <p>{t("登录或注册后就能加入，不用再扫一次。")}</p>
-            </>
-          ) : (
-            <p>{t("登录以后，可以看到你在的群，也可以申请创建自己的群。")}</p>
-          )}
+        {!capApp() && <Oops error={signInError()} />}
+        <Welcome
+          // Came with an invitation (InviteLink): which group shows once they are signed in.
+          {...(props.page === "join" &&
+            keptInvite() && { title: t("有人邀请你加入一个群"), lead: t("登录或注册后就能加入，不用再扫一次。") })}
+        >
           {capApp() ? (
             // The app signs in once for all of it, with the phone's own Apple / Google sheet.
-            <AppAccountSignIn />
+            <div class="wl-app">
+              <AppAccountSignIn />
+            </div>
           ) : (
-            <>
-              <Oops error={signInError()} />
-              <a
-                class="button block"
-                href={`/api/auth/google?next=/groups${props.page ? `/${props.page}` : ""}`}
-                rel="external"
-              >
-                {t("用 Google 登录")}
-              </a>
-            </>
+            <GoogleSignIn href={`/api/auth/google?next=/groups${props.page ? `/${props.page}` : ""}`} />
           )}
-        </div>
+        </Welcome>
       </Screen>
     );
   if (home.state !== "ok")

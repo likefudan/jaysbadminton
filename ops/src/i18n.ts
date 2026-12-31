@@ -319,9 +319,33 @@ export const MESSAGES: Record<string, { tw: string; en: string }> = {
   "已申请，等群主审核": { tw: "已申請，等群主審核", en: "Applied, waiting for the Owner" },
   待付款: { tw: "待付款", en: "to pay" },
   去付款: { tw: "去付款", en: "Pay" },
-  "用 Google 登录，查看你加入的羽毛球群和近期活动。": {
-    tw: "用 Google 登入，查看你加入的羽毛球群和近期活動。",
-    en: "Sign in with Google to see your badminton groups and their coming events.",
+  // Rally before signing in (src/shared/welcome.ts): the same words as the web app's /groups.
+  "约球、报名、算账": { tw: "約球、報名、算帳", en: "Play, sign up, settle up" },
+  一个地方搞定: { tw: "一個地方搞定", en: "all in one place" },
+  "给羽毛球群用的：发活动、报名、算钱收款、排场地，都在这里。": {
+    tw: "給羽毛球群用的：發活動、報名、算錢收款、排場地，都在這裡。",
+    en: "For badminton groups: post a game, sign up, split the cost and get paid, and queue for courts.",
+  },
+  点一下就报名: { tw: "點一下就報名", en: "Sign up in one tap" },
+  "能带朋友，谁来打球一眼看到": { tw: "能帶朋友，誰來打球一眼看到", en: "Bring friends, and see who's coming" },
+  打完自动算账: { tw: "打完自動算帳", en: "The bill works itself out" },
+  "每人该付多少，算好了通知你": {
+    tw: "每人該付多少，算好了通知你",
+    en: "After the game you're told what you owe",
+  },
+  付了就自动记上: { tw: "付了就自動記上", en: "Pay, and it's marked paid" },
+  "用 Venmo 付款，群主不用一个个对": {
+    tw: "用 Venmo 付款，群主不用一個個對",
+    en: "Pay with Venmo; nobody checks payments one by one",
+  },
+  现场排场地: { tw: "現場排場地", en: "Court queue at the venue" },
+  "哪块场几点轮到，手机上就能看": {
+    tw: "哪塊場幾點輪到，手機上就能看",
+    en: "Which court is yours and when, on your phone",
+  },
+  "自己的群也想用？登录后在「我的」里申请建群。": {
+    tw: "自己的群也想用？登入後在「我的」裡申請建群。",
+    en: "Want it for your own group? Sign in, then apply under Me.",
   },
   近期活动: { tw: "近期活動", en: "Upcoming events" },
   "最近没有活动。": { tw: "最近沒有活動。", en: "No events coming up." },
