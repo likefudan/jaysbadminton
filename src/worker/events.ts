@@ -753,7 +753,7 @@ export async function setSignup(
       ]
     : [];
   const res = await env.DB.batch([...guard, ...own, ...brought]).catch((err) => {
-    if (only && String(err).includes("malformed JSON")) throw badRequest("报名已截止，不能再修改");
+    if (only && String(err).includes("malformed JSON")) throw badRequest(SIGNUP_CLOSED);
     throw err;
   });
   if (guests === undefined) return { added: [], removed: [], missed: [] };
@@ -772,6 +772,22 @@ export async function setSignup(
     missed = results.map((r) => r.username);
   }
   return { added, removed, missed };
+}
+
+const SIGNUP_CLOSED = "报名已截止，不能再修改";
+/**
+ * Puts someone on the list for whom the website signs up (who joined by an event's link, or was let in
+ * after asking to play): false when the event closed between being read and being written. They have
+ * joined all the same, so that is not an error of theirs.
+ */
+export async function signUpIfOpen(env: Env, eventId: number, memberId: string): Promise<boolean> {
+  try {
+    await setSignup(env, eventId, memberId, [], false, undefined, ["open"]);
+    return true;
+  } catch (err) {
+    if (err instanceof HttpError && err.message === SIGNUP_CLOSED) return false;
+    throw err;
+  }
 }
 
 /** setSignup's answer when someone it was to bring got on the list themselves in the meantime. */

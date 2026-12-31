@@ -2,7 +2,7 @@ import { SHARE_VIEWS_PER_HOUR, shareLink } from "../shared/invite";
 import { getSettings, now } from "./db";
 import { directory, type Group } from "./directory";
 import type { Env } from "./env";
-import { closeExpired, getEvent, setSignup, type EventRow } from "./events";
+import { closeExpired, getEvent, signUpIfOpen, type EventRow } from "./events";
 import { groupEnv } from "./groupEnv";
 import { HttpError } from "./http";
 
@@ -114,10 +114,8 @@ export async function grantWishes(env: Env, memberId: string): Promise<{ signed:
   await closeExpired(env);
   for (const wished of results) {
     const e = await getEvent(env, wished.id);
-    if (live(e, now())) {
-      await setSignup(env, e.id, memberId, [], false);
-      out.signed.push(e);
-    } else out.missed.push(e);
+    if (live(e, now()) && (await signUpIfOpen(env, e.id, memberId))) out.signed.push(e);
+    else out.missed.push(e);
   }
   await env.DB.prepare("DELETE FROM signup_wishes WHERE member_id = ?").bind(memberId).run();
   return out;
