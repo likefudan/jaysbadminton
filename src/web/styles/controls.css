@@ -42,31 +42,12 @@
   text-transform: uppercase;
   color: var(--acc-ink);
 }
-[data-style="aurora"] .eyebrow {
-  display: inline-block;
-  font: 500 12px / 1.4 var(--font);
-  letter-spacing: 0;
-  text-transform: none;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--acc-line);
-  background: var(--acc-soft);
-}
 h1 {
   margin: 0;
   font-size: 34px;
   line-height: 1.12;
   font-weight: 650;
   letter-spacing: -0.035em;
-}
-[data-style="aurora"] h1 {
-  font-weight: 700;
-  background-image: linear-gradient(120deg, var(--text) 35%, var(--acc-ink) 70%, var(--acc-ink-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  padding-bottom: 2px;
 }
 .subtitle {
   margin: 8px 0 0;
@@ -82,15 +63,8 @@ h1 {
   font-weight: 600;
   color: var(--text-2);
 }
-[data-style="aurora"] .section-title {
-  font-size: 17px;
-  color: var(--text);
-}
 .card h2 {
   font-size: 15px;
-}
-[data-style="aurora"] .card h2 {
-  font-size: 16px;
 }
 
 /* ---- Buttons ---- */
@@ -106,31 +80,18 @@ h1 {
     transform 0.12s ease,
     opacity 0.12s ease;
 }
-[data-style="aurora"] .button {
-  background: linear-gradient(110deg, rgb(var(--a1)), rgb(var(--a4)) 55%, rgb(var(--a2)));
-  box-shadow:
-    var(--btn-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
 .button:active {
   transform: scale(0.98);
   filter: none;
   opacity: 0.9;
 }
-.button.secondary,
-[data-style="aurora"] .button.secondary {
+.button.secondary {
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line);
   box-shadow: none;
 }
-[data-style="aurora"] .button.secondary {
-  border-color: var(--edge);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-}
-.button.danger,
-[data-style="aurora"] .button.danger {
+.button.danger {
   background: transparent;
   color: var(--danger);
   border: 1px solid var(--danger);
@@ -139,12 +100,6 @@ h1 {
 .button.venmo {
   background: var(--acc);
   box-shadow: none;
-}
-[data-style="aurora"] .button.venmo {
-  background: linear-gradient(110deg, rgb(var(--a1)), rgb(var(--a4)) 55%, rgb(var(--a2)));
-  box-shadow:
-    var(--btn-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 .button:disabled {
   opacity: 0.45;
@@ -183,9 +138,6 @@ select:focus {
 }
 input[role="switch"]:checked {
   background: var(--acc);
-}
-[data-style="aurora"] input[role="switch"]:checked {
-  background: linear-gradient(135deg, rgb(var(--a1)), rgb(var(--a2)));
 }
 .switch-card {
   background: var(--field);
@@ -366,13 +318,6 @@ input[role="switch"]:checked {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-[data-style="aurora"] .tabs {
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  border-radius: 16px;
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-}
 .tabs :is(button, a) {
   min-height: 38px;
   border-radius: var(--r-m);
@@ -384,9 +329,6 @@ input[role="switch"]:checked {
   background: var(--seg-on);
   color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-[data-style="aurora"] .tabs :is(button, a) {
-  border-radius: 12px;
 }
 .seg {
   display: flex;
@@ -413,12 +355,6 @@ input[role="switch"]:checked {
   background: var(--seg-on);
   color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-[data-style="aurora"] .seg {
-  border-radius: 12px;
-}
-[data-style="aurora"] .seg button {
-  border-radius: 9px;
 }
 
 /* ---- Small labels ---- */
@@ -462,9 +398,6 @@ pre.script,
 .chip.on {
   background: var(--acc-tag);
   color: var(--on-acc);
-}
-[data-style="aurora"] .chip.on {
-  background: linear-gradient(135deg, rgb(var(--a1)), rgb(var(--a2)));
 }
 .stepper button {
   background: var(--surface);
@@ -533,22 +466,4 @@ pre.script,
 .status-closed,
 .status-cancelled {
   color: var(--muted);
-}
-[data-style="aurora"] .status {
-  border: 0;
-  padding: 3px 10px;
-  background: var(--surface-2);
-}
-[data-style="aurora"] .status-open {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-[data-style="aurora"] .status-open i {
-  box-shadow: 0 0 6px var(--ok-dot);
-}
-[data-style="aurora"] .status-finalized {
-  background: var(--warn-soft);
-}
-[data-style="aurora"] .status-finalized i {
-  box-shadow: 0 0 6px var(--warn-dot);
 }

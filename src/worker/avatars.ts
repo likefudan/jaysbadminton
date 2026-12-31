@@ -125,12 +125,6 @@ export async function readAvatar(env: Env, id: string): Promise<ArrayBuffer | nu
   return row ? new Uint8Array(row.image).buffer : null;
 }
 
-/** Deleting a member lets go of their pictures too. */
-export const forgetAvatar = (db: D1Database, memberId: string) => [
-  db.prepare("DELETE FROM member_avatars WHERE member_id = ?").bind(memberId),
-  db.prepare("UPDATE members SET avatar = NULL, google_picture = NULL WHERE id = ?").bind(memberId),
-];
-
 /** Each Google sign-in brings the account's current picture (or none, if it has none). */
 export const syncGooglePicture = (db: D1Database, googleSub: string, picture: string | null) =>
   db

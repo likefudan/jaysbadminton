@@ -509,14 +509,6 @@ export async function appLinkWay(provider: "apple" | "google"): Promise<{ switch
   return { switched: !!data.switched };
 }
 
-/** 个人信息 in the app: binds the phone's Apple ID to the member signed in with Google. */
-export async function appLinkApple(): Promise<void> {
-  const p = socialLogin();
-  await initialized;
-  const { token, code } = await nativeToken(p, "apple", ["email"]);
-  await api("/api/auth/apple/link", { identityToken: token, authorizationCode: code });
-}
-
 /** Whether this is the app, which reads 「健康」 (iPhone) or Health Connect (Android) itself (no Shortcut). */
 export const appReadsHealth = () => !!plugin("Calories")?.read;
 

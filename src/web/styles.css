@@ -2,7 +2,7 @@
  * styles.css, in parts. The order below is the order of the cascade: later files win over
  * earlier ones, so a rule goes into the file of its subject, and a new file after the ones it overrides.
  */
-@import "./styles/themes.css"; /* the colours of 简约 and 极光, light and dark, and the names the rules use */
+@import "./styles/themes.css"; /* the colours of every scheme, light and dark, and the names the rules use */
 @import "./styles/base.css"; /* page, cards, lists, text */
 @import "./styles/settings.css"; /* switch rows, venues, theme picker, leaderboard, admin guide, 设置 */
 @import "./styles/controls.css"; /* buttons, fields, segmented controls, labels, status pills */

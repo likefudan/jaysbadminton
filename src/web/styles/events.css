@@ -30,11 +30,6 @@
   font-size: 10.5px;
   color: var(--muted);
 }
-[data-style="aurora"] .date-tile {
-  border: 1px solid var(--edge);
-  border-radius: 13px;
-  background: linear-gradient(160deg, rgba(var(--a1), 0.22), rgba(var(--a2), 0.16));
-}
 .status-settled ~ * .dt-day {
   color: var(--text);
 }
@@ -47,9 +42,6 @@
   font-weight: 600;
   color: var(--text);
   margin-bottom: 1px;
-}
-[data-style="aurora"] .event-name {
-  color: var(--acc-ink);
 }
 .ev-line {
   font-size: 14.5px;
@@ -86,7 +78,7 @@ a.ev-meta {
   font-weight: 600;
 }
 
-/* A list of events: one card with rows (简约) or a stack of glass cards (极光). */
+/* A list of events: one card with rows. */
 .card.list {
   padding: 0;
 }
@@ -112,25 +104,6 @@ a.ev-meta {
   color: var(--faint);
   font-size: 20px;
 }
-[data-style="aurora"] .card.list {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-[data-style="aurora"] .card.list .event-link,
-[data-style="aurora"] .card.list > .empty {
-  margin-bottom: 10px;
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow:
-    var(--shadow),
-    inset 0 1px 0 var(--shine);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-}
 /* Admin rows that hold an event keep their own padding. */
 .card > .event-info + * {
   margin-top: 12px;
@@ -154,9 +127,6 @@ a.ev-meta {
   font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
-}
-[data-style="aurora"] .tile-value {
-  font-weight: 700;
 }
 /* ---- Event cards: an accent top (status, big date, name · venue) like the home page's ---- */
 .sr-only {
@@ -213,8 +183,7 @@ a.ev-meta {
 .tone-hero .hero-top {
   color: rgba(255, 255, 255, 0.92);
 }
-.tone-hero .status,
-[data-style="aurora"] .tone-hero .status {
+.tone-hero .status {
   border: 0;
   padding: 3px 10px;
   background: rgba(255, 255, 255, 0.2);
@@ -828,14 +797,6 @@ a.ev-meta {
   letter-spacing: -0.045em;
   line-height: 1.15;
 }
-[data-style="aurora"] .amount {
-  font-weight: 700;
-  background-image: linear-gradient(120deg, var(--text) 25%, var(--acc-ink) 62%, var(--acc-ink-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
 .breakdown {
   margin: 10px 0 14px;
   padding: 10px 0 0;
@@ -875,9 +836,6 @@ a.ev-meta {
   font-size: 13px;
   font-weight: 500;
 }
-[data-style="aurora"] .memo code {
-  color: var(--acc-ink);
-}
 .memo .button.secondary {
   flex: none;
   min-height: 32px;
@@ -886,10 +844,6 @@ a.ev-meta {
   border: 0;
   border-radius: var(--r-s);
   background: var(--surface-2);
-}
-[data-style="aurora"] .memo .button.secondary {
-  background: var(--acc-soft);
-  color: var(--acc-ink);
 }
 .manual {
   margin-top: 14px;

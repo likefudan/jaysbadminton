@@ -51,13 +51,11 @@
   /* The two ends of a big colour block (--fill-1, --fill-2 below); a scheme without them uses --acc. */
   --acc-1: var(--acc);
   --acc-2: var(--acc);
-  --acc-ink-2: var(--acc-ink);
   /* The app's mark (CourtMark): its tile, its lines and its shuttle. */
   --icon-a: #23262e;
   --icon-b: #0b0c10;
   --icon-line: #ffffff;
   --icon-ball: #c9f227;
-  --btn-glow: none;
   color-scheme: light;
 }
 [data-mode="dark"] {
@@ -244,7 +242,6 @@
 
 /* ---- Names the component rules below use ---- */
 :root {
-  --page: var(--bg);
   --glass: var(--surface);
   --glass-strong: var(--surface-raised);
   --glass-edge: var(--edge);
