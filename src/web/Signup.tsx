@@ -8,7 +8,8 @@ import { type FriendSlot, FriendsEditor, fromSlots, toSlots } from "./FriendsEdi
 import { t } from "./i18n";
 import { buzz } from "./native";
 import { StayPicker } from "./Stay";
-import { kindLine, type PartnerPick, PartnerPicker, partnerNow } from "./Tournament";
+import { kindLine, type PartnerPick, partnerNow } from "./contest";
+import { PartnerPicker } from "./heavy";
 import { playersPerSide } from "../shared/tournament";
 import { Oops } from "./ui/Oops";
 

@@ -1,5 +1,6 @@
 import { FormSheet } from "../../SportSheet";
-import { partnerAsks } from "../../Tournament";
+import { partnerAsks } from "../../contest";
+import { useContestCode } from "../../heavy";
 import { Together } from "../../Together";
 import type { VNode } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -58,6 +59,7 @@ function SignupSheet({ g, e, onClose }: Coming & { onClose: () => void }) {
     if (signedOut) location.assign(at(g, `/e/${e.code}`));
   }, [signedOut]);
   const mine = res.state === "ok" ? res.data.event : null;
+  const code = useContestCode(!!mine && partnerAsks(base, mine).length > 0);
   const changing = !!mine && (mine.selfSignedUp || !!mine.broughtBy || (mine.myFriends?.length ?? 0) > 0);
   const title = changing ? t("修改") : t("报名");
   return (
@@ -93,7 +95,7 @@ function SignupSheet({ g, e, onClose }: Coming & { onClose: () => void }) {
       {res.state === "ok" && !mine && <p class="muted">{t("这个活动已取消")}</p>}
       {mine &&
         (mine.canEdit ? (
-          <Together paths={partnerAsks(base, mine)}>
+          <Together paths={partnerAsks(base, mine)} known={code}>
             <SignupForm
               base={base}
               e={mine}

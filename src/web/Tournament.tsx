@@ -9,8 +9,6 @@ import {
   formatsFor,
   gamesOf,
   groupKnockout,
-  KIND_RULE,
-  KIND_ZH,
   matchCount,
   matchWinner,
   mayBeFewer,
@@ -19,7 +17,6 @@ import {
   upNext,
   validPartial,
 } from "../shared/tournament";
-import { usd } from "../shared/settle";
 import { BracketWide } from "./BracketWide";
 import { places, PosterPanel } from "./ChampionPoster";
 import { Bracket, isBye, roundName } from "./Bracket";
@@ -27,6 +24,7 @@ import type { Standing } from "../shared/tournament";
 import type { GuestChoice, MyEvent, TMatch, Tournament, TSide } from "../shared/types";
 import { api } from "./api";
 import { ask } from "./ask";
+import { kindLine, type PartnerPick } from "./contest";
 import { Card, Load, useAction } from "./components";
 import { MatchBoard } from "./heavy";
 import { useApi } from "./hooks";
@@ -40,9 +38,6 @@ import { ShareGlyph } from "./ShareCard";
 import { WhoFace } from "./pages/Member";
 import { faceHue } from "./sport";
 import { Oops } from "./ui/Oops";
-
-/** 混双 · 一男一女，或两位女生: the one line that says who may enter. */
-export const kindLine = (kind: Tournament["kind"]) => `${t(KIND_ZH[kind])} · ${t(KIND_RULE[kind])}`;
 
 /** Every match there is to play, a 轮空 not being one. */
 const matchesOf = (tn: Tournament) =>
@@ -207,16 +202,6 @@ function progress(tn: Tournament, open: boolean, done: number, total: number) {
     return { steps, at: 3, stage: total > 0 ? t("已打 {done} / {total} 场", { done, total }) : t("比赛中") };
   if (open) return { steps, at: 0, stage: t("报名中") };
   return tn.confirmed ? { steps, at: 2, stage: t("等待抽签") } : { steps, at: 1, stage: t("等待确认名单") };
-}
-
-/** 4 队 · 循环赛 · 一局 21 分 · 每人 $20: how it is played, on the event's card. */
-export function contestFacts(e: MyEvent, tn: Tournament): string[] {
-  return [
-    tn.count > 0 ? t("{n} 队", { n: tn.count }) : "",
-    tn.format ? t(FORMAT_ZH[tn.format]) : "",
-    t(SCORING_ZH[tn.scoring]),
-    e.entryFeeCents ? t("每人 {amount}", { amount: usd(e.entryFeeCents).replace(/\.00$/, "") }) : "",
-  ].filter(Boolean);
 }
 
 /** How far it is, in large, and the steps from sign-up to the final, on the event's card. */
@@ -767,22 +752,6 @@ function MatchPanel(props: {
     </Panel>
   );
 }
-
-/** Whom someone signing up for doubles plays with: a group member, a friend by name, or nobody yet. */
-export type PartnerPick = { mode: "member"; id: string | null } | { mode: "friend"; name: string } | { mode: "none" };
-
-export function partnerNow(e: MyEvent): PartnerPick {
-  const p = e.tournament?.myPartner;
-  if (p?.id) return { mode: "member", id: p.id };
-  if (p) return { mode: "friend", name: e.myFriends?.[0] ?? "" };
-  return e.selfSignedUp ? { mode: "none" } : { mode: "member", id: null };
-}
-
-/** The question the form of a doubles 比赛 asks for itself: who one may pick. */
-export const partnerAsks = (base: string, e: MyEvent): string[] => {
-  const tn = e.tournament;
-  return tn && !tn.drawn && !e.broughtBy && playersPerSide(tn.kind) === 2 ? [`${base}/events/${e.id}/partners`] : [];
-};
 
 export function PartnerPicker(props: {
   base: string;
