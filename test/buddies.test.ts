@@ -67,11 +67,12 @@ describe("欢迎新人", () => {
       const { roster } = (await anon.call(`${amy.base}/events/${e.id}`)).data.event;
       return roster.filter((r: { first: boolean }) => r.first).map((r: { name: string }) => r.name);
     };
-    const one = await createTestEvent(ctx, { date: futureDate(1) });
+    // Two days off: sign-up ends a day before, which for tomorrow is already over from 19:00 on.
+    const one = await createTestEvent(ctx, { date: futureDate(2) });
     await join(one, [amy]);
     expect(await firsts(one)).toEqual([]);
     const old = await past(ctx, [amy], 7);
-    const two = await createTestEvent(ctx, { date: futureDate(2) });
+    const two = await createTestEvent(ctx, { date: futureDate(3) });
     await anon.call(`${bob.base}/events/${two.id}/signup`, { friends: ["Tom"] });
     await join(two, [amy]);
     expect(await firsts(two)).toEqual(["Bob"]);
