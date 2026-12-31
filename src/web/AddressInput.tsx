@@ -1,3 +1,4 @@
+import type { AddressResolved, AddressSuggestions } from "../shared/types";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AddressSuggestion } from "../shared/types";
 import { api } from "./api";
@@ -49,9 +50,7 @@ function PlaceInput(props: {
     const t = setTimeout(async () => {
       setSearching(true);
       try {
-        const r = await api<{ suggestions: AddressSuggestion[] }>(
-          `${props.base}/places?q=${encodeURIComponent(q)}&s=${session.current}`,
-        );
+        const r = await api<AddressSuggestions>(`${props.base}/places?q=${encodeURIComponent(q)}&s=${session.current}`);
         const found = props.keep ? r.suggestions.filter(props.keep) : r.suggestions;
         cache.current.set(q.toLowerCase(), found);
         if (!live) return;
@@ -74,7 +73,7 @@ function PlaceInput(props: {
     setOpen(false);
     props.onPick(s, null);
     if (s.id) {
-      const r = await api<{ address: string | null }>(
+      const r = await api<AddressResolved>(
         `${props.base}/places/${encodeURIComponent(s.id)}?s=${session.current}`,
       ).catch(() => null);
       if (r?.address) props.onPick(s, r.address);

@@ -1,3 +1,4 @@
+import type { CodeSent } from "../../shared/types";
 import { render } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { checkPin, PIN_DIGITS } from "../../shared/rules";
@@ -31,7 +32,7 @@ function PinDialog(props: { first: boolean; done: (given: boolean) => void }) {
     if (await run(() => api("/api/groups/pin/confirm", { pin }))) props.done(true);
   }
   async function send() {
-    const r = await run(() => api<{ sentTo: string }>("/api/groups/pin/code", {}));
+    const r = await run(() => api<CodeSent>("/api/groups/pin/code", {}));
     if (r) setSentTo(r.sentTo);
   }
   async function save(e: Event) {

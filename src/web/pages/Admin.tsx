@@ -1,3 +1,4 @@
+import type { Deactivated, EmailSent, RevokeImpacts } from "../../shared/types";
 import type { Session } from "../../shared/types";
 import { useShown } from "../Together";
 import { shareSite } from "../site";
@@ -12,7 +13,6 @@ import type {
   MemberSummary,
   MembersResponse,
   OrganizersBlock,
-  RevokeImpact,
 } from "../../shared/types";
 import { api } from "../api";
 import { Card, Empty, Load, Page, useAction } from "../components";
@@ -316,9 +316,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   const { busy, error, run } = useAction();
   const [emailMessage, setEmailMessage] = useState("");
   async function retryEmail(m: MemberSummary) {
-    const r = await run(() =>
-      api<{ emailStatus: ApprovalEmailStatus }>(`${props.base}/members/${m.id}/approval-email`, {}),
-    );
+    const r = await run(() => api<ApproveResponse>(`${props.base}/members/${m.id}/approval-email`, {}));
     if (r) {
       setEmailMessage(approvalEmailMessage(r.emailStatus));
       props.onChange();
@@ -331,7 +329,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
     const title = m.isAdmin ? t("管理员") : t("组织者");
     const impact =
       m.isOrganizer || m.isAdmin
-        ? await api<{ events: RevokeImpact[] }>(`${props.base}/members/${m.id}/revoke`).then(
+        ? await api<RevokeImpacts>(`${props.base}/members/${m.id}/revoke`).then(
             (r) => r.events,
             () => null,
           )
@@ -352,9 +350,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       ))
     )
       return;
-    const r = await run(() =>
-      api<{ revoked: { emailStatus: string } | null }>(`${props.base}/members/${m.id}/deactivate`, {}),
-    );
+    const r = await run(() => api<Deactivated>(`${props.base}/members/${m.id}/deactivate`, {}));
     if (!r) return;
     if (r.revoked) setEmailMessage(revokeEmailMessage(m.username, r.revoked.emailStatus, title));
     props.onChange();
@@ -362,7 +358,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
     if (open) goUp({ tab: "members" });
   }
   async function revokePreview(m: { id: string }) {
-    const r = await run(() => api<{ events: RevokeImpact[] }>(`${props.base}/members/${m.id}/revoke`));
+    const r = await run(() => api<RevokeImpacts>(`${props.base}/members/${m.id}/revoke`));
     return r ? r.events : null;
   }
   async function appoint(m: MemberSummary) {
@@ -375,7 +371,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       ))
     )
       return;
-    const r = await run(() => api<{ emailStatus: string }>(`${props.base}/members/${m.id}/appoint`, {}));
+    const r = await run(() => api<EmailSent>(`${props.base}/members/${m.id}/appoint`, {}));
     if (!r) return;
     setEmailMessage(
       r.emailStatus === "sent"
@@ -401,7 +397,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       ))
     )
       return;
-    const done = await run(() => api<{ emailStatus: string }>(`${props.base}/members/${m.id}/revoke`, {}));
+    const done = await run(() => api<EmailSent | null>(`${props.base}/members/${m.id}/revoke`, {}));
     if (!done) return;
     setEmailMessage(revokeEmailMessage(m.username, done.emailStatus, title));
     props.onChange();
@@ -417,7 +413,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       ))
     )
       return;
-    const r = await run(() => api<{ emailStatus: string }>(`${props.base}/members/${m.id}/appoint-admin`, {}));
+    const r = await run(() => api<EmailSent>(`${props.base}/members/${m.id}/appoint-admin`, {}));
     if (!r) return;
     setEmailMessage(
       r.emailStatus === "sent"
@@ -440,7 +436,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
       ))
     )
       return;
-    const r = await run(() => api<{ emailStatus: string }>(`${props.base}/members/${m.id}/demote-admin`, {}));
+    const r = await run(() => api<EmailSent>(`${props.base}/members/${m.id}/demote-admin`, {}));
     if (!r) return;
     setEmailMessage(
       r.emailStatus === "sent"

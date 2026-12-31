@@ -1,3 +1,4 @@
+import type { CodeSent } from "../../shared/types";
 import type { Session } from "../../shared/types";
 import { useState } from "preact/hooks";
 import { checkPin, PIN_DIGITS } from "../../shared/rules";
@@ -98,7 +99,7 @@ export function SetPin(props: { base: string; first: boolean; onDone: (pin: stri
   const [next, setNext] = useState("");
   const { busy, error, run, setError } = useAction();
   async function send() {
-    const r = await run(() => api<{ sentTo: string }>(`${props.base}/settings/password/code`, {}));
+    const r = await run(() => api<CodeSent>(`${props.base}/settings/password/code`, {}));
     if (r) setSentTo(r.sentTo);
   }
   async function save() {

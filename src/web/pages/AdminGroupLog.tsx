@@ -1,3 +1,4 @@
+import type { GroupAuditPage } from "../../shared/types";
 import { useEffect, useState } from "preact/hooks";
 import type { AuditEntry } from "../../shared/types";
 import { api } from "../api";
@@ -13,9 +14,7 @@ export function GroupLogPage(props: { base: string }) {
   async function next() {
     const flat = pages.flat();
     const last = flat[flat.length - 1];
-    const r = await run(() =>
-      api<{ entries: AuditEntry[]; more: boolean }>(`${props.base}/group-audit${last ? `?before=${last.id}` : ""}`),
-    );
+    const r = await run(() => api<GroupAuditPage>(`${props.base}/group-audit${last ? `?before=${last.id}` : ""}`));
     if (!r) return;
     setPages((p) => [...p, r.entries]);
     setMore(r.more);

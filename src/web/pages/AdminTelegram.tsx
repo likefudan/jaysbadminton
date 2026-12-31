@@ -1,3 +1,4 @@
+import type { TelegramLink } from "../../shared/types";
 import type { TelegramStatus } from "../../shared/types";
 import type { GroupSettings } from "../../shared/types";
 import { SaveButton } from "../ui/SaveButton";
@@ -46,7 +47,7 @@ export function TelegramCard(props: {
   }, [waiting]);
 
   async function connect() {
-    const r = await run(() => api<{ link: string }>(`${props.base}/telegram/connect`, {}));
+    const r = await run(() => api<TelegramLink>(`${props.base}/telegram/connect`, {}));
     if (!r) return;
     setWaiting(true);
     if (!window.open(r.link, "_blank")) location.href = r.link;

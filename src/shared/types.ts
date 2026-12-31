@@ -4,7 +4,8 @@ import type { QueueAccountsView, QueueInfo } from "./courtQueue";
 import type { GroupTagId } from "./groupTags";
 import type { MilestoneKey } from "./milestones";
 import type { Ended, Format, Game, Kind, Scoring, Standing } from "./tournament";
-import type { CourtMapPastVenue, CourtMapVenue } from "./courtMap";
+import type { CourtMapOld, CourtMapPastVenue, CourtMapVenue } from "./courtMap";
+import type { PushKind } from "./pushKinds";
 import type { Figures } from "./figures";
 import type { LotteryRecord, LotteryView } from "./lottery";
 export type MemberStatus = "pending" | "active" | "inactive";
@@ -1185,4 +1186,115 @@ export interface Health {
 /** GET /api/developer/session. */
 export interface DeveloperSession {
   signedIn: boolean;
+}
+
+// What the smaller requests answer: a save or a question whose answer the page reads.
+
+/** A code went out by email: to which address, partly hidden. */
+export interface CodeSent {
+  sentTo: string;
+}
+/** GET …/members/:id/revoke, …/organizer/retire: the events a revoked organizer or admin still runs. */
+export interface RevokeImpacts {
+  events: RevokeImpact[];
+}
+/** An appointment or its end: whether the email about it went out. */
+export interface EmailSent {
+  emailStatus: string;
+}
+/** POST …/members/:id/deactivate: `revoked` where they were an organizer or admin until now. */
+export interface Deactivated {
+  revoked: EmailSent | null;
+}
+/** POST …/settings: `titleWaiting`, a new name of the group that waits for review. */
+export interface SettingsSaved {
+  titleWaiting?: string;
+}
+/** POST …/settings/time-zone: the zone now, and how many events keep their date and clock time. */
+export interface TimeZoneChanged {
+  timeZone: string;
+  events: number;
+}
+/** POST …/telegram/connect: the t.me link that binds the chat of whoever asks. */
+export interface TelegramLink {
+  link: string;
+}
+/** POST …/sheets/enable: the script to paste, with a fresh key in it. */
+export interface SheetsScript {
+  script: string;
+}
+/** GET …/group-audit: a page of 群操作记录; `more`: there are older ones. */
+export interface GroupAuditPage {
+  entries: AuditEntry[];
+  more: boolean;
+}
+/** POST …/lottery/rehearse/announce: where the 预演's own notice went. */
+export interface RehearsalAnnounced {
+  myDevices: number;
+  telegram: boolean;
+}
+/** POST …/court-maps/history: the plans a venue had before. */
+export interface CourtMapHistory {
+  history: CourtMapOld[];
+}
+/** GET …/places: addresses that begin as typed. */
+export interface AddressSuggestions {
+  suggestions: AddressSuggestion[];
+}
+/** GET …/places/:id: the address picked, whole; null where it cannot be had. */
+export interface AddressResolved {
+  address: string | null;
+}
+/** GET …/session/events/:id/guests: whom one could bring. */
+export interface GuestChoices {
+  members: GuestChoice[];
+}
+/** POST …/session/lottery/cheer. */
+export interface LotteryCheers {
+  cheers: number;
+  mine: number;
+}
+/** POST …/session/rejoin: `back` where the group lets people in without a review. */
+export interface Rejoined {
+  back: boolean;
+}
+/** POST …/queue/accounts: how many venue accounts were added, and the names left out. */
+export interface AccountsAdded {
+  added: number;
+  skipped: string[];
+}
+/** A push kind of one's role, and whether one wants it (pushKinds.ts). */
+export interface PushKindChoice {
+  id: PushKind;
+  on: boolean;
+}
+/** GET …/session/push: the website's key; `app`: it can push to the phone apps. */
+export interface MemberPush {
+  publicKey: string;
+  app: boolean;
+  kinds: PushKindChoice[];
+}
+/** POST …/session/push/kinds. */
+export interface PushKindsNow {
+  kinds: PushKindChoice[];
+}
+/** POST …/session/push/unsubscribe: whether this browser or app had a subscription. */
+export interface PushRemoved {
+  removed: boolean;
+}
+/** The group's invite code of today, with the join address it is in. */
+export interface GroupInvite {
+  code: string;
+  endsOn: string;
+  link: string;
+}
+/** GET …/session/invite: null on a website of one group, which shares its own address. */
+export interface MyInvite {
+  invite: GroupInvite | null;
+}
+/** An event's share link: to pass on, turned off for the group, or ended for this event. */
+export type ShareState = { state: "on"; url: string } | { state: "off" } | { state: "ended" };
+/** GET …/session/events/:id/share: null where the event cannot be shared outside. */
+export interface MyEventShare {
+  share: ShareState | null;
 }

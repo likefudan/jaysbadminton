@@ -1,3 +1,4 @@
+import type { ShareState } from "../shared/types";
 import { SHARE_VIEWS_PER_HOUR, shareLink } from "../shared/invite";
 import { getSettings, now } from "./db";
 import { directory, type Group } from "./directory";
@@ -25,13 +26,7 @@ const gone = () => new HttpError(404, "share_gone", "这个链接已经失效");
 /** Sign-up is open and the event is not over: the only time an event is passed on. */
 const live = (e: EventRow, at: string) => e.status === "open" && e.end_at > at;
 
-export type ShareState =
-  /** The link to pass on. */
-  | { state: "on"; url: string }
-  /** The Owner turned sharing outside off for the group. */
-  | { state: "off" }
-  /** Whoever runs this event ended its link. */
-  | { state: "ended" };
+export type { ShareState };
 
 /**
  * The share link of an event of the group `env` is, for someone in it; made now if there is none yet.

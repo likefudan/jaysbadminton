@@ -1,3 +1,4 @@
+import type { AddressResolved, AddressSuggestions } from "../../shared/types";
 import type { AdminEventList, EventAudit, EventShareState, OwnFigures } from "../../shared/types";
 import { setShareEnded, shareEnded, shareOut } from "../eventShares";
 import { Hono } from "hono";
@@ -833,10 +834,14 @@ adminEventRoutes.get("/figures", async (c) => c.json<OwnFigures>(await ownFigure
 
 adminEventRoutes.get("/places", async (c) => {
   const q = (c.req.query("q") ?? "").trim().slice(0, 120);
-  if (q.length < 3) return c.json({ suggestions: [] });
-  return c.json({ suggestions: await suggestAddresses(c.env, q, (c.req.query("s") ?? "").slice(0, 64)) });
+  if (q.length < 3) return c.json<AddressSuggestions>({ suggestions: [] });
+  return c.json<AddressSuggestions>({
+    suggestions: await suggestAddresses(c.env, q, (c.req.query("s") ?? "").slice(0, 64)),
+  });
 });
 
 adminEventRoutes.get("/places/:id", async (c) =>
-  c.json({ address: await resolveAddress(c.env, c.req.param("id"), (c.req.query("s") ?? "").slice(0, 64)) }),
+  c.json<AddressResolved>({
+    address: await resolveAddress(c.env, c.req.param("id"), (c.req.query("s") ?? "").slice(0, 64)),
+  }),
 );

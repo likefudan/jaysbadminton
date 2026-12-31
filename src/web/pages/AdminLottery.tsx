@@ -1,3 +1,4 @@
+import type { RehearsalAnnounced } from "../../shared/types";
 import type { LotteryHistory } from "../../shared/types";
 import { useEffect, useState } from "preact/hooks";
 import {
@@ -559,7 +560,7 @@ function Rehearsal(props: Rehearsed & { base: string; onClose: () => void }) {
     let alive = true;
     const wait = Math.max(0, drawEnd(Date.parse(view.drawnAt ?? view.now), view.draws) - Date.parse(view.now));
     const id = setTimeout(() => {
-      api<{ myDevices: number; telegram: boolean }>(`${props.base}/lottery/rehearse/announce`, {
+      api<RehearsalAnnounced>(`${props.base}/lottery/rehearse/announce`, {
         ...props.body,
         seed: view.seed,
       })

@@ -1,3 +1,4 @@
+import type { SheetsScript } from "../../shared/types";
 import type { SheetsState } from "../../shared/types";
 import { useState } from "preact/hooks";
 import { api } from "../api";
@@ -37,7 +38,7 @@ export function SheetsCard(props: { base: string; readOnly?: boolean }) {
 
   async function enable(rotate: boolean) {
     if (rotate && !(await ask(t("重新生成后，旧脚本立即失效，需要把新脚本粘贴到 Google 表格里。继续吗？")))) return;
-    const r = await run(() => api<{ script: string }>(`${props.base}/sheets/enable`, {}));
+    const r = await run(() => api<SheetsScript>(`${props.base}/sheets/enable`, {}));
     if (r) {
       setScript(r.script);
       reload();

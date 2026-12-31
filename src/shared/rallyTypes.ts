@@ -409,3 +409,8 @@ export interface Reviewer {
   name: string;
   decided: number;
 }
+
+/** POST /api/groups/all/:slug/owner: the group's Owner now, by name. */
+export interface OwnerChanged {
+  owner: string;
+}

@@ -1,3 +1,5 @@
+import type { CodeSent } from "../../shared/types";
+import type { OwnerChanged } from "../../shared/rallyTypes";
 import type { AiMenu } from "../../shared/ai";
 import type { SiteSettingsAnswer } from "../../shared/types";
 import type {
@@ -942,7 +944,7 @@ groupRoutes.post("/pin/:what{confirm|code|set}", async (c) => {
   const me = await runner(c);
   const by = await asker(c, me);
   const what = c.req.param("what");
-  if (what === "code") return c.json({ sentTo: await sendPinCode(c.env, me.db, by) });
+  if (what === "code") return c.json<CodeSent>({ sentTo: await sendPinCode(c.env, me.db, by) });
   const body = await readJson(c.req.raw);
   if (what === "confirm") await givePin(c.env, me.db, by, str(body.pin));
   else {
@@ -1150,7 +1152,7 @@ groupRoutes.post("/all/:slug/owner", async (c) => {
   const { from } = await changeOwner(env, to.id, "site");
   await noteGroup(c.env, env);
   await log(db, account.email, "owner", g.name, `从 ${from.username} 换成 ${to.username}`);
-  return c.json({ ok: true, owner: to.username });
+  return c.json<OwnerChanged & { ok: true }>({ ok: true, owner: to.username });
 });
 groupRoutes.post("/all/:slug/note", async (c) => {
   const { db, account } = await reviewer(c);

@@ -17,6 +17,9 @@ const styles = load(import.meta.glob("../src/web/**/*.css", { query: "?raw", imp
 /** A class name in class="…", or in the texts of class={…}. */
 const cls = (name: string) => new RegExp(`class=(?:"|\\{[^}]*?["\`])[^"\`]*(?<![\\w-])${name}(?![\\w-])`, "g");
 
+const routes = load(import.meta.glob("../src/worker/routes/*.ts", { query: "?raw", import: "default", eager: true }));
+const scripts = load(import.meta.glob("../src/web/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }));
+
 const BY_HAND: [what: string, where: Record<string, string>, found: RegExp, count: number][] = [
   ["switches (ui/Switch.tsx)", pages, /role="switch"/g, 0],
   ["保存 buttons (ui/SaveButton.tsx)", pages, /t\("已保存"\)\s*:\s*t\("保存"\)/g, 0],
@@ -31,10 +34,13 @@ const BY_HAND: [what: string, where: Record<string, string>, found: RegExp, coun
   ["rl-row lines", pages, cls("rl-row"), 2],
   ["pt-row lines", pages, cls("pt-row"), 1],
   ["answers typed on the page alone (a type in shared/types.ts)", pages, /useApi<\{/g, 0],
+  ["answers to a save typed where they are read (a type in shared/types.ts)", scripts, /\bapi<\{/g, 2],
+  // But `{ ok: true }` and an error: an answer with fields is given its type, c.json<…>({ … }).
+  ["answers a route writes with no type (c.json<…>)", routes, /c\.json\(\s*\{(?! ok: true \}\)| error)/g, 20],
   ["text sizes in px (--fs-…)", styles, /font-size:\s*[\d.]+px/g, 380],
 ];
 
-const web = load(import.meta.glob("../src/web/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }));
+const web = scripts;
 const shared = Object.values(
   load(import.meta.glob("../src/shared/*.ts", { query: "?raw", import: "default", eager: true })),
 ).join("\n");
@@ -78,7 +84,7 @@ describe("one way of writing each thing", () => {
       return n ? [`${file.replace("../", "")}: ${n}`] : [];
     });
     const now = all.reduce((sum, line) => sum + Number(line.split(": ")[1]), 0);
-    expect(Object.keys(where).length).toBeGreaterThan(10);
+    expect(Object.keys(where).length).toBeGreaterThan(5);
     const list = `\n${all.join("\n")}`;
     expect(
       now,

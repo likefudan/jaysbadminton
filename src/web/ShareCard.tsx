@@ -1,3 +1,4 @@
+import type { GroupInvite, MyEventShare, MyInvite } from "../shared/types";
 import { api } from "./api";
 import { Panel } from "./Panel";
 import type { ComponentChildren } from "preact";
@@ -266,13 +267,12 @@ export function GroupShareButton() {
   );
 }
 
-type GroupInvite = { code: string; endsOn: string; link: string };
 function InviteSheet(props: { onClose: () => void }) {
   const site = useSiteTitle();
   const [invite, setInvite] = useState<GroupInvite | null>();
   const [error, setError] = useState("");
   useEffect(() => {
-    api<{ invite: GroupInvite | null }>("/api/m/session/invite").then(
+    api<MyInvite>("/api/m/session/invite").then(
       (r) => setInvite(r.invite),
       (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
     );
@@ -342,7 +342,7 @@ export function ShareIconButton(props: { e: EventSummary }) {
 }
 
 /** What the group says about passing this event on outside (src/worker/eventShares.ts). */
-type EventShare = { state: "on"; url: string } | { state: "off" } | { state: "ended" } | null;
+type EventShare = MyEventShare["share"];
 
 /**
  * 分享 of one event. Among the groups of this website the picture's QR code and 分享链接 are the
@@ -354,7 +354,7 @@ function EventShareSheet(props: { e: EventSummary; onClose: () => void }) {
   const e = props.e;
   const [share, setShare] = useState<EventShare | undefined>();
   useEffect(() => {
-    api<{ share: EventShare }>(`/api/m/session/events/${e.id}/share`).then(
+    api<MyEventShare>(`/api/m/session/events/${e.id}/share`).then(
       (r) => setShare(r.share),
       () => setShare(null),
     );

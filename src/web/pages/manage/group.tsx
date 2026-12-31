@@ -1,3 +1,4 @@
+import type { OwnerChanged } from "../../../shared/rallyTypes";
 import type { GroupDetail } from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import { Oops } from "../../ui/Oops";
@@ -348,7 +349,7 @@ export function NewOwner({ home, reload, slug }: At & { slug: string }) {
   const back = `${ROOT}/groups/${slug}`;
   async function name(e: Event) {
     e.preventDefault();
-    const changed = await run(() => api<{ owner: string }>(`${groupApi(slug)}/owner`, { email: email.trim() }));
+    const changed = await run(() => api<OwnerChanged>(`${groupApi(slug)}/owner`, { email: email.trim() }));
     if (!changed) return;
     setDone(changed.owner);
     reload();

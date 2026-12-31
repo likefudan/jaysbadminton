@@ -1,3 +1,4 @@
+import type { SettingsSaved, SheetsScript, TelegramLink } from "../../shared/types";
 import type { PaymentProfile, SheetsState, TelegramStatus } from "../../shared/types";
 import type { AiMenu } from "../../shared/ai";
 import type { GroupSettings } from "../../shared/types";
@@ -177,7 +178,7 @@ adminSettingsRoutes.post("/settings", async (c) => {
     await groupAudit(c.env, c.get("actor"), "settings", null, `修改设置：${said.join("，")}`);
   }
   if (b.reminderEnabled !== undefined || b.reminderHours !== undefined) await syncAllDeadlines(c.env);
-  return c.json({ ok: true, titleWaiting });
+  return c.json<SettingsSaved & { ok: true }>({ ok: true, titleWaiting });
 });
 
 /** 收款设置已修改's lines: 「Venmo 通知邮箱：old → new」, in the chat's language. */
@@ -322,7 +323,7 @@ adminSettingsRoutes.get("/telegram", async (c) =>
 
 /** Returns the t.me link that binds the caller's chat; tapping Start there completes it. */
 adminSettingsRoutes.post("/telegram/connect", async (c) =>
-  c.json({ link: await startBinding(c.env, chatOwner(c.get("actor"))) }),
+  c.json<TelegramLink>({ link: await startBinding(c.env, chatOwner(c.get("actor"))) }),
 );
 
 adminSettingsRoutes.post("/telegram/test", async (c) => {
@@ -372,7 +373,7 @@ adminSettingsRoutes.get("/sheets", async (c) =>
 adminSettingsRoutes.post("/sheets/enable", async (c) => {
   const script = await rotateExportKey(c.env);
   await groupAudit(c.env, c.get("actor"), "settings", null, "开启 Google 表格同步（生成新的同步密钥）");
-  return c.json({ script });
+  return c.json<SheetsScript>({ script });
 });
 
 adminSettingsRoutes.post("/sheets/disable", async (c) => {
