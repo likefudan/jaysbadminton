@@ -3,10 +3,8 @@ import { Me } from "./rally/me";
 import { TodayPage } from "./rally/today";
 import { RallyBoards } from "./rally/boards";
 import type { HomeMe } from "./rally/common";
-import { Events } from "./rally/plain";
 import { GROUP_MESSAGES } from "../groupMessages";
 import { addMessages } from "../lang";
-import { sportUi } from "../sport";
 import type { TabsAt } from "./RallyLook";
 
 /**
@@ -23,5 +21,5 @@ export function RallyHome(props: { page: "today" | "events" | "boards" | "me"; m
   if (props.page === "today") return <TodayPage {...props} />;
   if (props.page === "boards") return <RallyBoards {...props} />;
   if (props.page === "me") return <Me {...props} />;
-  return sportUi() ? <SportEvents {...props} /> : <Events {...props} />;
+  return <SportEvents {...props} />;
 }

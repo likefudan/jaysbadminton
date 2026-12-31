@@ -18,12 +18,12 @@ import { useStaleAt } from "./offline";
 import { Logout } from "./pages/Account";
 import { useAppearance, useRally, useSiteTitle, useSponsor, useStaging } from "./site";
 import { noteOpened } from "./recentGroups";
-import { notePage, sportUi } from "./sport";
+import { notePage } from "./sport";
 import { slideBack } from "./transitions";
 import { siteZone } from "./zone";
 
 /**
- * 运动风 (方案 C, Ke Li 2026-12-15): the shell around every page in the new look. No website header
+ * 运动风 (方案 C, Ke Li 2026-12-15): the shell around every page. No website header
  * or footer: the group's name is a pill at the top left, a big title names the tab, and a page
  * opened from another has a back button and its own name instead. The tabs are 今天 · 活动 ·
  * 排行榜 · 我的 (and 管理 for those who run events). What the old top bar and footer held (外观,
@@ -33,8 +33,6 @@ export interface PageProps {
   title: string;
   eyebrow?: string;
   subtitle?: string;
-  /** No big title on the page itself (the old look only; here the tab names the page). */
-  bare?: boolean;
   /** One column on a wide screen as well: the page lays out its own halves. */
   oneColumn?: boolean;
   children: ComponentChildren;
@@ -93,7 +91,7 @@ function useSportTabs(session: Session | null): Tab[] | null {
 // The page this visit began on: 返回 there has nothing behind it but what opened the site (in the
 // app, the list of groups), so it goes to the page's tab instead.
 try {
-  if (sportUi()) history.replaceState({ ...(history.state as object | null), spEntry: true }, "");
+  history.replaceState({ ...(history.state as object | null), spEntry: true }, "");
 } catch {
   // no history to mark: 返回 goes back as the browser does
 }

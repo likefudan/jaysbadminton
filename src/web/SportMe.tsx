@@ -1,9 +1,7 @@
-import { dollars } from "../shared/settle";
 import { weekOf, weekStreak } from "../shared/streak";
-import type { ActivityDay, MyStats } from "../shared/types";
+import type { ActivityDay } from "../shared/types";
 import { t } from "./i18n";
 import { month } from "./lang";
-import { thisYear } from "./Stats";
 
 const DAY = 86_400_000;
 /** How many weeks the map on 我的 goes back: half a year fits a phone without scrolling. */
@@ -11,7 +9,7 @@ const WEEKS = 26;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /**
- * 出勤 on 我的 in the new look (方案 C, Ke Li 2026-12-15): the last half year as a map, a column a
+ * 出勤 on 我的 (方案 C, Ke Li 2026-12-15): the last half year as a map, a column a
  * week (Monday on top), a square a day: filled when they came, an outline when they are signed
  * up for one still to come, faint when marked absent. The whole card opens 活动记录, where the
  * full year and each day's event are.
@@ -77,38 +75,6 @@ export function SportHeat(props: {
   ) : (
     <button type="button" class="sp-card sp-heat" onClick={props.onOpen}>
       {body}
-    </button>
-  );
-}
-
-/**
- * 花费 on 我的 in the new look: this year's total as a big number, and a bar a month beside it
- * (this month in the group's colour). Opens 我的花费, where every event's bill is.
- */
-export function SportSpend(props: { stats: MyStats; onOpen: () => void }) {
-  const year = props.stats.today.slice(0, 4);
-  const now = Number(props.stats.today.slice(5, 7));
-  const months = Array.from({ length: 12 }, () => 0);
-  for (const h of props.stats.history)
-    if (h.date.startsWith(year)) months[Number(h.date.slice(5, 7)) - 1]! += h.cents + h.extraCents;
-  const top = Math.max(1, ...months);
-  // The same total as the row it stands for (and 我的花费 behind it).
-  const total = thisYear(props.stats).cents;
-  return (
-    <button type="button" class="sp-card sp-spend" onClick={props.onOpen}>
-      <span class="sp-spend-what">
-        <small>{t("今年花费")}</small>
-        <b>${dollars(total)}</b>
-      </span>
-      <span class="sp-spend-bars" aria-hidden="true">
-        {months.slice(0, now).map((cents, i) => (
-          <i
-            key={i}
-            class={i === now - 1 ? "now" : ""}
-            style={{ height: `${Math.max(6, Math.round((cents / top) * 100))}%` }}
-          />
-        ))}
-      </span>
     </button>
   );
 }

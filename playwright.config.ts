@@ -24,13 +24,6 @@ export default defineConfig({
     // Most specs answer /api/auth/session and /api/public/site themselves, so they ask for pages
     // without those answers written in (src/worker/boot.ts); flows.spec.ts takes the pages as served.
     extraHTTPHeaders: { "X-Plain-Page": "1" },
-    // The new look (运动风) is the only one a visitor gets; most specs were written for the old pages,
-    // which this machine's address can still ask for (sport.ts oldForTests) until they are deleted, and
-    // begin with them. A spec of the new look turns it on.
-    storageState: {
-      cookies: [],
-      origins: [{ origin: "http://localhost:8788", localStorage: [{ name: "ui-sport", value: "0" }] }],
-    },
     // A preinstalled Chromium elsewhere (e.g. a sandbox) instead of Playwright's own download.
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },

@@ -1,6 +1,5 @@
 import { useLayoutEffect } from "preact/hooks";
 import { useWide } from "./hooks";
-import { sportUi } from "./sport";
 import { slideBack } from "./transitions";
 
 /**
@@ -19,7 +18,7 @@ export function SubBar(props: { back: () => void; label: string; title?: string 
   }, [wide]);
   return (
     <div class="sub-bar">
-      <button type="button" class="panel-back" onClick={() => (sportUi() ? slideBack(props.back) : props.back())}>
+      <button type="button" class="panel-back" onClick={() => slideBack(props.back)}>
         <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden="true">
           <path
             d="M10 2L2 10l8 8"

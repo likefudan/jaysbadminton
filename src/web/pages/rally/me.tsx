@@ -22,7 +22,6 @@ import { ScoreTool } from "../../heavy";
 import { FeedbackForm } from "./feedback";
 import { MyGroups, useYears, yearAsks } from "./mine";
 import { MyYear } from "./numbers";
-import { sportUi } from "../../sport";
 import { todayIs } from "./sport";
 
 /** 我的: the account, one's groups, and what is set once for Rally and every group. */
@@ -61,7 +60,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   const [scoring, setScoring] = useState(false);
   const face = pic.state === "ok" ? pic.data.avatar : null;
   return (
-    <Screen title={t("我的")} tabs={props.tabs} bare>
+    <Screen title={t("我的")} tabs={props.tabs}>
       <Together paths={yearAsks(joined)} known={home.state !== "loading" && pic.state !== "loading"}>
         <MyYear
           me={me}
@@ -82,7 +81,7 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
         {home.state === "ok" && <MyGroups groups={joined} left={home.data.left} application={a} />}
         {/* 出勤 of every group on one map (Ke Li 2026-12-28): a day is a day, whichever group it was with,
           and the weeks in a row run across groups. Each group's own map stays on its own 我的. */}
-        {sportUi() && days.length > 0 && (
+        {days.length > 0 && (
           <div class="sp-me-cards">
             <SportHeat
               activity={days}
@@ -179,4 +178,4 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   );
 }
 
-// ---- The new look (运动风): 方案 A, which Ke Li picked 2026-12-24 ----
+// ---- 方案 A, which Ke Li picked 2026-12-24 ----

@@ -6,7 +6,6 @@ import { MILESTONES, type MilestoneKey } from "../shared/milestones";
 import { shareColours } from "../shared/themes";
 import type { YearReview } from "../shared/types";
 import { kcalText } from "./Calories";
-import { SectionTitle } from "./components";
 import { type Loaded, useApi } from "./hooks";
 import { t, tk } from "./i18n";
 import { Panel } from "./Panel";
@@ -14,7 +13,6 @@ import { Avatar } from "./Avatar";
 import { MeCard, type MeCardProps } from "./Profile";
 import { ShareGlyph, SystemShare, drawQr, fitText, loadImage, roundRect, shareSans } from "./ShareCard";
 import { myThemeId, shareSite, useSiteTitle } from "./site";
-import { sportUi } from "./sport";
 
 /** Each badge's name, unit and line icon (24×24 path data, also drawn on the share image). */
 const BADGES: Record<MilestoneKey, { name: string; unit: string; icon: string }> = {
@@ -56,31 +54,8 @@ const TIER_COLOURS = [
 const HEX = "M30 3l24 13.5v27L30 57 6 43.5v-27z";
 const RIBBON = "M19 50h22v18l-11-6-11 6z";
 
-/** One badge: the hexagon in its level's colour (grey until the first), a ribbon, the icon. */
-function Medal(props: { k: MilestoneKey; tier: number }) {
-  const c = props.tier ? TIER_COLOURS[props.tier - 1]! : null;
-  const id = `medal-${props.k}`;
-  return (
-    <svg class="medal-svg" viewBox="0 0 60 70" aria-hidden="true">
-      {c && (
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color={c[0]} />
-            <stop offset="1" stop-color={c[1]} />
-          </linearGradient>
-        </defs>
-      )}
-      <path class="ribbon" d={RIBBON} style={c ? { fill: c[3] } : undefined} />
-      <path class="hex" d={HEX} style={c ? { fill: `url(#${id})`, stroke: c[2] } : undefined} stroke-width="2" />
-      <g transform="translate(16 15) scale(1.17)">
-        <path class="glyph" d={BADGES[props.k].icon} />
-      </g>
-    </svg>
-  );
-}
-
 /**
- * A badge in the new look (Ke Li 2026-12-28, picked the rings): the disc in its level's colour, grey
+ * A badge (Ke Li 2026-12-28, picked the rings): the disc in its level's colour, grey
  * until the first, and around it how far the next level is.
  */
 function Ring(props: { k: MilestoneKey; tier: number; value: number }) {
@@ -123,21 +98,21 @@ function Ring(props: { k: MilestoneKey; tier: number; value: number }) {
 
 /** The badge as this look draws it. */
 function Badge(props: { k: MilestoneKey; tier: number; value: number }) {
-  return sportUi() ? <Ring {...props} /> : <Medal k={props.k} tier={props.tier} />;
+  return <Ring {...props} />;
 }
 
 /**
  * The top of a member's own 个人信息 (Ke Li 2026-11-10, option C): who they are with the year's
  * numbers inside the same accent card (any earlier year from the arrows, 分享 as an image), then
  * the badges in one row and the members they played with most (only here, never in the image;
- * back on the page in the new look too, Ke Li 2026-12-28).
+ * back on the page, Ke Li 2026-12-28).
  * Earlier the year was a card of its own under the profile card, whose counts didn't match it.
  */
 export function YearReviewTop(props: {
   base: string;
   me: MeCardProps;
   thisYear: Loaded<YearReview>;
-  /** The new look: the year's numbers bare on the card, the badges as rings. */
+  /** The year's numbers bare on the card, the badges as rings. */
   compact?: boolean;
   /** Right under the card, before the badges. */
   after?: ComponentChildren;
@@ -336,18 +311,10 @@ const BADGE_DESC: Record<MilestoneKey, string> = {
 
 /** 最常一起打球: up to five members side by side. */
 /**
- * A card with its name: over the card in the old look; in the new one inside it, as 出勤's is
- * (Ke Li 2026-12-29: no small titles between the cards of 我的).
+ * A card with its name inside it, as 出勤's is (Ke Li 2026-12-29: no small titles between the cards of 我的).
  */
 function Titled(props: { title: string; bare?: boolean; children: ComponentChildren }) {
   if (props.bare) return <>{props.children}</>;
-  if (!sportUi())
-    return (
-      <>
-        <SectionTitle>{props.title}</SectionTitle>
-        {props.children}
-      </>
-    );
   return (
     <section class="card sp-titled">
       <span class="sp-card-head">

@@ -6,7 +6,6 @@ import { api } from "../api";
 import { Card, Empty, Field, Load, useAction } from "../components";
 import { useApi } from "../hooks";
 import { t, tx } from "../i18n";
-import { sportUi } from "../sport";
 import { ask } from "../ask";
 import { SportSheet } from "../SportSheet";
 
@@ -86,9 +85,8 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
       </tbody>
     </table>
   );
-  const sport = sportUi();
   return (
-    <Card title={finalized ? t("费用（已结算，可修改）") : t("结算")} class={sport ? "sp-settle" : undefined}>
+    <Card title={finalized ? t("费用（已结算，可修改）") : t("结算")} class="sp-settle">
       {fixed !== null && (
         <p>{t("每人报名费 {amount}，名单上 {n} 人。", { amount: usd(fixed), n: props.e.roster.length })}</p>
       )}
@@ -112,19 +110,8 @@ export function SettleCard(props: { base: string; e: EventDetail; view: Settleme
       <button type="button" class="button secondary block" disabled={busy} onClick={doPreview}>
         {t("预览每人金额")}
       </button>
-      {/* The old look: the amounts under the button. The new look: a sheet over the page, as 报名 is. */}
-      {preview && !sport && (
-        <>
-          <p class="small">{shares(preview, contest)}</p>
-          {bills(preview)}
-          <p class="small">{t("合计应收 {amount}", { amount: usd(preview.totalCents) })}</p>
-          {noShuttleShare && <p class="error">{t("所有人都标成了未出席，球费不会算进任何人的账单。")}</p>}
-          <button type="button" class="button block" disabled={busy} onClick={doFinalize}>
-            {finalized ? t("保存修改") : t("结算费用")}
-          </button>
-        </>
-      )}
-      {preview && sport && (
+      {/* The amounts: a sheet over the page, as 报名 is. */}
+      {preview && (
         <SportSheet title={t("每人金额")} busy={busy} onClose={() => setPreview(null)}>
           <div class="sp-settle">
             <div class="sp-collected sp-settle-sum">
@@ -187,24 +174,7 @@ export function PaymentsBoard(props: { base: string; e: EventDetail; view: Settl
     <>
       {settled && <div class="collected">{t("✓ 已收齐，活动已归档")}</div>}
       <Card title={t("收款看板")}>
-        {sportUi() ? (
-          <SportCollected totals={v.totals} />
-        ) : (
-          <div class="totals">
-            <div>
-              <small class="muted">{t("应收")}</small>
-              <strong>${dollars(v.totals.dueCents)}</strong>
-            </div>
-            <div>
-              <small class="muted">{t("已收")}</small>
-              <strong>${dollars(v.totals.paidCents)}</strong>
-            </div>
-            <div>
-              <small class="muted">{t("未付")}</small>
-              <strong>{t("{n} 人", { n: v.totals.unpaidCount })}</strong>
-            </div>
-          </div>
-        )}
+        <SportCollected totals={v.totals} />
         {error && <p class="error">{error}</p>}
         {v.payments.length === 0 && <Empty>{t("没有应付款")}</Empty>}
         {v.payments.map((p) => {

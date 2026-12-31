@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { BOARD_KEYS } from "../src/shared/types";
+import { answer } from "./ask";
 
 /**
  * Pages of the Owner's 设置 that had no browser test of their own: 通知 (Telegram), 导出数据 with Google
@@ -80,14 +81,11 @@ test("通知: the Owner gives the site its bot, connects their Telegram, tests i
   await expect(card).toContainText("已发送，请在 Telegram 里查看。");
 
   // 断开连接 asks first; a no leaves it connected.
-  page.once("dialog", (d) => d.dismiss());
   await card.getByRole("button", { name: "断开连接" }).click();
+  await answer(page, false);
   await expect(card).toContainText("✓ 已连接");
-  page.once("dialog", (d) => {
-    expect(d.message()).toBe("断开后不再收到任何通知。继续吗？");
-    return d.accept();
-  });
   await card.getByRole("button", { name: "断开连接" }).click();
+  expect(await answer(page)).toBe("断开后不再收到任何通知。继续吗？");
   await expect(card).toContainText("还没有连接");
   await expect(card.getByRole("button", { name: "发送测试消息" })).toHaveCount(0);
   expect(thrown).toEqual([]);
@@ -155,14 +153,14 @@ test("导出数据: every file is a download from the group's own address; Googl
   await expect(card.locator("ol.steps li")).toHaveCount(5);
 
   // 重新生成密钥 and 关闭同步 both ask first.
-  page.once("dialog", (d) => d.dismiss());
   await card.getByRole("button", { name: "重新生成密钥" }).click();
+  await answer(page, false);
   await expect(card.locator("pre.script")).toHaveText("function install() { /* key-1 */ }");
-  page.once("dialog", (d) => d.accept());
   await card.getByRole("button", { name: "重新生成密钥" }).click();
+  await answer(page);
   await expect(card.locator("pre.script")).toHaveText("function install() { /* key-2 */ }");
-  page.once("dialog", (d) => d.accept());
   await card.getByRole("button", { name: "关闭同步" }).click();
+  await answer(page);
   await expect(card.getByRole("button", { name: "开启同步" })).toBeVisible();
   await expect(card.locator("pre.script")).toHaveCount(0);
   expect(keys).toBe(2);

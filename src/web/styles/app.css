@@ -3,27 +3,19 @@
   --app-tabs-h: 54px;
   padding-bottom: calc(var(--app-tabs-h) + 32px + env(safe-area-inset-bottom));
 }
-/* The tabs at the top give way to the ones at the bottom; 排行榜 has a tab of its own. */
-.has-app-tabs .page-tabs,
-.has-app-tabs .board-block,
-.has-app-tabs:not(.tab-me) .legal-links {
+/* 排行榜 has a tab of its own. */
+.has-app-tabs .board-block {
   display: none;
 }
 .has-app-tabs .cq-legend {
   bottom: calc(var(--app-tabs-h) + 18px + env(safe-area-inset-bottom));
   padding-bottom: 9px;
-  transition: bottom 0.7s cubic-bezier(0.32, 0.72, 0, 1);
-}
-html.bars-away .has-app-tabs .cq-legend {
-  bottom: 0;
-  padding-bottom: calc(9px + env(safe-area-inset-bottom));
 }
 .has-app-tabs .developer-tools {
   bottom: calc(var(--app-tabs-h) + 20px + env(safe-area-inset-bottom));
 }
 /* A floating capsule, as in iOS (Ke Li 2026-11-18): very see-through glass with only a light blur
-   (more blur would look less clear), sliding away down while the finger pushes the page up and back
-   in when it pulls the page down (barsAway.ts sets html.bars-away). The slide is slow enough to follow. */
+   (more blur would look less clear). */
 /* 导航栏透明度 (设置 › 外观和公共页面, Ke Li 2026-11-19): how much white (or dark) is in the glass
    and how much it blurs, from 1 = clearest (the default) to 4 = frosted. */
 :root {
@@ -148,17 +140,9 @@ html.bars-away .has-app-tabs .cq-legend {
 [data-mode="dark"] .app-tabs a.on {
   color: color-mix(in srgb, var(--acc) 40%, white);
 }
-html.bars-away .app-tabs {
-  transform: translate(-50%, calc(100% + var(--tabs-gap) + 24px));
-  opacity: 0;
-  pointer-events: none;
-}
 @media (prefers-reduced-motion: reduce) {
   .app-tabs {
     transition: opacity 0.3s ease;
-  }
-  html.bars-away .app-tabs {
-    transform: translateX(-50%);
   }
 }
 .app-tabs a {
@@ -209,9 +193,6 @@ html.bars-away .app-tabs {
 .app-tabs a.on {
   color: var(--acc);
   background: var(--tabs-pill);
-}
-.boards-page {
-  margin-top: 4px;
 }
 
 /* 球场图: the venue's floor plan, as large as the panel allows; turned a quarter on an upright phone. */
@@ -365,7 +346,6 @@ html.bars-away .app-tabs {
 .cm-actions.row .cq-photo-row {
   flex: 1;
 }
-.cm-note,
 .cm-empty p {
   margin: 0;
 }
@@ -545,7 +525,6 @@ html.bars-away .app-tabs {
   font-weight: 600;
   text-align: center;
 }
-.offline-banner + .topbar,
 .env-banner + .offline-banner {
   padding-top: 10px;
 }
@@ -573,7 +552,7 @@ button,
 }
 
 /* ---- Page to page (transitions.ts): an event's page slides in, the rest cross-fade; the bars stay ---- */
-/* .topbar and .app-tabs get their view-transition-name from transitions.ts: one each, never two. */
+/* .app-tabs get their view-transition-name from transitions.ts: one each, never two. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.16s;
@@ -584,7 +563,7 @@ html[data-nav="in"]::view-transition-old(root) {
 html[data-nav="in"]::view-transition-new(root) {
   animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both nav-in;
 }
-/* Back from a page one level down (the new look's back button): it leaves to the right, over the page before. */
+/* Back from a page one level down: it leaves to the right, over the page before. */
 html[data-nav="out"]::view-transition-old(root) {
   z-index: 1;
   animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both nav-away;

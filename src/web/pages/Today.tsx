@@ -28,7 +28,7 @@ const DAY = 86_400_000;
 const dayNumber = (date: string) => Date.parse(`${date}T12:00:00Z`) / DAY;
 
 /**
- * 活动, the first tab in the new look. 今天 and 活动 were two tabs that showed much the same
+ * 活动, the first tab. 今天 and 活动 were two tabs that showed much the same
  * (Ke Li 2026-12-25, one tab): the next event as the large block with the month's three numbers
  * under it, what is owed, then the rows of what they are on and what is open. 历史活动 is under 我的.
  */
@@ -39,7 +39,7 @@ export function Today() {
   const [home] = useApi<HomeResponse>("/api/public/home");
   const [offered, setOffered] = useState(false);
   return (
-    <Page title={t("活动")} bare oneColumn>
+    <Page title={t("活动")} oneColumn>
       <Load result={me}>
         {(m) => (
           <>

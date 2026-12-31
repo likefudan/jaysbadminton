@@ -1,7 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { BASE } from "./base";
 import { chosenLang } from "./lang";
-import { sportUi } from "./sport";
 
 /**
  * Whose event a card is, under one's own 外观 (Ke Li 2026-12-28: 「它应该统一在我自己选的玫红这个主题下面」, then
@@ -52,12 +51,12 @@ export function rememberMarks(groups: { name: string; color: string; home: strin
 }
 
 /**
- * On a group's own page in the new look: the group's mark, from what the list
- * left here and then from the account, whose answer holds. Null where there is none to show: the old
- * look, a group at an address of its own, nobody signed in.
+ * On a group's own page: the group's mark, from what the list left here and then from
+ * the account, whose answer holds. Null where there is none to show: a group at an address of its own,
+ * nobody signed in.
  */
 export function useOwnMark(): GroupMark | null {
-  const slug = sportUi() ? BASE.slice(3) : "";
+  const slug = BASE.slice(3);
   const [mark, setMark] = useState<GroupMark | null>(() => (slug && kept()[slug]) || null);
   useEffect(() => {
     if (!slug) return;

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { answer } from "./ask";
 
 test("existing members stay on their page until Google is enabled, then authorize directly", async ({ page }) => {
   let enabled = false;
@@ -48,17 +49,14 @@ test("a signed-in account confirms the original member link before showing its a
   });
   await page.goto("/m/existing-token/profile");
   // Asked first: a no leaves it as it is.
-  let asked = "";
-  page.once("dialog", (d) => {
-    asked = d.message();
-    void d.dismiss();
-  });
-  await page.getByRole("button", { name: "绑定 Google 账号", exact: true }).click();
-  expect(asked).toContain("确认绑定 alice@gmail.com？");
+  const link = page.getByRole("button", { name: "绑定 Google 账号", exact: true });
+  await link.click();
+  expect(await answer(page, false)).toContain("确认绑定 alice@gmail.com？");
   expect(linked).toBe(false);
-  page.once("dialog", (d) => void d.accept());
-  await page.getByRole("button", { name: "绑定 Google 账号", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "你好，Dawei" })).toBeVisible();
+  await link.click();
+  await answer(page);
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  await expect(nav.getByRole("link", { name: "活动", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("main")).not.toContainText("M007"); // members never see their ID
   expect(linked).toBe(true);
 });
@@ -138,14 +136,15 @@ test("a Google newcomer applies, waits for approval, then gets in and can sign o
 
   // Not in yet: the Owner has to approve first.
   await expect(page.getByRole("heading", { name: "申请已提交" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "你好，Alice" })).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  await expect(nav).toHaveCount(0);
 
   approved = true;
   await page.getByRole("button", { name: "刷新审核状态" }).click();
-  await expect(page.getByRole("heading", { name: "你好，Alice" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "活动", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page).toHaveURL(/\/me$/);
-  // Signing out lives in the avatar menu.
-  await page.getByRole("button", { name: "Google 账号：alice@gmail.com" }).click();
+  // Signing out is at the end of 我的.
+  await nav.getByRole("link", { name: "我的" }).click();
   await page.getByRole("button", { name: "退出登录" }).click();
   await expect(page.getByRole("button", { name: "用 Google 登录 / 注册" })).toBeVisible();
 });
@@ -252,22 +251,19 @@ test("a signed-in member sees the roster and can sign up on the shared event pag
 
   await page.goto("/e/AB12");
   await expect(page.getByRole("link", { name: "登录 / 注册" })).toHaveCount(0);
-  // 报名 sits in the top's corner, like the home card's button (Ke Li 2026-11-07).
-  const cta = page.locator(".ev-head .ev-cta");
-  await expect(cta).toHaveText("报名");
-  await cta.click();
-  await expect(cta).toHaveCount(0);
+  await page.getByRole("button", { name: "报名", exact: true }).click();
   await page.getByRole("button", { name: "确认报名" }).click();
-  await expect(page.locator(".status-mine")).toHaveText("已报名");
-  await expect(page.locator(".roster-fold summary")).toHaveText("名单（3 人）");
+  const card = page.locator(".ev-card");
+  await expect(card.locator(".sp-chip")).toHaveText("已报名");
+  await expect(card).toContainText("谁会来");
+  await expect(card.locator(".sp-count")).toContainText("3 人");
   // Then it reads 修改, and 取消报名 only shows once that is tapped.
-  await expect(cta).toHaveText("修改");
+  const cta = card.getByRole("button", { name: "修改", exact: true });
   await expect(page.getByRole("button", { name: "取消报名" })).toHaveCount(0);
   await cta.click();
   await expect(page.getByRole("button", { name: "取消报名" })).toBeVisible();
-  await page.getByRole("button", { name: "返回" }).click();
-  await expect(cta).toHaveText("修改");
-  await expect(page.getByRole("link", { name: "我的活动" })).toBeVisible();
+  await page.locator(".ev-edit").getByRole("button", { name: "返回" }).click();
+  await expect(page.getByRole("button", { name: "取消报名" })).toHaveCount(0);
 });
 
 test("a visitor still sees only the headcount on the shared event page", async ({ page }) => {
@@ -292,11 +288,12 @@ test("a visitor still sees only the headcount on the shared event page", async (
     }),
   );
   await page.goto("/e/AB12");
-  await expect(page.getByText("2 人已报名")).toBeVisible();
-  // The new card, nothing to press on it; one 登录 / 注册 for the page, in the top bar (Ke Li).
-  await expect(page.locator(".card.ev-card .status")).toHaveText("报名中");
-  await expect(page.locator(".card.ev-card .button")).toHaveCount(0);
+  const card = page.locator(".ev-card");
+  await expect(card.locator(".sp-count")).toContainText("2 人");
+  // Nothing to press on the card; one 登录 / 注册 for the page, in the top bar (Ke Li).
+  await expect(card.locator(".sp-chip")).toHaveText("报名中");
+  await expect(card.getByRole("button", { name: "报名" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "登录 / 注册" })).toHaveCount(1);
-  await expect(page.locator(".topbar").getByRole("link", { name: "登录 / 注册" })).toHaveAttribute("href", "/me");
-  await expect(page.locator(".roster-fold")).toHaveCount(0);
+  await expect(page.locator(".sp-top").getByRole("link", { name: "登录 / 注册" })).toHaveAttribute("href", "/login");
+  await expect(card).not.toContainText("谁会来");
 });

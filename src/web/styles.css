@@ -5,7 +5,7 @@
 @import "./styles/themes.css"; /* the colours of 简约 and 极光, light and dark, and the names the rules use */
 @import "./styles/base.css"; /* page, cards, lists, text */
 @import "./styles/settings.css"; /* switch rows, venues, theme picker, leaderboard, admin guide, 设置 */
-@import "./styles/controls.css"; /* top bar, buttons, fields, segmented controls, labels, status pills */
+@import "./styles/controls.css"; /* buttons, fields, segmented controls, labels, status pills */
 @import "./styles/events.css"; /* event blocks and cards, number tiles, the bill */
 @import "./styles/panels.css"; /* panels, appearance, the pills on a card, 名单, the test site */
 @import "./styles/profile.css"; /* 个人信息, 我的统计, 登录 / 注册 */

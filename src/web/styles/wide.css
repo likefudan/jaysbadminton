@@ -192,7 +192,7 @@
  * two columns. Keep in step with WIDE_QUERY in hooks.ts. */
 @media (min-width: 600px) {
   /* The page spans the whole screen and its side margins (--gutter) keep the content in a column
-   * in the middle, so the top bars can reach the screen's edges without painting past them.
+   * in the middle, so its bars can reach the screen's edges without painting past them.
    * Nothing may stick out sideways: iPhone Safari then zooms the whole page out to fit it, which
    * left the page small in a corner on the iPhone Duo (Ke Li 2026-11-12). */
   .page {
@@ -206,7 +206,6 @@
     padding-left: var(--gutter-l);
     padding-right: var(--gutter-r);
   }
-  .topbar,
   .env-banner {
     margin-left: calc(-1 * var(--gutter-l));
     margin-right: calc(-1 * var(--gutter-r));
@@ -254,7 +253,7 @@
   .page-body > .flow > .field {
     break-after: avoid;
   }
-  .page-body > :is(.sub-bar, .tabs, .split, .card-grid),
+  .page-body > :is(.sub-bar, .tabs, .card-grid),
   .page-body > .section-title:has(+ .card-grid) {
     column-span: all;
   }
@@ -268,12 +267,6 @@
   }
   .card-grid:has(> :nth-child(2)) > * {
     margin: 0;
-  }
-  .split {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    align-items: start;
   }
 }
 
@@ -308,14 +301,6 @@
     font-size: 13px;
     padding: 0 3px;
   }
-  /* 登录 / 注册 next to the round buttons: leave room for the site's name. */
-  .topbar-actions:has(.profile-switch) {
-    gap: 6px;
-  }
-  .profile-switch {
-    padding: 6px 8px;
-    font-size: 11.5px;
-  }
 }
 @media (max-width: 359px) {
   .tabs :is(button, a) {
@@ -340,8 +325,7 @@
   .page-body {
     column-gap: 26px;
   }
-  .card-grid:has(> :nth-child(2)),
-  .split {
+  .card-grid:has(> :nth-child(2)) {
     gap: 14px 26px;
   }
   /* 我的活动's 已结清 row runs across both halves instead of half the screen. */
@@ -373,11 +357,8 @@
   }
 }
 /* A phone on its side (430 high, less with Safari's bars): the top bar scrolls away with the page
- * and headings shrink, so the first card starts in the top third. Keep in step with SHORT_QUERY. */
+ * and headings shrink, so the first card starts in the top third. */
 @media (max-height: 500px) and (orientation: landscape) {
-  .topbar {
-    position: static;
-  }
   .hero {
     padding: 10px 2px 8px;
   }
@@ -462,24 +443,6 @@
 }
 .fold-card[open] > summary {
   margin-bottom: 10px;
-}
-/* 修改 in the corner of the event's own card; the text beside it wraps before it. */
-.ev-admin-info {
-  position: relative;
-}
-.ev-admin-info .edit-event {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  min-height: 34px;
-  padding: 0 12px;
-  font-size: 14px;
-}
-.ev-admin-info.can-edit .ev-body {
-  padding-right: 58px;
-}
-.ev-admin-info.can-edit .ev-foot {
-  margin-right: -58px;
 }
 /* 更多: the rare actions as one list at the bottom of the event page. */
 /* 成员: one tappable line each; what you can do with them is on their own page. */
@@ -582,9 +545,6 @@
     text-align: center;
   }
   /* The detail's own bar: no full-bleed edge, no sticking to the very top (the site's top bar stays). */
-  html.bars-away .md-detail > .sub-bar {
-    transform: none;
-  }
   .md-detail > .sub-bar {
     position: static;
     margin: 0 0 14px;
@@ -593,9 +553,6 @@
     border-radius: var(--r-m);
     background: transparent;
   }
-}
-.ev-admin-info .event-info {
-  margin-bottom: 10px;
 }
 
 /* ---- 设置 → 版本和更新记录 (AdminVersions.tsx) ---- */

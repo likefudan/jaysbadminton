@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { plan } from "./fixtures/courtPlan";
+import { answer } from "./ask";
 
 /**
  * 设置 → 球场图 (Ke Li 2026-11-15: 在设置里管理，活动卡片上只是用来看): the venues we play at, each
@@ -155,8 +156,8 @@ test("设置 → 球场图: 修改 opens the kept plan in the editor, 删除 tak
   await expect(map.locator(".cm-item.court")).toHaveCount(52);
   await map.getByRole("button", { name: "取消" }).click();
   await expect(map.locator(".cm-item.court")).toHaveCount(53);
-  page.once("dialog", (d) => d.accept());
   await map.getByRole("button", { name: "删除" }).click();
+  await answer(page);
   await expect.poll(() => posts.find((p) => p.url.endsWith("/remove"))?.body).toEqual(BINTANG);
   await expect(map.getByText("「Bintang Fremont」还没有球场图。")).toBeVisible();
   // Off the list now, but still open, so 以前的图 can bring the plan back.

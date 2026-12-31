@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { sayYes } from "./ask";
 
 const row = (id: number, state: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -53,18 +54,14 @@ test("已删除: delete a payment, restore one, and 清空 with the password", a
     );
     return route.fulfill({ json: { ok: true } });
   });
-  const dialogs: string[] = [];
-  page.on("dialog", (d) => {
-    dialogs.push(d.message());
-    d.accept();
-  });
+  const asked = await sayYes(page);
 
   await page.goto("/admin/test-token");
   await page.getByRole("button", { name: "收款", exact: true }).click();
   const trash = page.locator(".card", { has: page.getByRole("heading", { name: "已删除 (2)" }) });
   await expect(trash).toContainText("28 天后永久删除");
 
-  // Into 已删除 without a dialog; restoring and deleting for good both ask first.
+  // Into 已删除 without a question; restoring and deleting for good both ask first.
   await page
     .locator(".card", { has: page.getByRole("heading", { name: "待确认 (1)" }) })
     .getByRole("button", { name: "删除", exact: true })
@@ -84,9 +81,11 @@ test("已删除: delete a payment, restore one, and 清空 with the password", a
     "/inbound/2/purge {}",
     '/inbound/trash/clear {"password":"pw"}',
   ]);
-  expect(dialogs).toEqual([
-    "恢复 Tester 2 $20.00 这笔收款？它会回到原来的列表。",
-    "永久删除 Tester 2 $20.00 这笔收款？删除后无法恢复。",
-    "永久删除「已删除」里的全部 2 笔收款？删除后无法恢复。",
-  ]);
+  await expect
+    .poll(() => asked)
+    .toEqual([
+      "恢复 Tester 2 $20.00 这笔收款？它会回到原来的列表。",
+      "永久删除 Tester 2 $20.00 这笔收款？删除后无法恢复。",
+      "永久删除「已删除」里的全部 2 笔收款？删除后无法恢复。",
+    ]);
 });

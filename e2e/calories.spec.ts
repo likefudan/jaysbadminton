@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { sayYes } from "./ask";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -106,8 +107,8 @@ test.describe("on iPhone", () => {
   }) => {
     await calorieMocks(page, { update: true });
     await page.goto("/m/tok");
-    const card = page.locator(".ev-card", { hasText: "10/13" });
-    await expect(page.locator(".ev-card", { hasText: "10/20" }).getByText("点这里更新")).toHaveCount(0);
+    const card = page.locator(".ev-card", { hasText: "10月13日" });
+    await expect(page.locator(".ev-card", { hasText: "10月20日" }).getByText("点这里更新")).toHaveCount(0);
     await card.getByRole("button", { name: "快捷指令有新版本，点这里更新" }).click();
     const sheet = page.getByRole("dialog", { name: "读取卡路里" });
     await expect(sheet).toContainText("请重新安装一次");
@@ -118,8 +119,8 @@ test.describe("on iPhone", () => {
   test("读取 explains the Shortcut once, then runs it with the event's times and upload link", async ({ page }) => {
     await calorieMocks(page);
     await page.goto("/m/tok");
-    const toRead = page.locator(".ev-card", { hasText: "10/20" });
-    const read = page.locator(".ev-card", { hasText: "10/13" });
+    const toRead = page.locator(".ev-card", { hasText: "10月20日" });
+    const read = page.locator(".ev-card", { hasText: "10月13日" });
     await expect(read.locator(".kcal-row")).toContainText("432 千卡");
     await expect(read.locator(".kcal-row")).toContainText("20:30–22:30 · 来自 Apple 健康");
     await expect(page.locator(".mini-card .mini-kcal")).toHaveText("386");
@@ -192,8 +193,8 @@ test.describe("on iPhone, 个人信息", () => {
 test("not on iPhone, a number read shows but there's no 读取", async ({ page }) => {
   await calorieMocks(page);
   await page.goto("/m/tok");
-  await expect(page.locator(".ev-card", { hasText: "10/13" }).locator(".kcal-row")).toContainText("432 千卡");
-  await expect(page.locator(".ev-card", { hasText: "10/20" }).locator(".kcal-row")).toHaveCount(0);
+  await expect(page.locator(".ev-card", { hasText: "10月13日" }).locator(".kcal-row")).toContainText("432 千卡");
+  await expect(page.locator(".ev-card", { hasText: "10月20日" }).locator(".kcal-row")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /读取/ })).toHaveCount(0);
 });
 
@@ -221,15 +222,11 @@ test("个人信息 shows this year's calories and the 卡路里榜 switch", asyn
 
 test("个人信息 deletes one event's calories or all of them, after asking", async ({ page }) => {
   await calorieMocks(page);
+  const asked = await sayYes(page);
   await page.goto("/m/tok/profile");
   await page.getByRole("button", { name: /我的卡路里/ }).click();
   const card = page.getByRole("dialog", { name: "我的卡路里" });
   await card.getByText("明细（2 场）").click();
-  const asked: string[] = [];
-  page.on("dialog", (d) => {
-    asked.push(d.message());
-    d.accept();
-  });
   let sent = page.waitForRequest("**/api/m/tok/calories/delete");
   await card.getByRole("button", { name: "删除这场的卡路里记录" }).first().click();
   expect((await sent).postDataJSON()).toEqual({ id: 1 });
@@ -271,7 +268,7 @@ test.describe("on iPhone, after the bill", () => {
       }),
     );
     await page.goto("/m/tok");
-    const card = page.locator(".ev-card", { hasText: "10/20" });
+    const card = page.locator(".ev-card", { hasText: "10月20日" });
     await expect(card.locator(".kcal-foot")).toBeVisible();
     // Nothing comes after it in the card body.
     expect(await card.locator(".ev-main > :last-child").getAttribute("class")).toBe("kcal-foot");

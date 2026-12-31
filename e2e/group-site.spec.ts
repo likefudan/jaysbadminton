@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { answer, sayYes } from "./ask";
 
 /**
  * A group's pages below /g/<slug> on the website of all groups (src/web/base.ts). The API is answered
@@ -37,9 +38,7 @@ async function serve(page: Page, signedIn: boolean, more: Record<string, unknown
 test("a group's pages stay below its address, and ask only there", async ({ page }) => {
   const outside = await serve(page, false);
   await page.goto(`${G}/`);
-  await expect(page.getByRole("banner").getByRole("link", { name: "Sunnyvale 周末羽毛球" })).toBeVisible();
-  // As tall as Rally's (groups.spec.ts), whatever buttons it has at its end.
-  expect((await page.getByRole("banner").boundingBox())!.height).toBe(56);
+  await expect(page.getByRole("banner").getByText("Sunnyvale 周末羽毛球")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-accent", "green");
   expect(await page.locator('link[rel="manifest"]').getAttribute("href")).toContain(`${G}/manifest.webmanifest`);
 
@@ -99,8 +98,7 @@ test("the Owner sets the 安全 PIN with an emailed code, right where it is firs
     reset = r.request().postDataJSON();
     return r.fulfill({ json: { ok: true } });
   });
-  // These pages ask "are you sure" with the browser's own box.
-  page.on("dialog", (d) => void d.accept());
+  await sayYes(page);
   await page.goto(`${G}/admin/google?tab=settings&sub=security`);
   await expect(page.getByRole("heading", { name: "安全 PIN" })).toBeVisible();
   await expect(page.getByText("它不是登录密码：进这个群用你的账号。")).toBeVisible();
@@ -252,7 +250,6 @@ test("比分记录 under 高级设置: the switch reads as the setting is, off a
 
 /** A group's 设置 as its Owner has it open: what the page saves is what the next look at it reads. */
 async function openSetting(page: Page, sub: string, settings: Record<string, unknown>) {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, true, { role: "owner", pin: "set" });
   const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
   const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
@@ -334,7 +331,6 @@ const RULES = {
 test("群积分 under 高级设置: every number is the Owner's to set, seen in the ranking before it is saved", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await serve(page, true, { role: "owner", pin: "set" });
   const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
   const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
@@ -560,13 +556,8 @@ test("the Owner asks an admin to take the group over with the PIN; the admin acc
   await page.goto(`${G}/admin/google?tab=settings`);
   await expect(page.getByRole("heading", { name: "Kevin 想请你来当群主" })).toBeVisible();
   await expect(page.getByText("Kevin 会变成管理员，Kevin 负责的活动和收的钱不变。")).toBeVisible();
-  let asked = "";
-  page.once("dialog", (d) => {
-    asked = d.message();
-    void d.accept();
-  });
   await page.getByRole("button", { name: "接受，当群主" }).click();
-  expect(asked).toContain("你就是这个群的群主，Kevin 变成管理员");
+  expect(await answer(page)).toContain("你就是这个群的群主，Kevin 变成管理员");
   await expect.poll(() => accepted).toBe(1);
   await expect(page.getByRole("heading", { name: "Kevin 想请你来当群主" })).toHaveCount(0);
 });
@@ -576,7 +567,7 @@ test("a group that moved here goes on with its 群主密码 until its Owner sets
   const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
   const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
   await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
-  page.on("dialog", (d) => void d.accept());
+  await sayYes(page);
   await page.goto(`${G}/admin/google?tab=settings&sub=security`);
   await expect(page.getByText("这个群还在用搬来之前的群主密码做确认。")).toBeVisible();
   await expect(page.getByRole("button", { name: "设置 PIN" })).toBeVisible();
@@ -613,26 +604,10 @@ test("beside the 总入口 a group's pages have Rally's bar, and the group's nam
   await page.route(`**${G}/api/m/session/events`, (r) =>
     r.fulfill({ json: { events: [], history: [], friendCap: 2 } }),
   );
-  await page.goto(`${G}/me`);
-  const at = (path: string) => new URL(path, page.url()).href;
-  // Old look: the name at the top left is the way back to Rally's 活动; nothing else in the bar but 文A.
-  const bar = page.getByRole("banner");
-  await expect(bar.getByRole("link", { name: "Sunnyvale 周末羽毛球" })).toHaveAttribute("href", at("/groups/events"));
-  await expect(bar.getByRole("button")).toHaveCount(1);
-  await expect(bar.getByRole("button", { name: /语言/ })).toBeVisible();
-  expect((await bar.boundingBox())!.height).toBe(56);
-  // The bar below is Rally's, the same as on its own pages (Ke Li 2026-12-26): no 群组, each tab every group's.
-  const tabs = page.getByRole("navigation", { name: "主导航" }).getByRole("link");
-  await expect(tabs).toHaveText(["活动", "排行榜", "我的"]);
-  await expect(tabs.nth(0)).toHaveAttribute("href", at("/groups/events"));
-  await expect(tabs.nth(1)).toHaveAttribute("href", at("/groups/boards"));
-  await expect(tabs.nth(2)).toHaveAttribute("href", at("/groups/me"));
-  await expect(tabs.nth(0)).toHaveAttribute("aria-current", "page");
-
-  // The new look: a round button leads back to Rally's page this one is under, and the group's name is
+  // A round button leads back to Rally's page this one is under, and the group's name is
   // the title, as on every page a level down (Ke Li 2026-12-28).
-  await page.evaluate(() => localStorage.setItem("ui-sport", "1"));
   await page.goto(`${G}/me/profile`);
+  const at = (path: string) => new URL(path, page.url()).href;
   const pill = page.locator(".sp-top a.sp-cir");
   await expect(pill).toHaveAccessibleName("返回 我的");
   await expect(page.locator(".sp-top .sp-top-title")).toHaveText("Sunnyvale 周末羽毛球");
@@ -640,7 +615,10 @@ test("beside the 总入口 a group's pages have Rally's bar, and the group's nam
   await expect(pill).toHaveAttribute("href", at("/groups/me"));
   await expect(page.getByRole("menu")).toHaveCount(0);
   const capsule = page.locator("nav.app-tabs.sp-tabs").getByRole("link");
+  // The bar below is Rally's, the same as on its own pages (Ke Li 2026-12-26): no 群组, each tab every group's.
   await expect(capsule).toHaveText(["活动", "排行榜", "我的"]);
+  for (const [i, to] of ["events", "boards", "me"].entries())
+    await expect(capsule.nth(i)).toHaveAttribute("href", at(`/groups/${to}`));
   await expect(capsule.nth(2)).toHaveAttribute("aria-current", "page");
   // Who runs a group, here or elsewhere as Rally's pages last saw, has 管理 in it too.
   await page.evaluate(() => localStorage.setItem("rally-manages", "1"));
@@ -722,7 +700,6 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
           : { refused: null, cancels: [], stays: [], owingCents: 0, days: 30, staff: false },
     });
   });
-  await page.addInitScript(() => localStorage.setItem("ui-sport", sessionStorage.getItem("old-look") ? "0" : "1"));
   await page.goto(`${G}/me/profile`);
   const at = (path: string) => new URL(path, page.url()).href;
   // Back is Rally's 我的, by the round button at the top left.
@@ -762,11 +739,6 @@ test("beside the 总入口 a group's 我的 has the invitation, its 管理, what
   await page.getByRole("button", { name: "确定" }).click();
   await expect.poll(() => left).toBe(1);
   await expect(page).toHaveURL(at("/groups/me"));
-  // With the new look off the page is the old one, and still has the way out.
-  await page.evaluate(() => sessionStorage.setItem("old-look", "1"));
-  await page.goto(`${G}/me/profile`);
-  await expect(page.locator(".go-acts")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "退出这个群" })).toBeVisible();
 });
 
 test("in the app a tab on a group's page opens Rally's page through the app's first page", async ({ page }) => {
@@ -805,7 +777,7 @@ test("in the app a tab on a group's page opens Rally's page through the app's fi
   await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "排行榜" }).click();
   await expect(page).toHaveURL("https://localhost/?groups=1&page=%2Fboards");
   await page.goto(`${G}/me`);
-  await page.getByRole("banner").getByRole("link", { name: "Sunnyvale 周末羽毛球" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "返回 活动" }).click();
   await expect(page).toHaveURL("https://localhost/?groups=1&page=%2Fevents");
 });
 

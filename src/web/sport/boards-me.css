@@ -299,42 +299,6 @@ html.sport .sp-card:active {
   display: flex;
   justify-content: flex-end;
 }
-.sp-spend {
-  display: flex;
-  align-items: flex-end;
-  gap: 16px;
-}
-.sp-spend-what small {
-  display: block;
-  color: var(--muted);
-  font-size: var(--fs-label);
-  font-weight: 600;
-}
-.sp-spend-what b {
-  display: block;
-  margin-top: 2px;
-  font-family: var(--num);
-  font-size: var(--fs-num);
-  font-weight: 800;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.sp-spend-bars {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 4px;
-  height: 48px;
-}
-.sp-spend-bars i {
-  flex: 0 1 14px;
-  border-radius: 4px;
-  background: rgba(120, 120, 128, 0.22);
-}
-.sp-spend-bars i.now {
-  background: var(--sp-colour);
-}
 /* The year on the top card: its numbers stand bare and big, as on 今天. */
 .sp .me-card .year-tiles b {
   font-family: var(--num);
@@ -477,7 +441,7 @@ html.sport .sp-times button:active {
   background: var(--sp-btn);
   color: var(--sp-btn-text);
 }
-/* On the card's own colour: the lighter one of the old look drew two bands across a dark card. */
+/* On the card's own colour: a lighter one drew two bands across a dark card. */
 .sp :is(.cq-bar, .cq-legend) {
   background: var(--surface);
 }
@@ -489,17 +453,16 @@ html.sport .sp-times button:active {
 /* A page opened from another has no tab bar on a phone: the key rests on the bottom edge, or
    above the wide 报名 / 修改 button when there is one. */
 @media (max-width: 999.98px) {
-  .sp-sub.has-app-tabs .cq-legend,
-  html.bars-away .sp-sub.has-app-tabs .cq-legend {
+  .sp-sub.has-app-tabs .cq-legend {
     bottom: 0;
     padding-bottom: calc(9px + env(safe-area-inset-bottom));
   }
-  .sp-sub.has-app-tabs:has(.ev-cta:not(.ev-cta-in)) .cq-legend {
+  .sp-sub.has-app-tabs:has(.ev-cta) .cq-legend {
     bottom: calc(78px + env(safe-area-inset-bottom));
     padding-bottom: 9px;
   }
 }
-/* The two buttons stay at the top while the courts scroll by: under the clock, there is no top bar here. */
+/* The two buttons stay at the top while the courts scroll by, under the clock. */
 .sp .cq-bar {
   top: env(safe-area-inset-top);
   margin: 0 -18px 12px;

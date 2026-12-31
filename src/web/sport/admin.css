@@ -561,7 +561,7 @@ html.sport .sp-settle > .button.block:not(.secondary) {
   margin: 0;
 }
 
-/* 刚打完 in the new look: a rounded card like the others, above everything. */
+/* 刚打完: a rounded card like the others, above everything. */
 html.sport .jp-card {
   margin: 0 0 12px;
   padding: 14px 14px 12px;

@@ -11,11 +11,9 @@
   gap: 8px;
   margin-bottom: 8px;
 }
-/* The two buttons stay under the top bar while the courts scroll by (Ke Li). */
+/* The two buttons stay on screen while the courts scroll by (Ke Li); how high is in sport/boards-me.css. */
 .cq-bar {
   position: sticky;
-  top: var(--topbar-h, 58px);
-  transition: top 0.7s cubic-bezier(0.32, 0.72, 0, 1);
   z-index: 5;
   display: flex;
   gap: 10px;
@@ -353,10 +351,6 @@
   min-height: 40px;
   margin: 4px 0 10px;
 }
-.cq-count {
-  margin-left: 8px;
-  color: var(--acc-ink);
-}
 /* Four places in one row (Ke Li, option P2); the empty ones dashed. */
 .cq-picked {
   display: grid;
@@ -541,9 +535,6 @@
   font-family: var(--mono);
   font-size: 11.5px;
 }
-.cq-add-inline {
-  flex: 0 0 100%;
-}
 /* 「分成两个标签」 (设置): 登记球场 | 球馆账号 at the top of the panel. */
 .seg.cq-tabs {
   display: flex;
@@ -590,21 +581,6 @@
 }
 .panel-action > .cq-sort-icon {
   padding: 0 6px;
-}
-.cq-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  min-height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  color: var(--text);
-  font: inherit;
-  font-size: 13.5px;
-  white-space: nowrap;
 }
 .cq-account {
   font-family: var(--mono);
@@ -753,13 +729,6 @@
 .next-card .ev-courts {
   margin-top: 2px;
   font-size: 15px;
-}
-
-/* Signed out: the one 登录 / 注册, in the top bar where the avatar goes once signed in (Ke Li). */
-.signin-pill {
-  background: var(--acc);
-  border-color: transparent;
-  color: var(--on-acc);
 }
 
 .cq-clear {

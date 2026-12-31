@@ -1,23 +1,8 @@
 /**
- * 运动风 (Ke Li 2026-12-15, 方案 C): the look of every site, in the app and a browser alike. It began as
- * a trial each phone turned on for itself, became what everyone gets on 2026-12-24, and since
- * 2026-12-28 is the only look (Ke Li: 「把这个选项去掉了，就用新界面」): a phone that had turned it off gets
- * it too. The old pages are still in the code until they are deleted in a second step.
+ * 运动风 (Ke Li 2026-12-15, 方案 C): the look of every site, in the app and a browser alike, and since
+ * 2026-12-28 the only one. The page says so from the start: sport.css draws what is under this class.
  */
-const KEY = "ui-sport";
-
-/** Only the browser tests on this machine can still ask for the old pages, while those are in the code. */
-function oldForTests(): boolean {
-  try {
-    return location.hostname === "localhost" && localStorage.getItem(KEY) === "0";
-  } catch {
-    return false;
-  }
-}
-
-/** Decided once as the page loads: the pages and the shell around them are drawn one way or the other. */
-const on = typeof document !== "undefined" && !oldForTests();
-if (on) document.documentElement.classList.add("sport");
+if (typeof document !== "undefined") document.documentElement.classList.add("sport");
 
 /**
  * An iPhone showing the page with nothing of a browser above it (from the home screen, or in the app):
@@ -30,16 +15,14 @@ function underClock(): boolean {
   const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } }).Capacitor;
   return nav.standalone === true || (!!cap?.isNativePlatform?.() && cap.getPlatform?.() === "ios");
 }
-if (on && underClock()) document.documentElement.classList.add("under-clock");
-
-export const sportUi = () => on;
+if (typeof document !== "undefined" && underClock()) document.documentElement.classList.add("under-clock");
 
 /** Pages drawn since this one loaded: 0 while the first is on its way. */
 let shown = 0;
 export const notePage = () => void shown++;
 /**
  * The page the visit begins on, before anything is drawn. The app (and signing in) opens a group
- * at 我的活动; in the new look the visit begins on 今天 instead.
+ * at 我的活动; the visit begins on 今天 instead.
  */
 export const arriving = () => shown === 0;
 

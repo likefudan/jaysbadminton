@@ -599,7 +599,7 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "{who} 请 {name} 当审核员": { tw: "{who} 請 {name} 當審核員", en: "{who} made {name} a reviewer" },
   "{who} 不再让 {name} 当审核员": { tw: "{who} 不再讓 {name} 當審核員", en: "{who} removed {name} as a reviewer" },
 
-  // Rally's pages in the new look (pages/RallyHome.tsx)
+  // Rally's pages (pages/RallyHome.tsx)
   已报名: { tw: "已報名", en: "Signed up" },
   已截止: { tw: "已截止", en: "Closed" },
   "点赞 · 卡路里": { tw: "點讚 · 卡路里", en: "Likes · Calories" },

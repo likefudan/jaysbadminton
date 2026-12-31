@@ -18,7 +18,10 @@ async function member(page: Page) {
 }
 
 const pick = async (page: Page, name: string) => {
-  await page.getByRole("button", { name: /^(语言|語言|Language)/ }).click();
+  await page
+    .locator(".sp-top")
+    .getByRole("button", { name: /^(语言|語言|Language)/ })
+    .click();
   await page.getByRole("menuitemradio", { name }).click();
 };
 
@@ -30,20 +33,19 @@ test("switching language on a member page, remembered on this device", async ({ 
 
   await pick(page, "English");
   await expect(page.getByRole("heading", { name: "Hi, Dawei" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "My events" })).toBeVisible();
   await expect(page.getByText("No sign-ups yet")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Language: English" })).toBeVisible();
+  await expect(page.locator(".sp-top").getByRole("button", { name: "Language: English" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Hi, Dawei" })).toBeVisible();
 
   await pick(page, "繁體中文");
-  await expect(page.getByRole("link", { name: "我的活動" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "個人資訊" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+  await expect(page.getByText("還沒有報名過活動")).toBeVisible();
 
   await pick(page, "简体中文");
-  await expect(page.getByRole("link", { name: "我的活动" })).toBeVisible();
+  await expect(page.getByText("还没有报名过活动")).toBeVisible();
 });
 
 test("a phone set to Traditional Chinese starts in 繁體", async ({ browser }) => {
@@ -112,7 +114,6 @@ test("admin pages follow the chosen language too", async ({ page }) => {
   await page.goto("/admin");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { level: 1, name: /^(First-time setup|Manage)$/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
 
   await pick(page, "繁體中文");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");

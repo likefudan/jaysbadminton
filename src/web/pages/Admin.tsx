@@ -29,7 +29,7 @@ import { MasterDetail } from "../MasterDetail";
 import { SubBar } from "../SubBar";
 import { AttendanceCard, useAttendance } from "./AdminAttendance";
 import { usd } from "../../shared/settle";
-import { faceHue, sportUi } from "../sport";
+import { faceHue } from "../sport";
 import { ask } from "../ask";
 
 export function Admin(props: { token?: string }) {
@@ -60,7 +60,7 @@ export function Admin(props: { token?: string }) {
 
   return (
     // No big title (Ke Li 2026-11-13): the tabs sit right under the top bar, as on the member pages.
-    <Page title={t("管理")} bare oneColumn>
+    <Page title={t("管理")} oneColumn>
       <Load result={members}>
         {(m) => (
           <>
@@ -318,7 +318,7 @@ function Pending(props: { base: string; list: MemberSummary[]; readOnly: boolean
           {error && <p class="error">{error}</p>}
           {props.list.map((m) => (
             <div class="row" key={m.id}>
-              {sportUi() && <Face name={m.username} />}
+              <Face name={m.username} />
               <div>
                 {who(m)}
                 {m.applicationMessage && (
@@ -575,7 +575,6 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   // 出勤统计 (Ke Li 2026-11-19): the Owner and admins; organizers keep the plain list.
   const att = useAttendance(props.base, !readOnly);
   const listed = useShown(!att.waiting);
-  const sport = sportUi();
   const found = att.arrange(
     q
       ? props.data.active.filter((m) =>
@@ -760,7 +759,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
             key={m.id}
             onClick={() => openMember(m)}
           >
-            {sport && <Face name={m.username} />}
+            <Face name={m.username} />
             <span class="who">
               {att.dot(m)}
               <span class="who-name">{m.username}</span>

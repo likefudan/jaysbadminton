@@ -10,7 +10,6 @@ import {
 } from "../shared/stay";
 import { t } from "./i18n";
 import { buzz } from "./native";
-import { sportUi } from "./sport";
 
 /** 在场时间 (Ke Li 2026-11-06): optional 到 and 走 on a sign-up, and the 各时段人数 chart. */
 
@@ -26,7 +25,7 @@ export function stayText(s: Stay): string {
 }
 
 /**
- * The two dropdowns on the sign-up form as one time range, no labels (Ke Li): 「几点到 – 几点走」,
+ * The two times on the sign-up form (Ke Li): 「几点到 – 几点走」,
  * both optional; 走 only once 到 is picked.
  */
 export function StayPicker(props: { start: string; end: string; value: Stay; onChange: (s: Stay) => void }) {
@@ -38,61 +37,24 @@ export function StayPicker(props: { start: string; end: string; value: Stay; onC
     const keep = arrive && value.leave && leaveChoices(start, end, arrive).includes(value.leave);
     props.onChange({ arrive, leave: keep ? value.leave : null });
   };
-  // The new look (运动风): the times as squares to tap, a row for 到 and one for 走, no dropdowns.
+  // The times as squares to tap, a row for 到 and one for 走, no dropdowns.
   // A tap on the one picked takes it back (both stay optional).
-  if (sportUi())
-    return (
-      <div class="stay-picker sp-stay">
-        <Squares
-          label={t("几点到")}
-          choices={arrives}
-          value={value.arrive}
-          onPick={(a) => setArrive(a === value.arrive ? null : a)}
-        />
-        {value.arrive && (
-          <Squares
-            label={t("几点走")}
-            choices={leaves}
-            value={value.leave}
-            onPick={(l) => props.onChange({ ...value, leave: l === value.leave ? null : l })}
-          />
-        )}
-      </div>
-    );
   return (
-    <div class="stay-picker">
-      <div class="stay-range">
-        <label class="field">
-          <select
-            aria-label={t("到")}
-            value={value.arrive ?? ""}
-            onChange={(e) => setArrive((e.target as HTMLSelectElement).value || null)}
-          >
-            <option value="">{t("几点到")}</option>
-            {arrives.map((a) => (
-              <option key={a} value={a}>
-                {clock(a)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span class="stay-dash">–</span>
-        <label class="field">
-          <select
-            aria-label={t("走")}
-            disabled={!value.arrive}
-            value={value.leave ?? ""}
-            onChange={(e) => props.onChange({ ...value, leave: (e.target as HTMLSelectElement).value || null })}
-          >
-            <option value="">{t("几点走")}</option>
-            {leaves.map((l) => (
-              <option key={l} value={l}>
-                {clock(l)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+    <div class="stay-picker sp-stay">
+      <Squares
+        label={t("几点到")}
+        choices={arrives}
+        value={value.arrive}
+        onPick={(a) => setArrive(a === value.arrive ? null : a)}
+      />
+      {value.arrive && (
+        <Squares
+          label={t("几点走")}
+          choices={leaves}
+          value={value.leave}
+          onPick={(l) => props.onChange({ ...value, leave: l === value.leave ? null : l })}
+        />
+      )}
     </div>
   );
 }

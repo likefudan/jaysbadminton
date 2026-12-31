@@ -101,14 +101,6 @@ html.no-zoom body {
   display: flex;
   min-width: 0;
 }
-.brand-switch {
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  cursor: pointer;
-}
 .brand-caret {
   flex: none;
   margin-left: -3px;
@@ -118,9 +110,6 @@ html.no-zoom body {
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: transform 0.15s;
-}
-.brand-switch[aria-expanded="true"] .brand-caret {
-  transform: rotate(180deg);
 }
 .group-menu {
   position: absolute;
@@ -137,15 +126,6 @@ html.no-zoom body {
   color: var(--text);
   box-shadow: 0 12px 32px #0003;
 }
-.group-menu-head {
-  margin: 6px 10px 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-.group-menu-wait {
-  margin: 8px 10px;
-}
 .group-menu-row {
   display: flex;
   align-items: center;
@@ -158,22 +138,6 @@ html.no-zoom body {
 .group-menu-row.on {
   background: var(--acc-soft);
 }
-.group-menu-face {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--acc);
-  color: var(--on-acc);
-  font-weight: 700;
-}
-.group-menu-face.plain {
-  background: var(--acc-soft);
-  color: var(--acc-ink);
-}
-.group-menu-face svg,
 .group-menu-tick {
   fill: none;
   stroke: currentColor;

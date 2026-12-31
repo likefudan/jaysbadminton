@@ -8,13 +8,11 @@ import {
   appAccount,
   appLinkWay,
   appAccountSignIn,
-  appGroups,
   appSignIn,
   appSignInWays,
   appSsoBounce,
   capApp,
   keepOwnSignIn,
-  rememberAppGroupName,
 } from "./native";
 
 /**
@@ -181,16 +179,4 @@ export function OtherGoogleCard(props: { siteName: string }) {
       <p class="muted small">{t("我是新来的：在下面填写资料，申请入群。")}</p>
     </div>
   );
-}
-
-/**
- * In the app, what the app remembers of this group follows its name: a group added by its QR code
- * starts with its address as the name, and a group can be renamed. (The 「我的群」 button that did
- * this is gone: the group's name in the top bar opens the list now, GroupSwitch.tsx.)
- */
-export function useAppGroupName(siteName: string) {
-  useEffect(() => {
-    if (!capApp()) return;
-    void appGroups().then((g) => rememberAppGroupName(g, siteName));
-  }, [siteName]);
 }

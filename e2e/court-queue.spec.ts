@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { plan } from "./fixtures/courtPlan";
+import { answer, sayYes } from "./ask";
 
 /** 球场排队 on a member's card: the courts drawn four to a row, the sheets to enter and change them. */
 const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
@@ -107,20 +108,6 @@ async function openAccounts(page: Page) {
   return page.getByRole("dialog", { name: "球馆账号" });
 }
 
-/**
- * Says yes when saving asks to take an account off the court it is already on (one place at a
- * time); returns what it asked.
- */
-function acceptMoves(page: Page) {
-  const asked: string[] = [];
-  page.on("dialog", (d) => {
-    if (!d.message().includes("已经在别的场上了")) return;
-    asked.push(d.message());
-    d.accept();
-  });
-  return asked;
-}
-
 async function setUp(page: Page, ev = event) {
   const posts: { url: string; body: unknown }[] = [];
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { signedIn: false, hasMember: false } }));
@@ -224,37 +211,16 @@ test("draws our courts, playing then queued, one account per quarter", async ({ 
   await expect(cq.locator(".cq-head")).toContainText("Arturo 更新于");
   await page.screenshot({ path: test.info().outputPath("court-queue-card.png") });
 
-  // The buttons stay under the top bar, and the key at the bottom, while the courts scroll by.
+  // The buttons stay at the top, and the key at the bottom, while the courts scroll by.
   // Room below, so the page can scroll that far whatever fonts the machine has.
   await page.addStyleTag({ content: "body { padding-bottom: 1500px }" });
   await page.evaluate(() =>
     window.scrollTo(0, document.querySelector(".cq-grid")!.getBoundingClientRect().top + scrollY - 40),
   );
-  // Reading down slides the top bar away (barsAway.ts) and the buttons take the very top. Both slide
-  // for 0.7 s, so wait for where they end, not a moment in between: mid-slide they are less than
-  // 2px apart, and a test that looked then only passed when it was quick enough to catch the slide.
-  await expect(page.locator("html")).toHaveClass(/bars-away/);
-  const gap = async () => {
-    const bar = await cq.locator(".cq-bar").boundingBox();
-    const top = await page.locator(".topbar").boundingBox();
-    return { bar: Math.round(bar!.y), topBottom: Math.round(top!.y + top!.height) };
-  };
-  await expect.poll(gap).toEqual({ bar: 0, topBottom: expect.any(Number) });
-  expect((await gap()).topBottom).toBeLessThanOrEqual(0);
+  await expect.poll(async () => Math.round((await cq.locator(".cq-bar").boundingBox())!.y)).toBe(0);
   const key = await cq.locator(".cq-legend").boundingBox();
   expect(key!.y + key!.height).toBeLessThanOrEqual(844 + 1);
   await page.screenshot({ path: test.info().outputPath("court-queue-scrolled.png") });
-  // Going back up a little brings the top bar back, and the buttons sit just under it again. Its
-  // height is measured after load (fonts can change it), so wait for both to settle.
-  await page.evaluate(() => window.scrollBy(0, -30));
-  await expect(page.locator("html")).not.toHaveClass(/bars-away/);
-  await expect
-    .poll(async () => {
-      const { bar, topBottom } = await gap();
-      const top = await page.locator(".topbar").boundingBox();
-      return Math.round(top!.y) === 0 && Math.abs(bar - topBottom) < 2;
-    })
-    .toBe(true);
 
   // Dark mode: the queued courts' net line still shows (it used to vanish into the block).
   await page.emulateMedia({ colorScheme: "dark" });
@@ -271,7 +237,7 @@ test("draws our courts, playing then queued, one account per quarter", async ({ 
 });
 
 test("a court opens to change its time, accounts or status, or to remove it", async ({ page }) => {
-  acceptMoves(page);
+  await sayYes(page);
   const posts = await setUp(page);
   await page.locator(".cq-court", { hasText: "8号" }).click();
   const sheet = page.getByRole("dialog");
@@ -297,7 +263,6 @@ test("a court opens to change its time, accounts or status, or to remove it", as
     body: { id: 7, court: 8, position: 2, minutes: 25, accounts: ["Zhichun", "Mark"] },
   });
 
-  page.once("dialog", (d) => d.accept());
   await page.locator(".cq-court", { hasText: "7号" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "删除（提前结束，不打了）" }).click();
   await expect.poll(() => posts.at(-1)?.url).toBe("/api/m/tok/events/9/queue/courts/2/remove");
@@ -343,8 +308,8 @@ test("选择 lets the Owner and admins tick courts, playing or queued, and delet
   await expect(bar).toContainText("已选 0 个");
   await tile(page, 1).click();
   await tile(page, 6).click();
-  page.once("dialog", (d) => d.accept());
   await bar.getByRole("button", { name: "批量删除" }).click();
+  await answer(page);
   await expect
     .poll(() => posts.at(-1))
     .toEqual({ url: "/api/m/tok/events/9/queue/courts/remove", body: { ids: [1, 6] } });
@@ -363,7 +328,7 @@ test("选择 lets the Owner and admins tick courts, playing or queued, and delet
 });
 
 test("a new queued court works out the wait from the screen", async ({ page }) => {
-  const asked = acceptMoves(page);
+  const asked = await sayYes(page);
   const posts = await setUp(page);
   await page.getByRole("button", { name: "＋ 登记球场" }).click();
   const sheet = page.getByRole("dialog");
@@ -418,7 +383,7 @@ test("a new queued court works out the wait from the screen", async ({ page }) =
 });
 
 test("a queued group with no minutes typed waits for the group playing on that court", async ({ page }) => {
-  acceptMoves(page);
+  await sayYes(page);
   const posts = await setUp(page);
   await page.getByRole("button", { name: "＋ 登记球场" }).click();
   const sheet = page.getByRole("dialog");
@@ -448,12 +413,6 @@ test("a queued group with no minutes typed waits for the group playing on that c
 
 test("a group playing on a court is only queued there after a confirm", async ({ page }) => {
   const posts = await setUp(page);
-  const asked: string[] = [];
-  let answer = false;
-  page.on("dialog", (d) => {
-    asked.push(d.message());
-    return answer ? d.accept() : d.dismiss();
-  });
   // 16号: Wenxi and Am are playing there. The same pair as 排2 on 16 is asked about first.
   await page.getByRole("button", { name: "＋ 登记球场" }).click();
   const sheet = page.getByRole("dialog");
@@ -462,15 +421,15 @@ test("a group playing on a court is only queued there after a confirm", async ({
   await sheet.getByRole("button", { name: "Wenxi" }).click();
   await sheet.getByRole("button", { name: /^Am\b/ }).click();
   await sheet.getByRole("button", { name: "保存" }).click();
-  await expect.poll(() => asked).toEqual(["Wenxi、Am 现在正在 16号场上打。确定要登记成排第 2 组吗？"]);
+  const question = "Wenxi、Am 现在正在 16号场上打。确定要登记成排第 2 组吗？";
+  expect(await answer(page, false)).toBe(question);
   // No: nothing is saved and the sheet stays.
   expect(posts).toHaveLength(0);
   await expect(sheet).toBeVisible();
   // Yes: saved as asked.
-  answer = true;
   await sheet.getByRole("button", { name: "保存" }).click();
+  expect(await answer(page)).toBe(question);
   await expect.poll(() => posts.length).toBe(1);
-  expect(asked).toHaveLength(2);
   expect(posts[0]!.body).toMatchObject({ court: 16, position: 2, accounts: ["Wenxi", "Am"] });
 });
 
@@ -609,14 +568,11 @@ test("清空全部账号 is for the Owner and admins, after a confirm", async ({
   const clear = sheet.getByRole("button", { name: "清空全部账号" });
   await clear.scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath("court-queue-clear.png") });
-  page.once("dialog", (d) => d.dismiss());
   await clear.click();
+  await answer(page, false);
   expect(posts).toHaveLength(0);
-  page.once("dialog", (d) => {
-    expect(d.message()).toBe("清空这场的全部 18 个球馆账号？已登记的球场不受影响。");
-    return d.accept();
-  });
   await clear.click();
+  expect(await answer(page)).toBe("清空这场的全部 18 个球馆账号？已登记的球场不受影响。");
   await expect.poll(() => posts.at(-1)).toEqual({ url: "/api/m/tok/events/9/queue/accounts/clear", body: {} });
 });
 
@@ -665,7 +621,7 @@ test("批量添加 reads a pasted list as typed, skips accounts already there, a
 });
 
 test("拍照登记 fills the form from the photo, one court at a time, with unsure parts in yellow", async ({ page }) => {
-  acceptMoves(page);
+  await sayYes(page);
   const posts = await setUp(page);
   let sent: { image: string } | null = null;
   await page.route("**/api/m/tok/events/9/queue/photo", (route) => {
@@ -757,7 +713,7 @@ test("拍照登记 fills the form from the photo, one court at a time, with unsu
 });
 
 test("拍照登记: ✕ skips a court read wrongly, it isn't saved, and a tap brings it back", async ({ page }) => {
-  acceptMoves(page);
+  await sayYes(page);
   const posts = await setUp(page);
   const group = (n: number, position: number, minutesLeft: number, accounts: string[]) => ({
     court: n,

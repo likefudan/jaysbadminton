@@ -1,5 +1,4 @@
 import { inner, SCOPE } from "./base";
-import { sportUi } from "./sport";
 
 type Transitioning = Document & {
   startViewTransition?: (update: () => Promise<void>) => {
@@ -15,7 +14,6 @@ type Transitioning = Document & {
  */
 function nameBars() {
   const named: [string, string][] = [
-    [".topbar", "topbar"],
     [".app-tabs:not(.sp-round)", "app-tabs"],
     // 管理 as a round button beside the capsule (SportBar.tsx).
     [".app-tabs.sp-round", "app-round"],
@@ -46,7 +44,7 @@ export function setRouter(go: (url: string) => void) {
 const TAB_PAGE = /^\/(me(\/(boards|profile))?|admin\/[^/]+|login|register)?\/?$/;
 
 /**
- * The new look's own back button: the page slides away to the right and the one before shows
+ * The shell's own back button: the page slides away to the right and the one before shows
  * from under it, the reverse of how it came. `go` leaves the page (history.back(), or the router
  * to a tab's page). The iPhone's edge swipe is the system's and brings its own animation.
  */
@@ -108,11 +106,9 @@ export function startTransitions() {
     const go = route;
     const url = a.href.replace(location.origin, "");
     const root = document.documentElement;
-    // The new look: every page one level down slides in, as an event's page does; the tabs' own
+    // Every page one level down slides in, as an event's page does; the tabs' own
     // pages (reached from a link elsewhere) cross-fade.
-    root.dataset.nav = (sportUi() ? !TAB_PAGE.test(inner(a.pathname)) : inner(a.pathname).startsWith("/e/"))
-      ? "in"
-      : "fade";
+    root.dataset.nav = !TAB_PAGE.test(inner(a.pathname)) ? "in" : "fade";
     const done = () => delete root.dataset.nav;
     try {
       nameBars();

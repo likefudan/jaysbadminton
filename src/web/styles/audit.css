@@ -13,24 +13,6 @@ ul.audit li:first-child {
   border-top: none;
 }
 
-.profile-switch {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.profile-switch:hover {
-  background: var(--acc-soft);
-}
-
 /* 我的活动 → 开启推送 / 不用了, side by side. */
 .push-actions {
   display: flex;
@@ -213,10 +195,7 @@ ul.audit li:first-child {
   text-align: center;
 }
 
-/* The 文A language button in the top bar, right of the Google avatar: the avatar's panel reaches past it. */
-.topbar-actions:has(.lang-switch) .google-account-panel {
-  right: -44px;
-}
+/* The 文A language button at the top of a page. */
 .lang-switch {
   position: relative;
   flex: none;

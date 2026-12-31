@@ -1,9 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * 运动风 (方案 C, Ke Li 2026-12-15): the new look, while this phone's switch is on (sport.ts).
- * No website header or footer, 活动 as the first of three tabs, a back button on an event's page.
- * With the switch off everything is as before (the other specs).
+ * 运动风 (方案 C, Ke Li 2026-12-15): no website header or footer, 活动 as the first of three tabs,
+ * a back button on an event's page.
  */
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 const event = {
@@ -76,7 +75,7 @@ const owed = {
   },
 };
 
-async function member(page: Page, sport = true) {
+async function member(page: Page) {
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({
       json: {
@@ -115,7 +114,6 @@ async function member(page: Page, sport = true) {
     await page.route(`**/api/m/session/${path}*`, (route) =>
       route.fulfill({ status: 503, json: { error: { message: "x" } } }),
     );
-  if (sport) await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
 }
 
 test("the visit begins on 活动, with three tabs and no website header", async ({ page }) => {
@@ -123,8 +121,6 @@ test("the visit begins on 活动, with three tabs and no website header", async 
   await page.goto("/me");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "活动" })).toBeVisible();
-  await expect(page.locator(".topbar")).toHaveCount(0);
-  await expect(page.locator(".legal-links")).toHaveCount(0);
   const tabs = page.getByRole("navigation", { name: "主导航" });
   // 今天 and 活动 are one tab (Ke Li 2026-12-25).
   await expect(tabs.getByRole("link")).toHaveText(["活动", "排行榜", "我的"]);
@@ -678,28 +674,6 @@ test("我的 holds 外观, 语言 and the legal pages", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Me" })).toBeVisible();
 });
 
-// Until the old pages are deleted, the specs written for them still ask for them (sport.ts oldForTests).
-test("on this machine a browser test can still ask for the old pages", async ({ page }) => {
-  await member(page, false);
-  await page.goto("/me");
-  await expect(page).toHaveURL(/\/me$/);
-  await expect(page.locator(".topbar")).toBeVisible();
-  await expect(page.locator(".sp")).toHaveCount(0);
-});
-
-test("the new look is the only one: nothing to switch, and a phone that had turned it off gets it too", async ({
-  page,
-}) => {
-  await member(page, false);
-  await page.goto("/me/profile");
-  // Nothing kept on this phone.
-  await page.evaluate(() => localStorage.removeItem("ui-sport"));
-  await page.goto("/me/profile");
-  await expect(page.locator("html")).toHaveClass(/sport/);
-  await expect(page.locator(".sp")).toBeVisible();
-  await expect(page.getByRole("button", { name: /新界面/ })).toHaveCount(0);
-});
-
 test("管理页: a page one level down has its own bar in place of the group pill, the title and the tabs", async ({
   page,
 }) => {
@@ -713,7 +687,6 @@ test("管理页: a page one level down has its own bar in place of the group pil
   );
   await page.route("**/api/admin/test-token/telegram", (r) => r.fulfill({ json: {} }));
   await page.route("**/api/admin/test-token/settings", (r) => r.fulfill({ json: { friendCap: 2 } }));
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await page.goto("/admin/test-token");
   await expect(page.getByRole("button", { name: "＋ 新建活动" })).toBeVisible();
   await expect(page.locator(".sp-head h1")).toBeVisible();

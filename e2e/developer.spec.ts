@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("staging offers developer login, a recolored logo and a floating role switch", async ({ page }, testInfo) => {
+test("staging offers developer login, a purple icon and a floating role switch", async ({ page }, testInfo) => {
   let signedIn = false;
   await page.route("**/api/public/site", (route) =>
     route.fulfill({ json: { title: "Jay's 羽毛球", theme: "court-coral", staging: true } }),
@@ -46,12 +46,11 @@ test("staging offers developer login, a recolored logo and a floating role switc
   await page.route("**/api/admin/developer/events", (route) => route.fulfill({ json: { events: [] } }));
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "开发者登录" })).toBeVisible();
-  await expect(page.locator(".logo-staging")).toBeVisible();
   await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute("href", "/favicon-staging.svg");
   await page.getByLabel("开发者密码").fill("staging-password");
   await page.getByRole("button", { name: "开发者登录", exact: true }).click();
   await expect(page).toHaveURL(/\/me$/);
-  await expect(page.getByRole("heading", { name: "你好，开发测试" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "主导航" })).toBeVisible();
   const switcher = page.getByRole("button", { name: "开发者 · 切换界面" });
   await switcher.click();
   await page.getByRole("link", { name: "群主界面", exact: true }).click();
@@ -67,7 +66,7 @@ test("staging offers developer login, a recolored logo and a floating role switc
   await expect(switcher).toHaveCount(0);
 });
 
-test("production has neither developer login nor staging logo", async ({ page }) => {
+test("production has no developer login", async ({ page }) => {
   await page.route("**/api/public/site", (route) =>
     route.fulfill({ json: { title: "Jay's 羽毛球", theme: "court-coral", staging: false } }),
   );
@@ -77,6 +76,6 @@ test("production has neither developer login nor staging logo", async ({ page })
   await page.goto("/login");
   await expect(page.getByRole("button", { name: "用 Google 登录 / 注册" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "开发者登录" })).toHaveCount(0);
-  await expect(page.locator(".logo-staging")).toHaveCount(0);
+  await expect(page.locator('link[rel="icon"]').first()).not.toHaveAttribute("href", "/favicon-staging.svg");
   await expect(page.getByRole("button", { name: "开发者 · 切换界面" })).toHaveCount(0);
 });

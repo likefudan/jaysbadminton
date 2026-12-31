@@ -15,7 +15,6 @@ const SITE = {
 const NONE = { currentEvents: [], pastEvents: [], leaderboard: null };
 
 async function open(page: Page, session: Record<string, unknown>) {
-  await page.addInitScript(() => localStorage.setItem("ui-sport", "1"));
   await page.route("**/api/public/site", (r) => r.fulfill({ json: SITE }));
   await page.route("**/api/auth/session", (r) => r.fulfill({ json: { enabled: true, ...session } }));
   await page.route("**/api/public/home", (r) => r.fulfill({ json: NONE }));

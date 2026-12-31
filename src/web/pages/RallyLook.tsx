@@ -3,17 +3,14 @@ import { useAskPicture } from "../askPicture";
 import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { useEffect } from "preact/hooks";
-import { ICONS, TabBar, type TabItem, tabLabel, keepManages } from "../AppTabs";
-import { TopBar } from "../components";
+import { ICONS, type TabItem, tabLabel, keepManages } from "../AppTabs";
 import { CourtMark } from "../CourtMark";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tk } from "../lang";
 import { LangSwitch } from "../LangSwitch";
 import { showsToday, useAppearance, useStaging } from "../site";
 import { SportBar } from "../SportBar";
-import { sportUi } from "../sport";
 import { slideBack } from "../transitions";
-import { SubBar } from "../SubBar";
 import "../rally.css";
 
 /**
@@ -67,8 +64,7 @@ function Tabs({ on, waiting }: TabsAt) {
     item("me", t("我的"), ICONS.me),
     ...(waiting === null ? [] : [item("manage", t("管理"), ICONS.manage, waiting)]),
   ];
-  if (!sportUi()) return <TabBar items={items} />;
-  // The new look's capsule, as a group's tabs are in it (SportBar.tsx).
+  // The capsule, as a group's tabs are in it (SportBar.tsx).
   return <SportBar items={items} />;
 }
 
@@ -80,9 +76,7 @@ export function Screen(props: {
   /** Said under the title. */
   sub?: string;
   wide?: boolean;
-  /** A tab's own first page: no title above its cards (the tab says it), as on a group's pages. */
-  bare?: boolean;
-  /** The new look: a line over the large title, what the title says when not the page's name, and the bar's end. */
+  /** A line over the large title, what the title says when not the page's name, and the bar's end. */
   eyebrow?: string;
   heading?: string;
   end?: ComponentChildren;
@@ -102,76 +96,59 @@ export function Screen(props: {
   useEffect(() => {
     document.title = `${props.title} · ${t("Rally约球")}`;
   }, [props.title]);
-  // The new look (运动风), as a group's pages are in it (Ke Li 2026-12-24: 「标题栏看起来还是很像一个 web」):
+  // 运动风, as a group's pages are in it (Ke Li 2026-12-24: 「标题栏看起来还是很像一个 web」):
   // no bar across the top, Rally's mark and a large title, and the capsule of tabs.
-  if (sportUi())
-    return (
-      <div
-        class={`page sp rl rl-sp${props.back ? " sp-sub" : ""}${props.tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}
-      >
-        <div class="sp-scrim" aria-hidden="true" />
-        {test && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}
-        <header class={test ? "sp-top after-banner" : "sp-top"}>
-          {props.back ? (
-            <>
-              <button
-                type="button"
-                class="sp-cir"
-                aria-label={props.back[1]}
-                onClick={() => slideBack(() => route(props.back![0]))}
-              >
-                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                  <path
-                    d="M15 5l-7 7 7 7"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </button>
-              <span class="sp-top-title">{props.title}</span>
-            </>
-          ) : (
-            <a class="rl-brand" href={showsToday() ? RALLY.today : RALLY.events}>
-              <span class={test ? "logo logo-staging" : "logo"}>
-                <CourtMark />
-              </span>
-              <span>{t("Rally约球")}</span>
-            </a>
-          )}
-          <span class="sp-gap" />
-          {!props.back && props.end}
-          <LangSwitch />
-        </header>
-        <main>
-          {/* A tab's own name is in the bar below, so it is not said again in large (Ke Li 2026-12-24);
-              only a heading that says more, the one group's name, is shown. */}
-          {props.back || !props.heading ? (
-            <h1 class="sr-only">{props.title}</h1>
-          ) : (
-            <div class="sp-head">
-              {props.eyebrow && <p class="sp-eyebrow">{props.eyebrow}</p>}
-              <h1>{props.heading}</h1>
-            </div>
-          )}
-          {props.sub && <p class="muted small rl-sub">{props.sub}</p>}
-          {props.children}
-        </main>
-        {props.tabs && <Tabs {...props.tabs} />}
-      </div>
-    );
   return (
-    <div class={`page rl${props.tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}>
+    <div
+      class={`page sp rl rl-sp${props.back ? " sp-sub" : ""}${props.tabs ? " has-app-tabs" : ""}${props.wide ? " rl-wide" : ""}`}
+    >
+      <div class="sp-scrim" aria-hidden="true" />
       {test && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}
-      <TopBar name={t("Rally约球")} logo={test ? "logo logo-staging" : "logo"} home={RALLY.events}>
+      <header class={test ? "sp-top after-banner" : "sp-top"}>
+        {props.back ? (
+          <>
+            <button
+              type="button"
+              class="sp-cir"
+              aria-label={props.back[1]}
+              onClick={() => slideBack(() => route(props.back![0]))}
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path
+                  d="M15 5l-7 7 7 7"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <span class="sp-top-title">{props.title}</span>
+          </>
+        ) : (
+          <a class="rl-brand" href={showsToday() ? RALLY.today : RALLY.events}>
+            <span class={test ? "logo logo-staging" : "logo"}>
+              <CourtMark />
+            </span>
+            <span>{t("Rally约球")}</span>
+          </a>
+        )}
+        <span class="sp-gap" />
+        {!props.back && props.end}
         <LangSwitch />
-      </TopBar>
+      </header>
       <main>
-        {/* One level down: the groups' own 「‹ 上一级」 bar, with the page's name in it (SubBar.tsx). */}
-        {props.back && <SubBar back={() => route(props.back![0])} label={props.back[1]} title={props.title} />}
-        <h1 class={props.bare || props.back ? "sr-only" : "sub-title"}>{props.title}</h1>
+        {/* A tab's own name is in the bar below, so it is not said again in large (Ke Li 2026-12-24);
+            only a heading that says more, the one group's name, is shown. */}
+        {props.back || !props.heading ? (
+          <h1 class="sr-only">{props.title}</h1>
+        ) : (
+          <div class="sp-head">
+            {props.eyebrow && <p class="sp-eyebrow">{props.eyebrow}</p>}
+            <h1>{props.heading}</h1>
+          </div>
+        )}
         {props.sub && <p class="muted small rl-sub">{props.sub}</p>}
         {props.children}
       </main>

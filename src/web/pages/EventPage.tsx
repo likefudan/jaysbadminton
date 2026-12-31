@@ -1,13 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import type { MyEventResponse, PublicEvent } from "../../shared/types";
 import { go, herePath } from "../base";
-import { fmtDate, t, tx } from "../i18n";
+import { fmtDate, t } from "../i18n";
 import { Card, Load, Page } from "../components";
-import { EventHero, FeeLine, mapLink, publicStatus } from "../events";
+import { FeeLine, publicStatus } from "../events";
 import { useApi, useMemberSession } from "../hooks";
 import { useJoinPage } from "../site";
 import { eventSeen } from "../seen";
-import { sportUi } from "../sport";
 import { inWeChat, WeChatSheet } from "../WeChat";
 import { CardCornerIcons } from "../ShareCard";
 import { useOwnMark } from "../groupMark";
@@ -43,20 +42,6 @@ export function EventPage(props: { code?: string }) {
             <>
               <PublicCard e={e} />
               {member === "pending" && <p class="muted small">{t("你的入群申请正在等待审核，通过后就能报名。")}</p>}
-            </>
-          )}
-          {/* The new look has the back button and the tab bar for this (and under /g/<slug> the links'
-              addresses differ, so they are left out here, not hidden by their address). */}
-          {!sportUi() && (
-            <>
-              {(member === "member" || member === "pending") && (
-                <a class="button block" href="/me">
-                  {t("我的活动")}
-                </a>
-              )}
-              <a class="button secondary block" href="/">
-                {t("所有活动")}
-              </a>
             </>
           )}
         </Page>
@@ -135,28 +120,16 @@ function PublicCard(props: { e: PublicEvent }) {
   const mark = useOwnMark();
   return (
     <section class={`card ev-card tone-${e.status === "open" ? "soft" : "plain"}`}>
-      {sportUi() ? (
-        <EventBlock
-          e={{ ...e, deadlineAt: e.status === "open" && !e.noDeadline ? e.deadlineAt : undefined }}
-          today={dayAt(siteZone())}
-          chip={{ label: publicStatus(e.status)?.label ?? t("已截止") }}
-          group={mark}
-          corner={<CardCornerIcons e={e} calendar />}
-        />
-      ) : (
-        <div class="ev-head">
-          <EventHero e={e} status={publicStatus(e.status)} action={<CardCornerIcons e={e} calendar />} />
-        </div>
-      )}
+      <EventBlock
+        e={{ ...e, deadlineAt: e.status === "open" && !e.noDeadline ? e.deadlineAt : undefined }}
+        today={dayAt(siteZone())}
+        chip={{ label: publicStatus(e.status)?.label ?? t("已截止") }}
+        group={mark}
+        corner={<CardCornerIcons e={e} calendar />}
+      />
       <div class="ev-main">
-        {e.address && !sportUi() && (
-          <a class="ev-meta address" href={mapLink(e.address)} target="_blank" rel="noreferrer">
-            {e.address} ↗
-          </a>
-        )}
         <FeeLine e={e} />
         {e.notes?.trim() && <div class="ev-meta event-notes">{e.notes}</div>}
-        {!sportUi() && <div class="ev-meta">{tx("{n} 人已报名", { n: <b>{e.headcount}</b> })}</div>}
       </div>
     </section>
   );
