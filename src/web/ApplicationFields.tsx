@@ -1,3 +1,6 @@
+import type { ComponentChildren } from "preact";
+import { useState } from "preact/hooks";
+import { Oops } from "./ui/Oops";
 import { MESSAGE_MAX, checkUsername } from "../shared/rules";
 import { Field } from "./components";
 import { t, tm } from "./i18n";
@@ -37,5 +40,52 @@ export function ApplicationFields(props: {
         />
       </label>
     </>
+  );
+}
+
+/** What someone says of themselves when they join a group, as the server takes it. */
+export interface Joining {
+  username: string;
+  wechatNickname: string;
+  message: string;
+}
+
+/** Joining a group, by its invite code or by an event's link: the same names, asked in the same way. */
+export function JoinForm(props: {
+  /** Over the names: which group it is. */
+  children?: ComponentChildren;
+  button: string;
+  note: string;
+  busy: boolean;
+  error: string;
+  onJoin: (as: Joining) => void;
+}) {
+  const [username, setUsername] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [message, setMessage] = useState("");
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        props.onJoin({ username, wechatNickname: nickname, message });
+      }}
+    >
+      <div class="card">
+        {props.children}
+        <ApplicationFields
+          username={username}
+          setUsername={setUsername}
+          nickname={nickname}
+          setNickname={setNickname}
+          message={message}
+          setMessage={setMessage}
+        />
+        <Oops error={props.error} />
+        <button class="button block" type="submit" disabled={props.busy || !username.trim() || !nickname.trim()}>
+          {props.button}
+        </button>
+        <p class="muted small">{props.note}</p>
+      </div>
+    </form>
   );
 }

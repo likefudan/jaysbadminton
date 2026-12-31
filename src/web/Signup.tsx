@@ -114,14 +114,3 @@ export function SignupForm(props: {
     </>
   );
 }
-
-/** The ✕ at a sheet's top right (12/24 component standard). */
-export function SheetClose(props: { disabled?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" class="sp-sheet-x" aria-label={t("返回")} disabled={props.disabled} onClick={props.onClick}>
-      <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true">
-        <path d="M2 2l10 10M12 2L2 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-      </svg>
-    </button>
-  );
-}
