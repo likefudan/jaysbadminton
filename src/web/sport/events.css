@@ -175,8 +175,8 @@ html:not([data-mode="dark"]) :not(.sp-poster) > .g-edge {
   font-size: var(--fs-sub);
   font-weight: 800;
 }
-/* The large block of 今天, 活动 and an event's own page (pages/EventBlock.tsx): the map, or a court where
-   there is none, and under it the words on the plain colour (Ke Li 2026-12-30: 「地图在上，字在下」). */
+/* The large block of 今天, 活动 and an event's own page (pages/EventBlock.tsx): its words over the lines of a
+   court, which run off the top right corner and fade before they reach them (Ke Li 2026-12-30: 「B 粗线」). */
 .rs-hero,
 .ev-block {
   /* 报名 in the yellow-green of Rally's shuttle; over orange and coral, which it clashes with, white. */
@@ -189,67 +189,62 @@ html[data-accent="coral"] :is(.rs-hero, .ev-block) {
 .rs-hero {
   isolation: isolate;
   min-height: 0;
-  padding: 0;
-  --rs-pic: 148px;
-}
-.rs-hero.tall {
-  --rs-pic: 236px;
-}
-.rs-hero:not(:has(.sp-map)) {
-  --rs-pic: 112px;
-}
-.rs-pic {
-  position: relative;
-  flex: none;
-  height: var(--rs-pic);
-  background: rgba(0, 0, 0, 0.18);
-}
-/* The pin is 68% across and 52% down (src/worker/venueMap.ts PIN), and stays so however the picture is cut. */
-.sp-map {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 68% 52%;
-  pointer-events: none;
-}
-.sp-map-go,
-.rs-hero:has(.sp-map) .whole::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: calc(var(--rs-pic) * 0.52 - 40px);
-  left: calc(68% - 68px);
-  width: 136px;
-  height: 80px;
-}
-.rs-credit {
-  position: absolute;
-  right: 12px;
-  bottom: 7px;
-  z-index: 1;
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: rgba(23, 24, 29, 0.6);
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 9px;
-  pointer-events: none;
+  padding: 16px 18px;
 }
 .rs-court {
   position: absolute;
-  inset: 0;
+  z-index: -1;
+  top: 0;
+  right: 0;
   width: 100%;
-  height: 100%;
-  opacity: 0.26;
+  max-width: 354px;
+  opacity: 0.6;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 80% 95% at 100% 0, #000 30%, rgba(0, 0, 0, 0.22) 58%, transparent 100%);
 }
 /* Over the words, as the calendar's menu opens down over them. */
-.rs-pic > .sp-poster-top {
-  position: absolute;
+.rs-hero > .sp-poster-top {
+  position: relative;
   z-index: 2;
-  top: 14px;
-  right: 14px;
-  left: 14px;
+}
+/* The venue, and on the event's page the map beside it. */
+.rs-venue {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+}
+.rs-place {
+  flex: 1;
+  min-width: 0;
+}
+/* Around the pin, which is 68% across and 52% down the picture (src/worker/venueMap.ts PIN). */
+.rs-map {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  width: 104px;
+  height: 78px;
+  border-radius: var(--r-m);
+  background: #14171d;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.rs-map img {
+  position: absolute;
+  top: -37px;
+  left: -91px;
+  max-width: none;
+}
+.rs-map small {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 3px;
+  border-radius: var(--r-xs);
+  background: rgba(23, 24, 29, 0.7);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 7.5px;
+  line-height: 1.4;
 }
 .rs-hero .g-tag {
   flex: 0 1 auto;
@@ -258,9 +253,8 @@ html[data-accent="coral"] :is(.rs-hero, .ev-block) {
 .rs-hero .sp-chip {
   flex: none;
 }
-.rs-pic .sp-chip:not(.td-running),
 .rs-hero .share-icon {
-  background: rgba(23, 24, 29, 0.72);
+  background: rgba(255, 255, 255, 0.24);
 }
 .rs-hero .sp-chip svg {
   flex: none;
@@ -273,15 +267,9 @@ html[data-accent="coral"] :is(.rs-hero, .ev-block) {
   box-shadow: none;
   color: #ffffff;
 }
-.rs-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  padding: 14px 18px 16px;
-}
 /* The day, then the date and time nearly as strong: when it is on is what one looks for. */
 .rs-hero .sp-poster-when {
-  margin: 0;
+  margin: 12px 0 0;
   font-size: 30px;
   line-height: 1.1;
 }
@@ -294,7 +282,7 @@ html[data-accent="coral"] :is(.rs-hero, .ev-block) {
 /* A long name takes a second line rather than be cut. */
 .rs-hero .sp-poster-what {
   display: -webkit-box;
-  margin-top: 8px;
+  margin: 0;
   line-height: 1.25;
   white-space: normal;
   -webkit-box-orient: vertical;
@@ -302,10 +290,14 @@ html[data-accent="coral"] :is(.rs-hero, .ev-block) {
 }
 /* One small line, cut where it ends; whole on the event's page (Ke Li 2026-12-30). */
 .rs-hero .sp-poster-where {
+  display: block;
   overflow: hidden;
   font-size: var(--fs-label);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+div.rs-hero .sp-poster-what {
+  -webkit-line-clamp: none;
 }
 .rs-hero .sp-poster-where.whole {
   color: inherit;
@@ -383,6 +375,9 @@ html[data-accent="coral"] :is(.rs-hero, .ev-block) {
   text-decoration: none;
 }
 @media (max-width: 359.98px) {
+  .rs-court {
+    right: -26px;
+  }
   .rs-hero .sp-faces span:nth-child(n + 3) {
     display: none;
   }

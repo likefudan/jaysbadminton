@@ -1654,6 +1654,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   主导航: { tw: "主導覽", en: "Main navigation" },
   地址: { tw: "地址", en: "Address" },
+  地图: { tw: "地圖", en: "Map" },
   "搜索中…": { tw: "搜尋中…", en: "Searching…" },
   "输入地址或球馆名，会自动联想": {
     tw: "輸入地址或球館名，會自動聯想",

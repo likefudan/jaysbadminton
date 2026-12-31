@@ -480,7 +480,7 @@ for (const role of ["owner", "admin"])
     });
     await page.goto(`${G}/admin/google?tab=settings&sub=advanced`);
     await page.getByRole("button", { name: /^活动地图\s*关/ }).click();
-    const on = page.getByRole("switch", { name: /活动卡片显示球馆附近地图/ });
+    const on = page.getByRole("switch", { name: /活动详情页显示球馆附近地图/ });
     await expect(on).not.toBeChecked();
     await on.click();
     await expect.poll(() => sent).toEqual([{ venueMaps: true }]);

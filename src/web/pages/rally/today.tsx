@@ -134,8 +134,7 @@ function Quiet({ groups, coming, today }: { groups: HomeGroup[]; coming: Coming[
       </div>
       <h2 class="sp-sec">{t("下一场")}</h2>
       <div class="td-stack">
-        {/* Alone on the page, its map takes the room there is (Ke Li 2026-12-30). */}
-        <Hero {...next} today={today} tall={open.length === 0} />
+        <Hero {...next} today={today} />
       </div>
       <Progress groups={groups} today={today} />
       {open.length > 0 && (

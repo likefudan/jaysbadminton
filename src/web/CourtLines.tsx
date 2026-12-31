@@ -8,18 +8,16 @@ export const CourtLines = () => (
   </svg>
 );
 
-/** A badminton court from above, the net across the middle: over the words of an event's card without a map. */
-export const FlatCourt = () => (
-  <svg
-    class="rs-court"
-    viewBox="0 0 268 122"
-    preserveAspectRatio="xMidYMid slice"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.1"
-    aria-hidden="true"
-  >
-    <path d="M1 1h266v120H1zM1 10h266M1 112h266M16 1v120M252 1v120M94 1v120M174 1v120M1 61h93M174 61h93" />
-    <path d="M134-4v130" stroke-width="2.2" stroke-dasharray="2 1.5" />
+/**
+ * A court as in the app's icon, broad lines running off the top right corner of an event's large card (Ke Li 2026-12-30:
+ * 「B 粗线」), and fading before they reach its words. In decimetres: 61 wide, 134 long, twice over.
+ */
+export const BoldCourt = () => (
+  <svg class="rs-court" viewBox="0 0 354 300" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+    <g transform="translate(288 -145) rotate(18) scale(1.7)">
+      <path d="M0 0h122v268H0z" fill="currentColor" fill-opacity="0.09" stroke="none" />
+      <path d="M0 0h122v268H0zM9 0v268M113 0v268M0 15h122M0 253h122M0 94h122M0 174h122M61 0v94M61 174v94" />
+      <path d="M-8 134h138" stroke-width="1.4" />
+    </g>
   </svg>
 );

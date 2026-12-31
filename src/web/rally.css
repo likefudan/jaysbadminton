@@ -1110,6 +1110,10 @@ html.sport .ec:active {
 .rs-signup-what .g-tag {
   margin-right: 6px;
 }
+/* On a low card a group's long name is cut, or the whole tag would give way to three dots. */
+.ec .rs-x small .g-tag {
+  max-width: calc(100% - 78px);
+}
 
 /* A row that opens something over the page is a button, drawn as the rows that are links. */
 button.rs-row {

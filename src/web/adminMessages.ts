@@ -211,9 +211,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "When on, people who played can record singles and doubles scores under the event card; a score counts once one player on the other side confirms it. When off, cards show no scores.",
   },
   活动地图: { tw: "活動地圖", en: "Event maps" },
-  活动卡片显示球馆附近地图: {
-    tw: "活動卡片顯示球館附近地圖",
-    en: "Show the area around the venue behind event cards",
+  活动详情页显示球馆附近地图: {
+    tw: "活動詳情頁顯示球館附近地圖",
+    en: "Show a small map beside the address on an event's page",
   },
   "新地址的地图要过一会儿才画好。": {
     tw: "新地址的地圖要過一會兒才畫好。",
