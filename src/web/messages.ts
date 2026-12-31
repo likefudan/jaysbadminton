@@ -219,6 +219,48 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "查看完整名单（{n} 人）": { tw: "查看完整名單（{n} 人）", en: "See the whole list ({n})" },
   抽奖名单: { tw: "抽獎名單", en: "Draw list" },
   现在不能打气: { tw: "現在不能打氣", en: "You can't cheer right now" },
+  // AI 记比分 (Ke Li 2026-12-30)
+  "说一句，或打字": { tw: "說一句，或打字", en: "Say it or type it" },
+  填好: { tw: "填好", en: "Fill it in" },
+  自己填: { tw: "自己填", en: "Fill it in myself" },
+  "📷 拍计分纸": { tw: "📷 拍計分紙", en: "📷 Photo of the score sheet" },
+  计分纸照片: { tw: "計分紙照片", en: "Photo of the score sheet" },
+  "例如：我和 Amy 21 比 15 赢了 Leo 和陈晨": {
+    tw: "例如：我和 Amy 21 比 15 贏了 Leo 和陳晨",
+    en: "For example: Amy and I beat Leo and Chen 21-15",
+  },
+  "例如：小明和陈晨 21 比 15 赢了 Nick 和 Ivy": {
+    tw: "例如：小明和陳晨 21 比 15 贏了 Nick 和 Ivy",
+    en: "For example: Ming and Chen beat Nick and Ivy 21-15",
+  },
+  "没有找到你打的比赛。换个说法，或者自己填。": {
+    tw: "沒有找到你打的比賽。換個說法，或者自己填。",
+    en: "No match of yours was found. Try other words, or fill it in yourself.",
+  },
+  "第 {n} 场，共 {total} 场": { tw: "第 {n} 場，共 {total} 場", en: "Match {n} of {total}" },
+  不记这场: { tw: "不記這場", en: "Leave this one out" },
+  "「{said}」是 {name} 吗？不是就点名字换人。": {
+    tw: "「{said}」是 {name} 嗎？不是就點名字換人。",
+    en: "Is “{said}” {name}? If not, tap the name to change it.",
+  },
+  "名单上没有「{said}」，先当路人。是群友的话点 × 重选。": {
+    tw: "名單上沒有「{said}」，先當路人。是群友的話點 × 重選。",
+    en: "“{said}” isn't on the list, so they're a guest for now. If they're a member, tap × and pick them.",
+  },
+  "黄色的拿不准，请对一下。": {
+    tw: "黃色的拿不準，請對一下。",
+    en: "Yellow means it wasn't clear. Please check it.",
+  },
+  "拍计分纸，一次记几场": { tw: "拍計分紙，一次記幾場", en: "Enter several scores from a sheet" },
+  一次记几场比分: { tw: "一次記幾場比分", en: "Enter several scores" },
+  核对比分: { tw: "核對比分", en: "Check the scores" },
+  "没有找到还没记的比赛。": { tw: "沒有找到還沒記的比賽。", en: "No match still waiting for a score was found." },
+  "另外 {n} 场没列出来：已经记过，或者对不上这次的对阵。": {
+    tw: "另外 {n} 場沒列出來：已經記過，或者對不上這次的對陣。",
+    en: "Not listed: {n} more, already recorded or not in this draw.",
+  },
+  "{n} 场都没错，保存": { tw: "{n} 場都沒錯，儲存", en: "All right, save ({n})" },
+  重新来: { tw: "重新來", en: "Start over" },
   // 比分 (Ke Li 2026-11-21)
   比分: { tw: "比分", en: "Scores" },
   记录比分: { tw: "記錄比分", en: "Record a score" },

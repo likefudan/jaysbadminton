@@ -20,7 +20,7 @@ import type { MyEvent } from "../../shared/types";
 import { api } from "../api";
 import { CourtCombo } from "../CourtCombo";
 import { useAction } from "../components";
-import { shrinkPhoto } from "../photo";
+import { PhotoInputs, PhotoView, readable } from "../ui/PhotoInputs";
 import { t } from "../i18n";
 import { ask } from "../ask";
 import { siteZone } from "../zone";
@@ -357,37 +357,19 @@ export function CourtSheet(props: {
 /** 拍照登记: take or pick a photo of the hall's screen; what is read fills the form below. */
 export function PhotoButton(props: { path: string; disabled: boolean; onRead: (url: string, r: PhotoResult) => void }) {
   const { busy, error, run } = useAction();
-  async function pick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = ""; // the same photo can be picked again after a failure
-    if (!file) return;
-    await run(async () => {
-      let image: string;
-      try {
-        image = await shrinkPhoto(file);
-      } catch {
-        throw new Error(t("这张照片打不开，请重新拍一张"));
-      }
+  const pick = (file: File) =>
+    run(async () => {
+      const image = await readable(file);
       const result = await api<PhotoResult>(props.path, { image });
       props.onRead(`data:image/jpeg;base64,${image}`, result);
     });
-  }
-  const off = busy || props.disabled;
-  // Two inputs: Android's Chrome shows only the photo picker (no camera) for a plain image/* input,
-  // so the main button asks for the camera with capture; 相册 picks a photo already taken.
   return (
     <div class="cq-photo">
-      <div class="cq-photo-row">
-        <label class={`button secondary cq-photo-button cq-photo-camera${off ? " disabled" : ""}`}>
-          <input type="file" accept="image/*" capture="environment" disabled={off} onChange={pick} />
-          {busy ? t("识别中…") : t("📷 拍照登记")}
-        </label>
-        <label class={`button secondary cq-photo-button cq-photo-album${off ? " disabled" : ""}`}>
-          <input type="file" accept="image/*" disabled={off} onChange={pick} />
-          {t("相册")}
-        </label>
-      </div>
+      <PhotoInputs
+        busy={busy || props.disabled}
+        label={busy ? t("识别中…") : t("📷 拍照登记")}
+        onPick={(file) => void pick(file)}
+      />
       {error && <p class="error">{error}</p>}
     </div>
   );
@@ -403,13 +385,10 @@ export function PhotoFound(props: {
   onPick: (k: number) => void;
   onSkip: (k: number) => void;
 }) {
-  const [big, setBig] = useState(false);
   const found = props.result.courts;
   return (
     <div class="cq-found">
-      <button type="button" class={big ? "cq-photo-view big" : "cq-photo-view"} onClick={() => setBig(!big)}>
-        <img src={props.url} alt={t("排队屏幕照片")} />
-      </button>
+      <PhotoView url={props.url} alt={t("排队屏幕照片")} />
       {found.length === 0 ? (
         <p class="muted small">{t("照片上没有找到我们的账号。可以重拍一张，或者手动填写。")}</p>
       ) : (

@@ -155,22 +155,30 @@ export async function aiDailyCap(env: Env): Promise<number> {
   return Number.isInteger(n) && n >= 1 && n <= AI_DAILY_CAP_MAX ? n : AI_DAILY_CAP_DEFAULT;
 }
 
-/** The cap and how many photos the whole site has sent to a model since midnight (the group's time). */
-export async function aiDaily(env: Env, at = new Date()): Promise<AiDaily> {
+/**
+ * What a call counts as. AI 记比分 runs on 拍照登记's model but keeps a day's count of its own, so that
+ * a busy evening of scores never leaves the court queue without its photos.
+ */
+export type AiCount = AiUse | "scores";
+
+/** The cap and how many photos (or 记比分) went to a model since midnight (the group's time). */
+export async function aiDaily(env: Env, at = new Date(), what: AiCount = "photo"): Promise<AiDaily> {
   const since = localToUtc(toLocal(at, zoneOf(env)).date, "00:00", zoneOf(env));
   const [cap, row] = await Promise.all([
     aiDailyCap(env),
-    env.DB.prepare("SELECT COUNT(DISTINCT request) AS n FROM ai_usage WHERE use = 'photo' AND created_at >= ?")
-      .bind(since)
+    env.DB.prepare("SELECT COUNT(DISTINCT request) AS n FROM ai_usage WHERE use = ? AND created_at >= ?")
+      .bind(what, since)
       .first<{ n: number }>(),
   ]);
   return { cap, used: row?.n ?? 0 };
 }
 
 /** Before a photo goes to a model: refused once the site has used up the day (the form still works by hand). */
-export async function assertAiBudget(env: Env): Promise<void> {
-  const { cap, used } = await aiDaily(env);
+export async function assertAiBudget(env: Env, what: "photo" | "scores" = "photo"): Promise<void> {
+  const { cap, used } = await aiDaily(env, new Date(), what);
   if (cap === 0) throw badRequest("这个群的 AI 识别已经关闭，请手动填写");
+  if (what === "scores" && used >= cap)
+    throw badRequest(`今天的 AI 记比分已经用完（每天最多 ${cap} 次），请手动填写，明天再用`);
   if (env.SITE_SETTINGS && used >= cap)
     throw badRequest(`今天这个群的 AI 识别已经用完（每天最多 ${cap} 张），请手动填写，明天再用`);
   if (used >= cap) throw badRequest(`今天全站的 AI 识别已经用完（每天最多 ${cap} 次），请手动填写，明天再用`);
@@ -407,6 +415,8 @@ export interface AiOptions {
   request?: string;
   /** Asked with this effort whatever 设置 says (the model stays the pick): 球场图 is read once and with care. */
   effort?: AiEffort;
+  /** What it is written down and counted as, when not `use` itself. */
+  countAs?: AiCount;
   /** How long each reader may take, when more than the usual 45 seconds. */
   callMs?: number;
 }
@@ -472,7 +482,15 @@ export async function askAi(env: Env, use: AiUse, req: AiRequest, opts: AiOption
     };
     // A call that times out or errors before Azure reports usage is written with 0 tokens.
     const log = (ok: boolean) =>
-      logUsage(env, { request, use, eventId: opts.eventId, choice: r.choice, fallback: i > 0, tokens, ok });
+      logUsage(env, {
+        request,
+        use: opts.countAs ?? use,
+        eventId: opts.eventId,
+        choice: r.choice,
+        fallback: i > 0,
+        tokens,
+        ok,
+      });
     try {
       const answer = await r.read(req, spent);
       await log(true);
@@ -514,7 +532,7 @@ async function logUsage(
   env: Env,
   u: {
     request: string;
-    use: AiUse;
+    use: AiCount;
     eventId?: number;
     choice: AiChoice;
     fallback: boolean;

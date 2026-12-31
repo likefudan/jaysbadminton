@@ -19,7 +19,7 @@ import { api } from "./api";
 import { useAction } from "./components";
 import { t } from "./i18n";
 import { Panel } from "./Panel";
-import { shrinkPhoto } from "./photo";
+import { PhotoInputs, readable } from "./ui/PhotoInputs";
 import { ask } from "./ask";
 import { siteZone } from "./zone";
 
@@ -295,28 +295,6 @@ function Plan(props: {
   );
 }
 
-/** 拍照: the camera, or 相册 for a photo already taken (Android shows no camera for a plain input). */
-function PhotoInputs(props: { busy: boolean; onPick: (file: File) => void; again?: boolean }) {
-  function pick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = "";
-    if (file) props.onPick(file);
-  }
-  return (
-    <div class="cq-photo-row">
-      <label class={`button secondary cq-photo-button cq-photo-camera${props.busy ? " disabled" : ""}`}>
-        <input type="file" accept="image/*" capture="environment" disabled={props.busy} onChange={pick} />
-        {props.busy ? t("上传中…") : props.again ? t("📷 重拍") : t("📷 拍场馆的球场图")}
-      </label>
-      <label class={`button secondary cq-photo-button cq-photo-album${props.busy ? " disabled" : ""}`}>
-        <input type="file" accept="image/*" disabled={props.busy} onChange={pick} />
-        {t("相册")}
-      </label>
-    </div>
-  );
-}
-
 /** What stops a plan from being saved, or null: every court a number 1–99, none twice. */
 function numbersProblem(layout: CourtMapLayout): string | null {
   const seen = new Set<number>();
@@ -505,12 +483,7 @@ export function CourtMapManager(props: {
 
   async function read(file: File) {
     await run(async () => {
-      let image: string;
-      try {
-        image = await shrinkPhoto(file);
-      } catch {
-        throw new Error(t("这张照片打不开，请重新拍一张"));
-      }
+      const image = await readable(file);
       setOld(null);
       // Read in the background: the list says when it is done, here or after coming back.
       await api(`${path}/photo`, { ...where, image });
@@ -662,7 +635,7 @@ export function CourtMapManager(props: {
           })}
         </p>
         <div class="cm-actions cm-manage">
-          {canPhoto && <PhotoInputs busy={busy} onPick={read} again />}
+          {canPhoto && <PhotoInputs busy={busy} label={busy ? t("上传中…") : t("📷 重拍")} onPick={read} />}
           <div class="cm-actions row">
             <button type="button" class="button secondary" disabled={busy} onClick={() => edit(map)}>
               {t("修改")}
@@ -687,7 +660,7 @@ export function CourtMapManager(props: {
                 "拍一张场馆贴的球场平面图，会在后台画出来，大约一两分钟，不用在这里等。画好后可以再改编号和位置。照片不会保存。",
               )}
             </p>
-            <PhotoInputs busy={busy} onPick={read} />
+            <PhotoInputs busy={busy} label={busy ? t("上传中…") : t("📷 拍场馆的球场图")} onPick={read} />
           </>
         )}
         <button type="button" class="button secondary" disabled={busy} onClick={() => edit(BLANK)}>

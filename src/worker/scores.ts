@@ -1,6 +1,7 @@
 import { checkGames, GUEST_NAME_MAX, SCORE_DAYS } from "../shared/rules";
 import type { Match, MatchPlayer, MatchStatus, ScorePeople, ScoreSummary } from "../shared/types";
 import { FACE_COLUMNS, type FaceFields, avatarUrls } from "./avatars";
+import { aiEnabled } from "./ai";
 import { getSettings, now } from "./db";
 import type { Env } from "./env";
 import type { EventRow } from "./events";
@@ -125,7 +126,7 @@ export async function scoreSummary(
   const open = m.status === "active" && playedIt && scoreOpen(e);
   const matches = await eventMatches(env, e.id, m.id);
   if (!open && matches.length === 0) return null;
-  return { open, matches };
+  return { open, matches, ai: open && aiEnabled(env) };
 }
 
 /** Who can be picked for a match: everyone else who played, in list order. */

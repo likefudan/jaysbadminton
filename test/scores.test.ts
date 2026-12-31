@@ -202,7 +202,7 @@ describe("比分", () => {
     const rec = () =>
       anon.call(`${amy.base}/events/${e.id}/scores`, { doubles: false, opponents: [{ id: bob.id }], games: [[21, 3]] });
     // Under way: open.
-    expect((await card(amy.base, e.id)).scores).toEqual({ open: true, matches: [] });
+    expect((await card(amy.base, e.id)).scores).toEqual({ open: true, matches: [], ai: false });
     expect((await rec()).status).toBe(200);
     await env.DB.prepare("UPDATE events SET end_at = ? WHERE id = ?")
       .bind(new Date(Date.now() - 3 * DAY - HOUR).toISOString(), e.id)

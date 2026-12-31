@@ -475,3 +475,106 @@
 .score-save {
   width: 100%;
 }
+
+/* AI 记比分: 说一句 and 拍计分纸, and what wasn't clear in yellow until it is checked. */
+.read-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.read-box .field {
+  margin: 0;
+}
+.read-box .field textarea {
+  padding: 12px 14px;
+  resize: none;
+}
+.read-box + .button.block,
+.read-box + .error + .button.block {
+  margin-top: 10px;
+}
+.read-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.cq-photo-view + .read-count {
+  margin-top: 12px;
+}
+.read-count .link-button {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+.cq-photo-view + .score-form {
+  margin-top: 12px;
+}
+.read-hint {
+  margin: 8px 0 0;
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+.score-slot.unsure,
+.score-input input.unsure,
+.read-side input.unsure {
+  border-color: #d9a800;
+  background: #fff3bf;
+  color: #3d3000;
+}
+.score-slot.unsure input {
+  color: #3d3000;
+}
+.read-match {
+  position: relative;
+  padding: 12px 36px 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.read-match .score-x {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  min-height: 0;
+  transform: translateY(-50%);
+}
+.read-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.read-side + .read-side {
+  margin-top: 6px;
+}
+.read-side span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.read-side input {
+  flex: none;
+  width: 52px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--field);
+  color: var(--text);
+  font-family: var(--num, var(--font));
+  font-size: var(--fs-head);
+  font-weight: 700;
+  text-align: center;
+  appearance: textfield;
+}
+.read-side input::-webkit-inner-spin-button,
+.read-side input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.read-match .error {
+  margin: 6px 0 0;
+}
+.panel .read-match ~ .button.block {
+  margin-top: 14px;
+}

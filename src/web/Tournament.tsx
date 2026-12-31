@@ -35,6 +35,7 @@ import { fmtAhead, fmtDeadline } from "./lang";
 import { clock } from "./Stay";
 import { buzz } from "./native";
 import { Panel } from "./Panel";
+import { SheetPanel } from "./ReadScores";
 import { ShareGlyph } from "./ShareCard";
 import { WhoFace } from "./pages/Member";
 import { faceHue, sportUi } from "./sport";
@@ -54,7 +55,7 @@ const matchesOf = (tn: Tournament) =>
 export function TournamentPart(props: { base: string; e: MyEvent; onChange: () => void }) {
   const tn = props.e.tournament;
   const [open, setOpen] = useState<number | null>(null);
-  const [show, setShow] = useState<"wide" | "poster" | null>(null);
+  const [show, setShow] = useState<"wide" | "poster" | "sheet" | null>(null);
   if (!tn || props.e.status === "cancelled") return null;
   const group = tn.rounds.flat();
   const all = matchesOf(tn);
@@ -113,6 +114,11 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
           )}
           <Coming title={t("现在")} matches={order.now} sides={sides} stageOf={stageOf} onOpen={setOpen} />
           <Coming title={t("接下来")} matches={order.next} sides={sides} stageOf={stageOf} onOpen={setOpen} />
+          {tn.ai && all.some((m) => m.canRecord && m.state !== "done") && (
+            <button type="button" class="button secondary block" onClick={() => setShow("sheet")}>
+              {t("拍计分纸，一次记几场")}
+            </button>
+          )}
           {tn.knockout.length > 0 && (groupsOver || over) && bracket}
           {tn.consolation.length > 0 && (
             <section class="tn-box tn-ko">
@@ -154,6 +160,18 @@ export function TournamentPart(props: { base: string; e: MyEvent; onChange: () =
       )}
       {show === "poster" && tn.podium && (
         <PosterPanel e={props.e} tn={tn} sides={sides} onClose={() => setShow(null)} />
+      )}
+      {show === "sheet" && (
+        <SheetPanel
+          url={url}
+          tn={tn}
+          matches={all}
+          nameOf={(id) => nameOf(sides.get(id ?? -1))}
+          onClose={(saved) => {
+            setShow(null);
+            if (saved) props.onChange();
+          }}
+        />
       )}
       {match && (
         <MatchPanel

@@ -73,6 +73,7 @@ import { readCourtPhoto } from "../courtPhoto";
 import { avatarMode, avatarOf, avatarsById, setAvatarMode, uploadAvatar } from "../avatars";
 import { linkBase, siteGreeting } from "../site";
 import { announceResults, cheer, memberLottery, optLottery } from "../lottery";
+import { readMyScores, readScoreSheet } from "../readScores";
 import { answerMatch, deleteMatch, recordMatch, scorePeople, scoreSummary } from "../scores";
 import { confirmList, confirmScore, draw, partnerChoices, recordScore, setPartner, tournamentOf } from "../tournament";
 import { leaveGroup, leavePreview, rejoin } from "../leaving";
@@ -724,6 +725,11 @@ memberRoutes.post("/:token/events/:id/scores", async (c) => {
   sendSoon(c);
   return c.json({ id });
 });
+/** AI 记比分: { text } or { image } → what was read, for the person to check; nothing is saved. */
+memberRoutes.post("/:token/events/:id/scores/read", async (c) => {
+  const e = await getEvent(c.env, Number(c.req.param("id")));
+  return c.json(await readMyScores(c.env, c.get("member"), e, await readJson(c.req.raw)));
+});
 memberRoutes.post("/:token/events/:id/scores/:match/answer", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
   const body = await readJson(c.req.raw);
@@ -773,6 +779,12 @@ memberRoutes.post("/:token/events/:id/list", async (c) => {
   await audit(c.env, e.id, m.id, "confirm_list", left ? `确认比赛名单，${left} 没有搭档，移出名单` : "确认比赛名单");
   if (pushed) sendSoon(c);
   return c.json({ ok: true });
+});
+/** 拍计分纸: several matches read at once for whoever runs it; each is then sent as its own score. */
+memberRoutes.post("/:token/events/:id/matches/read", async (c) => {
+  const e = await getEvent(c.env, Number(c.req.param("id")));
+  const tn = await myTournament(c.env, c.get("member"), e, false);
+  return c.json(await readScoreSheet(c.env, e, tn, await readJson(c.req.raw)));
 });
 memberRoutes.post("/:token/events/:id/matches/:match/score", async (c) => {
   const m = c.get("member");

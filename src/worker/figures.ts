@@ -40,7 +40,7 @@ export async function groupFigures(env: Env, at = new Date()): Promise<Figures> 
       .all<{ date: string; location: string; address: string; people: number }>(),
     env.DB.prepare(
       `SELECT ${monthOf} AS month, u.model, SUM(u.input_tokens) AS input, SUM(u.output_tokens) AS output,
-         CASE WHEN u.use = 'notes' THEN 'notes' WHEN u.request IN (SELECT request FROM court_map_photos) THEN 'map' ELSE 'photo' END AS kind
+         CASE WHEN u.use IN ('notes', 'scores') THEN u.use WHEN u.request IN (SELECT request FROM court_map_photos) THEN 'map' ELSE 'photo' END AS kind
        FROM ai_usage u WHERE u.created_at >= ?1 GROUP BY month, kind, u.model ORDER BY month, kind, u.model`,
     )
       .bind(...bounds)
