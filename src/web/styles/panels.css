@@ -36,9 +36,6 @@ html.panel-open body {
   border-bottom: 1px solid var(--line);
   background: var(--surface-raised);
 }
-[data-style="aurora"] .panel-bar {
-  border-color: var(--edge);
-}
 .panel-title {
   overflow: hidden;
   font-size: 16px;
@@ -223,9 +220,6 @@ html.panel-open body {
     opacity: 0;
     transform: translateY(6px);
   }
-}
-[data-style="aurora"] .card .button.secondary {
-  border-color: var(--line);
 }
 /* Event rows inside an ordinary card (admin lists) already sit in the card's padding. */
 .card:not(.list) .event-link {

@@ -395,9 +395,6 @@
 .page:has(.env-banner) .sub-bar {
   padding-top: 0;
 }
-[data-style="aurora"] .sub-bar {
-  border-color: var(--edge);
-}
 .sub-bar .panel-back {
   justify-self: start;
 }

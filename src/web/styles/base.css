@@ -17,20 +17,6 @@ body {
   letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
 }
-/* 极光: soft colour glows behind the glass; fixed so they stay put while content scrolls. */
-[data-style="aurora"] body::before {
-  content: "";
-  position: fixed;
-  inset: -10%;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(42% 30% at 6% 4%, rgba(var(--a1), var(--glow)), transparent 72%),
-    radial-gradient(36% 28% at 96% 10%, rgba(var(--a2), var(--glow)), transparent 72%),
-    radial-gradient(44% 32% at 78% 52%, rgba(var(--a3), 0.2), transparent 72%),
-    radial-gradient(40% 30% at 6% 84%, rgba(var(--a4), 0.28), transparent 72%);
-  filter: blur(14px);
-}
 .page {
   max-width: 560px;
   margin: 0 auto;
@@ -57,11 +43,6 @@ h2 {
     inset 0 1px 0 var(--shine);
   padding: 18px;
   margin-bottom: 14px;
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  [data-style="aurora"] .card {
-    background: var(--surface-raised);
-  }
 }
 .field input,
 .field textarea,

@@ -7,7 +7,6 @@
 .rl {
   /* The groups' own colours (styles.css), whatever look is chosen: Rally and a group look the same
      (Ke Li 2026-12-24). */
-  --rl-bg: var(--bg);
   --rl-surface: var(--surface);
   --rl-edge: var(--line);
   --rl-soft: var(--surface-2);

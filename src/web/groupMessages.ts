@@ -30,10 +30,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "已申請加入「{name}」",
     en: "You have asked to join {name}",
   },
-  "扫群友给的邀请二维码，或者填邀请码。": {
-    tw: "掃群友給的邀請 QR Code，或者填邀請碼。",
-    en: "Scan the invitation QR code someone in the group gave you, or type the invite code.",
-  },
   有人邀请你加入一个群: {
     tw: "有人邀請你加入一個群",
     en: "You are invited to join a group",
@@ -107,16 +103,7 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "Sign in to see your groups, or apply to start one of your own.",
   },
   "用 Google 登录": { tw: "用 Google 登入", en: "Sign in with Google" },
-  你还没有加入任何群: { tw: "你還沒有加入任何群", en: "You're not in any group yet" },
   待审核: { tw: "待審核", en: "Waiting" },
-  "建群申请审核中，有结果会发邮件告诉你。": {
-    tw: "建群申請審核中，有結果會寄電子郵件告訴你。",
-    en: "Your application is being reviewed. We'll email you the result.",
-  },
-  "建群申请已通过，现在就可以建群。": {
-    tw: "建群申請已通過，現在就可以建群。",
-    en: "Your application is approved. You can start your group now.",
-  },
   去建群: { tw: "去建群", en: "Start the group" },
   "「{name}」的申请正在审核。可以改好重新提交，也可以撤回。": {
     tw: "「{name}」的申請正在審核。可以改好重新提交，也可以撤回。",
@@ -128,27 +115,10 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   重新提交: { tw: "重新提交", en: "Send again" },
   撤回申请: { tw: "撤回申請", en: "Withdraw application" },
-  修改或撤回: { tw: "修改或撤回", en: "Change or withdraw" },
-  "「{name}」的建群申请没有通过，可以修改以后再申请。": {
-    tw: "「{name}」的建群申請沒有通過，可以修改以後再申請。",
-    en: 'Your application for "{name}" was not approved. You can change it and apply again.',
-  },
   "审核的人说：{note}": { tw: "審核的人說：{note}", en: "The reviewer wrote: {note}" },
-  "填一次就好：通过以后群自动建好，你就是群主。": {
-    tw: "填一次就好：通過以後群自動建好，你就是群主。",
-    en: "Fill this in once: when it is approved the group is made, with you as its Owner.",
-  },
   "上次申请的「{name}」没有通过，改好以后可以再提交。": {
     tw: "上次申請的「{name}」沒有通過，改好以後可以再提交。",
     en: 'Your last application, for "{name}", was not approved. Change it and send it again.',
-  },
-  "以后可以改，改了要再审核。": {
-    tw: "以後可以改，改了要再審核。",
-    en: "It can be changed later, after another review.",
-  },
-  "可以用，审核期间为你留着。群的网址是 {address}，大家也用这个群号加群。建好后不能再改。": {
-    tw: "可以用，審核期間為你留著。群的網址是 {address}，大家也用這個群號加群。建好後不能再改。",
-    en: "Available, and held for you during the review. The group's address is {address}, and people join with this group ID. It can't be changed afterwards.",
   },
   给审核的人看: { tw: "給審核的人看", en: "For the reviewer" },
   "群号 {slug} 为你留着，通过以后群自动建好。": {
@@ -166,13 +136,8 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   审核员: { tw: "審核員", en: "Reviewers" },
   建群申请: { tw: "建群申請", en: "Group applications" },
   申请创建群: { tw: "申請建立群", en: "Apply to start a group" },
-  "通过以后，你就是这个群的群主。": {
-    tw: "通過以後，你就是這個群的群主。",
-    en: "Once approved, you'll be the group's Owner.",
-  },
   群名称: { tw: "群名稱", en: "Group name" },
   在哪里打球: { tw: "在哪裡打球", en: "Where you play" },
-  城市和常去的球馆: { tw: "城市和常去的球館", en: "The city and the venues you use" },
   大概多少人: { tw: "大概多少人", en: "About how many people" },
   "10 以下": { tw: "10 以下", en: "Under 10" },
   介绍一下你的群: { tw: "介紹一下你的群", en: "About your group" },
@@ -233,10 +198,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "{who} removed {name} as a site admin",
   },
   移除: { tw: "移除", en: "Remove" },
-  "填写对方的 Google 邮箱，对方用它登录就能审核": {
-    tw: "填寫對方的 Google 信箱，對方用它登入就能審核",
-    en: "Their Google email: they can review once they sign in with it",
-  },
 
   // 建群
   建群: { tw: "建群", en: "Start a group" },
@@ -248,10 +209,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   怎么入群: { tw: "怎麼入群", en: "Joining and you" },
   "第 {n} 步，共 2 步": { tw: "第 {n} 步，共 2 步", en: "Step {n} of 2" },
   群号: { tw: "群號", en: "Group ID" },
-  "可以用。群的网址是 {address}，大家也用这个群号加群。建好后不能再改。": {
-    tw: "可以用。群的網址是 {address}，大家也用這個群號加群。建好後不能再改。",
-    en: "It's free. The group's address is {address}, and people join with this ID. It can't be changed later.",
-  },
   "4 到 30 个字符：小写字母、数字和中间的 -，以字母开头。大家用它加群，建好后不能再改。": {
     tw: "4 到 30 個字元：小寫字母、數字和中間的 -，以字母開頭。大家用它加群，建好後不能再改。",
     en: "4 to 30 characters: lowercase letters, numbers and - in between, a letter first. People join with it, and it can't be changed later.",
@@ -314,35 +271,10 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "沒有輸入管理 PIN，這個操作沒有做。",
     en: "No admin PIN was entered, so nothing was done.",
   },
-  "填群主或群友告诉你的群号。": {
-    tw: "填群主或群友告訴你的群號。",
-    en: "Enter the group ID someone in the group gave you.",
-  },
   查找: { tw: "查找", en: "Find" },
-  进入这个群: { tw: "進入這個群", en: "Open this group" },
-  "进去以后填写资料，申请加入。": {
-    tw: "進去以後填寫資料，申請加入。",
-    en: "Fill in your details there to ask to join.",
-  },
   扫二维码: { tw: "掃 QR Code", en: "Scan a QR code" },
-  "对准群的二维码或活动的二维码。": {
-    tw: "對準群的 QR Code 或活動的 QR Code。",
-    en: "Point at a group's or an event's QR code.",
-  },
   不扫了: { tw: "不掃了", en: "Stop scanning" },
   相机画面: { tw: "相機畫面", en: "Camera" },
-  "用不了相机。请在浏览器的设置里允许使用相机，或者直接填群号。": {
-    tw: "用不了相機。請在瀏覽器的設定裡允許使用相機，或者直接填群號。",
-    en: "The camera can't be used. Allow it in the browser's settings, or enter the group ID.",
-  },
-  "这个浏览器不能扫码，请直接填群号。": {
-    tw: "這個瀏覽器不能掃碼，請直接填群號。",
-    en: "This browser can't scan codes. Enter the group ID.",
-  },
-  "这不是这里的群的二维码。请扫群主或群友分享的群二维码、活动二维码。": {
-    tw: "這不是這裡的群的 QR Code。請掃群主或群友分享的群 QR Code、活動 QR Code。",
-    en: "This isn't the QR code of a group here. Scan a group's or an event's code shared by someone in the group.",
-  },
   "没有找到这个群，请检查群号": {
     tw: "沒有找到這個群，請檢查群號",
     en: "No group has this ID. Check it and try again.",
@@ -366,13 +298,8 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   青瓷: { tw: "青瓷", en: "Celadon" },
   鼠尾草: { tw: "鼠尾草", en: "Sage" },
   入群要审核: { tw: "入群要審核", en: "Joining needs approval" },
-  "关掉的话，有链接的人用 Google 登录就能直接加入。": {
-    tw: "關掉的話，有連結的人用 Google 登入就能直接加入。",
-    en: "When off, anyone with the link can join at once by signing in with Google.",
-  },
   你自己: { tw: "你自己", en: "About you" },
   你在群里的名字: { tw: "你在群裡的名字", en: "Your name in the group" },
-  报名和账单上显示的名字: { tw: "報名和帳單上顯示的名字", en: "Shown on sign-ups and bills" },
   群主密码: { tw: "群主密碼", en: "Owner password" },
   "平时用 Google 登录，不用输密码。改收款方式、删除活动时才要输。": {
     tw: "平時用 Google 登入，不用輸密碼。改收款方式、刪除活動時才要輸。",
@@ -388,7 +315,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "把邀請發到你的微信群，大家掃碼就能加入。",
     en: "Send the invitation to your WeChat group. People join by scanning it.",
   },
-  邀请加入: { tw: "邀請加入", en: "Invite people" },
   "在哪个群建？": { tw: "在哪個群建？", en: "In which group?" },
   接下来: { tw: "接下來", en: "What's next" },
   填收款方式: { tw: "填收款方式", en: "Say how you're paid" },
@@ -410,7 +336,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   还没有群: { tw: "還沒有群", en: "No groups yet" },
   "已停用@groups": { tw: "已停用", en: "Stopped" },
   "停用@groups": { tw: "停用", en: "Stop" },
-  "恢复@groups": { tw: "恢復", en: "Resume" },
   "{n} 位成员": { tw: "{n} 位成員", en: "{n} members" },
   没有群主: { tw: "沒有群主", en: "No Owner" },
   "连接 Telegram": { tw: "連線 Telegram", en: "Connect Telegram" },
@@ -894,13 +819,8 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   "{who} 改了 AI 上限": { tw: "{who} 改了 AI 上限", en: "{who} changed the AI limit" },
   "{who} 改了 AI 预算": { tw: "{who} 改了 AI 預算", en: "{who} changed the AI budget" },
   "{who} 改了「{name}」的 AI 上限": { tw: "{who} 改了「{name}」的 AI 上限", en: "{who} changed {name}'s AI limit" },
-  测试站: { tw: "測試站", en: "Test site" },
   // Rally's 我的 › 推送通知
   打开推送通知: { tw: "開啟推播通知", en: "Turn on notifications" },
-  "新活动开始报名、别人帮你改了报名、账单出来时，第一时间知道。": {
-    tw: "新活動開始報名、別人幫你改了報名、帳單出來時，第一時間知道。",
-    en: "Know right away when a new event opens, someone changes your sign-up, or your bill is ready.",
-  },
   "iPhone / iPad 需要先把网站添加到主屏幕，然后从主屏幕的图标打开，再回到这里开启。": {
     tw: "iPhone / iPad 需要先把網站加入主畫面，然後從主畫面的圖示開啟，再回到這裡開啟。",
     en: "On iPhone and iPad, first add the site to your Home Screen, open it from that icon, then turn this on here.",
@@ -916,7 +836,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   // Rally's own tabs (pages/RallyHome.tsx).
   报名已截止: { tw: "報名已截止", en: "Sign-up closed" },
-  "已申请，等群主审核": { tw: "已申請，等群主審核", en: "Applied, waiting for the Owner" },
   "{n} 个群的合计，共 {all} 个群": { tw: "{n} 個群的合計，共 {all} 個群", en: "Total of {n} of your {all} groups" },
   "{n} 个群的合计": { tw: "{n} 個群的合計", en: "Total of your {n} groups" },
   "待付 {amount}": { tw: "待付 {amount}", en: "{amount} to pay" },
@@ -972,10 +891,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "在所有裝置上退出登入？每支手機和電腦都要重新登入。",
     en: "Sign out on all devices? You'll need to sign in again on every phone and computer.",
   },
-  "扫群的二维码，或者填群号。": {
-    tw: "掃群的 QR code，或者填群號。",
-    en: "Scan a group's QR code, or type its group ID.",
-  },
   申请建群: { tw: "申請建群", en: "Apply to start a group" },
   审核中: { tw: "審核中", en: "In review" },
   没通过: { tw: "沒通過", en: "Rejected" },
@@ -988,23 +903,7 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "「{name}」沒有通過，可以修改以後再申請",
     en: "“{name}” was not approved. You can change it and apply again.",
   },
-  "想自己组织打球？申请通过后就可以建自己的群。": {
-    tw: "想自己組織打球？申請通過後就可以建自己的群。",
-    en: "Want to run your own games? Apply, and once approved you can create a group.",
-  },
-  "新活动、账单出来时通知你，可以选接收哪些群的": {
-    tw: "新活動、帳單出來時通知你，可以選接收哪些群的",
-    en: "New events and your bills, from the groups you choose",
-  },
-  "配色、深浅色，Rally 和每个群都一样": {
-    tw: "配色、深淺色，Rally 和每個群都一樣",
-    en: "Colours and light or dark: the same in Rally and every group",
-  },
   账号: { tw: "帳號", en: "Account" },
-  "点「加群」填群号，或者扫群的二维码。用这个账号（{email}）加入以后，群和活动就会出现在这里。": {
-    tw: "點「加群」填群號，或者掃群的 QR code。用這個帳號（{email}）加入以後，群和活動就會出現在這裡。",
-    en: "Tap Join a group to enter its ID, or scan its QR code. Once you have joined with this account ({email}), the group and its events appear here.",
-  },
   // 全站设置 › 模型单价 (pages/ManageSettings.tsx).
   "{who} 改了模型单价": { tw: "{who} 改了模型單價", en: "{who} changed the model prices" },
   模型单价: { tw: "模型單價", en: "Model prices" },
@@ -1053,17 +952,8 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "可以補建幾天內已經開始的活動",
     en: "How many days back a started event can be added",
   },
-  "群主和管理员补建以前打过的活动时，最早能补到多少天以前。": {
-    tw: "群主和管理員補建以前打過的活動時，最早能補到多少天以前。",
-    en: "How far back the Owner and admins can add events that were already played.",
-  },
   每人每场最多带几位朋友: { tw: "每人每場最多帶幾位朋友", en: "Friends a member can bring to one event" },
-  "填 0 就是不能带朋友。": { tw: "填 0 就是不能帶朋友。", en: "0 means no friends." },
   比分记录: { tw: "比分記錄", en: "Match scores" },
-  "新群一建好就打开比分记录。": {
-    tw: "新群一建好就開啟比分記錄。",
-    en: "A new group starts with match scores turned on.",
-  },
   "只对以后新建的群有效，已经有的群不变。每个群的群主照样可以在自己群的设置里改。入群要不要审核，由申请建群的人在申请时选。":
     {
       tw: "只對以後新建的群有效，已經有的群不變。每個群的群主照樣可以在自己群的設定裡改。入群要不要審核，由申請建群的人在申請時選。",
@@ -1076,13 +966,6 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "每人最多給百分之幾的球友點讚",
     en: "Share of the players each member may like (%)",
   },
-  "活动的日期和时间都按这个时区，以后群主可以在设置里改。": {
-    tw: "活動的日期和時間都按這個時區，以後群主可以在設定裡改。",
-    en: "Event dates and times are in this time zone. The Owner can change it later in Settings.",
-  },
-  "登录的账号，所有群通用": { tw: "登入的帳號，所有群通用", en: "Signed-in account, the same in every group" },
-  我在各群的资料: { tw: "我在各群的資料", en: "My details in each group" },
-  每个群可以不同: { tw: "每個群可以不同", en: "May differ from group to group" },
   更换头像: { tw: "更換頭像", en: "Change picture" },
   指定新群主: {
     tw: "指定新群主",

@@ -46,14 +46,8 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   出勤率: { tw: "出勤率", en: "Attendance" },
   上次来: { tw: "上次來", en: "Last came" },
   报了名没来: { tw: "報了名沒來", en: "No-shows" },
-  "小格子：近 12 周，一格一周": { tw: "小格子：近 12 週，一格一週", en: "Squares: last 12 weeks, one a week" },
   少: { tw: "少", en: "Less" },
   多: { tw: "多", en: "More" },
-  "近 12 周，一格一周": { tw: "近 12 週，一格一週", en: "Last 12 weeks, one square a week" },
-  "出勤率 = 来了几场 ÷ 入群以后这段时间办了几场（取消的不算）。30 天内来过算活跃，30–90 天算少来，更久没来算不活跃。": {
-    tw: "出勤率 = 來了幾場 ÷ 入群以後這段時間辦了幾場（取消的不算）。30 天內來過算活躍，30–90 天算少來，更久沒來算不活躍。",
-    en: "Attendance = events they came to ÷ events held in this period since they joined (cancelled ones don't count). Came in the last 30 days: active; 30–90 days: rarely; longer: inactive.",
-  },
   // 抽奖
   抽奖: { tw: "抽獎", en: "Lucky draw" },
   百人庆祝抽奖: { tw: "百人慶祝抽獎", en: "100-member celebration draw" },
@@ -475,11 +469,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     },
   "管理员和组织者（{n}）": { tw: "管理員和組織者（{n}）", en: "Admins and organizers ({n})" },
   "组织者（{n}）": { tw: "組織者（{n}）", en: "Organizers ({n})" },
-  "还没有组织者。在下面的成员列表点「设为组织者」。": {
-    tw: "還沒有組織者。在下面的成員列表點「設為組織者」。",
-    en: 'No organizers yet. Tap "Make organizer" in the member list below.',
-  },
-  还没有组织者: { tw: "還沒有組織者", en: "No organizers yet" },
   "{time} 任命 · ": { tw: "{time} 任命 · ", en: "Appointed {time} · " },
   收款设置已填好: { tw: "收款設定已填好", en: "Payment settings done" },
   收款设置没填好: { tw: "收款設定沒填好", en: "Payment settings not done" },
@@ -1085,66 +1074,10 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   测试: { tw: "測試", en: "Test" },
   使用指南: { tw: "使用指南", en: "User guide" },
-  "一、第一次设置后要做的事": { tw: "一、第一次設定後要做的事", en: "1. To do after first-time setup" },
-  "{b}。打开管理页需要「管理链接 + 群主密码」两样。如果是用初始密码登录的，请在「设置 → 账号与安全 → 修改群主密码」里改成你自己的。":
-    {
-      tw: "{b}。開啟管理頁需要「管理連結 + 群主密碼」兩樣。如果是用初始密碼登入的，請在「設定 → 帳號與安全 → 修改群主密碼」裡改成你自己的。",
-      en: '{b}. Opening the admin page takes both the admin link and the owner password. If you signed in with the initial password, change it to your own under "Settings → Account & security → Change owner password".',
-    },
-  收藏管理链接: { tw: "收藏管理連結", en: "Bookmark the admin link" },
-  "{b}（「设置 → 高级设置 → 通知」→ 连接，然后发送测试消息）。所有提醒、账单提醒、收款异常都发到这里{x}；以后忘了管理链接也能在这里找回。":
-    {
-      tw: "{b}（「設定 → 進階設定 → 通知」→ 連線，然後傳送測試訊息）。所有提醒、帳單提醒、收款異常都發到這裡{x}；以後忘了管理連結也能在這裡找回。",
-      en: '{b} ("Settings → Advanced → Notifications" → connect, then send a test message). All reminders, bill reminders and payment problems come here{x}; if you forget the admin link you can get it back here too.',
-    },
   "连接 Telegram": { tw: "連線 Telegram", en: "Connect Telegram" },
-  "（组织者负责的活动的提醒发给组织者，见第四部分）": {
-    tw: "（組織者負責的活動的提醒發給組織者，見第四部分）",
-    en: " (reminders for events run by organizers go to the organizers; see part 4)",
-  },
-  "{b}（「设置 → 收款设置」，保存时要输入群主密码）：Venmo 用户名、Venmo 通知邮箱（Venmo 账户里登记的、收款通知发到的那个邮箱），Zelle 选填。":
-    {
-      tw: "{b}（「設定 → 收款設定」，儲存時要輸入群主密碼）：Venmo 使用者名稱、Venmo 通知電子郵件（Venmo 帳戶裡登記的、收款通知發到的那個電子郵件），Zelle 選填。",
-      en: '{b} ("Settings → Payment settings"; saving asks for the owner password): Venmo username, Venmo notification email (the email on your Venmo account that payment notices go to); Zelle is optional.',
-    },
   填写收款设置: { tw: "填寫收款設定", en: "Fill in payment settings" },
-  "{b}，让系统自动对账，见下面第二部分。": {
-    tw: "{b}，讓系統自動對帳，見下面第二部分。",
-    en: "{b} so payments are matched automatically; see part 2 below.",
-  },
   "设置 Venmo 邮件转发": { tw: "設定 Venmo 郵件轉發", en: "Set up Venmo email forwarding" },
-  "{b}（「设置 → 高级设置」和「设置 → 收款设置」）：截止前几小时提醒、每天几点发账单提醒。": {
-    tw: "{b}（「設定 → 進階設定」和「設定 → 收款設定」）：截止前幾小時提醒、每天幾點發帳單提醒。",
-    en: '{b} ("Settings → Advanced" and "Settings → Payment settings"): the reminder a few hours before sign-up closes, and what time bill reminders go out each day.',
-  },
-  检查提醒设置: { tw: "檢查提醒設定", en: "Check reminder settings" },
-  "{b}（「设置 → 高级设置 → 导出数据 → Google 表格同步」）：每天把数据备份到你自己的 Google 表格。": {
-    tw: "{b}（「設定 → 進階設定 → 匯出資料 → Google 表格同步」）：每天把資料備份到你自己的 Google 表格。",
-    en: '{b} ("Settings → Advanced → Export data → Google Sheets sync"): back up the data to your own Google Sheet every day.',
-  },
-  "{b}（「设置 → 外观和公共页面」）：网站标题和配色。": {
-    tw: "{b}（「設定 → 外觀和公共頁面」）：網站標題和配色。",
-    en: '{b} ("Settings → Look & public page"): site title and colors.',
-  },
-  "{b}：把网站首页发到微信群，大家点「登录 / 注册」，用 Google 账号申请（新成员只能用 Google）。在「成员」里通过申请后，对方直接用 Google 登录就能报名。":
-    {
-      tw: "{b}：把網站首頁發到微信群，大家點「登入 / 註冊」，用 Google 帳號申請（新成員只能用 Google）。在「成員」裡通過申請後，對方直接用 Google 登入就能報名。",
-      en: '{b}: post the home page in the WeChat group; people tap "Sign in / Register" and apply with a Google account (new members can only use Google). Once you approve them under "Members", they sign in with Google and can sign up.',
-    },
   邀请成员: { tw: "邀請成員", en: "Invite members" },
-  "{b}：在「活动」里新建，然后点「复制活动链接」发到群里。": {
-    tw: "{b}：在「活動」裡新建，然後點「複製活動連結」發到群裡。",
-    en: '{b}: create one under "Events", then tap "Copy event link" and post it in the group.',
-  },
-  "二、Venmo 收款邮件转发：设置与测试": {
-    tw: "二、Venmo 收款郵件轉發：設定與測試",
-    en: "2. Venmo payment email forwarding: setup and testing",
-  },
-  "系统读取 Venmo 发来的收款通知邮件，按备注里的付款编号自动记账。你的邮箱密码系统拿不到，只是用 Gmail 把 Venmo 的邮件转发过来；和羽毛球无关的收款会被忽略，不会保存。":
-    {
-      tw: "系統讀取 Venmo 發來的收款通知郵件，按備註裡的付款編號自動記帳。你的電子郵件密碼系統拿不到，只是用 Gmail 把 Venmo 的郵件轉發過來；和羽毛球無關的收款會被忽略，不會儲存。",
-      en: "The site reads Venmo's payment notification emails and records payments by the payment code in the note. It never gets your email password; Gmail just forwards Venmo's emails. Payments unrelated to badminton are ignored and not saved.",
-    },
   "Gmail 会往这个地址发一封确认邮件，系统会把它{b}（需要先连接 Telegram）。把里面的确认码填回 Gmail，或打开里面的确认链接。":
     {
       tw: "Gmail 會往這個地址發一封確認郵件，系統會把它{b}（需要先連線 Telegram）。把裡面的確認碼填回 Gmail，或開啟裡面的確認連結。",
@@ -1154,211 +1087,22 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   "转发状态：": { tw: "轉發狀態：", en: "Forwarding status: " },
   "{time} 收到 —— {outcome}": { tw: "{time} 收到 —— {outcome}", en: "{time} received: {outcome}" },
   还没有收到过邮件: { tw: "還沒有收到過郵件", en: "No email received yet" },
-  "成员付款时，备注里要带他专属页面上显示的付款编号（例如 xiaoming-jbm20261007-m002），系统才能自动记到他的账上。对不上的会进入「收款 → 待确认」，由你手动关联。":
-    {
-      tw: "成員付款時，備註裡要帶他專屬頁面上顯示的付款編號（例如 xiaoming-jbm20261007-m002），系統才能自動記到他的帳上。對不上的會進入「收款 → 待確認」，由你手動關聯。",
-      en: "When members pay, the note must include the payment code shown on their personal page (e.g. xiaoming-jbm20261007-m002) so it's recorded to them automatically. Anything that doesn't match goes to \"Payments → To confirm\" for you to match by hand.",
-    },
-  "三、忘记密码或管理链接怎么办": { tw: "三、忘記密碼或管理連結怎麼辦", en: "3. Forgot the password or admin link" },
-  "{b}：在 Telegram 里给机器人发送「管理页面」，它会把链接发给你（只回复已连接的那个账号）。没连 Telegram 的话，请网站维护者在 GitHub → Actions → CI → Run workflow，「Use workflow from」选最新的版本标签（v 开头），勾选 reset_admin_link 运行一次（测试环境则选 main），然后打开 {code} {x}":
-    {
-      tw: "{b}：在 Telegram 裡給機器人傳送「管理頁面」，它會把連結發給你（只回覆已連線的那個帳號）。沒連 Telegram 的話，請網站維護者在 GitHub → Actions → CI → Run workflow，「Use workflow from」選最新的版本標籤（v 開頭），勾選 reset_admin_link 執行一次（測試環境則選 main），然後開啟 {code} {x}",
-      en: '{b}: send "admin" to the bot in Telegram and it sends you the link (it only answers the connected account). Without Telegram, ask the site maintainer to go to GitHub → Actions → CI → Run workflow, choose the latest version tag (starting with v) under "Use workflow from", check reset_admin_link and run it once (choose main for the test site), then open {code} {x}',
-    },
-  忘记管理链接: { tw: "忘記管理連結", en: "Forgot the admin link" },
-  "用当前的群主密码重新生成（没在管理页改过密码的话，就是 GitHub 里的 ADMIN_PASSWORD，测试环境是 ADMIN_PASSWORD_STAGING）。":
-    {
-      tw: "用當前的群主密碼重新生成（沒在管理頁改過密碼的話，就是 GitHub 裡的 ADMIN_PASSWORD，測試環境是 ADMIN_PASSWORD_STAGING）。",
-      en: "and create a new one with the current owner password (if it was never changed on the admin page, it's ADMIN_PASSWORD on GitHub, or ADMIN_PASSWORD_STAGING for the test site).",
-    },
-  "{b}：网站维护者把 GitHub 仓库里的 ADMIN_PASSWORD 改成一个新密码，然后在 Actions → CI → Run workflow 运行一次（「Use workflow from」选最新的版本标签，v 开头）。部署完成后用新密码登录，再到这里改成你自己的密码。所有设备会被退出登录。":
-    {
-      tw: "{b}：網站維護者把 GitHub 倉庫裡的 ADMIN_PASSWORD 改成一個新密碼，然後在 Actions → CI → Run workflow 執行一次（「Use workflow from」選最新的版本標籤，v 開頭）。部署完成後用新密碼登入，再到這裡改成你自己的密碼。所有裝置會被退出登入。",
-      en: '{b}: the site maintainer changes ADMIN_PASSWORD in the GitHub repository to a new password, then runs Actions → CI → Run workflow once (choose the latest version tag, starting with v, under "Use workflow from"). After the deploy, sign in with the new password, then change it to your own here. All devices are signed out.',
-    },
   忘记密码: { tw: "忘記密碼", en: "Forgot the password" },
-  "{b}：用管理链接打开，输入密码即可；每台设备记住登录 30 天。": {
-    tw: "{b}：用管理連結開啟，輸入密碼即可；每臺裝置記住登入 30 天。",
-    en: "{b}: open the admin link and enter the password; each device stays signed in for 30 days.",
-  },
   换一部手机: { tw: "換一部手機", en: "New phone" },
-  "{b}：用「设置 → 账号与安全」里的「清空所有数据」重置网站，新群主用群主密码在 {code} 做初次设置，再按本指南走一遍。":
-    {
-      tw: "{b}：用「設定 → 帳號與安全」裡的「清空所有資料」重置網站，新群主用群主密碼在 {code} 做初次設定，再按本指南走一遍。",
-      en: '{b}: reset the site with "Clear all data" under "Settings → Account & security"; the new owner then does first-time setup at {code} with the owner password and goes through this guide again.',
-    },
-  交接给新的群主: { tw: "交接給新的群主", en: "Handing over to a new owner" },
-  "四、组织者": { tw: "四、組織者", en: "4. Organizers" },
-  "{b}：在「成员」里点对方的「设为组织者」。对方要是正常状态的成员，并且已经关联了 Google 账号（组织者只能用 Google 账号进入管理页）。系统会发邮件告诉他；邮件服务没配置时页面会提示，你要自己告诉他。":
-    {
-      tw: "{b}：在「成員」裡點對方的「設為組織者」。對方要是正常狀態的成員，並且已經關聯了 Google 帳號（組織者只能用 Google 帳號進入管理頁）。系統會發郵件告訴他；郵件服務沒設定時頁面會提示，你要自己告訴他。",
-      en: '{b}: tap "Make organizer" on their row under "Members". They must be an active member with a linked Google account (organizers can only reach the admin page with Google). We email them; if email isn\'t set up, the page tells you and you let them know yourself.',
-    },
   任命: { tw: "任命", en: "Appointing" },
-  "{b}（他的「设置」里有「给组织者的说明」）：填自己的收款设置（Venmo 用户名和通知邮箱，不填不能结算）、在自己的 Gmail 里设同样的 Venmo 邮件转发{x}。成员页最上面的「组织者」区块显示每个人做好了没有。":
-    {
-      tw: "{b}（他的「設定」裡有「給組織者的說明」）：填自己的收款設定（Venmo 使用者名稱和通知電子郵件，不填不能結算）、在自己的 Gmail 裡設同樣的 Venmo 郵件轉發{x}。成員頁最上面的「組織者」區塊顯示每個人做好了沒有。",
-      en: '{b} (their "Settings" has "Notes for organizers"): fill in their own payment settings (Venmo username and notification email; they can\'t bill without them) and set up the same Venmo email forwarding in their own Gmail{x}. The "Organizers" box at the top of the members page shows who has finished.',
-    },
-  他要做的事: { tw: "他要做的事", en: "What they need to do" },
-  "、连接自己的 Telegram": { tw: "、連線自己的 Telegram", en: ", and connect their own Telegram" },
-  "{b}：他发起的活动（以及结算前转交给他的），成员把钱付到他的 Venmo，他自己的账单自动算已付；你去打他的球也要付钱给他。":
-    {
-      tw: "{b}：他發起的活動（以及結算前轉交給他的），成員把錢付到他的 Venmo，他自己的帳單自動算已付；你去打他的球也要付錢給他。",
-      en: "{b}: for events they create (and ones handed to them before billing), members pay their Venmo, and their own bill counts as paid automatically. If you play at their event, you pay them too.",
-    },
-  钱进谁的账户: { tw: "錢進誰的帳戶", en: "Whose account the money goes to" },
-  "{b}：他的活动的提醒发给他；他没连 Telegram 时改发给你，消息开头写明原因。你另外收到三条抄送：发起、结算完成、收齐。":
-    {
-      tw: "{b}：他的活動的提醒發給他；他沒連 Telegram 時改發給你，訊息開頭寫明原因。你另外收到三條抄送：發起、結算完成、收齊。",
-      en: "{b}: reminders for their events go to them; if they haven't connected Telegram, they go to you, with the reason at the top. You also get three copies: created, finalized and fully paid.",
-    },
   通知: { tw: "通知", en: "Notifications" },
-  "{b}：只能管理自己负责的活动和进了自己账户的收款；「成员」和待审核申请只读，看不到成员的专属链接。你能看到、也能修改他的活动，每场的「操作记录」里写着谁改了什么。":
-    {
-      tw: "{b}：只能管理自己負責的活動和進了自己帳戶的收款；「成員」和待審核申請只讀，看不到成員的專屬連結。你能看到、也能修改他的活動，每場的「操作記錄」裡寫著誰改了什麼。",
-      en: '{b}: they can only manage events they run and payments into their own account; "Members" and applications are read-only, without members\' personal links. You can see and change their events; each event\'s "Change log" says who changed what.',
-    },
-  他能看到什么: { tw: "他能看到什麼", en: "What they can see" },
-  "{b}：活动页的「转交」把活动交给另一位组织者或你自己；成员页的「撤销组织者」会先列出受影响的活动：还没结算的转给你，已经在收款的由你接手管理，钱继续付到他的账户直到收齐。":
-    {
-      tw: "{b}：活動頁的「轉交」把活動交給另一位組織者或你自己；成員頁的「撤銷組織者」會先列出受影響的活動：還沒結算的轉給你，已經在收款的由你接手管理，錢繼續付到他的帳戶直到收齊。",
-      en: '{b}: "Hand over" on the event page gives the event to another organizer or to you. "Remove organizer" on the members page first lists the affected events: unbilled ones move to you; ones already collecting are managed by you, with payments still going to their account until everyone has paid.',
-    },
-  转交和撤销: { tw: "轉交和撤銷", en: "Handing over and removing" },
-  "五、管理员": { tw: "五、管理員", en: "5. Admins" },
-  "{b}：在「成员」里点「设为管理员」（组织者那一行是「升为管理员」，他原来的活动、收款设置和 Telegram 都保留）。条件和组织者一样：正常状态、已关联 Google。只有你能任命、降为组织者或撤销管理员。":
-    {
-      tw: "{b}：在「成員」裡點「設為管理員」（組織者那一行是「升為管理員」，他原來的活動、收款設定和 Telegram 都保留）。條件和組織者一樣：正常狀態、已關聯 Google。只有你能任命、降為組織者或撤銷管理員。",
-      en: '{b}: tap "Make admin" under "Members" (on an organizer\'s row it\'s "Promote to admin"; their events, payment settings and Telegram stay). Same conditions as organizers: active, with Google linked. Only you can appoint admins, change them to organizers or remove them.',
-    },
-  "{b}：和你一样管理整个群：审核申请、管理成员、任命和撤销组织者、管理和转交所有活动、确认所有收款、修改群设置、导出数据、查看表格同步状态。他也能发起自己的活动，钱进他自己的 Venmo，和组织者一样要填收款设置、设 Gmail 转发。":
-    {
-      tw: "{b}：和你一樣管理整個群：審核申請、管理成員、任命和撤銷組織者、管理和轉交所有活動、確認所有收款、修改群設定、匯出資料、查看表格同步狀態。他也能發起自己的活動，錢進他自己的 Venmo，和組織者一樣要填收款設定、設 Gmail 轉發。",
-      en: "{b}: run the whole group like you: review applications, manage members, appoint and remove organizers, manage and hand over all events, confirm all payments, change group settings, export data and check the sheet sync. They can also create their own events, with money going to their own Venmo; like organizers, they fill in payment settings and set up Gmail forwarding.",
-    },
-  他能做什么: { tw: "他能做什麼", en: "What they can do" },
-  "{b}：任命和撤销管理员、群主密码和管理链接、备份密钥、清空数据、你自己的 Google 绑定和收款设置、表格同步的开关和脚本、付款诊断、永久删除活动和收款、删除成员。管理员也不能动你和其他管理员的成员记录（链接、停用）。":
-    {
-      tw: "{b}：任命和撤銷管理員、群主密碼和管理連結、備份金鑰、清空資料、你自己的 Google 綁定和收款設定、表格同步的開關和腳本、付款診斷、永久刪除活動和收款、刪除成員。管理員也不能動你和其他管理員的成員記錄（連結、停用）。",
-      en: "{b}: appointing and removing admins, the owner password and admin link, backing up the key, clearing all data, your own Google link and payment settings, turning sheet sync on or off and its script, payment diagnostics, permanently deleting events and payments, and deleting members. Admins also can't touch your or other admins' member records (links, deactivating).",
-    },
   只有你能做: { tw: "只有你能做", en: "Only you can" },
-  "{b}：新成员申请发给你和每位连了 Telegram 的管理员；他的活动的发起、结算完成、收齐抄送给你。别人把你收款的活动转走时你会收到通知。":
-    {
-      tw: "{b}：新成員申請發給你和每位連了 Telegram 的管理員；他的活動的發起、結算完成、收齊抄送給你。別人把你收款的活動轉走時你會收到通知。",
-      en: "{b}: new applications go to you and every admin with Telegram connected; you get copies when their events are created, finalized and fully paid. You're notified when someone hands over an event you collect for.",
-    },
-  "{b}：「设置 › 高级设置 › 群操作记录」写着谁通过了申请、停用了谁、任命了谁、改了什么设置、导出了什么。": {
-    tw: "{b}：「設定 › 進階設定 › 群操作記錄」寫著誰通過了申請、停用了誰、任命了誰、改了什麼設定、匯出了什麼。",
-    en: '{b}: "Settings › Advanced › Group activity log" shows who approved applications, deactivated or appointed whom, changed which settings, and exported what.',
-  },
   给管理员的说明: { tw: "給管理員的說明", en: "Notes for admins" },
   给组织者的说明: { tw: "給組織者的說明", en: "Notes for organizers" },
-  "一、开始前要做的事": { tw: "一、開始前要做的事", en: "1. Before you start" },
-  "{b}（「设置 › 收款设置」）：要收场地费才需要。填 Venmo 用户名和通知邮箱，Zelle 选填，成员把钱付到这里。不填也能办不收款的活动。":
-    {
-      tw: "{b}（「設定 › 收款設定」）：要收場地費才需要。填 Venmo 使用者名稱和通知電子郵件，Zelle 選填，成員把錢付到這裡。不填也能辦不收款的活動。",
-      en: '{b} ("Settings › Payment settings"): only needed to collect court fees. Enter your Venmo username and notification email (Zelle optional); members pay you there. Without it you can still run events with no fees.',
-    },
-  "{b}（上面的「我的收款设置」）：要收场地费才需要。填 Venmo 用户名和通知邮箱，Zelle 选填，成员把钱付到这里。不填也能办不收款的活动。":
-    {
-      tw: "{b}（上面的「我的收款設定」）：要收場地費才需要。填 Venmo 使用者名稱和通知電子郵件，Zelle 選填，成員把錢付到這裡。不填也能辦不收款的活動。",
-      en: '{b} ("My payment settings" above): only needed to collect court fees. Enter your Venmo username and notification email (Zelle optional); members pay you there. Without it you can still run events with no fees.',
-    },
   填好收款设置: { tw: "填好收款設定", en: "Fill in payment settings" },
-  "{b}（「设置 › 收款设置」里的步骤）：要收场地费才需要，设好后付款自动记账，第一封收款邮件到了会显示「已生效」。": {
-    tw: "{b}（「設定 › 收款設定」裡的步驟）：要收場地費才需要，設好後付款自動記帳，第一封收款郵件到了會顯示「已生效」。",
-    en: '{b} (the steps in "Settings › Payment settings"): only needed to collect court fees. Once set up, payments are recorded automatically; when the first payment email arrives it shows "Forwarding works".',
-  },
-  "{b}（上面「Venmo 邮件转发」的步骤）：要收场地费才需要，设好后付款自动记账，第一封收款邮件到了会显示「已生效」。": {
-    tw: "{b}（上面「Venmo 郵件轉發」的步驟）：要收場地費才需要，設好後付款自動記帳，第一封收款郵件到了會顯示「已生效」。",
-    en: '{b} (the "Venmo email forwarding" steps above): only needed to collect court fees. Once set up, payments are recorded automatically; when the first payment email arrives it shows "Forwarding works".',
-  },
-  "{b}（「设置 › 高级设置」）：你的活动的提醒和新成员申请发给你。": {
-    tw: "{b}（「設定 › 進階設定」）：你的活動的提醒和新成員申請發給你。",
-    en: '{b} ("Settings › Advanced"): reminders for your events and new member applications come to you.',
-  },
-  "{b}（上面的「我的 Telegram」）：你的活动的提醒发给你；没连接时发给群主。": {
-    tw: "{b}（上面的「我的 Telegram」）：你的活動的提醒發給你；沒連線時發給群主。",
-    en: '{b} ("My Telegram" above): reminders for your events come to you; if you\'re not connected, they go to the owner.',
-  },
-  "连接你的 Telegram": { tw: "連線你的 Telegram", en: "Connect your Telegram" },
-  "二、怎么组织一场活动": { tw: "二、怎麼組織一場活動", en: "2. How to run an event" },
-  "{b}：「活动 › ＋ 新建活动」，你就是这场的负责人和收款人；建好后「复制活动链接」发到群里。": {
-    tw: "{b}：「活動 › ＋ 新建活動」，你就是這場的負責人和收款人；建好後「複製活動連結」發到群裡。",
-    en: '{b}: "Events › ＋ New event"; you\'re its manager and payee. Then tap "Copy event link" and post it in the group.',
-  },
   新建: { tw: "新建", en: "Create" },
-  "{b}：「需要收款 + 自动对账」关掉的话，每人到场自付，活动结束 1 小时后自动结束，不用结算；「排队系统」打开球场排队；「报名截止时间」关掉的话，活动结束前一直能报名。{x}":
-    {
-      tw: "{b}：「需要收款 + 自動對帳」關掉的話，每人到場自付，活動結束 1 小時後自動結束，不用結算；「排隊系統」打開球場排隊；「報名截止時間」關掉的話，活動結束前一直能報名。{x}",
-      en: '{b}: with "Collect fees" off, everyone pays at the venue and the event ends by itself 1 hour after it finishes, with no billing. "Court queue" turns on court queuing. With "Sign-up deadline" off, people can sign up until the event ends. {x}',
-    },
-  三个开关: { tw: "三個開關", en: "Three switches" },
   "已经开始的活动也能补建，建好就是截止状态，不发通知。": {
     tw: "已經開始的活動也能補建，建好就是截止狀態，不發通知。",
     en: "You can also add an event that has already started; it's created closed, with no notifications.",
   },
-  "{b}：「预定场地」填上场号，报名的人都能看到，开始前 10 分钟会收到提醒。成员报名时可以选几点到、几点走，名单上有每 15 分钟的人数图。":
-    {
-      tw: "{b}：「預定場地」填上場號，報名的人都能看到，開始前 10 分鐘會收到提醒。成員報名時可以選幾點到、幾點走，名單上有每 15 分鐘的人數圖。",
-      en: '{b}: enter the court numbers under "Booked courts"; everyone signed up sees them and gets a reminder 10 minutes before the start. Members can pick when they arrive and leave when signing up, and the list shows a chart of how many are there every 15 minutes.',
-    },
   活动当天: { tw: "活動當天", en: "On the day" },
-  "{b}：大家在「球馆账号」里加账号，在球场上登记在打或排队；空着的账号太多时会提醒你。{x}": {
-    tw: "{b}：大家在「球館帳號」裡加帳號，在球場上登記在打或排隊；空著的帳號太多時會提醒你。{x}",
-    en: '{b}: everyone adds accounts under "Venue accounts" and marks courts as playing or queued; you get an alert when too many accounts sit idle. {x}',
-  },
   球场排队: { tw: "球場排隊", en: "Court queue" },
-  "提醒比例在「设置 › 高级设置 › 球场排队」；你还能批量删除球场、清空账号。": {
-    tw: "提醒比例在「設定 › 進階設定 › 球場排隊」；你還能批次刪除球場、清空帳號。",
-    en: 'Set the alert level in "Settings › Advanced › Court queue". You can also delete courts in bulk and remove all accounts.',
-  },
-  "{b}：活动结束后填场地费和用球数，预览后点「结算费用」，成员就能看到账单付钱给你。没结算前每 30 分钟提醒一次，超过结算期限（{x}默认 48 小时）自动归档，不再收费。":
-    {
-      tw: "{b}：活動結束後填場地費和用球數，預覽後點「結算費用」，成員就能看到帳單付錢給你。沒結算前每 30 分鐘提醒一次，超過結算期限（{x}預設 48 小時）自動歸檔，不再收費。",
-      en: "{b}: after the event, enter the court fee and shuttlecocks used, preview and tap Finalize; members then see their bills and pay you. Until then you're reminded every 30 minutes; past the settlement deadline ({x}48 hours by default) the event is archived with no charge.",
-    },
-  "「设置 › 收款设置」，": { tw: "「設定 › 收款設定」，", en: '"Settings › Payment settings", ' },
-  "{b}：没自动对上的 Venmo 付款在「收款 › 待确认」里关联到账单；Zelle 和现金在账单里手动标记已付。全部付清后自动归档。":
-    {
-      tw: "{b}：沒自動對上的 Venmo 付款在「收款 › 待確認」裡關聯到帳單；Zelle 和現金在帳單裡手動標記已付。全部付清後自動歸檔。",
-      en: '{b}: match Venmo payments that weren\'t matched automatically to a bill under "Payments › To confirm"; mark Zelle and cash as paid by hand in the bills. Once everyone has paid, the event is archived automatically.',
-    },
-  "三、管理整个群": { tw: "三、管理整個群", en: "3. Running the group" },
-  "三、你能看到什么": { tw: "三、你能看到什麼", en: "3. What you can see" },
-  "和群主一样：审核申请、管理成员、任命组织者、管理和转交所有活动、确认所有收款、修改群设置、导出数据。": {
-    tw: "和群主一樣：審核申請、管理成員、任命組織者、管理和轉交所有活動、確認所有收款、修改群設定、匯出資料。",
-    en: "Like the owner: review applications, manage members, appoint organizers, manage and hand over all events, confirm all payments, change group settings and export data.",
-  },
-  "{b}：在「设置 › 入群和报名」里打开，新成员申请后直接入群，每天有人数上限。": {
-    tw: "{b}：在「設定 › 入群和報名」裡打開，新成員申請後直接入群，每天有人數上限。",
-    en: '{b}: turn it on in "Settings › Joining & sign-ups"; new applicants join straight away, up to a daily limit.',
-  },
-  "{b}：任命管理员、密码和密钥、清空数据、永久删除，以及修改群主和管理员的成员记录。": {
-    tw: "{b}：任命管理員、密碼和金鑰、清空資料、永久刪除，以及修改群主和管理員的成員記錄。",
-    en: "{b}: appointing admins, passwords and keys, clearing all data, permanent deletes, and changing the owner's and admins' member records.",
-  },
   只有群主能做: { tw: "只有群主能做", en: "Only the owner can" },
-  "群主和管理员能看到并修改你的活动；群主会收到发起、结算完成、收齐三条抄送。你看不到别人的活动和收款，「成员」和待审核申请只能看。":
-    {
-      tw: "群主和管理員能看到並修改你的活動；群主會收到發起、結算完成、收齊三條抄送。你看不到別人的活動和收款，「成員」和待審核申請只能看。",
-      en: "The owner and admins can see and change your events; the owner gets three copies: created, finalized and fully paid. You can't see other people's events or payments; \"Members\" and applications are view-only.",
-    },
-  "不想再当管理员时，点下面的「不再当管理员」，弹窗会先列出你的活动会怎么处理。": {
-    tw: "不想再當管理員時，點下面的「不再當管理員」，彈窗會先列出你的活動會怎麼處理。",
-    en: 'To stop being an admin, tap "Step down as admin" below; it first lists what happens to your events.',
-  },
-  "不想再当组织者时，点下面的「不再当组织者」，弹窗会先列出你的活动会怎么处理。": {
-    tw: "不想再當組織者時，點下面的「不再當組織者」，彈窗會先列出你的活動會怎麼處理。",
-    en: 'To stop being an organizer, tap "Step down as organizer" below; it first lists what happens to your events.',
-  },
-  "Venmo 收款邮件自动对账：编号和名字对上的自动记到这个人的账上：付够了标记已付，不够的显示「部分付款」等补付，多付的列在「需要退款」里；备注里没有本群付款编号的收款直接忽略，不会出现在这里。":
-    {
-      tw: "Venmo 收款郵件自動對帳：編號和名字對上的自動記到這個人的帳上：付夠了標記已付，不夠的顯示「部分付款」等補付，多付的列在「需要退款」裡；備註裡沒有本群付款編號的收款直接忽略，不會出現在這裡。",
-      en: 'Venmo payment emails are matched automatically: when the code and name match, the payment goes to that person\'s bill. Paid in full is marked paid, short shows "Part paid" until topped up, and overpaid is listed under "Refunds due". Payments without this group\'s payment code in the note are ignored and don\'t show here.',
-    },
   "已忽略 ({n})": { tw: "已忽略 ({n})", en: "Ignored ({n})" },
   "忽略错了可以移回待确认，再关联到账单；不需要的可以删除。": {
     tw: "忽略錯了可以移回待確認，再關聯到帳單；不需要的可以刪除。",
@@ -1646,10 +1390,6 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
   "桌面图标名称最多 {n} 个字": { tw: "桌面圖示名稱最多 {n} 個字", en: "Each icon name can be at most {n} characters" },
   入群设置: { tw: "入群設定", en: "Joining" },
   入群不需要审核: { tw: "入群不需要審核", en: "Join without approval" },
-  "打开后，申请加入的人直接成为成员，不用审核": {
-    tw: "開啟後，申請加入的人直接成為成員，不用審核",
-    en: "When on, people who apply become members right away, without approval",
-  },
   每天最多自动通过几人: { tw: "每天最多自動通過幾人", en: "Most people let in automatically per day" },
   "1–{n}，超过的申请要在「成员」里审核": {
     tw: "1–{n}，超過的申請要在「成員」裡審核",
@@ -1736,26 +1476,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "To prevent accidental changes, saving payment settings needs the owner password",
   },
   默认外观: { tw: "預設外觀", en: "Default look" },
-  "加到主屏幕的 App 底部的导航栏。全群统一，每个人看到的都一样。": {
-    tw: "加到主畫面的 App 底部的導覽列。全群統一，每個人看到的都一樣。",
-    en: "The tab bar at the bottom of the app on the home screen. One choice for the whole group: everyone sees the same.",
-  },
-  我的活动页的问候语: { tw: "我的活動頁的問候語", en: "Greeting on My events" },
   大标题: { tw: "大標題", en: "Large" },
   小字: { tw: "小字", en: "Small" },
   不显示: { tw: "不顯示", en: "Hidden" },
-  "页面顶部用大字显示「你好，名字」。": {
-    tw: "頁面頂部用大字顯示「你好，名字」。",
-    en: "“Hi, name” in large type at the top of the page.",
-  },
-  "「你好，名字」用小字放在「我的活动」「个人信息」按钮左边，省出一行。": {
-    tw: "「你好，名字」用小字放在「我的活動」「個人資訊」按鈕左邊，省出一行。",
-    en: "“Hi, name” in smaller type to the left of the My events and Profile buttons, saving a line.",
-  },
-  "不显示「你好，名字」，按钮直接在顶部。": {
-    tw: "不顯示「你好，名字」，按鈕直接在頂部。",
-    en: "No “Hi, name”; the buttons sit at the top.",
-  },
   "（你自己选了别的外观，所以这里换了你看不到变化。）": {
     tw: "（你自己選了別的外觀，所以這裡換了你看不到變化。）",
     en: "(You picked a different look for yourself, so you won't see changes made here.)",

@@ -894,7 +894,7 @@ html.sport .sp-row:active {
   border-radius: 0;
   background: none;
   box-shadow: none;
-  /* No glass here (极光): a backdrop filter makes the card the box that the fixed 报名 / 修改
+  /* No glass here: a backdrop filter makes the card the box that the fixed 报名 / 修改
      button and the sign-up sheet are placed in, pinning them to the card instead of the screen.
      The card has no background of its own in this look, so the blur showed nothing anyway. */
   -webkit-backdrop-filter: none;
