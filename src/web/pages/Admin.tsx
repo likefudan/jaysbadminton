@@ -1,3 +1,4 @@
+import type { Session } from "../../shared/types";
 import { useShown } from "../Together";
 import { shareSite } from "../site";
 import { Beyond } from "./AdminBeyond";
@@ -103,7 +104,7 @@ export function Admin(props: { token?: string }) {
 
 /** /admin/google without the bound Google account (or an admin's or organizer's) signed in, or with another one. */
 function GoogleAdminLogin() {
-  const [session] = useApi<{ signedIn: boolean; email: string | null; organizers?: boolean }>("/api/auth/session");
+  const [session] = useApi<Session>("/api/auth/session");
   const other = session.state === "ok" && session.data.signedIn ? session.data.email : null;
   // With the 组织者 feature on, admins and organizers come in this way too.
   const organizers = session.state === "ok" && !!session.data.organizers;

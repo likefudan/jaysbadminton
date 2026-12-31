@@ -1,3 +1,4 @@
+import type { GroupSettings } from "../../shared/types";
 import { joinPage, shareSite } from "../site";
 import type { ComponentChildren, Ref } from "preact";
 import { useRef } from "preact/hooks";
@@ -19,7 +20,7 @@ interface Status {
  * Telegram card on the same page holds, so connecting there ticks it here.
  */
 function useStatus(base: string, telegram: Loaded<TelegramStatus>): Status | null {
-  const [settings] = useApi<{ venmoUsername: string; venmoEmail: string }>(`${base}/settings`);
+  const [settings] = useApi<GroupSettings>(`${base}/settings`);
   const [sheets] = useApi<{ enabled: boolean }>(`${base}/sheets`);
   const [email] = useApi<Status["email"]>(`${base}/email-status`);
   if (settings.state !== "ok" || telegram.state !== "ok" || sheets.state !== "ok" || email.state !== "ok") return null;

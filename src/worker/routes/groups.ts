@@ -1,3 +1,4 @@
+import type { SiteSettingsAnswer } from "../../shared/types";
 import { accountAvatar, everywhere, keepAccountPicture, keepOnAccount, membersOf } from "../accountAvatar";
 import { keepGooglePicture } from "../avatars";
 import { deleteAccount, GroupRefuses } from "../accountDelete";
@@ -881,7 +882,7 @@ groupRoutes.get("/settings", async (c) => {
     db.prepare("SELECT COUNT(*) AS n FROM groups WHERE suspended_at IS NULL").first<number>("n"),
     db.prepare("SELECT COUNT(*) AS n FROM groups WHERE ai_cap IS NOT NULL").first<number>("n"),
   ]);
-  return c.json({
+  const answer: SiteSettingsAnswer = {
     ai: aiChoicesIn(set),
     cap: siteAiCap(set),
     budget: siteBudget(set),
@@ -890,7 +891,8 @@ groupRoutes.get("/settings", async (c) => {
     newGroups: newGroupDefaults(set),
     groups: groups ?? 0,
     own: own ?? 0,
-  });
+  };
+  return c.json(answer);
 });
 groupRoutes.get("/settings/ai-models", async (c) => {
   await runner(c);

@@ -1,3 +1,4 @@
+import type { Session } from "../shared/types";
 import { keepGooglePicture, syncGooglePicture } from "./avatars";
 import { developerMember, endDeveloperSession } from "./developer";
 import { APPLE_PREFIX, keepAppleToken } from "./appleTokens";
@@ -324,7 +325,7 @@ googleRoutes.use("*", async (c, next) => {
   await next();
 });
 /** Who is signed in on this browser: /api/auth/session, and written into every page (boot.ts). */
-export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>) {
+export async function sessionInfo<E extends { Bindings: Env }>(c: Context<E>): Promise<Session> {
   if (await developerMember(c))
     return {
       enabled: googleEnabled(c.env),

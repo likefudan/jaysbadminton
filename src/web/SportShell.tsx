@@ -1,3 +1,4 @@
+import type { Session } from "../shared/types";
 import { Row } from "./ui/Row";
 import { BASE, SITE } from "./base";
 import type { ComponentChildren } from "preact";
@@ -37,15 +38,6 @@ export interface PageProps {
   oneColumn?: boolean;
   children: ComponentChildren;
 }
-
-type Session = {
-  signedIn: boolean;
-  hasMember?: boolean;
-  pending?: boolean;
-  role?: string;
-  picture?: string | null;
-  email?: string | null;
-};
 
 const HREF: Record<Tab, string> = {
   today: "/",

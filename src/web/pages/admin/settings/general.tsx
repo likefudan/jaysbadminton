@@ -3,7 +3,7 @@ import { ChoiceCard, NumbersCard, SwitchCard } from "./cards";
 import { SaveButton } from "../../../ui/SaveButton";
 import { Switch } from "../../../ui/Switch";
 import { INVITE_DAYS } from "../../../../shared/invite";
-import type { GeneralSettings } from "./common";
+import type { GroupSettings } from "../../../../shared/types";
 import { useState } from "preact/hooks";
 import { SHORTCUT_NAME, SHORTCUT_URL_RE } from "../../../../shared/calories";
 import type { QueueAccountsView } from "../../../../shared/courtQueue";
@@ -34,7 +34,7 @@ import { Oops } from "../../../ui/Oops";
  * 公共页面 (Ke Li 2026-11-05, option C): one list like the 设置 menu. 名称 opens the page that holds
  * both the site title and the 桌面图标名称; 排行榜 opens its own page.
  */
-export function PublicPageCard(props: { initial: GeneralSettings; openNames: () => void; openBoards: () => void }) {
+export function PublicPageCard(props: { initial: GroupSettings; openNames: () => void; openBoards: () => void }) {
   const n = props.initial.publicBoards;
   return (
     <>
@@ -53,7 +53,7 @@ export function PublicPageCard(props: { initial: GeneralSettings; openNames: () 
  * or an admin picks short ones here. The visitor's language picks the name; one not set uses
  * Simplified's, then the site title.
  */
-export function NamesPage(props: { base: string; initial: GeneralSettings }) {
+export function NamesPage(props: { base: string; initial: GroupSettings }) {
   const [title, setTitle] = useState(props.initial.siteTitle);
   const [names, setNames] = useState(props.initial.appNames);
   const rally = useRally();
@@ -232,7 +232,7 @@ export function ZoneCard(props: { base: string; initial: string; mine: boolean }
  * 入群要审核, off = auto-join (Ke Li 2026-11-03): 申请加入 then lets people straight in; the Owner and
  * admins switch it. `on` is the stored autoJoin, the opposite of what the switch shows.
  */
-export function JoinCard(props: { base: string; initial: GeneralSettings }) {
+export function JoinCard(props: { base: string; initial: GroupSettings }) {
   const [on, setOn] = useState(props.initial.autoJoin);
   const [cap, setCap] = useState(String(props.initial.autoJoinCap));
   const [saved, setSaved] = useState(false);
@@ -281,7 +281,7 @@ export function JoinCard(props: { base: string; initial: GeneralSettings }) {
 }
 
 /** 退群 (Ke Li 2026-12-26): after how many days someone who left owing nothing is deleted by itself. */
-export function LeaveCard(props: { base: string; initial: GeneralSettings }) {
+export function LeaveCard(props: { base: string; initial: GroupSettings }) {
   return (
     <NumbersCard
       base={props.base}
@@ -302,7 +302,7 @@ export function LeaveCard(props: { base: string; initial: GeneralSettings }) {
   );
 }
 
-export function SignupCard(props: { base: string; initial: GeneralSettings }) {
+export function SignupCard(props: { base: string; initial: GroupSettings }) {
   return (
     <NumbersCard
       base={props.base}
@@ -314,7 +314,7 @@ export function SignupCard(props: { base: string; initial: GeneralSettings }) {
 
 /** 天数: how far back an already-started event may be created, and how long 读取卡路里 stays open (Ke Li). */
 /** 空闲账号提醒 (Ke Li): the share of an event's hall accounts sitting idle that sets it off; 0 = off. */
-export function IdleAlertCard(props: { base: string; initial: GeneralSettings }) {
+export function IdleAlertCard(props: { base: string; initial: GroupSettings }) {
   return (
     <NumbersCard
       base={props.base}
@@ -329,7 +329,7 @@ export function IdleAlertCard(props: { base: string; initial: GeneralSettings })
  * 球馆账号显示方式 (Ke Li 2026-11-07: both built, chosen here): inside 登记球场, either each account
  * with its password and 「＋ 新账号」 in the list, or two tabs, 登记球场 and 球馆账号.
  */
-export function QueueViewCard(props: { base: string; initial: GeneralSettings }) {
+export function QueueViewCard(props: { base: string; initial: GroupSettings }) {
   return (
     <ChoiceCard<QueueAccountsView>
       base={props.base}
@@ -355,7 +355,7 @@ export function QueueViewCard(props: { base: string; initial: GeneralSettings })
  * 球场按钮 (Ke Li 2026-11-12): event cards carry 登记球场 / 账号管理 only on the event's own day, so
  * the other cards stay short; 一直显示 is for trying the queue out on any day.
  */
-export function QueueDayCard(props: { base: string; initial: GeneralSettings }) {
+export function QueueDayCard(props: { base: string; initial: GroupSettings }) {
   return (
     <ChoiceCard
       base={props.base}
@@ -374,7 +374,7 @@ export function QueueDayCard(props: { base: string; initial: GeneralSettings }) 
  * 邀请码有效期 (Ke Li 2026-12-26: 「群主可以在高级设置里面设置…时间限制是多少」): how long each day's
  * invite code and QR code go on working. For the codes made from now on.
  */
-export function InviteDaysCard(props: { base: string; initial: GeneralSettings }) {
+export function InviteDaysCard(props: { base: string; initial: GroupSettings }) {
   return (
     <ChoiceCard<number>
       base={props.base}
@@ -392,7 +392,7 @@ export function InviteDaysCard(props: { base: string; initial: GeneralSettings }
  * 成员可以把活动分享到群外 (Ke Li 2026-12-26): on, anyone in the group can pass one event on to
  * people outside by its own link; off, events are for the group only.
  */
-export function ShareOutCard(props: { base: string; initial: GeneralSettings }) {
+export function ShareOutCard(props: { base: string; initial: GroupSettings }) {
   return (
     <SwitchCard
       base={props.base}
@@ -409,7 +409,7 @@ export function ShareOutCard(props: { base: string; initial: GeneralSettings }) 
   );
 }
 
-export function DaysCard(props: { base: string; initial: GeneralSettings }) {
+export function DaysCard(props: { base: string; initial: GroupSettings }) {
   return (
     <NumbersCard
       base={props.base}
@@ -427,7 +427,7 @@ export function DaysCard(props: { base: string; initial: GeneralSettings }) {
 }
 
 /** 点赞 (Ke Li 2026-11-11): how long after an event, and what share of the players each may like. */
-export function LikesCard(props: { base: string; initial: GeneralSettings }) {
+export function LikesCard(props: { base: string; initial: GroupSettings }) {
   const { hours, pct } = props.initial.likes;
   return (
     <NumbersCard
@@ -443,7 +443,7 @@ export function LikesCard(props: { base: string; initial: GeneralSettings }) {
 }
 
 /** 比分 (Ke Li 2026-11-21): off until turned on here; off hides it from every card. */
-export function ScoresCard(props: { base: string; initial: GeneralSettings }) {
+export function ScoresCard(props: { base: string; initial: GroupSettings }) {
   return (
     <SwitchCard
       base={props.base}
@@ -476,7 +476,7 @@ export function VenueMapsCard(props: { base: string; initial: boolean }) {
  * 卡路里快捷指令: the iCloud link members install and the version it sends, so a new Shortcut needs
  * no deploy (Ke Li). Members whose last upload came from an older version are asked to update.
  */
-export function ShortcutCard(props: { base: string; initial: GeneralSettings }) {
+export function ShortcutCard(props: { base: string; initial: GroupSettings }) {
   const [url, setUrl] = useState(props.initial.calorieShortcut.url);
   const [version, setVersion] = useState(String(props.initial.calorieShortcut.version));
   const [saved, setSaved] = useState(false);

@@ -1,4 +1,4 @@
-import type { GeneralSettings } from "./common";
+import type { GroupSettings } from "../../../../shared/types";
 import { useState } from "preact/hooks";
 import { api } from "../../../api";
 import { Card, Field, Load, useAction } from "../../../components";
@@ -212,7 +212,7 @@ export function ForwardingCard(props: { profile: PaymentProfile | null }) {
  */
 export function PaymentCard(props: { base: string }) {
   const secret = useOwnerSecret();
-  const [s, reload] = useApi<GeneralSettings>(`${props.base}/settings`);
+  const [s, reload] = useApi<GroupSettings>(`${props.base}/settings`);
   const [editing, setEditing] = useState(false);
   return (
     <Load result={s}>
@@ -254,13 +254,15 @@ export function PaymentCard(props: { base: string }) {
 
 export function PaymentForm(props: {
   base: string;
-  initial: GeneralSettings;
+  initial: GroupSettings;
   first: boolean;
   onDone: () => void;
   onCancel?: () => void;
 }) {
   const secret = useOwnerSecret();
-  const to = usePayTo(props.initial);
+  // Only the Owner is sent these, and only the Owner comes here.
+  const { venmoUsername = "", venmoEmail = "", zelleAccount = "" } = props.initial;
+  const to = usePayTo({ venmoUsername, venmoEmail, zelleAccount });
   const [password, setPassword] = useState("");
   const { busy, error, run } = useAction();
   async function save(e: Event) {

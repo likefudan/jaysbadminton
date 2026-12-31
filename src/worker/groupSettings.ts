@@ -31,7 +31,7 @@ import { SETTLE_DEADLINE_MAX_HOURS } from "./settleDeadline";
  * The few that are more than a value (the name, the icon's names, the AI, the Shortcut) are in
  * routes/adminSettings.ts.
  */
-interface Setting {
+interface Setting<T = unknown> {
   /** Its row in the settings table. */
   key: string;
   /** As sent → as kept; what may not be is refused (badRequest). */
@@ -39,17 +39,17 @@ interface Setting {
   /** In words, from what is kept. */
   say: (kept: string) => string;
   /** As it is now, for the page; left out where another answer of the page has it. */
-  now?: (env: Env) => Promise<unknown>;
+  now?: (env: Env) => Promise<T>;
 }
 
 /** A whole number between two. An empty box is none (http.ts num), so it is refused too. */
-const whole = (
+const whole = <T = unknown>(
   key: string,
   [min, max]: [number, number],
   wrong: string,
   say: Setting["say"],
-  now?: Setting["now"],
-): Setting => ({
+  now?: Setting<T>["now"],
+): Setting<T> => ({
   key,
   keep: (v) => {
     const n = num(v);
@@ -61,7 +61,7 @@ const whole = (
 });
 
 /** On or off. */
-const toggle = (key: string, on: string, off: string, now?: Setting["now"]): Setting => ({
+const toggle = <T = unknown>(key: string, on: string, off: string, now?: Setting<T>["now"]): Setting<T> => ({
   key,
   keep: (v) => (v === true ? "1" : "0"),
   say: (kept) => (kept === "1" ? on : off),
@@ -69,13 +69,13 @@ const toggle = (key: string, on: string, off: string, now?: Setting["now"]): Set
 });
 
 /** One of a few. */
-const oneOf = (
+const oneOf = <T = unknown>(
   key: string,
   may: (v: unknown) => boolean,
   wrong: string,
   say: Setting["say"],
-  now?: Setting["now"],
-): Setting => ({
+  now?: Setting<T>["now"],
+): Setting<T> => ({
   key,
   keep: (v) => {
     if (!may(v)) throw badRequest(wrong);
@@ -86,12 +86,12 @@ const oneOf = (
 });
 
 /** A number whose check is shared with the page. */
-const checked = (
+const checked = <T>(
   key: string,
   check: (n: number) => string | null,
   say: Setting["say"],
-  now: Setting["now"],
-): Setting => ({
+  now: Setting<T>["now"],
+): Setting<T> => ({
   key,
   keep: (v) => {
     const err = check(num(v));
@@ -236,9 +236,14 @@ export function readSettings(sent: Record<string, unknown>) {
   return { kept, said };
 }
 
+type All = typeof SETTINGS;
+type Read<S> = S extends Setting<infer T> ? T : never;
+/** The settings that are read here, each as its `now` gives it: the page's type is checked against this. */
+export type SettingsNow = { [K in keyof All as unknown extends Read<All[K]> ? never : K]: Read<All[K]> };
+
 /** As they all are now. */
-export async function settingsNow(env: Env): Promise<Record<string, unknown>> {
+export async function settingsNow(env: Env): Promise<SettingsNow> {
   const has = ALL.filter(([, s]) => s.now);
   const values = await Promise.all(has.map(([, s]) => s.now!(env)));
-  return Object.fromEntries(has.map(([name], i) => [name, values[i]]));
+  return Object.fromEntries(has.map(([name], i) => [name, values[i]])) as SettingsNow;
 }

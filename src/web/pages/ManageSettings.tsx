@@ -1,3 +1,4 @@
+import type { SiteSettingsAnswer } from "../../shared/types";
 import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
 import { SaveButton } from "../ui/SaveButton";
@@ -38,28 +39,6 @@ const ROOT = "/groups/manage";
 const SITE = `${ROOT}/site`;
 const HERE = `${ROOT}/settings`;
 
-interface Site {
-  ai: Record<AiUse, AiPicks>;
-  /** Photos a day for each group. */
-  cap: number;
-  /** US$ a month, or null with none. */
-  budget: number | null;
-  /** The 卡路里 Shortcut every group's members install. */
-  shortcut: { url: string; version: number };
-  /** Each model with a price, the site's own or the list's. */
-  prices: {
-    model: string;
-    input: number;
-    output: number;
-    own: boolean;
-    list: { input: number; output: number } | null;
-  }[];
-  /** What a group made from now on starts with. */
-  newGroups: { pastEventDays: number; friendCap: number; scoresOn: boolean; likeHours: number; likePct: number };
-  /** Groups that are open, and how many have a limit of their own. */
-  groups: number;
-  own: number;
-}
 interface Page {
   tabs: TabsAt;
   /** After a change the first page shows. */
@@ -71,7 +50,7 @@ const USE_TITLE: Record<AiUse, string> = { photo: tk("拍照登记和球场图")
 const choiceText = (c: AiChoice) => `${AI_PROVIDER_NAME[c.provider]} · ${c.model}`;
 
 export function SiteSettings({ tabs }: Page) {
-  const [site] = useApi<Site>("/api/groups/settings");
+  const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
     <Screen title={t("全站设置")} back={[SITE, t("全站管理")]} tabs={tabs}>
       <Wait result={site}>
@@ -122,14 +101,14 @@ export function SiteSettings({ tabs }: Page) {
 
 /** AI 模型: per use a 首选 and a 备选, picked from what the providers have right now. */
 export function SiteAi({ tabs }: Page) {
-  const [site] = useApi<Site>("/api/groups/settings");
+  const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
     <Screen title={t("AI 模型")} back={[HERE, t("全站设置")]} tabs={tabs}>
       <Wait result={site}>{(s) => <AiForm site={s} />}</Wait>
     </Screen>
   );
 }
-function AiForm({ site }: { site: Site }) {
+function AiForm({ site }: { site: SiteSettingsAnswer }) {
   const { list, data, pick, ready, modelsOn, set, setProvider, save, saved, busy, error } = useAiPicks(
     "/api/groups/settings",
     site.ai,
@@ -225,14 +204,14 @@ function Number_(props: { label: string; value: string; onInput: (v: string) => 
 
 /** AI 上限和预算: photos a day for each group, and the month's budget, which only warns. */
 export function SiteLimits({ tabs, reload }: Page) {
-  const [site] = useApi<Site>("/api/groups/settings");
+  const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
     <Screen title={t("AI 上限和预算")} back={[HERE, t("全站设置")]} tabs={tabs}>
       <Wait result={site}>{(s) => <LimitsForm site={s} reload={reload} />}</Wait>
     </Screen>
   );
 }
-function LimitsForm({ site, reload }: { site: Site; reload: () => void }) {
+function LimitsForm({ site, reload }: { site: SiteSettingsAnswer; reload: () => void }) {
   const [cap, setCap] = useState(String(site.cap));
   const [budget, setBudget] = useState(site.budget ? String(site.budget) : "");
   const [saved, setSaved] = useState(false);
@@ -281,14 +260,14 @@ function LimitsForm({ site, reload }: { site: Site; reload: () => void }) {
 
 /** 卡路里快捷指令: the iCloud link members install and the version it sends, one for every group. */
 export function SiteShortcut({ tabs }: Page) {
-  const [site] = useApi<Site>("/api/groups/settings");
+  const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
     <Screen title={t("卡路里快捷指令")} back={[HERE, t("全站设置")]} tabs={tabs}>
       <Wait result={site}>{(s) => <ShortcutForm site={s} />}</Wait>
     </Screen>
   );
 }
-function ShortcutForm({ site }: { site: Site }) {
+function ShortcutForm({ site }: { site: SiteSettingsAnswer }) {
   const [url, setUrl] = useState(site.shortcut.url);
   const [version, setVersion] = useState(String(site.shortcut.version));
   const [saved, setSaved] = useState(false);
@@ -396,14 +375,14 @@ const amount = (text: string): number | null => {
  * gets one here, and one billed differently can be given the bill's price.
  */
 export function SitePrices({ tabs, reload }: Page) {
-  const [site] = useApi<Site>("/api/groups/settings");
+  const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
     <Screen title={t("模型单价")} back={[HERE, t("全站设置")]} tabs={tabs}>
       <Wait result={site}>{(s) => <PricesForm site={s} reload={reload} />}</Wait>
     </Screen>
   );
 }
-function PricesForm({ site, reload }: { site: Site; reload: () => void }) {
+function PricesForm({ site, reload }: { site: SiteSettingsAnswer; reload: () => void }) {
   const [rows, setRows] = useState<PriceRow[]>(
     site.prices.filter((p) => p.own).map((p) => ({ model: p.model, input: String(p.input), output: String(p.output) })),
   );
@@ -514,14 +493,14 @@ function PricesForm({ site, reload }: { site: Site; reload: () => void }) {
  * before, and groups that exist already are not touched.
  */
 export function SiteNewGroups({ tabs, reload }: Page) {
-  const [site] = useApi<Site>("/api/groups/settings");
+  const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
     <Screen title={t("新群默认设置")} back={[HERE, t("全站设置")]} tabs={tabs}>
       <Wait result={site}>{(s) => <NewGroupsForm site={s} reload={reload} />}</Wait>
     </Screen>
   );
 }
-function NewGroupsForm({ site, reload }: { site: Site; reload: () => void }) {
+function NewGroupsForm({ site, reload }: { site: SiteSettingsAnswer; reload: () => void }) {
   const [days, setDays] = useState(String(site.newGroups.pastEventDays));
   const [cap, setCap] = useState(String(site.newGroups.friendCap));
   const [scores, setScores] = useState(site.newGroups.scoresOn);

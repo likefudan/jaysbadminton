@@ -30,6 +30,7 @@ const BY_HAND: [what: string, where: Record<string, string>, found: RegExp, coun
   ["sp-row lines", pages, cls("sp-row"), 2],
   ["rl-row lines", pages, cls("rl-row"), 2],
   ["pt-row lines", pages, cls("pt-row"), 1],
+  ["answers typed on the page alone (a type in shared/types.ts)", pages, /useApi<\{/g, 12],
   ["text sizes in px (--fs-…)", styles, /font-size:\s*[\d.]+px/g, 396],
 ];
 

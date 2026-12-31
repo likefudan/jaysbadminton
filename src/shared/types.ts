@@ -1,9 +1,41 @@
-import type { Greeting, LikeTitle } from "./rules";
-import type { PhotoUsage } from "./ai";
-import type { QueueInfo } from "./courtQueue";
+import type { AppNames, Greeting, LikeTitle } from "./rules";
+import type { AiDaily, AiPicks, AiUse, PhotoUsage } from "./ai";
+import type { QueueAccountsView, QueueInfo } from "./courtQueue";
+import type { GroupTagId } from "./groupTags";
 import type { MilestoneKey } from "./milestones";
 import type { Ended, Format, Game, Kind, Scoring, Standing } from "./tournament";
 export type MemberStatus = "pending" | "active" | "inactive";
+
+/**
+ * The answer of /api/auth/session: who is signed in on this browser. Written here once, for the server
+ * that answers (googleAuth.ts sessionInfo) and every page that asks.
+ */
+export interface Session {
+  /** Whether the website has Google sign-in at all. */
+  enabled: boolean;
+  signedIn: boolean;
+  email: string | null;
+  picture: string | null;
+  /** They are a member of this group (not one who still waits). */
+  hasMember: boolean;
+  pending: boolean;
+  emailNotificationsEnabled?: boolean;
+  /** What the admin pages let them do. */
+  role: "owner" | "admin" | "organizer" | "member";
+  /** Whether the 组织者 feature is on. */
+  organizers: boolean;
+  developer?: boolean;
+  /** Signed in with an Apple ID in the iPhone app that no member holds (yet). */
+  apple?: boolean;
+  /** A Google sign-in that knows no picture: the page asks Google for it once (askPicture.ts). */
+  askPicture?: boolean;
+  /** To the Owner and admins of a stopped group: why. */
+  stopReason?: string;
+  /** To the Owner of a group under /g/: whether it has a 安全 PIN. */
+  pin?: "none" | "set";
+  /** To whoever lets people in: how many wait. */
+  waiting?: number;
+}
 
 export interface MemberSummary {
   id: string;
@@ -910,4 +942,85 @@ export interface ReleasesResponse {
   current: string | null;
   /** Newest first. */
   releases: ReleaseEntry[];
+}
+
+/**
+ * The answer of a group's `/settings`: what 设置 shows. Written here once, for the route that answers
+ * (routes/adminSettings.ts) and the pages that ask. A new setting is a field here (CLAUDE.md).
+ */
+export interface GroupSettings {
+  siteTitle: string;
+  /** In a group on the website of all groups a new name is reviewed; the one that waits, if any. */
+  titleReviewed?: boolean;
+  titleWaiting?: string | null;
+  /** There: its 群号 and its number, which never change. */
+  group?: { slug: string; number: number | null } | null;
+  /** The zone the group's dates and clock times are in, and whether its Owner can give it another. */
+  timeZone?: string;
+  timeZoneChanges?: boolean;
+  timeZoneMine?: boolean;
+  /** For the admin the Owner has asked to take the group over: who asks, and until when. */
+  ownerOffer?: { from: string; until: string } | null;
+  /** The colour of the group's mark on event cards: the Owner's pick (null: the one in turn), in a group of the website of all groups. */
+  tag?: GroupTagId | null;
+  tagInTurn?: GroupTagId;
+  greeting: Greeting;
+  appNames: AppNames;
+  publicBoards: number;
+  autoJoin: boolean;
+  autoJoinCap: number;
+  /** 邀请码有效期: 1, 3 or 7 days. */
+  inviteDays: number;
+  /** 成员可以把活动分享到群外. */
+  shareOut: boolean;
+  /** 退群: someone who left owing nothing is deleted after so many days. */
+  leaveDays: number;
+  friendCap: number;
+  pastEventDays: number;
+  calorieReadDays: number;
+  likes: { hours: number; pct: number };
+  idleAlertPct: number;
+  queueAccountsView: QueueAccountsView;
+  queueAlways: boolean;
+  scoresOn: boolean;
+  pointsOn?: boolean;
+  /** 活动地图; not there where the website has no maps to give. */
+  venueMaps?: boolean;
+  calorieShortcut: { url: string; version: number };
+  ai: Record<AiUse, AiPicks>;
+  aiDaily: AiDaily;
+  aiCentral?: boolean;
+  /** The Owner's own payment settings: left out for an admin. */
+  venmoUsername?: string;
+  venmoEmail?: string;
+  zelleAccount?: string;
+  reminderEnabled: boolean;
+  reminderHours: number;
+  dunningHour: number;
+  weeklyDigest: boolean;
+  settleDeadlineHours: number;
+}
+
+/** The answer of /api/groups/settings: 管理 › 全站设置, the same for the route (routes/groups.ts) and its pages. */
+export interface SiteSettingsAnswer {
+  ai: Record<AiUse, AiPicks>;
+  /** Photos a day for each group. */
+  cap: number;
+  /** US$ a month, or null with none. */
+  budget: number | null;
+  /** The 卡路里 Shortcut every group's members install. */
+  shortcut: { url: string; version: number };
+  /** Each model with a price, the site's own or the list's. */
+  prices: {
+    model: string;
+    input: number;
+    output: number;
+    own: boolean;
+    list: { input: number; output: number } | null;
+  }[];
+  /** What a group made from now on starts with. */
+  newGroups: { pastEventDays: number; friendCap: number; scoresOn: boolean; likeHours: number; likePct: number };
+  /** Groups that are open, and how many have a limit of their own. */
+  groups: number;
+  own: number;
 }

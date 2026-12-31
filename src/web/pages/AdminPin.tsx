@@ -1,3 +1,4 @@
+import type { Session } from "../../shared/types";
 import { useState } from "preact/hooks";
 import { checkPin, PIN_DIGITS } from "../../shared/rules";
 import { api } from "../api";
@@ -17,17 +18,16 @@ import { Oops } from "../ui/Oops";
  */
 
 /** What the session says of the group's PIN to its Owner (src/worker/auth.ts pinState). */
-export type OwnerSession = { pin?: "none" | "set" };
 
 /** Whether this is such a group, and what its Owner's session says of the PIN. */
 export function useOwnerSecret(): { inGroup: boolean; pin?: "none" | "set" } {
-  const [session] = useApi<OwnerSession>("/api/auth/session");
+  const [session] = useApi<Session>("/api/auth/session");
   return { inGroup: !!BASE, pin: BASE && session.state === "ok" ? session.data.pin : undefined };
 }
 
 /** The box for it inside a form, which sends `value` as its `password`. `base`: the admin API's address. */
 export function OwnerSecret(props: { base: string; value: string; onInput: (v: string) => void; hint?: string }) {
-  const [session] = useApi<OwnerSession>("/api/auth/session");
+  const [session] = useApi<Session>("/api/auth/session");
   const [made, setMade] = useState(false);
   const [anew, setAnew] = useState(false);
   const pin = made ? "set" : session.state === "ok" ? session.data.pin : undefined;

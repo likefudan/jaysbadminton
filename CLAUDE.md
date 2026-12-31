@@ -20,6 +20,7 @@ writing the thing again beside it.
 | A card, a labelled box | `Card`, `Field` (`components.tsx`) | |
 | A sheet from the bottom (`FormSheet`: with something to fill in), a full page above the page | `SportSheet.tsx`, `Panel.tsx` | `role="dialog"` by hand |
 | "Are you sure?" | `ask` (`ask.ts`) | `confirm()` |
+| What a route answers | a type in `src/shared/types.ts`, given to the route's answer and to `useApi<…>` | `useApi<{ … }>` with the fields written on the page |
 | Text sizes and corners | `var(--fs-…)`, `var(--r-…)` | a size in px |
 
 New common parts go in `src/web/ui/`, one to a file.
@@ -27,7 +28,7 @@ New common parts go in `src/web/ui/`, one to a file.
 ## A new setting of a group
 
 1. A line in `SETTINGS` (`src/worker/groupSettings.ts`): its key, what it may be, how 群操作记录 says it, and how it is read.
-2. Its field in `GeneralSettings` (`src/web/pages/admin/settings/common.tsx`).
+2. Its field in `GroupSettings` (`src/shared/types.ts`): the route's answer and the pages are both checked against it.
 3. A `SwitchCard`, `ChoiceCard` or `NumbersCard` (`pages/admin/settings/cards.tsx`) in the page of 设置 it belongs to.
    A new page is an entry in `PAGES` (`pages/AdminSettings.tsx`); the Owner and admins have the same pages.
 
