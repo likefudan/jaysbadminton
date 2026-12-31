@@ -9,9 +9,8 @@ import { Announce } from "./manage/announce";
 import { AiUse, AllGroups } from "./manage/groups";
 import { useEffect } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
-import { addMessages, t, tk } from "../lang";
+import { t, tk } from "../lang";
 import { signInError } from "./Account";
 import { many, usd } from "./Figures";
 import { KEPT_DAYS } from "../../shared/groupEnd";
@@ -35,7 +34,6 @@ import { useGroups } from "./rally/common";
  * applications[/:id], decided, groups[/:slug], stop/:slug, ai, reviewers and log. It is drawn in Rally's own
  * look (RallyLook.tsx), since to people it is one of Rally's tabs. Server: src/worker/manage.ts, routes/groups.ts.
  */
-addMessages(GROUP_MESSAGES);
 managePinOn();
 
 const RUNS: Record<string, string> = { owner: tk("群主"), admin: tk("管理员"), organizer: tk("组织者") };

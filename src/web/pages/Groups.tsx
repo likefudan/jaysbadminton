@@ -26,9 +26,8 @@ const swatch = themeById(DEFAULT_THEME).swatch;
 import { Field, useAction } from "../components";
 import { ask } from "../ask";
 import { go } from "../base";
-import { GROUP_MESSAGES } from "../groupMessages";
 import { useApi } from "../hooks";
-import { addMessages, fmtInstant, t, tk } from "../lang";
+import { fmtInstant, t, tk } from "../lang";
 import { appAccount, appRallyBounce, appScan, capApp, enterAppGroup } from "../native";
 import { scannedGroup } from "../../shared/groupLink";
 import { scannedInvite, shownInvite, typedInvite } from "../../shared/invite";
@@ -55,7 +54,6 @@ import { GroupRow } from "../ui/GroupRow";
  * /groups/apply; 建群 (create-board): /groups/create. Deciding the applications and looking after the
  * groups is 管理 (Manage.tsx). In Rally's look, as Rally leads here to apply (Ke Li 2026-12-24). Only where there is a directory (src/worker/routes/groups.ts).
  */
-addMessages(GROUP_MESSAGES);
 
 const tabsOf = (me: RallyMe, on: "today" | "events" | "boards" | "me"): TabsAt => ({
   on,

@@ -12,9 +12,8 @@ import {
 } from "../../shared/figures";
 import { toLocal } from "../../shared/time";
 import { Load } from "../components";
-import { FIGURE_MESSAGES } from "../figureMessages";
 import { useApi } from "../hooks";
-import { addMessages, month, t, tk } from "../lang";
+import { month, t, tk } from "../lang";
 import { useRally } from "../site";
 import "../figures.css";
 import { siteZone } from "../zone";
@@ -23,7 +22,6 @@ import { siteZone } from "../zone";
  * 群概况 (Ke Li 2026-12-24): a group's own Owner and admins see it in 设置 (GroupFiguresPage), the
  * 超级管理员 and the 审核员 in 管理 (Manage.tsx). One set of figures, drawn here for both.
  */
-addMessages(FIGURE_MESSAGES);
 
 export const ACTIVITY: Record<Activity, string> = { active: tk("活跃"), quiet: tk("安静"), idle: tk("久没活动") };
 

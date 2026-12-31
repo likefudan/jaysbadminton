@@ -5,7 +5,7 @@ import type { MyEvent } from "../shared/types";
 import { rallyHref } from "./AppTabs";
 import { BASE } from "./base";
 import { t } from "./i18n";
-import { addMessages } from "./lang";
+import { bring } from "./texts";
 import { LeaveForm } from "./Leave";
 import { capApp, openAppGroups } from "./native";
 import { Panel } from "./Panel";
@@ -46,11 +46,8 @@ export function GroupActs(props: { role?: string; waiting?: number; events: MyEv
   const invite = () => {
     setInviting(true);
     if (Invite) return;
-    void Promise.all([import("./pages/rally/Run"), import("./groupMessages")])
-      .then(([run, texts]) => {
-        addMessages(texts.GROUP_MESSAGES);
-        setInvite(() => run.Invite);
-      })
+    void Promise.all([import("./pages/rally/Run"), bring("group")])
+      .then(([run]) => setInvite(() => run.Invite))
       .catch(() => setInviting(false));
   };
   const role = ROLES[props.role ?? ""];

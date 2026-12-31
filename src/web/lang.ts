@@ -50,24 +50,35 @@ function saved(): Lang | null {
   }
 }
 
-let patterns: Pattern[] | null = null;
+/** The two languages that are not the code's own. */
+export type OtherLang = Exclude<Lang, "zh-CN">;
 
 /**
- * Every text loaded so far. None at the start: the code holds the Simplified, and the member and public
- * pages' 繁體 and English (messages.ts) arrive only for someone who reads one of them (main.tsx), the
- * admin pages' once their code has downloaded.
+ * Every text loaded so far, by language. None at the start: the code holds the Simplified, and 繁體 or
+ * English arrive for someone who reads one of them, that language alone (texts.ts): the member and
+ * public pages' at the start, Rally's and the admin pages' with their code.
  */
-export const MESSAGES: Record<string, { tw: string; en: string }> = {};
+const TEXTS: Record<OtherLang, Record<string, string>> = { "zh-TW": {}, en: {} };
+const patterns: Partial<Record<OtherLang, Pattern[]>> = {};
 
 /** `under`: for texts that arrive after others did, as if they had been there first (a text in both keeps the other's). */
-export function addMessages(more: Record<string, { tw: string; en: string }>, under = false) {
-  Object.assign(MESSAGES, under ? { ...more, ...MESSAGES } : more);
-  patterns = null;
+export function addTexts(lang: OtherLang, more: Record<string, string>, under = false) {
+  Object.assign(TEXTS[lang], under ? { ...more, ...TEXTS[lang] } : more);
+  delete patterns[lang];
+}
+
+/** Both languages at once, as the files of texts hold them (the tests). */
+export function addMessages(more: Record<string, { tw: string; en: string }>) {
+  const one = (lang: "tw" | "en") => Object.fromEntries(Object.entries(more).map(([k, v]) => [k, v[lang]]));
+  addTexts("zh-TW", one("tw"));
+  addTexts("en", one("en"));
 }
 
 /** What was picked; nothing kept in this browser is 跟随系统. */
 let choice: LangChoice = saved() ?? SYSTEM;
-let chosen: Lang = choice === SYSTEM ? detect() : choice;
+/** The language a choice comes to: itself, or the device's. */
+export const langOf = (to: LangChoice): Lang => (to === SYSTEM ? detect() : to);
+let chosen: Lang = langOf(choice);
 
 /** The Owner's, admins' and organizers' pages. */
 export const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
@@ -118,9 +129,7 @@ const untagged = (zh: string) => zh.replace(/@[a-z]+$/, "");
 
 export function lookup(zh: string): string {
   if (active === "zh-CN") return untagged(zh);
-  const m = MESSAGES[zh];
-  if (!m) return untagged(zh);
-  return active === "en" ? m.en : m.tw;
+  return TEXTS[active][zh] ?? untagged(zh);
 }
 
 /** Marks text kept as data and translated where it is shown, with t(). */
@@ -147,8 +156,10 @@ export function t(zh: string, vars?: Record<string, string | number>): string {
  */
 export function tm(message: string): string {
   if (active === "zh-CN" || !message) return message;
-  patterns ??= compilePatterns(MESSAGES);
-  const m = matchMessage(MESSAGES, patterns, message);
+  const known = TEXTS[active];
+  const made = patterns[active] ?? compilePatterns(known);
+  patterns[active] = made;
+  const m = matchMessage(known, made, message);
   return m ? t(m.key, m.vars) : message;
 }
 

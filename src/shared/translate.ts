@@ -7,7 +7,7 @@ export type Catalog = Record<string, { tw: string; en: string }>;
 export type Pattern = { re: RegExp; names: string[]; key: string };
 
 /** The keys with placeholders, as patterns; only those with enough words of their own. */
-export function compilePatterns(catalog: Catalog): Pattern[] {
+export function compilePatterns(catalog: Record<string, unknown>): Pattern[] {
   // "{a} 或 {b}" would match any message with 或 in it.
   return Object.keys(catalog)
     .filter((k) => k.includes("{") && k.replace(/\{\w+\}/g, "").trim().length >= 4)
@@ -30,11 +30,12 @@ export function compilePatterns(catalog: Catalog): Pattern[] {
 
 /** The key a message was made from, and what filled its placeholders; null for a message we don't know. */
 export function matchMessage(
-  catalog: Catalog,
+  // Both languages under each key (the Worker), or the one a page reads, where an empty text is a text too.
+  catalog: Record<string, unknown>,
   patterns: Pattern[],
   message: string,
 ): { key: string; vars?: Record<string, string> } | null {
-  if (catalog[message]) return { key: message };
+  if (catalog[message] !== undefined) return { key: message };
   for (const p of patterns) {
     const m = p.re.exec(message);
     if (m) return { key: p.key, vars: Object.fromEntries(p.names.map((n, i) => [n, m[i + 1]!])) };

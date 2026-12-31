@@ -3,8 +3,6 @@ import { SportEvents } from "./rally/sport";
 import { Me } from "./rally/me";
 import { TodayPage } from "./rally/today";
 import { RallyBoards } from "./rally/boards";
-import { GROUP_MESSAGES } from "../groupMessages";
-import { addMessages } from "../lang";
 import type { TabsAt } from "./RallyLook";
 import { warm } from "../hooks";
 import { at, onFirstGroups } from "./rally/common";
@@ -17,8 +15,6 @@ import { startWith } from "./rally/boards";
  * 「尽量复用代码保证一致」), and one answer serves them, so a tap switches at once. There is no page of
  * one's groups among them (Ke Li 2026-12-26): the groups are under 我的, and nothing is "entered".
  */
-
-addMessages(GROUP_MESSAGES);
 
 /**
  * What the other tabs ask on their first visit is asked for a moment after the first one has drawn, as a

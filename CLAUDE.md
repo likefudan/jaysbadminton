@@ -43,6 +43,8 @@ New common parts go in `src/web/ui/`, one to a file.
 
 - Texts are Simplified Chinese keys given to `t()`; 繁體 and English are in `messages.ts` (members),
   `groupMessages.ts` (Rally) and `adminMessages.ts` (管理页 only). A key in two files has the same English.
+- A reader downloads one language: the build makes a file of each (`scripts/vite-texts.mjs`), and `texts.ts`
+  fetches them. A page loaded later names its files of texts where its code is loaded (`withTexts` in `main.tsx`).
 - The server's error messages are whole Chinese sentences, translated in `src/worker/errorMessages.ts`.
 - A page's title is the same words as the row that opens it.
 

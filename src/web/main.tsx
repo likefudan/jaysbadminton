@@ -15,7 +15,8 @@ import { BASE, full, GROUPS_PAGES, inner, SCOPE, startBase, WHOLE } from "./base
 import { typedShare } from "../shared/invite";
 import { appStart, listenForAppNotificationTaps } from "./native";
 import { setRouter, startTransitions } from "./transitions";
-import { addMessages, chosenLang, useActiveLang } from "./i18n";
+import { chosenLang, useActiveLang } from "./i18n";
+import { type Texts, bring, haveTexts, textsIn } from "./texts";
 import { later, page } from "./later";
 import { ranToday } from "./seen";
 import "./styles.css";
@@ -34,9 +35,14 @@ import numFont from "@fontsource-variable/sofia-sans-extra-condensed/files/sofia
   document.head.append(link);
 }
 
-const adminPages = later(() => import("./pages/adminPages"));
-const groupPages = later(() => import("./pages/Groups"));
-const managePages = later(() => import("./pages/Manage"));
+/** A page's code with its texts in the language read now, side by side: it is drawn once both are here. */
+const withTexts =
+  <M,>(load: () => Promise<M>, ...texts: Texts[]) =>
+  () =>
+    Promise.all([load(), bring(...texts)]).then(([m]) => m);
+const adminPages = later(withTexts(() => import("./pages/adminPages"), "admin", "figures"));
+const groupPages = later(withTexts(() => import("./pages/Groups"), "group"));
+const managePages = later(withTexts(() => import("./pages/Manage"), "group", "figures"));
 const legalPages = later(() => import("./pages/Legal"));
 const Admin = page(adminPages, (m) => m.Admin);
 const Groups = page(groupPages, (m) => m.Groups);
@@ -61,36 +67,25 @@ const Privacy = page(legalPages, (m) => m.Privacy);
 const Terms = page(legalPages, (m) => m.Terms);
 const OwnerTerms = page(legalPages, (m) => m.OwnerTerms);
 
-// The pages' own texts in 繁體 and English (messages.ts) download only for someone who reads one of them:
+// The pages' texts in 繁體 or English download only for someone who reads that language (texts.ts):
 // most of the group reads Simplified, which is what the code holds. Asked for right away, alongside
 // the rest of the start.
-const memberTexts = later(() => import("./messages"));
-let haveTexts = false;
-const fetchTexts = () =>
-  memberTexts().then((m) => {
-    if (!haveTexts) addMessages(m.MEMBER_MESSAGES, true);
-    haveTexts = true;
-  });
-if (chosenLang() !== "zh-CN") void fetchTexts().catch(() => {});
+void textsIn(chosenLang());
 
 /** Renders the page in the chosen language, afresh when it changes; in 繁體 and English once their texts are here. */
 function Localized(props: { children: ComponentChildren }) {
   const lang = useActiveLang();
   const [, redraw] = useState(0);
-  const waiting = lang !== "zh-CN" && !haveTexts;
+  const waiting = !haveTexts(lang);
   useEffect(() => {
     if (!waiting) return;
     let alive = true;
-    // Without them (the network went): the page in Simplified is better than none.
-    const show = () => {
-      haveTexts = true;
-      if (alive) redraw((n) => n + 1);
-    };
-    void fetchTexts().then(show, show);
+    // Without them (the network went) the page is in Simplified: better than none (texts.ts).
+    void textsIn(lang).then(() => alive && redraw((n) => n + 1));
     return () => {
       alive = false;
     };
-  }, [waiting]);
+  }, [waiting, lang]);
   if (waiting) return null;
   return <Fragment key={lang}>{props.children}</Fragment>;
 }

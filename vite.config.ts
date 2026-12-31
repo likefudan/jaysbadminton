@@ -1,9 +1,10 @@
 import { defineConfig } from "vite";
 import preact from "@preact/preset-vite";
+import { texts } from "./scripts/vite-texts.mjs";
 
 export default defineConfig({
   root: "src/web",
-  plugins: [preact()],
+  plugins: [preact(), texts()],
   build: {
     outDir: "../../dist/web",
     emptyOutDir: true,
