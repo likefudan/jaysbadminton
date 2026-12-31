@@ -1,7 +1,15 @@
+import type {
+  ApplicationDetail,
+  DecidedApplication,
+  GroupApplication,
+  ManageHome,
+  WaitingApplication,
+  WaitingRename,
+} from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import { Oops } from "../../ui/Oops";
-import { GroupRow, type OneOfAll } from "./groups";
-import { type At, type Home, ROOT, SITE, type Waiting, Words, day, dayTime, people, tabsOf, waited } from "./common";
+import { GroupRow } from "./groups";
+import { type At, ROOT, SITE, Words, day, dayTime, people, tabsOf, waited } from "./common";
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { groupNo } from "../../../shared/groupNumber";
@@ -10,21 +18,20 @@ import { ask } from "../../ask";
 import { useAction } from "../../components";
 import { useApi } from "../../hooks";
 import { t, tk } from "../../lang";
-import type { Application } from "../Groups";
 import { zoneLabel } from "../../zones";
 import { Head, Nothing, Screen, Tag, Wait } from "../RallyLook";
 
 export const MINE = tk("这是你自己的申请，要由别人审核。");
 
 /** An application that says all the group needs has its group made by the approval. */
-export const sureToApprove = (a: Application) =>
+export const sureToApprove = (a: GroupApplication) =>
   a.groupSlug ? tk("通过「{name}」的建群申请？通过后群马上建好。") : tk("通过「{name}」的建群申请？");
 
 /** The applications waiting, the oldest first, each to approve here or look into. */
 export function WaitingList(props: { reload: () => void; first?: number }) {
-  const [list, again] = useApi<Waiting[]>("/api/groups/applications");
+  const [list, again] = useApi<WaitingApplication[]>("/api/groups/applications");
   const { busy, error, run } = useAction();
-  async function approve(a: Waiting) {
+  async function approve(a: WaitingApplication) {
     if (!(await ask(t(sureToApprove(a), { name: a.groupName })))) return;
     await run(() => api(`/api/groups/applications/${a.id}/approve`, {}));
     // Also after an error: someone else may have decided it meanwhile.
@@ -68,24 +75,14 @@ export function WaitingList(props: { reload: () => void; first?: number }) {
   );
 }
 
-export interface NewName {
-  id: number;
-  slug: string;
-  number: number | null;
-  oldName: string;
-  newName: string;
-  askedBy: string;
-  askedAt: string;
-  mine: boolean;
-}
 /**
  * 改群名 (Ke Li 2026-12-24): the new names that wait, each to let through or not. The group keeps the name
  * it has until then; its 群号 and number stay whatever is decided.
  */
 export function RenameList(props: { reload: () => void }) {
-  const [list, again] = useApi<NewName[]>("/api/groups/renames");
+  const [list, again] = useApi<WaitingRename[]>("/api/groups/renames");
   const { busy, error, run } = useAction();
-  async function decide(r: NewName, yes: boolean) {
+  async function decide(r: WaitingRename, yes: boolean) {
     const sure = yes
       ? t("把「{old}」改名为「{name}」？通过后各处马上显示新名字。", { old: r.oldName, name: r.newName })
       : t("不让「{old}」改名为「{name}」？这个群继续用现在的名字。", { old: r.oldName, name: r.newName });
@@ -140,7 +137,7 @@ export function RenameList(props: { reload: () => void }) {
   );
 }
 
-export const Both = (props: { home: Home; on: "applications" | "decided" }) => (
+export const Both = (props: { home: ManageHome; on: "applications" | "decided" }) => (
   <nav class="rl-seg" aria-label={t("建群申请")}>
     <a href={`${ROOT}/applications`} aria-current={props.on === "applications" ? "page" : undefined}>
       {t("待审核")} {props.home.pending + props.home.renames || ""}
@@ -161,21 +158,11 @@ export function Applications({ home, reload }: At) {
   );
 }
 
-export interface Done {
-  id: number;
-  groupName: string;
-  status: "approved" | "rejected";
-  name: string;
-  decidedAt: string;
-  decidedBy: string | null;
-  note: string | null;
-  slug: string | null;
-}
 export function Decided({ home }: At) {
   const { query } = useLocation();
   const mine = query.by === "me";
-  const [list] = useApi<Done[]>(`/api/groups/applications/decided${mine ? "?by=me" : ""}`);
-  const about = (a: Done) => ({ name: a.name, date: day(a.decidedAt), who: a.decidedBy ?? "" });
+  const [list] = useApi<DecidedApplication[]>(`/api/groups/applications/decided${mine ? "?by=me" : ""}`);
+  const about = (a: DecidedApplication) => ({ name: a.name, date: day(a.decidedAt), who: a.decidedBy ?? "" });
   return (
     <Screen title={mine ? t("我审核过的") : t("建群申请")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       {!mine && <Both home={home} on="decided" />}
@@ -225,22 +212,11 @@ export function Decided({ home }: At) {
   );
 }
 
-export interface Detail extends Waiting {
-  email?: string;
-  decidedAt: string | null;
-  decidedBy: string | null;
-  note: string | null;
-  /** The group it made, where it made one. */
-  slug: string | null;
-  number?: number | null;
-  nearby: OneOfAll[];
-  applicant: { since: string; joined: number; owns: number; before: number; refused: number };
-}
 export function OneApplication({ home, reload, id }: At & { id: string }) {
-  const [result, again] = useApi<Detail>(`/api/groups/applications/${encodeURIComponent(id)}`);
+  const [result, again] = useApi<ApplicationDetail>(`/api/groups/applications/${encodeURIComponent(id)}`);
   const [note, setNote] = useState("");
   const { busy, error, run } = useAction();
-  async function decide(a: Detail, what: "approve" | "reject") {
+  async function decide(a: ApplicationDetail, what: "approve" | "reject") {
     const sure = what === "approve" ? sureToApprove(a) : tk("拒绝「{name}」的建群申请？");
     if (!(await ask(t(sure, { name: a.groupName })))) return;
     await run(() => api(`/api/groups/applications/${a.id}/${what}`, { note }));

@@ -30,9 +30,55 @@ const BY_HAND: [what: string, where: Record<string, string>, found: RegExp, coun
   ["sp-row lines", pages, cls("sp-row"), 2],
   ["rl-row lines", pages, cls("rl-row"), 2],
   ["pt-row lines", pages, cls("pt-row"), 1],
-  ["answers typed on the page alone (a type in shared/types.ts)", pages, /useApi<\{/g, 12],
+  ["answers typed on the page alone (a type in shared/types.ts)", pages, /useApi<\{/g, 9],
   ["text sizes in px (--fs-…)", styles, /font-size:\s*[\d.]+px/g, 380],
 ];
+
+const web = load(import.meta.glob("../src/web/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }));
+const shared = Object.values(
+  load(import.meta.glob("../src/shared/*.ts", { query: "?raw", import: "default", eager: true })),
+).join("\n");
+
+/**
+ * What a route answers is one type in src/shared, given to the route and to the page that asks. A type
+ * written in a page for an answer is a second copy, which goes on saying what the route said before it
+ * changed. These are the ones from before the rule, to be moved as their pages are next worked on.
+ */
+const STILL_ON_THE_PAGE = [
+  "Lottery.tsx: Res",
+  "pages/AdminCourtMaps.tsx: Listing",
+  "pages/AdminExport.tsx: SheetsState",
+  "pages/AdminGuide.tsx: Status",
+  "pages/AdminOwner.tsx: View",
+  "pages/AdminSettings.tsx: PaymentProfile",
+  "pages/AdminSettings.tsx: TelegramStatus",
+  "pages/AdminTelegram.tsx: TelegramStatus",
+];
+
+describe("what a route answers", () => {
+  it("is a type of src/shared where a page asks for it", () => {
+    const own = Object.entries(web).flatMap(([file, text]) =>
+      [...new Set([...text.matchAll(/\b(?:useApi|api)<([A-Z]\w*)/g)].map((m) => m[1]!))]
+        // `T` and the like: the caller's own type, passed on.
+        .filter(
+          (name) =>
+            name.length > 1 &&
+            !/^(?:Pick|Omit|Partial|Record)$/.test(name) &&
+            !new RegExp(`export (?:interface|type) ${name}\\b`).test(shared),
+        )
+        .map((name) => `${file.replace("../src/web/", "")}: ${name}`),
+    );
+    expect(Object.keys(web).length).toBeGreaterThan(100);
+    expect(
+      own.filter((one) => !STILL_ON_THE_PAGE.includes(one)),
+      "An answer's type written on the page: move it to src/shared/types.ts (rallyTypes.ts for /api/groups) and give it to the route's c.json<…>() too.",
+    ).toEqual([]);
+    expect(
+      STILL_ON_THE_PAGE.filter((one) => !own.includes(one)),
+      "Moved to src/shared: take these off STILL_ON_THE_PAGE in this test.",
+    ).toEqual([]);
+  });
+});
 
 describe("one way of writing each thing", () => {
   it.each(BY_HAND)("%s written by hand: no more than before", (what, where, found, count) => {

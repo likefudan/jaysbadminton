@@ -1,3 +1,4 @@
+import type { Reviewer, SiteLogEntry } from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import { Oops } from "../../ui/Oops";
 import { brief } from "./announce";
@@ -10,12 +11,6 @@ import { useApi } from "../../hooks";
 import { t, tk } from "../../lang";
 import { Nothing, Screen, Wait } from "../RallyLook";
 
-export interface Reviewer {
-  email: string;
-  role: "reviewer" | "admin";
-  name: string;
-  decided: number;
-}
 export const ROLE = { admin: tk("网站管理员"), reviewer: tk("审核员") };
 export function Reviewers({ home, reload }: At) {
   const [list, again] = useApi<Reviewer[]>("/api/groups/reviewers");
@@ -138,7 +133,6 @@ export const DID: Record<string, string> = {
   pin: tk("{who} 设了新的管理 PIN"),
   announce: tk("{who} 给所有群主发了公告「{name}」"),
 };
-export type Logged = { id: number; at: string; by: string; what: string; subject: string; detail: string | null };
 /** As many as one answer holds (LOG_PAGE in src/worker/manage.ts): a full one may have older ones after it. */
 export const LOG_PAGE = 100;
 export function Log({ home }: At) {
@@ -150,9 +144,9 @@ export function Log({ home }: At) {
     return () => clearTimeout(wait);
   }, [typed]);
   const path = `/api/groups/log${find ? `?find=${encodeURIComponent(find)}` : ""}`;
-  const [list] = useApi<Logged[]>(path);
+  const [list] = useApi<SiteLogEntry[]>(path);
   // The older pages asked for so far, of this search.
-  const [older, setOlder] = useState<{ of: string; rows: Logged[]; whole: boolean }>({
+  const [older, setOlder] = useState<{ of: string; rows: SiteLogEntry[]; whole: boolean }>({
     of: path,
     rows: [],
     whole: false,
@@ -174,7 +168,7 @@ export function Log({ home }: At) {
           const all = [...first, ...more.rows];
           const next = async () => {
             const sep = find ? "&" : "?";
-            const rows = await run(() => api<Logged[]>(`${path}${sep}before=${all[all.length - 1]!.id}`));
+            const rows = await run(() => api<SiteLogEntry[]>(`${path}${sep}before=${all[all.length - 1]!.id}`));
             if (rows) setOlder({ of: path, rows: [...more.rows, ...rows], whole: rows.length < LOG_PAGE });
           };
           return all.length === 0 ? (

@@ -1,9 +1,9 @@
+import type { ManageHome } from "../../../shared/rallyTypes";
 import { useEffect, useState } from "preact/hooks";
-import type { Spent } from "../../../shared/figures";
 import { toLocal } from "../../../shared/time";
 import { t } from "../../lang";
 import { shortDay } from "../Figures";
-import { type Application, sizeText } from "../Groups";
+import { sizeText } from "../Groups";
 import { deviceZone } from "../../zones";
 import type { TabsAt } from "../RallyLook";
 
@@ -11,42 +11,9 @@ export const ROOT = "/groups/manage";
 /** 全站管理, one row down from 管理 (Ke Li 2026-12-24). */
 export const SITE = `${ROOT}/site`;
 
-export interface Home {
-  /** A 网站管理员 ("admin") sees what the 超级管理员 does, but for who is named and the record. */
-  role: "super" | "admin" | "reviewer";
-  rally: boolean;
-  pending: number;
-  oldest: string | null;
-  /** New names of groups that wait for review. */
-  renames: number;
-  decided: number;
-  groups: number;
-  /** For who runs the website only. */
-  stopped?: number;
-  members?: number;
-  reviewers?: number;
-  admins?: number;
-  flags?: { id: number; text: string; by: string; slug: string; name: string }[];
-  active?: number;
-  events?: number;
-  /** This month's. */
-  ai?: Spent;
-  /** Groups whose AI cost shot up. */
-  rising?: { slug: string; name: string }[];
-  /** How many problems the last check of all groups found (管理 › 健康). */
-  trouble?: number;
-  /** Stopped for 90 days, their Owners reminded: only the 超级管理员 is told, who alone deletes. */
-  deletable?: { slug: string; name: string; stoppedAt: string }[];
-  /** The month's AI budget, and whether spending is near it (80%) or over. */
-  budget?: { limit: number; level: "near" | "over" | null } | null;
-}
-export const waitingIn = (h: Home) =>
+export const waitingIn = (h: ManageHome) =>
   h.pending + h.renames + (h.flags?.length ?? 0) + (h.rising?.length ?? 0) + (h.deletable?.length ?? 0);
-export const tabsOf = (h: Home): TabsAt => ({ on: "manage", waiting: waitingIn(h) });
-export interface Waiting extends Application {
-  name: string;
-  mine: boolean;
-}
+export const tabsOf = (h: ManageHome): TabsAt => ({ on: "manage", waiting: waitingIn(h) });
 
 export function Words(props: { label: string; value: string; onInput: (v: string) => void }) {
   return (
@@ -89,7 +56,7 @@ export function useWide(): boolean {
 // ---- The pages ----
 
 export interface At {
-  home: Home;
+  home: ManageHome;
   /** After something changed that the first page or the number on the tab shows. */
   reload: () => void;
 }

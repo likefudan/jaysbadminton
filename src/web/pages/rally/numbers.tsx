@@ -1,7 +1,7 @@
+import type { HomeGroup, RallyMe } from "../../../shared/rallyTypes";
 import { MeCard } from "../../Profile";
 import { Milestones } from "../../YearReview";
 import { t } from "../../lang";
-import type { HomeGroup, HomeMe } from "./common";
 import { type Years, askedOf, dollars, hoursText } from "./mine";
 
 /**
@@ -11,7 +11,7 @@ import { type Years, askedOf, dollars, hoursText } from "./mine";
  * group only has that group's badges here too, as the sum is that group's.
  */
 export function MyYear(props: {
-  me: HomeMe;
+  me: RallyMe;
   face: string | null;
   /** 更换头像, once the account's picture is known and there is a group to show it in. */
   onFace?: () => void;

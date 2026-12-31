@@ -1,7 +1,8 @@
+import type { RallyMe } from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import { Oops } from "../../ui/Oops";
 import { Together } from "../../Together";
-import { type HomeMe, useGroups } from "./common";
+import { useGroups } from "./common";
 import { useState } from "preact/hooks";
 import { useApi } from "../../hooks";
 import { appSignOut, capApp } from "../../native";
@@ -25,7 +26,7 @@ import { MyYear } from "./numbers";
 import { todayIs } from "./sport";
 
 /** 我的: the account, one's groups, and what is set once for Rally and every group. */
-export function Me(props: { me: HomeMe; tabs: TabsAt }) {
+export function Me(props: { me: RallyMe; tabs: TabsAt }) {
   const { me } = props;
   // A group made of it: the application is done with, and one may apply for another.
   const a = me.application?.status === "approved" && me.application.used ? null : me.application;

@@ -1,3 +1,4 @@
+import type { HomeEvent, HomeGroup, RallyMe } from "../../../shared/rallyTypes";
 import { Together } from "../../Together";
 import { AppleFirstTime } from "./SignIns";
 import { PastRow } from "./past";
@@ -6,9 +7,6 @@ import { NewEvent } from "./Run";
 import { SIGNUP_BUTTON, useSignup } from "./signup";
 import {
   Chevron,
-  type HomeEvent,
-  type HomeGroup,
-  type HomeMe,
   More,
   Partial,
   at,
@@ -259,7 +257,7 @@ export function Owing(props: { bills: HomeGroup[] }) {
 }
 
 /** Someone in no group yet: what to do. */
-export function NoGroup({ me }: { me: HomeMe }) {
+export function NoGroup({ me }: { me: RallyMe }) {
   return (
     <AppleFirstTime me={me}>
       <section class="card">
@@ -304,7 +302,7 @@ function keepOnly(home: string | null) {
  * It is the first page of the one bar (Ke Li 2026-12-26: 活动 / 排行榜 / 我的 / 管理), so what 群组 led with is
  * here too: what is owed and today's events as large cards to swipe. One's numbers are under 我的.
  */
-export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
+export function SportEvents(props: { me: RallyMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   // With 显示今天 on (Ke Li 2026-12-29) what is owed, today's large cards and 刚打完 are 今天's, and this
   // page is the plain list of everything coming, today's included, to look through and sign up from.

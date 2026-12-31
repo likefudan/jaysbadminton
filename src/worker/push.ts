@@ -1,3 +1,4 @@
+import type { PushTest } from "../shared/rallyTypes";
 import { readCourtMapPhotos } from "./courtMap";
 import { DurableObject } from "cloudflare:workers";
 import type { Context } from "hono";
@@ -368,7 +369,7 @@ export async function pushWelcome(env: Env, memberId: string, endpoint: string, 
  * subscription of this member's for it (the page then turns push on again). `gone`: the push service says
  * the browser dropped it, and so it is dropped here. `refused` and `failed` carry the service's status.
  */
-export type PushTest = { result: "sent" | "none" | "gone" | "refused" | "failed"; status?: number };
+export type { PushTest };
 
 export async function pushTest(env: Env, memberId: string, endpoint: string, home: string): Promise<PushTest> {
   const sub = endpoint

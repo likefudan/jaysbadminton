@@ -1,13 +1,8 @@
+import type { RallyMe } from "../../shared/rallyTypes";
 import { Row } from "../ui/Row";
 import { useEffect, useState } from "preact/hooks";
 import { BASE } from "../base";
 import { t } from "../lang";
-
-interface Mine {
-  role: string | null;
-  waiting: number;
-  groups: { slug: string; name: string; role: string; pending: boolean; stopped: boolean }[];
-}
 
 /**
  * Under a group's 管理 (Ke Li 2026-12-24, 方案 B): the other groups this person runs, and 全站管理 for
@@ -15,12 +10,12 @@ interface Mine {
  * all groups; asked of the website itself, not of this group. Shows nothing to who has neither.
  */
 export function Beyond() {
-  const [mine, setMine] = useState<Mine>();
+  const [mine, setMine] = useState<RallyMe>();
   useEffect(() => {
     if (!BASE) return;
     // The website's own answer: api() would ask this group.
     fetch("/api/groups")
-      .then((res) => (res.ok ? (res.json() as Promise<Mine>) : undefined))
+      .then((res) => (res.ok ? (res.json() as Promise<RallyMe>) : undefined))
       .then(setMine, () => {});
   }, []);
   if (!mine) return null;

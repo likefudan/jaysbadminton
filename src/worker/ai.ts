@@ -6,6 +6,7 @@ import {
   AI_PROVIDERS,
   AI_USES,
   type AiChoice,
+  type AiMenu,
   type AiDaily,
   type AiEffort,
   type AiPicks,
@@ -114,7 +115,7 @@ export async function claudeModels(env: Env): Promise<string[]> {
  * now. `ready` says the provider's key is set; one that doesn't answer is named in `failed` and the other
  * still shows.
  */
-export async function aiMenu(env: Env) {
+export async function aiMenu(env: Env): Promise<AiMenu> {
   const failed: string[] = [];
   const list = async (name: string, ready: boolean, get: () => Promise<string[]>) => {
     if (!ready) return [];

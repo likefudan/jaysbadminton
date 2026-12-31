@@ -1,16 +1,9 @@
+import type { ListedGroup, SiteAiUse } from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import { type At, ROOT, SITE, day, tabsOf, useWide } from "./common";
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import type { AiPrices } from "../../../shared/ai";
-import {
-  type Activity,
-  type AiMonth,
-  type Figures,
-  type FigureUse,
-  spentOn,
-  type Spent,
-} from "../../../shared/figures";
+import { type Activity, type FigureUse, spentOn, type Spent } from "../../../shared/figures";
 import { groupNo } from "../../../shared/groupNumber";
 import { toLocal } from "../../../shared/time";
 import { useApi } from "../../hooks";
@@ -19,28 +12,8 @@ import { ACTIVITY, Estimate, lastAndNext, many, MonthBars, Share, short, shortDa
 import { Head, Nothing, Screen, Wait } from "../RallyLook";
 import { WEBSITE_TZ } from "../../zone";
 
-export interface OneOfAll {
-  slug: string;
-  number?: number | null;
-  name: string;
-  color: string;
-  place?: string | null;
-  owner?: string | null;
-  ownerEmail?: string | null;
-  members: number;
-  createdAt?: string;
-  stopped?: boolean;
-  activity: Activity;
-  last: string | null;
-  next: string | null;
-  /** In the last 30 days. */
-  events: number;
-  venues: Figures["venues"];
-  /** This month's cost, US$; null when no model it used has a price. */
-  ai: number | null;
-}
 /** The city they play in most, else the venue, else what the application said. */
-export const where = (g: OneOfAll) => g.venues[0]?.city || g.venues[0]?.name || g.place || "";
+export const where = (g: ListedGroup) => g.venues[0]?.city || g.venues[0]?.name || g.place || "";
 
 export type Sort = "recent" | "members" | "ai" | "created";
 export const SORTS: [Sort, string][] = [
@@ -49,15 +22,15 @@ export const SORTS: [Sort, string][] = [
   ["ai", tk("AI 花销")],
   ["created", tk("建群时间")],
 ];
-export const newest = (a: OneOfAll, b: OneOfAll) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
-export const ORDER: Record<Sort, (a: OneOfAll, b: OneOfAll) => number> = {
+export const newest = (a: ListedGroup, b: ListedGroup) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
+export const ORDER: Record<Sort, (a: ListedGroup, b: ListedGroup) => number> = {
   recent: (a, b) => (b.last ?? "").localeCompare(a.last ?? "") || newest(a, b),
   members: (a, b) => b.members - a.members,
   ai: (a, b) => (b.ai ?? -1) - (a.ai ?? -1),
   created: newest,
 };
-export const going = (what: Activity) => (g: OneOfAll) => !g.stopped && g.activity === what;
-export const KINDS: [string, string, (g: OneOfAll) => boolean][] = [
+export const going = (what: Activity) => (g: ListedGroup) => !g.stopped && g.activity === what;
+export const KINDS: [string, string, (g: ListedGroup) => boolean][] = [
   ["all", tk("全部@manage"), () => true],
   ["active", ACTIVITY.active, going("active")],
   ["quiet", ACTIVITY.quiet, going("quiet")],
@@ -66,7 +39,7 @@ export const KINDS: [string, string, (g: OneOfAll) => boolean][] = [
   ["ownerless", tk("没有群主"), (g) => !g.owner],
 ];
 /** Green 活跃, amber 安静, grey 久没活动, red 已停用. */
-export function State({ g }: { g: OneOfAll }) {
+export function State({ g }: { g: ListedGroup }) {
   const label = g.stopped ? t("已停用@groups") : t(ACTIVITY[g.activity]);
   return <i class={`rl-state ${g.stopped ? "stopped" : g.activity}`} role="img" aria-label={label} title={label} />;
 }
@@ -75,7 +48,7 @@ export const AT_A_TIME = 20;
 let left = { find: "", kind: "all", sort: "recent" as Sort, shown: AT_A_TIME };
 
 export function AllGroups({ home }: At) {
-  const [list] = useApi<OneOfAll[]>("/api/groups/all");
+  const [list] = useApi<ListedGroup[]>("/api/groups/all");
   const [view, setView] = useState(left);
   const change = (part: Partial<typeof left>) => {
     left = { ...view, shown: AT_A_TIME, ...part };
@@ -198,7 +171,7 @@ export function AllGroups({ home }: At) {
 }
 
 /** The number at the end follows the order; without one, the line says when they last played. */
-export function GroupRow({ g, sort }: { g: OneOfAll; sort?: Sort }) {
+export function GroupRow({ g, sort }: { g: ListedGroup; sort?: Sort }) {
   const end: Record<Sort, [string, string]> = {
     recent: [g.last ? shortDay(g.last) : "—", t("上次活动")],
     members: [many(g.members), t("人@manage")],
@@ -242,11 +215,7 @@ export const USE: Record<FigureUse, string> = {
 };
 /** AI 用量 of all groups together, for the 超级管理员. */
 export function AiUse({ home }: At) {
-  const [result] = useApi<{
-    months: AiMonth[];
-    groups: ({ slug: string; name: string; color: string } & Spent)[];
-    prices?: AiPrices;
-  }>("/api/groups/ai");
+  const [result] = useApi<SiteAiUse>("/api/groups/ai");
   return (
     <Screen title={t("AI 用量")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       <Wait result={result}>

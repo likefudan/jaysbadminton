@@ -1,18 +1,8 @@
+import type { DeviceCounts } from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import { useApi } from "../../hooks";
 import { t, tk } from "../../lang";
 import { Head, Nothing, Screen, type TabsAt, Wait } from "../RallyLook";
-
-/**
- * 管理 › 系统和浏览器, for who runs the website (Ke Li 2026-12-29, 「只记总数」): how many browsers of each
- * kind opened the website in the last 30 days. Numbers only, of nobody in particular.
- * Server: src/worker/devices.ts.
- */
-interface Counts {
-  days: number;
-  total: number;
-  kinds: { os: string; browser: string; version: string; n: number; lost: number }[];
-}
 
 /** The server's names that read better in the visitor's language; the rest are the makers' own. */
 const NAMES: Record<string, string> = {
@@ -30,7 +20,7 @@ const troubled = (k: { n: number; lost: number }) => k.lost >= 3 && k.lost * 2 >
 const share = (n: number, total: number) => `${n} · ${Math.round((n / total) * 100)}%`;
 
 export function ManageDevices(props: { tabs: TabsAt; back: [string, string] }) {
-  const [result] = useApi<Counts>("/api/groups/devices");
+  const [result] = useApi<DeviceCounts>("/api/groups/devices");
   return (
     <Screen title={t("系统和浏览器")} back={props.back} tabs={props.tabs}>
       <Wait result={result}>

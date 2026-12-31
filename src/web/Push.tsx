@@ -1,3 +1,4 @@
+import type { PushGroup, PushTest, SitePush } from "../shared/rallyTypes";
 import { Row } from "./ui/Row";
 import { Switch } from "./ui/Switch";
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
@@ -190,12 +191,10 @@ export async function stopPush() {
   }
 }
 
-/** What the server answers to 发送测试通知 (src/worker/push.ts pushTest). */
-type Tested = { result: "sent" | "none" | "gone" | "refused" | "failed"; status?: number };
 /** What the page says of it. */
 export type TestNote = { ok: boolean; text: string };
 
-const noteOf = (told: Tested): TestNote =>
+const noteOf = (told: PushTest): TestNote =>
   told.result === "sent"
     ? {
         ok: true,
@@ -420,10 +419,10 @@ export function usePush(base: string, memberId: string) {
         setNote(noteOf({ result: "none" }));
         return;
       }
-      let told = await api<Tested>(`${base}/push/test`, body);
+      let told = await api<PushTest>(`${base}/push/test`, body);
       if (told.result === "none") {
         await api(`${base}/push/subscribe`, body);
-        told = await api<Tested>(`${base}/push/test`, body);
+        told = await api<PushTest>(`${base}/push/test`, body);
       }
       if (told.result === "gone" || told.result === "none") {
         if (fcmToken) appSaved.set(memberId, null);
@@ -628,16 +627,6 @@ export function PushPrompt(props: { base: string; memberId: string; onKnown?: ()
 
 // ---- Rally's 我的 › 推送通知: one switch for the website, and one per group (Ke Li 2026-12-24) ----
 
-/** A group this account is a member of, and whether this browser or app gets its pushes. */
-export interface PushGroup {
-  slug: string;
-  name: string;
-  memberId: string;
-  on: boolean;
-  /** The kinds of push their role gets there, and which they want (pushKinds.ts). */
-  kinds?: KindChoice[];
-}
-type SiteAnswer = { publicKey: string; groups: PushGroup[] };
 /** All groups share one address for pushes (base.ts). */
 const SITE_SCOPE = SITE_SW_SCOPE;
 /** A group whose pushes were turned off here by hand stays off when the others are joined (usePush). */
@@ -694,7 +683,7 @@ export function useSitePush(skip = false) {
     return ((await subscription())?.toJSON() as Record<string, unknown> | undefined) ?? null;
   };
   const ask = async (body: Record<string, unknown>) => {
-    const answer = await api<SiteAnswer>("/api/groups/push", body);
+    const answer = await api<SitePush>("/api/groups/push", body);
     await remember(answer.groups, typeof body.fcmToken === "string" ? body.fcmToken : null);
     setGroups(answer.groups);
     return answer;
@@ -705,7 +694,7 @@ export function useSitePush(skip = false) {
     let alive = true;
     /** Refused on this phone; whether they are in a group at all is still worth telling. */
     const refused = () => {
-      api<SiteAnswer>("/api/groups/push", {})
+      api<SitePush>("/api/groups/push", {})
         .then((answer) => alive && setGroups(answer.groups))
         .catch(() => {});
       return "denied" as const;
@@ -719,7 +708,7 @@ export function useSitePush(skip = false) {
         if (Notification.permission === "denied") return refused();
       }
       const body = await mine();
-      const answer = await api<SiteAnswer>("/api/groups/push", body ?? {});
+      const answer = await api<SitePush>("/api/groups/push", body ?? {});
       if (alive) setGroups(answer.groups);
       // On while any group has it: a subscription no group uses gets nothing.
       return body && answer.groups.some((g) => g.on) ? "on" : "off";
@@ -758,7 +747,7 @@ export function useSitePush(skip = false) {
       if (!worker || worker.state === "activated") return done();
       worker.addEventListener("statechange", () => worker.state === "activated" && done());
     });
-    const { publicKey } = await api<SiteAnswer>("/api/groups/push", {});
+    const { publicKey } = await api<SitePush>("/api/groups/push", {});
     const sub = await subscribed(reg, publicKey);
     return sub.toJSON() as Record<string, unknown>;
   };
@@ -801,11 +790,11 @@ export function useSitePush(skip = false) {
     action.run(async () => {
       setNote(null);
       const body = await mine();
-      let told: Tested = body ? await api<Tested>("/api/groups/push/test", body) : { result: "none" };
+      let told: PushTest = body ? await api<PushTest>("/api/groups/push/test", body) : { result: "none" };
       // It looked on here and the server has lost it: handed over again to the groups that had it.
       if (body && told.result === "none") {
         for (const g of (groups ?? []).filter((x) => x.on)) await ask({ ...body, set: { slug: g.slug, on: true } });
-        told = await api<Tested>("/api/groups/push/test", body);
+        told = await api<PushTest>("/api/groups/push/test", body);
       }
       if (told.result === "gone" || told.result === "none") {
         if (body) await ask({ ...body, set: { on: false } }).catch(() => {});

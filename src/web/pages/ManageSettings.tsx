@@ -1,3 +1,4 @@
+import type { GroupDetail } from "../../shared/rallyTypes";
 import type { SiteSettingsAnswer } from "../../shared/types";
 import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
@@ -16,7 +17,6 @@ import {
   AI_USES,
   type AiChoice,
   type AiEffort,
-  type AiPicks,
   type AiProvider,
   type AiUse,
 } from "../../shared/ai";
@@ -311,7 +311,7 @@ type How = "site" | "own" | "off";
 /** One group's AI limit: as every group's, a number of its own, or the AI off. */
 export function GroupLimit(props: Page & { slug: string }) {
   const at = `/api/groups/all/${encodeURIComponent(props.slug)}`;
-  const [group] = useApi<{ name: string; aiCap: number | null; siteCap: number }>(at);
+  const [group] = useApi<GroupDetail>(at);
   const back = `${ROOT}/groups/${props.slug}`;
   const name = group.state === "ok" ? group.data.name : props.slug;
   return (

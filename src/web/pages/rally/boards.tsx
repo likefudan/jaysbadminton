@@ -1,3 +1,4 @@
+import type { HomeGroup, RallyMe } from "../../../shared/rallyTypes";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { HomeResponse, Leaderboard } from "../../../shared/types";
 import { Leaders } from "../../Boards";
@@ -6,7 +7,7 @@ import { useApi } from "../../hooks";
 import { t } from "../../lang";
 import { Nothing, Screen, type TabsAt, Wait } from "../RallyLook";
 import { Race, usePoints } from "../SportBoards";
-import { type HomeGroup, type HomeMe, More, Partial, at, colourOf, named, useGroups } from "./common";
+import { More, Partial, at, colourOf, named, useGroups } from "./common";
 import { lately } from "./sport";
 
 /**
@@ -50,7 +51,7 @@ function under<T extends Leaderboard | PointsOn | null>(g: HomeGroup, board: T):
   ) as T;
 }
 
-export function RallyBoards(props: { me: HomeMe; tabs: TabsAt }) {
+export function RallyBoards(props: { me: RallyMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   return (
     <Screen title={t("排行榜")} tabs={props.tabs}>

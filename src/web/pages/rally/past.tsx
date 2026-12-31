@@ -1,3 +1,4 @@
+import type { HomeGroup, RallyMe } from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import { useShown } from "../../Together";
 import { useEffect, useState } from "preact/hooks";
@@ -14,7 +15,7 @@ import { SpendingCard } from "../../Stats";
 import { Screen, type TabsAt } from "../RallyLook";
 import { type Past, costText, pastOf } from "../SportEvents";
 import { Picker } from "./boards";
-import { Chevron, type HomeGroup, type HomeMe, ROLES, at, colourOf, enter, md, useGroups, weekday } from "./common";
+import { Chevron, ROLES, at, colourOf, enter, md, useGroups, weekday } from "./common";
 import { askedOf } from "./mine";
 import { todayIs } from "./sport";
 import { Oops } from "../../ui/Oops";
@@ -86,7 +87,7 @@ function usePast(groups: HomeGroup[]): { got: Record<string, Answer>; done: bool
 
 const cost = (p: Played) => (p.e.amountCents ?? 0) + (p.extraCents ?? 0);
 
-export function PastEvents(props: { me: HomeMe; tabs: TabsAt; back: [string, string] }) {
+export function PastEvents(props: { me: RallyMe; tabs: TabsAt; back: [string, string] }) {
   const found = useGroups(props.me.rally);
   const groups = found.state === "ok" ? askedOf(found.data.groups) : [];
   const { got, done, again } = usePast(groups);
@@ -326,7 +327,7 @@ export function PastRow() {
  * 我的花费 of every group on one page, beside 历史活动 on 我的: the groups' own 我的花费 added up, to look at;
  * with one group picked it is that group's own card, where 自付 can be typed in 明细 too.
  */
-export function AllSpend(props: { me: HomeMe; tabs: TabsAt }) {
+export function AllSpend(props: { me: RallyMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
   const groups = found.state === "ok" ? askedOf(found.data.groups) : [];
   const { got, done, again } = usePast(groups);

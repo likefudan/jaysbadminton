@@ -1,3 +1,4 @@
+import type { DeviceCounts } from "../shared/rallyTypes";
 import { now } from "./db";
 import { directory } from "./directory";
 import { PLAIN_PAGE_HEADER } from "./boot";
@@ -156,12 +157,7 @@ export async function deviceRan(request: Request, env: Env): Promise<Response> {
   return res;
 }
 
-export interface DeviceCounts {
-  days: number;
-  total: number;
-  /** `lost`: how many of the `n` never said that the app started, since the day that began to be counted. */
-  kinds: (Device & { n: number; lost: number })[];
-}
+export type { DeviceCounts };
 
 /** For 管理: the last `days` days added up, the most common first. */
 export async function deviceCounts(db: D1Database, days = 30): Promise<DeviceCounts> {

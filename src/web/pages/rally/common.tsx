@@ -1,81 +1,12 @@
+import type { HomeEvent, HomeGroup, HomeGroups } from "../../../shared/rallyTypes";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { type Loaded, onRefresh, refreshAll, useApi } from "../../hooks";
 import { appHome, capApp, enterAppGroup } from "../../native";
 import { chosenLang, t, tk } from "../../lang";
-import type { Buddy } from "../../../shared/types";
 import { toLocal } from "../../../shared/time";
-import type { Kind } from "../../../shared/tournament";
 import { deviceZone, zoneShort } from "../../zones";
 import { named, rememberMarks } from "../../groupMark";
 import { Arrow } from "../../ui/Arrow";
-
-export interface HomeEvent {
-  /** Its number in its group, for signing up from the card (an answer from before 2026-12-26 has none). */
-  id?: number;
-  code: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  location: string;
-  /** The venue's street address (an answer from before 2026-12-29 has none). */
-  address?: string;
-  /** The picture of the streets around that address, a path of this website; none until it is drawn. */
-  map?: string;
-  title: string;
-  /** What a 比赛 is of; an ordinary event (and an answer from before 2026-12-30) has none. */
-  kind?: Kind;
-  status: "open" | "closed";
-  headcount: number;
-  /** Until when one can sign up; none once closed, or with no deadline (nor before 2026-12-30). */
-  deadlineAt?: string;
-  /** 球友也来: up to three they often play with who are signed up (buddies.ts on the server). */
-  buddies?: Buddy[];
-  signedUp: boolean;
-  /** The moment it starts and its group's time zone (a site from before 2026-12-24 says neither). */
-  startAt?: string;
-  timeZone?: string;
-  /** 刚打完: over, and they played it a little while ago; here for 点赞 and 卡路里, not a coming event. */
-  played?: true;
-}
-export interface HomeGroup {
-  name: string;
-  color: string;
-  /** Where the group is: below this website (/g/…), or a site of its own. */
-  home: string;
-  member: {
-    name: string;
-    pending: boolean;
-    role: string;
-    unpaidCents: number;
-    /** One's own 昵称 and picture in this group; the picture is a path under the group's address or a whole address. */
-    nickname?: string;
-    avatar?: string | null;
-    /** For 群主 and 管理员: how many people wait to be let in. */
-    waiting?: number;
-    /** 退群: they left this group, and it is here only for what they still owe or a list not settled. */
-    left?: boolean;
-  };
-  events: HomeEvent[];
-}
-export interface HomeMe {
-  email: string;
-  /** The account's ways in, the one it was made with first (登录方式, SignIns.tsx). */
-  ways?: ("google" | "apple")[];
-  /** Their groups as the directory has them. */
-  groups?: unknown[];
-  rally: boolean;
-  application: {
-    groupName: string;
-    status: "pending" | "approved" | "rejected";
-    used: boolean;
-    note?: string | null;
-    /** The 群号 it asked for, held while it waits (建群 in one step, Ke Li 2026-12-24). */
-    groupSlug?: string;
-    decidedAt?: string | null;
-    /** The group the approval made. */
-    made?: { slug: string; number: number; name: string };
-  } | null;
-}
 
 export const ROLES: Record<string, string> = { owner: tk("群主"), admin: tk("管理员"), organizer: tk("组织者") };
 export const money = (cents: number) => (cents / 100).toFixed(2);
@@ -118,7 +49,7 @@ export const at = (g: HomeGroup, page: string) =>
 export function useGroups(rally: boolean) {
   // In the app Rally is asked with the app's pass (native.ts appHome): no browser is signed in to it there.
   const app = capApp();
-  const [mine, setMine] = useState<Loaded<Groups>>({ state: "loading" });
+  const [mine, setMine] = useState<Loaded<HomeGroups>>({ state: "loading" });
   // Asked again at each refreshAll(), as what useApi loads is: 下拉刷新, and 再试一次 below.
   const [turn, setTurn] = useState(0);
   useEffect(() => (app ? onRefresh(() => setTurn((n) => n + 1)) : undefined), [app]);
@@ -126,7 +57,7 @@ export function useGroups(rally: boolean) {
   useEffect(() => {
     if (!app) return;
     let alive = true;
-    appHome<Groups>().then(
+    appHome<HomeGroups>().then(
       (data) => alive && setMine({ state: "ok", data, path: "app" }),
       (e: Error) => alive && setMine({ state: "error", message: e.message, code: "", path: "app" }),
     );
@@ -135,16 +66,16 @@ export function useGroups(rally: boolean) {
     };
   }, [app, turn]);
   const byApp = app && mine.state !== "error";
-  const [here] = useApi<Groups>(byApp ? "" : "/api/groups/home");
+  const [here] = useApi<HomeGroups>(byApp ? "" : "/api/groups/home");
   const byRally = rally && !app && here.state === "error";
-  const [there] = useApi<Groups>(byRally ? "/home.json" : "");
+  const [there] = useApi<HomeGroups>(byRally ? "/home.json" : "");
   const found = byApp ? mine : byRally ? there : here;
   useEffect(() => {
     if (found.state === "ok") rememberMarks(found.data.groups);
   }, [found]);
   // A group they left (退群) is no group of theirs on any page: it is listed apart, for what is owed there.
   return useMemo(
-    (): Loaded<Groups> =>
+    (): Loaded<HomeGroups> =>
       found.state !== "ok"
         ? found
         : {
@@ -158,8 +89,6 @@ export function useGroups(rally: boolean) {
     [found],
   );
 }
-/** `partial`: a site didn't answer in time, so some groups may be missing. `left`: the groups they left and still owe. */
-export type Groups = { groups: HomeGroup[]; left?: HomeGroup[]; partial?: boolean; more?: number };
 
 /** Said instead of leaving groups out silently: without it, a slow moment reads as "you have no groups". */
 export function Partial() {

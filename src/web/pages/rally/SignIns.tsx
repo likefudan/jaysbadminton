@@ -1,3 +1,4 @@
+import type { RallyMe, SignInWays, Way } from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -8,8 +9,7 @@ import { refreshAll, useApi } from "../../hooks";
 import { t } from "../../lang";
 import { appLinkWay, appSignInWays, capApp } from "../../native";
 import { Panel } from "../../Panel";
-import { Clash, WAY_NAMES as NAMES, type Way } from "../../AccountsClash";
-import type { HomeMe } from "./common";
+import { Clash, WAY_NAMES as NAMES } from "../../AccountsClash";
 import { Oops } from "../../ui/Oops";
 
 /*
@@ -59,10 +59,8 @@ function useLink(after: (switched: boolean) => void) {
   return { busy, error, clash, linkWay };
 }
 
-type Ways = { ways: { provider: Way; email: string; first: boolean }[]; can: Record<Way, boolean> };
-
 /** The row under 我的 › 账号, and the page it opens. */
-export function SignInsRow(props: { me: HomeMe }) {
+export function SignInsRow(props: { me: RallyMe }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -83,7 +81,7 @@ export function SignInsRow(props: { me: HomeMe }) {
 }
 
 function SignIns() {
-  const [found, reload] = useApi<Ways>("/api/groups/logins");
+  const [found, reload] = useApi<SignInWays>("/api/groups/logins");
   // Which of the phone's own sheets this app has; none in a browser.
   const [sheets, setSheets] = useState<Record<Way, boolean>>({ apple: false, google: false });
   useEffect(() => {
@@ -171,7 +169,7 @@ const ASKED = "apple-first-asked";
  * second, empty account. 「用过」 signs in with Google once: this Apple ID becomes a way in to that account.
  * Shows in place of what the empty 群组 page says (`children`), which shows when there is nothing to ask.
  */
-export function AppleFirstTime(props: { me: HomeMe; children: ComponentChildren }) {
+export function AppleFirstTime(props: { me: RallyMe; children: ComponentChildren }) {
   const [google, setGoogle] = useState(false);
   const [asked, setAsked] = useState(() => !!localStorage.getItem(ASKED));
   // Linked, but that Google account is in no group either: said once, instead of asking again.

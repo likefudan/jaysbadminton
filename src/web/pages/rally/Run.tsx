@@ -1,4 +1,5 @@
-import { type HomeGroup, ROLES, at, colourOf, enter, named } from "./common";
+import type { GroupInvitation, HomeGroup } from "../../../shared/rallyTypes";
+import { ROLES, at, colourOf, enter, named } from "./common";
 import { useEffect, useState } from "preact/hooks";
 import { inviteLink, shownInvite } from "../../../shared/invite";
 import { inviteCardText, siteCardText } from "../../../shared/shareCard";
@@ -14,16 +15,6 @@ import { GroupRow } from "../../ui/GroupRow";
 
 /** The groups one runs (群主, 管理员, 组织者): theirs to make events in. */
 export const runBy = (groups: HomeGroup[]) => groups.filter((g) => !g.member.pending && !!ROLES[g.member.role]);
-
-interface Invitation {
-  code: string;
-  endsOn: string;
-  days: number;
-  /** The group's Owner or an admin: may change the code. */
-  manages: boolean;
-  /** The website's own address, where these pages are open at another (a group's old one): the link names it. */
-  at?: string;
-}
 
 /** The group's 群号 where its address is below this website; null for a group somewhere else. */
 /** The website's own api, also from a group's page, where a path from the root would be read as the group's. */
@@ -44,7 +35,7 @@ export function Invite(props: { home: string; name: string }) {
   const home = new URL(props.home, location.origin).href.replace(/\/$/, "");
   const slug = slugAt(props.home);
   const [site, setSite] = useState<{ title: string; tag?: string }>();
-  const [invite, setInvite] = useState<Invitation>();
+  const [invite, setInvite] = useState<GroupInvitation>();
   const { busy, error, run } = useAction();
   useEffect(() => {
     const plain = { title: props.name };
@@ -54,11 +45,11 @@ export function Invite(props: { home: string; name: string }) {
         (r) => setSite(r ? { title: r.title || props.name, tag: r.tag } : plain),
         () => setSite(plain),
       );
-    if (slug) void run(() => api<Invitation>(`${ROOT}/api/groups/invite?group=${slug}`)).then(setInvite);
+    if (slug) void run(() => api<GroupInvitation>(`${ROOT}/api/groups/invite?group=${slug}`)).then(setInvite);
   }, [home]);
   async function change(what: "new" | "revoke") {
     if (what === "revoke" && !(await ask(t("让以前发出去的邀请码和二维码全部失效？已经加入的人不受影响。")))) return;
-    const next = await run(() => api<Invitation>(`${ROOT}/api/groups/invite/${what}`, { group: slug }));
+    const next = await run(() => api<GroupInvitation>(`${ROOT}/api/groups/invite/${what}`, { group: slug }));
     if (next) setInvite(next);
   }
   if (error && !invite) return <Oops error={error} />;

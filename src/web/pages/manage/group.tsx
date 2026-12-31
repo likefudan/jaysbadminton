@@ -1,9 +1,9 @@
+import type { GroupDetail } from "../../../shared/rallyTypes";
 import { Row } from "../../ui/Row";
 import { Oops } from "../../ui/Oops";
 import { type At, ROOT, Words, day, dayTime, tabsOf } from "./common";
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import type { Activity, Figures } from "../../../shared/figures";
 import { groupNo } from "../../../shared/groupNumber";
 import { toLocal } from "../../../shared/time";
 import { api, keptAnswer } from "../../api";
@@ -16,45 +16,6 @@ import { deviceZone, zoneLabel } from "../../zones";
 import { KEPT_DAYS } from "../../../shared/groupEnd";
 import { Head, Nothing, Screen, Tag, Wait } from "../RallyLook";
 
-export interface Note {
-  id: number;
-  by: string;
-  text: string;
-  at: string;
-  flagged: boolean;
-  handled: boolean;
-}
-export interface GroupDetail {
-  slug: string;
-  number?: number | null;
-  name: string;
-  color: string;
-  createdAt: string;
-  owner: string | null;
-  ownerEmail?: string | null;
-  timeZone?: string;
-  members: number;
-  helpers: number;
-  activity: Activity;
-  /** Null until the group's own jobs have first sent them. */
-  figures: Figures | null;
-  /** Its AI cost shot up this month and nobody has said 知道了 yet (only for who runs the website). */
-  rising?: boolean;
-  application: { id: number; at: string; by: string | null } | null;
-  stopped: {
-    at: string;
-    by: string | null;
-    reason: string | null;
-    /** The day it can be deleted from, the days until then, and whether it can be now. */
-    end?: { on: string; daysLeft: number; ready: boolean } | null;
-  } | null;
-  notes: Note[];
-  /** Its own AI limit a day (0: off), or null as every group's, which is `siteCap`. */
-  aiCap: number | null;
-  siteCap: number;
-  /** The address it had as a website of its own, and what is shown there (only for the 超级管理员). */
-  oldAddress?: { host: string; mode: "on" | "me" | "off" };
-}
 export const groupApi = (slug: string) => `/api/groups/all/${encodeURIComponent(slug)}`;
 
 /** The group's name before its page is in: as the list it was opened from has it, else its 群号. */

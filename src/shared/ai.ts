@@ -86,3 +86,15 @@ export interface PhotoUsage {
   /** The prices it was worked out with, where the website sets its own (全站设置 › 模型单价). */
   prices?: AiPrices;
 }
+
+/** GET …/settings/ai-models, a group's and the website's: what each provider offers right now. */
+export interface AiMenu {
+  /** On Azure: what is deployed; `ready` says its key is set. */
+  models: string[];
+  ready: boolean;
+  /** On Claude Platform: the Claude models it offers; `claudeReady` says its key is set. */
+  claudeModels?: string[];
+  claudeReady?: boolean;
+  /** Providers that didn't answer just now. */
+  failed?: string[];
+}
