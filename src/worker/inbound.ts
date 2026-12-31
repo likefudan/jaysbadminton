@@ -1,3 +1,4 @@
+import type { EmailStatus } from "../shared/types";
 import { formatDateZh } from "../shared/time";
 import type { InboundRow, OpenPayment } from "../shared/types";
 import { addReceipt, checkCollected, receiptsFor, refundOf } from "./billing";
@@ -831,7 +832,7 @@ export async function recordEmailOutcome(
   await env.DB.batch([setSetting(env.DB, "email_last_at", at), setSetting(env.DB, "email_last_outcome", outcome), log]);
 }
 
-export async function emailStatus(env: Env): Promise<{ lastAt: string | null; outcome: string | null }> {
+export async function emailStatus(env: Env): Promise<EmailStatus> {
   const s = await getSettings(env.DB, ["email_last_at", "email_last_outcome"]);
   return {
     lastAt: s.email_last_at ?? null,

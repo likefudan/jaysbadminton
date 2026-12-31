@@ -1,3 +1,4 @@
+import type { PaymentProfile } from "../../../../shared/types";
 import type { GroupSettings } from "../../../../shared/types";
 import { useState } from "preact/hooks";
 import { api } from "../../../api";
@@ -8,21 +9,6 @@ import { ForwardingSteps } from "../../AdminGuide";
 import { t, tx, fmtInstant } from "../../../i18n";
 import { ask } from "../../../ask";
 import { Oops } from "../../../ui/Oops";
-
-export interface PaymentProfile {
-  venmoUsername: string;
-  venmoEmail: string;
-  zelleAccount: string;
-  /** Bills of their events not paid up yet: a changed Venmo account stays recognized for 60 days. */
-  outstandingBills: number;
-  /** When the last Venmo email for their account arrived (转发已生效). */
-  lastVenmoEmailAt: string | null;
-  /** Bills paying into their account out for days with no Venmo email: forwarding may be broken. */
-  quietBills: number;
-  /** Gmail's forwarding confirmation for their address, kept 24 hours. */
-  gmailConfirm: string | null;
-  gmailConfirmAt: string | null;
-}
 
 /** Where the money goes, as typed: a group's own form and an organizer's ask the same three things. */
 function usePayTo(initial: Pick<PaymentProfile, "venmoUsername" | "venmoEmail" | "zelleAccount">) {

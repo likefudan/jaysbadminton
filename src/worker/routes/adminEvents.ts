@@ -1,3 +1,4 @@
+import type { AdminEventList, EventAudit, EventShareState, OwnFigures } from "../../shared/types";
 import { setShareEnded, shareEnded, shareOut } from "../eventShares";
 import { Hono } from "hono";
 import type { AdminEventSummary, EventDefaults, LeaderboardAdmin } from "../../shared/types";
@@ -130,7 +131,7 @@ adminEventRoutes.get("/events", async (c) => {
     withManager(shown),
     group && organizersEnabled(c.env) ? everyone() : [],
   ]);
-  return c.json({ current: cur, past: old, morePast: past.results.length > limit, managers });
+  return c.json<AdminEventList>({ current: cur, past: old, morePast: past.results.length > limit, managers });
 });
 
 adminEventRoutes.get("/events/defaults", async (c) => {
@@ -331,7 +332,7 @@ adminEventRoutes.get("/events/:id", async (c) => {
  */
 adminEventRoutes.get("/events/:id/share", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
-  return c.json({
+  return c.json<EventShareState>({
     available: !!c.env.SHARE_LINKS,
     off: !(await shareOut(c.env)),
     ended: await shareEnded(c.env, e.id),
@@ -353,7 +354,7 @@ adminEventRoutes.post("/events/:id/share", async (c) => {
 
 adminEventRoutes.get("/events/:id/audit", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
-  return c.json({ entries: await auditRows(c.env, e.id) });
+  return c.json<EventAudit>({ entries: await auditRows(c.env, e.id) });
 });
 
 /**
@@ -826,7 +827,7 @@ adminEventRoutes.get("/leaderboard", async (c) => {
 });
 
 /** 设置 › 群概况: this group's own figures, as 管理 sees them, counted now. */
-adminEventRoutes.get("/figures", async (c) => c.json(await ownFigures(c.env)));
+adminEventRoutes.get("/figures", async (c) => c.json<OwnFigures>(await ownFigures(c.env)));
 
 // ---- Address suggestions for the venue form ----
 

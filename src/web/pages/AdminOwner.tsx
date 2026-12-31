@@ -1,3 +1,4 @@
+import type { OwnerChangeView } from "../../shared/types";
 import { useState } from "preact/hooks";
 import { api } from "../api";
 import { ask } from "../ask";
@@ -12,14 +13,9 @@ import { Oops } from "../ui/Oops";
  * until that admin accepts on their own 设置 page. The Owner is an admin from then on.
  */
 
-interface View {
-  admins: { id: string; name: string }[];
-  offer: { to: { id: string; name: string }; at: string; until: string } | null;
-}
-
 /** The Owner's card, under 账号与安全. */
 export function OwnerHandCard(props: { base: string }) {
-  const [result, reload] = useApi<View>(`${props.base}/owner-change`);
+  const [result, reload] = useApi<OwnerChangeView>(`${props.base}/owner-change`);
   return (
     <Card title={t("把群交给别人")}>
       <Load result={result}>{(v) => <Hand base={props.base} view={v} reload={reload} />}</Load>
@@ -27,7 +23,7 @@ export function OwnerHandCard(props: { base: string }) {
   );
 }
 
-function Hand(props: { base: string; view: View; reload: () => void }) {
+function Hand(props: { base: string; view: OwnerChangeView; reload: () => void }) {
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState(props.view.admins[0]?.id ?? "");
   const [password, setPassword] = useState("");

@@ -1,8 +1,8 @@
+import type { EventAudit } from "../../../../shared/types";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AI_PRICES, type PhotoUsage } from "../../../../shared/ai";
 import { CourtCombo } from "../../../CourtCombo";
 import type {
-  AuditEntry,
   EventDetail,
   EventDevices,
   MemberSummary,
@@ -128,7 +128,7 @@ export function PhotoUsageCard(props: { u: PhotoUsage }) {
 
 /** 操作记录: who changed what on this event, newest first. Loaded only once opened. */
 export function AuditList(props: { eb: string; e: EventDetail }) {
-  const [log, reload] = useApi<{ entries: AuditEntry[] }>(`${props.eb}/audit`);
+  const [log, reload] = useApi<EventAudit>(`${props.eb}/audit`);
   // The page reloads the event after every change; the log follows it.
   const first = useRef(true);
   useEffect(() => {

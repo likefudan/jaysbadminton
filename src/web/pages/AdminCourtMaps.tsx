@@ -1,3 +1,4 @@
+import type { CourtMapListing } from "../../shared/types";
 import { Row } from "../ui/Row";
 import { useEffect, useState } from "preact/hooks";
 import { type CourtMapPastVenue, type CourtMapVenue, courtMapPlace } from "../../shared/courtMap";
@@ -33,12 +34,6 @@ export const MapIcon = () => (
   </svg>
 );
 
-interface Listing {
-  venues: CourtMapVenue[];
-  past: CourtMapPastVenue[];
-  photo: boolean;
-}
-
 const placeOf = (v: CourtMapVenue) => courtMapPlace(v.venue, v.address);
 
 /** The menu row in 设置 that opens the page. */
@@ -51,7 +46,7 @@ export function CourtMapsRow(props: { current?: boolean; onClick: () => void }) 
 }
 
 export function CourtMapsPage(props: { base: string }) {
-  const [list, reload] = useApi<Listing>(`${props.base}/court-maps`);
+  const [list, reload] = useApi<CourtMapListing>(`${props.base}/court-maps`);
   // The venue open. The list has its fresh plan after a save; a venue no longer on 最近的场馆 leaves
   // the list when its plan is deleted, and stays open as it was so 以前的图 can bring the plan back.
   const [open, setOpen] = useState<CourtMapVenue | null>(null);

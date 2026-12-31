@@ -1,3 +1,4 @@
+import type { OwnerChangeView } from "../../shared/types";
 import { eraseMember, erasedName } from "../erase";
 import { endDeveloperSession } from "../developer";
 import { sendApprovalEmail } from "../approvalEmail";
@@ -350,7 +351,7 @@ adminRoutes.post("/:token/settings/time-zone", async (c) => {
  * 更换群主 (ownerChange.ts): the Owner asks an admin with the 安全 PIN, and the admin accepts or not on
  * their own pages. Nothing changes until they accept.
  */
-adminRoutes.get("/:token/owner-change", async (c) => c.json(await ownerChangeView(c.env)));
+adminRoutes.get("/:token/owner-change", async (c) => c.json<OwnerChangeView>(await ownerChangeView(c.env)));
 adminRoutes.post("/:token/owner-change/offer", async (c) => {
   const body = await readJson(c.req.raw);
   await ownerConfirms(c.env, str(body.password));
@@ -362,12 +363,12 @@ adminRoutes.post("/:token/owner-change/offer", async (c) => {
     view.offer?.to.id ?? null,
     `请 ${view.offer?.to.name} 来当群主`,
   );
-  return c.json(view);
+  return c.json<OwnerChangeView>(view);
 });
 adminRoutes.post("/:token/owner-change/withdraw", async (c) => {
   await dropOffer(c.env);
   await groupAudit(c.env, c.get("actor"), "owner_change", null, "撤回了请别人当群主的邀请");
-  return c.json(await ownerChangeView(c.env));
+  return c.json<OwnerChangeView>(await ownerChangeView(c.env));
 });
 adminRoutes.post("/:token/owner-change/accept", async (c) => {
   const { to } = await acceptOwner(c.env, c.get("actor").memberId);

@@ -1,3 +1,5 @@
+import type { OwnerChangeView } from "../shared/types";
+export type { OwnerChangeView };
 import { MAINTAINER_CONTACT } from "../shared/contact";
 import { SPAM_HINT, sendEmail, site } from "./approvalEmail";
 import { OWNER } from "./audit";
@@ -78,11 +80,6 @@ async function standing(env: Env): Promise<(Offer & { person: Person; until: str
   if (until < now()) return null;
   const person = (await candidates(env)).find((m) => m.id === offer.to);
   return person ? { ...offer, person, until } : null;
-}
-
-export interface OwnerChangeView {
-  admins: { id: string; name: string }[];
-  offer: { to: { id: string; name: string }; at: string; until: string } | null;
 }
 
 /** For the Owner's page: who it can go to, and whom they have asked. */

@@ -5,14 +5,14 @@ import { useRef } from "preact/hooks";
 import { BASE } from "../base";
 import { Card, CopyButton } from "../components";
 import { type Loaded, useApi } from "../hooks";
-import type { TelegramStatus } from "./AdminTelegram";
+import type { EmailStatus, SheetsState, TelegramStatus } from "../../shared/types";
 import { t, tx, fmtInstant } from "../i18n";
 
 interface Status {
   venmo: boolean;
   telegram: boolean;
   sheets: boolean;
-  email: { lastAt: string | null; outcome: string | null };
+  email: EmailStatus;
 }
 
 /**
@@ -21,8 +21,8 @@ interface Status {
  */
 function useStatus(base: string, telegram: Loaded<TelegramStatus>): Status | null {
   const [settings] = useApi<GroupSettings>(`${base}/settings`);
-  const [sheets] = useApi<{ enabled: boolean }>(`${base}/sheets`);
-  const [email] = useApi<Status["email"]>(`${base}/email-status`);
+  const [sheets] = useApi<SheetsState>(`${base}/sheets`);
+  const [email] = useApi<EmailStatus>(`${base}/email-status`);
   if (settings.state !== "ok" || telegram.state !== "ok" || sheets.state !== "ok" || email.state !== "ok") return null;
   return {
     venmo: !!settings.data.venmoUsername && !!settings.data.venmoEmail,

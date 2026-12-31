@@ -1,3 +1,4 @@
+import type { MyLottery } from "../shared/types";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   LOTTERY_ANIM_MS,
@@ -31,8 +32,6 @@ import { siteZone } from "./zone";
 /** "037": the number on a face. */
 export const num3 = (rank: number) => String(rank).padStart(3, "0");
 
-type Res = { lottery: LotteryView | null };
-
 /** The server's clock: its time when the answer came, carried forward on this phone's. */
 export function useClock(view: LotteryView | null) {
   const offset = useRef(0);
@@ -57,11 +56,13 @@ function useTick(on: boolean, ms: number) {
  * (/me?lottery=1).
  */
 export function LotteryCard(props: { base: string }) {
-  const [res, setRes] = useState<LotteryView | null>(() => keptAnswer<Res>(`${props.base}/lottery`)?.lottery ?? null);
+  const [res, setRes] = useState<LotteryView | null>(
+    () => keptAnswer<MyLottery>(`${props.base}/lottery`)?.lottery ?? null,
+  );
   const [open, setOpen] = useState(() => new URLSearchParams(location.search).get("lottery") === "1");
   useEffect(() => {
     let alive = true;
-    api<Res>(`${props.base}/lottery`)
+    api<MyLottery>(`${props.base}/lottery`)
       .then((r) => alive && setRes(r.lottery))
       .catch(() => undefined);
     return () => {
@@ -79,7 +80,7 @@ export function LotteryCard(props: { base: string }) {
     if (out && !(await ask(t("不参加这次抽奖？开奖前可以随时回来。")))) return;
     setBusy(true);
     setError(null);
-    api<Res>(`${props.base}/lottery/opt`, { out })
+    api<MyLottery>(`${props.base}/lottery/opt`, { out })
       .then((r) => setRes(r.lottery))
       .catch((e: Error) => setError(e.message))
       .finally(() => setBusy(false));
@@ -144,7 +145,7 @@ function LotteryLive(props: { base: string; first: LotteryView }) {
     let alive = true;
     let n = 0;
     const load = () =>
-      api<Res>(`${props.base}/lottery`)
+      api<MyLottery>(`${props.base}/lottery`)
         .then((r) => alive && r.lottery && setView(r.lottery))
         .catch(() => undefined);
     // Each second: ask every 4 s before the draw (who is watching, who is 打气); every second around the

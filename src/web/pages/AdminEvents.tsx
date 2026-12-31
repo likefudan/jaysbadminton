@@ -1,3 +1,4 @@
+import type { AdminEventList, EventShareState } from "../../shared/types";
 import { Row } from "../ui/Row";
 import { CreateEvent, EditEvent, startFrom } from "./admin/events/form";
 import {
@@ -48,7 +49,7 @@ import { Oops } from "../ui/Oops";
  * later, with a new link. Nothing shows where there are no such links or the Owner turned them off.
  */
 function ShareLink(props: { eb: string }) {
-  const [share, reload] = useApi<{ available: boolean; off: boolean; ended: boolean }>(`${props.eb}/share`);
+  const [share, reload] = useApi<EventShareState>(`${props.eb}/share`);
   const { busy, error, run } = useAction();
   if (share.state !== "ok" || !share.data.available || share.data.off) return null;
   const ended = share.data.ended;
@@ -83,13 +84,7 @@ export function EventsTab(props: {
   const byManager = has(props.viewer, "group") && !!props.organizers;
   const [manager, setManager] = useState("");
   const path = `${props.base}/events?past=${pastShown}${byManager && manager ? `&manager=${encodeURIComponent(manager)}` : ""}`;
-  const [list, reload] = useApi<{
-    current: AdminEventSummary[];
-    past: AdminEventSummary[];
-    morePast: boolean;
-    /** With `group`: everyone who has run an event. */
-    managers?: { id: string; name: string }[];
-  }>(path);
+  const [list, reload] = useApi<AdminEventList>(path);
   const mode = props.event === undefined ? "list" : props.event === "new" ? "create" : props.event;
   // The list again on the way back from an event, with what changed there.
   useOnReturn(mode === "list", reload);
