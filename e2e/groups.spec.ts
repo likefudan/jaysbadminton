@@ -1879,7 +1879,9 @@ test("a group's mark is its tag colour with the name in dark letters, the same o
   };
   // On a light page the edge of a plain card is a fifth deeper, or the palest would be lost on white.
   await marks("color(srgb 0.530196 0.677647 0.768627)");
-  // Another look, and the dark mode: the marks are the tag's colour as it is.
+  // Another look, and the dark mode: the marks are the tag's colour as it is. Once the page has all its
+  // answers: the website's answer writes the look it knows back, and would undo what is written here.
+  await page.waitForLoadState("networkidle");
   await page.evaluate(() => {
     localStorage.setItem("my-theme", "court-violet");
     localStorage.setItem("my-mode", "dark");
