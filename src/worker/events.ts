@@ -684,6 +684,8 @@ export async function setSignup(
   friends: string[],
   addedByOwner: boolean,
   guests?: string[],
+  /** A member's own sign-up: only while the event is still in one of these states, checked as it is written. */
+  only?: EventStatus[],
 ): Promise<{ added: string[]; removed: string[]; missed: string[] }> {
   const ts = now();
   const existing = await env.DB.prepare(
@@ -740,11 +742,25 @@ export async function setSignup(
           ).bind(eventId, memberId, JSON.stringify(guests)),
           ...guests.map((g) => insertGuest(env, eventId, g, memberId, addedByOwner, ts)),
         ];
-  const res = await env.DB.batch([...own, ...brought]);
+  // 截止报名 may have won since the handler read the event: json() of a word is an error, which rolls
+  // the whole batch back (as billing.ts does), so nobody gets on a list that has just closed.
+  const guard = only
+    ? [
+        env.DB.prepare(
+          `SELECT json('signup closed') WHERE NOT EXISTS
+             (SELECT 1 FROM events WHERE id = ? AND status IN (SELECT value FROM json_each(?)))`,
+        ).bind(eventId, JSON.stringify(only)),
+      ]
+    : [];
+  const res = await env.DB.batch([...guard, ...own, ...brought]).catch((err) => {
+    if (only && String(err).includes("malformed JSON")) throw badRequest("报名已截止，不能再修改");
+    throw err;
+  });
   if (guests === undefined) return { added: [], removed: [], missed: [] };
   const ids = (r: D1Result | undefined) => ((r?.results ?? []) as { member_id: string }[]).map((x) => x.member_id);
-  const removed = ids(res[own.length]);
-  const added = res.slice(own.length + 1).flatMap(ids);
+  const at = guard.length + own.length;
+  const removed = ids(res[at]);
+  const added = res.slice(at + 1).flatMap(ids);
   let missed: string[] = [];
   if (guests.length > added.length) {
     const { results } = await env.DB.prepare(

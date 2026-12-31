@@ -651,7 +651,15 @@ memberRoutes.post("/session/events/:id/signup", async (c) => {
   )
     .bind(e.id, m.id)
     .first());
-  const { added, removed, missed } = await setSignup(c.env, e.id, m.id, friends, false, guests);
+  const { added, removed, missed } = await setSignup(
+    c.env,
+    e.id,
+    m.id,
+    friends,
+    false,
+    guests,
+    runs ? ["open", "closed"] : ["open"],
+  );
   if (fresh) await countEventDevice(c.env, e.id, c.req.header("User-Agent"), "signed");
   if (stay) await setStay(c.env, e.id, m.id, stay);
   const pushed = await Promise.all([

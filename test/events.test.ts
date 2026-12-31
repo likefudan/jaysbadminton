@@ -1,5 +1,6 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { setSignup } from "../src/worker/events";
 import worker from "../src/worker/index";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TZ, localToUtc } from "../src/shared/time";
@@ -452,6 +453,22 @@ describe("deadlines on read", () => {
 });
 
 describe("emergency controls", () => {
+  it("lets nobody on a list that closed while their sign-up was on its way", async () => {
+    const ctx = await setUpAdmin();
+    const e = await createTestEvent(ctx);
+    await approveMember(ctx, "Gus");
+    const id = (await env.DB.prepare("SELECT id FROM members WHERE username = 'Gus'").first<{ id: string }>())!.id;
+    await ctx.admin.call(`${ctx.base}/events/${e.id}/close-now`, {});
+    // The handler read the event as open; by the time it writes, it has closed.
+    await expect(setSignup(env, e.id, id, ["Friend"], false, [], ["open"])).rejects.toThrow("报名已截止，不能再修改");
+    const on = await env.DB.prepare("SELECT COUNT(*) AS n FROM registrations WHERE event_id = ?").bind(e.id).first();
+    expect(on?.n).toBe(0);
+    // Whoever runs the event may still change their own while it is closed.
+    await setSignup(env, e.id, id, [], false, [], ["open", "closed"]);
+    const now = await env.DB.prepare("SELECT COUNT(*) AS n FROM registrations WHERE event_id = ?").bind(e.id).first();
+    expect(now?.n).toBe(1);
+  });
+
   it("closes sign-up early so the event can be settled", async () => {
     const ctx = await setUpAdmin();
     const e = await createTestEvent(ctx);

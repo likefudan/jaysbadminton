@@ -327,7 +327,7 @@
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--card);
+  background: var(--surface);
 }
 .cq-court-list button {
   min-height: 38px;
@@ -532,7 +532,7 @@
 }
 .cq-chips-pw .chip small {
   margin: 0;
-  font-family: var(--mono);
+  font-family: var(--code);
   font-size: 11.5px;
 }
 /* 「分成两个标签」 (设置): 登记球场 | 球馆账号 at the top of the panel. */
@@ -583,7 +583,7 @@
   padding: 0 6px;
 }
 .cq-account {
-  font-family: var(--mono);
+  font-family: var(--code);
   font-size: 14px;
   word-break: break-all;
 }
@@ -740,7 +740,7 @@
   margin: 10px 0 4px;
 }
 .cq-batch textarea {
-  font-family: var(--mono);
+  font-family: var(--code);
   font-size: 14px;
 }
 .cq-batch-preview p {

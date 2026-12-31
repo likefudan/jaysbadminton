@@ -1025,6 +1025,7 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   "留言最多 {n} 个字": { tw: "留言最多 {n} 個字", en: "The note can be at most {n} characters" },
   // 卡路里 (iPhone 「健康」 via a Shortcut).
   "这场打球消耗了多少？": { tw: "這場打球消耗了多少？", en: "How much did you burn?" },
+  "从 Health Connect 读取": { tw: "從 Health Connect 讀取", en: "Read it from Health Connect" },
   "从 iPhone「健康」读取": { tw: "從 iPhone「健康」讀取", en: "Read it from Apple Health on your iPhone" },
   "{n} 千卡": { tw: "{n} 大卡", en: "{n} kcal" },
   "{time} · 来自 Apple 健康": { tw: "{time} · 來自 Apple 健康", en: "{time} · from Apple Health" },

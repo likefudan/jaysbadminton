@@ -8,9 +8,11 @@
 /* ---- Light (also the fallback when nothing is set: 夜场) ---- */
 :root {
   --font:
-    "Geist Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", sans-serif;
-  --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: var(--font);
+  /* What is copied or typed letter by letter (a payment's code, a venue account, a draw's seed): every
+     letter as wide as the next, so 1 l I and 0 O tell apart. The phone's own, no font to download. */
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "Droid Sans Mono", monospace;
   --bg: #eef0f1;
   --surface: #ffffff;
   --surface-raised: #ffffff;
