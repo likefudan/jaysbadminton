@@ -24,10 +24,9 @@ const BY_HAND: [what: string, where: Record<string, string>, found: RegExp, coun
   ["error lines (ui/Oops.tsx)", pages, /class="error"/g, 155],
   // Three are the parts' own: SportSheet.tsx (two) and Panel.tsx.
   ["dialogs (SportSheet.tsx, Panel.tsx)", pages, /role="(?:alert)?dialog"/g, 6],
-  // Two are the parts' own: SettingRow and Row.
-  ["set-row lines (SettingRow, Row)", pages, cls("set-row"), 9],
-  ["menu-row lines (SettingRow, Row)", pages, cls("menu-row"), 18],
-  ["rs-row lines (SettingRow, Row)", pages, cls("rs-row"), 18],
+  ["set-row lines (ui/Row.tsx)", pages, cls("set-row"), 9],
+  ["menu-row lines (ui/Row.tsx)", pages, cls("menu-row"), 1],
+  ["rs-row lines (ui/Row.tsx)", pages, cls("rs-row"), 18],
   ["sp-row lines", pages, cls("sp-row"), 2],
   ["rl-row lines", pages, cls("rl-row"), 2],
   ["pt-row lines", pages, cls("pt-row"), 1],

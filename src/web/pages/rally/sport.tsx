@@ -377,10 +377,8 @@ export function SportEvents(props: { me: HomeMe; tabs: TabsAt }) {
                 </section>
               )}
               {/* What is over is one row further down (Ke Li 2026-12-28). */}
-              <section class="card rs-own ph-entry">
-                <div class="sp-rows">
-                  <PastRow />
-                </div>
+              <section class="card set-list bare ph-entry">
+                <PastRow />
               </section>
             </Together>
           );

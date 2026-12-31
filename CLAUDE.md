@@ -15,7 +15,7 @@ writing the thing again beside it.
 | A page's data arriving together | `Together.tsx` | a block that appears late and pushes the rest down |
 | Saving, with its busy state and error | `useAction` (`components.tsx`) | `try`/`catch` with two states |
 | A number typed in a box | `typedNumber` (`components.tsx`) | `Number(text)`, which makes an empty box 0 |
-| One line of a list | `SettingRow` (`components.tsx`), `Row` (`pages/RallyLook.tsx`) | a `menu-row`, `rs-row` or `set-row` by hand |
+| One line of a list | `ui/Row.tsx` in a `<section class="card set-list">` | a `menu-row`, `rs-row` or `set-row` by hand |
 | A card, a labelled box | `Card`, `Field` (`components.tsx`) | |
 | A sheet from the bottom (`FormSheet`: with something to fill in), a full page above the page | `SportSheet.tsx`, `Panel.tsx` | `role="dialog"` by hand |
 | "Are you sure?" | `ask` (`ask.ts`) | `confirm()` |
