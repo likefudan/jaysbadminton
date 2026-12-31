@@ -942,6 +942,11 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "確認將此 Google 帳號綁定到原成員。歷史報名和帳單會繼續保留。",
     en: "Link this Google account to your existing member. Your past sign-ups and bills stay as they are.",
   },
+  "确认绑定 {email}？历史报名和账单会继续保留。": {
+    tw: "確認綁定 {email}？歷史報名和帳單會繼續保留。",
+    en: "Link {email}? Your past sign-ups and bills stay as they are.",
+  },
+  "换一个 Google 账号": { tw: "換一個 Google 帳號", en: "Use another Google account" },
   确认报名: { tw: "確認報名", en: "Confirm sign-up" },
   "确认绑定，进入我的活动": { tw: "確認綁定，進入我的活動", en: "Link and go to My events" },
   管理页: { tw: "管理頁", en: "Admin" },

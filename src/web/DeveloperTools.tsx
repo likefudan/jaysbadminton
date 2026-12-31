@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { go, herePath, ownKey } from "./base";
+import { go, herePath } from "./base";
 import { api } from "./api";
 import { Card, Field, useAction } from "./components";
 import { stopPush } from "./Push";
@@ -12,7 +12,6 @@ export function DeveloperLogin() {
   async function login(e: Event) {
     e.preventDefault();
     if (await run(() => api("/api/developer/login", { password }))) {
-      sessionStorage.removeItem(ownKey("google-link-member"));
       go("/me");
     }
   }

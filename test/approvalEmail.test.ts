@@ -88,10 +88,12 @@ describe("用邮箱注册 (members from before 2026-11-04)", () => {
     );
 
   it("one person per email: the address of an old link member can't be used again", async () => {
-    await linkMember("Alice", "Alice微信", "alice@example.com");
+    const alice = await linkMember("Alice", "Alice微信", "alice@example.com");
     expect((await linkMember("Bob", "Bob", "nope").catch((e) => e)).status).toBe(400);
     const again = await googleJoin("Alice2", "a", { email: "ALICE@example.com" });
-    expect(again.status).toBe(409);
+    // Google proves the address is hers, so it is the same member, not a second one.
+    expect(again).toMatchObject({ status: 200, data: { id: alice.id, pending: true } });
+    expect((await googleJoin("Alice3", "a", { email: "alice@example.com" })).status).toBe(409);
   });
 
   it("approving an old email applicant mails them their own link and shows the admin the address", async () => {

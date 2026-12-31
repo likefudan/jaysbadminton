@@ -131,6 +131,8 @@ export async function oldAddress(
   if (page && LINKED.test(path)) return { group: true };
   // So does a page of the group that was open at the root when the switch went on, until it is opened again.
   if (ASKED_FIRST.test(path) && atRoot(refererPath(request))) return { group: true };
+  // 绑定 Google 账号 on a member's own link: the member is the group's.
+  if (path === "/api/auth/link") return { group: true };
   if (GROUP_PATH.test(path)) return { site };
   // The rest of the API at the root is the group's, as it was.
   if (/^\/(api|export)\//.test(path)) return SITE_API.test(path) ? { site } : { group: true };

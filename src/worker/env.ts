@@ -25,7 +25,10 @@ export interface Env {
     /** Its time zone, an IANA name; none is Pacific time (zone.ts). */
     timeZone?: string;
     suspended?: { at: string; reason: string | null };
+    /** Set while a request came to the address it had as a website of its own. */
     oldHost?: string;
+    /** That address, wherever the request came: 专属链接 open there without a sign-in, and never under /g/. */
+    linksAt?: string;
   };
   /**
    * Set while a request came to the address a group had as a website of its own and the whole website is

@@ -1,4 +1,3 @@
-import { ownKey } from "../base";
 import type { EventSummary, HomeResponse } from "../../shared/types";
 import { Empty, Load, Page, SectionTitle } from "../components";
 import { CourtsLine, EventHero, EventLink, MiniEventCard } from "../events";
@@ -95,8 +94,7 @@ export function Home() {
       </Page>
     );
   // In the new look (运动风) a member's first tab is 今天; 我的活动 is the 活动 tab, at /me.
-  if (member === "member")
-    return sportUi() && !sessionStorage.getItem(ownKey("google-link-member")) ? <Today /> : <Account />;
+  if (member === "member") return sportUi() ? <Today /> : <Account />;
   return <PublicHome pending={member === "pending"} />;
 }
 

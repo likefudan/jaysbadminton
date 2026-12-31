@@ -343,9 +343,9 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "✓ 所有成員都已綁定 Google 帳號。",
     en: "✓ Every member has linked a Google account.",
   },
-  "他们打开自己的专属链接，在个人信息里点「绑定 Google 账号」就行。": {
-    tw: "他們開啟自己的專屬連結，在個人資訊裡點「綁定 Google 帳號」就行。",
-    en: 'They open their personal link and tap "Link Google account" under Profile.',
+  "用入群时登记的邮箱登录 Google，会自动绑上。没登记邮箱的，打开自己的专属链接，在个人信息里点「绑定 Google 账号」。": {
+    tw: "用入群時登記的信箱登入 Google，會自動綁上。沒登記信箱的，開啟自己的專屬連結，在個人資訊裡點「綁定 Google 帳號」。",
+    en: 'Signing in with Google by the email they joined with links it automatically. Those with no email on file open their personal link and tap "Link Google account" under Profile.',
   },
   "另有 {n} 个已停用的成员没有绑定 Google。": {
     tw: "另有 {n} 個已停用的成員沒有綁定 Google。",
