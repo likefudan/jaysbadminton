@@ -1,3 +1,5 @@
+import { SaveButton } from "../ui/SaveButton";
+import { Switch } from "../ui/Switch";
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../api";
 import { Card, Field, Load, typedNumber, useAction } from "../components";
@@ -224,17 +226,7 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
   return (
     <Card title={t("提醒设置")}>
       <label class="check sw">
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={enabled}
-          checked={enabled}
-          disabled={busy}
-          onChange={(e) => {
-            const on = (e.target as HTMLInputElement).checked;
-            void turn(setEnabled, on, { reminderEnabled: on });
-          }}
-        />
+        <Switch on={enabled} disabled={busy} onTurn={(on) => turn(setEnabled, on, { reminderEnabled: on })} />
         {t("报名截止前提醒")}
       </label>
       {enabled && (
@@ -248,30 +240,17 @@ function RemindersForm(props: { base: string; initial: ReminderSettings }) {
               setSaved(false);
             }}
           />
-          <button
-            type="button"
-            class="button block"
-            disabled={busy}
-            onClick={async () => {
+          <SaveButton
+            busy={busy}
+            saved={saved}
+            onSave={async () => {
               if (await save({ reminderHours: typedNumber(hours) })) setSaved(true);
             }}
-          >
-            {saved ? t("已保存") : t("保存")}
-          </button>
+          />
         </>
       )}
       <label class="check sw">
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={digest}
-          checked={digest}
-          disabled={busy}
-          onChange={(e) => {
-            const on = (e.target as HTMLInputElement).checked;
-            void turn(setDigest, on, { weeklyDigest: on });
-          }}
-        />
+        <Switch on={digest} disabled={busy} onTurn={(on) => turn(setDigest, on, { weeklyDigest: on })} />
         {t("每周一发送健康简报")}
       </label>
       {digest && <p class="muted small">{t("在收款设置的账单提醒时间发送")}</p>}
@@ -340,14 +319,10 @@ function SettleDeadlineForm(props: { base: string; initial: number }) {
     <Card title={t("结算期限")}>
       <p class="muted small">{t("超过期限没结算的活动自动归档，不出账单。")}</p>
       <label class="check sw">
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={on}
-          checked={on}
+        <Switch
+          on={on}
           disabled={busy}
-          onChange={async (e) => {
-            const next = (e.target as HTMLInputElement).checked;
+          onTurn={async (next) => {
             setOn(next);
             if (!(await save(next, hours))) setOn(!next);
           }}
@@ -365,9 +340,7 @@ function SettleDeadlineForm(props: { base: string; initial: number }) {
               setSaved(false);
             }}
           />
-          <button type="button" class="button block" disabled={busy} onClick={() => save(true, hours)}>
-            {saved ? t("已保存") : t("保存")}
-          </button>
+          <SaveButton busy={busy} saved={saved} onSave={() => save(true, hours)} />
         </>
       )}
       {!on && saved && <p class="muted small">{t("已保存")}</p>}

@@ -1,3 +1,4 @@
+import { Switch } from "../ui/Switch";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { BoardKey, LeaderboardAdmin } from "../../shared/types";
 import { api } from "../api";
@@ -249,14 +250,11 @@ function Boards(props: { base: string; data: LeaderboardAdmin }) {
                     <path d="M9 6l6 6-6 6" />
                   </svg>
                 </button>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  aria-label={t("在首页公开「{name}」", { name: t(BOARDS[k].label) })}
-                  aria-checked={pub.includes(k)}
-                  checked={pub.includes(k)}
+                <Switch
+                  label={t("在首页公开「{name}」", { name: t(BOARDS[k].label) })}
+                  on={pub.includes(k)}
                   disabled={busy || dragging !== null}
-                  onChange={(e) => toggle(k, (e.target as HTMLInputElement).checked)}
+                  onTurn={(next) => toggle(k, next)}
                 />
               </div>
               {shown && (
@@ -276,14 +274,7 @@ function Boards(props: { base: string; data: LeaderboardAdmin }) {
         <div class="set-item">
           <label class="set-row">
             <span class="set-label grow">{t("没登录也能看")}</span>
-            <input
-              type="checkbox"
-              role="switch"
-              aria-checked={anon}
-              checked={anon}
-              disabled={busy || dragging !== null}
-              onChange={(e) => toggleAnon((e.target as HTMLInputElement).checked)}
-            />
+            <Switch on={anon} disabled={busy || dragging !== null} onTurn={toggleAnon} />
           </label>
         </div>
       </section>

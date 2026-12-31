@@ -1,3 +1,4 @@
+import { Switch } from "./ui/Switch";
 import { Panel } from "./Panel";
 import { useEffect, useState } from "preact/hooks";
 import { SHORTCUT_NAME, SHORTCUT_VERSION } from "../shared/calories";
@@ -321,14 +322,7 @@ export function CaloriesPage(props: { c: MyCalories; base: string; onChange: () 
           <strong>{t("加入能量榜")}</strong>
           <small>{t("首页排行榜会显示你的名字和千卡数。随时可以退出。")}</small>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={board}
-          checked={board}
-          disabled={busy}
-          onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
-        />
+        <Switch on={board} disabled={busy} onTurn={toggle} />
       </label>
       {c.events.length > 0 && (
         <button type="button" class="link-button danger kcal-del-all" disabled={busy} onClick={() => remove()}>

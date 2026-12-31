@@ -1,3 +1,4 @@
+import { Switch } from "./ui/Switch";
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { api } from "./api";
 import { BASE, ownKey, SITE_SW_SCOPE, SW_SCOPE } from "./base";
@@ -557,14 +558,7 @@ export function PushKindList(props: {
               <strong>{t(kind.label)}</strong>
               <small>{t(kind.sub)}</small>
             </span>
-            <input
-              type="checkbox"
-              role="switch"
-              aria-checked={k.on}
-              checked={k.on}
-              disabled={props.busy}
-              onChange={() => props.onSet(k.id, !k.on)}
-            />
+            <Switch on={k.on} disabled={props.busy} onTurn={() => props.onSet(k.id, !k.on)} />
           </label>
         );
       })}

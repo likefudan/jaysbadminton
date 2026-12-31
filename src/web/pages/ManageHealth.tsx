@@ -1,3 +1,4 @@
+import { Oops } from "../ui/Oops";
 import { toLocal } from "../../shared/time";
 import { api } from "../api";
 import { useAction } from "../components";
@@ -5,7 +6,7 @@ import { useApi } from "../hooks";
 import { t, tk } from "../lang";
 import { deviceZone } from "../zones";
 import { shortDay } from "./Figures";
-import { Head, Nothing, Oops, Row, Screen, type TabsAt, Wait } from "./RallyLook";
+import { Head, Nothing, Row, Screen, type TabsAt, Wait } from "./RallyLook";
 
 /**
  * 管理 › 健康, for who runs the website: what the check of all groups last found, and how the weekly

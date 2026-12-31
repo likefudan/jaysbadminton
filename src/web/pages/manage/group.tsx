@@ -1,3 +1,4 @@
+import { Oops } from "../../ui/Oops";
 import { type At, ROOT, Words, day, dayTime, tabsOf } from "./common";
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
@@ -12,7 +13,7 @@ import { fmtDay, t, tk } from "../../lang";
 import { ACTIVITY, GroupFigures, lastAndNext } from "../Figures";
 import { deviceZone, zoneLabel } from "../../zones";
 import { KEPT_DAYS } from "../../../shared/groupEnd";
-import { Head, Nothing, Oops, Row, Screen, Tag, Wait } from "../RallyLook";
+import { Head, Nothing, Row, Screen, Tag, Wait } from "../RallyLook";
 
 export interface Note {
   id: number;

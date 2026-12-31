@@ -1,3 +1,4 @@
+import { Switch } from "../../../ui/Switch";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { QUEUE_DEFAULT_ROUND_MIN, QUEUE_ROUND_MAX, QUEUE_ROUND_MIN } from "../../../../shared/courtQueue";
@@ -354,13 +355,7 @@ export function OptionSwitch(props: { label: string; on: boolean; onOn: (on: boo
   return (
     <label class="opt-row opt-switch">
       <span>{props.label}</span>
-      <input
-        type="checkbox"
-        role="switch"
-        aria-checked={props.on}
-        checked={props.on}
-        onChange={(e) => props.onOn((e.target as HTMLInputElement).checked)}
-      />
+      <Switch on={props.on} onTurn={props.onOn} />
     </label>
   );
 }

@@ -1,3 +1,4 @@
+import { Oops } from "../../ui/Oops";
 import { Together } from "../../Together";
 import { Chevron, type HomeMe, useGroups } from "./common";
 import { useState } from "preact/hooks";
@@ -7,7 +8,7 @@ import { t } from "../../lang";
 import { endSignIn, signOutGoogle } from "../../GoogleAccount";
 import { RallyInstallRow } from "../../Install";
 import { useSponsor } from "../../site";
-import { Oops, Screen, type TabsAt } from "../RallyLook";
+import { Screen, type TabsAt } from "../RallyLook";
 import { ask } from "../../ask";
 import { api } from "../../api";
 import { DeleteAccountForm } from "../../Privacy";

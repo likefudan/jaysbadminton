@@ -1,3 +1,4 @@
+import { Switch } from "./ui/Switch";
 import { Panel } from "./Panel";
 import { THEMES, type ThemeId } from "../shared/themes";
 import { CourtMark } from "./CourtMark";
@@ -112,13 +113,7 @@ export function AppearanceChoices() {
       <div class="board-opts look-today">
         <label class="board-opt">
           <strong>{t("显示今天")}</strong>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-checked={a.today}
-            checked={a.today}
-            onChange={(e) => setMyToday(e.currentTarget.checked)}
-          />
+          <Switch on={a.today} onTurn={setMyToday} />
         </label>
       </div>
       <p class="muted small sheet-note">{t("给导航栏加一个单独的「今天」，今天的活动都在那一页。")}</p>

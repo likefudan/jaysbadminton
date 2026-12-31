@@ -1,3 +1,4 @@
+import { Switch } from "./ui/Switch";
 import type { ComponentChildren } from "preact";
 import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
@@ -429,13 +430,7 @@ function YearShare(props: { review: YearReview; name: string; onClose: () => voi
             lead={
               <label class="switch-card share-switch">
                 <strong>{t("显示二维码")}</strong>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  aria-checked={qr}
-                  checked={qr}
-                  onChange={(e) => pick((e.target as HTMLInputElement).checked)}
-                />
+                <Switch on={qr} onTurn={pick} />
               </label>
             }
           />

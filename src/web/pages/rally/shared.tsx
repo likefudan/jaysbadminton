@@ -1,3 +1,4 @@
+import { Oops } from "../../ui/Oops";
 import { usd } from "../../../shared/settle";
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../../api";
@@ -7,7 +8,7 @@ import { useAction } from "../../components";
 import { t } from "../../lang";
 import { capApp, enterAppGroup } from "../../native";
 import { signInError } from "../Account";
-import { Oops, Screen } from "../RallyLook";
+import { Screen } from "../RallyLook";
 import { inWeChat, WeChatSheet } from "../../WeChat";
 import { EventBlock } from "../EventBlock";
 import { todayIs } from "./sport";
