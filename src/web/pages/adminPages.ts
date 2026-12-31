@@ -1,7 +1,3 @@
-// The 管理页 and its texts, downloaded only by whoever opens /admin (main.tsx): members never need them.
-import { ADMIN_MESSAGES } from "../adminMessages";
-import { addMessages } from "../lang";
-
-addMessages(ADMIN_MESSAGES);
-
+// The 管理页, downloaded only by whoever opens /admin, with its texts in the language they read
+// (main.tsx): members never need them.
 export { Admin } from "./Admin";

@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { LANGS, type LangChoice, SYSTEM, setLang, t, useLang, useLangChoice } from "./i18n";
+import { LANGS, type LangChoice, SYSTEM, t, useLang, useLangChoice } from "./i18n";
+import { switchLang } from "./texts";
 import { useRally } from "./site";
 
 /** A language picked on any page. Rally's sign-in page follows the same choice, which it keeps itself. */
 export function pickLang(to: LangChoice, rally: boolean) {
   if (rally) void fetch(`/lang/${to}`).catch(() => {});
-  setLang(to);
+  void switchLang(to);
 }
 
 /**

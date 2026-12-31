@@ -8,7 +8,7 @@ import { STATUS_ZH } from "../src/shared/types";
 import { ADMIN_MESSAGES } from "../src/web/adminMessages";
 import { FIGURE_MESSAGES } from "../src/web/figureMessages";
 import { GROUP_MESSAGES } from "../src/web/groupMessages";
-import { activate, addMessages, fmtDate, MESSAGES, t, tm } from "../src/web/lang";
+import { activate, addMessages, fmtDate, t, tm } from "../src/web/lang";
 import { MEMBER_MESSAGES } from "../src/web/messages";
 import { OWNER_TERMS, PRIVACY, TERMS } from "../src/web/pages/legalText";
 
@@ -31,6 +31,8 @@ addMessages(MEMBER_MESSAGES);
 addMessages(ADMIN_MESSAGES);
 addMessages(GROUP_MESSAGES); // pages/Groups.tsx, Manage.tsx and RallyLook.tsx bring their own
 addMessages(FIGURE_MESSAGES); // 群概况, pages/Figures.tsx, in 设置 and in 管理
+/** Every text of every file, as a browser has them once it has opened every page. */
+const MESSAGES = { ...MEMBER_MESSAGES, ...ADMIN_MESSAGES, ...GROUP_MESSAGES, ...FIGURE_MESSAGES };
 // Only these download with the 管理页; every other file's texts must be in messages.ts.
 const ADMIN_ONLY = /\/pages\/Admin[A-Za-z]*\.tsx$|\/pages\/admin\/.*\.tsx$|\/pages\/adminPages\.ts$/;
 

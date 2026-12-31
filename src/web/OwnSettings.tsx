@@ -1,7 +1,8 @@
 import { Row } from "./ui/Row";
 import { useState } from "preact/hooks";
 import { AppearanceSheet } from "./Appearance";
-import { LANGS, SYSTEM, setLang, t, useLangChoice } from "./i18n";
+import { LANGS, SYSTEM, t, useLangChoice } from "./i18n";
+import { switchLang } from "./texts";
 
 /**
  * 外观 and 语言 as rows of a list under 我的 (Ke Li 2026-12-24: the top bar keeps neither for someone
@@ -32,7 +33,7 @@ export function LanguageRow() {
             class={lang === SYSTEM ? "button" : "button secondary"}
             onClick={() => {
               close();
-              setLang(SYSTEM);
+              void switchLang(SYSTEM);
             }}
           >
             {t("跟随系统")}
@@ -47,7 +48,7 @@ export function LanguageRow() {
               lang={l.id}
               onClick={() => {
                 close();
-                setLang(l.id);
+                void switchLang(l.id);
               }}
             >
               {l.name}
