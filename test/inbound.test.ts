@@ -2,7 +2,8 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { KeyLookupError, verifyDkim } from "../src/worker/email/dkim";
 import { htmlLines, isReceiptSubject, parseEmail, receiptSubjectAmount } from "../src/worker/email/parse";
-import { handleEmail } from "../src/worker/inbound";
+import { billedAs, handleEmail } from "../src/worker/inbound";
+import { codeName } from "../src/worker/paymentCode";
 import { Client, billingScenario, createTestEvent, futureDate } from "./helpers";
 import { receiptHtml, testKey, venmoEmail, type ReceiptFields } from "./venmoMail";
 
@@ -304,6 +305,67 @@ describe("matching", () => {
     expect(await s.by("Alice")).toMatchObject({ status: "paid" });
     // And its public link still opens it.
     expect((await new Client().call(`/api/public/events/${oldCode}`)).data.id).toBe(s.e.id);
+  });
+});
+
+describe("the name on an earlier bill", () => {
+  it("is found through the index exactly as by reading every code", async () => {
+    const s = await finalized();
+    const { results: bills } = await env.DB.prepare("SELECT id FROM payments ORDER BY id LIMIT 2").all<{
+      id: number;
+    }>();
+    // As it was: every code read, each one's name compared.
+    const byReading = async (name: string) => {
+      const { results } = await env.DB.prepare("SELECT DISTINCT payment_code FROM payments").all<{
+        payment_code: string;
+      }>();
+      return results.some((c) => codeName(c.payment_code) === name);
+    };
+    const codes = [
+      s.aliceCode,
+      "xiao_ming-jbm20261007-m002",
+      "xiao-jbm20261007b-m002",
+      "a-jbm20261007-m002",
+      // Odd ones: "-jbm" twice, none at all, capitals, a name and one character more, other scripts.
+      "xiao-jbm20261007-jbm20261008-m002",
+      "BM1006-M007",
+      "xiao-JBM20261007-m002",
+      "Xiao-jbm20261007-m002",
+      "xiaox",
+      "xiao\u{1F3F8}",
+      "xiao小",
+      "xiao",
+      "-jbm20261007-m002",
+      "xiao_-jbm20261007-m002",
+      "xiao%-jbm20261007-m002",
+    ];
+    const names = [
+      "alice",
+      "bob",
+      "xiao",
+      "xiao_ming",
+      "xiao_",
+      "xia",
+      "a",
+      "x",
+      "bm1006-m00",
+      "BM1006-M00",
+      "member",
+      "z",
+      "9",
+      "_",
+    ];
+    for (const [i, code] of codes.entries()) {
+      // Two bills at a time carry the odd codes; the rest keep their own.
+      await env.DB.prepare("UPDATE payments SET payment_code = ? WHERE id = ?")
+        .bind(code, bills[i % 2]!.id)
+        .run();
+      // A note's name is never empty (parsePaymentCode), and half a character can't be told to the test's runner.
+      const asked = [...names, codeName(code)].filter((n) => n && !/[\ud800-\udfff]/.test(n));
+      for (const name of asked)
+        expect([code, name, await billedAs(env.DB, name)]).toEqual([code, name, await byReading(name)]);
+    }
+    expect(await billedAs(env.DB, "")).toBe(false);
   });
 });
 
