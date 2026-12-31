@@ -1,3 +1,4 @@
+import { Row } from "../../ui/Row";
 import { useShown } from "../../Together";
 import { useEffect, useState } from "preact/hooks";
 import { dollars } from "../../../shared/settle";
@@ -12,7 +13,6 @@ import { FormSheet } from "../../SportSheet";
 import { SpendingCard } from "../../Stats";
 import { Screen, type TabsAt } from "../RallyLook";
 import { type Past, costText, pastOf } from "../SportEvents";
-import { Arrow } from "../Today";
 import { Picker } from "./boards";
 import { Chevron, type HomeGroup, type HomeMe, ROLES, at, colourOf, enter, md, useGroups, weekday } from "./common";
 import { askedOf } from "./mine";
@@ -317,14 +317,7 @@ function PastSheet({ p, onClose, onSaved }: { p: Played; onClose: () => void; on
 
 /** The way here, as one row under 活动's events: the name alone, no line under it (Ke Li 2026-12-28). */
 export function PastRow() {
-  return (
-    <a class="rs-row ph-row" href="/groups/past">
-      <span class="rs-x">
-        <strong>{t("历史活动")}</strong>
-      </span>
-      <Arrow />
-    </a>
-  );
+  return <Row label={t("历史活动")} href="/groups/past" />;
 }
 
 /**

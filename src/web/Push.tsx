@@ -1,8 +1,9 @@
+import { Row } from "./ui/Row";
 import { Switch } from "./ui/Switch";
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { api } from "./api";
 import { BASE, ownKey, SITE_SW_SCOPE, SW_SCOPE } from "./base";
-import { Card, SettingRow, useAction } from "./components";
+import { Card, useAction } from "./components";
 import { isIos, standalone } from "./Install";
 import { t } from "./i18n";
 import { appPush, appPushPermission, appPushToken, capApp } from "./native";
@@ -453,7 +454,7 @@ export function PushRow(props: { base: string; home: string; memberId: string; l
           ? t("不支持")
           : t("未开启");
   return (
-    <SettingRow
+    <Row
       icon={<BellIcon />}
       label={props.label ?? t("推送通知")}
       value={value}

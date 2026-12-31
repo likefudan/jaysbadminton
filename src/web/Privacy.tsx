@@ -1,7 +1,8 @@
+import { Row } from "./ui/Row";
 import { useEffect, useState } from "preact/hooks";
 import { go } from "./base";
 import { api } from "./api";
-import { SectionTitle, SettingRow, useAction } from "./components";
+import { SectionTitle, useAction } from "./components";
 import { t } from "./i18n";
 import { MyBoardsCard } from "./MyBoards";
 import { forgetOfflineData } from "./offline";
@@ -47,9 +48,9 @@ export function PrivacyRow(props: {
   if (props.apart)
     return (
       <>
-        {props.active && <SettingRow label={t("参加哪些排行榜")} onClick={() => setOpen(true)} />}
-        <SettingRow label={t("删除我在这个群的资料")} panel={remove} />
-        <SettingRow label={t("举报不当内容")} panel={(close) => <ReportForm base={props.base} close={close} />} />
+        {props.active && <Row label={t("参加哪些排行榜")} onClick={() => setOpen(true)} />}
+        <Row label={t("删除我在这个群的资料")} panel={remove} />
+        <Row label={t("举报不当内容")} panel={(close) => <ReportForm base={props.base} close={close} />} />
         {open && props.active && (
           <Panel title={t("参加哪些排行榜")} label={t("参加哪些排行榜")} onClose={() => setOpen(false)}>
             <MyBoardsCard base={props.base} onChange={props.onChange} />
@@ -59,7 +60,7 @@ export function PrivacyRow(props: {
     );
   return (
     <>
-      <SettingRow icon={<LockIcon />} label={t("隐私")} onClick={() => setOpen(true)} />
+      <Row icon={<LockIcon />} label={t("隐私")} onClick={() => setOpen(true)} />
       {open && (
         <Panel title={t("隐私")} label={t("隐私")} onClose={() => setOpen(false)}>
           {props.active && (
@@ -70,9 +71,9 @@ export function PrivacyRow(props: {
           )}
           <SectionTitle>{t("其他")}</SectionTitle>
           <section class="card set-list">
-            <SettingRow icon={<DocIcon />} label={t("隐私政策")} href="/privacy" />
-            <SettingRow icon={<TrashIcon />} label={t("删除账号")} panel={remove} />
-            <SettingRow
+            <Row icon={<DocIcon />} label={t("隐私政策")} href="/privacy" />
+            <Row icon={<TrashIcon />} label={t("删除账号")} panel={remove} />
+            <Row
               icon={<FlagIcon />}
               label={t("举报不当内容")}
               panel={(close) => <ReportForm base={props.base} close={close} />}

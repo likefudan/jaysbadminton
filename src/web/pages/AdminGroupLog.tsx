@@ -4,24 +4,6 @@ import { api } from "../api";
 import { Card, Empty, useAction } from "../components";
 import { fmtInstant, t } from "../i18n";
 
-/**
- * 群操作记录 (Ke Li 2026-11-18): a row in 设置 → 高级设置 opening its own page, rather than a fold at
- * the bottom of 成员, since it covers settings, exports and AI costs as much as members. The Owner
- * and admins; organizers have no 高级设置 and the server refuses them anyway.
- */
-export function GroupLogRow(props: { open: () => void }) {
-  return (
-    <Card>
-      <button type="button" class="menu-row" onClick={props.open}>
-        <span>
-          <strong>{t("群操作记录")}</strong>
-        </span>
-        <span class="chevron">›</span>
-      </button>
-    </Card>
-  );
-}
-
 /** Who did what to the group, newest first, a page at a time. */
 export function GroupLogPage(props: { base: string }) {
   const [pages, setPages] = useState<AuditEntry[][]>([]);

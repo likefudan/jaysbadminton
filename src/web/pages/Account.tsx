@@ -1,3 +1,5 @@
+import { Oops } from "../ui/Oops";
+import { Row } from "../ui/Row";
 import { go, ownKey } from "../base";
 import { joinPage, useAutoJoin, useSiteTitle, useStaging } from "../site";
 import { DeveloperLogin } from "../DeveloperTools";
@@ -60,12 +62,10 @@ export function Logout(props: { row?: boolean }) {
   // As the last row of a list (the new look's 我的): red words, no button.
   if (props.row)
     return (
-      <div class="set-item">
-        <button type="button" class="set-row set-out" disabled={busy} onClick={logout}>
-          {everywhere ? t("退出登录（所有群）") : t("退出登录")}
-        </button>
-        {error && <p class="error">{error}</p>}
-      </div>
+      <>
+        <Row bad here label={everywhere ? t("退出登录（所有群）") : t("退出登录")} disabled={busy} onClick={logout} />
+        <Oops error={error} />
+      </>
     );
   return (
     <>

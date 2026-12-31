@@ -1,3 +1,4 @@
+import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
 import { toLocal } from "../../shared/time";
 import { api } from "../api";
@@ -6,7 +7,7 @@ import { useApi } from "../hooks";
 import { t, tk } from "../lang";
 import { deviceZone } from "../zones";
 import { shortDay } from "./Figures";
-import { Head, Nothing, Row, Screen, type TabsAt, Wait } from "./RallyLook";
+import { Head, Nothing, Screen, type TabsAt, Wait } from "./RallyLook";
 
 /**
  * 管理 › 健康, for who runs the website: what the check of all groups last found, and how the weekly
@@ -108,8 +109,11 @@ export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; grou
                 )}
               </p>
               <div class="card set-list bare">
-                <Row label={t("最近一次")} end={h.drills.last ? when(h.drills.last) : t("还没有做过")} />
-                <Row label={t("近五周演练成功的")} end={t("{n} / {all}", { n: h.drills.done, all: h.drills.groups })} />
+                <Row label={t("最近一次")} value={h.drills.last ? when(h.drills.last) : t("还没有做过")} />
+                <Row
+                  label={t("近五周演练成功的")}
+                  value={t("{n} / {all}", { n: h.drills.done, all: h.drills.groups })}
+                />
                 {h.drills.failed.map((d) => (
                   <Row
                     key={`${d.slug}${d.at}`}

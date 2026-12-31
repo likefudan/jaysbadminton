@@ -28,7 +28,8 @@ import { AiCapCard, AiCard } from "./admin/settings/ai";
 import { PointsCard } from "./admin/settings/points";
 import { go } from "../base";
 import { api } from "../api";
-import { Card, Load, SettingRow } from "../components";
+import { Load } from "../components";
+import { Row } from "../ui/Row";
 import { OwnerOfferCard } from "./AdminOwner";
 import { besideRally } from "../AppTabs";
 import { signOutGoogle } from "../GoogleAccount";
@@ -211,8 +212,8 @@ const PAGES: Record<Sub, PageDef> = {
     value: () => t("球场图 · 抽奖"),
     draw: (c) => (
       <section class="card set-list">
-        <SettingRow icon={<MapIcon />} label={t("球场图")} onClick={() => c.open("courtMaps")} />
-        <SettingRow icon={<GiftIcon />} label={t("抽奖")} onClick={() => c.open("lottery")} />
+        <Row icon={<MapIcon />} label={t("球场图")} onClick={() => c.open("courtMaps")} />
+        <Row icon={<GiftIcon />} label={t("抽奖")} onClick={() => c.open("lottery")} />
       </section>
     ),
   },
@@ -395,7 +396,7 @@ function AdvancedMenu(props: Ctx) {
   return (
     <section class="card set-list bare">
       {SUBS.filter((x) => PAGES[x].under === "advanced" && (PAGES[x].shown?.(rows) ?? true)).map((x) => (
-        <SettingRow key={x} label={PAGES[x].title(now)} value={PAGES[x].value?.(now)} onClick={() => props.open(x)} />
+        <Row key={x} label={PAGES[x].title(now)} value={PAGES[x].value?.(now)} onClick={() => props.open(x)} />
       ))}
     </section>
   );
@@ -403,15 +404,13 @@ function AdvancedMenu(props: Ctx) {
 
 function SheetsRow(props: { readOnly?: boolean; open: () => void }) {
   return (
-    <Card>
-      <button type="button" class="menu-row" onClick={props.open}>
-        <span>
-          <strong>{t("Google 表格同步")}</strong>
-          <small>{props.readOnly ? t("看看每天的备份是否正常") : t("每天把数据备份到你自己的 Google 表格")}</small>
-        </span>
-        <span class="chevron">›</span>
-      </button>
-    </Card>
+    <section class="card set-list bare">
+      <Row
+        label={t("Google 表格同步")}
+        sub={props.readOnly ? t("看看每天的备份是否正常") : t("每天把数据备份到你自己的 Google 表格")}
+        onClick={props.open}
+      />
+    </section>
   );
 }
 
@@ -467,7 +466,7 @@ export function Settings(props: { base: string; sub?: string; admin?: boolean; v
         {(admin ? ADMIN_MENU : OWNER_MENU).map((x) => {
           const Icon = PAGES[x].icon!;
           return (
-            <SettingRow
+            <Row
               key={x}
               icon={<Icon />}
               label={PAGES[x].title(c)}
@@ -481,7 +480,7 @@ export function Settings(props: { base: string; sub?: string; admin?: boolean; v
       <VersionRow base={base} current={top === "versions"} onClick={() => open("versions")} />
       {/* The guide is a row and a page of its own (12/25): the menu stays one screen. */}
       <section class="card set-list bare">
-        <SettingRow label={PAGES.guide.title(c)} current={top === "guide"} onClick={() => open("guide")} />
+        <Row label={PAGES.guide.title(c)} current={top === "guide"} onClick={() => open("guide")} />
       </section>
       {admin && <RetireCard base={base} title={tk("管理员")} />}
       <SignOut onClick={logout} />

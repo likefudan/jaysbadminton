@@ -1,3 +1,4 @@
+import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
 import { Log, Reviewers } from "./manage/people";
 import { Delete, NewOwner, OneGroup, Stop } from "./manage/group";
@@ -22,7 +23,7 @@ import {
   SiteSettings,
   SiteShortcut,
 } from "./ManageSettings";
-import { Head, Nothing, Row, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
+import { Head, Nothing, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 import { ManageDevices } from "./manage/devices";
 import { ManageTelegram } from "./manage/telegram";
 import { ManageHealth } from "./ManageHealth";
@@ -108,7 +109,7 @@ function MineHome() {
                     ? `${t(RUNS[g.role]!)} · ${t("{n} 人待审核", { n: waits(g.slug) })}`
                     : t(RUNS[g.role]!)
                 }
-                end={waits(g.slug) > 0 && <Tag tone="red">{waits(g.slug)}</Tag>}
+                value={waits(g.slug) > 0 && <Tag tone="red">{waits(g.slug)}</Tag>}
                 href={`/g/${g.slug}/admin/google`}
               />
             ))}
@@ -119,7 +120,7 @@ function MineHome() {
         <>
           <Head title="Rally" />
           <div class="card set-list bare">
-            <Row label={t("全站管理")} end={me.waiting > 0 && <Tag tone="red">{me.waiting}</Tag>} href={SITE} />
+            <Row label={t("全站管理")} value={me.waiting > 0 && <Tag tone="red">{me.waiting}</Tag>} href={SITE} />
           </div>
         </>
       )}
@@ -215,12 +216,12 @@ function BossHome({ home }: At) {
               <Row
                 label={t("建群申请")}
                 sub={home.oldest && t("最早的等了 {time}", { time: waited(home.oldest) })}
-                end={<Tag tone="red">{home.pending}</Tag>}
+                value={<Tag tone="red">{home.pending}</Tag>}
                 href={`${ROOT}/applications`}
               />
             )}
             {home.renames > 0 && (
-              <Row label={t("改群名申请")} end={<Tag tone="red">{home.renames}</Tag>} href={`${ROOT}/applications`} />
+              <Row label={t("改群名申请")} value={<Tag tone="red">{home.renames}</Tag>} href={`${ROOT}/applications`} />
             )}
             {flags.map((f) => (
               <Row
@@ -279,14 +280,14 @@ function BossHome({ home }: At) {
         </div>
       </div>
       <div class="card set-list bare">
-        <Row label={t("所有的群")} end={many(home.groups)} href={`${ROOT}/groups`} />
-        <Row label={t("AI 用量")} end={home.ai && usd(home.ai.cost)} href={`${ROOT}/ai`} />
+        <Row label={t("所有的群")} value={many(home.groups)} href={`${ROOT}/groups`} />
+        <Row label={t("AI 用量")} value={home.ai && usd(home.ai.cost)} href={`${ROOT}/ai`} />
         <Row label={t("建群申请")} href={`${ROOT}/applications`} />
         {home.role === "super" && (
           <>
             <Row
               label={t("网站管理员和审核员")}
-              end={t("{n} 位", { n: (home.admins ?? 0) + (home.reviewers ?? 0) })}
+              value={t("{n} 位", { n: (home.admins ?? 0) + (home.reviewers ?? 0) })}
               href={`${ROOT}/reviewers`}
             />
             <Row label={t("操作记录")} href={`${ROOT}/log`} />
@@ -298,7 +299,7 @@ function BossHome({ home }: At) {
         <Row
           label={t("健康")}
           bad={!!home.trouble}
-          end={home.trouble ? t("{n} 个问题", { n: home.trouble }) : undefined}
+          value={home.trouble ? t("{n} 个问题", { n: home.trouble }) : undefined}
           href={`${ROOT}/health`}
         />
         <Row label={t("系统和浏览器")} href={`${ROOT}/devices`} />
@@ -323,8 +324,8 @@ function ReviewerHome({ home, reload }: At) {
         </>
       )}
       <div class="card set-list bare">
-        <Row label={t("所有的群")} end={many(home.groups)} href={`${ROOT}/groups`} />
-        <Row label={t("我审核过的")} end={home.decided} href={`${ROOT}/decided?by=me`} />
+        <Row label={t("所有的群")} value={many(home.groups)} href={`${ROOT}/groups`} />
+        <Row label={t("我审核过的")} value={home.decided} href={`${ROOT}/decided?by=me`} />
       </div>
     </Screen>
   );

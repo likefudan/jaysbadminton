@@ -1,3 +1,4 @@
+import { Row } from "./ui/Row";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { toLocal } from "../shared/time";
 import type { ComponentChildren } from "preact";
@@ -8,7 +9,7 @@ import { Avatar, AvatarForm } from "./Avatar";
 import { sportUi } from "./sport";
 import { LanguageRow, LooksRow } from "./OwnSettings";
 import { Logout } from "./pages/Account";
-import { Card, Field, SettingRow, useAction } from "./components";
+import { Card, Field, useAction } from "./components";
 import { CourtLines } from "./CourtLines";
 import { InstallRow } from "./Install";
 import { PushRow } from "./Push";
@@ -275,14 +276,14 @@ export function AccountList(props: {
   const here = rally ? t("只在本群") : undefined;
   return (
     <section class="card set-list">
-      <SettingRow
+      <Row
         icon={<FaceIcon />}
         label={t("头像")}
         sub={all}
         value={<Avatar src={props.me.avatar} size={30} />}
         panel={() => <AvatarForm base={props.base} me={props.me} onDone={props.onChange} />}
       />
-      <SettingRow
+      <Row
         icon={<UserIcon />}
         label={t("名字")}
         sub={here}
@@ -292,7 +293,7 @@ export function AccountList(props: {
         )}
       />
       {p && (
-        <SettingRow
+        <Row
           icon={<ChatIcon />}
           label={t("昵称")}
           sub={here}
@@ -303,7 +304,7 @@ export function AccountList(props: {
         />
       )}
       {p && (
-        <SettingRow
+        <Row
           icon={<MailIcon />}
           label={t("邮箱")}
           sub={p.emailFromGoogle ? all : undefined}
@@ -370,9 +371,7 @@ export function AppSettingsList(props: {
       <InstallRow home={props.home} />
       <PushRow base={props.base} home={props.home} memberId={props.me.id} />
       <PrivacyRow base={props.base} active={props.me.active} startOpen={props.boards} onChange={props.onChange} />
-      {many && (
-        <SettingRow icon={<UserIcon />} label={t("群组")} href={`${location.origin}/${rally ? "" : "groups"}`} />
-      )}
+      {many && <Row icon={<UserIcon />} label={t("群组")} href={`${location.origin}/${rally ? "" : "groups"}`} />}
       {props.own && <LooksRow />}
       {props.own && <LanguageRow />}
       {props.own && <Logout row />}

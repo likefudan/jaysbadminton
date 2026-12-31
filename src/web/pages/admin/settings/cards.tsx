@@ -95,7 +95,6 @@ export function NumbersCard(props: {
     check?: (n: number) => string | null;
   }[];
   note?: ComponentChildren;
-  quiet?: boolean;
 }) {
   // What is saved now, so putting a value back after a save still sends it.
   const [kept, setKept] = useState(() => props.numbers.map((n) => String(n.initial)));
@@ -130,7 +129,7 @@ export function NumbersCard(props: {
       ))}
       {props.note && <p class="muted small">{props.note}</p>}
       <Oops error={error} />
-      <SaveButton busy={busy} saved={saved} quiet={props.quiet} onSave={save} />
+      <SaveButton busy={busy} saved={saved} onSave={save} />
     </Card>
   );
 }

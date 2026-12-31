@@ -1,3 +1,4 @@
+import { Row } from "../../ui/Row";
 import { Oops } from "../../ui/Oops";
 import { GroupRow, type OneOfAll } from "./groups";
 import { type At, type Home, ROOT, SITE, type Waiting, Words, day, dayTime, people, tabsOf, waited } from "./common";
@@ -11,7 +12,7 @@ import { useApi } from "../../hooks";
 import { t, tk } from "../../lang";
 import type { Application } from "../Groups";
 import { zoneLabel } from "../../zones";
-import { Head, Nothing, Row, Screen, Tag, Wait } from "../RallyLook";
+import { Head, Nothing, Screen, Tag, Wait } from "../RallyLook";
 
 export const MINE = tk("这是你自己的申请，要由别人审核。");
 
@@ -194,7 +195,7 @@ export function Decided({ home }: At) {
                         key={a.id}
                         label={a.groupName}
                         sub={t("{name} · {date} 由 {who} 通过", about(a))}
-                        end={a.slug ? t("已建群") : <Tag tone="amber">{t("还没建群")}</Tag>}
+                        value={a.slug ? t("已建群") : <Tag tone="amber">{t("还没建群")}</Tag>}
                         href={a.slug ? `${ROOT}/groups/${a.slug}` : `${ROOT}/applications/${a.id}`}
                       />
                     ))}
@@ -261,26 +262,26 @@ export function OneApplication({ home, reload, id }: At & { id: string }) {
             <div class="card set-list bare">
               {a.groupSlug && (
                 <>
-                  <Row label={t("群号")} end={a.groupSlug} />
-                  <Row label={t("新成员")} end={a.approval === false ? t("直接加入") : t("要群主审核")} />
-                  <Row label={t("群主在群里的名字")} end={a.username ?? ""} />
+                  <Row label={t("群号")} value={a.groupSlug} />
+                  <Row label={t("新成员")} value={a.approval === false ? t("直接加入") : t("要群主审核")} />
+                  <Row label={t("群主在群里的名字")} value={a.username ?? ""} />
                 </>
               )}
-              <Row label={t("常打的地方")} end={a.place} />
-              {a.timeZone && <Row label={t("时区")} end={zoneLabel(a.timeZone)} />}
-              <Row label={t("大概人数")} end={people(a.size)} />
-              <Row label={t("申请时间")} end={dayTime(a.appliedAt)} />
+              <Row label={t("常打的地方")} value={a.place} />
+              {a.timeZone && <Row label={t("时区")} value={zoneLabel(a.timeZone)} />}
+              <Row label={t("大概人数")} value={people(a.size)} />
+              <Row label={t("申请时间")} value={dayTime(a.appliedAt)} />
             </div>
             <Head title={t("申请人")} />
             <div class="card set-list bare">
               <Row label={a.name} sub={a.email} />
               <Row
                 label={t("在 Rally 上")}
-                end={t("{date} 起，加入了 {n} 个群", { date: day(a.applicant.since), n: a.applicant.joined })}
+                value={t("{date} 起，加入了 {n} 个群", { date: day(a.applicant.since), n: a.applicant.joined })}
               />
               <Row
                 label={t("以前的申请")}
-                end={
+                value={
                   a.applicant.before
                     ? t("{n} 次，{no} 次没通过", { n: a.applicant.before, no: a.applicant.refused })
                     : t("没有")
@@ -288,7 +289,7 @@ export function OneApplication({ home, reload, id }: At & { id: string }) {
               />
               <Row
                 label={t("现在做群主的群")}
-                end={a.applicant.owns ? t("{n} 个", { n: a.applicant.owns }) : t("没有")}
+                value={a.applicant.owns ? t("{n} 个", { n: a.applicant.owns }) : t("没有")}
               />
             </div>
             {a.nearby.length > 0 && (
@@ -316,7 +317,7 @@ export function OneApplication({ home, reload, id }: At & { id: string }) {
                   {a.slug && (
                     <Row
                       label={t("看这个群")}
-                      end={a.number == null ? undefined : groupNo(a.number)}
+                      value={a.number == null ? undefined : groupNo(a.number)}
                       href={`${ROOT}/groups/${a.slug}`}
                     />
                   )}

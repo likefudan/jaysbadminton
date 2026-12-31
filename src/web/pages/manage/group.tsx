@@ -1,3 +1,4 @@
+import { Row } from "../../ui/Row";
 import { Oops } from "../../ui/Oops";
 import { type At, ROOT, Words, day, dayTime, tabsOf } from "./common";
 import { useState } from "preact/hooks";
@@ -13,7 +14,7 @@ import { fmtDay, t, tk } from "../../lang";
 import { ACTIVITY, GroupFigures, lastAndNext } from "../Figures";
 import { deviceZone, zoneLabel } from "../../zones";
 import { KEPT_DAYS } from "../../../shared/groupEnd";
-import { Head, Nothing, Row, Screen, Tag, Wait } from "../RallyLook";
+import { Head, Nothing, Screen, Tag, Wait } from "../RallyLook";
 
 export interface Note {
   id: number;
@@ -135,14 +136,14 @@ export function OneGroup({ home, reload, slug }: At & { slug: string }) {
             )}
             <Head title={t("群的资料")} />
             <div class="card set-list bare">
-              <Row label={t("群主")} end={g.owner ?? t("没有群主")} />
-              {g.ownerEmail && <Row label={t("群主邮箱")} end={g.ownerEmail} />}
-              <Row label={t("管理员和组织者")} end={t("{n} 位", { n: g.helpers })} />
-              {g.timeZone && <Row label={t("时区")} end={zoneLabel(g.timeZone)} />}
+              <Row label={t("群主")} value={g.owner ?? t("没有群主")} />
+              {g.ownerEmail && <Row label={t("群主邮箱")} value={g.ownerEmail} />}
+              <Row label={t("管理员和组织者")} value={t("{n} 位", { n: g.helpers })} />
+              {g.timeZone && <Row label={t("时区")} value={zoneLabel(g.timeZone)} />}
               {g.application && (
                 <Row
                   label={t("当初的申请")}
-                  end={t("{date} 由 {who} 通过", { date: day(g.application.at), who: g.application.by ?? "" })}
+                  value={t("{date} 由 {who} 通过", { date: day(g.application.at), who: g.application.by ?? "" })}
                   href={`${ROOT}/applications/${g.application.id}`}
                 />
               )}
@@ -155,7 +156,7 @@ export function OneGroup({ home, reload, slug }: At & { slug: string }) {
                 <div class="card set-list bare">
                   <Row
                     label={t("AI 上限")}
-                    end={
+                    value={
                       g.aiCap === 0
                         ? t("已关掉 AI")
                         : g.aiCap

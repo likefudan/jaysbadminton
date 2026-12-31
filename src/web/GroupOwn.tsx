@@ -1,3 +1,4 @@
+import { Row } from "./ui/Row";
 import type { ComponentType } from "preact";
 import { useState } from "preact/hooks";
 import type { MyEvent } from "../shared/types";
@@ -94,11 +95,7 @@ export function LeaveRow(props: { base: string }) {
   return (
     <>
       <section class="card set-list no-icons go-leave">
-        <div class="set-item">
-          <button type="button" class="set-row set-out" onClick={() => setLeaving(true)}>
-            <span class="set-label">{t("退出这个群")}</span>
-          </button>
-        </div>
+        <Row bad here label={t("退出这个群")} onClick={() => setLeaving(true)} />
       </section>
       {leaving && (
         <Panel title={t("退出这个群")} label={t("退出这个群")} onClose={() => setLeaving(false)}>

@@ -1,6 +1,6 @@
+import { Row } from "./ui/Row";
 import { useState } from "preact/hooks";
 import { AppearanceSheet } from "./Appearance";
-import { SettingRow } from "./components";
 import { LANGS, SYSTEM, setLang, t, useLangChoice } from "./i18n";
 
 /**
@@ -11,7 +11,7 @@ export function LooksRow() {
   const [looks, setLooks] = useState(false);
   return (
     <>
-      <SettingRow label={t("外观")} onClick={() => setLooks(true)} />
+      <Row label={t("外观")} onClick={() => setLooks(true)} />
       {looks && <AppearanceSheet onClose={() => setLooks(false)} />}
     </>
   );
@@ -20,7 +20,7 @@ export function LooksRow() {
 export function LanguageRow() {
   const lang = useLangChoice();
   return (
-    <SettingRow
+    <Row
       label={t("语言")}
       value={LANGS.find((l) => l.id === lang)?.name ?? t("跟随系统")}
       panel={(close) => (

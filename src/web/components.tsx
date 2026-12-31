@@ -215,65 +215,6 @@ export function SectionTitle(props: { children: ComponentChildren; more?: Compon
   );
 }
 
-/**
- * One line of a settings list (个人信息): icon, label, its value on the right and a chevron. A link
- * with href; otherwise a button that runs onClick, or opens its panel underneath (which gets a
- * close() for after saving).
- */
-export function SettingRow(props: {
-  icon?: ComponentChildren;
-  label: string;
-  /** A short line under the label (我的数据: what's inside before it opens). */
-  sub?: ComponentChildren;
-  value?: ComponentChildren;
-  href?: string;
-  onClick?: () => void;
-  panel?: (close: () => void) => ComponentChildren;
-  /** The page this row opens is showing beside the list (wide screens). */
-  current?: boolean;
-  /** Its panel starts open (a link straight to it, such as 「我的上榜设置」). */
-  startOpen?: boolean;
-}) {
-  const [open, setOpen] = useState(!!props.startOpen);
-  const inner = (
-    <>
-      {props.icon && (
-        <span class="set-icon" aria-hidden="true">
-          {props.icon}
-        </span>
-      )}
-      <span class="set-label">
-        {props.label}
-        {props.sub && <span class="set-sub">{props.sub}</span>}
-      </span>
-      <span class="set-value">{props.value}</span>
-      <svg class={open ? "set-chev open" : "set-chev"} viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
-    </>
-  );
-  return (
-    <div class="set-item">
-      {props.href ? (
-        <a class="set-row" href={props.href}>
-          {inner}
-        </a>
-      ) : (
-        <button
-          type="button"
-          class={props.current ? "set-row on" : "set-row"}
-          aria-current={props.current ? "page" : undefined}
-          aria-expanded={props.panel ? open : undefined}
-          onClick={props.onClick ?? (() => setOpen(!open))}
-        >
-          {inner}
-        </button>
-      )}
-      {open && props.panel && <div class="set-panel">{props.panel(() => setOpen(false))}</div>}
-    </div>
-  );
-}
-
 export function Empty(props: { children: ComponentChildren }) {
   return <p class="empty">{props.children}</p>;
 }

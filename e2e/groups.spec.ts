@@ -3051,7 +3051,7 @@ test("历史活动 lists every group's past events on one page, where 自付 is 
   await expect(entry).toHaveAttribute("href", "/groups/past");
   // Its card is no taller than the row, the name in the middle of it (it had a line under it once).
   const card = (await page.locator("section.ph-entry").boundingBox())!;
-  const name = (await entry.locator("strong").boundingBox())!;
+  const name = (await entry.getByText("历史活动").boundingBox())!;
   expect(card.height).toBeLessThan(70);
   expect(Math.abs(name.y + name.height / 2 - (card.y + card.height / 2))).toBeLessThan(2);
   await shot("1-events");

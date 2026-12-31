@@ -539,7 +539,7 @@ a.menu-row {
   font-size: 13px;
   font-weight: 700;
 }
-.menu-row .tab-count {
+.set-value .tab-count {
   display: inline-block;
   min-width: 18px;
   height: 18px;

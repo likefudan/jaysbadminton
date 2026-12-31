@@ -1,6 +1,7 @@
+import { Row } from "../../ui/Row";
 import { Oops } from "../../ui/Oops";
 import { Together } from "../../Together";
-import { Chevron, type HomeMe, useGroups } from "./common";
+import { type HomeMe, useGroups } from "./common";
 import { useState } from "preact/hooks";
 import { useApi } from "../../hooks";
 import { appSignOut, capApp } from "../../native";
@@ -15,7 +16,6 @@ import { DeleteAccountForm } from "../../Privacy";
 import { AvatarForm } from "../../Avatar";
 import { Panel } from "../../Panel";
 import type { MeResponse } from "../../../shared/types";
-import { Arrow } from "../Today";
 import { SportHeat } from "../../SportMe";
 import { SignInsRow } from "./SignIns";
 import { ScoreTool } from "../../heavy";
@@ -31,7 +31,6 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
   // A group made of it: the application is done with, and one may apply for another.
   const a = me.application?.status === "approved" && me.application.used ? null : me.application;
   const sponsor = useSponsor();
-  const [about, setAbout] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   async function leave(everywhere = false) {
@@ -97,108 +96,41 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
         {/* What was spent, of every group at once (Ke Li 2026-12-28): no group to go into first. 历史活动 is
           the last row of 活动, its main way in, and the map above leads there too, so it has no row here. */}
         {mine.length > 0 && (
-          <section class="card rs-own ph-entry">
-            <div class="sp-rows">
-              <a class="rs-row ph-row" href="/groups/spend">
-                <span class="rs-x">
-                  <strong>{t("我的花费")}</strong>
-                </span>
-                <Arrow />
-              </a>
-            </div>
+          <section class="card set-list bare ph-entry">
+            <Row label={t("我的花费")} href="/groups/spend" />
           </section>
         )}
         {/* 小工具 (Ke Li 2026-12-30): what is handy at the court, whether one is in a group or not. */}
-        <section class="card rs-own">
+        <section class="card set-list bare">
           <h2>{t("小工具")}</h2>
-          <div class="hub-rows">
-            <button type="button" class="menu-row" onClick={() => setScoring(true)}>
-              <span>
-                <strong>{t("计分板")}</strong>
-                <small>{t("点左边或右边加一分，正着倒着都能看")}</small>
-              </span>
-              <Chevron />
-            </button>
-          </div>
+          <Row label={t("计分板")} sub={t("点左边或右边加一分，正着倒着都能看")} onClick={() => setScoring(true)} />
         </section>
         {/* No 设置 or 账号 over these two cards (Ke Li 2026-12-29): the rows say what they are. */}
-        <section class="card">
-          <div class="hub-rows">
-            <RallyInstallRow />
-            {/* In the app too (Ke Li 2026-12-29): the page asks the phone itself there (Push.tsx useSitePush). */}
-            <a class="menu-row" href="/groups/push">
-              <span>
-                <strong>{t("推送通知")}</strong>
-              </span>
-              <Chevron />
-            </a>
-            <a class="menu-row" href="/groups/looks">
-              <span>
-                <strong>{t("外观")}</strong>
-              </span>
-              <Chevron />
-            </a>
-            {/* 问题反馈 (Ke Li 2026-12-29): to the site maintainer, with the device's own words if they
+        <section class="card set-list bare">
+          <RallyInstallRow />
+          {/* In the app too (Ke Li 2026-12-29): the page asks the phone itself there (Push.tsx useSitePush). */}
+          <Row label={t("推送通知")} href="/groups/push" />
+          <Row label={t("外观")} href="/groups/looks" />
+          {/* 问题反馈 (Ke Li 2026-12-29): to the site maintainer, with the device's own words if they
               choose. The 设备信息 page (/device) stays for a browser the app doesn't run in. */}
-            <button type="button" class="menu-row" onClick={() => setFeedback(true)}>
-              <span>
-                <strong>{t("问题反馈")}</strong>
-              </span>
-              <Chevron />
-            </button>
-            {/* What each group's pages had at their foot, once for all of them (Ke Li 2026-12-24), folded
+          <Row label={t("问题反馈")} onClick={() => setFeedback(true)} />
+          {/* What each group's pages had at their foot, once for all of them (Ke Li 2026-12-24), folded
               into one row: the page was near three screens long (Ke Li 2026-12-28). 语言 is at the top
               right of every page, so it has no row here. */}
-            <div class={about ? "hub-pick open" : "hub-pick"}>
-              <button type="button" class="menu-row" aria-expanded={about} onClick={() => setAbout(!about)}>
-                <span>
-                  <strong>{t("关于")}</strong>
-                </span>
-                <span class="hub-now">
-                  {t("条款和隐私政策")}
-                  <Chevron />
-                </span>
-              </button>
-              {about && (
-                <>
-                  <a class="menu-row hub-choice" href="/terms">
-                    <span>
-                      <strong>{t("使用条款")}</strong>
-                    </span>
-                    <Chevron />
-                  </a>
-                  <a class="menu-row hub-choice" href="/owner-terms">
-                    <span>
-                      <strong>{t("群主条款")}</strong>
-                    </span>
-                    <Chevron />
-                  </a>
-                  <a class="menu-row hub-choice" href="/privacy">
-                    <span>
-                      <strong>{t("隐私政策")}</strong>
-                    </span>
-                    <Chevron />
-                  </a>
-                  {sponsor &&
-                    (sponsor.url ? (
-                      <a class="menu-row hub-choice" href={sponsor.url} target="_blank" rel="noopener">
-                        <span>
-                          <strong>{t("AI 服务赞助")}</strong>
-                        </span>
-                        <span class="hub-now">♥ {sponsor.name}</span>
-                      </a>
-                    ) : (
-                      <div class="menu-row hub-choice">
-                        <span>
-                          <strong>{t("AI 服务赞助")}</strong>
-                        </span>
-                        <span class="hub-now">♥ {sponsor.name}</span>
-                      </div>
-                    ))}
-                </>
-              )}
-            </div>
-          </div>
+          <Row
+            label={t("关于")}
+            value={t("条款和隐私政策")}
+            panel={() => (
+              <>
+                <Row label={t("使用条款")} href="/terms" />
+                <Row label={t("群主条款")} href="/owner-terms" />
+                <Row label={t("隐私政策")} href="/privacy" />
+                {sponsor && (
+                  <Row label={t("AI 服务赞助")} value={`♥ ${sponsor.name}`} href={sponsor.url || undefined} outside />
+                )}
+              </>
+            )}
+          />
         </section>
         <section class="card rm-account">
           <Oops error={error} />
@@ -212,14 +144,14 @@ export function Me(props: { me: HomeMe; tabs: TabsAt }) {
         </section>
         {/* The whole account, in the app and on the web alike (App Store 5.1.1(v)). A card of its own, the
           last on the page and clear of 退出登录, which it sat right under (Ke Li 2026-12-28). */}
-        <section class="card rm-delete">
-          <button type="button" class="menu-row" disabled={busy} onClick={() => setDeleting(true)}>
-            <span>
-              <strong>{t("删除账号")}</strong>
-              <small>{t("账号和你在每个群的资料都会删掉，不能恢复")}</small>
-            </span>
-            <Chevron />
-          </button>
+        <section class="card set-list bare">
+          <Row
+            bad
+            label={t("删除账号")}
+            sub={t("账号和你在每个群的资料都会删掉，不能恢复")}
+            disabled={busy}
+            onClick={() => setDeleting(true)}
+          />
         </section>
         {feedback && (
           <Panel title={t("问题反馈")} label={t("问题反馈")} onClose={() => setFeedback(false)}>
