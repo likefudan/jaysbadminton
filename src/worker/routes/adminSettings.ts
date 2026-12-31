@@ -1,29 +1,24 @@
+import { readSettings, settingsNow } from "../groupSettings";
 import { offerTo } from "../ownerChange";
 import { Hono } from "hono";
 import type { PointsPreview, PointsSettings } from "../../shared/points";
-import { BOARD_KEYS, BOARD_NAME, type BoardKey } from "../../shared/types";
 import { boardSettings } from "../stats";
 import { getSettings, now, setSetting } from "../db";
-import { calorieReadDays, readShortcut, shortcutSetting } from "../calories";
+import { readShortcut, shortcutSetting } from "../calories";
 import { likeSettings } from "../likes";
-import { scoresEnabled } from "../scores";
 import { pointsSettings, previewPoints, savePoints } from "../points";
 import { venueMapsOn } from "../venueMap";
-import { QUEUE_ACCOUNTS_VIEWS, type QueueAccountsView } from "../../shared/courtQueue";
 import { syncAllDeadlines } from "../deadlines";
-import { friendCap, pastEventDays } from "../events";
 import { listReleases } from "../releases";
-import { SETTLE_DEADLINE_MAX_HOURS, settleDeadline } from "../settleDeadline";
+import { settleDeadline } from "../settleDeadline";
 import { HttpError, badRequest, num, readJson, str } from "../http";
 import { ownerConfirms } from "../passwordReset";
-import { idleAlertPct, queueAccountsView, queueAlways } from "../courtQueue";
 import type { Actor, AdminEnv } from "../access";
 import { can, ROLE_TITLE, payeeProfile } from "../organizers";
 import { assertAccountFree, outstandingBills, payeeName, readPaymentInput, savePaymentProfile } from "../payees";
 import { quietBills } from "../health";
-import { siteTitle, SITE_TITLE_MAX, appNameKey, appNames, siteGlass, siteGreeting, siteTheme } from "../site";
+import { siteTitle, SITE_TITLE_MAX, appNameKey, appNames } from "../site";
 import { isGroupTag, tagInTurn } from "../../shared/groupTags";
-import { isTheme } from "../../shared/themes";
 import { GMAIL_CONFIRM_HOURS } from "../inbound";
 import { message, notifySettings } from "../notify";
 import { type BotLang, bt } from "../botLang";
@@ -33,25 +28,8 @@ import { type ChatOwner, disconnect, sendToMember, sendToOwner, startBinding, te
 import { groupAudit } from "../audit";
 import { aiChoices, aiDaily, aiMenu } from "../ai";
 import { readAiPicks } from "../siteSettings";
-import { AI_DAILY_CAP_MAX } from "../../shared/ai";
-import { autoJoinCap, autoJoinEnabled, inviteDays } from "../joining";
-import { isInviteDays } from "../../shared/invite";
-import { shareOut } from "../eventShares";
-import { leaveDays } from "../leaving";
 import { zoneOf } from "../zone";
-import {
-  APP_NAME_MAX,
-  GLASSES,
-  GLASS_NAME,
-  GREETINGS,
-  GREETING_NAME,
-  LIKE_HOURS_MAX,
-  SITE_LANGS,
-  checkAutoJoinCap,
-  checkLeaveDays,
-  type Glass,
-  type Greeting,
-} from "../../shared/rules";
+import { APP_NAME_MAX, SITE_LANGS } from "../../shared/rules";
 
 /**
  * 设置: the group's settings, 收款账户, Telegram, 版本, export and Google 表格. Mounted under
@@ -84,14 +62,8 @@ adminSettingsRoutes.get("/settings", async (c) => {
     : {};
   const site = await appNames(c.env);
   return c.json({
-    friendCap: await friendCap(c.env),
-    pastEventDays: await pastEventDays(c.env),
-    calorieReadDays: await calorieReadDays(c.env),
+    ...(await settingsNow(c.env)),
     likes: await likeSettings(c.env),
-    idleAlertPct: await idleAlertPct(c.env),
-    queueAccountsView: await queueAccountsView(c.env),
-    queueAlways: await queueAlways(c.env),
-    scoresOn: await scoresEnabled(c.env),
     pointsOn: (await pointsSettings(c.env)).on,
     // Only where the website can draw them.
     ...(c.env.VENUE_MAP && { venueMaps: await venueMapsOn(c.env) }),
@@ -111,20 +83,12 @@ adminSettingsRoutes.get("/settings", async (c) => {
     titleWaiting: (await c.env.RENAMES?.waiting()) ?? null,
     // Empty until set: the icon then carries Simplified's name, or the site title.
     appNames: site.names,
-    theme: await siteTheme(c.env),
     // The colour of the group's mark on event cards: the Owner's pick, and the one its number gives it.
     ...(c.env.GROUP && {
       tag: isGroupTag(tagNow) ? tagNow : null,
       tagInTurn: tagInTurn(c.env.GROUP.number ?? 0),
     }),
-    glass: await siteGlass(c.env),
-    greeting: await siteGreeting(c.env),
     publicBoards: (await boardSettings(c.env)).public.length,
-    autoJoin: await autoJoinEnabled(c.env),
-    autoJoinCap: await autoJoinCap(c.env),
-    inviteDays: await inviteDays(c.env),
-    shareOut: await shareOut(c.env),
-    leaveDays: await leaveDays(c.env),
     ...(await notifySettings(c.env)),
     settleDeadlineHours: (await settleDeadline(c.env)).hours,
     ai: await aiChoices(c.env),
@@ -141,9 +105,6 @@ adminSettingsRoutes.get("/settings", async (c) => {
  */
 adminSettingsRoutes.get("/settings/ai-models", async (c) => c.json(await aiMenu(c.env)));
 
-/** 补建 and 读取卡路里 in days: up to ten years, so a stray extra digit is still caught. */
-const DAYS_SETTING_MAX = 3650;
-
 adminSettingsRoutes.post("/settings", async (c) => {
   const b = await readJson(c.req.raw);
   const writes = [];
@@ -151,65 +112,8 @@ adminSettingsRoutes.post("/settings", async (c) => {
   const said: string[] = [];
   // Set where the group's new name went to review instead of being saved.
   let titleWaiting: string | undefined;
-  const onOff = (v: unknown) => (v === false ? "关" : "开");
-  if (b.friendCap !== undefined) {
-    const cap = num(b.friendCap);
-    if (!Number.isInteger(cap) || cap < 0 || cap > 10) throw badRequest("带朋友上限请填 0–10");
-    writes.push(setSetting(c.env.DB, "friend_cap", String(cap)));
-    said.push(`带朋友上限 ${cap}`);
-  }
-  if (b.pastEventDays !== undefined) {
-    const n = num(b.pastEventDays);
-    if (!Number.isInteger(n) || n < 1 || n > DAYS_SETTING_MAX) throw badRequest(`补建天数请填 1–${DAYS_SETTING_MAX}`);
-    writes.push(setSetting(c.env.DB, "past_event_days", String(n)));
-    said.push(`补建已开始的活动 ${n} 天内`);
-  }
-  if (b.calorieReadDays !== undefined) {
-    const n = num(b.calorieReadDays);
-    if (!Number.isInteger(n) || n < 1 || n > DAYS_SETTING_MAX)
-      throw badRequest(`读取卡路里天数请填 1–${DAYS_SETTING_MAX}`);
-    writes.push(setSetting(c.env.DB, "calorie_read_days", String(n)));
-    said.push(`活动开始后 ${n} 天内可以读取卡路里`);
-  }
-  if (b.likeHours !== undefined) {
-    const n = num(b.likeHours);
-    if (!Number.isInteger(n) || n < 1 || n > LIKE_HOURS_MAX) throw badRequest(`点赞时间请填 1–${LIKE_HOURS_MAX} 小时`);
-    writes.push(setSetting(c.env.DB, "like_hours", String(n)));
-    said.push(`活动结束后 ${n} 小时内可以点赞`);
-  }
-  if (b.likePct !== undefined) {
-    const n = num(b.likePct);
-    if (!Number.isInteger(n) || n < 1 || n > 100) throw badRequest("点赞比例请填 1–100");
-    writes.push(setSetting(c.env.DB, "like_pct", String(n)));
-    said.push(`每人最多给 ${n}% 的人点赞`);
-  }
-  if (b.idleAlertPct !== undefined) {
-    const n = num(b.idleAlertPct);
-    if (!Number.isInteger(n) || n < 0 || n > 100) throw badRequest("空闲账号比例请填 0–100（0 是关闭）");
-    writes.push(setSetting(c.env.DB, "idle_alert_pct", String(n)));
-    said.push(n ? `空闲账号提醒 ${n}%` : "空闲账号提醒 关");
-  }
-  if (b.queueAccountsView !== undefined) {
-    const v = str(b.queueAccountsView);
-    if (!QUEUE_ACCOUNTS_VIEWS.includes(v as QueueAccountsView)) throw badRequest("球馆账号显示方式不对");
-    writes.push(setSetting(c.env.DB, "queue_accounts_view", v));
-    said.push(v === "tabs" ? "球馆账号 分成两个标签" : "球馆账号 列在登记球场里");
-  }
-  if (b.scoresOn !== undefined) {
-    const on = b.scoresOn === true;
-    writes.push(setSetting(c.env.DB, "scores_on", on ? "1" : "0"));
-    said.push(on ? "比分记录 开" : "比分记录 关");
-  }
-  if (b.venueMaps !== undefined) {
-    const on = b.venueMaps === true;
-    writes.push(setSetting(c.env.DB, "venue_maps_on", on ? "1" : "0"));
-    said.push(on ? "活动地图 开" : "活动地图 关");
-  }
-  if (b.queueAlways !== undefined) {
-    const on = b.queueAlways === true;
-    writes.push(setSetting(c.env.DB, "queue_always", on ? "1" : "0"));
-    said.push(on ? "球场按钮 一直显示" : "球场按钮 只在活动当天显示");
-  }
+  // Those that are one value each (groupSettings.ts), then the few that are more.
+  const plain = readSettings(b);
   // 卡路里快捷指令: a new version is a new iCloud link, so both come together (Ke Li: no deploy for it).
   if (b.calorieShortcut !== undefined) {
     if (c.env.SITE_SETTINGS) throw badRequest("卡路里快捷指令由网站统一设置");
@@ -226,14 +130,6 @@ adminSettingsRoutes.post("/settings", async (c) => {
   const picked = readAiPicks(b.ai);
   for (const [k, v] of Object.entries(picked.values)) writes.push(setSetting(c.env.DB, k, v));
   said.push(...picked.said);
-  // AI 每天上限: photos the whole site may send to a model in a day.
-  if (b.aiDailyCap !== undefined) {
-    const n = num(b.aiDailyCap);
-    if (!Number.isInteger(n) || n < 1 || n > AI_DAILY_CAP_MAX)
-      throw badRequest(`AI 每天上限请填 1–${AI_DAILY_CAP_MAX}`);
-    writes.push(setSetting(c.env.DB, "ai_daily_cap", String(n)));
-    said.push(`AI 识别每天最多 ${n} 次`);
-  }
   if (b.siteTitle !== undefined) {
     const t = str(b.siteTitle).trim();
     if (!t) throw badRequest("请填写网站标题");
@@ -258,12 +154,6 @@ adminSettingsRoutes.post("/settings", async (c) => {
       said.push(`网站标题「${t}」`);
     }
   }
-  if (b.greeting !== undefined) {
-    const v = str(b.greeting) as Greeting;
-    if (!GREETINGS.includes(v)) throw badRequest("问候语的显示方式不对");
-    writes.push(setSetting(c.env.DB, "greeting", v));
-    said.push(`我的活动页问候语 ${GREETING_NAME[v]}`);
-  }
   if (b.appNames !== undefined) {
     if (typeof b.appNames !== "object" || b.appNames === null) throw badRequest("桌面图标名称格式不对");
     const o = b.appNames as Record<string, unknown>;
@@ -273,100 +163,11 @@ adminSettingsRoutes.post("/settings", async (c) => {
     for (const [l, t] of names) writes.push(setSetting(c.env.DB, appNameKey(l), t));
     if (names.length) said.push(`桌面图标名称 ${names.map(([l, t]) => `${l}「${t}」`).join(" ")}`);
   }
-  if (b.leaderboardOrder !== undefined) {
-    const order = b.leaderboardOrder;
-    if (
-      !Array.isArray(order) ||
-      order.length !== BOARD_KEYS.length ||
-      new Set(order).size !== BOARD_KEYS.length ||
-      order.some((k) => !BOARD_KEYS.includes(k as BoardKey))
-    )
-      throw badRequest("排行榜顺序格式不对");
-    writes.push(setSetting(c.env.DB, "leaderboard_order", order.join(",")));
-    said.push(`排行榜顺序 ${(order as BoardKey[]).map((k) => BOARD_NAME[k]).join("、")}`);
-  }
-  if (b.leaderboardBoards !== undefined) {
-    if (!Array.isArray(b.leaderboardBoards)) throw badRequest("排行榜格式不对");
-    const keys = BOARD_KEYS.filter((k) => (b.leaderboardBoards as unknown[]).includes(k));
-    writes.push(setSetting(c.env.DB, "leaderboard_boards", keys.join(",")));
-    said.push(`首页排行榜 ${keys.length ? keys.map((k) => BOARD_NAME[k]).join("、") : "全关"}`);
-  }
-  if (b.leaderboardAnon !== undefined) {
-    writes.push(setSetting(c.env.DB, "leaderboard_anon", b.leaderboardAnon === true ? "1" : "0"));
-    said.push(`排行榜没登录也能看 ${b.leaderboardAnon === true ? "开" : "关"}`);
-  }
-  if (b.autoJoin !== undefined) {
-    writes.push(setSetting(c.env.DB, "auto_join", b.autoJoin === true ? "1" : "0"));
-    said.push(`入群不需要审核 ${b.autoJoin === true ? "开" : "关"}`);
-  }
-  if (b.autoJoinCap !== undefined) {
-    const n = num(b.autoJoinCap);
-    const err = checkAutoJoinCap(n);
-    if (err) throw badRequest(err);
-    writes.push(setSetting(c.env.DB, "auto_join_cap", String(n)));
-    said.push(`每天最多自动通过 ${n} 人`);
-  }
-  if (b.inviteDays !== undefined) {
-    if (!isInviteDays(b.inviteDays)) throw badRequest("邀请码有效期请选 1、3 或 7 天");
-    writes.push(setSetting(c.env.DB, "invite_days", String(b.inviteDays)));
-    said.push(`邀请码有效期 ${b.inviteDays} 天`);
-  }
-  if (typeof b.shareOut === "boolean") {
-    writes.push(setSetting(c.env.DB, "share_out", b.shareOut ? "1" : "0"));
-    said.push(b.shareOut ? "允许成员把活动分享到群外" : "不允许成员把活动分享到群外");
-  }
-  if (b.leaveDays !== undefined) {
-    const n = num(b.leaveDays);
-    const err = checkLeaveDays(n);
-    if (err) throw badRequest(err);
-    writes.push(setSetting(c.env.DB, "leave_days", String(n)));
-    said.push(`退群后 ${n} 天自动归档`);
-  }
-  if (b.theme !== undefined) {
-    if (!isTheme(b.theme)) throw badRequest("没有这个配色");
-    writes.push(setSetting(c.env.DB, "theme", b.theme));
-    said.push(`默认外观 ${b.theme}`);
-  }
-  if (b.tag !== undefined) {
-    if (b.tag !== null && !isGroupTag(b.tag)) throw badRequest("没有这个颜色");
-    writes.push(setSetting(c.env.DB, "group_tag", b.tag ?? ""));
-    said.push(`群的标签颜色 ${b.tag ?? "按编号"}`);
-  }
-  if (b.glass !== undefined) {
-    if (!GLASSES.includes(b.glass as Glass)) throw badRequest("没有这个透明度");
-    writes.push(setSetting(c.env.DB, "tab_glass", String(b.glass)));
-    said.push(`导航栏透明度 ${GLASS_NAME[b.glass as Glass]}`);
-  }
-  if (b.reminderEnabled !== undefined) {
-    writes.push(setSetting(c.env.DB, "reminder_enabled", b.reminderEnabled === false ? "0" : "1"));
-    said.push(`截止前提醒 ${onOff(b.reminderEnabled)}`);
-  }
-  if (b.reminderHours !== undefined) {
-    const h = num(b.reminderHours);
-    if (!Number.isInteger(h) || h < 1 || h > 72) throw badRequest("截止前提醒请填 1–72 小时");
-    writes.push(setSetting(c.env.DB, "reminder_hours", String(h)));
-    said.push(`截止前 ${h} 小时提醒`);
-  }
-  if (b.dunningHour !== undefined) {
-    const h = num(b.dunningHour);
-    if (!Number.isInteger(h) || h < 0 || h > 23) throw badRequest("账单提醒时间请选 0–23 点");
-    writes.push(setSetting(c.env.DB, "dunning_hour", String(h)));
-    said.push(`账单提醒 ${h} 点`);
-  }
-  if (b.settleDeadlineHours !== undefined) {
-    const h = num(b.settleDeadlineHours);
-    if (!Number.isInteger(h) || h < 0 || h > SETTLE_DEADLINE_MAX_HOURS)
-      throw badRequest(`结算期限请填 1–${SETTLE_DEADLINE_MAX_HOURS} 小时`);
-    writes.push(setSetting(c.env.DB, "settle_deadline_hours", String(h)));
-    // Turned back on: events that ended while it was off get their hours from now, not at once.
-    if (h > 0 && (await settleDeadline(c.env)).hours === 0)
-      writes.push(setSetting(c.env.DB, "settle_deadline_since", now()));
-    said.push(h ? `结算期限 ${h} 小时` : "结算期限 关（不自动归档）");
-  }
-  if (b.weeklyDigest !== undefined) {
-    writes.push(setSetting(c.env.DB, "weekly_digest", b.weeklyDigest === false ? "0" : "1"));
-    said.push(`每周简报 ${onOff(b.weeklyDigest)}`);
-  }
+  // 结算期限 turned back on: events that ended while it was off get their hours from now, not at once.
+  if (num(b.settleDeadlineHours) > 0 && (await settleDeadline(c.env)).hours === 0)
+    writes.push(setSetting(c.env.DB, "settle_deadline_since", now()));
+  writes.push(...plain.kept.map(([key, value]) => setSetting(c.env.DB, key, value)));
+  said.unshift(...plain.said);
   if (writes.length) {
     await c.env.DB.batch(writes);
     await groupAudit(c.env, c.get("actor"), "settings", null, `修改设置：${said.join("，")}`);

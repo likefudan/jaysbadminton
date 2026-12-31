@@ -19,7 +19,7 @@ import { Card, Empty, Field, LinkCard, Load, Page, useAction } from "../componen
 import { useApi, useWide } from "../hooks";
 import { EventsTab } from "./AdminEvents";
 import { InboundTab } from "./AdminInbound";
-import { AdminRoleSettings, OrganizerSettings, Settings } from "./AdminSettings";
+import { OrganizerSettings, Settings } from "./AdminSettings";
 import { ProfileCard } from "../Profile";
 import { has, revokeSummary } from "../organizers";
 import { t, fmtInstant } from "../i18n";
@@ -96,7 +96,7 @@ export function Admin(props: { token?: string }) {
               (has(m.viewer, "owner") ? (
                 <Settings base={base} sub={loc.sub} viaGoogle={props.token === "google"} />
               ) : has(m.viewer, "group") ? (
-                <AdminRoleSettings base={base} sub={loc.sub} />
+                <Settings admin base={base} sub={loc.sub} />
               ) : (
                 <OrganizerSettings base={base} sub={loc.sub} />
               ))}

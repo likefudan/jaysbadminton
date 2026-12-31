@@ -23,6 +23,13 @@ writing the thing again beside it.
 
 New common parts go in `src/web/ui/`, one to a file.
 
+## A new setting of a group
+
+1. A line in `SETTINGS` (`src/worker/groupSettings.ts`): its key, what it may be, how 群操作记录 says it, and how it is read.
+2. Its field in `GeneralSettings` (`src/web/pages/admin/settings/common.tsx`).
+3. A `SwitchCard`, `ChoiceCard` or `NumbersCard` (`pages/admin/settings/cards.tsx`) in the page of 设置 it belongs to.
+   A new page is an entry in `PAGES` (`pages/AdminSettings.tsx`); the Owner and admins have the same pages.
+
 ## Saving
 
 - A switch and a choice between a few options save at once, and go back when that fails.
