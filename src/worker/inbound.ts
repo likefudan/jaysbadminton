@@ -602,14 +602,39 @@ async function matchReceipt(
   return "paid";
 }
 
-/** True when the note's name is someone's in the group, now or as printed on an earlier bill. */
-async function isGroupName(env: Env, name: string): Promise<boolean> {
+/**
+ * True when the note's name is someone's in the group, now or as printed on an earlier bill.
+ * The members are read whole: a group has some hundred. The bills are not: they only grow, to tens of
+ * thousands in a busy group's years, and every email with a code asked for all of them.
+ */
+export async function isGroupName(env: Env, name: string): Promise<boolean> {
   const { results: members } = await env.DB.prepare("SELECT username FROM members").all<{ username: string }>();
   if (members.some((m) => noteName(m.username) === name)) return true;
-  const { results: codes } = await env.DB.prepare("SELECT DISTINCT payment_code FROM payments").all<{
-    payment_code: string;
-  }>();
-  return codes.some((c) => codeName(c.payment_code) === name);
+  return billedAs(env.DB, name);
+}
+
+/**
+ * Whether a bill's code was ever printed with this name: codeName(payment_code) === name for some bill,
+ * found through the index on the codes (payments_code) instead of by reading every code. A code with
+ * this name begins with it, so only those are looked at; of them, the ones where "-jbm" comes right
+ * after the name and nowhere later, or, as codeName() cuts a code without "-jbm" one character short,
+ * the ones that are the name and one character more. What comes back is checked with codeName() itself.
+ */
+export async function billedAs(db: D1Database, name: string): Promise<boolean> {
+  if (!name) return false;
+  // The first text that no longer begins with the name: a name is of a-z, 0-9 and _ (parsePaymentCode).
+  const after = name.slice(0, -1) + String.fromCharCode(name.charCodeAt(name.length - 1) + 1);
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT payment_code FROM payments
+       WHERE payment_code >= ?1 AND payment_code < ?2
+         AND ((substr(payment_code, length(?1) + 1, 4) = '-jbm' AND instr(substr(payment_code, length(?1) + 2), '-jbm') = 0)
+           OR (instr(payment_code, '-jbm') = 0 AND length(payment_code) = length(?1) + 1))
+       LIMIT 20`,
+    )
+    .bind(name, after)
+    .all<{ payment_code: string }>();
+  return results.some((c) => codeName(c.payment_code) === name);
 }
 
 async function record(
