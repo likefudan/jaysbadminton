@@ -43,8 +43,9 @@ export interface Env {
   LOGINS?: import("./logins").Logins;
   /** There: 头像 is the account's, one for every group, which only the website can reach (accountAvatar.ts). */
   ACCOUNT_AVATAR?: {
-    also: (m: import("./members").MemberRow, change: { image: unknown } | { mode: unknown }) => Promise<void>;
-    bring: (here: Env, m: import("./members").MemberRow) => Promise<void>;
+    /** Keeps a change of 头像 on the member's account; false where no account stands behind the member. */
+    set: (m: import("./members").MemberRow, change: { image: unknown } | { mode: unknown }) => Promise<boolean>;
+    bring: (m: import("./members").MemberRow) => Promise<void>;
     /** What each of these accounts keeps of its 头像, in their order; null for one the website doesn't know. */
     faces: (keys: import("./avatars").AccountKey[]) => Promise<(import("./avatars").AccountFace | null)[]>;
     /** An account's photo by its id, which a group's address serves like its own members'. */

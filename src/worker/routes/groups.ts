@@ -617,9 +617,9 @@ groupRoutes.post("/avatar", async (c) => {
   const { account, all } = await mineThere(c);
   if (!all.length) throw new HttpError(409, "no_group", "加入一个群以后才能设置头像");
   const { image } = await readJson(c.req.raw);
-  // The account's first, then each group's copy as before.
+  // The account's alone: the groups let go of their copies of the photo before (accountAvatar.ts).
   await keepOnAccount(c.env, account.id, { image });
-  await everywhere.upload(all, image);
+  await everywhere.clear(all, { image });
   return c.json(await myAvatar(c));
 });
 groupRoutes.post("/avatar/mode", async (c) => {
@@ -627,7 +627,7 @@ groupRoutes.post("/avatar/mode", async (c) => {
   if (!all.length) throw new HttpError(409, "no_group", "加入一个群以后才能设置头像");
   const { mode } = await readJson(c.req.raw);
   await keepOnAccount(c.env, account.id, { mode });
-  await everywhere.mode(all, mode);
+  await everywhere.clear(all, { mode });
   return c.json(await myAvatar(c));
 });
 
