@@ -40,16 +40,37 @@ async function fileKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
+/**
+ * A backup's size (管理 › 健康). `raw` is the rows as text, before they are packed: that is what the
+ * making of a backup holds in memory, several times over.
+ */
+export interface Size {
+  raw: number;
+  bytes: number;
+}
+/**
+ * Above this much text the check of all groups says so (groupCheck.ts). A backup holds its rows about
+ * eight times while it is made and read back (the rows, their text, the bytes, packed, sealed, and the
+ * same again on the way back), and a Worker has 128 MB: near 16 MB of text it would fail. Reckoned
+ * from the code, not measured.
+ */
+export const BACKUP_BIG = 8_000_000;
+
 /** iv (12 bytes) || AES-256-GCM of the gzipped JSON, bound to the file's name. */
-export async function seal(dump: Dump, name: string, secret: string): Promise<Uint8Array> {
-  const zipped = await through(enc.encode(JSON.stringify(dump)), new CompressionStream("gzip"));
+export const seal = async (dump: Dump, name: string, secret: string): Promise<Uint8Array> =>
+  (await pack(dump, name, secret)).file;
+
+async function pack(dump: Dump, name: string, secret: string): Promise<{ file: Uint8Array; raw: number }> {
+  const text = enc.encode(JSON.stringify(dump));
+  const raw = text.length;
+  const zipped = await through(text, new CompressionStream("gzip"));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const algorithm = { name: "AES-GCM", iv, additionalData: enc.encode(name) };
   const sealed = new Uint8Array(await crypto.subtle.encrypt(algorithm, await fileKey(secret), zipped));
   const file = new Uint8Array(iv.length + sealed.length);
   file.set(iv);
   file.set(sealed, iv.length);
-  return file;
+  return { file, raw };
 }
 
 export async function unseal(file: Uint8Array, name: string, secret: string): Promise<Dump> {
@@ -60,12 +81,17 @@ export async function unseal(file: Uint8Array, name: string, secret: string): Pr
 }
 
 /** Writes the file and reads it back: what the bucket holds opens, and is the same data. */
-export async function saveDump(env: BackupEnv, group: string, dump: Dump): Promise<string> {
+export const saveDump = async (env: BackupEnv, group: string, dump: Dump): Promise<string> =>
+  (await saveSized(env, group, dump)).name;
+
+/** The same, and how big it was. */
+export async function saveSized(env: BackupEnv, group: string, dump: Dump): Promise<Size & { name: string }> {
   const name = `${group}/${new Date().toISOString().replace(/[-:]/g, "")}.json.gz.enc`;
-  await env.BACKUPS.put(name, await seal(dump, name, env.GROUP_BACKUP_KEY));
+  const { file, raw } = await pack(dump, name, env.GROUP_BACKUP_KEY);
+  await env.BACKUPS.put(name, file);
   if ((await digest(await openDump(env, name))) !== (await digest(dump)))
     throw new Error(`backup ${name} does not hold what was saved`);
-  return name;
+  return { name, raw, bytes: file.length };
 }
 
 export async function openDump(env: BackupEnv, name: string): Promise<Dump> {

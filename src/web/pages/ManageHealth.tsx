@@ -1,6 +1,7 @@
 import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
 import { toLocal } from "../../shared/time";
+import type { BackupSize, SiteHealth } from "../../shared/types";
 import { api } from "../api";
 import { useAction } from "../components";
 import { useApi } from "../hooks";
@@ -14,45 +15,27 @@ import { Head, Nothing, Screen, type TabsAt, Wait } from "./RallyLook";
  * rehearsals of getting data back went. The check runs every day and after each release; until now what
  * it found went to the developers' Telegram group alone. Server: src/worker/siteHealth.ts, groupCheck.ts.
  */
-interface Health {
-  /** False on a website with no backups: nothing is checked there. */
-  on: boolean;
-  check: {
-    at: string;
-    checked: number;
-    more: boolean;
-    total: number;
-    problems: {
-      what: string;
-      detail: string;
-      where: "group" | "directory" | "website";
-      slug: string | null;
-      name: string | null;
-    }[];
-  } | null;
-  drills: {
-    last: string | null;
-    done: number;
-    groups: number;
-    failed: { at: string; where: "group" | "directory"; slug: string | null; name: string | null }[];
-  };
-}
-
 /** What each kind of trouble means for the people in the group. */
 const TROUBLE: Record<string, string> = {
   upgrade: tk("升级没有成功，这个群现在打不开"),
   backup: tk("每周备份没有按时做"),
+  big: tk("备份太大，再大下去会做不了"),
   jobs: tk("定时任务有问题：催款、截止、提醒可能没发"),
   email: tk("邮件连续发不出去"),
 };
 const WHERE = { directory: tk("群目录"), website: tk("网站自己") };
+const MB = 1_000_000;
+const mb = (bytes: number) => t("{n} MB", { n: (bytes / MB).toFixed(bytes < MB / 10 ? 2 : 1) });
+/** The rows as text, which is what counts, and the packed file that is kept. */
+const sized = (size: BackupSize | null) =>
+  size ? t("{raw}（压缩后 {packed}）", { raw: mb(size.raw), packed: mb(size.bytes) }) : t("下次备份后显示");
 const when = (iso: string) => {
   const at = toLocal(iso, deviceZone());
   return `${shortDay(at.date)} ${at.time}`;
 };
 
 export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; groupAt: (slug: string) => string }) {
-  const [result, reload] = useApi<Health>("/api/groups/health");
+  const [result, reload] = useApi<SiteHealth>("/api/groups/health");
   const { busy, error, run } = useAction();
   const again = async () => {
     if (await run(() => api("/api/groups/health/check", {}))) reload();
@@ -102,6 +85,32 @@ export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; grou
               <button type="button" class="button secondary block" disabled={busy} onClick={again}>
                 {busy ? t("检查中…") : t("现在检查")}
               </button>
+              {h.check && (
+                <>
+                  <Head title={t("备份大小")} />
+                  <p class="muted small rl-note">
+                    {t(
+                      "头像等图片越多，备份越大。一份备份超过 {big} 时上面的检查会提醒；到 {most} 左右备份会做不出来（按程序估算）。",
+                      { big: mb(h.check.sizes.big), most: mb(2 * h.check.sizes.big) },
+                    )}
+                  </p>
+                  <div class="card set-list bare">
+                    <Row
+                      label={t(WHERE.directory)}
+                      bad={!!h.check.sizes.directory && h.check.sizes.directory.raw > h.check.sizes.big}
+                      value={sized(h.check.sizes.directory)}
+                    />
+                    {h.check.sizes.biggest && (
+                      <Row
+                        label={t("最大的群")}
+                        sub={h.check.sizes.biggest.name ?? undefined}
+                        bad={h.check.sizes.biggest.raw > h.check.sizes.big}
+                        value={sized(h.check.sizes.biggest)}
+                      />
+                    )}
+                  </div>
+                </>
+              )}
               <Head title={t("恢复演练")} />
               <p class="muted small rl-note">
                 {t(

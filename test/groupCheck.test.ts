@@ -6,10 +6,11 @@ import { countsOf, fails, message } from "../scripts/check-groups.mjs";
 // @ts-expect-error a plain script, without types
 import { signed } from "../scripts/group-ops.mjs";
 import { accountFor, apply, createGroup, decide, directory, groupBySlug, suspendGroup } from "../src/worker/directory";
-import type { BackupEnv } from "../src/worker/groupBackup";
+import { BACKUP_BIG, type BackupEnv } from "../src/worker/groupBackup";
 import {
   BACKUP_LATE_MS,
   backupTrouble,
+  bigTrouble,
   checkGroups,
   drillList,
   FIRST_BACKUP_MS,
@@ -148,11 +149,16 @@ describe("the check of all groups", () => {
 
   it("keeps what it found, and how the rehearsals went, for 管理 › 健康", async () => {
     expect((await healthOf(site)).check).toBeNull();
+    await stub("well").backup(ids.well!);
     await checkAndKeep(site);
     const { on, check } = await healthOf(site);
     expect(on).toBe(true);
     expect(check).toMatchObject({ checked: 6, more: false });
     expect(check!.total).toBe(check!.problems.length);
+    // How big the backups are: the directory's and the biggest group's, once one was made.
+    expect(check!.sizes.big).toBe(BACKUP_BIG);
+    expect(check!.sizes.biggest).toMatchObject({ group: "well", name: "well", raw: expect.any(Number) });
+    expect(check!.sizes.biggest!.raw).toBeGreaterThan(check!.sizes.biggest!.bytes);
     // A group is named, with its address; the page links to it.
     expect(check!.problems.find((p) => p.slug === "broken")).toMatchObject({
       what: "upgrade",
@@ -173,6 +179,13 @@ describe("the check of all groups", () => {
     // One that works the next time is no longer listed.
     await keepDrill(site, ids.stale!, true);
     expect((await healthOf(site)).drills).toMatchObject({ done: 3, failed: [] });
+  });
+
+  it("says so when a backup is getting too big to be made", () => {
+    const health = (raw: number) => ({ backupAt: null, alarm: null, size: { raw, bytes: raw / 4 } });
+    expect(bigTrouble({ backupAt: null, alarm: null })).toBeNull();
+    expect(bigTrouble(health(BACKUP_BIG))).toBeNull();
+    expect(bigTrouble(health(BACKUP_BIG + 1_000_000))).toMatch(/9\.0 MB of rows; near 16 MB/);
   });
 
   it("knows a first backup that never came from one that is still to come", () => {
@@ -208,7 +221,7 @@ describe("what CI does with the check", () => {
     expect(fails(problems.slice(1), "upgrade")).toBe(0);
     expect(fails(problems.slice(1), undefined)).toBe(1);
     expect(fails([], undefined)).toBe(0);
-    expect(countsOf(problems)).toEqual({ upgrade: 1, backup: 1, jobs: 0, email: 0 });
+    expect(countsOf(problems)).toEqual({ upgrade: 1, backup: 1, big: 0, jobs: 0, email: 0 });
   });
 
   it("tells the developers which groups, in words", () => {
