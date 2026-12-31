@@ -287,16 +287,24 @@ describe("making a group", () => {
     expect((await lily(set.avatar)).status).toBe(200);
     expect((await lily(`/g/sv-weekend/api/public/avatars/${await hers()}`)).status).toBe(200);
     expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${id}`);
-    // What is served of the account's photo is the file; the directory's row where the file is gone.
-    const served = async () => Buffer.from((await accountAvatarOf(site, "any").photo(id!))!).toString("base64");
-    const other = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 4, 5, 6]);
-    await site.PICTURES!.put(`avatars/${id}`, other);
-    expect(await served()).toBe(other.toString("base64"));
-    await site.PICTURES!.delete(`avatars/${id}`);
+    // The photo is the file alone: the directory's row says whose it is and holds none.
+    const inRow = () =>
+      db.prepare("SELECT length(image) AS n FROM account_avatars WHERE id = ?").bind(id).first<number>("n");
+    expect(await inRow()).toBe(0);
+    const served = async (photo = id!) => {
+      const bytes = await accountAvatarOf(site, "any").photo(photo);
+      return bytes && Buffer.from(bytes).toString("base64");
+    };
     expect(await served()).toBe(image);
-    await matchPhotos(site);
-    expect(await files()).toEqual([`avatars/${id}`]);
-    expect(await accountAvatarOf(site, "any").photo("no-such-photo")).toBeNull();
+    // A row from before still holds its photo, which is served where its file is gone.
+    const old = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 4, 5, 6]);
+    await db.prepare("UPDATE account_avatars SET image = ? WHERE id = ?").bind(old, id).run();
+    expect(await served()).toBe(image);
+    await site.PICTURES!.delete(`avatars/${id}`);
+    expect(await served()).toBe(old.toString("base64"));
+    await site.PICTURES!.put(`avatars/${id}`, Buffer.from(image, "base64"));
+    await db.prepare("UPDATE account_avatars SET image = x'' WHERE id = ?").bind(id).run();
+    expect(await served("no-such-photo")).toBeNull();
     // The group's copy lost or stale: what the group shows is still the account's.
     await g.DB.prepare("UPDATE members SET avatar = NULL WHERE google_sub = 'sub-lily'").run();
     expect((await lily("/g/sv-weekend/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${id}`);
@@ -322,18 +330,42 @@ describe("making a group", () => {
     const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
     await lily("/api/groups/avatar", { image });
     const id = (await db.prepare("SELECT avatar FROM accounts WHERE sub = 'sub-lily'").first<string>("avatar"))!;
-    // A photo from before files were kept, or one whose file failed: it gets its file.
+    const inRow = () =>
+      db.prepare("SELECT length(image) AS n FROM account_avatars WHERE id = ?").bind(id).first<number>("n");
+    const bytes = Buffer.from(image, "base64");
+    // A photo from before the file was the photo: its row holds it and it has no file. It gets its file,
+    // and gives the row's up at the next turn, once the file is seen to be the same.
+    await db.prepare("UPDATE account_avatars SET image = ? WHERE id = ?").bind(bytes, id).run();
     await bucket.delete(`avatars/${id}`);
     // A file whose row went another way (a deleted account): it goes, but not one written just now.
     await bucket.put("avatars/gone", new Uint8Array([1]));
     await bucket.put("backups-are-not-here", new Uint8Array([1]));
     const now = Date.now();
-    expect(await matchPhotos(site, now)).toMatchObject({ rows: 1, files: 2, added: 1, removed: 0, missing: 0 });
+    expect(await matchPhotos(site, now)).toMatchObject({
+      rows: 1,
+      files: 2,
+      added: 1,
+      removed: 0,
+      missing: 0,
+      kept: 1,
+    });
     expect(await files()).toEqual(["avatars/gone", `avatars/${id}`].sort());
     expect(Buffer.from((await photoFile(site, id))!).toString("base64")).toBe(image);
-    expect(await matchPhotos(site, now + 2 * 3600_000)).toMatchObject({ rows: 1, files: 1, added: 0, removed: 1 });
+    expect(await inRow()).toBe(bytes.length);
+    expect(await matchPhotos(site, now + 2 * 3600_000)).toMatchObject({ rows: 1, files: 1, removed: 1, kept: 0 });
     expect(await files()).toEqual([`avatars/${id}`]);
-    // What it found is kept for 管理 › 健康; nothing else in the bucket is touched.
+    expect(await inRow()).toBe(0);
+    // A file of as many bytes that is not the same photo: the row keeps its own.
+    await db.prepare("UPDATE account_avatars SET image = ? WHERE id = ?").bind(bytes, id).run();
+    await bucket.put(`avatars/${id}`, new Uint8Array([...bytes].reverse()));
+    expect(await matchPhotos(site, now)).toMatchObject({ kept: 1, lost: 0 });
+    expect(await inRow()).toBe(bytes.length);
+    // Neither photo nor file: said as lost, and nothing is written.
+    await db.prepare("UPDATE account_avatars SET image = x'' WHERE id = ?").bind(id).run();
+    await bucket.delete(`avatars/${id}`);
+    expect(await matchPhotos(site, now)).toMatchObject({ rows: 1, files: 0, added: 0, missing: 0, kept: 0, lost: 1 });
+    await bucket.put(`avatars/${id}`, bytes);
+    await matchPhotos(site, now);
     expect(await photosMatched(site)).toMatchObject({ rows: 1, files: 1, missing: 0 });
     expect(await bucket.head("backups-are-not-here")).toBeTruthy();
     await bucket.delete("backups-are-not-here");
@@ -609,12 +641,9 @@ describe("making a group", () => {
     expect(await photo(there)).toBe(next);
     // And the account has it, from whichever group it was changed in.
     const onAccount = async () => {
-      const row = await db
-        .prepare(
-          "SELECT a.avatar, p.image FROM accounts a LEFT JOIN account_avatars p ON p.id = a.avatar WHERE a.sub = 'sub-lily'",
-        )
-        .first<{ avatar: string | null; image: ArrayBuffer | null }>();
-      return row?.image ? Buffer.from(new Uint8Array(row.image)).toString("base64") : (row?.avatar ?? null);
+      const avatar = await db.prepare("SELECT avatar FROM accounts WHERE sub = 'sub-lily'").first<string>("avatar");
+      const image = avatar && (await photoFile(site, avatar));
+      return image ? Buffer.from(image).toString("base64") : (avatar ?? null);
     };
     expect(await onAccount()).toBe(next);
     expect((await lily("/g/sv-weekend/api/m/session/avatar/mode", { mode: "google" })).status).toBe(200);
@@ -645,10 +674,7 @@ describe("making a group", () => {
     const kept = (await account())!;
     expect(kept.avatar_at).toBeTruthy();
     expect(seen).toMatchObject({ avatar: `/g/wed-night/api/public/avatars/${kept.avatar}`, avatarMode: "own" });
-    const copy = await db.prepare("SELECT image FROM account_avatars WHERE id = ?").bind(kept.avatar).first<{
-      image: ArrayBuffer;
-    }>();
-    expect(Buffer.from(new Uint8Array(copy!.image)).equals(old)).toBe(true);
+    expect(Buffer.from((await photoFile(site, kept.avatar!))!).equals(old)).toBe(true);
     expect((await nora("/g/wed-night/api/m/session/me")).data.avatar).toBe(`/api/public/avatars/${kept.avatar}`);
     // Nothing of the group's was touched, and asking again changes nothing.
     expect(await there.DB.prepare("SELECT avatar FROM members WHERE id = ?").bind(her).first("avatar")).toBe(

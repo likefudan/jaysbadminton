@@ -656,10 +656,15 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   下次备份后显示: { tw: "下次備份後顯示", en: "Shown after the next backup" },
   最大的群: { tw: "最大的群", en: "The biggest group" },
   头像照片: { tw: "頭像照片", en: "Avatar photos" },
-  "成员上传的头像照片在数据库里存一份，在文件存储里也存一份，每 15 分钟自动核对一次。两边一样多才算正常。": {
-    tw: "成員上傳的頭像照片在資料庫裡存一份，在檔案儲存裡也存一份，每 15 分鐘自動核對一次。兩邊一樣多才算正常。",
-    en: "A photo a member uploads as their avatar is kept in the database and in file storage as well, compared by itself every 15 minutes. All is well when both hold as many.",
+  "成员上传的头像照片存在文件存储里，数据库只记着照片是谁的，每 15 分钟自动核对一次。两边一样多才算正常。": {
+    tw: "成員上傳的頭像照片存在檔案儲存裡，資料庫只記著照片是誰的，每 15 分鐘自動核對一次。兩邊一樣多才算正常。",
+    en: "A photo a member uploads as their avatar is kept in file storage; the database only notes whose it is. The two are compared by themselves every 15 minutes. All is well when both hold as many.",
   },
+  "其中 {n} 张的照片还存在数据库里，核对无误后清掉": {
+    tw: "其中 {n} 張的照片還存在資料庫裡，核對無誤後清掉",
+    en: "{n} of them still hold their photo in the database, removed once the file is found to be the same",
+  },
+  "有 {n} 张的文件找不到了": { tw: "有 {n} 張的檔案找不到了", en: "The files of {n} cannot be found" },
   数据库里: { tw: "資料庫裡", en: "In the database" },
   文件存储里: { tw: "檔案儲存裡", en: "In file storage" },
   "{n} 张": { tw: "{n} 張", en: "{n} photos" },

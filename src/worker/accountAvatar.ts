@@ -75,33 +75,36 @@ const keptOf = (site: Env, accountId: string) =>
     .bind(accountId)
     .first<Kept>();
 
-/** A new photo is the account's 头像; the one before is gone. */
+/**
+ * A new photo is the account's 头像; the one before is gone. The photo is a file (pictures.ts), written
+ * first: without it nothing changes and the upload fails. The row then says whose it is and holds no
+ * photo. On a website without the bucket the row holds it, as before.
+ */
 async function setAccountPhoto(site: Env, accountId: string, bytes: Uint8Array): Promise<void> {
   const db = directory(site);
   const id = randomToken();
+  const asFile = await keepPhoto(site, id, bytes);
   const [before] = await db.batch<{ id: string }>([
     db.prepare("DELETE FROM account_avatars WHERE account_id = ? RETURNING id").bind(accountId),
     db
       .prepare("INSERT INTO account_avatars (id, account_id, image, created_at) VALUES (?, ?, ?, ?)")
-      .bind(id, accountId, bytes, now()),
+      .bind(id, accountId, asFile ? new Uint8Array(0) : bytes, now()),
     db.prepare("UPDATE accounts SET avatar = ?, avatar_at = ? WHERE id = ?").bind(id, now(), accountId),
   ]);
-  await filed(site, before!.results, { id, bytes });
+  await filed(site, before!.results);
 }
 /**
- * The same as a file (pictures.ts): the new photo's is written, the one before's goes. The row is
- * shown where there is no file, so a file that fails changes nothing; the website's jobs put it right
- * (matchPhotos).
+ * The files of the photos that just went. One that fails to go changes nothing for anyone: the website's
+ * jobs delete a file without a row (matchPhotos).
  */
-async function filed(site: Env, before: { id: string }[], photo?: { id: string; bytes: Uint8Array }): Promise<void> {
+async function filed(site: Env, before: { id: string }[]): Promise<void> {
   try {
-    if (photo) await keepPhoto(site, photo.id, photo.bytes);
     await dropPhotos(
       site,
       before.map((r) => r.id),
     );
   } catch (err) {
-    console.error("a photo's file was not written or deleted:", err);
+    console.error("a photo's file was not deleted:", err);
   }
 }
 /** 用 Google 头像 or 不用头像 for the account: its photo, if any, is deleted. */
@@ -216,7 +219,7 @@ export const accountAvatarOf = (site: Env, groupId: string): NonNullable<Env["AC
       for (const r of results) out[r.i] = { avatar: r.avatar, settled: !!r.avatar_at, googlePicture: r.google_picture };
       return out;
     },
-    // The file (pictures.ts); the directory's row where the file is not there, or not to be had now.
+    // The file (pictures.ts); the directory's row where it still holds the photo and there is no file.
     photo: async (id) => {
       const file = await photoFile(site, id).catch((err) => {
         console.error("a photo's file could not be read:", err);
@@ -227,7 +230,8 @@ export const accountAvatarOf = (site: Env, groupId: string): NonNullable<Env["AC
         .prepare("SELECT image FROM account_avatars WHERE id = ?")
         .bind(id)
         .first<{ image: ArrayBuffer | number[] }>();
-      return row ? new Uint8Array(row.image).buffer : null;
+      const image = row && new Uint8Array(row.image);
+      return image?.length ? image.buffer : null;
     },
   };
 };
