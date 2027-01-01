@@ -171,6 +171,7 @@ export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; grou
                 <Row label={t("最近一次")} value={h.drills.last ? when(h.drills.last) : t("还没有做过")} />
                 <Row
                   label={t("近五周演练成功的")}
+                  sub={t("群目录加上 {n} 个群，一共 {all} 份备份", { n: h.drills.groups - 1, all: h.drills.groups })}
                   value={t("{n} / {all}", { n: h.drills.done, all: h.drills.groups })}
                 />
                 {h.drills.failed.map((d) => (
