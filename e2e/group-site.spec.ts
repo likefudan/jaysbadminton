@@ -270,7 +270,7 @@ async function openSetting(page: Page, sub: string, settings: Record<string, unk
 }
 
 test("设置: a number put back after a save is saved again, and an empty box is not taken for 0", async ({ page }) => {
-  const likes = { hours: 24, pct: 15 };
+  const likes = { hours: 24, pct: 15, titleMax: 1, titles: [] };
   const sent = await openSetting(page, "play", { pastEventDays: 183, calorieReadDays: 30, likes });
   const card = page.locator(".card", { hasText: "补建活动和卡路里" });
   const past = card.getByLabel("可以补建多少天前开始的活动");
@@ -284,6 +284,35 @@ test("设置: a number put back after a save is saved again, and an empty box is
   await card.getByRole("button", { name: "保存", exact: true }).click();
   await expect(card.getByText("请填数字")).toBeVisible();
   expect(sent[2]).toEqual({ pastEventDays: null });
+});
+
+test("称号: the group's own, each on or off at once, and how many a like may carry", async ({ page }) => {
+  const title = (id: string, zh: string, builtin = true) => ({ id, zh, tw: null, en: null, builtin, off: false });
+  const titles = [
+    title("save", "救球王"),
+    title("smash", "杀球王"),
+    { ...title("g1", "铁人", false), en: "Iron legs" },
+  ];
+  const likes = { hours: 24, pct: 15, titleMax: 1, titles };
+  const sent = await openSetting(page, "play", { pastEventDays: 183, calorieReadDays: 30, likes });
+  await page.getByRole("switch", { name: "杀球王" }).click();
+  await page.getByRole("group", { name: "称号" }).getByRole("button", { name: "2 个" }).click();
+  await page.getByRole("button", { name: "加一个称号" }).click();
+  await page.getByRole("textbox", { name: "称号", exact: true }).fill("人生导师");
+  await page.getByLabel("English（可不填）").fill("Life coach");
+  if (process.env.UI_REVIEW_SCREENSHOTS)
+    await page.screenshot({ path: `${process.env.UI_REVIEW_SCREENSHOTS}/titles-setting.png`, fullPage: true });
+  await page.getByRole("button", { name: "保存", exact: true }).last().click();
+  await expect
+    .poll(() => sent)
+    .toEqual([
+      { likeTitles: { turn: [{ id: "smash", on: false }] } },
+      { likeTitleMax: 2 },
+      { likeTitles: { add: [{ zh: "人生导师", tw: "", en: "Life coach" }] } },
+    ]);
+  // Its own in the other languages under its name; the form closes once it is saved.
+  await expect(page.locator(".set-item", { hasText: "铁人" })).toContainText("Iron legs");
+  await expect(page.getByLabel("English（可不填）")).toHaveCount(0);
 });
 
 test("提醒设置: a switch is saved as it is turned, the hours by their own 保存", async ({ page }) => {

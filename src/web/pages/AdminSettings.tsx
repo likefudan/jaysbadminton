@@ -23,6 +23,7 @@ import {
   SignupCard,
   TagCard,
   ThemeCard,
+  TitlesCard,
   ZoneCard,
 } from "./admin/settings/general";
 import { AiCapCard, AiCard } from "./admin/settings/ai";
@@ -264,6 +265,7 @@ const PAGES: Record<Sub, PageDef> = {
       <>
         <DaysCard base={c.base} initial={v} />
         <LikesCard base={c.base} initial={v} />
+        <TitlesCard base={c.base} initial={v} />
       </>
     )),
   },

@@ -1,5 +1,4 @@
 import { useState } from "preact/hooks";
-import { LIKE_TITLES, type LikeTitle } from "../shared/rules";
 import type { EventLikes, MyEvent } from "../shared/types";
 import { api } from "./api";
 import { Avatar } from "./Avatar";
@@ -7,6 +6,7 @@ import { Load, useAction } from "./components";
 import { useApi } from "./hooks";
 import { t, tx } from "./i18n";
 import { Panel } from "./Panel";
+import { titleText } from "./titleText";
 import { Oops } from "./ui/Oops";
 
 export const HeartIcon = (props: { size?: number; filled?: boolean }) => (
@@ -20,9 +20,6 @@ export const HeartIcon = (props: { size?: number; filled?: boolean }) => (
     />
   </svg>
 );
-
-/** 称号 by its id, in the page's language. */
-const titleOf = (id: LikeTitle) => t(LIKE_TITLES.find((x) => x.id === id)!.label);
 
 /**
  * 点赞 at the foot of an event card (Ke Li 2026-11-11): once it is over, likes for others who
@@ -61,11 +58,12 @@ export function LikeRow(props: { base: string; e: MyEvent; onChange: () => void 
             </button>
           ))}
       </div>
-      {l.titles?.length > 0 && (
+      {l.got?.length > 0 && (
         <p class="like-got">
-          {l.titles.map((x) => (
-            <span key={x.id}>
-              {titleOf(x.id)} ×{x.n}
+          {l.got.map((x) => (
+            // One that has been stopped since is still theirs, in grey.
+            <span key={x.id} class={x.off ? "off" : undefined}>
+              {titleText(x)} ×{x.n}
             </span>
           ))}
         </p>
@@ -102,8 +100,8 @@ function LikePicker(props: { url: string; initial: EventLikes }) {
   // Whom the 称号 strip is about: the one just liked, or someone liked before and tapped again.
   const [about, setAbout] = useState<string | null>(null);
   const who = d.open ? d.people.find((p) => p.id === about && p.liked) : undefined;
-  async function send(to: string, on: boolean, title?: LikeTitle | null) {
-    const next = await run(() => api<EventLikes>(props.url, { to, on, title }));
+  async function send(to: string, on: boolean, titles?: string[]) {
+    const next = await run(() => api<EventLikes>(props.url, { to, on, titles }));
     if (!next) return;
     setD(next);
     setAbout(on ? to : null);
@@ -143,35 +141,50 @@ function LikePicker(props: { url: string; initial: EventLikes }) {
                     </span>
                   </span>
                   <span class="like-name">{p.name}</span>
-                  {p.title && <span class="like-title">{titleOf(p.title)}</span>}
+                  {d.titleList
+                    .filter((x) => p.has.includes(x.id))
+                    .map((x) => (
+                      <span key={x.id} class="like-title">
+                        {titleText(x)}
+                      </span>
+                    ))}
                 </button>
               </li>
             );
           })}
         </ul>
       )}
-      {/* 称号 (Ke Li 2026-12-30): one or none, a second tap takes it off. */}
+      {/* 称号 (Ke Li 2026-12-30): none, or as many as the group lets a like carry; a second tap takes one off. */}
       {who && (
         <section class="like-strip" aria-label={t("给{name}一个称号", { name: who.name })}>
           <div class="like-strip-head">
             <b>{t("给{name}一个称号", { name: who.name })}</b>
-            <small>{t("可选")}</small>
+            <small>{d.titleMax > 1 ? t("可选，最多 {n} 个", { n: d.titleMax }) : t("可选")}</small>
             <button type="button" class="link-button" disabled={busy} onClick={() => send(who.id, false)}>
               {t("收回赞")}
             </button>
           </div>
           <div class="like-titles">
-            {LIKE_TITLES.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                aria-pressed={who.title === x.id}
-                disabled={busy}
-                onClick={() => send(who.id, true, who.title === x.id ? null : x.id)}
-              >
-                {t(x.label)}
-              </button>
-            ))}
+            {d.titleList
+              // A stopped one only where this like has it, so it can be taken off.
+              .filter((x) => !x.off || who.has.includes(x.id))
+              .map((x) => {
+                const on = who.has.includes(x.id);
+                // One to a like: another takes its place. More: full until one is taken off.
+                const full = !on && d.titleMax > 1 && who.has.length >= d.titleMax;
+                const next = on ? who.has.filter((id) => id !== x.id) : d.titleMax > 1 ? [...who.has, x.id] : [x.id];
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={busy || full}
+                    onClick={() => send(who.id, true, next)}
+                  >
+                    {titleText(x)}
+                  </button>
+                );
+              })}
           </div>
         </section>
       )}

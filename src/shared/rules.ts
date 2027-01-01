@@ -185,8 +185,8 @@ export function checkGames(games: unknown): [number, number][] | string {
 }
 
 /**
- * 称号 a like may carry (Ke Li 2026-12-30), kept by id: one or none each, and who got it sees how many of
- * each, never from whom.
+ * 称号 a like may carry (Ke Li 2026-12-30), kept by id: who got it sees how many of each, never from
+ * whom. These are the ones every group starts with; a group stops some and adds its own (likeTitles.ts).
  */
 export const LIKE_TITLES = [
   { id: "save", label: "救球王" },
@@ -201,8 +201,6 @@ export const LIKE_TITLES = [
   { id: "air", label: "空气杀手" },
   { id: "yours", label: "让球大师" },
 ] as const;
-export type LikeTitle = (typeof LIKE_TITLES)[number]["id"];
-export const isLikeTitle = (id: unknown): id is LikeTitle => LIKE_TITLES.some((x) => x.id === id);
 
 /** 球友也来 (Ke Li 2026-12-30): both came to the same event this many times in this many days; a card names this many. */
 export const BUDDY_TIMES = 3;

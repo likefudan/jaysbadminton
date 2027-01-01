@@ -18,7 +18,7 @@ test("管理页: back goes up one level, reload stays, tabs replace", async ({ p
   // screen, so going back now and then showed 高级设置's bar twice (when this answered {}, and again
   // after AI 每天上限 came without its aiDaily here). Any such throw now fails the test.
   const settings = {
-    likes: { hours: 48, pct: 50 },
+    likes: { hours: 48, pct: 50, titleMax: 1, titles: [] },
     calorieShortcut: { url: "", version: 1 },
     ai: {
       photo: {

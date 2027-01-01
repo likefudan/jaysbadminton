@@ -1,4 +1,5 @@
-import type { AppNames, Greeting, LikeTitle } from "./rules";
+import type { GroupTitle } from "./likeTitles";
+import type { AppNames, Greeting } from "./rules";
 import type { AiDaily, AiPicks, AiUse, PhotoUsage } from "./ai";
 import type { QueueAccountsView, QueueInfo } from "./courtQueue";
 import type { GroupTagId } from "./groupTags";
@@ -558,15 +559,24 @@ export interface LikeSummary {
   given: number;
   /** How many they got. */
   received: number;
-  /** The 称号 that came with them, the most given first; empty for none. */
-  titles: { id: LikeTitle; n: number }[];
+  /**
+   * The 称号 that came with them, the most given first; empty for none. A stopped one that was given still
+   * shows. (Named `titles` with ours alone until a group could have its own: a page loaded before then
+   * finds none here and draws none.)
+   */
+  got: (GroupTitle & { n: number })[];
 }
 
 /** 点赞 panel: everyone else who played, and whom they liked. */
 export interface EventLikes extends LikeSummary {
   /** How many hours after the end likes may be given. */
   hours: number;
-  people: { id: string; name: string; avatar: string | null; liked: boolean; title: LikeTitle | null }[];
+  /** The 称号 their like of this person carries (ids). */
+  people: { id: string; name: string; avatar: string | null; liked: boolean; has: string[] }[];
+  /** The group's 称号, the stopped ones too (one given before it was stopped still shows, and can be taken off). */
+  titleList: GroupTitle[];
+  /** How many a like may carry. */
+  titleMax: number;
 }
 
 /** 读取卡路里: what the page hands the Shortcut. upload takes the number once, within 15 minutes. */
@@ -986,7 +996,8 @@ export interface GroupSettings {
   friendCap: number;
   pastEventDays: number;
   calorieReadDays: number;
-  likes: { hours: number; pct: number };
+  /** 点赞: the hours and the share, how many 称号 a like may carry, and the group's 称号 (the stopped ones too). */
+  likes: { hours: number; pct: number; titleMax: number; titles: GroupTitle[] };
   idleAlertPct: number;
   queueAccountsView: QueueAccountsView;
   queueAlways: boolean;

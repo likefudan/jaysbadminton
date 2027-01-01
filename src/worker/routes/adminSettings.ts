@@ -9,7 +9,7 @@ import type { PointsPreview, PointsSettings } from "../../shared/points";
 import { boardSettings } from "../stats";
 import { getSettings, now, setSetting } from "../db";
 import { readShortcut, shortcutSetting } from "../calories";
-import { likeSettings } from "../likes";
+import { changeTitles, likeSettings } from "../likes";
 import { pointsSettings, previewPoints, savePoints } from "../points";
 import { venueMapsOn } from "../venueMap";
 import { syncAllDeadlines } from "../deadlines";
@@ -158,6 +158,12 @@ adminSettingsRoutes.post("/settings", async (c) => {
       writes.push(setSetting(c.env.DB, "site_title", t));
       said.push(`网站标题「${t}」`);
     }
+  }
+  // 称号: the group's own, and ours stopped (likes.ts).
+  const titles = await changeTitles(c.env, b.likeTitles);
+  if (titles) {
+    writes.push(setSetting(c.env.DB, "like_titles", titles.kept));
+    said.push(...titles.said);
   }
   if (b.appNames !== undefined) {
     if (typeof b.appNames !== "object" || b.appNames === null) throw badRequest("桌面图标名称格式不对");

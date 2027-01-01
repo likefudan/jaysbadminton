@@ -4,6 +4,8 @@ import { ChoiceCard, NumbersCard, SwitchCard } from "./cards";
 import { SaveButton } from "../../../ui/SaveButton";
 import { Switch } from "../../../ui/Switch";
 import { INVITE_DAYS } from "../../../../shared/invite";
+import { type GroupTitle, TITLES_EACH, TITLES_ON_MAX } from "../../../../shared/likeTitles";
+import { titleText } from "../../../titleText";
 import type { GroupSettings } from "../../../../shared/types";
 import { useState } from "preact/hooks";
 import { SHORTCUT_NAME, SHORTCUT_URL_RE } from "../../../../shared/calories";
@@ -438,6 +440,84 @@ export function LikesCard(props: { base: string; initial: GroupSettings }) {
       ]}
       note={t("按到场人数算，向上取整。比如 10 人、15% 就是每人 2 个，20 人是 3 个。自己不能给自己点赞。")}
     />
+  );
+}
+
+/**
+ * 称号 (Ke Li 2026-12-31: the group's own, not the website's): how many a like may carry, each one on or
+ * off, and one of their own added. A stopped one can't be picked any more and shows as before where it
+ * was given (shared/likeTitles.ts).
+ */
+export function TitlesCard(props: { base: string; initial: GroupSettings }) {
+  const { base } = props;
+  const [list, setList] = useState(props.initial.likes.titles);
+  const { busy, error, run } = useAction();
+  async function turn(id: string, on: boolean) {
+    const was = list;
+    setList(list.map((x) => (x.id === id ? { ...x, off: !on } : x)));
+    if (!(await run(() => api(`${base}/settings`, { likeTitles: { turn: [{ id, on }] } })))) setList(was);
+  }
+  return (
+    <>
+      <ChoiceCard
+        base={base}
+        name="likeTitleMax"
+        initial={props.initial.likes.titleMax}
+        title={t("称号")}
+        before={t("一个赞可以带几个称号")}
+        choices={TITLES_EACH.map((n) => [n, t("{n} 个", { n })])}
+      />
+      <section class="card set-list bare">
+        {list.map((x) => (
+          <Row
+            key={x.id}
+            label={titleText(x)}
+            sub={!x.builtin && [x.tw, x.en].filter(Boolean).join(" · ")}
+            value={<Switch on={!x.off} disabled={busy} label={titleText(x)} onTurn={(on) => turn(x.id, on)} />}
+          />
+        ))}
+        <Row
+          label={t("加一个称号")}
+          panel={(close) => (
+            <AddTitle
+              base={base}
+              onAdded={(titles) => {
+                setList(titles);
+                close();
+              }}
+            />
+          )}
+        />
+      </section>
+      <Oops error={error} />
+      <p class="muted small">
+        {t("关掉的称号不能再选，已经送出的照样显示。开着的最多 {n} 个。", { n: TITLES_ON_MAX })}
+      </p>
+    </>
+  );
+}
+
+function AddTitle(props: { base: string; onAdded: (titles: GroupTitle[]) => void }) {
+  const [zh, setZh] = useState("");
+  const [tw, setTw] = useState("");
+  const [en, setEn] = useState("");
+  const { busy, error, run } = useAction();
+  async function save() {
+    const now = await run(async () => {
+      await api(`${props.base}/settings`, { likeTitles: { add: [{ zh, tw, en }] } });
+      // Its id is the server's to give.
+      return api<GroupSettings>(`${props.base}/settings`);
+    });
+    if (now) props.onAdded(now.likes.titles);
+  }
+  return (
+    <>
+      <Field label={t("称号")} value={zh} onInput={setZh} />
+      <Field label={t("繁體中文（可不填）")} value={tw} onInput={setTw} />
+      <Field label={t("English（可不填）")} value={en} onInput={setEn} />
+      <Oops error={error} />
+      <SaveButton busy={busy} saved={false} onSave={save} />
+    </>
   );
 }
 

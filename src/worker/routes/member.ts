@@ -724,7 +724,7 @@ memberRoutes.get("/session/events/:id/likes", async (c) => {
 memberRoutes.post("/session/events/:id/likes", async (c) => {
   const e = await getEvent(c.env, Number(c.req.param("id")));
   const body = await readJson(c.req.raw);
-  await setLike(c.env, c.get("member"), e, body.to, body.on === true, body.title);
+  await setLike(c.env, c.get("member"), e, body.to, body.on === true, body);
   return c.json(await eventLikes(c.env, c.get("member"), e));
 });
 

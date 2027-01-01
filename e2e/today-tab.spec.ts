@@ -712,7 +712,7 @@ test("in English, a card just played keeps its button inside and the group's nam
         event: mine({
           status: "finalized",
           justPlayed: true,
-          likes: { open: true, max: 3, given: 0, received: 2, until: iso(600), titles: [] },
+          likes: { open: true, max: 3, given: 0, received: 2, until: iso(600), got: [] },
         }),
       },
     }),
