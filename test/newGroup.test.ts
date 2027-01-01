@@ -192,6 +192,16 @@ describe("making a group", () => {
     const off = (await lily("/api/groups/push", { ...browser, set: { slug: "sv-weekend", on: false } })).data;
     expect(off.groups).toMatchObject([{ slug: "sv-weekend", on: false }]);
     expect((await rows()).results).toEqual([]);
+    // A group that doesn't answer is left out and said so, rather than failing the whole page; what was
+    // asked of that very group still fails.
+    await g.DB.prepare("ALTER TABLE push_off RENAME TO push_off_away").run();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await lily("/api/groups/push", browser)).toMatchObject({ status: 200, data: { groups: [], partial: true } });
+    expect(
+      (await lily("/api/groups/push", { ...browser, kind: { slug: "sv-weekend", kind: "bill", on: false } })).status,
+    ).toBe(500);
+    await g.DB.prepare("ALTER TABLE push_off_away RENAME TO push_off").run();
+    expect((await lily("/api/groups/push", browser)).data.partial).toBeUndefined();
     // What isn't a browser's subscription is refused, and signing in comes first.
     expect((await lily("/api/groups/push", { endpoint: "https://evil.example/x", set: { on: true } })).status).toBe(
       400,

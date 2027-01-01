@@ -544,6 +544,12 @@ export function useSitePush(skip = false) {
   const [state, setState] = useState(() => (lastState.get("") ?? "loading") as Exclude<PushState, "other">);
   /** Null until the server has told: not the same as being in no group. */
   const [groups, setGroups] = useState<PushGroup[] | null>(() => lastGroups);
+  /** A group didn't answer this time: the list below may not be whole. */
+  const [partial, setPartial] = useState(false);
+  const told = (answer: SitePush) => {
+    setGroups(answer.groups);
+    setPartial(!!answer.partial);
+  };
   useEffect(() => {
     if (state === "loading") return;
     lastState.set("", state);
@@ -561,7 +567,7 @@ export function useSitePush(skip = false) {
   const ask = async (body: Record<string, unknown>) => {
     const answer = await api<SitePush>("/api/groups/push", body);
     await remember(answer.groups, typeof body.fcmToken === "string" ? body.fcmToken : null);
-    setGroups(answer.groups);
+    told(answer);
     return answer;
   };
 
@@ -571,7 +577,7 @@ export function useSitePush(skip = false) {
     /** Refused on this phone; whether they are in a group at all is still worth telling. */
     const refused = () => {
       api<SitePush>("/api/groups/push", {})
-        .then((answer) => alive && setGroups(answer.groups))
+        .then((answer) => alive && told(answer))
         .catch(() => {});
       return "denied" as const;
     };
@@ -585,7 +591,7 @@ export function useSitePush(skip = false) {
       }
       const body = await mine();
       const answer = await api<SitePush>("/api/groups/push", body ?? {});
-      if (alive) setGroups(answer.groups);
+      if (alive) told(answer);
       // On while any group has it: a subscription no group uses gets nothing.
       return body && answer.groups.some((g) => g.on) ? "on" : "off";
     })()
@@ -680,7 +686,7 @@ export function useSitePush(skip = false) {
       setNote(noteOf(told));
     });
 
-  return { state, groups, setAll, setOne, setKind, test, note, busy: action.busy, error: action.error };
+  return { state, groups, partial, setAll, setOne, setKind, test, note, busy: action.busy, error: action.error };
 }
 
 /**
