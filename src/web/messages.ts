@@ -1219,6 +1219,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   "＋ 添加场地": { tw: "＋ 新增場地", en: "＋ Add court" },
   旋转: { tw: "旋轉", en: "Rotate" },
+  放大: { tw: "放大", en: "Zoom in" },
+  还原: { tw: "還原", en: "Reset" },
   裁剪: { tw: "裁剪", en: "Crop" },
   确定裁剪: { tw: "確定裁剪", en: "Crop" },
   "在图上拖出要保留的范围。范围外的场地和文字会去掉，剩下的放大到整张图。": {

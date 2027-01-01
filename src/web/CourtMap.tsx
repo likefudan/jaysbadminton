@@ -89,6 +89,43 @@ const TurnIcon = () => (
   </svg>
 );
 
+const ZoomIcon = (props: { out: boolean }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width="18"
+    height="18"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="7" />
+    <path d={props.out ? "M8 11h6M20 20l-3.5-3.5" : "M8 11h6M11 8v6M20 20l-3.5-3.5"} />
+  </svg>
+);
+
+/**
+ * Looking closer at the plan alone (Ke Li 2027-01-01): a venue of twenty courts and more draws their
+ * numbers small on a phone, and the app itself never zooms (noZoom.ts). Two fingers or two taps on the
+ * plan, or 放大 above it; one finger then moves it. `x`, `y`: how far its middle is from the stage's.
+ */
+interface Zoom {
+  z: number;
+  x: number;
+  y: number;
+}
+const NO_ZOOM: Zoom = { z: 1, x: 0, y: 0 };
+const ZOOM_MAX = 4;
+const ZOOM_STEP = 2.5;
+/** Never past the plan's edge, and as it was below 1. */
+function zoomWithin(v: Zoom, size: { w: number; h: number }): Zoom {
+  const z = Math.min(ZOOM_MAX, Math.max(1, v.z));
+  if (z <= 1.02) return NO_ZOOM;
+  const far = (d: number, room: number) => Math.min(Math.max(d, (-(z - 1) * room) / 2), ((z - 1) * room) / 2);
+  return { z, x: far(v.x, size.w), y: far(v.y, size.h) };
+}
+
 /**
  * The plan, as large as the space allows, either way up (Ke Li 2026-11-15: 横竖屏都能显示): as
  * drawn, or turned a quarter. 旋转 above it switches between the two and the choice is remembered.
@@ -109,9 +146,18 @@ function Plan(props: {
   const range = useRef<{ x: number; y: number } | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const drag = useRef<{ i: number; px: number; py: number; x: number; y: number; moved: boolean } | null>(null);
+  const [zoom, setZoom] = useState(NO_ZOOM);
+  /** The fingers on the plan, from the middle of the stage, and the zoom they began on. */
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const held = useRef<{ from: Zoom; mid: { x: number; y: number }; apart: number; moved: boolean } | null>(null);
+  const tapped = useRef<{ at: number; x: number; y: number } | null>(null);
   useLayoutEffect(() => {
     const el = stage.current!;
-    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    const measure = () => {
+      setSize({ w: el.clientWidth, h: el.clientHeight });
+      // Another shape of stage (the phone turned): what was in view is no longer where it was.
+      setZoom(NO_ZOOM);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -266,16 +312,64 @@ function Plan(props: {
       </div>
     );
   }
-  const stageEl = (
-    <div
-      class={edit ? "cm-stage editing" : "cm-stage"}
-      style={edit ? { aspectRatio: String(aspect) } : undefined}
-      ref={stage}
-    >
-      {sheet}
-    </div>
-  );
-  if (edit) return stageEl;
+  if (edit)
+    return (
+      <div class="cm-stage editing" style={{ aspectRatio: String(aspect) }} ref={stage}>
+        {sheet}
+      </div>
+    );
+  const room = size ?? { w: 0, h: 0 };
+  const where = (ev: PointerEvent) => {
+    const box = stage.current!.getBoundingClientRect();
+    return { x: ev.clientX - box.left - box.width / 2, y: ev.clientY - box.top - box.height / 2 };
+  };
+  /** Where the fingers are now: their middle, and how far apart two of them are. */
+  const grip = () => {
+    const [a, b] = [...fingers.current.values()];
+    if (!a) return null;
+    if (!b) return { mid: a, apart: 0 };
+    return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, apart: Math.hypot(a.x - b.x, a.y - b.y) };
+  };
+  /** Starts again from here whenever a finger comes or goes, so nothing jumps. */
+  const hold = (moved: boolean) => {
+    const g = grip();
+    held.current = g && { from: zoom, mid: g.mid, apart: g.apart, moved };
+  };
+  const zoomDown = (ev: PointerEvent) => {
+    if (fingers.current.size >= 2) return;
+    (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
+    fingers.current.set(ev.pointerId, where(ev));
+    hold(fingers.current.size > 1);
+  };
+  const zoomMove = (ev: PointerEvent) => {
+    const h = held.current;
+    if (!h || !fingers.current.has(ev.pointerId)) return;
+    fingers.current.set(ev.pointerId, where(ev));
+    const g = grip()!;
+    // A few pixels of wobble is still a tap.
+    if (!h.moved && Math.hypot(g.mid.x - h.mid.x, g.mid.y - h.mid.y) < 6) return;
+    h.moved = true;
+    const z = h.apart > 0 && g.apart > 0 ? Math.min(ZOOM_MAX, Math.max(1, (h.from.z * g.apart) / h.apart)) : h.from.z;
+    // What was under the fingers stays under them.
+    const k = z / h.from.z;
+    setZoom(zoomWithin({ z, x: g.mid.x - (h.mid.x - h.from.x) * k, y: g.mid.y - (h.mid.y - h.from.y) * k }, room));
+  };
+  const zoomUp = (ev: PointerEvent) => {
+    const at = fingers.current.get(ev.pointerId);
+    if (!at) return;
+    const still = !held.current?.moved;
+    fingers.current.delete(ev.pointerId);
+    hold(!still);
+    if (!still || fingers.current.size > 0 || ev.type === "pointercancel") return;
+    // Two taps at one place: closer there, or back to the whole plan.
+    const last = tapped.current;
+    tapped.current = { at: Date.now(), ...at };
+    if (!last || Date.now() - last.at > 350 || Math.hypot(at.x - last.x, at.y - last.y) > 30) return;
+    tapped.current = null;
+    setZoom(
+      zoom.z > 1 ? NO_ZOOM : zoomWithin({ z: ZOOM_STEP, x: at.x * (1 - ZOOM_STEP), y: at.y * (1 - ZOOM_STEP) }, room),
+    );
+  };
   return (
     <>
       <div class="cm-bar">
@@ -283,16 +377,37 @@ function Plan(props: {
         <button
           type="button"
           class="button secondary cm-turn"
+          aria-pressed={zoom.z > 1}
+          onClick={() => setZoom(zoom.z > 1 ? NO_ZOOM : { z: ZOOM_STEP, x: 0, y: 0 })}
+        >
+          <ZoomIcon out={zoom.z > 1} />
+          {zoom.z > 1 ? t("还原") : t("放大")}
+        </button>
+        <button
+          type="button"
+          class="button secondary cm-turn"
           onClick={() => {
             saveTurn(!turn);
             setTurned(!turn);
+            setZoom(NO_ZOOM);
           }}
         >
           <TurnIcon />
           {t("旋转")}
         </button>
       </div>
-      {stageEl}
+      <div
+        class={zoom.z > 1 ? "cm-stage zoomed" : "cm-stage"}
+        ref={stage}
+        onPointerDown={zoomDown}
+        onPointerMove={zoomMove}
+        onPointerUp={zoomUp}
+        onPointerCancel={zoomUp}
+      >
+        <div class="cm-zoom" style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.z})` }}>
+          {sheet}
+        </div>
+      </div>
     </>
   );
 }

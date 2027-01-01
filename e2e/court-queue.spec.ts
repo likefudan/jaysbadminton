@@ -146,6 +146,29 @@ test("球场图: our courts coloured on the venue's plan, turned sideways on an 
   expect(b53.height).toBeGreaterThan(b53.width);
   await expect(map.getByText("其他场地")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("court-map.png"), animations: "disabled" });
+  // 放大 looks closer at the plan alone: the numbers grow, a finger moves it about, and 还原 or two taps
+  // show the whole of it again.
+  const wide = (await courtLi(5).boundingBox())!.width;
+  await map.getByRole("button", { name: "放大" }).click();
+  const closer = (await courtLi(5).boundingBox())!;
+  expect(closer.width).toBeCloseTo(wide * 2.5, 0);
+  await page.screenshot({ path: test.info().outputPath("court-map-closer.png"), animations: "disabled" });
+  const stage = (await map.locator(".cm-stage").boundingBox())!;
+  const mid = { x: stage.x + stage.width / 2, y: stage.y + stage.height / 2 };
+  await page.mouse.move(mid.x, mid.y);
+  await page.mouse.down();
+  await page.mouse.move(mid.x + 60, mid.y + 40, { steps: 4 });
+  await page.mouse.up();
+  const moved = (await courtLi(5).boundingBox())!;
+  expect(moved.x - closer.x).toBeCloseTo(60, 0);
+  expect(moved.y - closer.y).toBeCloseTo(40, 0);
+  await map.getByRole("button", { name: "还原" }).click();
+  expect((await courtLi(5).boundingBox())!.width).toBeCloseTo(wide, 0);
+  await page.mouse.dblclick(mid.x, mid.y);
+  expect((await courtLi(5).boundingBox())!.width).toBeCloseTo(wide * 2.5, 0);
+  await page.mouse.dblclick(mid.x, mid.y);
+  expect((await courtLi(5).boundingBox())!.width).toBeCloseTo(wide, 0);
+  await expect(map.getByRole("button", { name: "放大" })).toBeVisible();
   // Held sideways it is drawn as is.
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(map.locator(".cm-sheet")).not.toHaveClass(/turned/);
