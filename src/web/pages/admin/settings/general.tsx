@@ -4,9 +4,9 @@ import { ChoiceCard, NumbersCard, SwitchCard } from "./cards";
 import { SaveButton } from "../../../ui/SaveButton";
 import { Switch } from "../../../ui/Switch";
 import { INVITE_DAYS } from "../../../../shared/invite";
-import { type GroupTitle, TITLES_EACH, TITLES_ON_MAX } from "../../../../shared/likeTitles";
+import { TITLE_ASK_MAX, TITLES_EACH, TITLES_ON_MAX } from "../../../../shared/likeTitles";
 import { titleText } from "../../../titleText";
-import type { GroupSettings } from "../../../../shared/types";
+import type { GroupSettings, TitlesPlan } from "../../../../shared/types";
 import { useState } from "preact/hooks";
 import { SHORTCUT_NAME, SHORTCUT_URL_RE } from "../../../../shared/calories";
 import type { QueueAccountsView } from "../../../../shared/courtQueue";
@@ -450,19 +450,28 @@ export function LikesCard(props: { base: string; initial: GroupSettings }) {
  */
 export function TitlesCard(props: { base: string; initial: GroupSettings }) {
   const { base } = props;
-  const [list, setList] = useState(props.initial.likes.titles);
+  const [likes, setLikes] = useState(props.initial.likes);
+  // What was saved from a panel: the choice above is drawn again with it.
+  const [round, setRound] = useState(0);
+  const list = likes.titles;
   const { busy, error, run } = useAction();
   async function turn(id: string, on: boolean) {
-    const was = list;
-    setList(list.map((x) => (x.id === id ? { ...x, off: !on } : x)));
-    if (!(await run(() => api(`${base}/settings`, { likeTitles: { turn: [{ id, on }] } })))) setList(was);
+    const was = likes;
+    setLikes({ ...likes, titles: list.map((x) => (x.id === id ? { ...x, off: !on } : x)) });
+    if (!(await run(() => api(`${base}/settings`, { likeTitles: { turn: [{ id, on }] } })))) setLikes(was);
   }
+  const saved = (close: () => void) => (now: GroupSettings["likes"]) => {
+    setLikes(now);
+    setRound(round + 1);
+    close();
+  };
   return (
     <>
       <ChoiceCard
+        key={round}
         base={base}
         name="likeTitleMax"
-        initial={props.initial.likes.titleMax}
+        initial={likes.titleMax}
         title={t("称号")}
         before={t("一个赞可以带几个称号")}
         choices={TITLES_EACH.map((n) => [n, t("{n} 个", { n })])}
@@ -476,18 +485,13 @@ export function TitlesCard(props: { base: string; initial: GroupSettings }) {
             value={<Switch on={!x.off} disabled={busy} label={titleText(x)} onTurn={(on) => turn(x.id, on)} />}
           />
         ))}
-        <Row
-          label={t("加一个称号")}
-          panel={(close) => (
-            <AddTitle
-              base={base}
-              onAdded={(titles) => {
-                setList(titles);
-                close();
-              }}
-            />
-          )}
-        />
+        <Row label={t("加一个称号")} panel={(close) => <AddTitle base={base} onSaved={saved(close)} />} />
+        {likes.ask && (
+          <Row
+            label={t("说一句话，让 AI 来改")}
+            panel={(close) => <AskTitles base={base} likes={likes} onSaved={saved(close)} />}
+          />
+        )}
       </section>
       <Oops error={error} />
       <p class="muted small">
@@ -497,18 +501,20 @@ export function TitlesCard(props: { base: string; initial: GroupSettings }) {
   );
 }
 
-function AddTitle(props: { base: string; onAdded: (titles: GroupTitle[]) => void }) {
+/** Its id is the server's to give, so what 设置 has now is asked again once a change is in. */
+async function saveTitles(base: string, change: object): Promise<GroupSettings["likes"]> {
+  await api(`${base}/settings`, change);
+  return (await api<GroupSettings>(`${base}/settings`)).likes;
+}
+
+function AddTitle(props: { base: string; onSaved: (now: GroupSettings["likes"]) => void }) {
   const [zh, setZh] = useState("");
   const [tw, setTw] = useState("");
   const [en, setEn] = useState("");
   const { busy, error, run } = useAction();
   async function save() {
-    const now = await run(async () => {
-      await api(`${props.base}/settings`, { likeTitles: { add: [{ zh, tw, en }] } });
-      // Its id is the server's to give.
-      return api<GroupSettings>(`${props.base}/settings`);
-    });
-    if (now) props.onAdded(now.likes.titles);
+    const now = await run(() => saveTitles(props.base, { likeTitles: { add: [{ zh, tw, en }] } }));
+    if (now) props.onSaved(now);
   }
   return (
     <>
@@ -517,6 +523,99 @@ function AddTitle(props: { base: string; onAdded: (titles: GroupTitle[]) => void
       <Field label={t("English（可不填）")} value={en} onInput={setEn} />
       <Oops error={error} />
       <SaveButton busy={busy} saved={false} onSave={save} />
+    </>
+  );
+}
+
+/**
+ * 说一句话改称号 (Ke Li 2027-01-01): the sentence goes to the AI, which answers with changes; they are listed
+ * here in the page's own words, and nothing is saved until 确认修改.
+ */
+function AskTitles(props: {
+  base: string;
+  likes: GroupSettings["likes"];
+  onSaved: (now: GroupSettings["likes"]) => void;
+}) {
+  const [text, setText] = useState("");
+  const [plan, setPlan] = useState<TitlesPlan | null>(null);
+  const [asking, setAsking] = useState(false);
+  const { busy, error, run } = useAction();
+  async function ask() {
+    setAsking(true);
+    const got = await run(() => api<TitlesPlan>(`${props.base}/settings/titles/ask`, { text }));
+    setAsking(false);
+    if (got) setPlan(got);
+  }
+  async function save(p: TitlesPlan) {
+    const now = await run(() =>
+      saveTitles(props.base, {
+        likeTitles: { add: p.add, turn: p.turn },
+        ...(p.max !== null && { likeTitleMax: p.max }),
+      }),
+    );
+    if (now) props.onSaved(now);
+  }
+  if (!plan)
+    return (
+      <>
+        <Field
+          label={t("想怎么改")}
+          value={text}
+          onInput={setText}
+          lines={3}
+          maxLength={TITLE_ASK_MAX}
+          disabled={busy}
+          placeholder={t("例如：加一个人生导师，去掉杀球王，一个赞可以带两个")}
+          hint={t("这句话和现在的称号会交给 AI 服务，不保存。")}
+        />
+        <Oops error={error} />
+        <button type="button" class="button block" disabled={busy || !text.trim()} onClick={ask}>
+          {asking ? t("AI 在看…") : t("看看要改什么")}
+        </button>
+      </>
+    );
+  const name = (id: string) => {
+    const x = props.likes.titles.find((x) => x.id === id);
+    return x ? titleText(x) : id;
+  };
+  const lines = [
+    ...plan.add.map((a) => [t("新增「{name}」", { name: a.zh }), [a.tw, a.en].filter(Boolean).join(" · ")]),
+    ...plan.turn.map((x) => [
+      x.on ? t("打开「{name}」", { name: name(x.id) }) : t("关掉「{name}」", { name: name(x.id) }),
+      "",
+    ]),
+    ...(plan.max !== null ? [[t("一个赞可以带 {n} 个称号", { n: plan.max }), ""]] : []),
+  ];
+  return (
+    <>
+      {lines.length > 0 && (
+        <>
+          <p class="muted small">{t("要改这些，确认后才生效：")}</p>
+          <ul class="plan-lines">
+            {lines.map(([what, more]) => (
+              <li key={what}>
+                {what}
+                {more && <small class="muted"> {more}</small>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {plan.cant && (
+        <p class="muted small">
+          {t("这里改不了的：")}
+          {plan.cant}
+        </p>
+      )}
+      <Oops error={error} />
+      {lines.length > 0 && (
+        <button type="button" class="button block" disabled={busy} onClick={() => save(plan)}>
+          {t("确认修改")}
+        </button>
+      )}
+      <button type="button" class="button secondary block" disabled={busy} onClick={() => setPlan(null)}>
+        {t("重新说")}
+      </button>
     </>
   );
 }

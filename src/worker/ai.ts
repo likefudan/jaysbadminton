@@ -160,7 +160,7 @@ export async function aiDailyCap(env: Env): Promise<number> {
  * What a call counts as. AI 记比分 runs on 拍照登记's model but keeps a day's count of its own, so that
  * a busy evening of scores never leaves the court queue without its photos.
  */
-export type AiCount = AiUse | "scores";
+export type AiCount = AiUse | "scores" | "settings";
 
 /** The cap and how many photos (or 记比分) went to a model since midnight (the group's time). */
 export async function aiDaily(env: Env, at = new Date(), what: AiCount = "photo"): Promise<AiDaily> {
@@ -175,8 +175,13 @@ export async function aiDaily(env: Env, at = new Date(), what: AiCount = "photo"
 }
 
 /** Before a photo goes to a model: refused once the site has used up the day (the form still works by hand). */
-export async function assertAiBudget(env: Env, what: "photo" | "scores" = "photo"): Promise<void> {
+export async function assertAiBudget(env: Env, what: "photo" | "scores" | "settings" = "photo"): Promise<void> {
   const { cap, used } = await aiDaily(env, new Date(), what);
+  if (what === "settings") {
+    if (cap === 0) throw badRequest("这个群的 AI 已经关闭，请手动修改");
+    if (used >= cap) throw badRequest(`今天用 AI 改设置的次数已经用完（每天最多 ${cap} 次），请手动修改，明天再用`);
+    return;
+  }
   if (cap === 0) throw badRequest("这个群的 AI 识别已经关闭，请手动填写");
   if (what === "scores" && used >= cap)
     throw badRequest(`今天的 AI 记比分已经用完（每天最多 ${cap} 次），请手动填写，明天再用`);
