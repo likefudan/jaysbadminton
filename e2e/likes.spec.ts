@@ -96,6 +96,9 @@ test("a member likes up to 3 others after the event, anonymously", async ({ page
   await expect(panel.locator(".like-title")).toHaveText(["气氛担当"]);
   await strip.getByRole("button", { name: "气氛担当" }).click();
   await expect(panel.locator(".like-title")).toHaveCount(0);
+  // 吐槽类 are picked the same way.
+  await strip.getByRole("button", { name: "忘交网费" }).click();
+  await expect(panel.locator(".like-title")).toHaveText(["忘交网费"]);
   // Tapped again, someone liked is asked about: a title, or the like taken back.
   await panel.getByRole("button", { name: "Cat" }).click();
   await panel.getByRole("button", { name: "收回赞" }).click();
