@@ -224,7 +224,6 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   "GET /leaderboard": cap("group"),
   "GET /settings/ai-models": cap("group"),
   "POST /settings": cap("group"),
-  "POST /settings/titles/ask": cap("group"),
   "POST /locations/remove": cap("group"),
   "POST /members/:id/appoint": memberTarget(),
   "POST /members/:id/appoint-admin": cap("owner"),

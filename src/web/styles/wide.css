@@ -116,11 +116,6 @@
   font-size: 13px;
 }
 /* One the group has stopped since: still theirs. */
-.plan-lines {
-  margin: 0 0 12px;
-  padding-left: 1.2em;
-  line-height: 1.7;
-}
 .like-got span.off {
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--muted);
