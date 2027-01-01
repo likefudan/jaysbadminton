@@ -5,7 +5,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { toLocal } from "../shared/time";
-import { LangSwitch } from "./LangSwitch";
+import { Frame } from "./ui/Frame";
 import { LanguageRow, LooksRow } from "./OwnSettings";
 import { DeveloperSwitch } from "./DeveloperTools";
 import { inWeChat, WeChatBanner, WeChatSheet } from "./WeChat";
@@ -124,62 +124,43 @@ export function SportPage(props: PageProps) {
     if (entered && away && tab) return leaveTo(tab);
     slideBack(() => (entered ? route(rallyOwn ? "/groups/me" : tab ? HREF[tab] : "/", true) : history.back()));
   }
-  const banner = staging || staleAt !== null;
+  // A tab's page is named by the bar below, so not again in large (Ke Li 2026-12-24: 「群里的页面
+  // 这个大标题也要去掉」); a page outside the tabs still says what it is. A visitor's first page: the
+  // group's name is in the pill above, so not again in large.
+  const large = top && !named && !(path === "/" && !tabs);
   return (
-    <div
-      class={`page sp${top ? "" : " sp-sub"}${tabs ? " has-app-tabs" : ""}${tab === "me" ? " tab-me" : ""}${staleAt === null ? "" : " is-offline"}`}
-    >
-      <div class="sp-scrim" aria-hidden="true" />
-      {staging && <div class="env-banner">{t("测试环境 · 数据和正式网站分开，请不要转发这里的链接")}</div>}
-      {staleAt !== null && (
-        <div class="offline-banner" role="status">
-          {t("没有网络，显示的是 {time} 的内容", { time: keptTime(staleAt) })}
-        </div>
-      )}
-      <header class={banner ? "sp-top after-banner" : "sp-top"}>
-        {top ? (
-          <GroupPill site={site} signedIn={!!session?.signedIn} tab={tab} />
-        ) : (
-          <>
-            <button type="button" class="sp-cir" aria-label={t("返回")} onClick={back}>
-              <Chevron d="M15 5l-7 7 7 7" size={22} />
-            </button>
-            <span class="sp-top-title">{props.title}</span>
-          </>
-        )}
-        <span class="sp-gap" />
-        {/* Signed in, only 语言 at the bar's end: the account and 外观 are under 我的, a tab below. */}
-        {session && !session.signedIn && !SIGN_IN.test(path) && !isAdminPath(path) && <SignInPill />}
-        <LangSwitch />
-      </header>
-      {/* Google sign-in fails inside WeChat: whoever is not signed in is told how to get to a browser. */}
-      {session && !session.signedIn && !isAdminPath(path) && <WeChatBanner />}
-      <main>
-        {/* A tab's page is named by the bar below, so not again in large (Ke Li 2026-12-24: 「群里的页面
-            这个大标题也要去掉」); a page outside the tabs still says what it is. */}
-        {top && !named && !(path === "/" && !tabs) ? (
-          <div class="sp-head">
-            <h1>{props.title}</h1>
-            {props.subtitle && <p class="subtitle">{props.subtitle}</p>}
+    <Frame
+      class={`${tab === "me" ? "tab-me" : ""}${staleAt === null ? "" : " is-offline"}`.trim()}
+      title={large ? props.title : (named ?? props.title)}
+      back={top ? undefined : { label: t("返回"), go: back }}
+      start={<GroupPill site={site} signedIn={!!session?.signedIn} tab={tab} />}
+      // Signed in, only 语言 at the bar's end: the account and 外观 are under 我的, a tab below.
+      end={session && !session.signedIn && !SIGN_IN.test(path) && !isAdminPath(path) && <SignInPill />}
+      head={large ? { title: props.title, subtitle: props.subtitle } : undefined}
+      staging={staging}
+      banner={
+        staleAt !== null && (
+          <div class="offline-banner" role="status">
+            {t("没有网络，显示的是 {time} 的内容", { time: keptTime(staleAt) })}
           </div>
-        ) : (
-          // A visitor's first page: the group's name is in the pill above, so not again in large.
-          <h1 class="sr-only">{named ?? props.title}</h1>
-        )}
-        <div key={props.oneColumn ? "one" : "two"} class={props.oneColumn ? "page-body one-col" : "page-body"}>
-          {props.children}
-        </div>
-        {top && (tab === "me" || !tabs) && !isAdminPath(path) && (
-          <About
-            signedIn={!!session?.signedIn && tab === "me"}
-            own={!!session?.signedIn && path === "/me/profile" && !!tabs?.includes("me")}
-            email={session?.email}
-          />
-        )}
-      </main>
-      {staging && <DeveloperSwitch />}
-      {tabs && <SportTabs tabs={tabs} current={tab} away={away} />}
-    </div>
+        )
+      }
+      // Google sign-in fails inside WeChat: whoever is not signed in is told how to get to a browser.
+      under={session && !session.signedIn && !isAdminPath(path) && <WeChatBanner />}
+      after={staging && <DeveloperSwitch />}
+      tabs={tabs && <SportTabs tabs={tabs} current={tab} away={away} />}
+    >
+      <div key={props.oneColumn ? "one" : "two"} class={props.oneColumn ? "page-body one-col" : "page-body"}>
+        {props.children}
+      </div>
+      {top && (tab === "me" || !tabs) && !isAdminPath(path) && (
+        <About
+          signedIn={!!session?.signedIn && tab === "me"}
+          own={!!session?.signedIn && path === "/me/profile" && !!tabs?.includes("me")}
+          email={session?.email}
+        />
+      )}
+    </Frame>
   );
 }
 
