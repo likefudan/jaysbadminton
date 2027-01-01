@@ -154,3 +154,55 @@ test("新建活动: created right after 完成 on a panel, it opens the new even
   await expect(page.getByRole("button", { name: "＋ 新建活动" })).toBeVisible();
   await expect(page).not.toHaveURL(/event=/);
 });
+
+/** A tab gone back to shows its list as it was at once, and the fresh one in its place when it arrives. */
+test("管理页: 活动 and 收款 gone back to show what they showed, then what is true now", async ({ page }) => {
+  await page.route("**/api/auth/session", (r) => r.fulfill({ json: { signedIn: false } }));
+  await page.route("**/api/admin/google/members", (r) =>
+    r.fulfill({ json: { pending: [], active: [], inactive: [], deleted: [], viewer: { caps: ["organizer"] } } }),
+  );
+  const event = (id: number, location: string) => ({
+    id,
+    code: `26-110${id}`,
+    date: "2030-11-18",
+    startTime: "20:00",
+    endTime: "22:00",
+    location,
+    title: "",
+    status: "open",
+    headcount: 3,
+  });
+  // The first answer comes at once; the ones after wait to be let go.
+  let events = 0;
+  let inbound = 0;
+  const go: (() => void)[] = [];
+  const held = () => new Promise<void>((f) => go.push(f));
+  await page.route("**/api/admin/google/events?*", async (r) => {
+    if (events++ > 0) await held();
+    await r.fulfill({ json: { current: [event(1, events > 1 ? "New Gym" : "Old Gym")], past: [], morePast: false } });
+  });
+  await page.route("**/api/admin/google/inbound", async (r) => {
+    if (inbound++ > 0) await held();
+    await r.fulfill({ json: { open: [], done: [], ignored: [], deleted: [], refunds: [], payments: [] } });
+  });
+
+  await page.goto("/admin/google");
+  const tabs = page.locator(".tabs");
+  await expect(page.getByText("Old Gym")).toBeVisible();
+  await tabs.getByRole("button", { name: "收款" }).click();
+  await expect(page.getByRole("heading", { name: "待确认" })).toBeVisible();
+
+  // Back on 活动 while its list is still being asked for: the old one is there, no grey shapes.
+  await tabs.getByRole("button", { name: "活动" }).click();
+  await expect(page.getByText("Old Gym")).toBeVisible();
+  await expect(page.locator(".sp-skel")).toHaveCount(0);
+  await expect.poll(() => go.length).toBe(1);
+  go.shift()?.();
+  await expect(page.getByText("New Gym")).toBeVisible();
+
+  await tabs.getByRole("button", { name: "收款" }).click();
+  await expect(page.getByRole("heading", { name: "待确认" })).toBeVisible();
+  await expect(page.locator(".sp-skel")).toHaveCount(0);
+  await expect.poll(() => go.length).toBe(1);
+  go.shift()?.();
+});

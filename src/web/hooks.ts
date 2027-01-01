@@ -57,9 +57,12 @@ if (typeof document !== "undefined") {
  * A page opened again, above all a tab gone back to, shows what it showed last time at once, as an
  * app does, and puts the fresh answer in its place when it differs (Ke Li 2026-12-15: the tabs
  * felt like a web page loading). Only a member's own pages and the
- * public ones: the 管理页's forms open on what is true now, never on what was kept.
+ * public ones: the 管理页's forms open on what is true now, never on what was kept. Its lists are kept
+ * (Ke Li 2026-12-31: its tabs were slower than the bar at the bottom): 活动's, and 收款 with its 收款诊断.
+ * A list holds no form, and everything kept is forgotten when anything is saved (api.ts).
  */
-const keeps = (path: string) => !!path && !path.startsWith("/api/admin");
+const ADMIN_LIST = /^\/api\/admin\/[^/]+\/(events\?|inbound$|payment-diagnostics$)/;
+const keeps = (path: string) => !!path && (!path.startsWith("/api/admin") || ADMIN_LIST.test(path));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Asks ahead of time, so the first visit to a tab has its answer too. Quietly: a failure waits for the page. */
