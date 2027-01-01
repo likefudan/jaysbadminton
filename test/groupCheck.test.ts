@@ -14,15 +14,30 @@ import {
   checkGroups,
   drillList,
   FIRST_BACKUP_MS,
+  DRILL_LATE_MS,
   mailTrouble,
+  PHOTOS_LATE_MS,
   type Problem,
+  photosTrouble,
+  siteTrouble,
 } from "../src/worker/groupCheck";
+import { recordTidyError } from "../src/worker/health";
+import { PHOTOS_KEY } from "../src/worker/healthKeys";
+import { siteJobFailed, tellStopped } from "../src/worker/siteAlerts";
 import { GROUP_MAIL_A_DAY, sendEmail } from "../src/worker/approvalEmail";
 import { setSetting } from "../src/worker/db";
 import type { Env } from "../src/worker/env";
 import { groupDb, withStore } from "../src/worker/groupDb";
 import { groupEnv } from "../src/worker/groupEnv";
-import { checkAndKeep, checkNow, healthOf, keepDrill, troubleCount } from "../src/worker/siteHealth";
+import {
+  CHECK_LATE_MS,
+  checkAndKeep,
+  checkNow,
+  checkStopped,
+  healthOf,
+  keepDrill,
+  troubleCount,
+} from "../src/worker/siteHealth";
 
 /** The check of all groups after a release and every day (src/worker/groupCheck.ts). */
 const site = env as unknown as BackupEnv;
@@ -221,7 +236,16 @@ describe("what CI does with the check", () => {
     expect(fails(problems.slice(1), "upgrade")).toBe(0);
     expect(fails(problems.slice(1), undefined)).toBe(1);
     expect(fails([], undefined)).toBe(0);
-    expect(countsOf(problems)).toEqual({ upgrade: 1, backup: 1, big: 0, jobs: 0, email: 0 });
+    expect(countsOf(problems)).toEqual({
+      upgrade: 1,
+      backup: 1,
+      big: 0,
+      tidy: 0,
+      photos: 0,
+      drill: 0,
+      jobs: 0,
+      email: 0,
+    });
   });
 
   it("tells the developers which groups, in words", () => {
@@ -246,5 +270,85 @@ describe("what CI does with the check", () => {
     });
     expect(many).toContain("…还有 10 条");
     expect(many).toContain("没有全部检查到");
+  });
+
+  it("names what is no longer cleared away, in a group or by the website itself", async () => {
+    const group = await groupEnv(withStore(site), (await groupBySlug(db, "well"))!);
+    await recordTidyError(group, new Error("no such table: old_things"));
+    await siteJobFailed(site, "tidying the directory", new Error("boom"));
+    const { problems } = await checkGroups(site);
+    expect(of(problems, "well")).toEqual(["tidy"]);
+    expect(problems.find((p) => p.group === "well")!.detail).toContain("old_things");
+    expect(of(problems, "website")).toEqual(["tidy"]);
+    expect(problems.find((p) => p.group === "website")!.detail).toContain("tidying the directory: boom");
+    // Not the Owner's to act on: the weekly digest's own note stays as it was.
+    const digest = await group.DB.prepare("SELECT value FROM settings WHERE key = 'cron_last_error'").first("value");
+    expect(digest).toBe("boom");
+    // A failure of more than a day ago has been told.
+    const later = (await siteTrouble(db, [], Date.now() + 2 * DAY)).filter((p) => p.what === "tidy");
+    expect(later).toEqual([]);
+    await group.DB.prepare("DELETE FROM settings WHERE key LIKE 'tidy_last_error%'").run();
+    await db.prepare("DELETE FROM site_settings WHERE key = 'tidy_last_error'").run();
+  });
+
+  it("names a rehearsal that failed, and says when the rehearsals stopped", async () => {
+    const groups = Object.entries(ids).map(([slug, id]) => ({ id, slug }));
+    await keepDrill(site, ids.stale!, false);
+    await keepDrill(site, "gone-group", false);
+    const found = await siteTrouble(db, groups, Date.now());
+    // A group that is no longer there has nothing to get back.
+    expect(found).toEqual([{ group: "stale", what: "drill", detail: expect.stringContaining("failed") }]);
+    expect(of((await checkGroups(site)).problems, "stale")).toContain("drill");
+    await keepDrill(site, ids.stale!, true);
+    await keepDrill(site, "gone-group", true);
+    expect(await siteTrouble(db, groups, Date.now())).toEqual([]);
+    // Every Monday: nine days without one and it no longer runs.
+    const late = await siteTrouble(db, groups, Date.now() + DRILL_LATE_MS + DAY);
+    expect(late).toEqual([
+      { group: "website", what: "drill", detail: expect.stringContaining("last weekly rehearsal") },
+    ]);
+  });
+
+  it("names 头像 photos whose file is gone, and a matching that stopped", async () => {
+    const at = Date.now();
+    const iso = new Date(at).toISOString();
+    expect(photosTrouble(null, at)).toBeNull();
+    expect(photosTrouble({ at: iso, lost: 0 }, at)).toBeNull();
+    expect(photosTrouble({ at: iso, lost: 2 }, at)).toBe("2 photos have no file any more");
+    expect(photosTrouble({ at: iso }, at + PHOTOS_LATE_MS + 1000)).toMatch(/last matched/);
+    await db
+      .prepare("INSERT INTO site_settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2")
+      .bind(PHOTOS_KEY, JSON.stringify({ at: iso, rows: 3, files: 2, lost: 1 }))
+      .run();
+    expect(of((await checkGroups(site)).problems, "website")).toEqual(["photos"]);
+    await db.prepare("DELETE FROM site_settings WHERE key = ?").bind(PHOTOS_KEY).run();
+  });
+
+  it("tells who runs the website, once, that the daily check itself has stopped", async () => {
+    await checkAndKeep(site);
+    expect((await healthOf(site)).check!.late).toBe(false);
+    expect(await checkStopped(site)).toBeNull();
+    const mail = { ...site, RESEND_API_KEY: "re_test", EMAIL_FROM: "x@x.co", SUPER_ADMIN_EMAIL: "boss@x.co" };
+    const answer = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ id: "1" }));
+    await tellStopped(mail);
+    expect(answer).not.toHaveBeenCalled();
+    // Two days later nothing has checked since.
+    vi.useFakeTimers({ now: Date.now() + CHECK_LATE_MS + DAY, toFake: ["Date"] });
+    try {
+      expect((await healthOf(site)).check!.late).toBe(true);
+      // The test site is checked only when main changes.
+      expect(await checkStopped({ ...site, ENVIRONMENT: "staging" })).toBeNull();
+      await tellStopped(mail);
+      expect(answer).toHaveBeenCalledTimes(1);
+      const sent = JSON.parse(String(answer.mock.calls[0]![1]!.body));
+      expect(sent.to).toEqual(["boss@x.co"]);
+      expect(sent.subject).toBe("所有群的每日检查停了");
+      // The next run of the jobs does not say it again.
+      await tellStopped(mail);
+      expect(answer).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      answer.mockRestore();
+    }
   });
 });

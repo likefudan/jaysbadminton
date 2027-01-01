@@ -36,7 +36,7 @@ import { basePath, besideHub, groupRequest, groupsOnly, mailEnv } from "./groupE
 import { runJobs, startGroupJobs } from "./jobs";
 import { remindOwners } from "./groupEnd";
 import { directory, forgetIdleAccounts } from "./directory";
-import { tellRunners } from "./siteAlerts";
+import { siteJobFailed, tellRunners, tellStopped } from "./siteAlerts";
 import { gatherCopies } from "./accountAvatar";
 import { matchPhotos } from "./pictures";
 import { tidyDirectory } from "./tidy";
@@ -386,6 +386,7 @@ export default {
         await remindOwners(env); // of groups stopped for so long that they will be deleted
       } catch (err) {
         console.error("reminding the Owners of stopped groups failed:", err);
+        await siteJobFailed(env, "reminding the Owners of stopped groups", err);
       }
       try {
         await tellRunners(env); // a group's AI cost shot up, or the month's budget is nearly spent
@@ -393,9 +394,15 @@ export default {
         console.error("telling those who run the website failed:", err);
       }
       try {
+        await tellStopped(env); // the daily check of all groups no longer runs
+      } catch (err) {
+        console.error("telling that the check stopped failed:", err);
+      }
+      try {
         await gatherCopies(env); // 头像 photos groups still keep: the account takes them (accountAvatar.ts)
       } catch (err) {
         console.error("looking at the groups' copies of photos failed:", err);
+        await siteJobFailed(env, "looking at the groups' copies of photos", err);
       }
       try {
         await matchPhotos(env); // 头像 photos as files: the same as the directory's rows (pictures.ts)
@@ -406,12 +413,14 @@ export default {
         await tidyDirectory(directory(env)); // refused applications and old records, kept only for a while
       } catch (err) {
         console.error("tidying the directory failed:", err);
+        await siteJobFailed(env, "tidying the directory", err);
       }
       try {
         // Signed in once, never in a group, never applied: gone after 90 days.
         await forgetIdleAccounts(directory(env), env.SUPER_ADMIN_EMAIL ?? null);
       } catch (err) {
         console.error("forgetting idle accounts failed:", err);
+        await siteJobFailed(env, "forgetting idle accounts", err);
       }
     }
     // Last: they may wait on Claude and on the map's servers, and the jobs above are on the clock.

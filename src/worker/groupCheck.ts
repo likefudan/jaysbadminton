@@ -2,18 +2,21 @@ import { GROUP_MAIL_A_DAY, MAIL_KEYS } from "./approvalEmail";
 import { directory } from "./directory";
 import { BACKUP_BIG, type BackupEnv, type Size } from "./groupBackup";
 import { DIRECTORY_NAME, groupDb } from "./groupDb";
+import { DRILLS_KEY, PHOTOS_KEY, SITE_TIDY_ERROR, TIDY_ERROR, TIDY_ERROR_AT } from "./healthKeys";
 
 /*
  * The check of all groups on the website they share, for what nobody would see otherwise:
  * - a group whose tables could not be brought up to a release is closed, while every other group works;
  * - one whose weekly backup stopped, or whose regular jobs (reminders, deadlines, archiving) no longer
- *   run, looks as it always did.
+ *   run, looks as it always did;
+ * - what is kept only for a while and is no longer cleared away, 头像 photos whose file is gone, and a
+ *   rehearsal of getting data back that failed or no longer runs show nowhere else either.
  * CI asks after every release and once a day (scripts/check-groups.mjs, at /api/ops/groups) and tells
  * the developers what it found. Asking wakes every group's object, so each one's tables are brought up
  * to the release then, not at its next visitor.
  */
 
-export type Trouble = "upgrade" | "backup" | "big" | "jobs" | "email";
+export type Trouble = "upgrade" | "backup" | "big" | "jobs" | "email" | "tidy" | "photos" | "drill";
 export interface Problem {
   /** The group's address under /g/, or "directory". */
   group: string;
@@ -102,18 +105,85 @@ async function checkGroup(env: BackupEnv, g: Row, at: number, sizes: Sizes): Pro
   if (at - due > JOBS_LATE_MS) found.push(problem("jobs", `its jobs were due at ${g.jobs_at || g.created_at}`));
   try {
     const { results } = await groupDb(env.GROUPS, g.id)
-      .prepare(`SELECT key, value FROM settings WHERE key IN ('cron_last_error_at', 'cron_last_error', ${MAIL})`)
+      .prepare(
+        `SELECT key, value FROM settings
+          WHERE key IN ('cron_last_error_at', 'cron_last_error', '${TIDY_ERROR_AT}', '${TIDY_ERROR}', ${MAIL})`,
+      )
       .all<{ key: string; value: string }>();
     const last = Object.fromEntries(results.map((r) => [r.key, r.value]));
     if (last.cron_last_error_at && at - Date.parse(last.cron_last_error_at) < JOB_ERROR_MS)
       found.push(
         problem("jobs", `a job failed at ${last.cron_last_error_at}: ${(last.cron_last_error ?? "").slice(0, 200)}`),
       );
+    const tidy = tidyTrouble(last[TIDY_ERROR_AT], last[TIDY_ERROR], at);
+    if (tidy) found.push(problem("tidy", tidy));
     const mail = mailTrouble(last, at);
     if (mail) found.push(problem("email", mail));
   } catch (err) {
     found.push(problem("upgrade", said(err)));
   }
+  return found;
+}
+
+export const tidyTrouble = (failedAt: string | undefined, detail: string | undefined, at: number): string | null =>
+  failedAt && at - Date.parse(failedAt) < JOB_ERROR_MS
+    ? `clearing away what is kept only for a while failed at ${failedAt}: ${(detail ?? "").slice(0, 200)}`
+    : null;
+
+/** The photos' files are matched with their rows at every cron (pictures.ts): this long without is a stop. */
+export const PHOTOS_LATE_MS = 2 * HOUR;
+/** What is wrong with the 头像 photos' files as last matched (pictures.ts PhotosMatched), if anything. */
+export function photosTrouble(matched: { at?: string; lost?: number } | null, at: number): string | null {
+  if (!matched?.at) return null;
+  if (matched.lost) return `${matched.lost} photos have no file any more`;
+  return at - Date.parse(matched.at) > PHOTOS_LATE_MS ? `the files were last matched at ${matched.at}` : null;
+}
+
+/** A rehearsal is run every Monday: a day more than a week without one is a stop. */
+export const DRILL_LATE_MS = 9 * 24 * HOUR;
+const parsed = <T>(value: string | undefined): T | null => {
+  try {
+    return value ? (JSON.parse(value) as T) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * What the website keeps about itself in the directory: the rehearsals of getting data back, the
+ * photos' files, and its own jobs that clear things away. A website that never rehearsed (a test) is
+ * not told that it doesn't.
+ */
+export async function siteTrouble(
+  db: D1Database,
+  groups: { id: string; slug: string }[],
+  at: number,
+): Promise<Problem[]> {
+  const { results } = await db
+    .prepare("SELECT key, value FROM site_settings WHERE key IN (?1, ?2, ?3)")
+    .bind(DRILLS_KEY, PHOTOS_KEY, SITE_TIDY_ERROR)
+    .all<{ key: string; value: string }>();
+  const kept = Object.fromEntries(results.map((r) => [r.key, r.value]));
+  const found: Problem[] = [];
+  const drills = Object.entries(parsed<Record<string, { at: string; ok: boolean }>>(kept[DRILLS_KEY]) ?? {});
+  const slugs = new Map(groups.map((g) => [g.id, g.slug]));
+  for (const [id, d] of drills) {
+    const group = id === DIRECTORY_NAME ? DIRECTORY_NAME : slugs.get(id);
+    // A group that is gone has no data to get back.
+    if (!d.ok && group)
+      found.push({ group, what: "drill", detail: `getting its backup back failed in the rehearsal of ${d.at}` });
+  }
+  const last = drills
+    .map(([, d]) => d.at)
+    .sort()
+    .pop();
+  if (last && at - Date.parse(last) > DRILL_LATE_MS)
+    found.push({ group: WEBSITE, what: "drill", detail: `the last weekly rehearsal was at ${last}` });
+  const photos = photosTrouble(parsed(kept[PHOTOS_KEY]), at);
+  if (photos) found.push({ group: WEBSITE, what: "photos", detail: photos });
+  const failed = parsed<{ at: string; detail: string }>(kept[SITE_TIDY_ERROR]);
+  const tidy = tidyTrouble(failed?.at, failed?.detail, at);
+  if (tidy) found.push({ group: WEBSITE, what: "tidy", detail: tidy });
   return found;
 }
 
@@ -183,6 +253,11 @@ export async function checkGroups(
     if (mail) problems.push({ group: WEBSITE, what: "email", detail: mail });
   } catch (err) {
     problems.push({ group: WEBSITE, what: "email", detail: said(err) });
+  }
+  try {
+    problems.push(...(await siteTrouble(directory(env), rows, at)));
+  } catch (err) {
+    problems.push({ group: DIRECTORY_NAME, what: "upgrade", detail: said(err) });
   }
   for (let i = 0; i < rows.length; i += AT_ONCE)
     problems.push(...(await Promise.all(rows.slice(i, i + AT_ONCE).map((g) => checkGroup(env, g, at, sizes)))).flat());

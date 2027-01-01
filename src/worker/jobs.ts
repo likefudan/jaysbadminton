@@ -8,7 +8,7 @@ import { groupJobs, syncAllDeadlines } from "./deadlines";
 import { eraseOldDeleted } from "./erase";
 import { closeExpired } from "./events";
 import { noteFigures } from "./figures";
-import { pruneEmailLog, recordCronError } from "./health";
+import { pruneEmailLog, recordCronError, recordTidyError } from "./health";
 import { purgeDeletedInbound, purgeGmailConfirmations } from "./inbound";
 import { tendLeft } from "./leaving";
 import { lotteryCron } from "./lottery";
@@ -32,6 +32,7 @@ export async function runJobs(env: Env): Promise<void> {
     await purgePaymentDiagnostics(env);
   } catch (err) {
     console.error("payment diagnostic cleanup failed:", err);
+    await recordTidyError(env, err);
   }
   try {
     await purgeEndedQueues(env); // 球馆账号, courts and what photos showed once the event's queue is over
@@ -41,21 +42,25 @@ export async function runJobs(env: Env): Promise<void> {
     await rekeyCourtMaps(env); // and plans kept under an address as it used to be told apart
   } catch (err) {
     console.error("court queue cleanup failed:", err);
+    await recordTidyError(env, err);
   }
   try {
     await tidyGroup(env); // what is kept only for a while: old records, messages of applications decided
   } catch (err) {
     console.error("tidying what is kept failed:", err);
+    await recordTidyError(env, err);
   }
   try {
     await tidyNotices(env); // 群通知 half a year past their time on top, with their pictures
   } catch (err) {
     console.error("tidying old notices failed:", err);
+    await recordTidyError(env, err);
   }
   try {
     await eraseOldDeleted(env); // members deleted before deleting removed everything about them
   } catch (err) {
     console.error("erasing old deleted members failed:", err);
+    await recordTidyError(env, err);
   }
   try {
     await tendLeft(env); // 退群: deleted once their days are up, reminded weekly while they owe

@@ -4,9 +4,11 @@ import type { Env } from "./env";
 import { BACKUP_BIG, backupsOn } from "./groupBackup";
 import { checkGroups, type Problem, type Sizes, WEBSITE } from "./groupCheck";
 import { DIRECTORY_NAME } from "./groupDb";
+import { DRILLS_KEY } from "./healthKeys";
 import { HttpError } from "./http";
 import { copiesFound } from "./accountAvatar";
 import { photosMatched } from "./pictures";
+import { isStaging } from "./site";
 
 /*
  * 管理 › 健康: what the check of all groups last found (groupCheck.ts), kept so that whoever runs the
@@ -30,7 +32,11 @@ export interface Drilled {
 }
 
 const CHECK = "health_check";
-const DRILLS = "health_drills";
+const DRILLS = DRILLS_KEY;
+/** The check runs every day and after each release: two days without one and it has stopped. */
+export const CHECK_LATE_MS = 2 * 24 * 3600_000;
+/** Not the test site, which is checked only when main changes. */
+const late = (env: Env, checkedAt: string, at: number) => !isStaging(env) && at - Date.parse(checkedAt) > CHECK_LATE_MS;
 /** A page shows so many; the count says the rest. */
 const PROBLEMS_KEPT = 100;
 const DRILLS_KEPT = 400;
@@ -103,6 +109,7 @@ export async function healthOf(env: Env): Promise<SiteHealth> {
     on: backupsOn(env),
     check: check && {
       at: check.at,
+      late: late(env, check.at, Date.now()),
       checked: check.checked,
       more: check.more,
       total: check.total ?? check.problems.length,
@@ -156,4 +163,11 @@ export async function checkNow(env: Env): Promise<void> {
 export async function troubleCount(env: Env): Promise<number> {
   const check = await read<Checked & { total?: number }>(directory(env), CHECK);
   return check ? (check.total ?? check.problems.length) : 0;
+}
+
+/** When the last check was, if it is so long ago that the daily one must have stopped. */
+export async function checkStopped(env: Env, at = Date.now()): Promise<string | null> {
+  if (!backupsOn(env)) return null;
+  const check = await read<Checked>(directory(env), CHECK);
+  return check && late(env, check.at, at) ? check.at : null;
 }

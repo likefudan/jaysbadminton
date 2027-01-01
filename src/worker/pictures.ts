@@ -1,5 +1,6 @@
 import { directory } from "./directory";
 import type { Env } from "./env";
+import { PHOTOS_KEY } from "./healthKeys";
 
 /*
  * 头像 photos as files (R2 bucket PICTURES), on the website of all groups. They were rows of the
@@ -58,7 +59,7 @@ export interface PhotosMatched {
   kept?: number;
   lost?: number;
 }
-const MATCHED = "photos_matched";
+const MATCHED = PHOTOS_KEY;
 /** Files written in one turn: each is read from the directory first. As many rows give their photo up. */
 const ADD_A_TURN = 50;
 /** A file this young may belong to a row that is just being written. */

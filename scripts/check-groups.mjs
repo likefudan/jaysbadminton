@@ -8,13 +8,16 @@ import { fileURLToPath } from "node:url";
 import { signed } from "./group-ops.mjs";
 import { groupBackupKey } from "./open-group-backup.mjs";
 
-export const KINDS = ["upgrade", "backup", "big", "jobs", "email"];
+export const KINDS = ["upgrade", "backup", "big", "jobs", "email", "tidy", "photos", "drill"];
 const SAYS = {
   upgrade: "数据库升级失败，这个群现在打不开",
   backup: "每周备份没有按时做",
   big: "备份太大，再大下去会做不了",
   jobs: "定时任务（催款、截止、提醒）有问题",
   email: "邮件连续发不出去",
+  tidy: "清理没有成功，到期该删的资料可能还在",
+  photos: "头像照片的文件有问题",
+  drill: "恢复演练有问题，备份可能恢复不了",
 };
 /** Lines in one message: Telegram takes 4096 characters. */
 const LINES = 20;

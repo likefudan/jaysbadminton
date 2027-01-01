@@ -2,6 +2,7 @@ import { toLocal } from "../shared/time";
 import { type BotLang, bt, botInstant, botList, usd } from "./botLang";
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
+import { TIDY_ERROR, TIDY_ERROR_AT } from "./healthKeys";
 import type { EmailOutcome } from "./inbound";
 import { message, once, type NotifySettings } from "./notify";
 import { sheetsStatus } from "./sheets";
@@ -176,6 +177,20 @@ export async function recordCronError(env: Env, err: unknown): Promise<void> {
       setSetting(env.DB, "cron_last_error_at", now()),
       setSetting(env.DB, "cron_last_error", text.slice(0, 200)),
     ]);
+  } catch {
+    // Recording must never turn one failure into two.
+  }
+}
+
+/**
+ * The same for a job that only clears away what is kept for a while: nothing the Owner can act on, so
+ * it is kept apart from the digest's, for the check of all groups (groupCheck.ts) to tell who runs the
+ * website. What was promised to be deleted may still be there.
+ */
+export async function recordTidyError(env: Env, err: unknown): Promise<void> {
+  try {
+    const text = err instanceof Error ? err.message : String(err);
+    await env.DB.batch([setSetting(env.DB, TIDY_ERROR_AT, now()), setSetting(env.DB, TIDY_ERROR, text.slice(0, 200))]);
   } catch {
     // Recording must never turn one failure into two.
   }

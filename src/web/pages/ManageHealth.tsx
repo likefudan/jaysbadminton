@@ -22,6 +22,9 @@ const TROUBLE: Record<string, string> = {
   big: tk("备份太大，再大下去会做不了"),
   jobs: tk("定时任务有问题：催款、截止、提醒可能没发"),
   email: tk("邮件连续发不出去"),
+  tidy: tk("清理没有成功：到期该删的资料可能还在"),
+  photos: tk("头像照片的文件有问题"),
+  drill: tk("恢复演练有问题：备份可能恢复不了"),
 };
 const WHERE = { directory: tk("群目录"), website: tk("网站自己") };
 const MB = 1_000_000;
@@ -58,8 +61,21 @@ export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; grou
                     })}
                     {h.check.more && ` ${t("群太多，这次没有全部检查到。")}`}
                   </p>
+                  {h.check.late && (
+                    <div class="card set-list bare">
+                      <Row
+                        bad
+                        label={t("每天的自动检查停了")}
+                        sub={t(
+                          "已经超过两天没有检查。下面是上一次的结果，现在出了问题不会有人收到提醒，请让开发者看一下。",
+                        )}
+                      />
+                    </div>
+                  )}
                   {h.check.total === 0 ? (
-                    <Nothing title={t("都正常")}>{t("升级、每周备份、定时任务、发邮件都没有问题。")}</Nothing>
+                    <Nothing title={t("都正常")}>
+                      {t("升级、每周备份、定时任务、发邮件、到期清理、头像照片、恢复演练都没有问题。")}
+                    </Nothing>
                   ) : (
                     <div class="card set-list bare">
                       {h.check.problems.map((p, i) => (
