@@ -79,8 +79,10 @@ function Live({ g, e }: Coming) {
         {!e.played && mine.queue && <CourtQueue base={base} e={mine} onChange={reload} />}
         {e.played && (
           <>
-            <CalorieRow base={base} e={mine} onChange={reload} />
-            <LikeRow base={base} e={mine} onChange={reload} />
+            <div class="td-acts">
+              <CalorieRow base={base} e={mine} onChange={reload} compact />
+              <LikeRow base={base} e={mine} onChange={reload} compact />
+            </div>
             <PutAwayRow base={base} e={mine} onChange={after} />
           </>
         )}

@@ -38,7 +38,7 @@ export const FlameIcon = (props: { size?: number }) => (
  * as many days as 设置 says (30 at first). Web pages can't read 「健康」, so 读取 runs a Shortcut with the event's times and a
  * one-time upload link; the card reloads when they come back to the page.
  */
-export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => void }) {
+export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => void; compact?: boolean }) {
   const e = props.e;
   const [guide, setGuide] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -90,6 +90,36 @@ export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => vo
   }
 
   const span = `${e.startTime}–${e.endTime}`;
+  const guideFor = guide && (
+    <CalorieGuide install={e.kcalInstall} update={update} onRead={read} onClose={() => setGuide(false)} />
+  );
+  // 近期, under the card (Ke Li 2027-01-01: 「不需要小字，排成一行就行了」): the number or 读取卡路里, in a few words.
+  if (props.compact) {
+    const words = kcal === null ? t("读取卡路里") : tx("{n} 千卡", { n: <b class="kcal-num">{kcalText(kcal)}</b> });
+    return (
+      <>
+        {canRead ? (
+          <button
+            type="button"
+            class={`kcal-chip${kcal === null ? " todo" : ""}`}
+            aria-label={kcal === null ? undefined : t("重新读取")}
+            disabled={busy}
+            onClick={() => (app || (installed() && !update) ? read() : setGuide(true))}
+          >
+            <FlameIcon size={16} />
+            <span>{words}</span>
+          </button>
+        ) : (
+          <span class="kcal-chip">
+            <FlameIcon size={16} />
+            <span>{words}</span>
+          </span>
+        )}
+        <Oops error={error} />
+        {guideFor}
+      </>
+    );
+  }
   return (
     <div class="kcal-foot">
       <div class="kcal-row">
@@ -132,7 +162,7 @@ export function CalorieRow(props: { base: string; e: MyEvent; onChange: () => vo
         </button>
       )}
       <Oops error={error} />
-      {guide && <CalorieGuide install={e.kcalInstall} update={update} onRead={read} onClose={() => setGuide(false)} />}
+      {guideFor}
     </div>
   );
 }
