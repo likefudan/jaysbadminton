@@ -1,4 +1,5 @@
 import type { ListedGroup, SiteAiUse } from "../../../shared/rallyTypes";
+import type { SiteSettingsAnswer } from "../../../shared/types";
 import { Row } from "../../ui/Row";
 import { type At, ROOT, SITE, day, tabsOf, useWide } from "./common";
 import { useState } from "preact/hooks";
@@ -11,6 +12,7 @@ import { t, tk } from "../../lang";
 import { ACTIVITY, Estimate, lastAndNext, many, MonthBars, Share, short, shortDay, usd } from "../Figures";
 import { Head, Nothing, Screen, Wait } from "../RallyLook";
 import { WEBSITE_TZ } from "../../zone";
+import { AiSettings } from "../ManageSettings";
 
 /** The city they play in most, else the venue, else what the application said. */
 export const where = (g: ListedGroup) => g.venues[0]?.city || g.venues[0]?.name || g.place || "";
@@ -214,73 +216,85 @@ export const USE: Record<FigureUse, string> = {
   query: tk("查数据"),
   notes: tk("发版说明"),
 };
-/** AI 用量 of all groups together, for the 超级管理员. */
+/** AI: what all groups together have used, and beside it what is set for it, for the 超级管理员. */
 export function AiUse({ home }: At) {
   const [result] = useApi<SiteAiUse>("/api/groups/ai");
+  const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
-    <Screen title={t("AI 用量")} back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
+    <Screen title="AI" back={[SITE, t("全站管理")]} tabs={tabsOf(home)}>
       <Wait result={result}>
-        {({ months, groups, prices }) => {
-          const now = months.find((m) => m.month === toLocal(new Date(), WEBSITE_TZ).date.slice(0, 7));
-          const spent = spentOn(now?.used ?? [], prices);
-          if (!months.some((m) => m.used.length)) return <Nothing title={t("还没有用过 AI")} />;
-          const uses = (Object.keys(USE) as FigureUse[])
-            .map((use) => ({
-              use,
-              ...spentOn(
-                (now?.used ?? []).filter((u) => u.use === use),
-                prices,
-              ),
-            }))
-            .filter((u) => u.tokens > 0);
-          // Shown as money, but as tokens where a model has no price.
-          const worth = (s: Spent) => (s.cost === null ? t("{n} token", { n: short(s.tokens) }) : usd(s.cost));
-          return (
-            <>
-              <div class="fg">
-                <div class="fg-card">
-                  <b class="rl-sum">{usd(spent.cost)}</b>
-                  <p>
-                    {[
-                      t("本月到今天"),
-                      t("识别了 {n} 张照片", { n: many(now?.photos ?? 0) }),
-                      t("{n} token", { n: short(spent.tokens) }),
-                    ].join(" · ")}
-                  </p>
-                  <MonthBars ai={months} prices={prices} />
-                </div>
-              </div>
-              {uses.length > 0 && (
+        {({ months, groups, prices }) => (
+          <Wait result={site}>
+            {(s) => {
+              const now = months.find((m) => m.month === toLocal(new Date(), WEBSITE_TZ).date.slice(0, 7));
+              const spent = spentOn(now?.used ?? [], prices);
+              const used = months.some((m) => m.used.length);
+              const uses = (Object.keys(USE) as FigureUse[])
+                .map((use) => ({
+                  use,
+                  ...spentOn(
+                    (now?.used ?? []).filter((u) => u.use === use),
+                    prices,
+                  ),
+                }))
+                .filter((u) => u.tokens > 0);
+              // Shown as money, but as tokens where a model has no price.
+              const worth = (x: Spent) => (x.cost === null ? t("{n} token", { n: short(x.tokens) }) : usd(x.cost));
+              return (
                 <>
-                  <Head title={t("用在哪里")} />
-                  <div class="fg">
-                    <div class="fg-card">
-                      {uses.map((u) => (
-                        <Share
-                          key={u.use}
-                          name={t(USE[u.use])}
-                          value={worth(u)}
-                          part={spent.cost ? (u.cost ?? 0) / spent.cost : u.tokens / spent.tokens}
-                        />
-                      ))}
+                  {used ? (
+                    <div class="fg">
+                      <div class="fg-card">
+                        <b class="rl-sum">{usd(spent.cost)}</b>
+                        <p>
+                          {[
+                            t("本月到今天"),
+                            t("识别了 {n} 张照片", { n: many(now?.photos ?? 0) }),
+                            t("{n} token", { n: short(spent.tokens) }),
+                            ...(s.budget ? [t("预算 {limit}", { limit: usd(s.budget) })] : []),
+                          ].join(" · ")}
+                        </p>
+                        <MonthBars ai={months} prices={prices} />
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <Nothing title={t("还没有用过 AI")} />
+                  )}
+                  <Head title={t("设置@site")} />
+                  <AiSettings site={s} />
+                  {uses.length > 0 && (
+                    <>
+                      <Head title={t("用在哪里")} />
+                      <div class="fg">
+                        <div class="fg-card">
+                          {uses.map((u) => (
+                            <Share
+                              key={u.use}
+                              name={t(USE[u.use])}
+                              value={worth(u)}
+                              part={spent.cost ? (u.cost ?? 0) / spent.cost : u.tokens / spent.tokens}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                  {groups.length > 0 && (
+                    <>
+                      <Head title={t("哪些群用得多")} />
+                      <div class="card set-list bare">
+                        {groups.slice(0, 10).map((g) => (
+                          <Row key={g.slug} label={g.name} value={worth(g)} href={`${ROOT}/groups/${g.slug}`} />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {used && <Estimate spent={spent} />}
                 </>
-              )}
-              {groups.length > 0 && (
-                <>
-                  <Head title={t("哪些群用得多")} />
-                  <div class="card set-list bare">
-                    {groups.slice(0, 10).map((g) => (
-                      <Row key={g.slug} label={g.name} value={worth(g)} href={`${ROOT}/groups/${g.slug}`} />
-                    ))}
-                  </div>
-                </>
-              )}
-              <Estimate spent={spent} />
-            </>
-          );
-        }}
+              );
+            }}
+          </Wait>
+        )}
       </Wait>
     </Screen>
   );
