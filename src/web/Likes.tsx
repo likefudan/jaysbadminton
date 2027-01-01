@@ -25,10 +25,68 @@ export const HeartIcon = (props: { size?: number; filled?: boolean }) => (
  * 点赞 at the foot of an event card (Ke Li 2026-11-11): once it is over, likes for others who
  * played, up to a share of them, for some hours (both in 设置). Anonymous (her pick): they see how many they got, never from whom.
  */
-export function LikeRow(props: { base: string; e: MyEvent; onChange: () => void }) {
+export function LikeRow(props: { base: string; e: MyEvent; onChange: () => void; compact?: boolean }) {
   const l = props.e.likes;
   const [open, setOpen] = useState(false);
   if (!l || (!l.open && l.received === 0 && l.given === 0)) return null;
+  const got = l.got?.length > 0 && (
+    <p class="like-got">
+      {l.got.map((x) => (
+        // One that has been stopped since is still theirs, in grey.
+        <span key={x.id} class={x.off ? "off" : undefined}>
+          {titleText(x)} ×{x.n}
+        </span>
+      ))}
+    </p>
+  );
+  const panel = open && (
+    <LikePanel
+      base={props.base}
+      eventId={props.e.id}
+      onClose={() => {
+        setOpen(false);
+        props.onChange();
+      }}
+    />
+  );
+  // 近期, under the card (Ke Li 2027-01-01: 「不需要小字，排成一行就行了」): what one got, then what one can do.
+  if (props.compact) {
+    const gave = t("你点了 {n} 个赞", { n: l.given });
+    const does = l.given > 0 ? t("修改") : t("点个赞");
+    const words =
+      l.received > 0 ? (
+        <>
+          {tx("收到 {n} 个赞", { n: <b class="kcal-num">{l.received}</b> })}
+          {l.open && <i>{does}</i>}
+        </>
+      ) : l.given > 0 ? (
+        gave
+      ) : (
+        does
+      );
+    return (
+      <>
+        {l.open ? (
+          <button
+            type="button"
+            class={`kcal-chip like-chip${l.given > 0 ? "" : " todo"}`}
+            aria-label={l.given > 0 ? t("修改") : t("点个赞")}
+            onClick={() => setOpen(true)}
+          >
+            <HeartIcon size={16} filled={l.received > 0} />
+            <span>{words}</span>
+          </button>
+        ) : (
+          <span class="kcal-chip like-chip">
+            <HeartIcon size={16} filled={l.received > 0} />
+            <span>{words}</span>
+          </span>
+        )}
+        {got}
+        {panel}
+      </>
+    );
+  }
   return (
     <div class="kcal-foot like-foot">
       <div class="kcal-row like-row">
@@ -58,26 +116,8 @@ export function LikeRow(props: { base: string; e: MyEvent; onChange: () => void 
             </button>
           ))}
       </div>
-      {l.got?.length > 0 && (
-        <p class="like-got">
-          {l.got.map((x) => (
-            // One that has been stopped since is still theirs, in grey.
-            <span key={x.id} class={x.off ? "off" : undefined}>
-              {titleText(x)} ×{x.n}
-            </span>
-          ))}
-        </p>
-      )}
-      {open && (
-        <LikePanel
-          base={props.base}
-          eventId={props.e.id}
-          onClose={() => {
-            setOpen(false);
-            props.onChange();
-          }}
-        />
-      )}
+      {got}
+      {panel}
     </div>
   );
 }

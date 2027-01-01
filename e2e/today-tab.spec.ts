@@ -278,6 +278,7 @@ test("今天: one just played has 点赞 and 收进历史活动 under its card",
         event: mine({
           status: "finalized",
           justPlayed: true,
+          kcal: 486,
           likes: { open: true, max: 3, given: 0, received: 2, until: iso(600) },
         }),
       },
@@ -295,6 +296,11 @@ test("今天: one just played has 点赞 and 收进历史活动 under its card",
   await expect(one.locator(".td-live")).toContainText("收到 2 个赞");
   await expect(one.getByRole("button", { name: "点个赞" })).toBeVisible();
   await joined(page);
+  // 卡路里 and 点赞 are side by side in a few words, with no small text under them (Ke Li 2027-01-01).
+  const chips = one.locator(".td-acts .kcal-chip");
+  await expect(chips).toHaveText(["486 千卡", "收到 2 个赞点个赞"]);
+  expect((await chips.nth(0).boundingBox())!.y).toBe((await chips.nth(1).boundingBox())!.y);
+  await expect(one.locator(".td-live small")).toHaveCount(0);
   await shot(page, "4-played");
   await one.getByRole("button", { name: "收进历史活动" }).click();
   await expect(page.getByText("最近没有活动。")).toBeVisible();
