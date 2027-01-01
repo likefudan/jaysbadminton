@@ -1,3 +1,4 @@
+import { SOON_TAB } from "./AppTabs";
 import { Switch } from "./ui/Switch";
 import { Panel } from "./Panel";
 import { THEMES, type ThemeId } from "../shared/themes";
@@ -77,11 +78,13 @@ export function AppearanceChoices() {
       <p class="sheet-label">{t("导航栏")}</p>
       <div class="board-opts look-today">
         <label class="board-opt">
-          <strong>{t("显示今天")}</strong>
+          <strong>{t("显示「{tab}」", { tab: t(SOON_TAB) })}</strong>
           <Switch on={a.today} onTurn={setMyToday} />
         </label>
       </div>
-      <p class="muted small sheet-note">{t("给导航栏加一个单独的「今天」，今天的活动都在那一页。")}</p>
+      <p class="muted small sheet-note">
+        {t("给导航栏加一个单独的「{tab}」，今天和明天的活动都在那一页。", { tab: t(SOON_TAB) })}
+      </p>
       <p class="muted small sheet-note">
         {t("只对这台手机生效。")}
         {a.mine && (

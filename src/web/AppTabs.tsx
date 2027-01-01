@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { BASE } from "./base";
 import { showsToday } from "./site";
 import { currentLang, t } from "./i18n";
+import { tk } from "./lang";
 import { capApp, openAppGroups } from "./native";
 
 /** 今天 is Rally's alone, and only for who turned 显示今天 on (site.ts showsToday). */
@@ -56,6 +57,13 @@ export const rallyTabs = (role: string | undefined): Tab[] => [
  * A tab's label. In English 排行榜 is "Ranks" here: "Leaderboard" is twice as long as the other labels
  * and fills its slot; the page itself keeps the full word.
  */
+/**
+ * The name of the first tab, for who turned it on: today's and tomorrow's events (Ke Li 2026-12-31: a morning
+ * event has to be seen the evening before). Written here alone: the bar, the page's title and the switch under
+ * 外观 all ask for it, so that another name is this line and its line in messages.ts.
+ */
+export const SOON_TAB = tk("近期");
+
 export const tabLabel = (tab: string, zh: string) => (tab === "boards" && currentLang() === "en" ? "Ranks" : t(zh));
 
 /** One tab of the bar: where it leads, its name and drawing, and what waits there. */

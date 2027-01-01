@@ -654,11 +654,13 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   取消报名: { tw: "取消報名", en: "Cancel sign-up" },
   "只对这台手机生效。": { tw: "只對這臺手機生效。", en: "Applies to this phone only." },
-  显示今天: { tw: "顯示今天", en: "Show Today" },
+  // The first tab's name, in one place (AppTabs.tsx SOON_TAB).
+  近期: { tw: "近期", en: "Soon" },
+  "显示「{tab}」": { tw: "顯示「{tab}」", en: "Show {tab}" },
   导航栏: { tw: "導覽列", en: "Tab bar" },
-  "给导航栏加一个单独的「今天」，今天的活动都在那一页。": {
-    tw: "給導覽列加一個單獨的「今天」，今天的活動都在那一頁。",
-    en: "Adds a Today tab to the bar, with all of today's events on it.",
+  "给导航栏加一个单独的「{tab}」，今天和明天的活动都在那一页。": {
+    tw: "給導覽列加一個單獨的「{tab}」，今天和明天的活動都在那一頁。",
+    en: "Adds a {tab} tab to the bar, with today's and tomorrow's events on it.",
   },
   可以报名: { tw: "可以報名", en: "Open for sign-up" },
   同上: { tw: "同上", en: "Same as above" },

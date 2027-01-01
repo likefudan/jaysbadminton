@@ -143,14 +143,14 @@ test("显示今天 is off until turned on under 外观, and then the bar has 今
   await expect(page.locator(".rs-hero")).toHaveCount(1);
 
   await page.goto("/groups/looks");
-  const sw = page.getByRole("switch", { name: "显示今天" });
+  const sw = page.getByRole("switch", { name: "显示「近期」" });
   await expect(sw).not.toBeChecked();
   await shot(page, "0-switch-off");
   await sw.check();
   expect(looks.at(-1)).toMatchObject({ today: true });
   // Back on 我的, without loading a page: 今天 first, 管理 out of the capsule with what waits there.
   await page.getByRole("button", { name: "我的" }).click();
-  await expect(bar(page).locator("a:visible")).toHaveText(["今天", "活动", "排行榜", "我的"]);
+  await expect(bar(page).locator("a:visible")).toHaveText(["近期", "活动", "排行榜", "我的"]);
   const round = page.locator("nav.sp-round").getByRole("link", { name: "管理" });
   await expect(round).toContainText("3");
   await expect(round).toHaveAttribute("href", "/groups/manage");
@@ -164,7 +164,7 @@ test("显示今天 is off until turned on under 外观, and then the bar has 今
 
   // /groups itself is 今天 now; 活动 is the plain list: today's event a low card, nothing owed on top.
   await page.goto("/groups");
-  await expect(bar(page).getByRole("link", { name: "今天" })).toHaveAttribute("aria-current", "page");
+  await expect(bar(page).getByRole("link", { name: "近期" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".sp-owing")).toBeVisible();
   await bar(page).getByRole("link", { name: "活动" }).click();
   await expect(page).toHaveURL(/\/groups\/events$/);
@@ -177,7 +177,7 @@ test("显示今天 is off until turned on under 外观, and then the bar has 今
   // A member has the same capsule and no button.
   await serve(page, [group("Jay's", "jay", "#fde7c8", [])]);
   await page.goto("/groups");
-  await expect(bar(page).locator("a:visible")).toHaveText(["今天", "活动", "排行榜", "我的"]);
+  await expect(bar(page).locator("a:visible")).toHaveText(["近期", "活动", "排行榜", "我的"]);
   await expect(page.locator("nav.sp-round")).toHaveCount(0);
 });
 
@@ -325,6 +325,55 @@ test("今天: the next event and its deadline in the same year have no year", as
   await expect(page.locator(".td-quiet")).toContainText("12月9日 周三 · 下一场 12月15日");
   await expect(page.locator(".rs-hero .sp-poster-when")).toHaveText("12月15日周二 20:30–23:00");
   await expect(page.locator(".rs-hero .sp-kicker")).toHaveText("12月14日 20:30 截止");
+});
+
+test("近期: tomorrow's events under today's, each day under its own heading, one's own first", async ({ page }) => {
+  await serve(page, [
+    group("SBBC", "sbbc", "#d9e8fb", [
+      ev({ id: 5, code: "26-1230B", date: "2026-12-30", startTime: "20:30", endTime: "22:30", startAt: iso(1590) }),
+    ]),
+    group("Jay's", "jay", "#fde7c8", [
+      ev({ signedUp: true }),
+      ev({
+        id: 2,
+        code: "26-1230",
+        date: "2026-12-30",
+        startTime: "08:00",
+        endTime: "10:00",
+        startAt: iso(840),
+        signedUp: true,
+      }),
+      ev({ id: 3, code: "26-1231", date: "2026-12-31", startAt: iso(2940) }),
+    ]),
+  ]);
+  await page.goto("/groups/today");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("近期");
+  await expect(page.locator(".td-day")).toHaveText(["今天 · 12/29 周二", "明天 · 12/30 周三"]);
+  const stacks = page.locator(".td-stack");
+  await expect(stacks.nth(0).locator(".rs-hero")).toHaveCount(1);
+  // Tomorrow morning's, which one is on, before the evening's of another group; the day after is 活动's.
+  const morrow = stacks.nth(1).locator(".rs-hero");
+  await expect(morrow).toHaveCount(2);
+  await expect(morrow.nth(0)).toContainText("8:00–10:00");
+  await expect(morrow.nth(0)).toContainText("已报名");
+  await expect(morrow.nth(1)).toContainText("SBBC");
+  await shot(page, "9-tomorrow");
+});
+
+test("近期 with nothing on today and something tomorrow: today says so in a line, tomorrow has its cards", async ({
+  page,
+}) => {
+  await serve(page, [
+    group("Jay's", "jay", "#fde7c8", [
+      ev({ id: 2, code: "26-1230", date: "2026-12-30", startTime: "08:00", endTime: "10:00", startAt: iso(840) }),
+    ]),
+  ]);
+  await page.goto("/groups/today");
+  await expect(page.locator(".td-day")).toHaveText(["今天 · 12/29 周二", "明天 · 12/30 周三"]);
+  await expect(page.locator(".td-empty")).toHaveText("今天没有活动");
+  await expect(page.locator(".td-quiet")).toHaveCount(0);
+  await expect(page.locator(".rs-hero")).toHaveCount(1);
+  await shot(page, "10-tomorrow-only");
 });
 
 test("今天 with nothing on: the next event one is on as the large card, and a few to sign up for, all within seven days", async ({
@@ -507,7 +556,7 @@ test("今天: on no list yet, the soonest event to sign up for is the large card
   });
   await serve(page, [
     group("Jay's", "jay", "#fde7c8", [
-      ev({ date: "2026-12-30", startAt: iso(1500), address: "1 A St", map: MAP }),
+      ev({ date: "2026-12-31", startAt: iso(2940), address: "1 A St", map: MAP }),
       ev({ id: 2, code: "27-0102", date: "2027-01-02", startAt: iso(5000) }),
     ]),
   ]);
@@ -532,7 +581,7 @@ test("球友也来: before signing up, the card says who of those one often play
   await page.route("**/api/m/session/events/*", (r) => r.fulfill({ json: { event: null } }));
   await serve(page, [
     group("Jay's", "jay", "#fde7c8", [
-      ev({ date: "2026-12-30", startAt: iso(1500), buddies }),
+      ev({ date: "2026-12-31", startAt: iso(2940), buddies }),
       ev({ id: 2, code: "27-0102", date: "2027-01-02", startAt: iso(5000), buddies: buddies.slice(0, 2) }),
       ev({ id: 3, code: "27-0103", date: "2027-01-03", startAt: iso(6500) }),
     ]),

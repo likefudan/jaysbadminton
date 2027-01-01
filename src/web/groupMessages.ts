@@ -872,6 +872,8 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   下一场在后天: { tw: "下一場在後天", en: "next one in 2 days" },
   "下一场 {day}": { tw: "下一場 {day}", en: "next one on {day}" },
   今天没有活动: { tw: "今天沒有活動", en: "Nothing on today" },
+  "今天 · {day}": { tw: "今天 · {day}", en: "Today · {day}" },
+  "明天 · {day}": { tw: "明天 · {day}", en: "Tomorrow · {day}" },
   这七天没有活动: { tw: "這七天沒有活動", en: "Nothing on in the next seven days" },
   看全部活动: { tw: "看全部活動", en: "See all events" },
   七天内可以报名: { tw: "七天內可以報名", en: "Open for sign-up this week" },

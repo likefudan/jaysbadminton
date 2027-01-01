@@ -1146,6 +1146,17 @@ button.ph-card {
   display: grid;
   gap: 12px;
 }
+/* 今天 and 明天 over their cards; a day with nothing on while the other has says so in a line. */
+.sp-sec.td-day {
+  margin-top: 12px;
+}
+.td-stack + .td-day {
+  margin-top: 22px;
+}
+.td-empty {
+  margin: 0 4px;
+  font-size: var(--fs-label);
+}
 .td-one {
   display: grid;
   gap: 8px;

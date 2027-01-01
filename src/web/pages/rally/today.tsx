@@ -12,6 +12,7 @@ import { chosenLang, dayAhead, t } from "../../lang";
 import { LikeRow } from "../../Likes";
 import { SitePushPrompt, offerKnown } from "../../Push";
 import { SportFaces } from "../Member";
+import { SOON_TAB } from "../../AppTabs";
 import { RALLY, Screen, type TabsAt, Wait } from "../RallyLook";
 import { More, Partial, at, md, useGroups, weekday } from "./common";
 import { yearAsks } from "./mine";
@@ -99,6 +100,9 @@ const nextIs = (date: string, today: string) => {
   return t("下一场 {day}", { day: dayAhead(date, today) });
 };
 
+/** The day after, as the events' dates are written. */
+const dayAfter = (date: string) => new Date(Date.parse(`${date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
 /** The next event one is on within seven days, or else the soonest to sign up for, and all of those. */
 function weekOf(coming: Coming[], today: string) {
   const week = coming.filter((c) => c.e.date < weekEnd(today));
@@ -157,9 +161,10 @@ function Quiet({ groups, coming, today }: { groups: HomeGroup[]; coming: Coming[
 }
 
 /**
- * 今天, a tab of its own for who turned 显示今天 on (Ke Li 2026-12-29: 「今天那栏就应该是今天的几个大活动卡片」):
+ * The first tab (AppTabs.tsx SOON_TAB) for who turned it on (Ke Li 2026-12-29: 「今天那栏就应该是今天的几个大活动卡片」):
  * what is owed, then today's events of every group as large cards one under the other, one's own first.
  * One under way or just played shows what its own page would, right here. 活动 is then the plain list.
+ * Tomorrow's are under today's, the same cards (Ke Li 2026-12-31: 「一些活动是早上的，我今天就要看到，才知道明早去不去」).
  */
 export function TodayPage(props: { me: RallyMe; tabs: TabsAt }) {
   const found = useGroups(props.me.rally);
@@ -167,7 +172,7 @@ export function TodayPage(props: { me: RallyMe; tabs: TabsAt }) {
   const now = useNow();
   const [offered, setOffered] = useState(() => offerKnown());
   return (
-    <Screen title={`${t("今天")} · ${md(today)} ${weekday(today)}`} tabs={props.tabs}>
+    <Screen title={t(SOON_TAB)} tabs={props.tabs}>
       <InstallPrompt rally />
       <SitePushPrompt onKnown={() => setOffered(true)} />
       <Wait result={found}>
@@ -184,15 +189,22 @@ export function TodayPage(props: { me: RallyMe; tabs: TabsAt }) {
             ...rest.filter((c) => c.e.signedUp),
             ...rest.filter((c) => !c.e.signedUp),
           ];
-          const large = cards.length > 0 ? cards : [weekOf(coming, today).next].filter((c) => !!c);
+          const tomorrow = dayAfter(today);
+          const next = coming.filter((c) => c.e.date === tomorrow);
+          const morrow = [...next.filter((c) => c.e.signedUp), ...next.filter((c) => !c.e.signedUp)];
+          const shown = [...cards, ...morrow];
+          const large = shown.length > 0 ? shown : [weekOf(coming, today).next].filter((c) => !!c);
+          const day = (date: string) => `${md(date)} ${weekday(date)}`;
           return (
             // The faces on the large card, what goes on at an event and one's numbers are each asked for.
             <Together paths={[...large.flatMap(heroAsks), ...yearAsks(groups, false)]} known={offered}>
               {partial && <Partial />}
               <TopNotices groups={groups} large />
               <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />
-              {cards.length > 0 ? (
+              {shown.length > 0 ? (
                 <>
+                  <h2 class="sp-sec td-day">{t("今天 · {day}", { day: day(today) })}</h2>
+                  {cards.length === 0 && <p class="muted td-empty">{t("今天没有活动")}</p>}
                   <div class="td-stack">
                     {cards.map((c) => {
                       const running = live.includes(c);
@@ -205,6 +217,18 @@ export function TodayPage(props: { me: RallyMe; tabs: TabsAt }) {
                       );
                     })}
                   </div>
+                  {morrow.length > 0 && (
+                    <>
+                      <h2 class="sp-sec td-day">{t("明天 · {day}", { day: day(tomorrow) })}</h2>
+                      <div class="td-stack">
+                        {morrow.map((c) => (
+                          <div key={c.g.home + c.e.code} class="td-one">
+                            <Hero {...c} today={today} />
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
                   <Progress groups={groups} today={today} />
                 </>
               ) : coming.length > 0 ? (

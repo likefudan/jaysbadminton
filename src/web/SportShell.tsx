@@ -11,7 +11,7 @@ import { DeveloperSwitch } from "./DeveloperTools";
 import { inWeChat, WeChatBanner, WeChatSheet } from "./WeChat";
 import { TAB_DATA, useApi, warm } from "./hooks";
 import { fmtDate, isAdminPath, t, tk, tx } from "./i18n";
-import { ICONS, type Tab, besideRally, rallyHref, rallyTabs, tabLabel, toRally } from "./AppTabs";
+import { ICONS, SOON_TAB, type Tab, besideRally, rallyHref, rallyTabs, tabLabel, toRally } from "./AppTabs";
 import { SportBar } from "./SportBar";
 import { type AppGroup, appGroups, buzz, capApp, enterAppGroup, openAppGroups, rememberAppGroupName } from "./native";
 import { SportSheet } from "./SportSheet";
@@ -47,7 +47,7 @@ const HREF: Record<Tab, string> = {
   manage: "/admin/google",
 };
 const LABEL: Record<Tab, string> = {
-  today: tk("今天"),
+  today: SOON_TAB,
   events: tk("活动"),
   boards: tk("排行榜"),
   me: tk("我的"),
