@@ -18,12 +18,14 @@ import {
   mailTrouble,
   PHOTOS_LATE_MS,
   PUSH_FAILURES,
+  aiTrouble,
   type Problem,
   pushTrouble,
   photosTrouble,
   siteTrouble,
 } from "../src/worker/groupCheck";
-import { recordTidyError } from "../src/worker/health";
+import { emailProblemAlert, recordTidyError } from "../src/worker/health";
+import { BOT_WAITING, botTrouble, watchBot } from "../src/worker/telegram";
 import { PHOTOS_KEY } from "../src/worker/healthKeys";
 import { notePushes } from "../src/worker/push";
 import { siteJobFailed, tellStopped } from "../src/worker/siteAlerts";
@@ -245,6 +247,9 @@ describe("what CI does with the check", () => {
       big: 0,
       tidy: 0,
       push: 0,
+      ai: 0,
+      venmo: 0,
+      telegram: 0,
       photos: 0,
       drill: 0,
       jobs: 0,
@@ -364,6 +369,77 @@ describe("what CI does with the check", () => {
     const old = new Date(Date.now() - 2 * DAY).toISOString();
     expect(pushTrouble({ push_web_failures: "50", push_web_failed_at: old }, Date.now())).toBeNull();
     await group.DB.prepare("DELETE FROM settings WHERE key LIKE 'push_%'").run();
+  });
+
+  it("names a group whose AI mostly gets no answer, or that got a Venmo receipt it could not read", async () => {
+    const group = await groupEnv(withStore(site), (await groupBySlug(db, "well"))!);
+    const asked = (request: string, ok: number, at = new Date().toISOString()) =>
+      group.DB.prepare(
+        "INSERT INTO ai_usage (request, use, model, effort, ok, created_at) VALUES (?, 'photo', 'm', 'low', ?, ?)",
+      )
+        .bind(request, ok, at)
+        .run();
+    // The first model failed and the other answered: that one was answered.
+    await asked("a", 0);
+    await asked("a", 1);
+    await asked("b", 0);
+    await asked("c", 0);
+    // Of yesterday's nothing is told any more.
+    await asked("old", 0, new Date(Date.now() - 2 * DAY).toISOString());
+    expect(of((await checkGroups(site)).problems, "well")).toEqual([]);
+    await asked("d", 0);
+    const { problems } = await checkGroups(site);
+    expect(of(problems, "well")).toEqual(["ai"]);
+    expect(problems.find((p) => p.group === "well")!.detail).toMatch(/^3 of the 4 things asked/);
+    expect(aiTrouble(10, 3)).toBeNull(); // most were answered
+    await group.DB.prepare("DELETE FROM ai_usage").run();
+
+    // Venmo changing its emails is every group's trouble: told here as well as to the Owner.
+    await emailProblemAlert(group, "wrong_recipient");
+    expect(of((await checkGroups(site)).problems, "well")).toEqual([]);
+    await emailProblemAlert(group, "parse_failed");
+    expect(of((await checkGroups(site)).problems, "well")).toEqual(["venmo"]);
+    await group.DB.prepare("DELETE FROM settings WHERE key = 'venmo_unread_at'").run();
+  });
+
+  it("asks Telegram once an hour how the bot all groups share is, and names what is wrong", async () => {
+    const at = Date.now();
+    const hook = { url: "https://x.co/api/telegram/webhook", pending_update_count: 0 };
+    expect(botTrouble({ ok: true, result: hook }, at)).toBeNull();
+    expect(botTrouble({ ok: false, error_code: 401, description: "Unauthorized" }, at)).toMatch(
+      /refuses the bot's token/,
+    );
+    expect(botTrouble({ ok: true, result: { url: "" } }, at)).toMatch(/hears nothing/);
+    expect(botTrouble({ ok: true, result: { ...hook, pending_update_count: BOT_WAITING + 1 } }, at)).toMatch(/waiting/);
+    const failed = { ...hook, last_error_date: Math.floor(at / 1000) - 60, last_error_message: "Wrong response: 500" };
+    expect(botTrouble({ ok: true, result: failed }, at)).toMatch(/Wrong response: 500/);
+    expect(
+      botTrouble({ ok: true, result: { ...failed, last_error_date: failed.last_error_date - 2 * 86400 } }, at),
+    ).toBeNull();
+
+    let said: unknown = { ok: true, result: failed };
+    const answer = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(said));
+    try {
+      await watchBot(site, db, at);
+      expect(String(answer.mock.calls[0]![0])).toContain("/getWebhookInfo");
+      expect(of((await checkGroups(site)).problems, "website")).toEqual(["telegram"]);
+      // Not asked again within the hour; after it, what is well again is no longer told.
+      said = { ok: true, result: hook };
+      await watchBot(site, db, at + 60_000);
+      expect(answer).toHaveBeenCalledTimes(1);
+      await watchBot(site, db, at + 3601_000);
+      expect(answer).toHaveBeenCalledTimes(2);
+      expect(of((await checkGroups(site)).problems, "website")).toEqual([]);
+      // Telegram not answering at all says nothing of the bot: what was kept stays.
+      answer.mockImplementation(async () => {
+        throw new Error("network");
+      });
+      await watchBot(site, db, at + 2 * 3601_000);
+      expect(of((await checkGroups(site)).problems, "website")).toEqual([]);
+    } finally {
+      answer.mockRestore();
+      await db.prepare("DELETE FROM site_settings WHERE key = 'telegram_bot_watched'").run();
+    }
   });
 
   it("tells who runs the website, once, that the daily check itself has stopped", async () => {

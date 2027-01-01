@@ -27,3 +27,8 @@ export type PushWay = (typeof PUSH_WAYS)[number];
 export const pushKeys = (way: PushWay) =>
   ({ okAt: `push_${way}_ok_at`, failedAt: `push_${way}_failed_at`, failures: `push_${way}_failures` }) as const;
 export const PUSH_KEYS = PUSH_WAYS.flatMap((way) => Object.values(pushKeys(way)));
+
+/** In a group's settings: when a Venmo receipt last arrived that the website could not read (health.ts). */
+export const VENMO_UNREAD_AT = "venmo_unread_at";
+/** In site_settings: what Telegram last said of the bot all groups share (telegram.ts watchBot): {at, trouble}. */
+export const BOT_KEY = "telegram_bot_watched";

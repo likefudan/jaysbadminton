@@ -2,7 +2,7 @@ import { toLocal } from "../shared/time";
 import { type BotLang, bt, botInstant, botList, usd } from "./botLang";
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
-import { TIDY_ERROR, TIDY_ERROR_AT } from "./healthKeys";
+import { TIDY_ERROR, TIDY_ERROR_AT, VENMO_UNREAD_AT } from "./healthKeys";
 import type { EmailOutcome } from "./inbound";
 import { message, once, type NotifySettings } from "./notify";
 import { sheetsStatus } from "./sheets";
@@ -50,6 +50,12 @@ export async function emailProblemAlert(
   at: Date = new Date(),
   organizer: string | null = null,
 ): Promise<void> {
+  // Venmo changing its emails breaks every group's matching at once: the check of all groups tells
+  // who runs the website (groupCheck.ts). Only the time is kept.
+  if (outcome === "parse_failed")
+    await setSetting(env.DB, VENMO_UNREAD_AT, at.toISOString())
+      .run()
+      .catch((err) => console.error("noting an unreadable Venmo email failed:", err));
   const theirs = organizer ? ORGANIZER_PROBLEMS[outcome] : undefined;
   if (organizer && theirs) {
     const m = await env.DB.prepare("SELECT username FROM members WHERE id = ?")

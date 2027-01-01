@@ -19,7 +19,7 @@ import { appNames, isStaging } from "./site";
 import { appNameFor, isSiteLang } from "../shared/rules";
 import { SECURITY_HEADERS } from "../shared/security";
 import { checkExportKey } from "./sheets";
-import { handleSharedUpdate, handleUpdate, webhookSecret } from "./telegram";
+import { handleSharedUpdate, handleUpdate, watchBot, webhookSecret } from "./telegram";
 import { adminRoutes } from "./routes/admin";
 import { groupRoutes } from "./routes/groups";
 import { memberRoutes } from "./routes/member";
@@ -392,6 +392,11 @@ export default {
         await tellRunners(env); // a group's AI cost shot up, or the month's budget is nearly spent
       } catch (err) {
         console.error("telling those who run the website failed:", err);
+      }
+      try {
+        await watchBot(env, directory(env)); // the bot all groups share: is Telegram still reaching the website
+      } catch (err) {
+        console.error("asking Telegram after the bot failed:", err);
       }
       try {
         await tellStopped(env); // the daily check of all groups no longer runs

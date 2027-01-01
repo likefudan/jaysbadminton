@@ -23,6 +23,9 @@ const TROUBLE: Record<string, string> = {
   jobs: tk("定时任务有问题：催款、截止、提醒可能没发"),
   email: tk("邮件连续发不出去"),
   push: tk("推送通知连续发不出去：成员可能收不到新活动和账单提醒"),
+  ai: tk("AI 识别大多没有成功：拍照登记、记比分可能用不了"),
+  venmo: tk("收到读不懂的 Venmo 收款邮件：可能是 Venmo 改版了，自动对账会失效"),
+  telegram: tk("Telegram 机器人有问题：群主和组织者可能收不到通知"),
   tidy: tk("清理没有成功：到期该删的资料可能还在"),
   photos: tk("头像照片的文件有问题"),
   drill: tk("恢复演练有问题：备份可能恢复不了"),
@@ -75,7 +78,9 @@ export function ManageHealth(props: { tabs: TabsAt; back: [string, string]; grou
                   )}
                   {h.check.total === 0 ? (
                     <Nothing title={t("都正常")}>
-                      {t("升级、每周备份、定时任务、发邮件、推送通知、到期清理、头像照片、恢复演练都没有问题。")}
+                      {t(
+                        "升级、每周备份、定时任务、发邮件、推送通知、Telegram 机器人、AI 识别、到期清理、头像照片、恢复演练都没有问题。",
+                      )}
                     </Nothing>
                   ) : (
                     <div class="card set-list bare">

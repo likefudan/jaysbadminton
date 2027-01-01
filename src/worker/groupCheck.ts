@@ -4,6 +4,7 @@ import { BACKUP_BIG, type BackupEnv, type Size } from "./groupBackup";
 import { DIRECTORY_NAME, groupDb } from "./groupDb";
 import {
   DRILLS_KEY,
+  BOT_KEY,
   PHOTOS_KEY,
   PUSH_KEYS,
   PUSH_WAYS,
@@ -11,6 +12,7 @@ import {
   SITE_TIDY_ERROR,
   TIDY_ERROR,
   TIDY_ERROR_AT,
+  VENMO_UNREAD_AT,
 } from "./healthKeys";
 
 /*
@@ -25,7 +27,19 @@ import {
  * to the release then, not at its next visitor.
  */
 
-export type Trouble = "upgrade" | "backup" | "big" | "jobs" | "email" | "tidy" | "photos" | "drill" | "push";
+export type Trouble =
+  | "upgrade"
+  | "backup"
+  | "big"
+  | "jobs"
+  | "email"
+  | "tidy"
+  | "photos"
+  | "drill"
+  | "push"
+  | "ai"
+  | "venmo"
+  | "telegram";
 export interface Problem {
   /** The group's address under /g/, or "directory". */
   group: string;
@@ -115,9 +129,17 @@ async function checkGroup(env: BackupEnv, g: Row, at: number, sizes: Sizes): Pro
   try {
     const { results } = await groupDb(env.GROUPS, g.id)
       .prepare(
+        // One question for all of it: a Worker may ask only so many for one request of its own (AT_MOST).
         `SELECT key, value FROM settings
-          WHERE key IN ('cron_last_error_at', 'cron_last_error', '${TIDY_ERROR_AT}', '${TIDY_ERROR}', ${MAIL}, ${PUSH})`,
+          WHERE key IN ('cron_last_error_at', 'cron_last_error', '${TIDY_ERROR_AT}', '${TIDY_ERROR}',
+                        '${VENMO_UNREAD_AT}', ${MAIL}, ${PUSH})
+         UNION ALL
+         SELECT 'ai_asked', CAST(COUNT(*) AS TEXT) FROM (SELECT 1 FROM ai_usage WHERE created_at >= ?1 GROUP BY request)
+         UNION ALL
+         SELECT 'ai_failed', CAST(COUNT(*) AS TEXT)
+           FROM (SELECT 1 FROM ai_usage WHERE created_at >= ?1 GROUP BY request HAVING MAX(ok) = 0)`,
       )
+      .bind(new Date(at - JOB_ERROR_MS).toISOString())
       .all<{ key: string; value: string }>();
     const last = Object.fromEntries(results.map((r) => [r.key, r.value]));
     if (last.cron_last_error_at && at - Date.parse(last.cron_last_error_at) < JOB_ERROR_MS)
@@ -130,6 +152,10 @@ async function checkGroup(env: BackupEnv, g: Row, at: number, sizes: Sizes): Pro
     if (mail) found.push(problem("email", mail));
     const push = pushTrouble(last, at);
     if (push) found.push(problem("push", push));
+    const ai = aiTrouble(Number(last.ai_asked ?? 0), Number(last.ai_failed ?? 0));
+    if (ai) found.push(problem("ai", ai));
+    if (last[VENMO_UNREAD_AT] && at - Date.parse(last[VENMO_UNREAD_AT]) < JOB_ERROR_MS)
+      found.push(problem("venmo", `a Venmo receipt that could not be read arrived at ${last[VENMO_UNREAD_AT]}`));
   } catch (err) {
     found.push(problem("upgrade", said(err)));
   }
@@ -171,8 +197,8 @@ export async function siteTrouble(
   at: number,
 ): Promise<Problem[]> {
   const { results } = await db
-    .prepare("SELECT key, value FROM site_settings WHERE key IN (?1, ?2, ?3)")
-    .bind(DRILLS_KEY, PHOTOS_KEY, SITE_TIDY_ERROR)
+    .prepare("SELECT key, value FROM site_settings WHERE key IN (?1, ?2, ?3, ?4)")
+    .bind(DRILLS_KEY, PHOTOS_KEY, SITE_TIDY_ERROR, BOT_KEY)
     .all<{ key: string; value: string }>();
   const kept = Object.fromEntries(results.map((r) => [r.key, r.value]));
   const found: Problem[] = [];
@@ -195,6 +221,10 @@ export async function siteTrouble(
   const failed = parsed<{ at: string; detail: string }>(kept[SITE_TIDY_ERROR]);
   const tidy = tidyTrouble(failed?.at, failed?.detail, at);
   if (tidy) found.push({ group: WEBSITE, what: "tidy", detail: tidy });
+  // As telegram.ts watchBot last heard, every hour; what it heard days ago says nothing of now.
+  const bot = parsed<{ at: string; trouble: string | null }>(kept[BOT_KEY]);
+  if (bot?.trouble && at - Date.parse(bot.at) < JOB_ERROR_MS)
+    found.push({ group: WEBSITE, what: "telegram", detail: bot.trouble });
   return found;
 }
 
@@ -212,6 +242,14 @@ export function mailTrouble(last: Record<string, string | undefined>, at: number
     return null;
   return `${failures} emails in a row could not be sent, the last at ${last.mail_failed_at}; one last went out at ${last.mail_ok_at ?? "no time"}`;
 }
+
+/** One photo that can't be read may be the photo; so many in a day, and most of them, is the model or its key. */
+export const AI_FAILURES = 3;
+/** What is wrong with a group's AI (拍照登记, 记比分, 球场图) in the last day, if anything: of what was asked, what no model answered. */
+export const aiTrouble = (asked: number, failed: number): string | null =>
+  failed >= AI_FAILURES && failed * 2 >= asked
+    ? `${failed} of the ${asked} things asked of AI in the last day got no answer from any model`
+    : null;
 
 const PUSH = PUSH_KEYS.map((k) => `'${k}'`).join(", ");
 /**
