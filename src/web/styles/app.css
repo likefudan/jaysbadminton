@@ -124,6 +124,18 @@
   min-height: 220px;
   overflow: hidden;
 }
+/* Looked at closer (CourtMap.tsx): the fingers on the plan are the plan's, not the page's. */
+.cm-stage:not(.editing) {
+  touch-action: none;
+}
+.cm-stage.zoomed {
+  cursor: grab;
+}
+.cm-zoom {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
 .cm-sheet {
   position: absolute;
   left: 50%;
@@ -292,6 +304,7 @@
   gap: 10px;
 }
 .cm-bar > span {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
