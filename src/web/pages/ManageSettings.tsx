@@ -1,5 +1,5 @@
 import type { GroupDetail } from "../../shared/rallyTypes";
-import type { SiteSettingsAnswer } from "../../shared/types";
+import type { PriceFound, SiteSettingsAnswer } from "../../shared/types";
 import { Row } from "../ui/Row";
 import { Oops } from "../ui/Oops";
 import { SaveButton } from "../ui/SaveButton";
@@ -17,6 +17,7 @@ import {
   AI_USES,
   type AiChoice,
   type AiEffort,
+  type AiMenu,
   type AiProvider,
   type AiUse,
 } from "../../shared/ai";
@@ -361,49 +362,83 @@ function GroupLimitForm(props: { aiCap: number | null; siteCap: number; at: stri
 
 interface PriceRow {
   model: string;
+  /** Where 自动填写 looks it up; null for a model no platform offers now, which has none. */
+  provider: AiProvider | null;
   input: string;
   output: string;
+  /** The page 自动填写 read these two on; gone once either is typed over. */
+  source?: string;
 }
 const amount = (text: string): number | null => {
   const n = Number(text);
   return text.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= 10_000 ? n : null;
 };
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
 
 /**
- * 模型单价: what a million tokens cost on each model, which the AI 花销 everywhere is worked out with. The
- * list's prices are Claude's public ones; a model without one (GPT, Grok…) shows tokens only until it
- * gets one here, and one billed differently can be given the bill's price.
+ * 模型单价: what a million tokens cost on each model, which the AI 花销 everywhere is worked out with.
+ * Every model AI 模型 offers to pick has its row here, named already (Ke Li 2027-01-01: a typed name can be
+ * wrong), with the list's price where it has one; 自动填写 looks one row's price up on the web.
  */
 export function SitePrices({ tabs, reload }: Page) {
   const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
+  const [menu] = useApi<AiMenu>("/api/groups/settings/ai-models");
   return (
     <Screen title={t("模型单价")} back={[HERE, t("全站设置")]} tabs={tabs}>
-      <Wait result={site}>{(s) => <PricesForm site={s} reload={reload} />}</Wait>
+      <Wait result={site}>
+        {(s) =>
+          // Without the platforms' lists there are still the prices the site has.
+          menu.state === "loading" ? null : (
+            <PricesForm site={s} menu={menu.state === "ok" ? menu.data : null} reload={reload} />
+          )
+        }
+      </Wait>
     </Screen>
   );
 }
-function PricesForm({ site, reload }: { site: SiteSettingsAnswer; reload: () => void }) {
-  const [rows, setRows] = useState<PriceRow[]>(
-    site.prices.filter((p) => p.own).map((p) => ({ model: p.model, input: String(p.input), output: String(p.output) })),
-  );
+function PricesForm({ site, menu, reload }: { site: SiteSettingsAnswer; menu: AiMenu | null; reload: () => void }) {
+  const [rows, setRows] = useState<PriceRow[]>(() => {
+    const offered: [string, AiProvider][] = [
+      ...(menu?.claudeModels ?? []).map((m): [string, AiProvider] => [m, "claude"]),
+      ...(menu?.models ?? []).map((m): [string, AiProvider] => [m, "azure"]),
+    ];
+    const models = new Map<string, AiProvider | null>();
+    for (const [m, p] of offered) if (!models.has(m)) models.set(m, p);
+    // Priced by the site before, and on no platform now: its money is still worked out with it.
+    for (const p of site.prices) if (p.own && !models.has(p.model)) models.set(p.model, null);
+    return [...models].map(([model, provider]) => {
+      const p = site.prices.find((x) => x.model === model);
+      return { model, provider, input: p ? String(p.input) : "", output: p ? String(p.output) : "", source: p?.source };
+    });
+  });
   const [saved, setSaved] = useState(false);
   const { busy, error, run, setError } = useAction();
-  const change = (next: PriceRow[]) => {
-    setRows(next);
+  const set = (model: string, part: Partial<PriceRow>) => {
+    setRows((now) => now.map((r) => (r.model === model ? { ...r, ...part } : r)));
     setSaved(false);
   };
-  const set = (i: number, part: Partial<PriceRow>) => change(rows.map((r, j) => (j === i ? { ...r, ...part } : r)));
-  // Those the site has no price of its own for go by the list.
-  const listed = site.prices.filter((p) => p.list && !rows.some((r) => r.model.trim() === p.model));
+  const listOf = (model: string) => site.prices.find((p) => p.model === model)?.list ?? null;
+  // The list's other models, which no platform offers now.
+  const listed = site.prices.filter((p) => p.list && !rows.some((r) => r.model === p.model));
   async function save(e: Event) {
     e.preventDefault();
-    const prices: { model: string; input: number; output: number }[] = [];
+    const prices: { model: string; input: number; output: number; source?: string }[] = [];
     for (const r of rows) {
+      // Nothing in either box: no price of the site's own.
+      if (r.input.trim() === "" && r.output.trim() === "") continue;
       const input = amount(r.input);
       const output = amount(r.output);
-      if (!r.model.trim()) return setError(t("请填模型的名字"));
       if (input === null || output === null) return setError(t("单价请填 0–10000 的数"));
-      prices.push({ model: r.model.trim(), input, output });
+      const list = listOf(r.model);
+      // As the list has it: it goes by the list.
+      if (list && list.input === input && list.output === output) continue;
+      prices.push({ model: r.model, input, output, ...(r.source && { source: r.source }) });
     }
     if (await run(() => api("/api/groups/settings", { prices }))) {
       setSaved(true);
@@ -415,57 +450,18 @@ function PricesForm({ site, reload }: { site: SiteSettingsAnswer; reload: () => 
       <p class="muted small rl-note">
         {t("每百万 token 的美元价，输入和输出分开。AI 花销都按这里的单价估算，实际以账单为准。")}
       </p>
-      {rows.map((r, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: rows are typed into in place and have no other name yet
-        <div class="card rl-price" key={i}>
-          <label class="field">
-            <span>{t("模型")}</span>
-            <input
-              type="text"
-              value={r.model}
-              autocapitalize="off"
-              autocomplete="off"
-              spellcheck={false}
-              placeholder="gpt-5"
-              onInput={(e) => set(i, { model: (e.target as HTMLInputElement).value })}
-            />
-          </label>
-          <div class="rl-price-two">
-            <label class="field">
-              <span>{t("输入")}</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0"
-                value={r.input}
-                onInput={(e) => set(i, { input: (e.target as HTMLInputElement).value })}
-              />
-            </label>
-            <label class="field">
-              <span>{t("输出")}</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0"
-                value={r.output}
-                onInput={(e) => set(i, { output: (e.target as HTMLInputElement).value })}
-              />
-            </label>
-          </div>
-          <button type="button" class="rl-price-del" onClick={() => change(rows.filter((_, j) => j !== i))}>
-            {site.prices.find((p) => p.model === r.model.trim())?.list ? t("改回公开价") : t("删除")}
-          </button>
-        </div>
+      {rows.map((r) => (
+        <PriceCard
+          key={r.model}
+          row={r}
+          list={listOf(r.model)}
+          set={(part) => set(r.model, part)}
+          drop={() => {
+            setRows((now) => now.filter((x) => x.model !== r.model));
+            setSaved(false);
+          }}
+        />
       ))}
-      <button
-        type="button"
-        class="button secondary block"
-        onClick={() => change([...rows, { model: "", input: "", output: "" }])}
-      >
-        {t("添加一个模型的单价")}
-      </button>
       <Oops error={error} />
       <SaveButton busy={busy} saved={saved} />
       {listed.length > 0 && (
@@ -478,13 +474,100 @@ function PricesForm({ site, reload }: { site: SiteSettingsAnswer; reload: () => 
                 label={p.model}
                 sub={t("输入 {input} · 输出 {output}", { input: `$${p.input}`, output: `$${p.output}` })}
                 value={t("改")}
-                onClick={() => change([...rows, { model: p.model, input: String(p.input), output: String(p.output) }])}
+                onClick={() => {
+                  setRows([
+                    ...rows,
+                    { model: p.model, provider: null, input: String(p.input), output: String(p.output) },
+                  ]);
+                  setSaved(false);
+                }}
               />
             ))}
           </div>
         </>
       )}
     </form>
+  );
+}
+/** One model: its name, its two prices, and 自动填写, which fills these two boxes only. */
+function PriceCard(props: {
+  row: PriceRow;
+  list: { input: number; output: number } | null;
+  set: (part: Partial<PriceRow>) => void;
+  drop: () => void;
+}) {
+  const { row: r, list, set } = props;
+  const { busy, error, run } = useAction();
+  const fill = () =>
+    run(async () => {
+      const found = await api<PriceFound>("/api/groups/settings/price-lookup", {
+        model: r.model,
+        provider: r.provider,
+      });
+      set({ input: String(found.input), output: String(found.output), source: found.source });
+    });
+  const box = (label: string, part: "input" | "output") => (
+    <label class="field">
+      <span>{label}</span>
+      <input
+        type="number"
+        inputMode="decimal"
+        step="any"
+        min="0"
+        aria-label={`${r.model} ${label}`}
+        value={r[part]}
+        onInput={(e) => set({ [part]: (e.target as HTMLInputElement).value, source: undefined })}
+      />
+    </label>
+  );
+  const asList = !!list && r.input === String(list.input) && r.output === String(list.output);
+  return (
+    <div class="card rl-price">
+      <div class="rl-price-name">
+        <strong>{r.model}</strong>
+        {r.provider && <span class="muted small">{AI_PROVIDER_NAME[r.provider]}</span>}
+      </div>
+      <div class="rl-price-two">
+        {box(t("输入"), "input")}
+        {box(t("输出"), "output")}
+      </div>
+      {r.source && (
+        <p class="muted small rl-price-from">
+          {t("查到的价格，来自")}{" "}
+          <a href={r.source} target="_blank" rel="noopener noreferrer">
+            {hostOf(r.source)}
+          </a>
+        </p>
+      )}
+      <Oops error={error} />
+      <div class="rl-price-acts">
+        {r.provider && (
+          <button
+            type="button"
+            class="rl-price-fill"
+            disabled={busy}
+            aria-label={`${r.model} ${t("自动填写")}`}
+            onClick={fill}
+          >
+            {busy ? t("正在查…") : t("自动填写")}
+          </button>
+        )}
+        {list && !asList && (
+          <button
+            type="button"
+            class="rl-price-del"
+            onClick={() => set({ input: String(list.input), output: String(list.output), source: undefined })}
+          >
+            {t("改回公开价")}
+          </button>
+        )}
+        {!r.provider && !list && (
+          <button type="button" class="rl-price-del" onClick={props.drop}>
+            {t("删除")}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 

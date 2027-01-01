@@ -87,19 +87,23 @@ export function aiChoicesIn(s: Record<string, string | undefined>): Record<AiUse
  * The deployments on the Azure resource that are ready to call, for the menu. The legacy
  * deployments list is the only one an API key can read (the newer one needs Azure sign-in).
  */
-export async function azureDeployments(env: Env): Promise<string[]> {
+async function azureDeploymentList(env: Env): Promise<{ id: string; model: string | null }[]> {
   if (!env.AZURE_FOUNDRY_API_KEY) return [];
   const res = await fetch(`${AZURE_HOST}/openai/deployments?api-version=2022-12-01`, {
     headers: { "api-key": env.AZURE_FOUNDRY_API_KEY },
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`deployments: HTTP ${res.status}`);
-  const body = (await res.json()) as { data?: { id?: unknown; status?: unknown }[] };
+  const body = (await res.json()) as { data?: { id?: unknown; status?: unknown; model?: unknown }[] };
   return (body.data ?? [])
     .filter((d) => d.status === "succeeded" && typeof d.id === "string" && MODEL_RE.test(d.id))
-    .map((d) => d.id as string)
-    .sort();
+    .map((d) => ({ id: d.id as string, model: typeof d.model === "string" && MODEL_RE.test(d.model) ? d.model : null }))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+export const azureDeployments = async (env: Env) => (await azureDeploymentList(env)).map((d) => d.id);
+/** The model behind a deployment's own name, which is what a price list knows (priceLookup.ts). */
+export const azureDeployedAs = async (env: Env, id: string) =>
+  (await azureDeploymentList(env)).find((d) => d.id === id)?.model ?? null;
 
 /** The Claude models Claude Platform offers this key, for the menu (newest first, as the API lists them). */
 export async function claudeModels(env: Env): Promise<string[]> {

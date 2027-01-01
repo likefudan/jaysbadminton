@@ -110,6 +110,18 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   这个群没有自己的机器人: { tw: "這個群沒有自己的機器人", en: "This group has no bot of its own" },
   没有这个外观: { tw: "沒有這個外觀", en: "No such look" },
   没有这种推送: { tw: "沒有這種推送", en: "No such kind of notification" },
+  "自动填写要用 Claude Platform 的密钥，这个网站还没有设置": {
+    tw: "自動填寫要用 Claude Platform 的金鑰，這個網站還沒有設定",
+    en: "Auto-fill needs the Claude Platform key, which this website has not set",
+  },
+  "没有查到这个模型的公开价，请自己填": {
+    tw: "沒有查到這個模型的公開價，請自己填",
+    en: "No public price was found for this model. Please enter it yourself",
+  },
+  "这次没有查成，请稍后再试，或者自己填": {
+    tw: "這次沒有查成，請稍後再試，或者自己填",
+    en: "The look-up didn't work this time. Try again later, or enter it yourself",
+  },
   模型单价填得不对: { tw: "模型單價填得不對", en: "The model prices are not filled in correctly" },
   请填模型的名字: { tw: "請填模型的名稱", en: "Enter the model's name" },
   "单价请填 0–10000 的数": { tw: "單價請填 0–10000 的數", en: "Enter a price from 0 to 10000" },

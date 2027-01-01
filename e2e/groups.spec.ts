@@ -610,6 +610,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
     budget: null as number | null,
     shortcut: { url: `https://www.icloud.com/shortcuts/${"0".repeat(32)}`, version: 7 },
     prices: [
+      { model: "claude-fable-5-2", input: 8, output: 40, own: false, list: { input: 8, output: 40 } },
       { model: "claude-sonnet-5-5", input: 2, output: 10, own: false, list: { input: 2, output: 10 } },
       { model: "gpt-5", input: 1.25, output: 10, own: true, list: null },
     ],
@@ -651,20 +652,41 @@ test("the super admin sets the AI's models and limit for every group, and one gr
     ai: { photo: { primary: { provider: "claude", model: "claude-fable-5-2", effort: "low" } } },
   });
 
-  // 模型单价: the site's own prices, and the list's for the rest, which one tap takes over to change.
+  // 模型单价: every model that can be picked has its row, named already; 自动填写 fills one row only.
+  const source = "https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/";
+  const asked: unknown[] = [];
+  await page.route("**/api/groups/settings/price-lookup", (r) => {
+    asked.push(r.request().postDataJSON());
+    return r.fulfill({ json: { input: 2, output: 12.5, source } });
+  });
   await page.getByRole("button", { name: "全站设置" }).click();
   await page.getByRole("link", { name: "模型单价 1 个模型用自己填的单价" }).click();
-  await expect(page.getByLabel("模型", { exact: true })).toHaveValue("gpt-5");
-  await page.getByRole("button", { name: /claude-sonnet-5-5.*改/ }).click();
-  await page.getByLabel("输出").last().fill("12.5");
+  await expect(page.getByLabel("claude-fable-5-2 输入")).toHaveValue("8");
+  await expect(page.getByLabel("gpt-5 输出")).toHaveValue("10");
+  await expect(page.getByRole("button", { name: "gpt-5 自动填写" })).toHaveCount(0);
+  await page.getByLabel("gpt-5 输入").fill("1.5");
+  await page.getByRole("button", { name: "claude-sonnet-5-5 自动填写" }).click();
+  await expect(page.getByLabel("claude-sonnet-5-5 输出")).toHaveValue("12.5");
+  await expect(page.getByRole("link", { name: "azure.microsoft.com" })).toHaveAttribute("href", source);
+  expect(asked).toEqual([{ model: "claude-sonnet-5-5", provider: "azure" }]);
+  // What was typed in another row stays as typed.
+  await expect(page.getByLabel("gpt-5 输入")).toHaveValue("1.5");
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
   expect(sent[2]).toEqual({
     prices: [
-      { model: "gpt-5", input: 1.25, output: 10 },
-      { model: "claude-sonnet-5-5", input: 2, output: 12.5 },
+      { model: "claude-sonnet-5-5", input: 2, output: 12.5, source },
+      { model: "gpt-5", input: 1.5, output: 10 },
     ],
   });
+  // Typed over, it is no longer the price that was found; and the list's price is one tap away.
+  await page.getByLabel("claude-sonnet-5-5 输出").fill("11");
+  await expect(page.getByRole("link", { name: "azure.microsoft.com" })).toHaveCount(0);
+  await page.getByRole("button", { name: "改回公开价" }).click();
+  await expect(page.getByLabel("claude-sonnet-5-5 输出")).toHaveValue("10");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
+  expect(sent[3]).toEqual({ prices: [{ model: "gpt-5", input: 1.5, output: 10 }] });
 
   // 新群默认设置: what a group made from now on starts with.
   await page.getByRole("button", { name: "全站设置" }).click();
@@ -673,7 +695,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   await page.getByRole("switch", { name: /比分记录/ }).check();
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
-  expect(sent[3]).toEqual({
+  expect(sent[4]).toEqual({
     newGroups: { pastEventDays: 183, friendCap: 1, scoresOn: true, likeHours: 24, likePct: 15 },
   });
 
@@ -688,7 +710,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   await page.getByLabel("iCloud 链接").fill(link);
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
-  expect(sent[4]).toEqual({ shortcut: { url: link, version: 8 } });
+  expect(sent[5]).toEqual({ shortcut: { url: link, version: 8 } });
 
   const group = { slug: "sv-weekend", name: "Sunnyvale 周末羽毛球", aiCap: null as number | null, siteCap: 50 };
   await page.route("**/api/groups/all/sv-weekend", (r) =>

@@ -1037,6 +1037,8 @@ export interface SiteSettingsAnswer {
     input: number;
     output: number;
     own: boolean;
+    /** The page an 自动填写 read the site's own price on. */
+    source?: string;
     list: { input: number; output: number } | null;
   }[];
   /** What a group made from now on starts with. */
@@ -1044,6 +1046,14 @@ export interface SiteSettingsAnswer {
   /** Groups that are open, and how many have a limit of their own. */
   groups: number;
   own: number;
+}
+
+/** POST /api/groups/settings/price-lookup: one model's public price as 自动填写 found it, US$ per million tokens. */
+export interface PriceFound {
+  input: number;
+  output: number;
+  /** The page the numbers are on. */
+  source: string;
 }
 
 /** A backup's size: its rows as text, and the packed file that is kept (src/worker/groupBackup.ts). */
