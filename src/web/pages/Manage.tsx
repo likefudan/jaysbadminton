@@ -14,15 +14,7 @@ import { t, tk } from "../lang";
 import { signInError } from "./Account";
 import { many, usd } from "./Figures";
 import { KEPT_DAYS } from "../../shared/groupEnd";
-import {
-  GroupLimit,
-  SiteAi,
-  SiteLimits,
-  SiteNewGroups,
-  SitePrices,
-  SiteSettings,
-  SiteShortcut,
-} from "./ManageSettings";
+import { GroupLimit, SiteAi, SiteLimits, SiteNewGroups, SitePrices, SiteShortcut } from "./ManageSettings";
 import { Head, Nothing, Screen, type TabsAt, Tag, Wait } from "./RallyLook";
 import { ManageDevices } from "./manage/devices";
 import { ManageHealth } from "./ManageHealth";
@@ -179,7 +171,8 @@ function SiteManage(props: { section?: string; id?: string }) {
     ) : id === "shortcut" ? (
       <SiteShortcut {...page} />
     ) : (
-      <SiteSettings {...page} />
+      // 全站设置 was a page of its own until 2027-01-01: an old address lands on the page above it.
+      <BossHome {...at} />
     );
   }
   if (section === "limit" && id && boss)
@@ -189,6 +182,7 @@ function SiteManage(props: { section?: string; id?: string }) {
 function BossHome({ home }: At) {
   const flags = home.flags ?? [];
   const waiting = waitingIn(home);
+  const top = home.role === "super";
   return (
     <Screen title={t("全站管理")} back={[ROOT, t("管理")]} tabs={tabsOf(home)}>
       {waiting === 0 ? (
@@ -264,22 +258,33 @@ function BossHome({ home }: At) {
           <small>{t("本月 AI")}</small>
         </div>
       </div>
+      {/* Grouped by what is looked after (Ke Li 2027-01-01): there is no page of "settings" that holds the rest. */}
+      <Head title={t("群@site")} />
       <div class="card set-list bare">
         <Row label={t("所有的群")} value={many(home.groups)} href={`${ROOT}/groups`} />
-        <Row label={t("AI 用量")} value={home.ai && usd(home.ai.cost)} href={`${ROOT}/ai`} />
         <Row label={t("建群申请")} href={`${ROOT}/applications`} />
-        {home.role === "super" && (
-          <>
+        {top && <Row label={t("给群主发公告")} href={`${ROOT}/announce`} />}
+        <Row label={t("新群默认设置")} href={`${ROOT}/settings/new-groups`} />
+      </div>
+      <Head title="AI" />
+      <div class="card set-list bare">
+        <Row label="AI" value={home.ai && t("本月 {money}", { money: usd(home.ai.cost) })} href={`${ROOT}/ai`} />
+      </div>
+      {top && (
+        <>
+          <Head title={t("人员")} />
+          <div class="card set-list bare">
             <Row
               label={t("网站管理员和审核员")}
               value={t("{n} 位", { n: (home.admins ?? 0) + (home.reviewers ?? 0) })}
               href={`${ROOT}/reviewers`}
             />
             <Row label={t("操作记录")} href={`${ROOT}/log`} />
-            <Row label={t("给群主发公告")} href={`${ROOT}/announce`} />
-          </>
-        )}
-        <Row label={t("全站设置")} href={`${ROOT}/settings`} />
+          </div>
+        </>
+      )}
+      <Head title={t("运行")} />
+      <div class="card set-list bare">
         <Row
           label={t("健康")}
           bad={!!home.trouble}
@@ -287,6 +292,7 @@ function BossHome({ home }: At) {
           href={`${ROOT}/health`}
         />
         <Row label={t("系统和浏览器")} href={`${ROOT}/devices`} />
+        <Row label={t("卡路里快捷指令")} href={`${ROOT}/settings/shortcut`} />
       </div>
     </Screen>
   );

@@ -31,14 +31,17 @@ import { Screen, type TabsAt, Wait } from "./RallyLook";
 import { useAiPicks } from "../aiPicks";
 
 /**
- * 管理 › 全站设置 (Ke Li 2026-12-24), the 超级管理员's: what is set once for every group. AI 模型 and the AI limit
- * moved here from each group's own 设置; a group's own limit is changed on its page in 管理 (GroupLimit).
+ * What the 超级管理员 sets once for every group (Ke Li 2026-12-24). There was a page 全站设置 that listed
+ * them; since 2027-01-01 the AI's are rows of 管理 › AI and the other two are rows of 全站管理 itself. AI 模型
+ * and the AI limit came from each group's own 设置; a group's own limit is changed on its page in 管理 (GroupLimit).
  * Server: src/worker/siteSettings.ts, routes/groups.ts.
  */
 const ROOT = "/groups/manage";
 /** 全站管理, one row down from 管理 (Ke Li 2026-12-24). */
 const SITE = `${ROOT}/site`;
 const HERE = `${ROOT}/settings`;
+/** The page of the AI: what it cost, and its settings. */
+const AI = `${ROOT}/ai`;
 
 interface Page {
   tabs: TabsAt;
@@ -50,53 +53,29 @@ const EFFORT_LABEL: Record<AiEffort, string> = { low: tk("低（快）"), medium
 const USE_TITLE: Record<AiUse, string> = { photo: tk("拍照登记和球场图"), notes: tk("发版说明") };
 const choiceText = (c: AiChoice) => `${AI_PROVIDER_NAME[c.provider]} · ${c.model}`;
 
-export function SiteSettings({ tabs }: Page) {
-  const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
+/** The three settings of the AI, on the page of what it has cost (Ke Li 2027-01-01: the AI's things together). */
+export function AiSettings({ site: s }: { site: SiteSettingsAnswer }) {
   return (
-    <Screen title={t("全站设置")} back={[SITE, t("全站管理")]} tabs={tabs}>
-      <Wait result={site}>
-        {(s) => (
-          <>
-            <div class="card set-list bare">
-              <Row label={t("AI 模型")} sub={choiceText(s.ai.photo.primary)} href={`${HERE}/ai`} />
-              <Row
-                label={t("AI 上限和预算")}
-                sub={[
-                  t("每群每天 {n} 张", { n: many(s.cap) }),
-                  s.budget ? t("每月 {money}", { money: usd(s.budget) }) : t("没有设预算"),
-                ].join(" · ")}
-                href={`${HERE}/limits`}
-              />
-              <Row
-                label={t("模型单价")}
-                sub={
-                  s.prices.some((p) => p.own)
-                    ? t("{n} 个模型用自己填的单价", { n: s.prices.filter((p) => p.own).length })
-                    : t("都按公开价估算")
-                }
-                href={`${HERE}/prices`}
-              />
-            </div>
-            <div class="card set-list bare">
-              <Row
-                label={t("卡路里快捷指令")}
-                value={t("版本 {n}", { n: s.shortcut.version })}
-                href={`${HERE}/shortcut`}
-              />
-              <Row
-                label={t("新群默认设置")}
-                sub={t("补建 {days} 天内 · 带朋友上限 {cap}", {
-                  days: s.newGroups.pastEventDays,
-                  cap: s.newGroups.friendCap,
-                })}
-                href={`${HERE}/new-groups`}
-              />
-            </div>
-            <p class="muted small rl-note">{t("这里改了，所有的群一起变。各群自己的设置还在各群的管理页里。")}</p>
-          </>
-        )}
-      </Wait>
-    </Screen>
+    <div class="card set-list bare">
+      <Row label={t("AI 模型")} sub={choiceText(s.ai.photo.primary)} href={`${HERE}/ai`} />
+      <Row
+        label={t("AI 上限和预算")}
+        sub={[
+          t("每群每天 {n} 张", { n: many(s.cap) }),
+          s.budget ? t("每月 {money}", { money: usd(s.budget) }) : t("没有设预算"),
+        ].join(" · ")}
+        href={`${HERE}/limits`}
+      />
+      <Row
+        label={t("模型单价")}
+        sub={
+          s.prices.some((p) => p.own)
+            ? t("{n} 个模型用自己填的单价", { n: s.prices.filter((p) => p.own).length })
+            : t("都按公开价估算")
+        }
+        href={`${HERE}/prices`}
+      />
+    </div>
   );
 }
 
@@ -104,7 +83,7 @@ export function SiteSettings({ tabs }: Page) {
 export function SiteAi({ tabs }: Page) {
   const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
-    <Screen title={t("AI 模型")} back={[HERE, t("全站设置")]} tabs={tabs}>
+    <Screen title={t("AI 模型")} back={[AI, "AI"]} tabs={tabs}>
       <Wait result={site}>{(s) => <AiForm site={s} />}</Wait>
     </Screen>
   );
@@ -207,7 +186,7 @@ function Number_(props: { label: string; value: string; onInput: (v: string) => 
 export function SiteLimits({ tabs, reload }: Page) {
   const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
-    <Screen title={t("AI 上限和预算")} back={[HERE, t("全站设置")]} tabs={tabs}>
+    <Screen title={t("AI 上限和预算")} back={[AI, "AI"]} tabs={tabs}>
       <Wait result={site}>{(s) => <LimitsForm site={s} reload={reload} />}</Wait>
     </Screen>
   );
@@ -263,7 +242,7 @@ function LimitsForm({ site, reload }: { site: SiteSettingsAnswer; reload: () => 
 export function SiteShortcut({ tabs }: Page) {
   const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
-    <Screen title={t("卡路里快捷指令")} back={[HERE, t("全站设置")]} tabs={tabs}>
+    <Screen title={t("卡路里快捷指令")} back={[SITE, t("全站管理")]} tabs={tabs}>
       <Wait result={site}>{(s) => <ShortcutForm site={s} />}</Wait>
     </Screen>
   );
@@ -394,7 +373,7 @@ export function SitePrices({ tabs, reload }: Page) {
   const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   const [menu] = useApi<AiMenu>("/api/groups/settings/ai-models");
   return (
-    <Screen title={t("模型单价")} back={[HERE, t("全站设置")]} tabs={tabs}>
+    <Screen title={t("模型单价")} back={[AI, "AI"]} tabs={tabs}>
       <Wait result={site}>
         {(s) =>
           // Without the platforms' lists there are still the prices the site has.
@@ -646,7 +625,7 @@ function PriceLine(props: {
 export function SiteNewGroups({ tabs, reload }: Page) {
   const [site] = useApi<SiteSettingsAnswer>("/api/groups/settings");
   return (
-    <Screen title={t("新群默认设置")} back={[HERE, t("全站设置")]} tabs={tabs}>
+    <Screen title={t("新群默认设置")} back={[SITE, t("全站管理")]} tabs={tabs}>
       <Wait result={site}>{(s) => <NewGroupsForm site={s} reload={reload} />}</Wait>
     </Screen>
   );

@@ -624,14 +624,17 @@ test("the super admin sets the AI's models and limit for every group, and one gr
     sent.push(r.request().postDataJSON());
     return r.fulfill({ json: { ok: true } });
   });
+  await page.route("**/api/groups/ai", (r) => r.fulfill({ json: { months: [], groups: [], prices: [] } }));
   await page.route("**/api/groups/settings/ai-models", (r) =>
     r.fulfill({
       json: { models: ["claude-sonnet-5-5"], ready: true, claudeModels: ["claude-fable-5-2"], claudeReady: true },
     }),
   );
   await page.goto("/groups/manage/site");
-  await page.getByRole("link", { name: "全站设置" }).click();
-  await page.getByRole("link", { name: "AI 上限和预算" }).click();
+  // The AI has one row, and its page holds what it cost and what is set for it.
+  await page.getByRole("link", { name: /^AI( 本月|$)/ }).click();
+  await expect(page.getByRole("heading", { name: "AI", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /AI 上限和预算/ }).click();
   await page.getByLabel("每个群每天最多识别几张照片").fill("0");
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("alert")).toHaveText("每天上限请填 1–9999 的整数");
@@ -642,8 +645,8 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   expect(sent).toEqual([{ cap: 50, budget: 300 }]);
 
   // Only the pick that changed is sent. Another platform brings a model of its own.
-  await page.getByRole("button", { name: "全站设置" }).click();
-  await page.getByRole("link", { name: "AI 模型" }).click();
+  await page.getByRole("button", { name: "AI", exact: true }).click();
+  await page.getByRole("link", { name: /AI 模型/ }).click();
   await page.getByLabel("拍照登记 首选 平台").selectOption("claude");
   await expect(page.getByLabel("拍照登记 首选 模型")).toHaveValue("claude-fable-5-2");
   await page.getByRole("button", { name: "保存" }).click();
@@ -659,7 +662,7 @@ test("the super admin sets the AI's models and limit for every group, and one gr
     asked.push(r.request().postDataJSON());
     return r.fulfill({ json: { input: 2, output: 12.5, source } });
   });
-  await page.getByRole("button", { name: "全站设置" }).click();
+  await page.getByRole("button", { name: "AI", exact: true }).click();
   await page.getByRole("link", { name: "模型单价 1 个模型用自己填的单价" }).click();
   await expect(page.getByLabel("claude-fable-5-2 输入")).toHaveValue("8");
   await expect(page.getByLabel("gpt-5 输出")).toHaveValue("10");
@@ -702,7 +705,9 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   });
 
   // 新群默认设置: what a group made from now on starts with.
-  await page.getByRole("button", { name: "全站设置" }).click();
+  // The other two are rows of 全站管理 itself.
+  await page.getByRole("button", { name: "AI", exact: true }).click();
+  await page.getByRole("button", { name: "全站管理" }).click();
   await page.getByRole("link", { name: /新群默认设置/ }).click();
   await page.getByLabel("每人每场最多带几位朋友").fill("1");
   await page.getByRole("switch", { name: /比分记录/ }).check();
@@ -713,8 +718,8 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   });
 
   // The 卡路里 Shortcut is one for every group: a new link comes with its version.
-  await page.getByRole("button", { name: "全站设置" }).click();
-  await page.getByRole("link", { name: "卡路里快捷指令 版本 7" }).click();
+  await page.getByRole("button", { name: "全站管理" }).click();
+  await page.getByRole("link", { name: "卡路里快捷指令" }).click();
   await page.getByLabel("版本号").fill("8");
   await page.getByLabel("iCloud 链接").fill("https://example.com/x");
   await page.getByRole("button", { name: "保存" }).click();
@@ -840,8 +845,9 @@ test("a join address keeps its code while they sign in, and a group without revi
 test("a 网站管理员 has 管理 as the super admin does, but for who is named and the record", async ({ page }) => {
   await serve(page, "admin");
   await page.goto("/groups/manage/site");
-  await expect(page.getByRole("link", { name: "全站设置" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "AI 用量" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "新群默认设置" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^AI( 本月|$)/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "给群主发公告" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /网站管理员和审核员/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "操作记录" })).toHaveCount(0);
   await page.goto("/groups/manage/reviewers");
