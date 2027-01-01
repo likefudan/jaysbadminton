@@ -195,6 +195,8 @@ export interface PushGroup {
 export interface SitePush {
   publicKey: string;
   groups: PushGroup[];
+  /** A group didn't answer: the list may not be whole. */
+  partial?: boolean;
 }
 /** POST …/push/test, a group's and the website's: what became of the one push (push.ts pushTest). */
 export interface PushTest {

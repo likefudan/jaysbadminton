@@ -543,25 +543,41 @@ groupRoutes.post("/push", async (c) => {
   const kind = body.kind && typeof body.kind === "object" ? (body.kind as Record<string, unknown>) : null;
   // Every group at the same time: each is a database of its own, and one after another an account in
   // thirty groups waited for thirty answers.
+  // A group that doesn't answer is left out and the page told so (`partial`), as on 活动: the others'
+  // switches still show, and every page of Rally asks this as it opens. Only what was asked of that very
+  // group, or was refused for a reason to tell, fails.
+  const silent: string[] = [];
+  const named = (g: { slug: string }) => set?.slug === g.slug || kind?.slug === g.slug;
   const read = await Promise.all(
     mine.map(async (g) => {
-      const env = await groupEnv(c.env, g);
-      const m = await accountMember(env, known.email, known.sub, known.apple);
-      if (!m || m.status === "pending") return null;
-      let taken = false;
-      if (set && (set.slug === undefined || set.slug === g.slug)) {
-        if (set.on === true) {
-          await subscribe(env, m.id, body);
-          taken = true;
-        } else if (endpoint) await unsubscribe(env, m.id, endpoint);
+      try {
+        const env = await groupEnv(c.env, g);
+        const m = await accountMember(env, known.email, known.sub, known.apple);
+        if (!m || m.status === "pending") return null;
+        let taken = false;
+        if (set && (set.slug === undefined || set.slug === g.slug)) {
+          if (set.on === true) {
+            await subscribe(env, m.id, body);
+            taken = true;
+          } else if (endpoint) await unsubscribe(env, m.id, endpoint);
+        }
+        if (kind && kind.slug === g.slug) await setPushKind(env, m, kind.kind, kind.on === true);
+        const on =
+          !!endpoint &&
+          !!(await env.DB.prepare("SELECT 1 FROM push_subscriptions WHERE endpoint = ? AND member_id = ?")
+            .bind(endpoint, m.id)
+            .first());
+        return {
+          env,
+          taken,
+          group: { slug: g.slug, name: g.name, memberId: m.id, on, kinds: await pushKinds(env, m) },
+        };
+      } catch (e) {
+        if (e instanceof HttpError || named(g)) throw e;
+        console.error(`push settings: group ${g.slug} did not answer:`, e);
+        silent.push(g.slug);
+        return null;
       }
-      if (kind && kind.slug === g.slug) await setPushKind(env, m, kind.kind, kind.on === true);
-      const on =
-        !!endpoint &&
-        !!(await env.DB.prepare("SELECT 1 FROM push_subscriptions WHERE endpoint = ? AND member_id = ?")
-          .bind(endpoint, m.id)
-          .first());
-      return { env, taken, group: { slug: g.slug, name: g.name, memberId: m.id, on, kinds: await pushKinds(env, m) } };
     }),
   );
   const there = read.filter((r) => !!r);
@@ -572,7 +588,11 @@ groupRoutes.post("/push", async (c) => {
     c.executionCtx.waitUntil(drainPushes(first.env, endpoint).catch((err) => console.error("push failed:", err)));
   }
   const groups = there.map((r) => r.group);
-  return c.json<SitePush>({ publicKey: (await pageKeys(c.env)).publicKey, groups });
+  return c.json<SitePush>({
+    publicKey: (await pageKeys(c.env)).publicKey,
+    groups,
+    ...(silent.length > 0 && { partial: true }),
+  });
 });
 
 /**

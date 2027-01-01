@@ -87,8 +87,10 @@ export function Groups(props: { page?: string }) {
   const [home, reload] = useApi<RallyMe>("/api/groups");
   // What the tabs show is asked for alongside, not after: one wait instead of two. Only for a browser
   // that is signed in (the page itself says so, boot.ts); the app asks Rally with its own pass (useGroups).
+  // Only where those tabs are shown: 加入, 申请建群 and the pages under 我的 never ask for it.
+  const tabs = !props.page || ["today", "events", "boards", "me"].includes(props.page);
   useEffect(() => {
-    if (capApp()) return;
+    if (capApp() || !tabs) return;
     void api<Session>("/api/auth/session").then(
       (s) => s.signedIn && ahead("/api/groups/home"),
       () => {},
@@ -850,7 +852,10 @@ function PushPage(props: { me: RallyMe }) {
               </div>
             </>
           )}
-          {none && <p class="muted small rl-note">{t("加入一个群以后，就可以在这里打开它的推送。")}</p>}
+          {push.partial && <p class="muted small rl-note">{t("有的群暂时读不到，下面可能不全。")}</p>}
+          {none && !push.partial && (
+            <p class="muted small rl-note">{t("加入一个群以后，就可以在这里打开它的推送。")}</p>
+          )}
         </>
       )}
     </Screen>
