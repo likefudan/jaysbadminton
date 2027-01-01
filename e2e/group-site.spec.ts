@@ -629,7 +629,7 @@ test("beside the 总入口 a group's pages have Rally's bar, and the group's nam
   await page.evaluate(() => localStorage.setItem("my-today", "1"));
   await page.reload();
   const four = page.locator("nav.app-tabs.sp-tabs:not(.sp-round) a:visible");
-  await expect(four).toHaveText(["今天", "活动", "排行榜", "我的"]);
+  await expect(four).toHaveText(["近期", "活动", "排行榜", "我的"]);
   await expect(four.nth(0)).toHaveAttribute("href", at("/groups/today"));
   await expect(page.locator("nav.sp-round").getByRole("link", { name: "管理" })).toHaveAttribute(
     "href",

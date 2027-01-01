@@ -4,7 +4,7 @@ import { useAskPicture } from "../askPicture";
 import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { useEffect } from "preact/hooks";
-import { ICONS, type TabItem, tabLabel, keepManages } from "../AppTabs";
+import { ICONS, SOON_TAB, type TabItem, tabLabel, keepManages } from "../AppTabs";
 import { CourtMark } from "../CourtMark";
 import type { Loaded } from "../hooks";
 import { chosenLang, isLang, setLang, t, tk } from "../lang";
@@ -57,7 +57,7 @@ function Tabs({ on, waiting }: TabsAt) {
   const { today } = useAppearance();
   const items = [
     // 今天, for who turned it on under 外观 (Ke Li 2026-12-29).
-    ...(today ? [item("today", t("今天"), ICONS.today)] : []),
+    ...(today ? [item("today", t(SOON_TAB), ICONS.today)] : []),
     item("events", t("活动"), ICONS.events),
     // 排行榜 is a tab of Rally's own (Ke Li 2026-12-26): one bar for everyone, whichever group is looked at.
     item("boards", tabLabel("boards", tk("排行榜")), ICONS.boards),
