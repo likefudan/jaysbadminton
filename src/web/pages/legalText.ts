@@ -49,6 +49,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "抽奖（群里办抽奖时）：抽奖名单按入群先后列出成员的名字和头像，登录的成员都能看到；网站还记录谁在看、打气的次数、你是否选择不参加，以及中奖结果。在看和打气的记录在抽奖结束后删除。",
             "群通知：群主或管理员可以给全群发通知，有标题、正文和最多 4 张图片。只有这个群里状态正常的成员登录后才能看到；被停用、已退群、已删除的账号和群外的人都看不到。图片存放在 Cloudflare 的私有文件存储里。通知到了「显示到」的时间约 6 个月后，连同图片一起删除；群主和管理员也可以随时删除。你点「知道了」只记在你自己的手机或浏览器里，网站不记录谁看过通知。",
             "球场图：群主或管理员可以拍一张球馆张贴的场地平面图，交给 AI 服务识别成球场图。照片识别完就删除，只保存画出来的图。",
+            "查数据（自愿）：群主或管理员可以问一句关于本群活动和出勤的话（比如「这个月谁来了三次以上」）。这句话会交给 AI 服务，翻成一张查询单；发过去的只有这句话和当天的日期，成员名单和查出来的结果都不交给 AI。查询由网站自己的程序在本群的数据里完成，只能查活动和出勤，查不了费用、邮箱和谁给谁点了赞。这句话和结果都不保存。",
             "技术信息：登录用的 Cookie；语言等偏好存在你自己的浏览器里；在 Rally约球 上，外观还会跟着账号保存，换一部手机也一样，你用的语言也会记在账号上，网站给你发邮件时就用这种语言。在 Rally约球 上，网站还会数每天有多少个浏览器打开过它，按系统和浏览器的种类和版本号（例如「iOS 18 · Safari」「Android · Chrome 124」）各记一个总数，用来发现哪一类手机上显示有问题；只有数字，不记是谁，也不记 IP 地址。为了让一个浏览器一天只算一次，网站会在浏览器里放一个只写着日期的 Cookie。网站还按同样的种类记页面打开后有没有正常跑起来。这些数字 90 天后删除。每场活动另外按系统的大类（iPhone / iPad、安卓、电脑）各记三个总数：打开过这场活动页面的、活动正常显示出来的、报名的，同样不记是谁；管这场活动的人能看到，活动结束 90 天后删除。为了让一个浏览器在一场活动里只算一次，你的浏览器里会记下哪几场已经算过，这个记号留在你的浏览器里，不会发给网站。人很少的活动里，这些总数有可能让人猜出某个人用的是哪一类手机。网站没有广告，也不用第三方统计工具；网站不跟踪你在其他网站上的活动，所以对浏览器的「请勿跟踪」（Do Not Track）信号不做区别处理。",
           ],
         ],
@@ -79,7 +80,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Apple：在 App 里用 Apple 登录。",
             "Resend：发送审核结果邮件；你在「隐私」里举报不当内容时，把你写的话连同你的名字发给群主和网站维护者（举报群或群主时只发给网站维护者），网站不保存举报的内容，只记当天举报了几次；你在「我的」›「问题反馈」里反馈问题时，把你写的话连同你的名字、邮箱和你加入的群的名字发给网站维护者；「附上设备信息」开着时，还有页面上先显示给你看的那段设备信息（系统和浏览器的种类和版本、屏幕大小、语言、时区等），关掉就不发；你加了截图时，截图也随这封邮件发出。网站不保存反馈的内容和截图，只记当天反馈了几次；在 Rally约球 上还有建群申请和改名的通知与结果、群被停用或恢复的通知、停用的群快到删除日期的提醒和删除后的通知、网站发给所有群主的公告，以及群主重设密码或安全 PIN、网站管理员和超级管理员设置管理 PIN 时的验证码。",
             "Telegram：给群主、管理员和组织者发活动通知，内容包括成员名字和金额。",
-            "AI 服务：拍照登记、球场图和 AI 记比分用的 AI 模型，由网站选用，目前是微软 Azure 或 Anthropic；换成别的公司时，会先更新这里。",
+            "AI 服务：拍照登记、球场图、AI 记比分和查数据用的 AI 模型，由网站选用，目前是微软 Azure 或 Anthropic；换成别的公司时，会先更新这里。",
             "OpenStreetMap 的公共查询服务（Photon 和 Overpass）：活动填了新的球馆地址时，网站把这个地址发给它们查一次位置和周围的街道，画成活动卡片上的地图。只发地址，不发是哪个群、哪场活动和谁会去；你的手机不会连到它们。半年没有活动用到这个地址，地图就删除。",
             "美国人口普查局的公共地址查询服务：OpenStreetMap 查不到的美国球馆地址，网站改问它在哪里。同样只发地址，由网站发出。",
             "浏览器的推送服务（Apple、Google 或 Mozilla）：转送推送通知，内容是加密的。",
@@ -157,6 +158,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "抽獎（群裡辦抽獎時）：抽獎名單按入群先後列出成員的名字和頭像，登入的成員都能看到；網站還記錄誰在看、打氣的次數、你是否選擇不參加，以及中獎結果。在看和打氣的記錄在抽獎結束後刪除。",
             "群通知：群主或管理員可以給全群發通知，有標題、內文和最多 4 張圖片。只有這個群裡狀態正常的成員登入後才能看到；被停用、已退群、已刪除的帳號和群外的人都看不到。圖片存放在 Cloudflare 的私有檔案儲存空間裡。通知到了「顯示到」的時間約 6 個月後，連同圖片一起刪除；群主和管理員也可以隨時刪除。你點「知道了」只記在你自己的手機或瀏覽器裡，網站不記錄誰看過通知。",
             "球場圖：群主或管理員可以拍一張球館張貼的場地平面圖，交給 AI 服務辨識成球場圖。照片辨識完就刪除，只保存畫出來的圖。",
+            "查資料（自願）：群主或管理員可以問一句關於本群活動和出勤的話（比如「這個月誰來了三次以上」）。這句話會交給 AI 服務，翻成一張查詢單；傳過去的只有這句話和當天的日期，成員名單和查出來的結果都不交給 AI。查詢由網站自己的程式在本群的資料裡完成，只能查活動和出勤，查不了費用、電子郵件和誰給誰按了讚。這句話和結果都不保存。",
             "技術資訊：登入用的 Cookie；語言等偏好存在你自己的瀏覽器裡；在 Rally約球 上，外觀還會跟著帳號保存，換一支手機也一樣，你用的語言也會記在帳號上，網站寄電子郵件給你時就用這種語言。在 Rally約球 上，網站還會數每天有多少個瀏覽器打開過它，按系統和瀏覽器的種類和版本號（例如「iOS 18 · Safari」「Android · Chrome 124」）各記一個總數，用來發現哪一類手機上顯示有問題；只有數字，不記是誰，也不記 IP 位址。為了讓一個瀏覽器一天只算一次，網站會在瀏覽器裡放一個只寫著日期的 Cookie。網站還按同樣的種類記頁面打開後有沒有正常跑起來。這些數字 90 天後刪除。每場活動另外按系統的大類（iPhone / iPad、Android、電腦）各記三個總數：打開過這場活動頁面的、活動正常顯示出來的、報名的，同樣不記是誰；管這場活動的人能看到，活動結束 90 天後刪除。為了讓一個瀏覽器在一場活動裡只算一次，你的瀏覽器裡會記下哪幾場已經算過，這個記號留在你的瀏覽器裡，不會傳給網站。人很少的活動裡，這些總數有可能讓人猜出某個人用的是哪一類手機。網站沒有廣告，也不用第三方統計工具；網站不追蹤你在其他網站上的活動，所以對瀏覽器的「不要追蹤」（Do Not Track）訊號不做區別處理。",
           ],
         ],
@@ -187,7 +189,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Apple：在 App 裡用 Apple 登入。",
             "Resend：寄送審核結果郵件；你在「隱私」裡檢舉不當內容時，把你寫的話連同你的名字寄給群主和網站維護者（檢舉群或群主時只寄給網站維護者），網站不保存檢舉的內容，只記當天檢舉了幾次；你在「我的」›「問題回報」裡回報問題時，把你寫的話連同你的名字、電子郵件和你加入的群的名字傳給網站維護者；「附上裝置資訊」開著時，還有頁面上先顯示給你看的那段裝置資訊（系統和瀏覽器的種類和版本、螢幕大小、語言、時區等），關掉就不傳；你加了截圖時，截圖也隨這封電子郵件傳出。網站不保存回報的內容和截圖，只記當天回報了幾次；在 Rally約球 上還有建群申請和改名的通知與結果、群被停用或恢復的通知、停用的群快到刪除日期的提醒和刪除後的通知、網站發給所有群主的公告，以及群主重設密碼或安全 PIN、網站管理員和超級管理員設定管理 PIN 時的驗證碼。",
             "Telegram：給群主、管理員和組織者傳送活動通知，內容包括成員名字和金額。",
-            "AI 服務：拍照登記、球場圖和 AI 記比分用的 AI 模型，由網站選用，目前是微軟 Azure 或 Anthropic；換成別的公司時，會先更新這裡。",
+            "AI 服務：拍照登記、球場圖、AI 記比分和查資料用的 AI 模型，由網站選用，目前是微軟 Azure 或 Anthropic；換成別的公司時，會先更新這裡。",
             "OpenStreetMap 的公共查詢服務（Photon 和 Overpass）：活動填了新的球館地址時，網站把這個地址傳給它們查一次位置和周圍的街道，畫成活動卡片上的地圖。只傳地址，不傳是哪個群、哪場活動和誰會去；你的手機不會連到它們。半年沒有活動用到這個地址，地圖就刪除。",
             "美國人口普查局的公共地址查詢服務：OpenStreetMap 查不到的美國球館地址，網站改問它在哪裡。同樣只傳地址，由網站發出。",
             "瀏覽器的推播服務（Apple、Google 或 Mozilla）：轉送推播通知，內容是加密的。",
@@ -265,6 +267,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Prize draws (when the group holds one): the list shows members' names and avatars in the order they joined, to signed-in members; the site also records who is watching, how often they cheered, whether you chose not to take part, and the winners. Watching and cheering records are deleted when the draw is over.",
             "Group notices: the group owner or an admin can send a notice to the whole group, with a title, text and up to 4 pictures. Only signed-in members in good standing in that group can see it; suspended, departed or deleted accounts and people outside the group cannot. The pictures are kept in Cloudflare's private file storage. About 6 months after a notice's “Show until” time it is deleted together with its pictures; the owner and admins can also delete it at any time. Tapping “Got it” is remembered only on your own phone or browser: the website keeps no record of who has read a notice.",
             "Court maps: the group owner or an admin can photograph the floor plan posted at a venue and have an AI service turn it into a court map. The photo is deleted once it has been read; only the drawn map is kept.",
+            "Asking the data (voluntary): the group owner or an admin can ask a question about the group's events and attendance, such as who came three times or more this month. The sentence goes to an AI service, which turns it into a query; only the sentence and the day's date are sent, and neither the list of members nor the results go to the AI. The site's own program runs the query on the group's data. Only events and attendance can be asked about, never money, email addresses or who liked whom. Neither the sentence nor the results are kept.",
             'Technical information: cookies that keep you signed in. Preferences such as language stay in your own browser; on Badminton Rally your appearance is also kept with your account, so it is the same on another phone, and so is the language you use, so that the site emails you in it. On Badminton Rally the site also counts how many browsers open it each day, as one total per kind of system and browser with its version number (for example "iOS 18 · Safari" or "Android · Chrome 124"), to notice when one kind of phone shows the site wrongly. These are numbers only: not who, and no IP address. So that a browser is counted once a day, the site puts a cookie in it that holds nothing but the date. By the same kinds, the site also counts whether the page started properly after it was opened. The numbers are deleted after 90 days. For each event the site also keeps three totals per broad kind of system (iPhone / iPad, Android, computer): how often the event\'s page was opened, how often the event then showed properly, and how many signed up, again not who. Those who run the event can see them, and they are deleted 90 days after the event ends. So that a browser is counted once per event, your browser notes which events were already counted; that note stays in your browser and is not sent to the site. At an event with very few people, these totals may let someone guess which kind of phone a person uses. The site has no ads and no third-party analytics. It does not track you across other sites, so it does not respond differently to a browser\'s Do Not Track signal.',
           ],
         ],
@@ -295,7 +298,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
             "Apple: Sign in with Apple in the app.",
             'Resend: sending application-result emails; when you report a problem under "Privacy", what you wrote goes with your name to the group\'s Owner and the site maintainer (about the group or its Owner, to the site maintainer only), and the site keeps none of it, only how many reports you made that day; when you use "Report a bug" under "Me", what you wrote goes to the site maintainer with your name, your email and the names of the groups you are in; while "Include device info" is on, so does the device info the page shows you first (the kind and version of your system and browser, screen size, language, time zone and the like), and nothing of it when you turn that off; screenshots, if you add any, go with the same email. The site keeps none of the report or the screenshots, only how many you sent that day; on Badminton Rally also notices and results of applications to start or rename a group, notices that a group was stopped or opened again, reminders that a stopped group is about to be deleted and the notice that it was, announcements the website sends to every Owner, and the code sent when an owner resets their password or Security PIN, or when a site admin or the super admin sets their Admin PIN.',
             "Telegram: event notifications to the group owner, admins and organizers, which include member names and amounts.",
-            "AI services: the AI models behind Read from photo, court maps and AI score entry. The site picks them; at present they run on Microsoft Azure or Anthropic, and this list is updated before another company is used.",
+            "AI services: the AI models behind Read from photo, court maps, AI score entry and asking the data. The site picks them; at present they run on Microsoft Azure or Anthropic, and this list is updated before another company is used.",
             "OpenStreetMap's public lookup services (Photon and Overpass): when an event has a new venue address, the website sends them that address once, to find where it is and the streets around it, and draws the map on the event's card. Only the address is sent, not which group or event it is or who is going; your phone never connects to them. The map is deleted when no event has used the address for half a year.",
             "The US Census Bureau's public address lookup: a US venue address that OpenStreetMap doesn't have is looked up there instead. Again only the address is sent, and by the website.",
             "Your browser's push service (Apple, Google or Mozilla): delivers push notifications, whose content is encrypted.",
@@ -587,7 +590,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
  */
 export const OWNER_TERMS: Record<Lang, LegalDoc> = {
   "zh-CN": {
-    updated: "最后更新：2026 年 12 月 30 日",
+    updated: "最后更新：2027 年 1 月 1 日",
     sections: [
       {
         h: "一、这份条款管什么",
@@ -697,7 +700,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
         h: "十、AI 功能和用量",
         body: [
           [
-            "拍照登记球场、识别球场图和 AI 记比分用到 AI 模型，费用由网站承担。所以每个群每天有用量上限，目前默认是每天 30 张照片；AI 记比分另外算，每天同样多次。",
+            "拍照登记球场、识别球场图、AI 记比分和查数据用到 AI 模型，费用由网站承担。所以每个群每天有用量上限，目前默认是每天 30 张照片；AI 记比分和查数据各自另外算，每天同样多次。",
             "网站可以调整某个群或所有群的上限，也可以暂停某个群的 AI 功能。到了上限，当天就不能再用 AI 识别，其他功能不受影响。",
             "AI 识别的结果可能出错，请在保存之前核对。",
             "球场图的照片每个球馆、每个人每月各有次数上限，只有群主和管理员可以拍。",
@@ -749,7 +752,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
     ],
   },
   "zh-TW": {
-    updated: "最後更新：2026 年 12 月 30 日",
+    updated: "最後更新：2027 年 1 月 1 日",
     sections: [
       {
         h: "一、這份條款管什麼",
@@ -859,7 +862,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
         h: "十、AI 功能和用量",
         body: [
           [
-            "拍照登記球場、辨識球場圖和 AI 記比分用到 AI 模型，費用由網站負擔。所以每個群每天有用量上限，目前預設是每天 30 張照片；AI 記比分另外算，每天同樣多次。",
+            "拍照登記球場、辨識球場圖、AI 記比分和查資料用到 AI 模型，費用由網站負擔。所以每個群每天有用量上限，目前預設是每天 30 張照片；AI 記比分和查資料各自另外算，每天同樣多次。",
             "網站可以調整某個群或所有群的上限，也可以暫停某個群的 AI 功能。到了上限，當天就不能再用 AI 辨識，其他功能不受影響。",
             "AI 辨識的結果可能出錯，請在儲存之前核對。",
             "球場圖的照片每個球館、每個人每月各有次數上限，只有群主和管理員可以拍。",
@@ -911,7 +914,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
     ],
   },
   en: {
-    updated: "Last updated: December 30, 2026",
+    updated: "Last updated: January 1, 2027",
     sections: [
       {
         h: "1. What these terms cover",
@@ -1021,7 +1024,7 @@ export const OWNER_TERMS: Record<Lang, LegalDoc> = {
         h: "10. AI features and limits",
         body: [
           [
-            "Registering courts by photo, reading court maps and AI score entry use an AI model, which the site pays for. So each group has a daily limit, currently 30 photos a day by default; AI score entry is counted separately, with the same number a day.",
+            "Registering courts by photo, reading court maps, AI score entry and asking the data use an AI model, which the site pays for. So each group has a daily limit, currently 30 photos a day by default; AI score entry and asking the data are each counted separately, with the same number a day.",
             "The site may change the limit for one group or for all, and may pause a group's AI features. Once the limit is reached, nothing more is read that day; everything else works as usual.",
             "What the AI reads can be wrong. Check it before saving.",
             "Court map photos are limited per venue and per person each month, and only the owner and admins can take them.",

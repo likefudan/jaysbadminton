@@ -211,6 +211,7 @@ export const USE: Record<FigureUse, string> = {
   photo: tk("拍照登记"),
   map: tk("球场图"),
   scores: tk("记比分"),
+  query: tk("查数据"),
   notes: tk("发版说明"),
 };
 /** AI 用量 of all groups together, for the 超级管理员. */

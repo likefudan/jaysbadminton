@@ -769,6 +769,7 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   用在哪里: { tw: "用在哪裡", en: "Used for" },
   拍照登记: { tw: "拍照登記", en: "Read from photo" },
   发版说明: { tw: "發版說明", en: "Release notes" },
+  查数据: { tw: "查資料", en: "Ask the data" },
   哪些群用得多: { tw: "哪些群用得多", en: "Groups that use it most" },
   "这些是停用以前的数字。": { tw: "這些是停用以前的數字。", en: "As it was before it was stopped." },
   数字还没算好: { tw: "數字還沒算好", en: "No figures yet" },

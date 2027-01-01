@@ -45,6 +45,9 @@ import { adminToolRoutes } from "./adminTools";
 import { type MemberRow, requireMember, toSummary } from "../members";
 import { memberProfile, setAdminNote } from "../profile";
 import { memberAttendance, membersAttendance, parseWindow } from "../attendance";
+import { askQuery, rerunQuery } from "../dataQuery";
+import type { QueryReply } from "../../shared/dataQuery";
+import { aiEnabled } from "../ai";
 import { ownerConfirms, resetPassword, sendResetCode } from "../passwordReset";
 import { acceptOwner, dropOffer, offerOwner, ownerChangeView } from "../ownerChange";
 import { saveBotToken } from "../telegram";
@@ -82,10 +85,19 @@ adminRoutes.get("/:token/members", async (c) => {
     inactive: all.filter((m) => m.status === "inactive" && !m.deletedAt),
     deleted: all.filter((m) => !!m.deletedAt),
     leaveDays: await leaveDays(c.env),
+    ask: aiEnabled(c.env) && ROLE_CAPABILITIES[actor.role].includes("group"),
     organizers,
     viewer: { id: actor.memberId, role: actor.role, caps: [...ROLE_CAPABILITIES[actor.role]] },
   });
 });
+
+/** 查数据: a question turned into a sheet by the model, and the sheet's answer from this group's database (dataQuery.ts). */
+adminRoutes.post("/:token/query/ask", async (c) =>
+  c.json<QueryReply>(await askQuery(c.env, await readJson(c.req.raw))),
+);
+adminRoutes.post("/:token/query/run", async (c) =>
+  c.json<QueryReply>(await rerunQuery(c.env, await readJson(c.req.raw))),
+);
 
 /** 出勤统计: every active member's numbers for the window (?window=30|90|year|all). */
 adminRoutes.get("/:token/members/attendance", async (c) =>

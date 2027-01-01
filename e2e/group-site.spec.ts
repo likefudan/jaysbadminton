@@ -315,6 +315,94 @@ test("称号: the group's own, each on or off at once, and how many a like may c
   await expect(page.getByLabel("English（可不填）")).toHaveCount(0);
 });
 
+test("查数据: what was understood is written from the sheet, and another reading is a tap away", async ({ page }) => {
+  await serve(page, true, { role: "owner", pin: "set" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer, ask: true };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  const sheet = {
+    rows: "member",
+    measure: "attended",
+    period: "month",
+    weekdays: [],
+    venue: "",
+    who: "",
+    op: "gt",
+    value: 3,
+    order: "desc",
+    limit: null,
+  };
+  const names = ["Amy", "Bob", "Cat", "Dan"];
+  const answer = (query: typeof sheet) => ({
+    cant: "",
+    answer: {
+      query,
+      from: query.period === "month" ? "2027-01-01" : "2026-12-03",
+      to: "2027-01-01",
+      left: 0,
+      lines: names.slice(0, query.op === "gt" ? 2 : 4).map((name, i) => ({ name, value: 7 - i })),
+    },
+  });
+  const asked: unknown[] = [];
+  await page.route(`**${G}/api/admin/google/query/ask`, (r) => {
+    asked.push(r.request().postDataJSON());
+    const text = r.request().postDataJSON().text as string;
+    return r.fulfill({
+      json: text.includes("钱") ? { answer: null, cant: "费用在这里查不了，请到「管理 › 收款」看。" } : answer(sheet),
+    });
+  });
+  const ran: { query: typeof sheet }[] = [];
+  await page.route(`**${G}/api/admin/google/query/run`, (r) => {
+    ran.push(r.request().postDataJSON());
+    return r.fulfill({ json: answer(r.request().postDataJSON().query) });
+  });
+  await page.goto(`${G}/admin/google?tab=members`);
+  await page.getByRole("button", { name: "查数据" }).click();
+  const panel = page.getByRole("dialog", { name: "查数据" });
+  await panel.getByRole("button", { name: "这个月有哪些人打球超过三次？" }).click();
+  await panel.getByRole("button", { name: "查", exact: true }).click();
+  const read = panel.locator(".ask-read");
+  await expect(read).toContainText("本月（2027-01-01 到 2027-01-01）");
+  await expect(read).toContainText("每人到场的场数");
+  await expect(read).toContainText("多于 3");
+  await expect(read).toContainText("带的朋友、被记缺席的、取消的和还没开始的活动");
+  await expect(panel.getByText("结果 · 2 条")).toBeVisible();
+  await expect(panel.locator(".set-item")).toHaveText(["Amy7", "Bob6"]);
+  expect(asked).toEqual([{ text: "这个月有哪些人打球超过三次？" }]);
+  if (process.env.UI_REVIEW_SCREENSHOTS) {
+    await page.setViewportSize({ width: 390, height: 1500 });
+    await page.screenshot({ path: `${process.env.UI_REVIEW_SCREENSHOTS}/query.png` });
+  }
+
+  // 「三次以上」 read the other way: no AI is asked again.
+  await read.getByRole("button", { name: "换成 3 及以上" }).click();
+  await expect(panel.getByText("结果 · 4 条")).toBeVisible();
+  await expect(read).toContainText("3 及以上");
+  await read.getByRole("button", { name: "换成最近 30 天" }).click();
+  await expect(read).toContainText("最近 30 天（2026-12-03 到 2027-01-01）");
+  expect(ran.map((x) => [x.query.op, x.query.period])).toEqual([
+    ["gte", "month"],
+    ["gte", "30"],
+  ]);
+  expect(asked).toHaveLength(1);
+
+  // What can't be asked is said, with no results.
+  await panel.getByLabel("想查什么").fill("谁欠钱最多？");
+  await panel.getByRole("button", { name: "查", exact: true }).click();
+  await expect(panel.getByText("费用在这里查不了，请到「管理 › 收款」看。")).toBeVisible();
+  await expect(panel.locator(".ask-read")).toHaveCount(0);
+});
+
+test("查数据 is not offered where the website has no AI", async ({ page }) => {
+  await serve(page, true, { role: "owner", pin: "set" });
+  const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
+  const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer };
+  await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
+  await page.goto(`${G}/admin/google?tab=members`);
+  await expect(page.getByText("还没有成员")).toBeVisible();
+  await expect(page.getByRole("button", { name: "查数据" })).toHaveCount(0);
+});
+
 test("提醒设置: a switch is saved as it is turned, the hours by their own 保存", async ({ page }) => {
   const sent = await openSetting(page, "remind", {
     reminderEnabled: false,
