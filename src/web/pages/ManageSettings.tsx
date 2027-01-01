@@ -368,6 +368,8 @@ interface PriceRow {
   output: string;
   /** The page 自动填写 read these two on; gone once either is typed over. */
   source?: string;
+  /** Typed by hand, now or before: 全部自动填写 leaves it alone. */
+  typed: boolean;
 }
 const amount = (text: string): number | null => {
   const n = Number(text);
@@ -380,6 +382,8 @@ const hostOf = (url: string) => {
     return url;
   }
 };
+/** Look-ups at a time when all are asked for. */
+const AT_ONCE = 3;
 
 /**
  * 模型单价: what a million tokens cost on each model, which the AI 花销 everywhere is worked out with.
@@ -414,15 +418,66 @@ function PricesForm({ site, menu, reload }: { site: SiteSettingsAnswer; menu: Ai
     for (const p of site.prices) if (p.own && !models.has(p.model)) models.set(p.model, null);
     return [...models].map(([model, provider]) => {
       const p = site.prices.find((x) => x.model === model);
-      return { model, provider, input: p ? String(p.input) : "", output: p ? String(p.output) : "", source: p?.source };
+      return {
+        model,
+        provider,
+        input: p ? String(p.input) : "",
+        output: p ? String(p.output) : "",
+        source: p?.source,
+        typed: !!p?.own && !p.source,
+      };
     });
   });
   const [saved, setSaved] = useState(false);
+  /** Each row's look-up: under way, or what went wrong with the last one. */
+  const [looking, setLooking] = useState<Record<string, true | string>>({});
+  /** What 全部自动填写 did, once it is through. */
+  const [all, setAll] = useState<{ found: number; missed: string[]; kept: string[] } | null>(null);
+  const [allBusy, setAllBusy] = useState(false);
   const { busy, error, run, setError } = useAction();
   const set = (model: string, part: Partial<PriceRow>) => {
     setRows((now) => now.map((r) => (r.model === model ? { ...r, ...part } : r)));
     setSaved(false);
   };
+  /** One row's price from the web, into its two boxes only. */
+  async function fill(r: PriceRow): Promise<boolean> {
+    setLooking((now) => ({ ...now, [r.model]: true }));
+    try {
+      const found = await api<PriceFound>("/api/groups/settings/price-lookup", {
+        model: r.model,
+        provider: r.provider,
+      });
+      set(r.model, { input: String(found.input), output: String(found.output), source: found.source, typed: false });
+      setLooking(({ [r.model]: _, ...rest }) => rest);
+      return true;
+    } catch (e) {
+      setLooking((now) => ({ ...now, [r.model]: (e as Error).message }));
+      return false;
+    }
+  }
+  /** Every row but those typed by hand (Ke Li 2027-01-01: one button must not write over her own). */
+  async function fillAll() {
+    const todo = rows.filter((r) => r.provider && !r.typed);
+    const kept = rows.filter((r) => r.provider && r.typed).map((r) => r.model);
+    setAll(null);
+    setAllBusy(true);
+    const missed: string[] = [];
+    const one = async (r: PriceRow) => {
+      if (!(await fill(r))) missed.push(r.model);
+    };
+    // The first alone: it is the one that may ask for the 管理 PIN.
+    const [first, ...rest] = todo;
+    if (first) await one(first);
+    const next = async (): Promise<void> => {
+      const r = rest.shift();
+      if (!r) return;
+      await one(r);
+      return next();
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, next));
+    setAll({ found: todo.length - missed.length, missed, kept });
+    setAllBusy(false);
+  }
   const listOf = (model: string) => site.prices.find((p) => p.model === model)?.list ?? null;
   // The list's other models, which no platform offers now.
   const listed = site.prices.filter((p) => p.list && !rows.some((r) => r.model === p.model));
@@ -447,21 +502,39 @@ function PricesForm({ site, menu, reload }: { site: SiteSettingsAnswer; menu: Ai
   }
   return (
     <form onSubmit={save}>
-      <p class="muted small rl-note">
-        {t("每百万 token 的美元价，输入和输出分开。AI 花销都按这里的单价估算，实际以账单为准。")}
-      </p>
-      {rows.map((r) => (
-        <PriceCard
-          key={r.model}
-          row={r}
-          list={listOf(r.model)}
-          set={(part) => set(r.model, part)}
-          drop={() => {
-            setRows((now) => now.filter((x) => x.model !== r.model));
-            setSaved(false);
-          }}
-        />
-      ))}
+      <p class="muted small rl-note">{t("每百万 token 的美元价。AI 花销按这里估算，实际以账单为准。")}</p>
+      {rows.some((r) => r.provider) && (
+        <button type="button" class="button secondary block" disabled={allBusy} onClick={fillAll}>
+          {allBusy ? t("正在查…") : t("全部自动填写")}
+        </button>
+      )}
+      {all && (
+        <p class="muted small rl-note" role="status">
+          {[
+            t("查到 {n} 个", { n: all.found }),
+            all.missed.length > 0 && t("没查到：{models}", { models: all.missed.join("、") }),
+            all.kept.length > 0 && t("手动填的没动：{models}", { models: all.kept.join("、") }),
+          ]
+            .filter(Boolean)
+            .join(t("；"))}
+        </p>
+      )}
+      <div class="card rl-prices">
+        {rows.map((r) => (
+          <PriceLine
+            key={r.model}
+            row={r}
+            list={listOf(r.model)}
+            looking={looking[r.model]}
+            set={(part) => set(r.model, part)}
+            fill={() => fill(r)}
+            drop={() => {
+              setRows((now) => now.filter((x) => x.model !== r.model));
+              setSaved(false);
+            }}
+          />
+        ))}
+      </div>
       <Oops error={error} />
       <SaveButton busy={busy} saved={saved} />
       {listed.length > 0 && (
@@ -477,7 +550,7 @@ function PricesForm({ site, menu, reload }: { site: SiteSettingsAnswer; menu: Ai
                 onClick={() => {
                   setRows([
                     ...rows,
-                    { model: p.model, provider: null, input: String(p.input), output: String(p.output) },
+                    { model: p.model, provider: null, input: String(p.input), output: String(p.output), typed: false },
                   ]);
                   setSaved(false);
                 }}
@@ -490,24 +563,18 @@ function PricesForm({ site, menu, reload }: { site: SiteSettingsAnswer; menu: Ai
   );
 }
 /** One model: its name, its two prices, and 自动填写, which fills these two boxes only. */
-function PriceCard(props: {
+function PriceLine(props: {
   row: PriceRow;
   list: { input: number; output: number } | null;
+  looking: true | string | undefined;
   set: (part: Partial<PriceRow>) => void;
+  fill: () => void;
   drop: () => void;
 }) {
-  const { row: r, list, set } = props;
-  const { busy, error, run } = useAction();
-  const fill = () =>
-    run(async () => {
-      const found = await api<PriceFound>("/api/groups/settings/price-lookup", {
-        model: r.model,
-        provider: r.provider,
-      });
-      set({ input: String(found.input), output: String(found.output), source: found.source });
-    });
+  const { row: r, list, set, looking } = props;
+  const busy = looking === true;
   const box = (label: string, part: "input" | "output") => (
-    <label class="field">
+    <label class="field rl-price-box">
       <span>{label}</span>
       <input
         type="number"
@@ -516,57 +583,58 @@ function PriceCard(props: {
         min="0"
         aria-label={`${r.model} ${label}`}
         value={r[part]}
-        onInput={(e) => set({ [part]: (e.target as HTMLInputElement).value, source: undefined })}
+        onInput={(e) => set({ [part]: (e.target as HTMLInputElement).value, source: undefined, typed: true })}
       />
     </label>
   );
   const asList = !!list && r.input === String(list.input) && r.output === String(list.output);
   return (
-    <div class="card rl-price">
+    <div class="rl-price">
       <div class="rl-price-name">
         <strong>{r.model}</strong>
-        {r.provider && <span class="muted small">{AI_PROVIDER_NAME[r.provider]}</span>}
+        <span class="muted small">
+          {r.source ? (
+            <a href={r.source} target="_blank" rel="noopener noreferrer">
+              {hostOf(r.source)}
+            </a>
+          ) : (
+            r.provider && AI_PROVIDER_NAME[r.provider]
+          )}
+        </span>
       </div>
       <div class="rl-price-two">
         {box(t("输入"), "input")}
         {box(t("输出"), "output")}
-      </div>
-      {r.source && (
-        <p class="muted small rl-price-from">
-          {t("查到的价格，来自")}{" "}
-          <a href={r.source} target="_blank" rel="noopener noreferrer">
-            {hostOf(r.source)}
-          </a>
-        </p>
-      )}
-      <Oops error={error} />
-      <div class="rl-price-acts">
-        {r.provider && (
+        {r.provider ? (
           <button
             type="button"
             class="rl-price-fill"
             disabled={busy}
             aria-label={`${r.model} ${t("自动填写")}`}
-            onClick={fill}
+            onClick={props.fill}
           >
             {busy ? t("正在查…") : t("自动填写")}
           </button>
-        )}
-        {list && !asList && (
-          <button
-            type="button"
-            class="rl-price-del"
-            onClick={() => set({ input: String(list.input), output: String(list.output), source: undefined })}
-          >
-            {t("改回公开价")}
-          </button>
-        )}
-        {!r.provider && !list && (
-          <button type="button" class="rl-price-del" onClick={props.drop}>
-            {t("删除")}
-          </button>
+        ) : (
+          !list && (
+            <button type="button" class="rl-price-del" aria-label={`${r.model} ${t("删除")}`} onClick={props.drop}>
+              {t("删除")}
+            </button>
+          )
         )}
       </div>
+      {list && !asList && (
+        <button
+          type="button"
+          class="rl-price-del"
+          onClick={() =>
+            set({ input: String(list.input), output: String(list.output), source: undefined, typed: false })
+          }
+        >
+          {t("改回公开价 {input} / {output}", { input: `$${list.input}`, output: `$${list.output}` })}
+        </button>
+      )}
+      {typeof looking === "string" && <Oops error={looking} />}
     </div>
   );
 }

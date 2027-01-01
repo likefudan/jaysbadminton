@@ -517,52 +517,72 @@
   font-size: var(--fs-sub);
 }
 
-/* 模型单价 (pages/ManageSettings.tsx): a model's name, its two prices side by side, 自动填写 and the way back. */
-.rl-price-two {
-  display: flex;
-  gap: 10px;
+/* 模型单价 (pages/ManageSettings.tsx): one card, a model to a short row: its name, two small boxes, 自动填写. */
+.rl-prices {
+  padding-block: 4px;
 }
-.rl-price-two > * {
-  flex: 1;
-  min-width: 0;
+.rl-price {
+  padding: 10px 0;
+}
+.rl-price + .rl-price {
+  border-top: 1px solid var(--line);
 }
 .rl-price-name {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .rl-price-name strong {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.rl-price-from {
-  margin: 6px 0 0;
-}
-.rl-price-acts {
+.rl-price-two {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
+  align-items: center;
+  gap: 8px;
 }
-.rl-price-fill {
-  padding: 6px 0 0;
+.field.rl-price-box {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-sub);
+  white-space: nowrap;
+}
+.field.rl-price-box span {
+  display: inline;
+}
+.field.rl-price-box input {
+  flex: 1;
+  width: 0;
+  height: 36px;
+  min-height: 0;
+  padding: 0 8px;
+}
+.rl-price-fill,
+.rl-price-del {
+  flex: none;
+  padding: 6px 0;
   border: 0;
   background: none;
-  color: var(--accent);
   font-size: var(--fs-sub);
   font-weight: 700;
+  white-space: nowrap;
+}
+.rl-price-fill {
+  color: var(--acc);
 }
 .rl-price-fill:disabled {
   color: var(--muted);
 }
 .rl-price-del {
-  padding: 6px 0 0;
-  border: 0;
-  background: none;
   color: var(--rl-bad);
-  font-size: var(--fs-sub);
-  font-weight: 700;
+}
+.rl-price .error {
+  margin: 4px 0 0;
 }
 
 /* 管理 PIN (pages/ManagePin.tsx): the dialog of ask(), holding a short form. */

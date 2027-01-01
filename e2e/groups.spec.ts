@@ -665,28 +665,41 @@ test("the super admin sets the AI's models and limit for every group, and one gr
   await expect(page.getByLabel("gpt-5 输出")).toHaveValue("10");
   await expect(page.getByRole("button", { name: "gpt-5 自动填写" })).toHaveCount(0);
   await page.getByLabel("gpt-5 输入").fill("1.5");
-  await page.getByRole("button", { name: "claude-sonnet-5-5 自动填写" }).click();
+  // 全部自动填写 leaves alone what was typed by hand, and says so.
+  await page.getByLabel("claude-fable-5-2 输入").fill("9");
+  await page.getByRole("button", { name: "全部自动填写" }).click();
+  await expect(page.getByRole("status")).toHaveText("查到 1 个；手动填的没动：claude-fable-5-2");
   await expect(page.getByLabel("claude-sonnet-5-5 输出")).toHaveValue("12.5");
   await expect(page.getByRole("link", { name: "azure.microsoft.com" })).toHaveAttribute("href", source);
   expect(asked).toEqual([{ model: "claude-sonnet-5-5", provider: "azure" }]);
-  // What was typed in another row stays as typed.
+  await expect(page.getByLabel("claude-fable-5-2 输入")).toHaveValue("9");
   await expect(page.getByLabel("gpt-5 输入")).toHaveValue("1.5");
+  // A row's own button is the way to have that one looked up all the same.
+  await page.getByRole("button", { name: "claude-fable-5-2 自动填写" }).click();
+  await expect(page.getByLabel("claude-fable-5-2 输入")).toHaveValue("2");
+  expect(asked[1]).toEqual({ model: "claude-fable-5-2", provider: "claude" });
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
   expect(sent[2]).toEqual({
     prices: [
+      { model: "claude-fable-5-2", input: 2, output: 12.5, source },
       { model: "claude-sonnet-5-5", input: 2, output: 12.5, source },
       { model: "gpt-5", input: 1.5, output: 10 },
     ],
   });
   // Typed over, it is no longer the price that was found; and the list's price is one tap away.
   await page.getByLabel("claude-sonnet-5-5 输出").fill("11");
-  await expect(page.getByRole("link", { name: "azure.microsoft.com" })).toHaveCount(0);
-  await page.getByRole("button", { name: "改回公开价" }).click();
+  await expect(page.getByRole("link", { name: "azure.microsoft.com" })).toHaveCount(1);
+  await page.getByRole("button", { name: "改回公开价 $2 / $10" }).click();
   await expect(page.getByLabel("claude-sonnet-5-5 输出")).toHaveValue("10");
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("button", { name: "已保存" })).toBeVisible();
-  expect(sent[3]).toEqual({ prices: [{ model: "gpt-5", input: 1.5, output: 10 }] });
+  expect(sent[3]).toEqual({
+    prices: [
+      { model: "claude-fable-5-2", input: 2, output: 12.5, source },
+      { model: "gpt-5", input: 1.5, output: 10 },
+    ],
+  });
 
   // 新群默认设置: what a group made from now on starts with.
   await page.getByRole("button", { name: "全站设置" }).click();
