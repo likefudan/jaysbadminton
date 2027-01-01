@@ -38,6 +38,8 @@ export const DEFAULT_TITLES_EACH = 1;
 export const TITLES_ON_MAX = 12;
 /** A name's length, in letters: ours have four (Chinese) to fifteen (English). */
 export const TITLE_ZH_MAX = 8;
+/** The sentence that asks for changes (说一句话改称号). */
+export const TITLE_ASK_MAX = 200;
 export const TITLE_EN_MAX = 24;
 
 export const NO_TITLES: TitlesKept = { off: [], own: [], next: 1 };
