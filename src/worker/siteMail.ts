@@ -254,6 +254,22 @@ export const budgetMail: In<{ level: "near" | "over"; spent: string; limit: numb
   }),
 };
 
+/** To those who run the website: the daily check of all groups has not run for two days. */
+export const checkStoppedMail: In<{ last: string; link: string }> = {
+  "zh-CN": (p) => ({
+    subject: "所有群的每日检查停了",
+    text: `所有群的检查本来每天自动做一次，最近一次是 ${p.last}（世界标准时间），已经超过两天没有做了。在它恢复之前，群的升级、备份、定时任务出问题都不会有人收到提醒。\n\n请让开发者看一下 GitHub 上的定时任务。你也可以在这里点「现在检查」：\n${p.link}`,
+  }),
+  "zh-TW": (p) => ({
+    subject: "所有群的每日檢查停了",
+    text: `所有群的檢查本來每天自動做一次，最近一次是 ${p.last}（世界標準時間），已經超過兩天沒有做了。在它恢復之前，群的升級、備份、定時任務出問題都不會有人收到提醒。\n\n請讓開發者看一下 GitHub 上的定時任務。你也可以在這裡點「現在檢查」：\n${p.link}`,
+  }),
+  en: (p) => ({
+    subject: "The daily check of all groups has stopped",
+    text: `The check of all groups runs by itself every day. The last one was at ${p.last} (UTC), more than two days ago. Until it runs again, nobody is told when a group's upgrade, backup or regular jobs go wrong.\n\nPlease have a developer look at the scheduled runs on GitHub. You can also tap "Check now" here:\n${p.link}`,
+  }),
+};
+
 export const renameMail: In<{ old: string; next: string; slug: string; by: string; link: string }> = {
   "zh-CN": (p) => ({
     subject: `改群名申请：${p.old} → ${p.next}`,

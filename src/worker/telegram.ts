@@ -2,6 +2,7 @@ import type { TelegramStatus } from "../shared/types";
 export type { TelegramStatus };
 import { getSettings, now, setSetting } from "./db";
 import type { Env } from "./env";
+import { BOT_KEY } from "./healthKeys";
 import { HttpError } from "./http";
 import { decryptToken, encryptToken, hmac, randomToken, sha256 } from "./lib/crypto";
 import { directory, type Group, groupBySlug } from "./directory";
@@ -27,6 +28,8 @@ interface TgResult<T> {
   ok: boolean;
   result?: T;
   description?: string;
+  /** Telegram's own refusal; none when Telegram could not be asked at all. */
+  error_code?: number;
 }
 
 /**
@@ -809,4 +812,52 @@ async function sendAdminPage(env: Env, chatId: string, via: Via): Promise<void> 
       undefined,
       via,
     );
+}
+
+/** What getWebhookInfo answers: where Telegram sends what chats write, and how that last went. */
+interface HookInfo {
+  url?: string;
+  pending_update_count?: number;
+  /** Unix seconds. */
+  last_error_date?: number;
+  last_error_message?: string;
+}
+/** So many messages waiting at Telegram and the website is not taking them. */
+export const BOT_WAITING = 50;
+const BOT_ASK_MS = 3600_000;
+const BOT_ERROR_MS = 24 * 3600_000;
+
+/** What is wrong with a bot as Telegram tells it, if anything. */
+export function botTrouble(info: TgResult<HookInfo>, at: number): string | null {
+  if (!info.ok) return `Telegram refuses the bot's token: ${(info.description ?? "").slice(0, 100)}`;
+  const hook = info.result ?? {};
+  if (!hook.url) return "the bot has no address to send what chats write to: it hears nothing";
+  if (hook.last_error_date && at - hook.last_error_date * 1000 < BOT_ERROR_MS)
+    return `Telegram could not hand a message to the website at ${new Date(hook.last_error_date * 1000).toISOString()}: ${(hook.last_error_message ?? "").slice(0, 100)}`;
+  if ((hook.pending_update_count ?? 0) > BOT_WAITING)
+    return `${hook.pending_update_count} messages are waiting at Telegram that the website has not taken`;
+  return null;
+}
+
+/**
+ * From the website's cron, once an hour: asks Telegram how the bot all groups share is, and keeps the
+ * answer for the check of all groups (groupCheck.ts). With it broken no Owner or organizer hears of a
+ * payment or can bind a chat, and nothing else shows it. Telegram not answering at all is not kept:
+ * the next run asks again.
+ */
+export async function watchBot(env: Env, db: D1Database, at = Date.now()): Promise<void> {
+  const token = env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+  const last = await db.prepare("SELECT value FROM site_settings WHERE key = ?").bind(BOT_KEY).first<string>("value");
+  try {
+    if (last && at - Date.parse((JSON.parse(last) as { at: string }).at) < BOT_ASK_MS) return;
+  } catch {
+    // What was kept can't be read: asked anew.
+  }
+  const info = await call<HookInfo>(env, "getWebhookInfo", {}, token);
+  if (!info.ok && info.error_code === undefined) return;
+  await db
+    .prepare("INSERT INTO site_settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2")
+    .bind(BOT_KEY, JSON.stringify({ at: new Date(at).toISOString(), trouble: botTrouble(info, at) }))
+    .run();
 }

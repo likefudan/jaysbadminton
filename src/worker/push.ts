@@ -4,13 +4,14 @@ import { DurableObject } from "cloudflare:workers";
 import type { Context } from "hono";
 import { dollars } from "../shared/settle";
 import { formatDateZh, toLocal } from "../shared/time";
-import { getSettings, now } from "./db";
+import { getSettings, now, setSetting } from "./db";
 import { directory, groupByOldHost } from "./directory";
 import { groupDb } from "./groupDb";
 import type { Env } from "./env";
 import { groupPath, objectEnv, objectName } from "./groupEnv";
 import { type EventRow, bookedCourts } from "./events";
 import { FCM_PREFIX, fcmConfigured, fcmSend, isFcmToken } from "./fcm";
+import { PUSH_WAYS, pushKeys } from "./healthKeys";
 import { badRequest } from "./http";
 import { fromBase64Url as fromB64url, toBase64Url as b64url } from "./lib/crypto";
 import { STAFF_SQL, eventManager, eventPayee } from "./organizers";
@@ -431,6 +432,33 @@ const KIND_SQL = `CASE o.kind ${Object.entries(OUTBOX_KIND)
   .map(([row, kind]) => `WHEN '${row}' THEN '${kind}'`)
   .join(" ")} END`;
 
+/**
+ * How the pushes that were tried went, browsers' and the apps' apart: one that went out ends a row of
+ * failures, and with none, each that could not be sent adds to it. One the browser or app dropped
+ * ("gone") is neither, and so is an app's with its service turned off here, which is meant.
+ */
+export async function notePushes(env: Env, tried: { endpoint: string; outcome: Outcome }[]): Promise<void> {
+  const writes: D1PreparedStatement[] = [];
+  for (const way of PUSH_WAYS) {
+    const app = way === "app";
+    const mine = tried.filter((o) => o.endpoint.startsWith(FCM_PREFIX) === app);
+    if (app && !fcmConfigured(env)) continue;
+    const keys = pushKeys(way);
+    const failed = mine.filter((o) => o.outcome === "drop" || o.outcome === "retry").length;
+    if (mine.some((o) => o.outcome === "sent"))
+      writes.push(setSetting(env.DB, keys.okAt, now()), setSetting(env.DB, keys.failures, "0"));
+    else if (failed)
+      writes.push(
+        setSetting(env.DB, keys.failedAt, now()),
+        env.DB.prepare(
+          `INSERT INTO settings (key, value) VALUES (?1, ?2)
+           ON CONFLICT (key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + ?2 AS TEXT)`,
+        ).bind(keys.failures, String(failed)),
+      );
+  }
+  if (writes.length) await env.DB.batch(writes);
+}
+
 /** `later`: this run is out of subrequests (the Worker refused the fetch); not counted as a try. */
 // A try is counted when a row is claimed, so a run that keeps dying part way (CPU limit) gives up
 // after MAX_ATTEMPTS instead of sending the same first pushes again and again.
@@ -557,6 +585,11 @@ async function sendBatch(env: Env, keys: VapidKeys, endpoint?: string): Promise<
           : ("drop" as Outcome),
     })),
   );
+  // For the check of all groups (groupCheck.ts): pushes that stop going out show nowhere else.
+  await notePushes(
+    env,
+    outcomes.filter((o) => o.r.endpoint && !o.r.stale).map((o) => ({ endpoint: o.r.endpoint!, outcome: o.outcome })),
+  ).catch((err) => console.error("noting the pushes failed:", err));
   const ids = (...kinds: Outcome[]) =>
     JSON.stringify(outcomes.filter((o) => kinds.includes(o.outcome)).map((o) => o.r.id));
   const gone = outcomes.filter((o) => o.outcome === "gone").map((o) => o.r.endpoint!);

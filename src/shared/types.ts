@@ -1044,6 +1044,8 @@ export interface SiteHealth {
   on: boolean;
   check: {
     at: string;
+    /** So long ago that the daily check must have stopped. */
+    late: boolean;
     checked: number;
     more: boolean;
     total: number;

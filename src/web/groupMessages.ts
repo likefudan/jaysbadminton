@@ -633,9 +633,39 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "There are too many groups: not all were checked this time.",
   },
   都正常: { tw: "都正常", en: "All is well" },
-  "升级、每周备份、定时任务、发邮件都没有问题。": {
-    tw: "升級、每週備份、定時任務、寄電子郵件都沒有問題。",
-    en: "Upgrades, weekly backups, scheduled jobs and emails are all fine.",
+  "升级、每周备份、定时任务、发邮件、推送通知、Telegram 机器人、AI 识别、到期清理、头像照片、恢复演练都没有问题。": {
+    tw: "升級、每週備份、定時任務、寄電子郵件、推播通知、Telegram 機器人、AI 辨識、到期清理、頭像照片、復原演練都沒有問題。",
+    en: "Upgrades, weekly backups, scheduled jobs, emails, notifications, the Telegram bot, AI reading, clean-ups, profile photos and restore rehearsals are all fine.",
+  },
+  "推送通知连续发不出去：成员可能收不到新活动和账单提醒": {
+    tw: "推播通知連續發不出去：成員可能收不到新活動和帳單提醒",
+    en: "Notifications keep failing to send: members may miss new events and bills",
+  },
+  "AI 识别大多没有成功：拍照登记、记比分可能用不了": {
+    tw: "AI 辨識大多沒有成功：拍照登記、記比分可能用不了",
+    en: "Most AI reads failed: registering courts by photo and reading scores may not work",
+  },
+  "收到读不懂的 Venmo 收款邮件：可能是 Venmo 改版了，自动对账会失效": {
+    tw: "收到讀不懂的 Venmo 收款郵件：可能是 Venmo 改版了，自動對帳會失效",
+    en: "A Venmo payment email could not be read: Venmo may have changed its emails, and payments won't be matched",
+  },
+  "Telegram 机器人有问题：群主和组织者可能收不到通知": {
+    tw: "Telegram 機器人有問題：群主和組織者可能收不到通知",
+    en: "Something is wrong with the Telegram bot: Owners and organizers may not get their notices",
+  },
+  每天的自动检查停了: { tw: "每天的自動檢查停了", en: "The daily check has stopped" },
+  "已经超过两天没有检查。下面是上一次的结果，现在出了问题不会有人收到提醒，请让开发者看一下。": {
+    tw: "已經超過兩天沒有檢查。下面是上一次的結果，現在出了問題不會有人收到提醒，請讓開發者看一下。",
+    en: "Nothing has been checked for more than two days. Below is what the last check found; nobody is told of new problems now. Please ask a developer to look.",
+  },
+  "清理没有成功：到期该删的资料可能还在": {
+    tw: "清理沒有成功：到期該刪的資料可能還在",
+    en: "A clean-up failed: data due to be deleted may still be there",
+  },
+  头像照片的文件有问题: { tw: "頭像照片的檔案有問題", en: "Something is wrong with the profile photo files" },
+  "恢复演练有问题：备份可能恢复不了": {
+    tw: "復原演練有問題：備份可能復原不了",
+    en: "A restore rehearsal has a problem: the backup may not restore",
   },
   "升级没有成功，这个群现在打不开": {
     tw: "升級沒有成功，這個群現在打不開",

@@ -7,7 +7,9 @@ import { type Account, directory, type Group } from "./directory";
 import type { Env } from "./env";
 import { spentOn } from "../shared/figures";
 import { risingGroups, superAdmin, wholeSite } from "./manage";
-import { budgetMail, flaggedMail, risingMail, toEach } from "./siteMail";
+import { SITE_TIDY_ERROR } from "./healthKeys";
+import { checkStopped } from "./siteHealth";
+import { budgetMail, flaggedMail, checkStoppedMail, risingMail, toEach } from "./siteMail";
 import { allSiteSettings, type BudgetLevel, budgetLevel, siteBudget, sitePrices, thisMonth } from "./siteSettings";
 
 /** Who can do something about it: the 超级管理员 and every 网站管理员. */
@@ -97,4 +99,47 @@ export async function tellRunners(env: Env): Promise<void> {
       { level: crossed, spent: spent.toFixed(2), limit: budget, month, link },
       (email, mail, i) => sendEmail(env, { to: email, ...mail, key: `ai-budget/${month}/${crossed}/${i}` }),
     );
+}
+
+/**
+ * One of the website's own jobs that clear away what is kept only for a while failed: kept for the
+ * check of all groups (groupCheck.ts), which tells who runs the website. Never fails itself.
+ */
+export async function siteJobFailed(env: Env, what: string, err: unknown): Promise<void> {
+  try {
+    const detail = `${what}: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200);
+    await directory(env)
+      .prepare("INSERT INTO site_settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2")
+      .bind(SITE_TIDY_ERROR, JSON.stringify({ at: new Date().toISOString(), detail }))
+      .run();
+  } catch {
+    // Recording must never turn one failure into two.
+  }
+}
+
+/** The check a stop of which was told already: each stop is told once. */
+const STOP_TOLD = "health_stop_told";
+
+/**
+ * From the job that runs every few minutes: the check of all groups, which finds everything else, has
+ * not run for two days. It can't say so itself, and 管理 › 健康 only shows it to who opens the page.
+ */
+export async function tellStopped(env: Env): Promise<void> {
+  const last = await checkStopped(env);
+  if (!last) return;
+  const db = directory(env);
+  const to = await runners(env, db);
+  if (!to.length) return;
+  // Only the run that writes the note tells.
+  const noted = await db
+    .prepare(
+      `INSERT INTO site_settings (key, value) VALUES (?1, ?2)
+       ON CONFLICT (key) DO UPDATE SET value = ?2 WHERE value <> ?2`,
+    )
+    .bind(STOP_TOLD, last)
+    .run();
+  if (!noted.meta.changes) return;
+  await toEach(db, to, checkStoppedMail, { last, link: site(env, "/groups/manage/health") }, (email, mail, i) =>
+    sendEmail(env, { to: email, ...mail, key: `check-stopped/${last}/${i}` }),
+  );
 }
