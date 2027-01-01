@@ -72,36 +72,19 @@ export function Field(props: {
   autocomplete?: string;
   /** Typed exactly as is (usernames, passwords): no capital first letter or autocorrect on phones. */
   verbatim?: boolean;
-  /** A box of this many lines, for a sentence or two. */
-  lines?: number;
-  placeholder?: string;
-  maxLength?: number;
-  disabled?: boolean;
 }) {
   const verbatim = props.verbatim ? ({ autocapitalize: "none", autocorrect: "off", spellcheck: false } as const) : {};
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the box is inside it, a textarea or an input
     <label class="field">
       <span>{props.label}</span>
-      {props.lines ? (
-        <textarea
-          rows={props.lines}
-          value={props.value}
-          placeholder={props.placeholder}
-          maxLength={props.maxLength}
-          disabled={props.disabled}
-          onInput={(e) => props.onInput((e.target as HTMLTextAreaElement).value)}
-        />
-      ) : (
-        <input
-          // Preact 11 types <input> as a union keyed on `type`, which a variable `type` can't satisfy.
-          {...({ type: props.type ?? "text" } as AccessibleInputHTMLAttributes)}
-          value={props.value}
-          autocomplete={props.autocomplete}
-          {...verbatim}
-          onInput={(e) => props.onInput((e.target as HTMLInputElement).value)}
-        />
-      )}
+      <input
+        // Preact 11 types <input> as a union keyed on `type`, which a variable `type` can't satisfy.
+        {...({ type: props.type ?? "text" } as AccessibleInputHTMLAttributes)}
+        value={props.value}
+        autocomplete={props.autocomplete}
+        {...verbatim}
+        onInput={(e) => props.onInput((e.target as HTMLInputElement).value)}
+      />
       {props.error ? (
         <small class="error">{props.error}</small>
       ) : (

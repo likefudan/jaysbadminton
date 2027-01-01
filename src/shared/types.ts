@@ -997,8 +997,7 @@ export interface GroupSettings {
   pastEventDays: number;
   calorieReadDays: number;
   /** 点赞: the hours and the share, how many 称号 a like may carry, and the group's 称号 (the stopped ones too). */
-  /** `ask`: a sentence can be turned into changes of the 称号 (the website has an AI model). */
-  likes: { hours: number; pct: number; titleMax: number; titles: GroupTitle[]; ask: boolean };
+  likes: { hours: number; pct: number; titleMax: number; titles: GroupTitle[] };
   idleAlertPct: number;
   queueAccountsView: QueueAccountsView;
   queueAlways: boolean;
@@ -1356,17 +1355,4 @@ export interface AdminNotices extends NoticeList {
 /** POST /api/admin/:token/notices. */
 export interface NoticeSent {
   notice: NoticeSummary;
-}
-
-/**
- * 说一句话改称号: what the sentence asks for, as changes that POST /settings takes (`likeTitles`, `likeTitleMax`).
- * Nothing of it is saved until the person confirms.
- */
-export interface TitlesPlan {
-  add: { zh: string; tw: string; en: string }[];
-  turn: { id: string; on: boolean }[];
-  /** How many a like may carry from now on; null to leave it. */
-  max: number | null;
-  /** What was asked that can't be done here, in the model's words; "" when it all can. */
-  cant: string;
 }

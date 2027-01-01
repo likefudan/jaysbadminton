@@ -315,64 +315,6 @@ test("称号: the group's own, each on or off at once, and how many a like may c
   await expect(page.getByLabel("English（可不填）")).toHaveCount(0);
 });
 
-test("说一句话改称号: the changes are listed in the page's own words, and saved only once confirmed", async ({
-  page,
-}) => {
-  const title = (id: string, zh: string, builtin = true) => ({ id, zh, tw: null, en: null, builtin, off: false });
-  const likes = {
-    hours: 24,
-    pct: 15,
-    titleMax: 1,
-    ask: true,
-    titles: [title("save", "救球王"), title("smash", "杀球王")],
-  };
-  const sent = await openSetting(page, "play", { pastEventDays: 183, calorieReadDays: 30, likes });
-  const asked: unknown[] = [];
-  await page.route(`**${G}/api/admin/google/settings/titles/ask`, (r) => {
-    asked.push(r.request().postDataJSON());
-    return r.fulfill({
-      json: {
-        add: [{ zh: "人生导师", tw: "人生導師", en: "Life coach" }],
-        turn: [{ id: "smash", on: false }],
-        max: 2,
-        cant: "群名要在「群资料」里改。",
-      },
-    });
-  });
-  await page.getByRole("button", { name: "说一句话，让 AI 来改" }).click();
-  const said = "加一个人生导师，去掉杀球王，每人可以贴两个，再把群名改了";
-  await page.getByLabel("想怎么改").fill(said);
-  await page.getByRole("button", { name: "看看要改什么" }).click();
-  const lines = page.locator(".plan-lines li");
-  await expect(lines).toHaveText([
-    /新增「人生导师」\s*人生導師 · Life coach/,
-    "关掉「杀球王」",
-    "一个赞可以带 2 个称号",
-  ]);
-  await expect(page.getByText("这里改不了的：群名要在「群资料」里改。")).toBeVisible();
-  expect(asked).toEqual([{ text: said }]);
-  expect(sent).toEqual([]);
-  if (process.env.UI_REVIEW_SCREENSHOTS)
-    await page.screenshot({ path: `${process.env.UI_REVIEW_SCREENSHOTS}/titles-ask.png`, fullPage: true });
-  await page.getByRole("button", { name: "确认修改" }).click();
-  await expect
-    .poll(() => sent)
-    .toEqual([
-      {
-        likeTitles: { add: [{ zh: "人生导师", tw: "人生導師", en: "Life coach" }], turn: [{ id: "smash", on: false }] },
-        likeTitleMax: 2,
-      },
-    ]);
-  await expect(page.getByLabel("想怎么改")).toHaveCount(0);
-});
-
-test("说一句话改称号 is not offered where the website has no AI", async ({ page }) => {
-  const likes = { hours: 24, pct: 15, titleMax: 1, ask: false, titles: [] };
-  await openSetting(page, "play", { pastEventDays: 183, calorieReadDays: 30, likes });
-  await expect(page.getByRole("button", { name: "加一个称号" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "说一句话，让 AI 来改" })).toHaveCount(0);
-});
-
 test("提醒设置: a switch is saved as it is turned, the hours by their own 保存", async ({ page }) => {
   const sent = await openSetting(page, "remind", {
     reminderEnabled: false,

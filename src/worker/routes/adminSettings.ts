@@ -1,7 +1,7 @@
 import type { SettingsSaved, SheetsScript, TelegramLink } from "../../shared/types";
 import type { PaymentProfile, SheetsState, TelegramStatus } from "../../shared/types";
 import type { AiMenu } from "../../shared/ai";
-import type { GroupSettings, TitlesPlan } from "../../shared/types";
+import type { GroupSettings } from "../../shared/types";
 import { readSettings, settingsNow } from "../groupSettings";
 import { offerTo } from "../ownerChange";
 import { Hono } from "hono";
@@ -30,8 +30,7 @@ import { TABLES, isTable, toCsv } from "../export";
 import { currentScript, disableExport, rotateExportKey, sheetsStatus } from "../sheets";
 import { type ChatOwner, disconnect, sendToMember, sendToOwner, startBinding, telegramStatus } from "../telegram";
 import { groupAudit } from "../audit";
-import { aiChoices, aiDaily, aiEnabled, aiMenu } from "../ai";
-import { askTitles } from "../askTitles";
+import { aiChoices, aiDaily, aiMenu } from "../ai";
 import { readAiPicks } from "../siteSettings";
 import { zoneOf } from "../zone";
 import { APP_NAME_MAX, SITE_LANGS } from "../../shared/rules";
@@ -68,7 +67,7 @@ adminSettingsRoutes.get("/settings", async (c) => {
   const site = await appNames(c.env);
   const answer: GroupSettings = {
     ...(await settingsNow(c.env)),
-    likes: { ...(await likeSettings(c.env)), ask: aiEnabled(c.env) },
+    likes: await likeSettings(c.env),
     pointsOn: (await pointsSettings(c.env)).on,
     // Only where the website can draw them.
     ...(c.env.VENUE_MAP && { venueMaps: await venueMapsOn(c.env) }),
@@ -110,11 +109,6 @@ adminSettingsRoutes.get("/settings", async (c) => {
  * named in `failed` and the other still shows.
  */
 adminSettingsRoutes.get("/settings/ai-models", async (c) => c.json<AiMenu>(await aiMenu(c.env)));
-
-/** 说一句话改称号: the changes the sentence asks for, to be confirmed; nothing is saved (askTitles.ts). */
-adminSettingsRoutes.post("/settings/titles/ask", async (c) =>
-  c.json<TitlesPlan>(await askTitles(c.env, await readJson(c.req.raw))),
-);
 
 adminSettingsRoutes.post("/settings", async (c) => {
   const b = await readJson(c.req.raw);
