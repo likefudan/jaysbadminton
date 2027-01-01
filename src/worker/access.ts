@@ -256,6 +256,10 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   "POST /court-maps/history": cap("events.create"),
 
   // 设置 → 抽奖: the Owner and admins (Ke Li 2026-11-16)
+  "GET /notices": cap("group"),
+  "POST /notices": cap("group"),
+  "POST /notices/:id/delete": cap("group"),
+
   "GET /lottery": cap("group"),
   "GET /lottery/history": cap("group"),
   "POST /lottery": cap("group"),

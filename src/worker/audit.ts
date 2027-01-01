@@ -180,7 +180,8 @@ export type GroupAction =
   | "transfer"
   | "owner_change"
   | "leave"
-  | "rejoin";
+  | "rejoin"
+  | "notice";
 
 /** Records one group action after it has happened; like record(), a failure is logged, never thrown. */
 const STAFF_ACTIONS: string[] = ["appoint", "appoint_admin", "demote_admin", "revoke", "retire"];

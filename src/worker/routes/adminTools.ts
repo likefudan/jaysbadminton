@@ -29,6 +29,9 @@ import type { AdminEnv } from "../access";
 import { can } from "../organizers";
 import { sendSoon } from "../push";
 import { groupAudit } from "../audit";
+import type { AdminNotices, NoticeSent } from "../../shared/types";
+import { deleteNotice, noticePicturesOn, noticesKept, sendNotice } from "../notices";
+import { zoneNow } from "../zone";
 
 /** 设置 › 小工具: 球场图 and 抽奖. Mounted under /api/admin/:token like adminEvents.ts. */
 export const adminToolRoutes = new Hono<AdminEnv>();
@@ -134,3 +137,29 @@ adminToolRoutes.post("/lottery/:id/hide", async (c) => {
 adminToolRoutes.post("/court-maps/history", async (c) =>
   c.json<CourtMapHistory>({ history: await courtMapHistory(c.env, venueOf(await readJson(c.req.raw))) }),
 );
+
+/** 群通知 (notices.ts): what was sent and is still kept, and what the form needs. */
+adminToolRoutes.get("/notices", async (c) => {
+  const members = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM members WHERE status = 'active' AND deleted_at IS NULL",
+  ).first<number>("n");
+  return c.json<AdminNotices>({
+    notices: await noticesKept(c.env),
+    pictures: noticePicturesOn(c.env),
+    members: members ?? 0,
+    timeZone: await zoneNow(c.env),
+  });
+});
+
+adminToolRoutes.post("/notices", async (c) => {
+  const { notice, pushed } = await sendNotice(c.env, c.get("actor"), await readJson(c.req.raw));
+  await groupAudit(c.env, c.get("actor"), "notice", null, `发了群通知「${notice.title}」`);
+  if (pushed) sendSoon(c);
+  return c.json<NoticeSent>({ notice });
+});
+
+adminToolRoutes.post("/notices/:id/delete", async (c) => {
+  const title = await deleteNotice(c.env, c.req.param("id"));
+  await groupAudit(c.env, c.get("actor"), "notice", null, `删除了群通知「${title}」`);
+  return c.json({ ok: true });
+});

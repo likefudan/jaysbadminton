@@ -10,6 +10,7 @@ import { knownGroup } from "./knownGroups";
 import { loginsOf } from "./logins";
 import { hmac } from "./lib/crypto";
 import { movedTo } from "./moved";
+import { groupPrefix, noticeFilesAt } from "./notices";
 import { oldAddress } from "./oldAddress";
 import { renamesOf } from "./renames";
 import { siteSettingsOf } from "./siteSettings";
@@ -52,6 +53,7 @@ export async function groupEnv(
     RENAMES: renamesOf(env, group),
     ACCOUNT_AVATAR: accountAvatarOf(env, group.id),
     LOGINS: loginsOf(env),
+    NOTICE_FILES: env.PICTURES && noticeFilesAt(env.PICTURES, groupPrefix(group.id)),
     SHARE_LINKS: shareLinksOf(directory(env), group.id),
     VENUE_MAP: async (address) => (await venueMaps(directory(env), [address])).get(address),
     // Not imported above: push.ts imports this file.

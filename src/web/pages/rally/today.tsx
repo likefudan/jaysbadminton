@@ -15,6 +15,7 @@ import { SportFaces } from "../Member";
 import { RALLY, Screen, type TabsAt, Wait } from "../RallyLook";
 import { More, Partial, at, md, useGroups, weekday } from "./common";
 import { yearAsks } from "./mine";
+import { TopNotices } from "./notices";
 import { Progress } from "./progress";
 import {
   type Coming,
@@ -188,6 +189,7 @@ export function TodayPage(props: { me: RallyMe; tabs: TabsAt }) {
             // The faces on the large card, what goes on at an event and one's numbers are each asked for.
             <Together paths={[...large.flatMap(heroAsks), ...yearAsks(groups, false)]} known={offered}>
               {partial && <Partial />}
+              <TopNotices groups={groups} large />
               <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />
               {cards.length > 0 ? (
                 <>

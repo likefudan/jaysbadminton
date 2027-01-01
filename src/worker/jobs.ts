@@ -18,6 +18,7 @@ import { purgePaymentDiagnostics } from "./paymentDiagnostics";
 import { sendReleaseNotices } from "./releaseNotice";
 import { archiveUnsettled } from "./settleDeadline";
 import { tidyGroup } from "./tidy";
+import { tidyNotices } from "./notices";
 import { retireOwnBot, upgradeCommands, upgradeWebhookSecret } from "./telegram";
 
 /**
@@ -45,6 +46,11 @@ export async function runJobs(env: Env): Promise<void> {
     await tidyGroup(env); // what is kept only for a while: old records, messages of applications decided
   } catch (err) {
     console.error("tidying what is kept failed:", err);
+  }
+  try {
+    await tidyNotices(env); // 群通知 half a year past their time on top, with their pictures
+  } catch (err) {
+    console.error("tidying old notices failed:", err);
   }
   try {
     await eraseOldDeleted(env); // members deleted before deleting removed everything about them

@@ -1308,3 +1308,38 @@ export type ShareState = { state: "on"; url: string } | { state: "off" } | { sta
 export interface MyEventShare {
   share: ShareState | null;
 }
+
+/** 群通知 as a list shows it (notices.ts): on 今天, 活动 and among 历史活动. */
+export interface NoticeSummary {
+  id: number;
+  title: string;
+  /** Who sent it, by their name in the group; "" once their account is deleted. */
+  by: string;
+  /** When it was sent, and until when it stands on top; `zone`: the group's, which the time under it is told in. */
+  at: string;
+  until: string;
+  zone: string;
+  /** How many pictures it has: each is at …/session/notices/:id/pictures/0…3. */
+  pictures: number;
+}
+/** GET …/session/notices/:id: one with its text (src/shared/notice.ts reads its formats). */
+export interface Notice extends NoticeSummary {
+  body: string;
+}
+/** GET …/session/notices: every one the group still keeps, the newest first. */
+export interface NoticeList {
+  notices: NoticeSummary[];
+}
+/** GET /api/admin/:token/notices: the same, with what the form needs. */
+export interface AdminNotices extends NoticeList {
+  /** Whether this website can keep pictures. */
+  pictures: boolean;
+  /** How many members it goes to. */
+  members: number;
+  /** The group's time zone, which 显示到 is typed in. */
+  timeZone: string;
+}
+/** POST /api/admin/:token/notices. */
+export interface NoticeSent {
+  notice: NoticeSummary;
+}

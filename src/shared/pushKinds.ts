@@ -9,6 +9,7 @@ export const PUSH_KINDS = [
   { id: "start", label: "开打前 10 分钟", sub: "你报了名的活动快开始了", who: "all" },
   { id: "bill", label: "我的账单", sub: "费用出来了，要付多少、付给谁", who: "all" },
   { id: "roster", label: "报名变动", sub: "别人改了你的报名，活动取消或恢复", who: "all" },
+  { id: "notice", label: "群通知", sub: "群主或管理员发了通知", who: "all" },
   // Whoever runs events: organizers, admins and the Owner, each for their own events.
   { id: "deadline", label: "报名截止", sub: "你负责的活动截止了，共多少人来", who: "staff" },
   { id: "settle", label: "结算提醒", sub: "你负责的活动结束了，还没结算", who: "staff" },
@@ -39,6 +40,7 @@ export const OUTBOX_KIND: Record<string, PushKind> = {
   roster: "roster",
   cancel: "roster",
   restore: "roster",
+  notice: "notice",
   deadline: "deadline",
   settle: "settle",
   money: "money",

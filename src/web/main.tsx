@@ -45,6 +45,10 @@ const groupPages = later(withTexts(() => import("./pages/Groups"), "group"));
 const managePages = later(withTexts(() => import("./pages/Manage"), "group", "figures"));
 const legalPages = later(() => import("./pages/Legal"));
 const Admin = page(adminPages, (m) => m.Admin);
+const NoticePage = page(
+  later(() => import("./pages/NoticePage")),
+  (m) => m.NoticePage,
+);
 const Groups = page(groupPages, (m) => m.Groups);
 const InviteLink = page(groupPages, (m) => m.InviteLink);
 const SharedEvent = page(groupPages, (m) => m.SharedEvent);
@@ -129,6 +133,7 @@ function Pages() {
       <Route path="/groups/:page" component={Groups} />
       <Route path="/j/:code?" component={InviteLink} />
       <Route path="/e/:code" component={EventAt} />
+      <Route path="/n/:id" component={NoticePage} />
       <Route path="/m/:token/:page?" component={OldLink} />
       <Route path="/admin/google" component={Admin} token="google" />
       <Route path="/admin/developer" component={Admin} token="developer" />

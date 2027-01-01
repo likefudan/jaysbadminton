@@ -2189,4 +2189,9 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "網站尚未啟用 Google 登入。",
     en: "Google sign-in isn't set up on this site yet.",
   },
+  // 群通知 (Notice.tsx)
+  群通知: { tw: "群通知", en: "Group notice" },
+  看大图: { tw: "看大圖", en: "View larger" },
+  "知道了（收进历史）": { tw: "知道了（收進歷史）", en: "Got it (move to history)" },
+  群主或管理员发了通知: { tw: "群主或管理員發了通知", en: "The owner or an admin sent a notice" },
 };

@@ -59,6 +59,8 @@ const SITE_ICON_FILES = [
   "/og-image.jpg",
 ];
 
+const NOTICE_PICTURE = /^\/api\/m\/session\/notices\/\d+\/pictures\/\d$/;
+
 const app = new Hono<{ Bindings: Env }>();
 
 app.use("*", async (c, next) => {
@@ -74,7 +76,10 @@ app.use("*", async (c, next) => {
         : // The stylesheet Rally's pages are drawn with (routes/groups.ts): asked for by every page of it.
           c.req.path === "/api/groups/look.css" && c.res.ok
           ? "public, max-age=300"
-          : "no-store",
+          : // A 群通知's picture (notices.ts) never changes: the member's own browser may keep it for the day.
+            NOTICE_PICTURE.test(c.req.path) && c.res.ok
+            ? "private, max-age=86400"
+            : "no-store",
   );
   // Same as public/_headers, now that the Worker also serves the home and event pages.
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.header(name, value);

@@ -1,3 +1,4 @@
+import { NoticesPanel } from "./AdminNotices";
 import type { AdminEventList, EventShareState } from "../../shared/types";
 import { Row } from "../ui/Row";
 import { CreateEvent, EditEvent, startFrom } from "./admin/events/form";
@@ -80,6 +81,7 @@ export function EventsTab(props: {
   viewer: AdminViewer;
 }) {
   const [pastShown, setPastShown] = useState(PAST_PAGE);
+  const [notices, setNotices] = useState(false);
   // The Owner and admins, with the 组织者 feature on, see who runs each event and can show one person's.
   const byManager = has(props.viewer, "group") && !!props.organizers;
   const [manager, setManager] = useState("");
@@ -131,6 +133,13 @@ export function EventsTab(props: {
       <button type="button" class="button block" onClick={() => openEvent("new")}>
         {t("＋ 新建活动")}
       </button>
+      {/* 群通知 (Ke Li 2026-12-31): the Owner's and the admins' to send. */}
+      {has(props.viewer, "group") && (
+        <button type="button" class="button secondary block" onClick={() => setNotices(true)}>
+          {t("发群通知")}
+        </button>
+      )}
+      {notices && <NoticesPanel base={props.base} onClose={() => setNotices(false)} />}
       {byManager && (
         <label class="field filter-row">
           <span>{t("负责人")}</span>

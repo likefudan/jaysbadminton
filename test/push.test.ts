@@ -621,7 +621,7 @@ describe("新成员申请", () => {
 
 describe("接收哪些通知", () => {
   const ids = (kinds: { id: string }[]) => kinds.map((k) => k.id);
-  const everyone = ["event", "start", "bill", "roster"];
+  const everyone = ["event", "start", "bill", "roster", "notice"];
   const runs = ["deadline", "settle", "money"];
 
   it("lists the kinds of one's role, all on", async () => {
@@ -661,7 +661,7 @@ describe("接收哪些通知", () => {
     ];
     const off = await call(`${alice.base}/push/kinds`, { kind: "event", on: false });
     expect(off.data.kinds.find((k: any) => k.id === "event")).toEqual({ id: "event", on: false });
-    expect(off.data.kinds.filter((k: any) => k.on)).toHaveLength(3);
+    expect(off.data.kinds.filter((k: any) => k.on)).toHaveLength(4);
     await createEvent(ctx);
     expect(await received(a1)).toEqual([]);
     expect(await received(a2)).toEqual([]);
