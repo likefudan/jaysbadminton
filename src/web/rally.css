@@ -517,7 +517,7 @@
   font-size: var(--fs-sub);
 }
 
-/* 模型单价 (pages/ManageSettings.tsx): a model, its two prices side by side, and the way to drop it. */
+/* 模型单价 (pages/ManageSettings.tsx): a model's name, its two prices side by side, 自动填写 and the way back. */
 .rl-price-two {
   display: flex;
   gap: 10px;
@@ -525,6 +525,36 @@
 .rl-price-two > * {
   flex: 1;
   min-width: 0;
+}
+.rl-price-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.rl-price-name strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rl-price-from {
+  margin: 6px 0 0;
+}
+.rl-price-acts {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.rl-price-fill {
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+.rl-price-fill:disabled {
+  color: var(--muted);
 }
 .rl-price-del {
   padding: 6px 0 0;

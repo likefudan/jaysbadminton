@@ -1,7 +1,7 @@
 import type { CodeSent } from "../../shared/types";
 import type { OwnerChanged } from "../../shared/rallyTypes";
-import type { AiMenu } from "../../shared/ai";
-import type { SiteSettingsAnswer } from "../../shared/types";
+import { AI_PROVIDERS, type AiMenu, type AiProvider } from "../../shared/ai";
+import type { PriceFound, SiteSettingsAnswer } from "../../shared/types";
 import type {
   AddressCheck,
   AnnouncedTo,
@@ -48,6 +48,7 @@ import { spentOn } from "../../shared/figures";
 import { groupTagOf } from "../../shared/groupTags";
 import { isTheme, LEGACY_THEMES, normalizeTheme, type ThemeId } from "../../shared/themes";
 import { aiChoicesIn, aiMenu } from "../ai";
+import { lookUpPrice } from "../priceLookup";
 import {
   type Account,
   accountFor,
@@ -965,6 +966,14 @@ groupRoutes.get("/settings", async (c) => {
 groupRoutes.get("/settings/ai-models", async (c) => {
   await runner(c);
   return c.json<AiMenu>(await aiMenu(c.env));
+});
+/** 模型单价 › 自动填写: one model's public price from the web, for its row's boxes; nothing is saved here. */
+groupRoutes.post("/settings/price-lookup", async (c) => {
+  const { db } = await confirmed(c, await runner(c));
+  const b = await readJson(c.req.raw);
+  const provider = str(b.provider) as AiProvider;
+  if (!AI_PROVIDERS.includes(provider)) throw badRequest("请选择平台");
+  return c.json<PriceFound>(await lookUpPrice(c.env, provider, str(b.model), aiChoicesIn(await allSiteSettings(db))));
 });
 // 管理 PIN: whether they have one and gave it lately, giving it, and setting it with a code by email.
 groupRoutes.get("/pin", async (c) => {

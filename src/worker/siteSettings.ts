@@ -137,7 +137,9 @@ export function readAiPicks(ai: unknown): { values: Record<string, string>; said
  */
 export const PRICE_MAX = 10_000;
 export const PRICES_MAX = 40;
-type OwnPrices = Record<string, { input: number; output: number }>;
+const SOURCE_RE = /^https:\/\/\S{1,490}$/;
+/** `source`: the page an 自动填写 read the price on (priceLookup.ts); one typed by hand has none. */
+type OwnPrices = Record<string, { input: number; output: number; source?: string }>;
 
 function ownPrices(values: Record<string, string>): OwnPrices {
   try {
@@ -162,6 +164,7 @@ export function priceList(values: Record<string, string>) {
     input: p.input,
     output: p.output,
     own: !!own[model],
+    ...(own[model]?.source && { source: own[model].source }),
     /** The list's price, to go back to. */
     list: AI_PRICES[model] ? { input: AI_PRICES[model].input, output: AI_PRICES[model].output } : null,
   }));
@@ -170,7 +173,7 @@ export function priceList(values: Record<string, string>) {
 export function readPrices(v: unknown): { value: string; said: string } {
   if (!Array.isArray(v) || v.length > PRICES_MAX) throw badRequest("模型单价填得不对");
   const own: OwnPrices = {};
-  for (const row of v as { model?: unknown; input?: unknown; output?: unknown }[]) {
+  for (const row of v as { model?: unknown; input?: unknown; output?: unknown; source?: unknown }[]) {
     const model = String(row?.model ?? "").trim();
     if (!MODEL_RE.test(model)) throw badRequest("请填模型的名字");
     const amount = (n: unknown) => {
@@ -179,6 +182,10 @@ export function readPrices(v: unknown): { value: string; said: string } {
       return Math.round(n * 10_000) / 10_000;
     };
     own[model] = { input: amount(row.input), output: amount(row.output) };
+    if (row.source !== undefined) {
+      if (typeof row.source !== "string" || !SOURCE_RE.test(row.source)) throw badRequest("模型单价填得不对");
+      own[model].source = row.source;
+    }
   }
   const said = Object.entries(own).map(([m, p]) => `${m} ${p.input} / ${p.output}`);
   return { value: JSON.stringify(own), said: said.join("；") || "全部按公开价" };
