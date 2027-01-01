@@ -115,6 +115,12 @@
   padding: 4px 11px;
   font-size: 13px;
 }
+/* One the group has stopped since: still theirs. */
+.like-got span.off {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--muted);
+  font-weight: 500;
+}
 .like-panel.titling {
   padding-bottom: 170px;
 }

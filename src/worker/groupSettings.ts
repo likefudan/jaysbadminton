@@ -2,6 +2,7 @@ import { AI_DAILY_CAP_MAX } from "../shared/ai";
 import { QUEUE_ACCOUNTS_VIEWS } from "../shared/courtQueue";
 import { isGroupTag } from "../shared/groupTags";
 import { isInviteDays } from "../shared/invite";
+import { TITLES_EACH } from "../shared/likeTitles";
 import {
   GREETINGS,
   GREETING_NAME,
@@ -130,6 +131,12 @@ export const SETTINGS = {
     (n) => `活动结束后 ${n} 小时内可以点赞`,
   ),
   likePct: whole("like_pct", [1, 100], ek("点赞比例请填 1–100"), (n) => `每人最多给 ${n}% 的人点赞`),
+  likeTitleMax: oneOf(
+    "like_title_max",
+    among(TITLES_EACH),
+    ek("一个赞可以带 1 到 3 个称号"),
+    (n) => `一个赞可以带 ${n} 个称号`,
+  ),
   idleAlertPct: whole(
     "idle_alert_pct",
     [0, 100],

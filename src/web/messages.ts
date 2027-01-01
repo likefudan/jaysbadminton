@@ -369,6 +369,8 @@ export const MEMBER_MESSAGES: Record<string, { tw: string; en: string }> = {
   让球大师: { tw: "讓球大師", en: "“Yours!” master" },
   "给{name}一个称号": { tw: "給{name}一個稱號", en: "Give {name} a title" },
   可选: { tw: "可選", en: "Optional" },
+  "可选，最多 {n} 个": { tw: "可選，最多 {n} 個", en: "Optional, up to {n}" },
+  "一个赞最多带 {n} 个称号": { tw: "一個讚最多帶 {n} 個稱號", en: "A like carries at most {n} titles" },
   收回赞: { tw: "收回讚", en: "Take back" },
   没有这个称号: { tw: "沒有這個稱號", en: "There is no such title" },
   "{names} 等 {n} 人": { tw: "{names} 等 {n} 人", en: "{names} · {n} going" },

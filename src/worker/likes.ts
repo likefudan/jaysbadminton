@@ -1,12 +1,16 @@
 import {
-  DEFAULT_LIKE_HOURS,
-  DEFAULT_LIKE_PCT,
-  isLikeTitle,
-  LIKE_HOURS_MAX,
-  LIKE_TITLES,
-  type LikeTitle,
-  likeCap,
-} from "../shared/rules";
+  DEFAULT_TITLES_EACH,
+  type GroupTitle,
+  TITLE_EN_MAX,
+  TITLE_ZH_MAX,
+  TITLES_EACH,
+  TITLES_ON_MAX,
+  type TitlesKept,
+  readTitlesKept,
+  splitTitles,
+  titlesOf,
+} from "../shared/likeTitles";
+import { DEFAULT_LIKE_HOURS, DEFAULT_LIKE_PCT, LIKE_HOURS_MAX, likeCap } from "../shared/rules";
 import type { EventLikes, LikeSummary } from "../shared/types";
 import { FACE_COLUMNS, type FaceFields, avatarUrls } from "./avatars";
 import { getSettings, now } from "./db";
@@ -41,17 +45,66 @@ export interface LikeSettings {
   hours: number;
   /** The share of the players each may like, in %. */
   pct: number;
+  /** How many 称号 a like may carry. */
+  titleMax: number;
+  /** The group's 称号, the stopped ones too (shared/likeTitles.ts). */
+  titles: GroupTitle[];
 }
 
-/** 点赞 as set in 设置 (24 hours and 15% until changed). */
+/** 点赞 as set in 设置 (24 hours, 15%, our 称号 and one to a like until changed). */
 export async function likeSettings(env: Env): Promise<LikeSettings> {
-  const s = await getSettings(env.DB, ["like_hours", "like_pct"]);
+  const s = await getSettings(env.DB, ["like_hours", "like_pct", "like_title_max", "like_titles"]);
   const hours = Number(s.like_hours);
   const pct = Number(s.like_pct);
+  const each = Number(s.like_title_max);
   return {
     hours: Number.isInteger(hours) && hours >= 1 && hours <= LIKE_HOURS_MAX ? hours : DEFAULT_LIKE_HOURS,
     pct: Number.isInteger(pct) && pct >= 1 && pct <= 100 ? pct : DEFAULT_LIKE_PCT,
+    titleMax: (TITLES_EACH as readonly number[]).includes(each) ? each : DEFAULT_TITLES_EACH,
+    titles: titlesOf(readTitlesKept(s.like_titles)),
   };
+}
+
+const text = (v: unknown, max: number, wrong: string): string => {
+  const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  if ([...t].length > max) throw badRequest(wrong);
+  return t;
+};
+
+/**
+ * 称号 changed in 设置: `add` one of the group's own, or `turn` some on or off. What to keep, and what
+ * 群操作记录 says of it; null when nothing was asked.
+ */
+export async function changeTitles(env: Env, sent: unknown): Promise<{ kept: string; said: string[] } | null> {
+  if (sent === undefined) return null;
+  if (typeof sent !== "object" || sent === null) throw badRequest("称号的格式不对");
+  const { add, turn } = sent as { add?: unknown; turn?: unknown };
+  const was = readTitlesKept((await getSettings(env.DB, ["like_titles"])).like_titles);
+  const k: TitlesKept = { off: [...was.off], own: was.own.map((x) => ({ ...x })), next: was.next };
+  const said: string[] = [];
+  for (const a of Array.isArray(add) ? (add as Record<string, unknown>[]) : []) {
+    const zh = text(a?.zh, TITLE_ZH_MAX, `称号最多 ${TITLE_ZH_MAX} 个字`);
+    if (!zh) throw badRequest("请填写称号");
+    const tw = text(a?.tw, TITLE_ZH_MAX, `称号最多 ${TITLE_ZH_MAX} 个字`);
+    const en = text(a?.en, TITLE_EN_MAX, `称号的英文最多 ${TITLE_EN_MAX} 个字母`);
+    if (titlesOf(k).some((x) => x.zh === zh)) throw badRequest(`已经有「${zh}」这个称号了`);
+    k.own.push({ id: `g${k.next}`, zh, ...(tw && { tw }), ...(en && { en }) });
+    k.next += 1;
+    said.push(`新增称号「${zh}」`);
+  }
+  for (const t of Array.isArray(turn) ? (turn as Record<string, unknown>[]) : []) {
+    const x = titlesOf(k).find((x) => x.id === t?.id);
+    if (!x) throw badRequest("没有这个称号");
+    const off = t.on !== true;
+    if (x.off === off) continue;
+    const own = k.own.find((o) => o.id === x.id);
+    if (own) own.off = off || undefined;
+    else k.off = off ? [...k.off, x.id] : k.off.filter((id) => id !== x.id);
+    said.push(`${off ? "关掉" : "打开"}称号「${x.zh}」`);
+  }
+  if (titlesOf(k).filter((x) => !x.off).length > TITLES_ON_MAX)
+    throw badRequest(`开着的称号最多 ${TITLES_ON_MAX} 个，先关掉一个`);
+  return said.length ? { kept: JSON.stringify(k), said } : null;
 }
 
 /** It ended, less than `hours` hours ago, and wasn't cancelled. */
@@ -137,17 +190,22 @@ async function likeMax(env: Env, eventId: number, pct: number): Promise<number> 
   return likeCap(row?.n ?? 0, pct);
 }
 
-/** The 称号 the member got at this event, the most given first: only those of likes that count. */
-async function likeTitles(env: Env, eventId: number, memberId: string): Promise<LikeSummary["titles"]> {
+/**
+ * The 称号 the member got at this event, the most given first: only those of likes that count. One that
+ * has been stopped since still shows; an id the group doesn't know (none should be) is left out.
+ */
+async function likeTitles(env: Env, eventId: number, memberId: string, all: GroupTitle[]): Promise<LikeSummary["got"]> {
   const { results } = await env.DB.prepare(
-    `SELECT lx.title, COUNT(*) AS n FROM like_titles lx
+    `SELECT lx.title FROM like_titles lx
        JOIN likes l ON l.event_id = lx.event_id AND l.from_member = lx.from_member AND l.to_member = lx.to_member
        ${COUNTED_LIKE}
-     WHERE l.event_id = ? AND l.to_member = ? GROUP BY lx.title`,
+     WHERE l.event_id = ? AND l.to_member = ?`,
   )
     .bind(eventId, memberId)
-    .all<{ title: string; n: number }>();
-  return LIKE_TITLES.map((x) => ({ id: x.id, n: results.find((r) => r.title === x.id)?.n ?? 0 }))
+    .all<{ title: string }>();
+  const ids = results.flatMap((r) => splitTitles(r.title));
+  return all
+    .map((x) => ({ ...x, n: ids.filter((id) => id === x.id).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n);
 }
@@ -163,9 +221,9 @@ export async function likeSummary(
 ): Promise<LikeSummary | null> {
   if (!played || !likeShown(e)) return null;
   const open = likeOpen(e, cfg.hours);
-  const [max, titles] = await Promise.all([
+  const [max, got] = await Promise.all([
     open ? likeMax(env, e.id, cfg.pct) : 0,
-    counts?.received ? likeTitles(env, e.id, memberId) : [],
+    counts?.received ? likeTitles(env, e.id, memberId, cfg.titles) : [],
   ]);
   return {
     open,
@@ -173,7 +231,7 @@ export async function likeSummary(
     max,
     given: counts?.given ?? 0,
     received: counts?.received ?? 0,
-    titles,
+    got,
   };
 }
 
@@ -199,7 +257,7 @@ function mustPlay(ok: boolean) {
 export async function eventLikes(env: Env, m: MemberRow, e: EventRow): Promise<EventLikes> {
   mustPlay(m.status === "active" && likeShown(e) && (await played(env, e.id, m.id)));
   const cfg = await likeSettings(env);
-  const [people, counts, max, titles] = await Promise.all([
+  const [people, counts, max, got] = await Promise.all([
     env.DB.prepare(
       `SELECT m.id, m.username, ${FACE_COLUMNS("m")},
          EXISTS (SELECT 1 FROM likes l WHERE l.event_id = ?1 AND l.from_member = ?2 AND l.to_member = m.id) AS liked,
@@ -214,7 +272,7 @@ export async function eventLikes(env: Env, m: MemberRow, e: EventRow): Promise<E
       .all<FaceFields & { id: string; username: string; liked: number; title: string | null }>(),
     likeCounts(env, m.id, [e.id]),
     likeMax(env, e.id, cfg.pct),
-    likeTitles(env, e.id, m.id),
+    likeTitles(env, e.id, m.id, cfg.titles),
   ]);
   const c = counts.get(e.id);
   const faces = await avatarUrls(env, people.results);
@@ -224,21 +282,24 @@ export async function eventLikes(env: Env, m: MemberRow, e: EventRow): Promise<E
     max,
     given: c?.given ?? 0,
     received: c?.received ?? 0,
-    titles,
+    got,
     people: people.results.map((p, i) => ({
       id: p.id,
       name: p.username,
       avatar: faces[i]!,
       liked: p.liked === 1,
-      title: isLikeTitle(p.title) ? p.title : null,
+      has: splitTitles(p.title).filter((id) => cfg.titles.some((x) => x.id === id)),
     })),
+    titleList: cfg.titles,
+    titleMax: cfg.titleMax,
   };
 }
 
 /**
  * Give or take back a like. At most the event's cap, every like of theirs counted (as likeCounts
- * gives them), in the same statement so two taps at once can't pass it. `title` is the 称号 it carries,
- * null for none; left out, one it has stays.
+ * gives them), in the same statement so two taps at once can't pass it. `titles` are the 称号 it carries
+ * (ids; none for an empty list); left out, those it has stay. A page loaded before a like could carry
+ * more than one sends `title`, one id or null.
  */
 export async function setLike(
   env: Env,
@@ -246,9 +307,12 @@ export async function setLike(
   e: EventRow,
   to: unknown,
   on: boolean,
-  title?: unknown,
+  sent: { titles?: unknown; title?: unknown } = {},
 ): Promise<void> {
-  if (title != null && !isLikeTitle(title)) throw badRequest("没有这个称号");
+  const titles =
+    sent.titles !== undefined ? sent.titles : sent.title === undefined ? undefined : [sent.title ?? []].flat();
+  if (titles !== undefined && !(Array.isArray(titles) && titles.every((x) => typeof x === "string")))
+    throw badRequest("没有这个称号");
   if (!likeShown(e)) throw badRequest("活动结束后才能点赞");
   const cfg = await likeSettings(env);
   if (!likeOpen(e, cfg.hours)) throw badRequest(`点赞已截止，活动结束后 ${cfg.hours} 小时内可以点赞`);
@@ -283,11 +347,40 @@ export async function setLike(
       .first();
     if (!already) throw badRequest(`这场最多点 ${max} 个赞`);
   }
-  if (title !== undefined) await setTitle(env, e.id, m.id, to, title as LikeTitle | null);
+  if (titles !== undefined) await setTitles(env, e.id, m.id, to, [...new Set(titles as string[])], cfg);
 }
 
-/** Give a like its 称号, or take it off with null; nothing without the like. */
-async function setTitle(env: Env, eventId: number, from: string, to: string, title: LikeTitle | null): Promise<void> {
+/**
+ * Give a like its 称号, or take them off with none; nothing without the like. One that has been stopped,
+ * or one more than a like may carry now, stays only where the like had it already.
+ */
+async function setTitles(
+  env: Env,
+  eventId: number,
+  from: string,
+  to: string,
+  ids: string[],
+  cfg: LikeSettings,
+): Promise<void> {
+  const had = splitTitles(
+    (
+      await env.DB.prepare("SELECT title FROM like_titles WHERE event_id = ? AND from_member = ? AND to_member = ?")
+        .bind(eventId, from, to)
+        .first<{ title: string }>()
+    )?.title,
+  );
+  const fresh = ids.filter((id) => !had.includes(id));
+  if (
+    ids.some((id) => !cfg.titles.some((x) => x.id === id)) ||
+    fresh.some((id) => cfg.titles.find((x) => x.id === id)!.off)
+  )
+    throw badRequest("没有这个称号");
+  if (fresh.length && ids.length > cfg.titleMax) throw badRequest(`一个赞最多带 ${cfg.titleMax} 个称号`);
+  // In the group's own order, whichever was tapped first.
+  const title = cfg.titles
+    .filter((x) => ids.includes(x.id))
+    .map((x) => x.id)
+    .join(",");
   const q = title
     ? env.DB.prepare(
         `INSERT INTO like_titles (event_id, from_member, to_member, title)
