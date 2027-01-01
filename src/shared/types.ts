@@ -121,6 +121,8 @@ export interface MembersResponse {
   inactive: MemberSummary[]; // 已停用: can pay, cannot sign up; with leftAt, 已退群
   /** 退群: someone who left owing nothing is deleted after so many days. */
   leaveDays?: number;
+  /** 查数据 is there for whoever looks: the website has an AI model, and they run the group. */
+  ask?: boolean;
   deleted: MemberSummary[]; // 已删除: link gone, history kept
   /** Null while the 组织者 feature is off. */
   organizers: OrganizersBlock | null;

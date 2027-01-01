@@ -116,6 +116,41 @@
   font-size: 13px;
 }
 /* One the group has stopped since: still theirs. */
+.ask-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.ask-read {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  margin: 0;
+}
+.ask-read dt {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  padding-top: 2px;
+}
+.ask-read dd {
+  margin: 0;
+}
+.ask-read .link-button {
+  width: auto;
+  min-height: 32px;
+  margin: 2px 0 0;
+  padding: 0;
+  text-align: left;
+  color: var(--acc);
+  font-size: var(--fs-small);
+}
+.ask-count {
+  margin: 18px 4px 8px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+  font-weight: 600;
+}
 .like-got span.off {
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--muted);

@@ -7,7 +7,7 @@ import { type AiPrices, aiCost } from "./ai";
 export const FIGURE_WEEKS = 12;
 export const FIGURE_MONTHS = 6;
 
-export type FigureUse = "photo" | "map" | "scores" | "notes";
+export type FigureUse = "photo" | "map" | "scores" | "query" | "notes";
 export interface AiMonth {
   /** "2026-12", in Pacific time. */
   month: string;

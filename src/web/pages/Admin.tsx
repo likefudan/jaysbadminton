@@ -28,6 +28,8 @@ import { type AdminTab, goDown, goRoot, goSide, goUp, useAdminLoc } from "../adm
 import { MasterDetail } from "../MasterDetail";
 import { SubBar } from "../SubBar";
 import { AttendanceCard, useAttendance } from "./AdminAttendance";
+import { DataQueryPanel } from "./admin/DataQuery";
+import { Row } from "../ui/Row";
 import { usd } from "../../shared/settle";
 import { faceHue } from "../sport";
 import { ask } from "../ask";
@@ -463,6 +465,7 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
   }
 
   const [query, setQuery] = useState("");
+  const [asking, setAsking] = useState(false);
   const q = query.trim().toLowerCase();
   // 出勤统计 (Ke Li 2026-11-19): the Owner and admins; organizers keep the plain list.
   const att = useAttendance(props.base, !readOnly);
@@ -589,6 +592,12 @@ function Members(props: { base: string; open?: string; data: MembersResponse; on
         />
       )}
       <GoogleProgress data={props.data} />
+      {props.data.ask && (
+        <section class="card set-list bare">
+          <Row label={t("查数据")} sub={t("问一句，比如这个月谁来了三次以上")} onClick={() => setAsking(true)} />
+        </section>
+      )}
+      {asking && <DataQueryPanel base={props.base} onClose={() => setAsking(false)} />}
       <Card title={t("成员（{n}）", { n: props.data.active.length })}>
         {!open && emailMessage && <p role="status">{emailMessage}</p>}
         {!open && <Oops error={error} />}
