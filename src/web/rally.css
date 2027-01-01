@@ -108,6 +108,10 @@
 .rl-note p {
   margin: 0;
 }
+/* A note above the list it explains: not up against it. */
+.rl-note + .card {
+  margin-top: 10px;
+}
 /* What the reviewer wrote to the applicant: their words, so in the text's own colour. */
 .rl-said {
   margin: 6px 0 0;

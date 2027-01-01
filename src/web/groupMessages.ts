@@ -707,6 +707,10 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
   还没有做过: { tw: "還沒有做過", en: "None yet" },
   近五周演练成功的: { tw: "近五週演練成功的", en: "Rehearsed well in the last five weeks" },
   "{n} / {all}": { tw: "{n} / {all}", en: "{n} / {all}" },
+  "群目录加上 {n} 个群，一共 {all} 份备份": {
+    tw: "群目錄加上 {n} 個群，一共 {all} 份備份",
+    en: "The directory and {n} groups: {all} backups in all",
+  },
   "{time} 的演练没有成功，备份可能恢复不了，请尽快让开发者看一下": {
     tw: "{time} 的演練沒有成功，備份可能恢復不了，請盡快讓開發者看一下",
     en: "The rehearsal at {time} failed: the backup may not restore. Have a developer look soon.",

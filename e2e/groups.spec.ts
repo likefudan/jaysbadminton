@@ -1500,7 +1500,7 @@ test("管理 › 健康 says what the check of all groups found, names the group
   await expect(page.locator(".set-row", { hasText: "各群数据库里的旧副本" })).toContainText(
     "其中 4 张账号还没接手，2 张的成员没有绑定账号",
   );
-  await expect(page.getByText("4 / 5")).toBeVisible();
+  await expect(page.locator(".set-row", { hasText: "4 / 5" })).toContainText("群目录加上 4 个群，一共 5 份备份");
   await expect(page.locator(".set-label", { hasText: "的演练没有成功" })).toContainText("群目录");
   await page.getByRole("button", { name: "现在检查" }).click();
   await expect(page.getByText("都正常")).toBeVisible();
