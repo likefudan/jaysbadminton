@@ -194,6 +194,14 @@ export const LIKE_TITLES = [
   { id: "mood", label: "气氛担当" },
   { id: "smash", label: "杀球王" },
   { id: "progress", label: "进步最大" },
+  // 吐槽类 (Ke Li 2027-01-01): teasing about play only, never about a person's body, age or level.
+  { id: "coach", label: "人生导师" },
+  { id: "conductor", label: "人生指挥家" },
+  // 没交网费，球就过不了网: always into the net.
+  { id: "net", label: "忘交网费" },
+  { id: "air", label: "空气杀手" },
+  { id: "yours", label: "让球大师" },
+  { id: "outline", label: "人体描边大师" },
 ] as const;
 export type LikeTitle = (typeof LIKE_TITLES)[number]["id"];
 export const isLikeTitle = (id: unknown): id is LikeTitle => LIKE_TITLES.some((x) => x.id === id);
