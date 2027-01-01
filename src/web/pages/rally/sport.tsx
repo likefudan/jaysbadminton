@@ -4,6 +4,7 @@ import { AppleFirstTime } from "./SignIns";
 import { PastRow } from "./past";
 import { Picker, where } from "./boards";
 import { NewEvent } from "./Run";
+import { TopNotices } from "./notices";
 import { SIGNUP_BUTTON, useSignup } from "./signup";
 import {
   Chevron,
@@ -334,6 +335,7 @@ export function SportEvents(props: { me: RallyMe; tabs: TabsAt }) {
           return (
             <Together paths={now.flatMap(heroAsks)} known={list || offered}>
               {partial && <Partial />}
+              <TopNotices groups={groups} />
               {!list && <Owing bills={[...groups, ...left].filter((g) => g.member.unpaidCents > 0)} />}
               {now.length > 0 && <Heroes coming={now} today={today} />}
               <div class="ev-bar">

@@ -876,4 +876,19 @@ export const ERROR_MESSAGES: Record<string, { tw: string; en: string }> = {
   },
   这场比分不用确认了: { tw: "這場比分不用確認了", en: "This score no longer needs confirming." },
   要由对面的人确认: { tw: "要由對面的人確認", en: "The other side has to confirm." },
+  // 群通知 (notices.ts)
+  请写标题: { tw: "請寫標題", en: "Please write a title." },
+  "标题最多 {n} 个字": { tw: "標題最多 {n} 個字", en: "Titles can be at most {n} characters" },
+  请写详情: { tw: "請寫詳情", en: "Please write the details." },
+  "详情最多 {n} 个字": { tw: "詳情最多 {n} 個字", en: "Details can be at most {n} characters" },
+  请选择显示到哪天几点: { tw: "請選擇顯示到哪天幾點", en: "Please choose the day and time to show it until." },
+  "「显示到」的时间已经过了": { tw: "「顯示到」的時間已經過了", en: "The “Show until” time has already passed." },
+  "最多显示 {n} 天": { tw: "最多顯示 {n} 天", en: "A notice can show for at most {n} days" },
+  "最多附 {n} 张图片": { tw: "最多附 {n} 張圖片", en: "At most {n} pictures" },
+  这个网站的通知还不能附图片: {
+    tw: "這個網站的通知還不能附圖片",
+    en: "Notices on this site can't carry pictures yet.",
+  },
+  这条通知已经不在了: { tw: "這條通知已經不在了", en: "This notice is no longer there." },
+  找不到这张图片: { tw: "找不到這張圖片", en: "This picture can't be found." },
 };

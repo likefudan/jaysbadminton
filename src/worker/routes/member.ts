@@ -10,7 +10,8 @@ import type {
   Rejoined,
 } from "../../shared/types";
 import type { PushTest } from "../../shared/rallyTypes";
-import type { AvatarSet, MyLottery, PartnerChoices } from "../../shared/types";
+import type { AvatarSet, MyLottery, Notice, NoticeList, PartnerChoices } from "../../shared/types";
+import { noticeOf, noticePicture, noticesKept } from "../notices";
 import type { PointsPage } from "../../shared/points";
 import { pointsPage } from "../points";
 import { buddiesAt } from "../buddies";
@@ -970,4 +971,29 @@ memberRoutes.post("/session/push/test", async (c) => {
 memberRoutes.post("/session/push/unsubscribe", async (c) => {
   const removed = await unsubscribe(c.env, c.get("member").id, endpointOf(await readJson(c.req.raw)));
   return c.json<PushRemoved & { ok: true }>({ ok: true, removed });
+});
+
+/*
+ * 群通知 (notices.ts), for members in good standing alone (Ke Li 2026-12-31): whoever waits to be let
+ * in, was 停用 or left is told there is none, as anyone outside the group is by the sign-in above.
+ */
+const inGoodStanding = (m: MemberRow) => {
+  if (m.status !== "active" || m.deleted_at) throw new HttpError(404, "not_found", "这条通知已经不在了");
+};
+memberRoutes.get("/session/notices", async (c) => {
+  const m = c.get("member");
+  return c.json<NoticeList>({ notices: m.status === "active" && !m.deleted_at ? await noticesKept(c.env) : [] }, 200, {
+    "Cache-Control": "no-store",
+  });
+});
+memberRoutes.get("/session/notices/:id", async (c) => {
+  inGoodStanding(c.get("member"));
+  return c.json<Notice>(await noticeOf(c.env, c.req.param("id")), 200, { "Cache-Control": "no-store" });
+});
+memberRoutes.get("/session/notices/:id/pictures/:n", async (c) => {
+  inGoodStanding(c.get("member"));
+  // How long a browser may keep it is said where every answer's is (index.ts).
+  return c.body(await noticePicture(c.env, c.req.param("id"), c.req.param("n")), 200, {
+    "Content-Type": "image/jpeg",
+  });
 });

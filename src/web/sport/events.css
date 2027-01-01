@@ -1180,3 +1180,246 @@ html.sport .sp-row:active {
   text-decoration: none;
   cursor: pointer;
 }
+
+/* ---- 群通知 (Notice.tsx, Ke Li 2026-12-31) ---- */
+/* On 今天: an event's card in size, in the group's tag colour (--g, a light one) with dark words, so that
+   it is never taken for an event. The title is all it says. */
+.nt-card {
+  width: 100%;
+  border: 0;
+  background: var(--g, var(--surface-2));
+  color: #1c1c1e;
+  font-family: inherit;
+  text-align: left;
+}
+.nt-card .g-tag {
+  background: #ffffff;
+}
+.nt-card .sp-chip {
+  background: #1c1c1e;
+  color: #ffffff;
+}
+.nt-horn {
+  position: absolute;
+  top: -14px;
+  right: -18px;
+  width: 170px;
+  height: 170px;
+  opacity: 0.1;
+  pointer-events: none;
+}
+.nt-title {
+  position: relative;
+  display: -webkit-box;
+  margin-top: 14px;
+  overflow: hidden;
+  font-size: var(--fs-date);
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+/* A long one a size down: forty 汉字 are three lines on a phone. */
+.nt-title.long {
+  font-size: var(--fs-head);
+}
+.nt-by {
+  opacity: 0.75;
+}
+.nt-card .sp-go {
+  background: #1c1c1e;
+  color: #ffffff;
+}
+/* On its own page the card is as tall as its title asks. */
+.nt-head {
+  min-height: 0;
+}
+.nt-head .nt-title {
+  display: block;
+}
+/* On 活动 and among 历史活动: a low row as an event's, on its own or in the list. */
+.nt-row {
+  width: 100%;
+  border: 0;
+  background: var(--surface);
+  font-family: inherit;
+  text-align: left;
+}
+.nt-rows {
+  margin-bottom: 12px;
+}
+.nt-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-left: 18px;
+}
+.nt-kind {
+  margin-right: 6px;
+  padding: 0 7px;
+  border-radius: calc(var(--r-s) / 2);
+  background: var(--text);
+  color: var(--surface);
+  font-weight: 700;
+}
+/* The text and the pictures under the card, like a letter. */
+.nt-text p,
+.nt-text ul {
+  margin: 0 0 10px;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.nt-text ul {
+  padding-left: 22px;
+}
+.nt-text h3 {
+  margin: 14px 0 4px;
+  font-size: var(--fs-title);
+}
+.nt-text > :first-child {
+  margin-top: 0;
+}
+.nt-text > :last-child {
+  margin-bottom: 0;
+}
+.nt-pics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.nt-pics.one {
+  grid-template-columns: 1fr;
+}
+.nt-pics button {
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface-2);
+  aspect-ratio: 4 / 3;
+}
+.nt-pics.one button {
+  aspect-ratio: auto;
+}
+.nt-pics img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nt-zoom {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.92);
+}
+.nt-zoom img {
+  max-width: 100%;
+  max-height: 100%;
+}
+/* 发群通知 (pages/AdminNotices.tsx): the box the text is typed in, with its three buttons over it. */
+.nt-count {
+  float: right;
+  color: var(--muted);
+  font-weight: 400;
+}
+.nt-count.over {
+  color: var(--danger, #c0392b);
+}
+.nt-edit {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.nt-tools {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.nt-tools button {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-sub);
+}
+.nt-box {
+  min-height: 132px;
+  padding: 10px 14px;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.nt-box h3 {
+  margin: 10px 0 2px;
+  font-size: var(--fs-title);
+}
+.nt-box ul {
+  margin: 4px 0;
+  padding-left: 22px;
+}
+.nt-add {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.nt-thumb,
+.nt-plus {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-l);
+  aspect-ratio: 1;
+}
+.nt-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nt-thumb button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #ffffff;
+  font-size: var(--fs-tab);
+}
+.nt-plus {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--line);
+  color: var(--muted);
+  font-size: var(--fs-date);
+}
+.nt-sent-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.nt-sent-row + .nt-sent-row {
+  border-top: 1px solid var(--line);
+}
+/* 显示到: a whole date beside a time, where the row's two boxes are made for two times. */
+.opt-range.nt-until .opt-value {
+  flex: 0 1 auto;
+  max-width: none;
+  padding: 0 6px;
+}

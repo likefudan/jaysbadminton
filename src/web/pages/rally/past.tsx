@@ -5,7 +5,17 @@ import { useShown } from "../../Together";
 import { useEffect, useState } from "preact/hooks";
 import { dollars } from "../../../shared/settle";
 import { parseDollars } from "../../../shared/spending";
-import type { AdminEventSummary, MyEventResponse, MyEventsResponse, MyStats } from "../../../shared/types";
+import type {
+  AdminEventSummary,
+  MyEventResponse,
+  MyEventsResponse,
+  MyStats,
+  NoticeList,
+  NoticeSummary,
+} from "../../../shared/types";
+import { toLocal } from "../../../shared/time";
+import { NoticeRow, noticeOnTop, useNoticesAway } from "../../Notice";
+import { type GroupNotice, noticeHome, useNoticePanel } from "./notices";
 import { api } from "../../api";
 import { CalorieRow } from "../../Calories";
 import { GroupEdge, GroupTag, groupLook } from "../../groupMark";
@@ -42,7 +52,7 @@ interface Waiting {
   g: HomeGroup;
   e: AdminEventSummary;
 }
-type Answer = { events: MyEventsResponse; stats: MyStats; running?: AdminEventSummary[] };
+type Answer = { events: MyEventsResponse; stats: MyStats; running?: AdminEventSummary[]; notices: NoticeSummary[] };
 
 const mineIn = (g: HomeGroup) => `${g.home}/api/m/session`;
 /** A group's 管理 as this signed-in account, and one event's page in it. */
@@ -73,9 +83,15 @@ function usePast(groups: HomeGroup[]): { got: Record<string, Answer>; done: bool
               () => undefined,
             )
           : undefined,
+        // 群通知 the group still keeps; a group that can't say has none to show.
+        api<NoticeList>(`${home}/api/m/session/notices`).then(
+          (r) => r.notices,
+          () => [],
+        ),
       ])
         .then(
-          ([events, stats, running]) => alive && setGot((all) => ({ ...all, [home]: { events, stats, running } })),
+          ([events, stats, running, notices]) =>
+            alive && setGot((all) => ({ ...all, [home]: { events, stats, running, notices } })),
           () => undefined,
         )
         .finally(() => alive && setLeft((l) => l && { ...l, n: l.n - 1 }));
@@ -109,7 +125,15 @@ export function PastEvents(props: { me: RallyMe; tabs: TabsAt; back: [string, st
     // 待收款, and those past their day with sign-up closed that bill something: 结算 is what they wait for.
     .filter(({ e }) => e.status === "finalized" || (e.status === "closed" && !e.noFee && e.date <= today))
     .sort((a, b) => b.e.date.localeCompare(a.e.date));
-  const months = [...new Set(played.map((p) => p.e.date.slice(0, 7)))];
+  // 群通知 that left the top: past their time, or put away on this phone (Ke Li 2026-12-31: 「也是放在那个历史活动里面」).
+  const isAway = useNoticesAway();
+  const notice = useNoticePanel();
+  const told: (GroupNotice & { date: string })[] = shown
+    .flatMap((g) => (got[g.home]?.notices ?? []).map((n) => ({ g, n, date: toLocal(n.at, n.zone).date })))
+    .filter(({ g, n }) => !noticeOnTop(n) || isAway(noticeHome(g), n.id));
+  const months = [...new Set([...played.map((p) => p.e.date), ...told.map((c) => c.date)].map((d) => d.slice(0, 7)))]
+    .sort()
+    .reverse();
   const on = open && played.find((p) => p.g.home === open.home && p.e.id === open.id);
   // Every group's at once: one that came in later put its events between those already there.
   const settled = useShown(found.state === "error" || (found.state === "ok" && done));
@@ -150,7 +174,7 @@ export function PastEvents(props: { me: RallyMe; tabs: TabsAt; back: [string, st
       )}
       {loading && <p class="muted">{t("加载中…")}</p>}
       {found.state === "error" && <Oops error={found.message} />}
-      {!loading && found.state === "ok" && played.length === 0 && (
+      {!loading && found.state === "ok" && played.length === 0 && told.length === 0 && (
         <section class="card">
           <p class="muted">{t("还没有历史活动")}</p>
         </section>
@@ -158,6 +182,13 @@ export function PastEvents(props: { me: RallyMe; tabs: TabsAt; back: [string, st
       {!loading &&
         months.map((m) => {
           const of = played.filter((p) => p.e.date.slice(0, 7) === m);
+          // One list by day, the latest first: a notice by the day it was sent.
+          const rows = [
+            ...of.map((p) => ({ at: p.e.date + (p.e.startTime ?? ""), p, c: null })),
+            ...told
+              .filter((c) => c.date.slice(0, 7) === m)
+              .map((c) => ({ at: c.date + toLocal(c.n.at, c.n.zone).time, p: null, c })),
+          ].sort((a, b) => b.at.localeCompare(a.at));
           const sum = of.reduce((n, p) => n + cost(p), 0);
           const [y, mo] = m.split("-").map(Number);
           return (
@@ -165,14 +196,24 @@ export function PastEvents(props: { me: RallyMe; tabs: TabsAt; back: [string, st
               <h2 class="sp-sec">
                 {[
                   t("{y} 年 {m} 月", { y: y!, m: mo! }),
-                  t("{n} 场活动", { n: of.length }),
+                  ...(of.length > 0 ? [t("{n} 场活动", { n: of.length })] : []),
                   ...(sum > 0 ? [t("共 {amount}", { amount: `$${dollars(sum)}` })] : []),
                 ].join(" · ")}
               </h2>
               <div class="ec-list">
-                {of.map((p) => (
-                  <PastCard key={p.g.home + p.e.id} p={p} onOpen={() => setOpen({ home: p.g.home, id: p.e.id })} />
-                ))}
+                {rows.map(({ p, c }) =>
+                  p ? (
+                    <PastCard key={p.g.home + p.e.id} p={p} onOpen={() => setOpen({ home: p.g.home, id: p.e.id })} />
+                  ) : (
+                    <NoticeRow
+                      key={`n${c.g.home}${c.n.id}`}
+                      n={c.n}
+                      mark={{ name: c.g.name, color: colourOf(c.g) }}
+                      onOpen={() => notice.open(c)}
+                      dated
+                    />
+                  ),
+                )}
               </div>
             </div>
           );
@@ -183,6 +224,7 @@ export function PastEvents(props: { me: RallyMe; tabs: TabsAt; back: [string, st
         </p>
       )}
       {on && <PastSheet p={on} onClose={() => setOpen(null)} onSaved={again} />}
+      {notice.panel}
     </Screen>
   );
 }

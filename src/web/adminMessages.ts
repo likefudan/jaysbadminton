@@ -1958,4 +1958,23 @@ export const ADMIN_MESSAGES: Record<string, { tw: string; en: string }> = {
     tw: "除了你自己，所有成員、活動、報名、付款記錄、設定都會被刪除。",
     en: "Every member but you, and all events, sign-ups, payment records and settings will be deleted.",
   },
+  // 发群通知 (pages/AdminNotices.tsx)
+  发群通知: { tw: "發群通知", en: "Send a group notice" },
+  加粗: { tw: "加粗", en: "Bold" },
+  小标题: { tw: "小標題", en: "Heading" },
+  列表: { tw: "列表", en: "List" },
+  附图: { tw: "附圖", en: "Pictures" },
+  去掉这张图片: { tw: "去掉這張圖片", en: "Remove this picture" },
+  添加图片: { tw: "新增圖片", en: "Add pictures" },
+  显示到: { tw: "顯示到", en: "Show until" },
+  同时发推送: { tw: "同時發推送", en: "Also send a push notification" },
+  已发送: { tw: "已發送", en: "Sent" },
+  "发给 {n} 位群友": { tw: "發給 {n} 位群友", en: "Send to {n} members" },
+  "删除「{title}」？所有群友都不会再看到它，附图也一起删除。": {
+    tw: "刪除「{title}」？所有群友都不會再看到它，附圖也一起刪除。",
+    en: "Delete “{title}”? No member will see it any more, and its pictures are deleted too.",
+  },
+  发过的通知: { tw: "發過的通知", en: "Sent notices" },
+  显示中: { tw: "顯示中", en: "Showing" },
+  已进历史: { tw: "已進歷史", en: "In history" },
 };

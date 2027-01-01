@@ -5,7 +5,8 @@ import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { toLocal } from "../shared/time";
 import type { Kind } from "../shared/tournament";
-import type { Buddy } from "../shared/types";
+import type { Buddy, NoticeSummary } from "../shared/types";
+import { noticesOnTop } from "./notices";
 import { APPLE_PREFIX } from "./appleTokens";
 import { directory, groupsOf, lastApplication, runs } from "./directory";
 import type { Env } from "./env";
@@ -94,6 +95,8 @@ export interface HubAnswer {
     left?: boolean;
   } | null;
   events: HubEvent[];
+  /** 群通知 still on top (notices.ts), the newest first; none has no field. Never for who waits or left. */
+  notices?: NoticeSummary[];
 }
 
 /** What the 总入口 signed for this site (a short-lived token made out to this site only), or a 401. */
@@ -276,6 +279,7 @@ export async function hubAnswer(
     ...(over && { played: true as const }),
     ...(!over && buddies.has(e.id) && { buddies: buddies.get(e.id) }),
   });
+  const notices = m.status === "active" ? await noticesOnTop(env, now) : [];
   const role = memberRole(env, m);
   const lets = role === "owner" || role === "admin";
   const waiting = lets
@@ -299,6 +303,7 @@ export async function hubAnswer(
       ...(played!.results as Row[]).map((e) => told(e, true)),
       ...(events!.results as Row[]).map((e) => told(e, false)),
     ],
+    ...(notices.length > 0 && { notices }),
   };
 }
 

@@ -13,7 +13,7 @@ import { LeftNotice } from "../Leave";
 import { useApi } from "../hooks";
 import { currentLang, dayAhead, t, weekdayOf } from "../i18n";
 import { JustPlayedCard, justPlayedOf } from "../JustPlayed";
-import { LotteryCard, PushPrompt } from "../heavy";
+import { GroupNotices, LotteryCard, PushPrompt } from "../heavy";
 import { InstallPrompt, installAsked } from "../Install";
 import { offerKnown } from "../pushCore";
 import { GroupShareButton } from "../shareTrigger";
@@ -56,9 +56,10 @@ export function Today() {
               ))}
             {m.active && <PushPrompt base={BASE} memberId={m.id} onKnown={() => setOffered(true)} />}
             <Together
-              paths={[`${BASE}/lottery`]}
+              paths={[`${BASE}/lottery`, ...(m.active ? [`${BASE}/notices`] : [])]}
               known={events.state !== "loading" && (offered || !m.active || offerKnown(m.id))}
             >
+              {m.active && <GroupNotices base={BASE} />}
               {/* Whoever runs the group makes an event from here, not only from 管理 (Ke Li 2026-12-26). */}
               {m.canAdmin && (
                 <div class="new-event">

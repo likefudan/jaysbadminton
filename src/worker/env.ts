@@ -51,6 +51,8 @@ export interface Env {
     /** An account's photo by its id, which a group's address serves like its own members'. */
     photo: (id: string) => Promise<ArrayBuffer | null>;
   };
+  /** There: where the group's 群通知 pictures are kept, in the website's bucket under its own name (notices.ts). */
+  NOTICE_FILES?: import("./notices").NoticeFiles;
   /** There: what the 超级管理员 set for every group, and this group's own AI limit (siteSettings.ts). */
   SITE_SETTINGS?: () => Promise<import("./siteSettings").SiteSettings>;
   /**

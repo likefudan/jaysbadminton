@@ -7,7 +7,7 @@ import type { Activity, AiMonth, Figures, Spent } from "./figures";
 import type { AiPrices } from "./ai";
 import type { PushKind } from "./pushKinds";
 import type { Kind } from "./tournament";
-import type { Buddy } from "./types";
+import type { Buddy, NoticeSummary } from "./types";
 
 /** A way in to an account. */
 export type Way = "google" | "apple";
@@ -115,6 +115,8 @@ export interface HomeGroup {
     left?: boolean;
   };
   events: HomeEvent[];
+  /** 群通知 still on top, the newest first (none: no field). */
+  notices?: NoticeSummary[];
 }
 /**
  * GET /api/groups/home (and Rally's /home.json, the app's own): `partial`: a group didn't answer in time,

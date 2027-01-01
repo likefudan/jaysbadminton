@@ -20,6 +20,12 @@ export const MatchBoard = page(
   (m) => m.MatchBoard,
 );
 
+/** 群通知 on a group's own 活动: there is one on few days. */
+export const GroupNotices = page(
+  later(() => import("./GroupNotices")),
+  (m) => m.GroupNotices,
+);
+
 /** The 抽奖 card and its wall of faces: there is a draw on a few days a year. */
 export const LotteryCard = page(
   later(() => import("./Lottery")),

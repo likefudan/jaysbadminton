@@ -160,7 +160,7 @@ describe("making a group", () => {
     expect((await rows()).results).toEqual([{ member_id: on.groups[0].memberId }]);
     // 接收哪些通知: the kinds of her role there, one of them off and on again; not another group's, nor a kind
     // her role has none of.
-    expect(on.groups[0].kinds).toEqual(["event", "start", "bill", "roster"].map((id) => ({ id, on: true })));
+    expect(on.groups[0].kinds).toEqual(["event", "start", "bill", "roster", "notice"].map((id) => ({ id, on: true })));
     const less = (await lily("/api/groups/push", { ...browser, kind: { slug: "sv-weekend", kind: "bill", on: false } }))
       .data;
     expect(less.groups[0].kinds.filter((k: { on: boolean }) => !k.on)).toEqual([{ id: "bill", on: false }]);

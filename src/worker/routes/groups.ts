@@ -695,7 +695,18 @@ groupRoutes.get("/home", async (c) => {
   return c.json<HomeGroups>({
     ...(more > 0 && { more }),
     groups: groups.flatMap((g) =>
-      g.member ? [{ name: g.site.name, color: g.color, home: `/g/${g.slug}`, member: g.member, events: g.events }] : [],
+      g.member
+        ? [
+            {
+              name: g.site.name,
+              color: g.color,
+              home: `/g/${g.slug}`,
+              member: g.member,
+              events: g.events,
+              ...(g.notices && { notices: g.notices }),
+            },
+          ]
+        : [],
     ),
     // A group that didn't answer: the page says the list may not be whole.
     ...(partial && { partial: true }),

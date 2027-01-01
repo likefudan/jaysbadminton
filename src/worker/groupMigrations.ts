@@ -107,6 +107,7 @@ import m0069 from "../../migrations/0069_tournament.sql";
 import m0070 from "../../migrations/0070_entry_fee.sql";
 import m0071 from "../../migrations/0071_match_ended.sql";
 import m0072 from "../../migrations/0072_like_titles.sql";
+import m0073 from "../../migrations/0073_notices.sql";
 
 export type Migration = [name: string, sql: string];
 
@@ -183,6 +184,7 @@ export const MIGRATIONS: Migration[] = [
   ["0070_entry_fee.sql", m0070],
   ["0071_match_ended.sql", m0071],
   ["0072_like_titles.sql", m0072],
+  ["0073_notices.sql", m0073],
 ];
 
 export const DIRECTORY_MIGRATIONS: Migration[] = [

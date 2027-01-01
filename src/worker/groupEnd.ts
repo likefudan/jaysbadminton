@@ -2,6 +2,7 @@
 // told to take the data along when it is stopped, and again 30 and 7 days before the 90 days are up.
 // After that it waits in 管理 for the 超级管理员, and is deleted only when they say so: every row of its
 // database, its backups and everyone's place in it. Its 群号 and number are never given to another group.
+import { dropGroupNoticeFiles } from "./notices";
 import { MAINTAINER_CONTACT } from "../shared/contact";
 import { KEPT_DAYS, keptUntil, REMINDERS } from "../shared/groupEnd";
 import { sendEmail, site } from "./approvalEmail";
@@ -136,6 +137,8 @@ export async function deleteGroup(
     if (!page.truncated) break;
     cursor = page.cursor;
   }
+  // And the pictures of its 群通知 (notices.ts).
+  if (env.PICTURES) await dropGroupNoticeFiles(env.PICTURES, g.id);
   // Everyone's place in it, so that who is in no other group is forgotten here; then the group itself,
   // which takes its chats, notes and waiting names along. What stays holds its 群号 and number.
   await noteMembers(db, g.id, { name: g.name, theme: g.theme, tag: g.tag, members: [] });
