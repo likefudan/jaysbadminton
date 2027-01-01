@@ -15,3 +15,15 @@ export const SITE_TIDY_ERROR = "tidy_last_error";
 export const DRILLS_KEY = "health_drills";
 /** And what the last matching of the 头像 photos' files found (pictures.ts). */
 export const PHOTOS_KEY = "photos_matched";
+
+/**
+ * In a group's settings, or the website's own: how pushes went (push.ts), for browsers ("web") and for
+ * the phone apps ("app") apart, as they go through different services with different keys. When one
+ * last went out, when one last could not be sent, and how many could not in a row since one went.
+ * Nothing of whom they were for.
+ */
+export const PUSH_WAYS = ["web", "app"] as const;
+export type PushWay = (typeof PUSH_WAYS)[number];
+export const pushKeys = (way: PushWay) =>
+  ({ okAt: `push_${way}_ok_at`, failedAt: `push_${way}_failed_at`, failures: `push_${way}_failures` }) as const;
+export const PUSH_KEYS = PUSH_WAYS.flatMap((way) => Object.values(pushKeys(way)));

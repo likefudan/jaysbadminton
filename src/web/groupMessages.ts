@@ -633,9 +633,13 @@ export const GROUP_MESSAGES: Record<string, { tw: string; en: string }> = {
     en: "There are too many groups: not all were checked this time.",
   },
   都正常: { tw: "都正常", en: "All is well" },
-  "升级、每周备份、定时任务、发邮件、到期清理、头像照片、恢复演练都没有问题。": {
-    tw: "升級、每週備份、定時任務、寄電子郵件、到期清理、頭像照片、復原演練都沒有問題。",
-    en: "Upgrades, weekly backups, scheduled jobs, emails, clean-ups, profile photos and restore rehearsals are all fine.",
+  "升级、每周备份、定时任务、发邮件、推送通知、到期清理、头像照片、恢复演练都没有问题。": {
+    tw: "升級、每週備份、定時任務、寄電子郵件、推播通知、到期清理、頭像照片、復原演練都沒有問題。",
+    en: "Upgrades, weekly backups, scheduled jobs, emails, notifications, clean-ups, profile photos and restore rehearsals are all fine.",
+  },
+  "推送通知连续发不出去：成员可能收不到新活动和账单提醒": {
+    tw: "推播通知連續發不出去：成員可能收不到新活動和帳單提醒",
+    en: "Notifications keep failing to send: members may miss new events and bills",
   },
   每天的自动检查停了: { tw: "每天的自動檢查停了", en: "The daily check has stopped" },
   "已经超过两天没有检查。下面是上一次的结果，现在出了问题不会有人收到提醒，请让开发者看一下。": {

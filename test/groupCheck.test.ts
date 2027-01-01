@@ -17,12 +17,15 @@ import {
   DRILL_LATE_MS,
   mailTrouble,
   PHOTOS_LATE_MS,
+  PUSH_FAILURES,
   type Problem,
+  pushTrouble,
   photosTrouble,
   siteTrouble,
 } from "../src/worker/groupCheck";
 import { recordTidyError } from "../src/worker/health";
 import { PHOTOS_KEY } from "../src/worker/healthKeys";
+import { notePushes } from "../src/worker/push";
 import { siteJobFailed, tellStopped } from "../src/worker/siteAlerts";
 import { GROUP_MAIL_A_DAY, sendEmail } from "../src/worker/approvalEmail";
 import { setSetting } from "../src/worker/db";
@@ -241,6 +244,7 @@ describe("what CI does with the check", () => {
       backup: 1,
       big: 0,
       tidy: 0,
+      push: 0,
       photos: 0,
       drill: 0,
       jobs: 0,
@@ -322,6 +326,44 @@ describe("what CI does with the check", () => {
       .run();
     expect(of((await checkGroups(site)).problems, "website")).toEqual(["photos"]);
     await db.prepare("DELETE FROM site_settings WHERE key = ?").bind(PHOTOS_KEY).run();
+  });
+
+  it("names a group whose pushes keep failing to go out, browsers' and the apps' apart", async () => {
+    const group = await groupEnv(withStore(site), (await groupBySlug(db, "well"))!);
+    const web = (outcome: "sent" | "retry" | "drop" | "gone") => ({ endpoint: "https://push.example/1", outcome });
+    const app = (outcome: "sent" | "retry") => ({ endpoint: "fcm:token-of-an-app-0123456789", outcome });
+    // One browser that no longer takes them is not the sending itself; one that is gone is nothing at all.
+    await notePushes(group, [web("retry"), web("drop"), web("gone")]);
+    expect(of((await checkGroups(site)).problems, "well")).toEqual([]);
+    await notePushes(
+      group,
+      Array.from({ length: PUSH_FAILURES - 2 }, () => web("retry")),
+    );
+    const { problems } = await checkGroups(site);
+    expect(of(problems, "well")).toEqual(["push"]);
+    expect(problems.find((p) => p.group === "well")!.detail).toMatch(/^10 pushes to browsers in a row/);
+    // Nothing of whom it was for is kept, or told.
+    expect(JSON.stringify(problems)).not.toContain("push.example");
+    // One that goes out ends it, also beside others that fail.
+    await notePushes(group, [web("retry"), web("sent")]);
+    expect(of((await checkGroups(site)).problems, "well")).toEqual([]);
+    // The apps' pushes go through a service of their own: browsers that work don't hide that it stopped.
+    const apps = {
+      ...group,
+      FCM_SERVICE_ACCOUNT: JSON.stringify({ project_id: "p", client_email: "e", private_key: "k" }),
+    };
+    await notePushes(apps, [...Array.from({ length: PUSH_FAILURES }, () => app("retry")), web("sent")]);
+    expect((await checkGroups(site)).problems.find((p) => p.group === "well")!.detail).toMatch(/to the phone apps/);
+    // Turned off here on purpose: not counted.
+    await notePushes(group, [app("retry")]);
+    const failures = await group.DB.prepare("SELECT value FROM settings WHERE key = 'push_app_failures'").first(
+      "value",
+    );
+    expect(failures).toBe(String(PUSH_FAILURES));
+    // An old row of failures has been told.
+    const old = new Date(Date.now() - 2 * DAY).toISOString();
+    expect(pushTrouble({ push_web_failures: "50", push_web_failed_at: old }, Date.now())).toBeNull();
+    await group.DB.prepare("DELETE FROM settings WHERE key LIKE 'push_%'").run();
   });
 
   it("tells who runs the website, once, that the daily check itself has stopped", async () => {

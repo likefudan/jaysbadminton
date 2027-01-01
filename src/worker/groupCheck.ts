@@ -2,7 +2,16 @@ import { GROUP_MAIL_A_DAY, MAIL_KEYS } from "./approvalEmail";
 import { directory } from "./directory";
 import { BACKUP_BIG, type BackupEnv, type Size } from "./groupBackup";
 import { DIRECTORY_NAME, groupDb } from "./groupDb";
-import { DRILLS_KEY, PHOTOS_KEY, SITE_TIDY_ERROR, TIDY_ERROR, TIDY_ERROR_AT } from "./healthKeys";
+import {
+  DRILLS_KEY,
+  PHOTOS_KEY,
+  PUSH_KEYS,
+  PUSH_WAYS,
+  pushKeys,
+  SITE_TIDY_ERROR,
+  TIDY_ERROR,
+  TIDY_ERROR_AT,
+} from "./healthKeys";
 
 /*
  * The check of all groups on the website they share, for what nobody would see otherwise:
@@ -16,7 +25,7 @@ import { DRILLS_KEY, PHOTOS_KEY, SITE_TIDY_ERROR, TIDY_ERROR, TIDY_ERROR_AT } fr
  * to the release then, not at its next visitor.
  */
 
-export type Trouble = "upgrade" | "backup" | "big" | "jobs" | "email" | "tidy" | "photos" | "drill";
+export type Trouble = "upgrade" | "backup" | "big" | "jobs" | "email" | "tidy" | "photos" | "drill" | "push";
 export interface Problem {
   /** The group's address under /g/, or "directory". */
   group: string;
@@ -107,7 +116,7 @@ async function checkGroup(env: BackupEnv, g: Row, at: number, sizes: Sizes): Pro
     const { results } = await groupDb(env.GROUPS, g.id)
       .prepare(
         `SELECT key, value FROM settings
-          WHERE key IN ('cron_last_error_at', 'cron_last_error', '${TIDY_ERROR_AT}', '${TIDY_ERROR}', ${MAIL})`,
+          WHERE key IN ('cron_last_error_at', 'cron_last_error', '${TIDY_ERROR_AT}', '${TIDY_ERROR}', ${MAIL}, ${PUSH})`,
       )
       .all<{ key: string; value: string }>();
     const last = Object.fromEntries(results.map((r) => [r.key, r.value]));
@@ -119,6 +128,8 @@ async function checkGroup(env: BackupEnv, g: Row, at: number, sizes: Sizes): Pro
     if (tidy) found.push(problem("tidy", tidy));
     const mail = mailTrouble(last, at);
     if (mail) found.push(problem("email", mail));
+    const push = pushTrouble(last, at);
+    if (push) found.push(problem("push", push));
   } catch (err) {
     found.push(problem("upgrade", said(err)));
   }
@@ -202,6 +213,26 @@ export function mailTrouble(last: Record<string, string | undefined>, at: number
   return `${failures} emails in a row could not be sent, the last at ${last.mail_failed_at}; one last went out at ${last.mail_ok_at ?? "no time"}`;
 }
 
+const PUSH = PUSH_KEYS.map((k) => `'${k}'`).join(", ");
+/**
+ * One push that fails may be one browser; so many in a row with none getting through, the latest
+ * lately, is the sending itself: the keys, or the apps' push service.
+ */
+export const PUSH_FAILURES = 10;
+/** What is wrong with the pushes a group, or the website itself, sends (push.ts notePushes), if anything. */
+export function pushTrouble(last: Record<string, string | undefined>, at: number): string | null {
+  const said = PUSH_WAYS.flatMap((way) => {
+    const keys = pushKeys(way);
+    const failures = Number(last[keys.failures] ?? 0);
+    const failedAt = last[keys.failedAt];
+    if (failures < PUSH_FAILURES || !failedAt || at - Date.parse(failedAt) > JOB_ERROR_MS) return [];
+    return [
+      `${failures} pushes to ${way === "app" ? "the phone apps" : "browsers"} in a row could not be sent, the last at ${failedAt}; one last went out at ${last[keys.okAt] ?? "no time"}`,
+    ];
+  });
+  return said.length ? said.join("; ") : null;
+}
+
 /** The website's own address in a problem: its emails are Rally's (applications, stopped groups, codes). */
 export const WEBSITE = "website";
 
@@ -245,12 +276,15 @@ export async function checkGroups(
     problems.push({ group: DIRECTORY_NAME, what: "upgrade", detail: said(err) });
   }
   try {
-    const { results } = await env.DB.prepare(`SELECT key, value FROM settings WHERE key IN (${MAIL})`).all<{
+    const { results } = await env.DB.prepare(`SELECT key, value FROM settings WHERE key IN (${MAIL}, ${PUSH})`).all<{
       key: string;
       value: string;
     }>();
-    const mail = mailTrouble(Object.fromEntries(results.map((r) => [r.key, r.value])), at);
+    const last = Object.fromEntries(results.map((r) => [r.key, r.value]));
+    const mail = mailTrouble(last, at);
     if (mail) problems.push({ group: WEBSITE, what: "email", detail: mail });
+    const push = pushTrouble(last, at);
+    if (push) problems.push({ group: WEBSITE, what: "push", detail: push });
   } catch (err) {
     problems.push({ group: WEBSITE, what: "email", detail: said(err) });
   }
