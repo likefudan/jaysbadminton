@@ -127,6 +127,17 @@ const shot = (page: Page, name: string) =>
     ? page.screenshot({ path: `${process.env.TODAY_SHOTS}/${name}.png`, animations: "disabled" })
     : Promise.resolve();
 
+/** The card and what is under it are one card: no gap between them, square where they meet, and the next event further off. */
+async function joined(page: Page) {
+  const one = page.locator(".td-one").first();
+  const card = (await one.locator(".rs-hero").boundingBox())!;
+  const under = (await one.locator(".td-live .ev-main").boundingBox())!;
+  expect(Math.abs(card.y + card.height - under.y)).toBeLessThan(0.5);
+  expect(under.width).toBeCloseTo(card.width, 0);
+  await expect(one.locator(".rs-hero")).toHaveCSS("border-bottom-left-radius", "0px");
+  await expect(one.locator(".td-live .ev-main")).toHaveCSS("border-top-right-radius", "0px");
+}
+
 test("显示今天 is off until turned on under 外观, and then the bar has 今天 and 管理 is a round button", async ({
   page,
 }) => {
@@ -245,6 +256,12 @@ test("今天: an event one is on that has begun shows its courts, who is there a
   expect(asked).toBeGreaterThan(0);
   // The other event of the day is still only its card.
   await expect(page.locator(".td-one").nth(1).locator(".td-live")).toHaveCount(0);
+  // One card with what is under it; the other event's card is whole, and further off than the two parts are.
+  await joined(page);
+  await expect(page.locator(".td-one").nth(1).locator(".rs-hero")).not.toHaveCSS("border-bottom-left-radius", "0px");
+  const under = (await first.locator(".td-live .ev-main").boundingBox())!;
+  const nextCard = (await page.locator(".td-one").nth(1).boundingBox())!;
+  expect(nextCard.y - (under.y + under.height)).toBeGreaterThan(20);
   await shot(page, "3-running");
 });
 
@@ -277,6 +294,7 @@ test("今天: one just played has 点赞 and 收进历史活动 under its card",
   await expect(one.locator(".rs-hero")).toContainText("刚打完");
   await expect(one.locator(".td-live")).toContainText("收到 2 个赞");
   await expect(one.getByRole("button", { name: "点个赞" })).toBeVisible();
+  await joined(page);
   await shot(page, "4-played");
   await one.getByRole("button", { name: "收进历史活动" }).click();
   await expect(page.getByText("最近没有活动。")).toBeVisible();

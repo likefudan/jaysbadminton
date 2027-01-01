@@ -1181,6 +1181,23 @@ button.ph-card {
 .sp .card.td-live {
   margin: 0;
 }
+/* One card with it, dark above and light below (Ke Li 2027-01-01: as a card of its own between two events it
+   read as belonging to either), and further from the next event than it is tall inside. */
+.td-stack:has(.td-live) {
+  gap: 28px;
+}
+.td-one:has(> .td-live) {
+  gap: 0;
+}
+.td-one > .rs-hero:has(+ .td-live > .ev-main:not(:empty)) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.sp .td-live .ev-main {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
 .td-live .ev-main > :first-child {
   margin-top: 0;
   padding-top: 0;
