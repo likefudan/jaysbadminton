@@ -124,7 +124,9 @@
           { "name": "DEADLINES", "class_name": "DeadlineAlarm" },
           { "name": "PUSH", "class_name": "PushSender" },
           { "name": "GROUPS", "class_name": "GroupStore" },
-          { "name": "DIRECTORY", "class_name": "DirectoryStore" }
+          { "name": "DIRECTORY", "class_name": "DirectoryStore" },
+          // 查数据 runs each query on a copy in an object of its own (src/worker/queryScratch.ts).
+          { "name": "SCRATCH", "class_name": "QueryScratch" }
         ]
       },
       // The groups' weekly backups, encrypted (src/worker/groupBackup.ts). CI makes the bucket.
@@ -137,7 +139,8 @@
       "migrations": [
         { "tag": "v1", "new_sqlite_classes": ["DeadlineAlarm"] },
         { "tag": "v2", "new_sqlite_classes": ["PushSender"] },
-        { "tag": "v3", "new_sqlite_classes": ["GroupStore", "DirectoryStore"] }
+        { "tag": "v3", "new_sqlite_classes": ["GroupStore", "DirectoryStore"] },
+        { "tag": "v4", "new_sqlite_classes": ["QueryScratch"] }
       ],
       "triggers": { "crons": ["*/15 * * * *"] },
       "routes": [

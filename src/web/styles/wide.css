@@ -122,34 +122,29 @@
   gap: 8px;
   margin: 0 0 14px;
 }
-.ask-read {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px 14px;
-  margin: 0;
-}
-.ask-read dt {
-  color: var(--muted);
-  font-size: var(--fs-small);
-  padding-top: 2px;
-}
-.ask-read dd {
-  margin: 0;
-}
-.ask-read .link-button {
-  width: auto;
+.ask-sql summary {
   min-height: 32px;
-  margin: 2px 0 0;
-  padding: 0;
-  text-align: left;
   color: var(--acc);
   font-size: var(--fs-small);
+  cursor: pointer;
+}
+.ask-sql pre {
+  margin: 6px 0 0;
+  font-size: var(--fs-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
 }
 .ask-count {
   margin: 18px 4px 8px;
   font-size: var(--fs-small);
   color: var(--muted);
   font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+}
+.ask-count small {
+  font-weight: 400;
 }
 .like-got span.off {
   background: color-mix(in srgb, var(--text) 8%, transparent);

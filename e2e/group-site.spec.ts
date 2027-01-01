@@ -315,82 +315,66 @@ test("称号: the group's own, each on or off at once, and how many a like may c
   await expect(page.getByLabel("English（可不填）")).toHaveCount(0);
 });
 
-test("查数据: what was understood is written from the sheet, and another reading is a tap away", async ({ page }) => {
+test("查数据: the total, the lines, how it was worked out and the query itself", async ({ page }) => {
   await serve(page, true, { role: "owner", pin: "set" });
   const viewer = { id: "1", role: "owner", caps: ["owner", "group"] };
   const members = { pending: [], active: [], inactive: [], deleted: [], organizers: null, viewer, ask: true };
   await page.route(`**${G}/api/admin/google/members`, (r) => r.fulfill({ json: members }));
-  const sheet = {
-    rows: "member",
-    measure: "attended",
-    period: "month",
-    weekdays: [],
-    venue: "",
-    who: "",
-    op: "gt",
-    value: 3,
-    order: "desc",
-    limit: null,
+  const sql =
+    "SELECT m.name AS 姓名, m.joined_on AS 入群日期, 0 AS 到场次数 FROM members m WHERE m.joined_on < '2026-10-30' AND NOT EXISTS (…)";
+  const names = ["Amy", "Bob", "Cat"];
+  const answer = {
+    how: "列出 2026-10-30 之前入群、到今天一次都没有到场的成员。带的朋友、被记缺席的和还没开始的活动不算。按入群日期排。",
+    sql,
+    columns: ["姓名", "入群日期", "到场次数"],
+    lines: names.map((name, i) => [name, `2026-0${i + 3}-15`, 0]),
+    total: 3,
   };
-  const names = ["Amy", "Bob", "Cat", "Dan"];
-  const answer = (query: typeof sheet) => ({
-    cant: "",
-    answer: {
-      query,
-      from: query.period === "month" ? "2027-01-01" : "2026-12-03",
-      to: "2027-01-01",
-      left: 0,
-      lines: names.slice(0, query.op === "gt" ? 2 : 4).map((name, i) => ({ name, value: 7 - i })),
-    },
-  });
   const asked: unknown[] = [];
   await page.route(`**${G}/api/admin/google/query/ask`, (r) => {
     asked.push(r.request().postDataJSON());
     const text = r.request().postDataJSON().text as string;
-    return r.fulfill({
-      json: text.includes("钱") ? { answer: null, cant: "费用在这里查不了，请到「管理 › 收款」看。" } : answer(sheet),
-    });
-  });
-  const ran: { query: typeof sheet }[] = [];
-  await page.route(`**${G}/api/admin/google/query/run`, (r) => {
-    ran.push(r.request().postDataJSON());
-    return r.fulfill({ json: answer(r.request().postDataJSON().query) });
+    if (text.includes("钱"))
+      return r.fulfill({ json: { answer: null, cant: "费用在这里查不了，请到「管理 › 收款」看。" } });
+    if (text.includes("所有"))
+      return r.fulfill({
+        json: { cant: "", answer: { ...answer, columns: ["姓名"], lines: [["Amy"], ["Bob"]], total: 450 } },
+      });
+    return r.fulfill({ json: { cant: "", answer } });
   });
   await page.goto(`${G}/admin/google?tab=members`);
   await page.getByRole("button", { name: "查数据" }).click();
   const panel = page.getByRole("dialog", { name: "查数据" });
-  await panel.getByRole("button", { name: "这个月有哪些人打球超过三次？" }).click();
+  await panel.getByLabel("想查什么").fill("10月30号之前入群的人里面一次都没打过球的，有几个？");
   await panel.getByRole("button", { name: "查", exact: true }).click();
-  const read = panel.locator(".ask-read");
-  await expect(read).toContainText("本月（2027-01-01 到 2027-01-01）");
-  await expect(read).toContainText("每人到场的场数");
-  await expect(read).toContainText("多于 3");
-  await expect(read).toContainText("带的朋友、被记缺席的、取消的和还没开始的活动");
-  await expect(panel.getByText("结果 · 2 条")).toBeVisible();
-  await expect(panel.locator(".set-item")).toHaveText(["Amy7", "Bob6"]);
-  expect(asked).toEqual([{ text: "这个月有哪些人打球超过三次？" }]);
+  await expect(panel.getByText("结果 · 共 3 条")).toBeVisible();
+  await expect(panel.locator(".set-item")).toHaveText([
+    "Amy入群日期 2026-03-150",
+    "Bob入群日期 2026-04-150",
+    "Cat入群日期 2026-05-150",
+  ]);
+  await expect(panel.getByText("列出 2026-10-30 之前入群")).toBeVisible();
+  await expect(panel.getByText("这段说明是 AI 照着查询写的")).toBeVisible();
+  await expect(panel.getByText(sql)).toBeHidden();
+  await panel.getByText("查询原文").click();
+  await expect(panel.getByText(sql)).toBeVisible();
+  expect(asked).toEqual([{ text: "10月30号之前入群的人里面一次都没打过球的，有几个？" }]);
   if (process.env.UI_REVIEW_SCREENSHOTS) {
-    await page.setViewportSize({ width: 390, height: 1500 });
-    await page.screenshot({ path: `${process.env.UI_REVIEW_SCREENSHOTS}/query.png` });
+    await page.setViewportSize({ width: 390, height: 1300 });
+    await page.screenshot({ path: `${process.env.UI_REVIEW_SCREENSHOTS}/query-sql.png` });
   }
 
-  // 「三次以上」 read the other way: no AI is asked again.
-  await read.getByRole("button", { name: "换成 3 及以上" }).click();
-  await expect(panel.getByText("结果 · 4 条")).toBeVisible();
-  await expect(read).toContainText("3 及以上");
-  await read.getByRole("button", { name: "换成最近 30 天" }).click();
-  await expect(read).toContainText("最近 30 天（2026-12-03 到 2027-01-01）");
-  expect(ran.map((x) => [x.query.op, x.query.period])).toEqual([
-    ["gte", "month"],
-    ["gte", "30"],
-  ]);
-  expect(asked).toHaveLength(1);
+  // More lines than are sent: the total is the real one, and the page says the list is cut.
+  await panel.getByLabel("想查什么").fill("所有成员");
+  await panel.getByRole("button", { name: "查", exact: true }).click();
+  await expect(panel.getByText("结果 · 共 450 条")).toBeVisible();
+  await expect(panel.getByText("一共 450 条，这里只列出前 2 条。")).toBeVisible();
 
   // What can't be asked is said, with no results.
   await panel.getByLabel("想查什么").fill("谁欠钱最多？");
   await panel.getByRole("button", { name: "查", exact: true }).click();
   await expect(panel.getByText("费用在这里查不了，请到「管理 › 收款」看。")).toBeVisible();
-  await expect(panel.locator(".ask-read")).toHaveCount(0);
+  await expect(panel.locator(".ask-count")).toHaveCount(0);
 });
 
 test("查数据 is not offered where the website has no AI", async ({ page }) => {

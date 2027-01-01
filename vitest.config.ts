@@ -14,6 +14,7 @@ export default defineConfig({
         durableObjects: {
           GROUPS: { className: "GroupStore", useSQLite: true },
           DIRECTORY: { className: "DirectoryStore", useSQLite: true },
+          SCRATCH: { className: "QueryScratch", useSQLite: true },
         },
         r2Buckets: ["BACKUPS", "PICTURES"],
         bindings: {
