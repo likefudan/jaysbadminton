@@ -8,6 +8,7 @@ import type { Env } from "./env";
 export { DeadlineAlarm } from "./deadlines";
 export { DirectoryStore, GroupStore } from "./groupDb";
 export { PushSender } from "./push";
+export { QueryScratch } from "./queryScratch";
 import { errorText, requestLang } from "./errorText";
 import { HttpError, readJson } from "./http";
 import { MAX_EMAIL_BYTES, receiveEmail, recordEmailOutcome } from "./inbound";

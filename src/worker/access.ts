@@ -235,7 +235,6 @@ export const ADMIN_ACCESS: Record<string, Rule> = {
   // 出勤统计 on 成员 (Ke Li 2026-11-19): the Owner and admins
   "GET /members/attendance": cap("group"),
   "POST /query/ask": cap("group"),
-  "POST /query/run": cap("group"),
   "GET /figures": cap("group"),
   "GET /members/:id/attendance": cap("group"),
 

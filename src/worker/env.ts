@@ -1,6 +1,7 @@
 import type { DeadlineAlarm } from "./deadlines";
 import type { DirectoryStore, GroupStore } from "./groupDb";
 import type { PushSender } from "./push";
+import type { QueryScratch } from "./queryScratch";
 
 export interface Env {
   DB: D1Database;
@@ -13,6 +14,8 @@ export interface Env {
   GROUPS?: DurableObjectNamespace<GroupStore>;
   /** The directory of all groups (directory.ts), for the shared website; like GROUPS, there and on the test site only. */
   DIRECTORY?: DurableObjectNamespace<DirectoryStore>;
+  /** Where 查数据 runs a query, on a copy (queryScratch.ts); 查数据 is offered only where this is. */
+  SCRATCH?: DurableObjectNamespace<QueryScratch>;
   /** Set while the code runs for one group of many on this website (groupEnv.ts). */
   /** `oldHost`: this request came to the address it had as a website of its own, where it is open too. */
   /** `number`: its number among all groups, its own for good (migrations-directory/0012_one_step.sql). */
